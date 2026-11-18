@@ -311,8 +311,8 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
           {card(upcoming, 'next')}
           {card(current, 'current')}
           <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
-          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} onOpenFriends={() => setFriendsOpen(true)} />
-          {friendsOpen && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} topInset={insets.top} onBack={() => setFriendsOpen(false)} />}
+          {friendsOpen && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} topOffset={topOffset} />}
+          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} tab={friendsOpen ? 'friends' : 'foryou'} onTab={(t) => setFriendsOpen(t === 'friends')} />
           <FloatingRewards items={floats} onDone={removeFloat} />
           {drawerOpen || phase === 'playing' ? (
             <AppsDrawer

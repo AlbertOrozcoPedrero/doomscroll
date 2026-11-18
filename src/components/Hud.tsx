@@ -24,10 +24,11 @@ interface Props {
   night: NightState;
   topInset: number;
   onOpenSaved: () => void;
-  onOpenFriends: () => void;
+  tab: 'foryou' | 'friends';
+  onTab: (tab: 'foryou' | 'friends') => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenFriends }: Props) {
+export function Hud({ night, topInset, onOpenSaved, tab, onTab }: Props) {
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 4 }]} pointerEvents="box-none">
@@ -54,9 +55,11 @@ export function Hud({ night, topInset, onOpenSaved, onOpenFriends }: Props) {
 
       {/* Instagram-style tabs */}
       <View style={styles.tabs} pointerEvents="box-none">
-        <Text style={[styles.tab, styles.tabActive]}>For you</Text>
-        <Pressable onPress={onOpenFriends} hitSlop={8} testID="tab-friends">
-          <Text style={styles.tab}>Friends</Text>
+        <Pressable onPress={() => onTab('foryou')} hitSlop={8} testID="tab-foryou">
+          <Text style={[styles.tab, tab === 'foryou' && styles.tabActive]}>For you</Text>
+        </Pressable>
+        <Pressable onPress={() => onTab('friends')} hitSlop={8} testID="tab-friends">
+          <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
         </Pressable>
       </View>
 

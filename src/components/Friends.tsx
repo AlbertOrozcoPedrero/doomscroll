@@ -70,16 +70,13 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
   );
 }
 
-/** Night-time "Friends" tab (like Instagram's Reels → Friends). */
-export function FriendsPanel({ friends, slots, topInset, onBack }: { friends: string[]; slots: number; topInset: number; onBack: () => void }) {
+/**
+ * Night-time "Friends" tab (like Instagram's Reels → Friends). It sits under the HUD,
+ * so the status bar, sleep bar and tabs stay in the same place as on the feed.
+ */
+export function FriendsPanel({ friends, slots, topOffset }: { friends: string[]; slots: number; topOffset: number }) {
   return (
-    <View style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: topInset + 14 }]} testID="friends-panel">
-      <View style={styles.panelTabs}>
-        <Pressable onPress={onBack} testID="tab-foryou">
-          <Text style={styles.panelTab}>For you</Text>
-        </Pressable>
-        <Text style={[styles.panelTab, styles.panelTabActive]}>Friends</Text>
-      </View>
+    <View style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: topOffset }]} testID="friends-panel">
       <Text style={styles.panelCount}>
         {friends.length}/{slots} friends · their perks are always on
       </Text>
@@ -107,9 +104,6 @@ const styles = StyleSheet.create({
   btnText: { color: colors.danger, fontWeight: '800', fontSize: 12 },
   btnValue: { color: colors.dopamine, fontWeight: '800', fontSize: 12 },
   panel: { backgroundColor: 'rgba(11,11,18,0.98)' },
-  panelTabs: { flexDirection: 'row', justifyContent: 'center', gap: 22 },
-  panelTab: { color: 'rgba(255,255,255,0.55)', fontSize: 17, fontWeight: '800' },
-  panelTabActive: { color: '#fff', textDecorationLine: 'underline' },
   panelCount: { color: colors.textDim, textAlign: 'center', marginTop: 10 },
   emptyText: { color: colors.textDim, textAlign: 'center', marginTop: 40, lineHeight: 22 },
 });
