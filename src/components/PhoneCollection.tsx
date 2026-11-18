@@ -1,10 +1,17 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
 import { FRIEND_MAP } from '../game/friends';
 import { colors } from '../theme';
 import { AppIcon } from './AppsDock';
 import { RichText } from './Chips';
 import { DraggableList } from './DraggableList';
+import { SwipeToRemove } from './SwipeToRemove';
+
+/** Swipe-to-remove only where removing is allowed (not during the night). */
+function Removable({ enabled, children, ...rest }: { enabled: boolean; children: ReactNode; label: string; sub: string; onRemove: () => void; testID: string }) {
+  return enabled ? <SwipeToRemove {...rest}>{children}</SwipeToRemove> : <>{children}</>;
+}
 import { FriendAvatar } from './Friends';
 
 /**
@@ -49,7 +56,7 @@ export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, on
   return (
     <View style={styles.section} testID="apps-section">
       <Header title="📲 Apps" count={apps.length} slots={slots} />
-      <Text style={styles.help}>{help ?? 'They apply in order, top → bottom. Put flat bonuses (+) before multipliers (×). Drag ≡ to reorder. New apps come from promoted posts in your feed.'}</Text>
+      <Text style={styles.help}>{help ?? 'They apply in order, top → bottom. Put flat bonuses (+) before multipliers (×). Drag ≡ to reorder, swipe ← to uninstall. New apps come from promoted posts in your feed.'}</Text>
       {apps.length === 0 ? (
         <Empty slots={slots} text="No apps installed yet" />
       ) : (
@@ -62,6 +69,7 @@ export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, on
           renderRow={(id, _i, handle, dragging) => {
             const a = APP_MAP[id];
             return (
+              <Removable enabled={!!(onUninstall && sellValue)} label="Uninstall" sub={sellValue ? `+${sellValue(id)} 🧠` : ''} onRemove={() => onUninstall?.(id)} testID={`uninstall-${id}`}>
               <View style={[styles.row, dragging && styles.rowDragging]} testID={`app-row-${id}`}>
                 <AppIcon id={id} size={46} showName={false} />
                 <View style={{ flex: 1 }}>
@@ -69,14 +77,10 @@ export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, on
                     {a.name} <Text style={[styles.rarity, { color: RARITY_COLOR[a.rarity] }]}>{a.rarity.toUpperCase()}</Text>
                   </Text>
                   <RichText text={a.description} size={12} />
-                  {onUninstall && sellValue && (
-                    <Pressable onPress={() => onUninstall(id)} testID={`uninstall-${id}`} hitSlop={6}>
-                      <Text style={styles.remove}>Uninstall · +{sellValue(id)} 🧠</Text>
-                    </Pressable>
-                  )}
                 </View>
                 {handle}
               </View>
+              </Removable>
             );
           }}
         />
@@ -102,7 +106,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
   return (
     <View style={styles.section} testID="friends-section">
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
-      <Text style={styles.help}>{help ?? "Their perks are always on. Make new friends with Friend Request packs."}</Text>
+      <Text style={styles.help}>{help ?? "Their perks are always on. Swipe ← to unfriend. Make new friends with Friend Request packs."}</Text>
       {friends.length === 0 ? (
         <Empty slots={slots} text="No friends yet 🥲" />
       ) : (
@@ -115,6 +119,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
           renderRow={(id, _i, handle, dragging) => {
             const f = FRIEND_MAP[id];
             return (
+              <Removable enabled={!!(onUnfriend && unfriendValue)} label="Unfriend" sub={unfriendValue ? `+${unfriendValue(id)} 🧠` : ''} onRemove={() => onUnfriend?.(id)} testID={`unfriend-${id}`}>
               <View style={[styles.row, dragging && styles.rowDragging]} testID={`friend-row-${id}`}>
                 <FriendAvatar id={id} size={42} showName={false} />
                 <View style={{ flex: 1 }}>
@@ -122,14 +127,10 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
                     {f.title}
                   </Text>
                   <RichText text={f.description} size={12} />
-                  {onUnfriend && unfriendValue && (
-                    <Pressable onPress={() => onUnfriend(id)} testID={`unfriend-${id}`} hitSlop={6}>
-                      <Text style={styles.remove}>Unfriend · +{unfriendValue(id)} 🧠</Text>
-                    </Pressable>
-                  )}
                 </View>
                 {onReorder ? handle : null}
               </View>
+              </Removable>
             );
           }}
         />
