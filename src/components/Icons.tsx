@@ -5,7 +5,7 @@ import { TYPES } from '../game/content';
 import Svg, { Path } from 'react-native-svg';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot';
+export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow';
 
 const PATHS: Record<IconName, string> = {
   heart:
@@ -27,6 +27,7 @@ const PATHS: Record<IconName, string> = {
   // a combo landed on this post
   bolt: 'M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z',
   dot: 'M12 12h.01',
+  arrow: 'M4 12h15M13.5 6.5 19 12l-5.5 5.5',
 };
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 export const isIconName = (s: string | undefined): s is IconName => !!s && (ICON_NAMES as string[]).includes(s);

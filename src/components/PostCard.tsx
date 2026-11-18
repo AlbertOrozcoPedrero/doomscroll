@@ -77,8 +77,14 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: I
         <View style={styles.leaderBox}>
           <Text style={styles.leader}>{LEADER}</Text>
         </View>
-        {base !== value && <Text style={styles.baseValue}>{fmt(base)} →</Text>}
         <View style={styles.valueBox}>
+          {base !== value && (
+            <>
+              <Text style={styles.baseValue}>{fmt(base)}</Text>
+              {/* drawn arrow: sits exactly on the row's centre line */}
+              <Icon name="arrow" size={14} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />
+            </>
+          )}
           <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
           <Brain size={20} />
         </View>

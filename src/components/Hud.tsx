@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ICON_COLOR, IconLabel, IconText } from './Icons';
+import { Brain, ICON_COLOR, IconLabel, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
 import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
@@ -60,9 +60,10 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
-          <IconText style={styles.earned} testID="hud-earned">
-            🧠 {night.earned}
-          </IconText>
+          <View style={styles.earnedRow} testID="hud-earned">
+            <Brain size={19} />
+            <Text style={styles.earned}>{night.earned}</Text>
+          </View>
           <Text style={[styles.target, met && styles.targetMet]} testID="hud-target">
             / {night.target}
             {met ? ' ✓' : ''}
@@ -133,7 +134,8 @@ const styles = StyleSheet.create({
   exitText: { color: 'rgba(255,255,255,0.7)', fontWeight: '900', fontSize: 16 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
-  leftRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  leftRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  earnedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
