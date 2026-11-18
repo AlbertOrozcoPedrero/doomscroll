@@ -97,6 +97,11 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   const floatKey = useRef(0);
   const [quip] = useState(() => Math.random());
   const [tab, setTab] = useState<NightTab>('foryou');
+  // an emptied tab (last friend/app removed) can't stay open: back to the feed
+  const tabCount = tab === 'friends' ? save.friends.length : tab === 'apps' ? save.apps.length : tab === 'following' ? night.followed.length : 1;
+  useEffect(() => {
+    if (tabCount === 0) setTab('foryou');
+  }, [tabCount]);
   const [replacePick, setReplacePick] = useState<string | null>(null);
   const halfOpen = useRef(new Animated.Value(0.3)).current;
 

@@ -93,24 +93,24 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         <Pressable onPress={() => onTab('foryou')} hitSlop={8} testID="tab-foryou">
           <Text style={[styles.tab, tab === 'foryou' && styles.tabActive]}>DoomScroll</Text>
         </Pressable>
-        <Pressable onPress={() => onTab('friends')} hitSlop={8} testID="tab-friends">
-          <View style={styles.friendsTab}>
+        <Pressable onPress={() => onTab('friends')} disabled={friendsCount === 0} hitSlop={8} testID="tab-friends">
+          <View style={[styles.friendsTab, friendsCount === 0 && styles.tabOff]}>
             <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{friendsCount}</Text>
             </View>
           </View>
         </Pressable>
-        <Pressable onPress={() => onTab('following')} hitSlop={8} testID="tab-following">
-          <View style={styles.friendsTab}>
+        <Pressable onPress={() => onTab('following')} disabled={followingCount === 0} hitSlop={8} testID="tab-following">
+          <View style={[styles.friendsTab, followingCount === 0 && styles.tabOff]}>
             <Text style={[styles.tab, tab === 'following' && styles.tabActive]}>Following</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{followingCount}</Text>
             </View>
           </View>
         </Pressable>
-        <Pressable onPress={() => onTab('apps')} hitSlop={8} testID="tab-apps">
-          <View style={styles.friendsTab}>
+        <Pressable onPress={() => onTab('apps')} disabled={appsCount === 0} hitSlop={8} testID="tab-apps">
+          <View style={[styles.friendsTab, appsCount === 0 && styles.tabOff]}>
             <Text style={[styles.tab, tab === 'apps' && styles.tabActive]}>Apps</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{appsCount}</Text>
@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
   friendsTab: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   countBadge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   countText: { color: '#fff', fontWeight: '900', fontSize: 11 },
+  tabOff: { opacity: 0.4 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 6, minHeight: 26, zIndex: 10 },
   bossChip: { backgroundColor: 'rgba(229,57,53,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
