@@ -70,7 +70,7 @@ p('## 5. Run structure: 3 weeks, Sunday bosses, skipping', '');
 p(`- A run is **${b.run.weeks} weeks × ${b.run.nightsPerWeek} nights** (${b.run.weeks * b.run.nightsPerWeek}). Survive the last night to **win**. Miss a target and the run ends.`);
 p('- Before every night (except the very first) the **week overview** shows the week (✓ played, ⏭ skipped), every night\'s target, tonight, and this week\'s **Sunday boss**.');
 p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 See] perk level, or a buff for the next night (+4–8 base on a category, +2 likes, +1 report, +20% battery).`);
-p('- **Bosses** (one per Sunday, random order each run):', '');
+p('- **Bosses** (3 of these 5 per run, one per Sunday, random order):', '');
 for (const x of BOSSES) p(`  - ${x.icon} **${x.name}**: ${x.description}`);
 p('');
 

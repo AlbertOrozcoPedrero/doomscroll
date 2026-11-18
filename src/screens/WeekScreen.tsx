@@ -14,6 +14,21 @@ interface Props {
   onSkip: () => void;
 }
 
+/** Your most-seen / most-liked categories this week (what the memory bosses will punish). */
+function WeekMemory({ save, liked }: { save: SaveData; liked: boolean }) {
+  const counts = (liked ? save.weekLiked : save.weekSeen) ?? {};
+  const top = (Object.entries(counts) as [string, number][]).sort((a, z) => z[1] - a[1]).slice(0, 3);
+  if (!top.length) return <Text style={styles.help}>Nothing {liked ? 'liked' : 'seen'} this week yet.</Text>;
+  return (
+    <View style={{ gap: 4, marginTop: 4 }} testID="week-memory">
+      <Text style={styles.help}>Your week so far ({liked ? 'liked' : 'seen'}):</Text>
+      {top.map(([type, n]) => (
+        <RichText key={type} text={`[type:${type}] ×${n}`} size={13} />
+      ))}
+    </View>
+  );
+}
+
 /** Before each night: where you are in the run, tonight's target, Sunday's boss, Play or Skip. */
 export function WeekScreen({ save, onPlay, onSkip }: Props) {
   const insets = useSafeAreaInsets();
@@ -62,6 +77,7 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
             {boss.icon} {boss.name}: {boss.description}
           </Text>
         )}
+        {tonightIsBoss && (sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         {save.nextNightBuffs.length > 0 && (
           <View style={{ marginTop: 6, gap: 4 }}>
             {save.nextNightBuffs.map((bf, i) => (
@@ -100,6 +116,7 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
             {boss.icon} {boss.name}
           </Text>
           <Text style={styles.cardText}>{boss.description}. Boss nights can’t be skipped.</Text>
+          {(sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         </View>
       )}
     </ScrollView>

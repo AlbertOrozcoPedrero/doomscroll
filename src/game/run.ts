@@ -77,7 +77,14 @@ export function skipNight(save: SaveData): SaveData {
   else if (r.kind === 'item') next = addItem(next, r.key);
   else if (r.kind === 'perk') next = { ...buyTagPerk({ ...next, dopamine: next.dopamine + 1e9 }, r.tag, 'see'), dopamine: next.dopamine };
   else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
-  return { ...next, day: next.day + 1, history: [...next.history, 'skipped'], shop: null };
+  const newWeek = weekOf(next.day + 1) !== weekOf(next.day);
+  return {
+    ...next,
+    day: next.day + 1,
+    history: [...next.history, 'skipped'],
+    shop: null,
+    ...(newWeek ? { weekSeen: {}, weekLiked: {} } : {}),
+  };
 }
 
 export const typeLabel = (t: string) => TYPE_MAP[t as keyof typeof TYPE_MAP]?.label ?? t;

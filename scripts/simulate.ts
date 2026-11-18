@@ -247,6 +247,19 @@ import { NightState, SaveData } from '../src/game/types';
     const bn = startNight(bo);
     if (bn.posts[0].viewReward > 0) assert.ok(bn.posts[0].viewSteps.some((st) => st.source.includes('Burnout')), 'burnout halves');
   }
+  // week-memory bosses
+  {
+    const base = { ...newSave(6), day: 7, bossOrder: ['fatigue', 'lowpower', 'burnout'] as ('fatigue' | 'lowpower' | 'burnout')[] };
+    const n0 = startNight({ ...base, bossOrder: ['lowpower', 'fatigue', 'burnout'] }); // not a memory boss on day 7
+    const heavy = startNight({ ...base, weekSeen: { [n0.posts[0].type]: 10 } });
+    if (heavy.posts[0].baseView > 0) assert.ok(heavy.posts[0].viewSteps.some((st) => st.source.includes('Fatigue')), 'fatigue applies');
+    const ov = startNight({ ...base, bossOrder: ['overexposed', 'lowpower', 'burnout'], weekLiked: { [n0.posts[0].type]: 3 } });
+    if (ov.posts[0].baseView > 0) assert.ok(ov.posts[0].viewSteps.some((st) => st.source.includes('Overexposed')), 'overexposed applies');
+    // memory resets on Monday
+    const sv = { ...newSave(3), day: 7, weekSeen: { pets: 4 } };
+    const after = applyResult(sv, finishNight(ctxFromSave(sv), { ...startNight(sv), ended: 'asleep', earned: 9999 }));
+    assert.deepEqual(after.weekSeen, {}, 'week memory resets after Sunday');
+  }
   // skipping
   {
     const sv = { ...newSave(10), day: 3, firstNightDone: true };

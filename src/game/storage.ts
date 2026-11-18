@@ -30,6 +30,8 @@ export async function loadSave(): Promise<SaveData> {
       bossOrder: p.bossOrder?.length ? p.bossOrder : bossOrderFor(p.seed ?? base.seed),
       history: p.history ?? [],
       runWon: p.runWon ?? false,
+      weekSeen: p.weekSeen ?? {},
+      weekLiked: p.weekLiked ?? {},
       meta: { ...base.meta, ...p.meta },
       version: 3,
     };

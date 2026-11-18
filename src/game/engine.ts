@@ -1,6 +1,7 @@
 import { APPS, AppHooks, AppState, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { friendHooks } from './friends';
-import { bossFor, totalNights } from './run';
+import { bossFor, totalNights, weekOf } from './run';
+import { FATIGUE_FLOOR, FATIGUE_PER_SEEN, OVEREXPOSED_FLOOR, OVEREXPOSED_PER_LIKE } from './bosses';
 import { Balance, getBalance } from './balance';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, TAG_IDS, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
@@ -33,6 +34,8 @@ export interface Ctx {
   installedApps: string[];
   /** Tonight's Sunday boss, if any */
   boss: BossId | null;
+  weekSeen: Partial<Record<TypeId, number>>;
+  weekLiked: Partial<Record<TypeId, number>>;
 }
 
 export const ctxFromSave = (save: SaveData): Ctx => ({
@@ -44,6 +47,8 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   apps: [...resolveApps(save.apps), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends))],
   installedApps: save.apps,
   boss: bossFor(save, save.day),
+  weekSeen: save.weekSeen ?? {},
+  weekLiked: save.weekLiked ?? {},
 });
 
 /** Dopamine needed to survive night `day`. */
@@ -313,6 +318,18 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeSteps.push(...tl.steps);
   }
 
+  // Bosses that remember your week.
+  if (ctx.boss === 'fatigue') {
+    const m = Math.max(FATIGUE_FLOOR, 1 - FATIGUE_PER_SEEN * ((ctx.weekSeen[post.type] ?? 0) + seenBefore));
+    viewReward = multStep(viewReward, m, '🥱 Algorithm Fatigue', viewSteps);
+    likeReward = multStep(likeReward, m, '🥱 Algorithm Fatigue', likeSteps);
+  }
+  if (ctx.boss === 'overexposed') {
+    const m = Math.max(OVEREXPOSED_FLOOR, 1 - OVEREXPOSED_PER_LIKE * ((ctx.weekLiked[post.type] ?? 0) + (night.typeLiked[post.type] ?? 0)));
+    viewReward = multStep(viewReward, m, '📵 Overexposed', viewSteps);
+    likeReward = multStep(likeReward, m, '📵 Overexposed', likeSteps);
+  }
+
   // Boss: Sunday Burnout halves everything you gain (rounded down).
   if (ctx.boss === 'burnout') {
     const half = (v: number, steps: Step[]) => {
@@ -405,6 +422,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     items: [...save.items],
     buffs: [...save.nextNightBuffs],
     boss: ctx.boss,
+    typeLiked: {},
   };
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
@@ -450,6 +468,7 @@ export function likeCurrent(night: NightState): NightState {
     posts,
     likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
+    typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     earned: night.earned + post.likeReward,
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
@@ -515,6 +534,7 @@ export function likeSaved(night: NightState, postId: string): NightState {
     saved: night.saved.filter((p) => p.id !== postId),
     likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
+    typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     earned: night.earned + post.likeReward,
     activeCombos: activate(night, post.combo, post.emoji, `${post.id}-saved`),
     bestPost: trackBest(night, post, post.likeReward),
@@ -569,6 +589,8 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     passed: night.earned + bonus >= night.target,
     items: night.items,
     boss: night.boss,
+    typeSeen: night.typeSeen,
+    typeLiked: night.typeLiked,
   };
 }
 
@@ -583,6 +605,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     runOver: !r.passed,
     runWon: r.passed && r.day >= totalNights(save),
     history: [...save.history, 'played'],
+    ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
     nextNightBuffs: [],
     items: r.items,
     shop: null,
@@ -619,4 +642,21 @@ export function describeCombo(c: Combo): string {
   const what = describeMatch(c.match);
   if (c.window === 1) return `If the next post is ${what}: ×${c.mult}`;
   return `Next ${what} post within ${c.window}: ×${c.mult}`;
+}
+
+const addCounts = <K extends string>(a: Partial<Record<K, number>>, b: Partial<Record<K, number>>) => {
+  const out: Partial<Record<K, number>> = { ...a };
+  (Object.keys(b) as K[]).forEach((k) => (out[k] = (out[k] ?? 0) + (b[k] ?? 0)));
+  return out;
+};
+
+/** Adds tonight's counts to the week's; clears them when the next night starts a new week. */
+export function rollWeekMemory(
+  save: Pick<SaveData, 'weekSeen' | 'weekLiked'>,
+  nextDay: number,
+  seen: Partial<Record<TypeId, number>> = {},
+  liked: Partial<Record<TypeId, number>> = {},
+): Pick<SaveData, 'weekSeen' | 'weekLiked'> {
+  if (weekOf(nextDay) !== weekOf(nextDay - 1)) return { weekSeen: {}, weekLiked: {} };
+  return { weekSeen: addCounts(save.weekSeen ?? {}, seen), weekLiked: addCounts(save.weekLiked ?? {}, liked) };
 }

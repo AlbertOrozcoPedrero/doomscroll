@@ -71,7 +71,7 @@ export interface NightBuff {
   batteryPct?: number;
 }
 
-export type BossId = 'muted' | 'lowpower' | 'burnout';
+export type BossId = 'muted' | 'lowpower' | 'burnout' | 'fatigue' | 'overexposed';
 export type DayRecord = 'played' | 'skipped';
 
 export interface Channel {
@@ -201,6 +201,9 @@ export interface SaveData {
   /** What happened on each past night of this run */
   history: DayRecord[];
   runWon: boolean;
+  /** This week's totals per category (reset every Monday) — used by some bosses */
+  weekSeen: Partial<Record<TypeId, number>>;
+  weekLiked: Partial<Record<TypeId, number>>;
   stats: Stats;
   firstNightDone: boolean;
   /** Set when a night's target was missed */
@@ -245,6 +248,7 @@ export interface NightState {
   items: string[];
   buffs: NightBuff[];
   boss: BossId | null;
+  typeLiked: Partial<Record<TypeId, number>>;
 }
 
 export interface NightResult {
@@ -269,4 +273,6 @@ export interface NightResult {
   passed: boolean;
   items: string[];
   boss: BossId | null;
+  typeSeen: Partial<Record<TypeId, number>>;
+  typeLiked: Partial<Record<TypeId, number>>;
 }

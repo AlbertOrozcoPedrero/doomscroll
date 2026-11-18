@@ -145,6 +145,8 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     bossOrder: bossOrderFor(seed),
     history: [],
     runWon: false,
+    weekSeen: {},
+    weekLiked: {},
     firstNightDone: false,
     runOver: false,
     meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0 },
