@@ -12,13 +12,13 @@ interface Props {
   post: Post | null;
   friends: string[];
   sharedTo: string[];
-  storyLeft: number;
+  charges: number;
   onPick: (friendId: string) => void;
   onClose: () => void;
 }
 
 /** "Share with…": every friend is listed; only the ones of the post's category (not shared with tonight) can be tapped. */
-export function ShareSheet({ visible, post, friends, sharedTo, storyLeft, onPick, onClose }: Props) {
+export function ShareSheet({ visible, post, friends, sharedTo, charges, onPick, onClose }: Props) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="share-sheet">
       <View style={{ gap: 10 }}>
@@ -27,24 +27,10 @@ export function ShareSheet({ visible, post, friends, sharedTo, storyLeft, onPick
           <Text style={styles.title}>Share with</Text>
         </View>
         <View style={styles.box}>
-          {/* Your story: works on any post, no friend needed */}
-          <View style={[styles.row, storyLeft <= 0 && styles.off]}>
-            <View style={styles.storyAvatar}>
-              <Icon name="share" size={18} color="#fff" shadow={false} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.name}>Your story</Text>
-              <Text style={styles.sub}>Any post · {storyLeft} left</Text>
-            </View>
-            <Pressable disabled={storyLeft <= 0 || !post} onPress={() => onPick('story')} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} testID="share-to-story" hitSlop={6}>
-              <Icon name="share" size={16} color="#fff" shadow={false} />
-              <Text style={styles.btnText}>Share</Text>
-            </Pressable>
-          </View>
           {friends.map((id) => {
             const f = FRIEND_MAP[id];
             const done = sharedTo.includes(id);
-            const ok = !!post && f.type === post.type && !done;
+            const ok = !!post && f.type === post.type && !done && charges > 0;
             return (
               <View key={id} style={[styles.row, !ok && styles.off]}>
                 <FriendAvatar id={id} size={36} showName={false} />

@@ -247,22 +247,13 @@ function rollShare(b: Balance, rng: () => number, baseLike: number): ShareEffect
 
 /** Friends who'd take this post: same category, not shared with yet tonight. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
-  if (!post || !post.share || post.shared) return [];
-  const friends = ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
-  return storyLeft(ctx, night) > 0 ? [...friends, STORY] : friends;
+  if (!post || !post.share || post.shared || sharesLeft(ctx, night) <= 0) return [];
+  return ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
 }
 
-/** Share target "your story": any post, no friend needed, uses a story share (1 per night by default). */
-export const STORY = 'story';
-
-/** Story shares left tonight (a night started before this existed gets the default). */
-export function storyLeft(ctx: Ctx, night: NightState): number {
-  return night.storySharesLeft ?? ctx.b.start.shares ?? 0;
-}
-
-/** Shares you can still make tonight: one per friend + story shares. */
+/** Share charges left tonight (1 by default). Each share also needs a friend of the post's category, one per friend per night. */
 export function sharesLeft(ctx: Ctx, night: NightState): number {
-  return ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length + storyLeft(ctx, night);
+  return night.shareCharges ?? ctx.b.start.shares ?? 0;
 }
 
 export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): NightState {
@@ -273,13 +264,13 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
   if (!to) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, shared: true };
-  const n: NightState = to === STORY ? { ...night, posts, storySharesLeft: storyLeft(ctx, night) - 1 } : { ...night, posts, sharedTo: [...night.sharedTo, to] };
+  const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to], shareCharges: sharesLeft(ctx, night) - 1 };
   const e = post.share;
   switch (e.kind) {
     case 'dopamine':
       return { ...n, earned: n.earned + e.amount };
     case 'combo':
-      return { ...n, earned: n.earned + (e.brains ?? 0), activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, to === STORY ? '📤' : FRIEND_MAP[to].avatar, `${post.id}-share`) };
+      return { ...n, earned: n.earned + (e.brains ?? 0), activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, FRIEND_MAP[to].avatar, `${post.id}-share`) };
     case 'battery':
       return { ...n, battery: Math.min(n.batteryMax, n.battery + Math.round((n.batteryMax * e.amount) / 100)) };
     case 'sleep':
@@ -489,7 +480,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
-    storySharesLeft: b.start.shares ?? 0,
+    shareCharges: b.start.shares ?? 0,
     earned: 0,
     posts: [],
     index: 0,

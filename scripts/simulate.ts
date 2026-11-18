@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../src/game/balance';
 import { tagScope, tagsForType, TYPES } from '../src/game/content';
 import { FRIEND_MAP } from '../src/game/friends';
-import { ctxFromSave as ctxFS, shareCurrent, shareTargets, startNight as sN, nextPost as nP } from '../src/game/engine';
+import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';
 import { applySeen, resolveApps } from '../src/game/apps';
 import { applyItem } from '../src/game/items';
 import { skipNight } from '../src/game/run';
@@ -326,15 +326,13 @@ import { NightState, SaveData } from '../src/game/types';
   const withLaia = { ...newSave(5), friends: ['laia'] }; // food friend
   const c2 = ctxFS(withLaia);
   {
-    // story share: 1 per night, any post (not ads), no friend needed
+    // share charges: 1 per night by default, and a share still needs a friend of the post's category
     let q = sN(newSave(5));
-    assert.equal(q.storySharesLeft, 1);
+    assert.equal(sharesLeft(ctxFS(newSave(5)), q), 1);
     while (!q.posts[q.index].share) q = nP(ctxFS(newSave(5)), { ...q, battery: 100, sleepiness: 0 });
-    assert.deepEqual(shareTargets(ctxFS(newSave(5)), q), ['story']);
-    q = shareCurrent(ctxFS(newSave(5)), q, 'story');
-    assert.ok(q.posts[q.index].shared && q.storySharesLeft === 0 && q.sharedTo.length === 0, 'story share used');
+    assert.deepEqual(shareTargets(ctxFS(newSave(5)), q), [], 'no friends → no share');
   }
-  let m = { ...sN(withLaia), storySharesLeft: 0 };
+  let m = { ...sN(withLaia), shareCharges: 5 };
   let shared = 0, blocked = 0;
   for (let i = 0; i < 300 && !m.ended; i++) {
     const p = m.posts[m.index];
