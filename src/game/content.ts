@@ -24,7 +24,28 @@ export const TAGS: TagDef[] = [
   { id: 'motivation', label: '#motivation', color: '#ffd23f' },
   { id: 'trending', label: '#trending', color: '#ff4dd2' },
   { id: 'nostalgia', label: '#nostalgia', color: '#d9b38c' },
+  // exclusive: each only ever shows on its own category
+  { id: 'floof', label: '#floof', color: '#ffc38a' },
+  { id: 'brainrot', label: '#brainrot', color: '#d68cff' },
+  { id: 'yummy', label: '#yummy', color: '#ffcf4d' },
+  { id: 'wanderlust', label: '#wanderlust', color: '#6fd3ff' },
+  { id: 'gains', label: '#gains', color: '#ff6b6b' },
+  { id: 'besties', label: '#besties', color: '#ff9ed2' },
+  { id: 'tea', label: '#tea', color: '#e0a96d' },
+  { id: 'breaking', label: '#breaking', color: '#ff8c8c' },
+  { id: 'sponsored', label: '#sponsored', color: '#9aa0b5' },
+  { id: 'tothemoon', label: '#tothemoon', color: '#8affc1' },
+  { id: 'tingles', label: '#tingles', color: '#b5f0ff' },
+  { id: 'situationship', label: '#situationship', color: '#ff7a9c' },
 ];
+
+/**
+ * Tag ↔ category structure (so players can build around a theme):
+ *  - every category has 1 exclusive tag (only on that category)
+ *  - and 2 shared tags (each shared by 2–4 categories)
+ *  - universal tags can show on any post
+ */
+export const UNIVERSAL_TAGS: TagId[] = ['trending', 'relatable', 'nostalgia'];
 export const TAG_MAP = Object.fromEntries(TAGS.map((t) => [t.id, t])) as Record<TagId, TagDef>;
 
 export interface TypeDef {
@@ -38,8 +59,10 @@ export interface TypeDef {
   sleep: number;
   kinds: [number, number, number];
   baseWeight: number;
-  /** Tags this type likes to carry */
-  tagAffinity: TagId[];
+  /** Exclusive tag: only ever on this category */
+  ownTag: TagId;
+  /** Two tags this category shares with a few others */
+  sharedTags: [TagId, TagId];
   /** Can carry combos and go rare/viral */
   positive: boolean;
   /** Fixed, hand-written captions */
@@ -67,7 +90,8 @@ export const TYPES: TypeDef[] = [
     sleep: 1,
     kinds: [0, 3, 4],
     baseWeight: 1.2,
-    tagAffinity: ['cute', 'funny', 'wholesome', 'chaos'],
+    ownTag: 'floof',
+    sharedTags: ['cute', 'funny'],
     positive: true,
     captions: ['he fits, therefore he sits', 'loaf mode activated', 'POV: you said “no” to a cat', 'caught him doing taxes again'],
     templates: [
@@ -98,7 +122,8 @@ export const TYPES: TypeDef[] = [
     sleep: 0.5,
     kinds: [3, 4, 2],
     baseWeight: 1.4,
-    tagAffinity: ['funny', 'relatable', 'chaos', 'trending'],
+    ownTag: 'brainrot',
+    sharedTags: ['funny', 'chaos'],
     positive: true,
     captions: ['nobody: absolutely nobody: me at 2am:', 'this is fine 🔥', 'my last brain cell during a meeting'],
     templates: [
@@ -130,7 +155,8 @@ export const TYPES: TypeDef[] = [
     sleep: 1.5,
     kinds: [0, 3, 3],
     baseWeight: 1,
-    tagAffinity: ['cozy', 'satisfying', 'aesthetic', 'spicy'],
+    ownTag: 'yummy',
+    sharedTags: ['aesthetic', 'cozy'],
     positive: true,
     captions: ['the cheese pull you didn’t know you needed', 'midnight ramen hits different'],
     templates: [
@@ -158,7 +184,8 @@ export const TYPES: TypeDef[] = [
     sleep: 1,
     kinds: [0, 3, 3],
     baseWeight: 0.9,
-    tagAffinity: ['aesthetic', 'wholesome', 'trending', 'nostalgia'],
+    ownTag: 'wanderlust',
+    sharedTags: ['aesthetic', 'wholesome'],
     positive: true,
     captions: ['quit my job to live in a van, AMA', 'packing for 3 months in one backpack'],
     templates: [
@@ -187,7 +214,8 @@ export const TYPES: TypeDef[] = [
     sleep: -1,
     kinds: [1, 2, 4],
     baseWeight: 0.8,
-    tagAffinity: ['motivation', 'satisfying', 'trending', 'spicy'],
+    ownTag: 'gains',
+    sharedTags: ['motivation', 'satisfying'],
     positive: true,
     captions: ['5am club. what’s your excuse?', 'PR attempt — wait for it'],
     templates: [
@@ -216,7 +244,8 @@ export const TYPES: TypeDef[] = [
     sleep: 0,
     kinds: [1, 4, 1],
     baseWeight: 0.7,
-    tagAffinity: ['wholesome', 'nostalgia', 'cute', 'funny'],
+    ownTag: 'besties',
+    sharedTags: ['wholesome', 'cute'],
     positive: true,
     captions: ['we got engaged!! 💍', 'new puppy just dropped'],
     templates: [
@@ -245,7 +274,8 @@ export const TYPES: TypeDef[] = [
     sleep: -3,
     kinds: [3, 1, 3],
     baseWeight: 1,
-    tagAffinity: ['spicy', 'chaos', 'trending'],
+    ownTag: 'tea',
+    sharedTags: ['spicy', 'chaos'],
     positive: true,
     captions: ['the comments section is a WAR ZONE'],
     templates: [
@@ -272,7 +302,8 @@ export const TYPES: TypeDef[] = [
     sleep: -4,
     kinds: [4, 2, 1],
     baseWeight: 0.9,
-    tagAffinity: ['trending', 'chaos'],
+    ownTag: 'breaking',
+    sharedTags: ['chaos', 'spicy'],
     positive: false,
     captions: ['experts: “it’s worse than we thought”'],
     templates: [
@@ -298,7 +329,8 @@ export const TYPES: TypeDef[] = [
     sleep: 3.5,
     kinds: [1, 2, 3],
     baseWeight: 1,
-    tagAffinity: ['trending'],
+    ownTag: 'sponsored',
+    sharedTags: ['aesthetic', 'motivation'],
     positive: false,
     captions: ['Learn to code in 7 days!!', '90% OFF (ends in 00:59)'],
     templates: ['This {product} will fix your life', 'You won’t believe this one weird {product}'],
@@ -317,7 +349,8 @@ export const TYPES: TypeDef[] = [
     sleep: -1,
     kinds: [2, 1, 3],
     baseWeight: 0.6,
-    tagAffinity: ['spicy', 'chaos', 'motivation'],
+    ownTag: 'tothemoon',
+    sharedTags: ['motivation', 'spicy'],
     positive: true,
     captions: ['diamond hands 💎🙌 hold the line', 'my lambo arrives Tuesday'],
     templates: ['this coin is going to {n}00x (not financial advice)', 'I made {n}0k while you were {doing}'],
@@ -336,7 +369,8 @@ export const TYPES: TypeDef[] = [
     sleep: 6,
     kinds: [0, 1, 4],
     baseWeight: 0.7,
-    tagAffinity: ['cozy', 'satisfying', 'aesthetic'],
+    ownTag: 'tingles',
+    sharedTags: ['cozy', 'satisfying'],
     positive: true,
     captions: ['soft-spoken whispers to help you sleep'],
     templates: ['{sound} for {n} hours', '{thing} cutting, so satisfying', 'tapping on {thing} 🫙'],
@@ -358,7 +392,8 @@ export const TYPES: TypeDef[] = [
     sleep: -5,
     kinds: [1, 4, 1],
     baseWeight: 0.35,
-    tagAffinity: ['spicy', 'nostalgia'],
+    ownTag: 'situationship',
+    sharedTags: ['spicy', 'chaos'],
     positive: false,
     captions: ['your ex posted: “finally happy 🥰”'],
     templates: ['your ex is in {place}… with someone', 'your ex just {did}'],
@@ -375,6 +410,17 @@ export const TYPE_MAP = Object.fromEntries(TYPES.map((t) => [t.id, t])) as Recor
 export const TYPE_IDS = TYPES.map((t) => t.id);
 export const TAG_IDS = TAGS.map((t) => t.id);
 export const KINDS: PostKind[] = ['text', 'photo', 'video'];
+
+export type TagScope = { kind: 'own'; type: TypeId } | { kind: 'shared'; types: TypeId[] } | { kind: 'universal' };
+/** Which categories a tag can show up on. */
+export function tagScope(tag: TagId): TagScope {
+  if (UNIVERSAL_TAGS.includes(tag)) return { kind: 'universal' };
+  const own = TYPES.find((t) => t.ownTag === tag);
+  if (own) return { kind: 'own', type: own.id };
+  return { kind: 'shared', types: TYPES.filter((t) => t.sharedTags.includes(tag)).map((t) => t.id) };
+}
+/** Every tag a post of this category can carry. */
+export const tagsForType = (type: TypeId): TagId[] => [TYPE_MAP[type].ownTag, ...TYPE_MAP[type].sharedTags, ...UNIVERSAL_TAGS];
 
 /** Fills `{slot}` placeholders. `{n}` is a small random number. */
 export function fillTemplate(rng: Rng, template: string, words: Record<string, string[]>): string {
@@ -415,8 +461,9 @@ function buildChannels(): Channel[] {
   for (const t of TYPES) {
     for (let i = 0; i < t.channelCount; i++) {
       const sig = new Set<TagId>();
-      sig.add(pick(rng, t.tagAffinity));
-      if (rng() < 0.5) sig.add(pick(rng, t.tagAffinity));
+      const fav = [t.ownTag, ...t.sharedTags];
+      sig.add(pick(rng, fav));
+      if (rng() < 0.5) sig.add(pick(rng, fav));
       out.push({
         id: `${t.id}-${i}`,
         handle: makeHandle(rng, t, taken),

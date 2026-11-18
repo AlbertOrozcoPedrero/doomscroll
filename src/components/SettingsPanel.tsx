@@ -8,10 +8,11 @@ export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
 
 /**
  * Difficulty, stats, privacy policy, abandon run.
- * Not shown anywhere right now: it will live on the future main screen.
+ * Shown from the main menu's Settings.
  */
-export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; update: (s: SaveData) => void; onNewRun: () => void }) {
+export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; update: (s: SaveData) => void; onNewRun?: () => void }) {
   const confirmNewRun = () => {
+    if (!onNewRun) return;
     if (Platform.OS === 'web') return onNewRun();
     Alert.alert('Start a new run?', 'You lose this run’s dopamine, apps and upgrades. Best stats are kept.', [
       { text: 'Cancel', style: 'cancel' },
@@ -42,9 +43,11 @@ export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; upda
         <Pressable onPress={() => Linking.openURL(PRIVACY_URL)}>
           <Text style={styles.link}>Privacy policy</Text>
         </Pressable>
-        <Pressable onPress={confirmNewRun} testID="reset-button">
-          <Text style={[styles.link, { color: colors.danger }]}>Abandon run</Text>
-        </Pressable>
+        {onNewRun && (
+          <Pressable onPress={confirmNewRun} testID="reset-button">
+            <Text style={[styles.link, { color: colors.danger }]}>Abandon run</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );

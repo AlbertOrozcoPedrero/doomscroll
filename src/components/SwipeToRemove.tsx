@@ -95,7 +95,6 @@ export function SwipeToRemove({ children, label, sub, onRemove, testID }: Props)
       <Animated.View style={[styles.action, { opacity: actionOp }]}>
         <Pressable style={styles.actionBtn} onPress={remove} testID={testID}>
           <Animated.View style={{ alignItems: 'center', transform: [{ translateX: labelX }] }}>
-          <Text style={styles.icon}>🗑️</Text>
           <Text style={styles.label}>{label}</Text>
           {sub ? <Text style={styles.sub}>{sub}</Text> : null}
           </Animated.View>
@@ -114,7 +113,6 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, borderRadius: 16, overflow: 'hidden' },
   action: { ...StyleSheet.absoluteFill, backgroundColor: colors.danger, borderRadius: 16, alignItems: 'flex-end' },
   actionBtn: { width: ACTION_W, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  icon: { fontSize: 18 },
   label: { color: '#fff', fontWeight: '900', fontSize: 13 },
   sub: { color: 'rgba(255,255,255,0.9)', fontWeight: '800', fontSize: 11 },
   front: { flex: 1 },

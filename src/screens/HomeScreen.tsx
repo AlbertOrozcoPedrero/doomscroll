@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, TagChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
+import { MenuButton } from '../components/MenuButton';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
@@ -41,12 +42,13 @@ interface Props {
   update: (next: SaveData) => void;
   onStart: () => void;
   onNewRun: () => void;
+  onExit: () => void;
 }
 
 type Tab = 'shop' | 'friends' | 'apps' | 'algorithm';
 
 
-export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
+export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('shop');
@@ -107,7 +109,10 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
       <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
         <View style={styles.header}>
           <View>
-            <Text style={styles.morning}>☀️ Morning · Day {save.day}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MenuButton onPress={onExit} />
+              <Text style={styles.morning}>☀️ Morning · Day {save.day}</Text>
+            </View>
             <Text style={styles.balance} testID="balance">
               🧠 {save.dopamine}
             </Text>

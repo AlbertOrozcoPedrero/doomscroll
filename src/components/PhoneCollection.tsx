@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
-import { FRIEND_MAP } from '../game/friends';
+import { FRIEND_MAP, friendText } from '../game/friends';
 import { colors } from '../theme';
 import { AppIcon } from './AppsDock';
 import { RichText } from './Chips';
@@ -126,7 +126,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
                   <Text style={styles.name} numberOfLines={1}>
                     {f.title}
                   </Text>
-                  <RichText text={f.description} size={12} />
+                  <RichText text={friendText(f)} size={12} />
                 </View>
                 {onReorder ? handle : null}
               </View>

@@ -3,7 +3,7 @@
  * Packs work like Balatro boosters: open, see N cards, keep 1 or 2.
  */
 import { APP_MAP, resolveApps, sum } from './apps';
-import { FRIEND_MAP, FRIENDS, friendHooks } from './friends';
+import { FRIEND_MAP, FRIENDS, friendHooks, friendText } from './friends';
 import { addItem, allItemKeys, itemInfo } from './items';
 import { getBalance } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
@@ -106,7 +106,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   }
   if (kind === 'friends') {
     const f = FRIEND_MAP[key];
-    return { kind, key, icon: f.avatar, title: f.title, description: f.description, rarity: f.rarity };
+    return { kind, key, icon: f.avatar, title: f.title, description: friendText(f), rarity: f.rarity };
   }
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;

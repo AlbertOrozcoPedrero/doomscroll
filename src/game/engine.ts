@@ -1,9 +1,9 @@
 import { APPS, AppHooks, AppState, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
-import { friendHooks } from './friends';
+import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
 import { FATIGUE_FLOOR, FATIGUE_PER_SEEN, OVEREXPOSED_FLOOR, OVEREXPOSED_PER_LIKE } from './bosses';
 import { Balance, getBalance } from './balance';
-import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, TAG_IDS, TYPE_MAP, TYPES } from './content';
+import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { nightSeed, pick, randInt, rngFor, weightedPick } from './rng';
 import {
@@ -16,6 +16,8 @@ import {
   BossId,
   Rarity,
   SaveData,
+  ShareEffect,
+  ShareKind,
   Step,
   TagId,
   TypeId,
@@ -36,6 +38,8 @@ export interface Ctx {
   boss: BossId | null;
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
+  /** Friends you can share with tonight (none on the Muted boss) */
+  shareFriends: string[];
 }
 
 export const ctxFromSave = (save: SaveData): Ctx => ({
@@ -49,6 +53,7 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   boss: bossFor(save, save.day),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
+  shareFriends: bossFor(save, save.day) === 'muted' ? [] : save.friends.filter((id) => FRIEND_MAP[id]),
 });
 
 /** Dopamine needed to survive night `day`. */
@@ -115,10 +120,17 @@ export function generatePost(
 
   // 3. Tags (0..max, configurable)
   const tagCount = randInt(rng, b.tags.min, b.tags.max);
-  const favourites = [...channel.signatureTags, ...def.tagAffinity];
+  // Only tags this category can carry: its exclusive tag, its 2 shared tags, universal ones.
+  const pool = tagsForType(def.id);
+  const tw = b.tags.weights;
+  const weights = pool.map(
+    (t) =>
+      (t === def.ownTag ? tw.own : def.sharedTags.includes(t) ? tw.shared : tw.universal) +
+      (channel.signatureTags.includes(t) ? b.tags.signatureBonus : 0),
+  );
   const tags: TagId[] = [];
-  for (let i = 0; i < tagCount * 3 && tags.length < tagCount; i++) {
-    const t = rng() < b.tags.affinity ? pick(rng, favourites) : pick(rng, TAG_IDS);
+  for (let i = 0; i < tagCount * 4 && tags.length < tagCount; i++) {
+    const t = weightedPick(rng, pool, weights);
     if (!tags.includes(t)) tags.push(t);
   }
 
@@ -162,6 +174,9 @@ export function generatePost(
       : { match, mult: pick(rng, b.combo.mults), window: pick(rng, b.combo.windows) };
   }
 
+  // 6. Share effect (own rng stream so it doesn't shift anything else)
+  const share = def.id === 'ads' ? null : rollShare(b, rngFor(feed.seed, 'share', index), baseLike);
+
   return {
     id: `n${feed.seed}-p${index}`,
     index,
@@ -185,11 +200,59 @@ export function generatePost(
     combo,
     boost: 1,
     fromFollowed: feed.followed.includes(channel.id),
+    share,
+    shared: false,
     seen: false,
     liked: false,
     reported: false,
     saved: false,
   };
+}
+
+function rollShare(b: Balance, rng: () => number, baseLike: number): ShareEffect {
+  const kinds = Object.keys(b.share.weights) as ShareKind[];
+  const kind = weightedPick(rng, kinds, kinds.map((k) => b.share.weights[k]));
+  const amount =
+    kind === 'dopamine'
+      ? Math.max(b.share.dopamineMin, Math.round(baseLike * b.share.dopamineMult))
+      : kind === 'combo'
+        ? b.share.comboMult
+        : kind === 'battery'
+          ? b.share.battery
+          : kind === 'sleep'
+            ? b.share.sleep
+            : b.share.likes;
+  return { kind, amount };
+}
+
+/** Friends who'd take this post: same category, not shared with yet tonight. */
+export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
+  if (!post || !post.share || post.shared) return [];
+  return ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
+}
+
+export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): NightState {
+  const post = night.posts[night.index];
+  if (night.ended || !post || !post.share) return night;
+  const targets = shareTargets(ctx, night, post);
+  const to = friendId && targets.includes(friendId) ? friendId : targets[0];
+  if (!to) return night;
+  const posts = night.posts.slice();
+  posts[night.index] = { ...post, shared: true };
+  const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to] };
+  const e = post.share;
+  switch (e.kind) {
+    case 'dopamine':
+      return { ...n, earned: n.earned + e.amount };
+    case 'combo':
+      return { ...n, activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, FRIEND_MAP[to].avatar, `${post.id}-share`) };
+    case 'battery':
+      return { ...n, battery: Math.min(n.batteryMax, n.battery + Math.round((n.batteryMax * e.amount) / 100)) };
+    case 'sleep':
+      return { ...n, sleepiness: Math.max(0, n.sleepiness - e.amount) };
+    case 'likes':
+      return { ...n, likesLeft: n.likesLeft + e.amount };
+  }
 }
 
 /** A promoted app. Installing it (via a real rewarded ad) adds it to your dock. */
@@ -207,6 +270,8 @@ function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
     type: 'ads',
     kind: 'photo',
     tags: [],
+    share: null,
+    shared: false,
     caption: `New app: ${app.name}. ${app.description}`,
     emoji: app.icon,
     colors: ['#1f1c2c', app.color],
@@ -423,6 +488,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     buffs: [...save.nextNightBuffs],
     boss: ctx.boss,
     typeLiked: {},
+    sharedTo: [],
   };
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {

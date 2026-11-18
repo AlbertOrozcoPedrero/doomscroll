@@ -11,6 +11,7 @@ interface Props {
   isFirstNight: boolean;
   onContinue: () => void;
   onNewRun: () => void;
+  onMenu: () => void;
 }
 
 function Row({ label, value, color }: { label: string; value: string; color?: string }) {
@@ -22,7 +23,7 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
   );
 }
 
-export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun }: Props) {
+export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun, onMenu }: Props) {
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
@@ -109,6 +110,9 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Text style={styles.btnText}>{isFirstNight ? 'Open the shop' : 'Continue'}</Text>
         </Pressable>
       )}
+      <Pressable onPress={onMenu} testID="summary-menu" hitSlop={8}>
+        <Text style={{ color: colors.textDim, textAlign: 'center', paddingVertical: 14, textDecorationLine: 'underline' }}>Main menu</Text>
+      </Pressable>
     </ScrollView>
   );
 }

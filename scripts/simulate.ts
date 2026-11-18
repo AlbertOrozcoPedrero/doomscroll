@@ -5,7 +5,9 @@
  */
 import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../src/game/balance';
-import { TYPES } from '../src/game/content';
+import { tagScope, tagsForType, TYPES } from '../src/game/content';
+import { FRIEND_MAP } from '../src/game/friends';
+import { ctxFromSave as ctxFS, shareCurrent, shareTargets, startNight as sN, nextPost as nP } from '../src/game/engine';
 import { applySeen, resolveApps } from '../src/game/apps';
 import { applyItem } from '../src/game/items';
 import { skipNight } from '../src/game/run';
@@ -266,6 +268,46 @@ import { NightState, SaveData } from '../src/game/types';
     assert.equal(skipNight({ ...sv, day: 7 }).day, 7, 'cannot skip boss night');
   }
   console.log('✔ app/shop/revive checks passed');
+}
+
+// ---------- Tags & sharing ----------
+{
+  // every post only carries tags its category allows; exclusive tags never leak
+  const sv = newSave(3);
+  const cx = ctxFS(sv);
+  let n = sN(sv);
+  for (let i = 0; i < 400 && !n.ended; i++) {
+    const p = n.posts[n.index];
+    for (const t of p.tags) {
+      assert.ok(tagsForType(p.type).includes(t), `${t} not allowed on ${p.type}`);
+      const sc = tagScope(t);
+      if (sc.kind === 'own') assert.equal(sc.type, p.type);
+    }
+    n = nP(cx, { ...n, battery: 100, sleepiness: 0 });
+  }
+  // sharing: needs a friend of the post's category, one share per friend per night
+  const withLaia = { ...newSave(5), friends: ['laia'] }; // food friend
+  const c2 = ctxFS(withLaia);
+  let m = sN(withLaia);
+  let shared = 0, blocked = 0;
+  for (let i = 0; i < 300 && !m.ended; i++) {
+    const p = m.posts[m.index];
+    const t = shareTargets(c2, m);
+    if (p.type === 'food' && p.share && !m.sharedTo.includes('laia')) {
+      assert.deepEqual(t, ['laia']);
+      const before = m.earned;
+      m = shareCurrent(c2, m);
+      assert.ok(m.posts[m.index].shared && m.sharedTo.includes('laia'));
+      if (p.share.kind === 'dopamine') assert.equal(m.earned, before + p.share.amount);
+      shared++;
+    } else {
+      if (p.type !== 'food' || m.sharedTo.includes('laia')) { assert.equal(t.length, 0); assert.equal(shareCurrent(c2, m), m); blocked++; }
+    }
+    m = nP(c2, { ...m, battery: 100, sleepiness: 0 });
+  }
+  assert.equal(shared, 1, 'one share per friend per night');
+  assert.ok(blocked > 0 && FRIEND_MAP.laia.type === 'food');
+  console.log('✔ tag/share checks passed');
 }
 
 // ---------- Balance simulation ----------

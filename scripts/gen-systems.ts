@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { APPS } from '../src/game/apps';
 import { BASE, DIFFICULTIES } from '../src/game/balance';
-import { TAGS, TYPES } from '../src/game/content';
+import { TAGS, tagScope, TYPES, UNIVERSAL_TAGS } from '../src/game/content';
 import { UPGRADES } from '../src/game/economy';
 import { FRIENDS } from '../src/game/friends';
 import { PACKS } from '../src/game/shop';
@@ -44,9 +44,14 @@ p('- **Like value:** 🧠 you get when you like it (costs 1 like).');
 p(`- **Rarity:** Rare ×${b.rarity.rareMult} (${b.rarity.rare * 100}%), Viral ×${b.rarity.viralMult} (${b.rarity.viral * 100}%). Only good categories can be rare.`);
 p(b.tolerance.decay === 1 ? '- **Tolerance:** off by default (repeat categories are not penalised). The Variety Seeker friend rewards new categories instead.' : `- **Tolerance:** ×${b.tolerance.decay} per repeat (floor ×${b.tolerance.floor}).`);
 p('- **Breakdown:** each post shows *base → actual* and, on tap, every step that changed it (rarity, tolerance, perks, combo, apps, friends).', '');
-p('| Category | Seen | Like | Sleepiness | Good? | Favourite tags |', '|---|---|---|---|---|---|');
-for (const t of TYPES) p(`| ${t.icon} ${t.label} | ${range(t.view)} | ${range(t.like)} | ${t.sleep >= 0 ? '+' : ''}${t.sleep} | ${t.positive ? 'yes' : 'no'} | ${t.tagAffinity.map((x) => TAG_LABEL[x]).join(' ')} |`);
-p('', `Tags: ${TAGS.map((t) => t.label).join(' · ')}`, '');
+p('| Category | Seen | Like | Sleepiness | Good? | Exclusive tag | Shared tags |', '|---|---|---|---|---|---|---|');
+for (const t of TYPES) p(`| ${t.icon} ${t.label} | ${range(t.view)} | ${range(t.like)} | ${t.sleep >= 0 ? '+' : ''}${t.sleep} | ${t.positive ? 'yes' : 'no'} | ${TAG_LABEL[t.ownTag]} | ${t.sharedTags.map((x) => TAG_LABEL[x]).join(' ')} |`);
+p('', '### Tags', '');
+p(`A post carries ${b.tags.min}–${b.tags.max} tags, only from its category's pool: its **exclusive** tag (only ever on that category), its **2 shared** tags (each shared by a few categories), and the **universal** tags (any post). Pick weights: exclusive ${b.tags.weights.own}, shared ${b.tags.weights.shared}, universal ${b.tags.weights.universal} (+${b.tags.signatureBonus} for the channel's signature tags). So themes like Food + #yummy + #aesthetic are buildable, and #floof never shows on Food.`, '');
+p(`Universal: ${UNIVERSAL_TAGS.map((t) => TAG_LABEL[t]).join(' · ')}`, '');
+p('| Shared tag | Shows on |', '|---|---|');
+for (const t of TAGS) { const sc = tagScope(t.id); if (sc.kind === 'shared') p(`| ${t.label} | ${sc.types.map((x) => TYPE_LABEL[x]).join(', ')} |`); }
+p('');
 
 p('## 2. Night actions (charges per night)', '');
 p('| Action | Start | What it does |', '|---|---|---|');
@@ -54,7 +59,15 @@ p(`| ❤️ Like (or double-tap) | ${b.start.likes} | Collect the like value; ac
 p(`| 🚩 Report | ${b.start.reports} | That category ×${b.report.factor} as frequent **for tonight only** |`);
 p(`| ➕ Follow | ${b.start.follows} | Channel followed for the run; each followed channel = ${b.follow.sharePerChannel * 100}% of the feed (max ${b.follow.maxShare * 100}%) |`);
 p(`| 🔖 Save for later | ${b.start.saves} | Keep a post; like it from the tray later to fire its combo when you want |`);
-p('', 'Ads can never be liked, reported, saved or followed.', '');
+p(`| 📤 Share | — | Send the post to a friend **of the same category** (each friend takes one share per night). Every post has a share bonus, stronger than a like |`);
+p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
+p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');
+p(`| 🧠 Dopamine | ${b.share.weights.dopamine} | +base like ×${b.share.dopamineMult} (min ${b.share.dopamineMin}) |`);
+p(`| Combo | ${b.share.weights.combo} | Mult ×${b.share.comboMult} on your next post of that category (within ${b.share.comboWindow}) |`);
+p(`| 🔋 Battery | ${b.share.weights.battery} | +${b.share.battery}% battery |`);
+p(`| 😴 Wake up | ${b.share.weights.sleep} | −${b.share.sleep} sleepiness |`);
+p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |`);
+p('', 'No sharing on the Group Chat Muted boss night.', '');
 
 p('## 3. Combos', '');
 p(`${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%) or "**Mult ×${b.combo.mults.join('/×')}**" (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
@@ -97,8 +110,8 @@ p('### Packs (pick from cards; tier is random)', '', '| Pack | Cards | Keep | Ba
 for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${pk.baseCost} |`);
 p('', `Pack prices +${b.shop.packPriceGrowthPerNight * 100}% per night.`, '');
 
-p('## 8. Friends (max 5, from Friend Request packs)', '', 'Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss.', '', '| Friend | Rarity | Effect |', '|---|---|---|');
-for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${f.rarity} | ${plain(f.description)} |`);
+p('## 8. Friends (max 5, from Friend Request packs)', '', 'Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss.', '', '| Friend | Category (shares) | Rarity | Effect |', '|---|---|---|---|');
+for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(f.description)} |`);
 p('');
 
 p('## 9. Apps (max 5, from promoted posts in the feed → real rewarded ad)', '', `Applied **in list order, top → bottom**, before friends. 0–2 promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}).`, '', '| App | Rarity | Effect |', '|---|---|---|');

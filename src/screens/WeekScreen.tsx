@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MenuButton } from '../components/MenuButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
 import { getBalance } from '../game/balance';
@@ -12,6 +13,7 @@ interface Props {
   save: SaveData;
   onPlay: () => void;
   onSkip: () => void;
+  onExit: () => void;
 }
 
 /** Your most-seen / most-liked categories this week (what the memory bosses will punish). */
@@ -30,7 +32,7 @@ function WeekMemory({ save, liked }: { save: SaveData; liked: boolean }) {
 }
 
 /** Before each night: where you are in the run, tonight's target, Sunday's boss, Play or Skip. */
-export function WeekScreen({ save, onPlay, onSkip }: Props) {
+export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const insets = useSafeAreaInsets();
   const b = getBalance(save.difficulty);
   const day = save.day;
@@ -44,6 +46,7 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
+      <MenuButton onPress={onExit} />
       <Text style={styles.kicker}>
         Week {week} of {weeks} · Night {day} of {totalNights(save)}
       </Text>

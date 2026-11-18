@@ -26,7 +26,20 @@ export type TagId =
   | 'satisfying'
   | 'motivation'
   | 'trending'
-  | 'nostalgia';
+  | 'nostalgia'
+  // one exclusive tag per category
+  | 'floof'
+  | 'brainrot'
+  | 'yummy'
+  | 'wanderlust'
+  | 'gains'
+  | 'besties'
+  | 'tea'
+  | 'breaking'
+  | 'sponsored'
+  | 'tothemoon'
+  | 'tingles'
+  | 'situationship';
 
 export type PostKind = 'text' | 'photo' | 'video';
 export type Rarity = 'common' | 'rare' | 'viral';
@@ -48,6 +61,14 @@ export interface ActiveCombo extends Combo {
   key: string;
   remaining: number;
   sourceEmoji: string;
+}
+
+/** What happens when you share a post with a friend of the same category. */
+export type ShareKind = 'dopamine' | 'combo' | 'battery' | 'sleep' | 'likes';
+export interface ShareEffect {
+  kind: ShareKind;
+  /** 🧠 for dopamine, % for battery, sleepiness removed for sleep, likes for likes, the Mult for combo */
+  amount: number;
 }
 
 /** One line of a post's value breakdown: "+2 · 📸 Snappy", "×2 · Rare"… */
@@ -109,6 +130,9 @@ export interface Post {
   fromFollowed: boolean;
   /** Promoted app: installing it plays a real rewarded ad */
   appAd?: string;
+  /** Bonus for sharing this post with a friend of its category */
+  share: ShareEffect | null;
+  shared: boolean;
   seen: boolean;
   liked: boolean;
   reported: boolean;
@@ -249,6 +273,8 @@ export interface NightState {
   buffs: NightBuff[];
   boss: BossId | null;
   typeLiked: Partial<Record<TypeId, number>>;
+  /** Friends you've already shared a post with tonight (one each) */
+  sharedTo: string[];
 }
 
 export interface NightResult {

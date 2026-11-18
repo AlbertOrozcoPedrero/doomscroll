@@ -9,7 +9,14 @@ export interface Balance {
   perLevel: { likes: number; reports: number; follows: number; saves: number; battery: number };
   maxUpgradeLevel: number;
 
-  tags: { min: number; max: number; /** chance a tag comes from the type's/channel's favourites */ affinity: number };
+  tags: {
+    min: number;
+    max: number;
+    /** Pick weights: the category's exclusive tag, its 2 shared tags (each), universal tags (each) */
+    weights: { own: number; shared: number; universal: number };
+    /** Extra weight for the channel's signature tags */
+    signatureBonus: number;
+  };
 
   rewards: {
     /** Multiplier on positive rewards */
@@ -118,6 +125,18 @@ export interface Balance {
   };
 
   follow: { sharePerChannel: number; maxShare: number };
+  /** Sharing a post with a friend of its category (one share per friend per night) */
+  share: {
+    weights: Record<'dopamine' | 'combo' | 'battery' | 'sleep' | 'likes', number>;
+    /** 🧠 = post's base like × this (at least `dopamineMin`) */
+    dopamineMult: number;
+    dopamineMin: number;
+    comboMult: number;
+    comboWindow: number;
+    battery: number;
+    sleep: number;
+    likes: number;
+  };
 
   /** Reports only last for the current night */
   report: { factor: number; min: number };
@@ -152,7 +171,7 @@ export const BASE: Balance = {
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15 },
   maxUpgradeLevel: 10,
 
-  tags: { min: 0, max: 3, affinity: 0.7 },
+  tags: { min: 0, max: 3, weights: { own: 3, shared: 2, universal: 1 }, signatureBonus: 2 },
 
   rewards: { positiveMult: 1, negativeMult: 1 },
 
@@ -195,6 +214,7 @@ export const BASE: Balance = {
   combo: { chance: 0.3, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   follow: { sharePerChannel: 0.12, maxShare: 0.45 },
+  share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 3, dopamineMin: 15, comboMult: 3, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
 
   report: { factor: 0.5, min: 0.1 },
 

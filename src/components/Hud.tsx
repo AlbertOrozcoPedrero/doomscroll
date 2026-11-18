@@ -32,9 +32,10 @@ interface Props {
   friendsCount: number;
   appsCount: number;
   onTab: (tab: NightTab) => void;
+  onExit: () => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, appsCount }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, appsCount, onExit }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -75,6 +76,9 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
             </View>
           </View>
         </Pressable>
+        <Pressable onPress={onExit} hitSlop={10} style={styles.exit} testID="exit-run" accessibilityLabel="Leave the night">
+          <Text style={styles.exitText}>✕</Text>
+        </Pressable>
         <Pressable onPress={() => onTab('apps')} hitSlop={8} testID="tab-apps">
           <View style={styles.friendsTab}>
             <Text style={[styles.tab, tab === 'apps' && styles.tabActive]}>Apps</Text>
@@ -112,6 +116,8 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
 }
 
 const styles = StyleSheet.create({
+  exit: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 4 },
+  exitText: { color: 'rgba(255,255,255,0.7)', fontWeight: '900', fontSize: 16 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 22 },
   leftRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },

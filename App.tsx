@@ -9,18 +9,19 @@ import { ensureShop, installApp, reorderApps, reorderFriends } from './src/game/
 import { loadSave, writeSave } from './src/game/storage';
 import { NightResult, SaveData } from './src/game/types';
 import { HomeScreen } from './src/screens/HomeScreen';
+import { MenuScreen } from './src/screens/MenuScreen';
 import { NightScreen } from './src/screens/NightScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { WeekScreen } from './src/screens/WeekScreen';
 import { skipNight } from './src/game/run';
 import { colors } from './src/theme';
 
-type Screen = { name: 'home' } | { name: 'week' } | { name: 'night'; key: number } | { name: 'summary'; result: NightResult; first: boolean };
+type Screen = { name: 'menu' } | { name: 'home' } | { name: 'week' } | { name: 'night'; key: number } | { name: 'summary'; result: NightResult; first: boolean };
 
 export default function App() {
   const [save, setSave] = useState<SaveData | null>(null);
   const saveRef = useRef<SaveData | null>(null);
-  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const [screen, setScreen] = useState<Screen>({ name: 'menu' });
 
   // Web is only for quick testing: stop the page itself from bouncing/scrolling.
   useEffect(() => {
@@ -43,12 +44,21 @@ export default function App() {
       const loaded = s.runOver || s.runWon ? newRun(s) : s;
       const skippedLast = loaded.history[loaded.history.length - 1] === 'skipped';
       update(skippedLast ? loaded : ensureShop(loaded));
-      // The very first night (and every new run) starts straight away: no shop before you've played.
-      if (!loaded.firstNightDone || loaded.day === 1) setScreen({ name: 'night', key: Date.now() });
-      // After a skip there's no shop: back to the week overview.
-      else if (skippedLast) setScreen({ name: 'week' });
+      setScreen({ name: 'menu' });
     });
   }, [update]);
+
+  /** Where "Continue" takes you. */
+  const resume = () => {
+    const s = saveRef.current!;
+    // The very first night (and every new run) starts straight away: no shop before you've played.
+    if (!s.firstNightDone || s.day === 1) setScreen({ name: 'night', key: Date.now() });
+    // After a skip there's no shop: back to the week overview.
+    else if (s.history[s.history.length - 1] === 'skipped') setScreen({ name: 'week' });
+    else setScreen({ name: 'home' });
+  };
+  const toMenu = () => setScreen({ name: 'menu' });
+  const canContinue = !!save && save.day > 1 && !save.runOver && !save.runWon;
 
   const startNewRun = () => {
     update(ensureShop(newRun(saveRef.current!)));
@@ -67,14 +77,18 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <View style={styles.root}>
+        {screen.name === 'menu' && (
+          <MenuScreen save={save} update={update} canContinue={canContinue} onContinue={resume} onNewRun={startNewRun} />
+        )}
         {screen.name === 'home' && (
-          <HomeScreen save={save} update={update} onStart={() => setScreen({ name: 'week' })} onNewRun={startNewRun} />
+          <HomeScreen save={save} update={update} onStart={() => setScreen({ name: 'week' })} onNewRun={startNewRun} onExit={toMenu} />
         )}
         {screen.name === 'week' && (
           <WeekScreen
             save={save}
             onPlay={() => setScreen({ name: 'night', key: Date.now() })}
             onSkip={() => update(skipNight(saveRef.current!))}
+            onExit={toMenu}
           />
         )}
         {screen.name === 'night' && (
@@ -84,6 +98,7 @@ export default function App() {
             onReorderApps={(order) => update(reorderApps(saveRef.current!, order))}
             onInstallApp={(appId, replaceIndex) => update(installApp(saveRef.current!, appId, replaceIndex))}
             onReorderFriends={(order) => update(reorderFriends(saveRef.current!, order))}
+            onExit={toMenu}
             onFinish={(result) => {
               const cur = saveRef.current!;
               const first = cur.day === 1;
@@ -100,6 +115,7 @@ export default function App() {
             save={save}
             isFirstNight={screen.first}
             onContinue={() => setScreen({ name: 'home' })}
+            onMenu={toMenu}
             onNewRun={startNewRun}
           />
         )}

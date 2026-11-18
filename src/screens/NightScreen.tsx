@@ -1,3 +1,5 @@
+import { ConfirmModal } from '../components/ConfirmModal';
+import { FRIEND_MAP } from '../game/friends';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +24,8 @@ import {
   finishNight,
   followCurrent,
   likeCurrent,
+  shareCurrent,
+  shareTargets,
   likeSaved,
   nextPost,
   projectedTotal,
@@ -40,6 +44,8 @@ interface Props {
   onReorderApps: (order: string[]) => void;
   onInstallApp: (appId: string, replaceIndex?: number) => void;
   onReorderFriends: (order: string[]) => void;
+  /** Leave to the main menu (tonight restarts on Continue) */
+  onExit: () => void;
 }
 
 const haptic = (fn: () => Promise<void>) => {
@@ -47,7 +53,8 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {});
 };
 
-export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends }: Props) {
+export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends, onExit }: Props) {
+  const [exitAsk, setExitAsk] = useState(false);
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const ctx = useMemo(() => ctxFromSave(save), [save]);
@@ -164,6 +171,15 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
     });
   const onReport = () => act((n) => reportCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)));
   const onFollow = () => act((n) => followCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
+  const onShare = () =>
+    act(
+      (n) => shareCurrent(ctx, n),
+      (b) => {
+        const post = b.posts[b.index];
+        if (post.share?.kind === 'dopamine') pushFloat(post.share.amount, '📤');
+        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+      },
+    );
   const onSave = () => act(saveCurrent, () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
   const onLikeSaved = (id: string) =>
     act(
@@ -262,6 +278,9 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           onReport={onReport}
           onFollow={onFollow}
           onSave={onSave}
+          shareTo={role === 'current' ? (shareTargets(ctx, night, p)[0] ?? null) : null}
+          shareUsed={ctx.shareFriends.some((id) => FRIEND_MAP[id].type === p.type && night.sharedTo.includes(id))}
+          onShare={onShare}
           appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
           onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
         />
@@ -303,10 +322,24 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
             friendsCount={save.friends.length}
             appsCount={save.apps.length}
             onTab={setTab}
+            onExit={() => setExitAsk(true)}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
+
+      <ConfirmModal
+        visible={exitAsk}
+        title="Leave tonight?"
+        message="Tonight's progress is lost. Your run is saved: Continue from the main menu restarts this night."
+        confirmLabel="Leave"
+        destructive
+        onCancel={() => setExitAsk(false)}
+        onConfirm={() => {
+          setExitAsk(false);
+          onExit();
+        }}
+      />
 
       <Modal visible={!!replacePick} transparent animationType="fade" onRequestClose={() => setReplacePick(null)}>
         <View style={styles.replaceBg}>

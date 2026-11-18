@@ -4,7 +4,8 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { isInteractive } from '../game/engine';
-import { Post, Step } from '../game/types';
+import { FRIEND_MAP } from '../game/friends';
+import { Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
@@ -31,6 +32,11 @@ interface Props {
   onFollow: () => void;
   onSave: () => void;
   onInstall?: () => void;
+  /** Friend who'd take this post if you share it now (same category, not used tonight) */
+  shareTo: string | null;
+  /** You have a friend of this category, but already shared with them tonight */
+  shareUsed: boolean;
+  onShare: () => void;
 }
 
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, viral: '#ff4dd2' } as const;
@@ -77,6 +83,22 @@ function ValueRow({ icon, label, value, base, steps, expanded }: { icon: string;
         ))}
     </View>
   );
+}
+
+/** What sharing does, as a short value: "+30 🧠", "Mult ×3", "+15% 🔋"… */
+export function shareValue(e: ShareEffect): string {
+  switch (e.kind) {
+    case 'dopamine':
+      return `+${e.amount} 🧠`;
+    case 'combo':
+      return `[mult:${e.amount}]`;
+    case 'battery':
+      return `+${e.amount}% 🔋`;
+    case 'sleep':
+      return `−${e.amount} 😴`;
+    case 'likes':
+      return `+${e.amount} ❤️`;
+  }
 }
 
 /** Indented bullet under a row */
@@ -199,6 +221,34 @@ function PostCardBase(p: Props) {
                     <ComboText combo={post.combo} />
                   </Bullet>
                 )}
+                {post.share && (
+                  <>
+                    <View style={styles.valueRow}>
+                      <Text style={styles.effectIcon}>📤</Text>
+                      <Text style={styles.effectLabel}>{post.shared ? 'Shared' : 'Share'}</Text>
+                      <View style={styles.leaderBox}>
+                        <Text style={styles.leader}>{LEADER}</Text>
+                      </View>
+                      <RichText text={shareValue(post.share)} size={13} />
+                    </View>
+                    <Bullet>
+                      <RichText
+                        size={12}
+                        text={
+                          post.shared
+                            ? 'Sent ✓'
+                            : post.share.kind === 'combo'
+                              ? `on your next [type:${post.type}] post · ${p.shareTo ? `with ${FRIEND_MAP[p.shareTo].avatar}` : p.shareUsed ? 'friend already used tonight' : `needs a [type:${post.type}] friend`}`
+                              : p.shareTo
+                                ? `with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`
+                                : p.shareUsed
+                                  ? `your [type:${post.type}] friend already got one tonight`
+                                  : `needs a [type:${post.type}] friend`
+                        }
+                      />
+                    </Bullet>
+                  </>
+                )}
                 {post.reported && <Bullet text={`Reported: you'll see less ${def.label}`} />}
                 {post.saved && <Bullet text="Saved: like it later from the tray" />}
               </>
@@ -219,6 +269,7 @@ function PostCardBase(p: Props) {
           <RailButton icon={post.liked ? '❤️' : '🤍'} count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
           <RailButton icon={post.reported ? '🚫' : '🚩'} count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           <RailButton icon="🔖" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
+          <RailButton icon={post.shared ? '✅' : '📤'} count={p.shareTo ? 1 : 0} active={post.shared} disabled={!p.shareTo || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
         </View>
       )}
 
