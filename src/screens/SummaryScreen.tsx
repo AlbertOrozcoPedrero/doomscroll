@@ -21,7 +21,7 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
 
 export function SummaryScreen({ result, isFirstNight, onContinue }: Props) {
   const insets = useSafeAreaInsets();
-  const suppressed = TYPES.filter((t) => result.reportWeights[t.id] < 0.95);
+  const suppressed = TYPES.filter((t) => t.id !== 'ads' && result.reportWeights[t.id] < 0.95);
   const newFollows = result.followedChannels.slice(-result.followed).filter((id) => CHANNEL_MAP[id]);
 
   return (

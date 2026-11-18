@@ -3,7 +3,7 @@ import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
-import { tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost } from '../game/economy';
+import { tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from '../game/economy';
 import { SaveData, TagId, TypeId, UpgradeId } from '../game/types';
 import { colors } from '../theme';
 
@@ -76,7 +76,7 @@ export function HomeScreen(p: Props) {
         {tab === 'phone' &&
           UPGRADES.map((u) => {
             const level = save.upgrades[u.id];
-            const maxed = level >= b.maxUpgradeLevel;
+            const maxed = level >= upgradeMaxLevel(u.id, b);
             const cost = upgradeCost(u.id, level, b);
             return (
               <View key={u.id} style={styles.row}>
@@ -95,8 +95,8 @@ export function HomeScreen(p: Props) {
 
         {tab === 'feed' && (
           <>
-            <Text style={styles.help}>Tune your algorithm. Showing more of one type makes its combos easier to chain. Moving back toward normal is free.</Text>
-            {TYPES.map((t) => {
+            <Text style={styles.help}>Tune your algorithm. Showing more of one type makes its combos easier to chain. Moving back toward normal is free. To see fewer ads, get 🛡️ Ad Blocker in the Phone tab.</Text>
+            {TYPES.filter((t) => t.id !== 'ads').map((t) => {
               const level = save.typeBias[t.id];
               const lessCost = typeBiasStepCost(save, t.id, -1);
               const moreCost = typeBiasStepCost(save, t.id, 1);

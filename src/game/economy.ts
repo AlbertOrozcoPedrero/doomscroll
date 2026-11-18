@@ -8,6 +8,8 @@ export interface UpgradeDef {
   name: string;
   emoji: string;
   describe: (level: number, b: Balance) => string;
+  /** Overrides Balance.maxUpgradeLevel */
+  maxLevel?: (b: Balance) => number;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -23,6 +25,13 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Late Coffee',
     emoji: '☕',
     describe: (l, b) => (l === 0 ? 'Normal sleepiness' : `−${Math.round(l * b.sleep.coffeePerLevel * 100)}% sleepiness gain`),
+  },
+  {
+    id: 'adblock',
+    name: 'Ad Blocker',
+    emoji: '🛡️',
+    describe: (l, b) => (l === 0 ? 'Ads at full strength' : `Ads ×${Math.pow(b.ads.blockFactorPerLevel, l).toFixed(2)} as often`),
+    maxLevel: (b) => b.ads.maxBlockLevel,
   },
   {
     id: 'algorithm',
@@ -49,11 +58,13 @@ export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.
 export const typeBiasCost = (level: number, b: Balance) => cost(b.costs.typeBias, Math.abs(level), b);
 export const tagPerkCost = (level: number, b: Balance) => cost(b.costs.tagPerk, level, b);
 
+export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
+
 export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
   const b = getBalance(save.difficulty);
   const level = save.upgrades[id];
   const c = upgradeCost(id, level, b);
-  if (level >= b.maxUpgradeLevel || save.dopamine < c) return save;
+  if (level >= upgradeMaxLevel(id, b) || save.dopamine < c) return save;
   return { ...save, dopamine: save.dopamine - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
 }
 
@@ -106,7 +117,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     dopamine: 0,
     lifetimeDopamine: 0,
-    upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0 },
+    upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0 },
     typeBias: defaultTypeRecord(0),
     tagPerks: defaultTagRecord(0),
     reportWeights: defaultTypeRecord(1),

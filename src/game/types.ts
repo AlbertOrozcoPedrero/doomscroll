@@ -71,7 +71,6 @@ export interface Post {
   viewReward: number;
   likeReward: number;
   sleepDelta: number;
-  batteryCost: number;
   combo: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
@@ -90,6 +89,7 @@ export interface Upgrades {
   saves: number;
   coffee: number;
   algorithm: number;
+  adblock: number;
 }
 export type UpgradeId = keyof Upgrades;
 

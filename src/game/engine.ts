@@ -34,8 +34,12 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function typeWeight(ctx: Ctx, reportWeights: Record<TypeId, number>, type: TypeId): number {
+  if (type === 'ads') return TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
   return TYPE_MAP[type].baseWeight * reportWeights[type] * Math.pow(ctx.b.typeBias.step, ctx.typeBias[type]);
 }
+
+/** Ads can't be liked, reported, saved or followed. */
+export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 
 export function followShare(ctx: Ctx, followedCount: number): number {
   return Math.min(ctx.b.follow.maxShare, followedCount * ctx.b.follow.sharePerChannel);
@@ -120,7 +124,6 @@ export function generatePost(
     viewReward,
     likeReward,
     sleepDelta: def.sleep,
-    batteryCost: b.battery[kind],
     combo,
     boost: 1,
     fromFollowed: feed.followed.includes(channel.id),
@@ -191,7 +194,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ...night,
     posts,
     index: i,
-    battery: Math.round((night.battery - post.batteryCost) * 10) / 10,
+    // Battery only drains from scrolling (the first post is already on screen).
+    battery: i === 0 ? night.battery : Math.round((night.battery - b.battery.perSwipe) * 10) / 10,
     sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
     earned: night.earned + viewReward,
     seenCount: night.seenCount + 1,
@@ -265,7 +269,7 @@ const current = (n: NightState) => n.posts[n.index];
 
 export function likeCurrent(night: NightState): NightState {
   const post = current(night);
-  if (night.ended || !post || post.liked || post.reported || post.saved || night.likesLeft <= 0) return night;
+  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.likesLeft <= 0) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, liked: true };
   return {
@@ -281,7 +285,7 @@ export function likeCurrent(night: NightState): NightState {
 
 export function reportCurrent(ctx: Ctx, night: NightState): NightState {
   const post = current(night);
-  if (night.ended || !post || post.liked || post.reported || post.saved || night.reportsLeft <= 0) return night;
+  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.reportsLeft <= 0) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, reported: true };
   const { factor, min } = ctx.b.report;
@@ -297,7 +301,7 @@ export function reportCurrent(ctx: Ctx, night: NightState): NightState {
 
 export function canFollow(night: NightState): boolean {
   const post = current(night);
-  return !!post && !night.ended && night.followsLeft > 0 && !night.followed.includes(post.channelId) && post.type !== 'ads';
+  return !!post && !night.ended && night.followsLeft > 0 && !night.followed.includes(post.channelId) && isInteractive(post);
 }
 
 export function followCurrent(ctx: Ctx, night: NightState): NightState {
@@ -316,7 +320,7 @@ export function followCurrent(ctx: Ctx, night: NightState): NightState {
 
 export function saveCurrent(night: NightState): NightState {
   const post = current(night);
-  if (night.ended || !post || post.liked || post.reported || post.saved || night.savesLeft <= 0) return night;
+  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.savesLeft <= 0) return night;
   const saved: Post = { ...post, saved: true };
   const posts = night.posts.slice();
   posts[night.index] = saved;

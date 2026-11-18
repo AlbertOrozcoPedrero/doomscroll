@@ -28,7 +28,11 @@ export interface Balance {
     coffeePerLevel: number;
   };
 
-  battery: { text: number; photo: number; video: number };
+  /** Battery only drains when you swipe to the next post. */
+  battery: { perSwipe: number };
+
+  /** Ads: always bad, can't be interacted with. Ad Blocker multiplies their frequency per level. */
+  ads: { blockFactorPerLevel: number; maxBlockLevel: number };
 
   tolerance: { decay: number; floor: number };
 
@@ -72,6 +76,7 @@ export interface Balance {
     saves: number;
     coffee: number;
     algorithm: number;
+    adblock: number;
     typeBias: number;
     tagPerk: number;
   };
@@ -90,7 +95,9 @@ export const BASE: Balance = {
 
   sleep: { basePerPost: 2.2, idlePerSec: 0.25, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08 },
 
-  battery: { text: 1, photo: 2, video: 3.5 },
+  battery: { perSwipe: 2.2 },
+
+  ads: { blockFactorPerLevel: 0.7, maxBlockLevel: 5 },
 
   tolerance: { decay: 0.85, floor: 0.25 },
 
@@ -117,6 +124,7 @@ export const BASE: Balance = {
     saves: 150,
     coffee: 100,
     algorithm: 150,
+    adblock: 80,
     typeBias: 70,
     tagPerk: 90,
   },
@@ -141,7 +149,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     overrides: {
       rewards: { positiveMult: 0.85, negativeMult: 1.5 },
       sleep: { basePerPost: 2.5 },
-      battery: { video: 4, photo: 2.3 },
+      battery: { perSwipe: 2.5 },
       combo: { chance: 0.25 },
       costs: { growth: 1.7 },
     },

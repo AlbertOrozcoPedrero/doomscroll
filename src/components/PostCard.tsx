@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
-import { describeCombo } from '../game/engine';
+import { describeCombo, isInteractive } from '../game/engine';
 import { Post } from '../game/types';
 import { colors, fmt } from '../theme';
 
@@ -84,9 +84,10 @@ function PostCardBase(p: Props) {
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
 
-  const canLike = !post.liked && !post.reported && !post.saved && counts.likes > 0;
-  const canReport = !post.liked && !post.reported && !post.saved && counts.reports > 0;
-  const canSave = !post.liked && !post.reported && !post.saved && counts.saves > 0;
+  const interactive = isInteractive(post);
+  const canLike = interactive && !post.liked && !post.reported && !post.saved && counts.likes > 0;
+  const canReport = interactive && !post.liked && !post.reported && !post.saved && counts.reports > 0;
+  const canSave = interactive && !post.liked && !post.reported && !post.saved && counts.saves > 0;
 
   const like = () => {
     if (!canLike) return;
@@ -183,13 +184,15 @@ function PostCardBase(p: Props) {
             </Animated.Text>
           )}
 
-          {/* Action rail: counts only */}
+          {/* Action rail: counts only (ads get none) */}
+          {interactive && (
           <View style={styles.rail}>
             <RailButton icon={post.liked ? '❤️' : '🤍'} count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
             <RailButton icon="🚩" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
             <RailButton icon={p.isFollowing ? '✅' : '➕'} count={counts.follows} active={p.isFollowing} disabled={!p.canFollow} onPress={p.onFollow} label="Follow" testID="follow-button" />
             <RailButton icon="🔖" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
           </View>
+          )}
         </Pressable>
 
         {/* Body: caption, tags, effects */}
@@ -210,7 +213,14 @@ function PostCardBase(p: Props) {
           )}
           <View style={styles.effects} testID="effects">
             <EffectRow icon="👀" label="Seen" value={post.viewReward} />
-            <EffectRow icon={post.liked ? '❤️' : '🤍'} label={post.liked ? 'Liked' : 'Like'} value={post.likeReward} />
+            {interactive ? (
+              <EffectRow icon={post.liked ? '❤️' : '🤍'} label={post.liked ? 'Liked' : 'Like'} value={post.likeReward} />
+            ) : (
+              <>
+                <EffectRow icon="😴" label="Makes you sleepier" />
+                <EffectRow icon="📢" label="Ad · can't be liked, reported, saved or followed" />
+              </>
+            )}
             {post.combo && <EffectRow icon="🔗" label={`On like · ${describeCombo(post.combo)}`} highlight />}
             {post.reported && <EffectRow icon="🚩" label={`Reported · less ${def.label}`} />}
             {post.saved && <EffectRow icon="🔖" label="Saved · like it later from the tray" />}

@@ -42,6 +42,8 @@ const HINTS = [
   '🔗 Like a combo post and the next matching post gets multiplied',
 ];
 
+const AD_HINT = '📢 Ads drain dopamine and make you sleepy. Just swipe past.';
+
 export function NightScreen({ save, onFinish }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -207,7 +209,7 @@ export function NightScreen({ save, onFinish }: Props) {
           counts={counts}
           canFollow={role === 'current' && canFollow(night)}
           isFollowing={night.followed.includes(p.channelId)}
-          hint={night.day === 1 && role === 'current' ? HINTS[night.index] : undefined}
+          hint={night.day === 1 && role === 'current' ? (p.type === 'ads' ? AD_HINT : HINTS[night.index]) : undefined}
           onLike={onLike}
           onReport={onReport}
           onFollow={onFollow}

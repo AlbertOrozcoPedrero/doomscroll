@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../src/game/balance';
 import { TYPES } from '../src/game/content';
-import { buyUpgrade, newSave, shiftTypeBias, UPGRADES, upgradeCost } from '../src/game/economy';
+import { buyUpgrade, newSave, shiftTypeBias, UPGRADES, upgradeCost, upgradeMaxLevel } from '../src/game/economy';
 import {
   applyResult,
   canFollow,
@@ -94,6 +94,25 @@ import { NightState, SaveData } from '../src/game/types';
   const before = s.dopamine;
   s = shiftTypeBias(s, 'fitness', -1);
   assert.equal(s.dopamine, before, 'moving bias back to 0 is free');
+  // ads: no interactions, always bad; battery only drains on swipe
+  let ad = startNight(save);
+  for (let i = 0; i < 300 && ad.posts[ad.index].type !== 'ads'; i++) ad = nextPost(ctx, { ...ad, sleepiness: 0, battery: 100 });
+  const adPost = ad.posts[ad.index];
+  assert.equal(adPost.type, 'ads');
+  assert.ok(adPost.viewReward < 0, 'ads take dopamine');
+  const adWithCharges = { ...ad, savesLeft: 1 };
+  assert.equal(likeCurrent(adWithCharges), adWithCharges, 'cannot like ads');
+  assert.equal(reportCurrent(ctx, adWithCharges), adWithCharges, 'cannot report ads');
+  assert.equal(saveCurrent(adWithCharges), adWithCharges, 'cannot save ads');
+  assert.equal(canFollow(adWithCharges), false, 'cannot follow ads');
+  assert.equal(a.battery, a.batteryMax, 'first post costs no battery');
+  assert.equal(n1.battery, a.battery - getBalance('normal').battery.perSwipe, 'one swipe = one battery tick');
+  assert.equal(followCurrent(ctx, n1).battery, n1.battery, 'actions do not drain battery');
+  // ad blocker reduces ad frequency
+  const countAds = (s: SaveData) => { let n = startNight(s), c = 0; const cx = ctxFromSave(s); for (let i = 0; i < 400; i++) { n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 }); if (n.posts[n.index].type === 'ads') c++; } return c; };
+  const adsNormal = countAds(save), adsBlocked = countAds({ ...save, upgrades: { ...save.upgrades, adblock: 5 } });
+  assert.ok(adsBlocked < adsNormal * 0.5, `ad blocker works (${adsNormal} → ${adsBlocked})`);
+  console.log(`  ads per 400 posts: ${adsNormal} → ${adsBlocked} with Ad Blocker 5`);
   console.log('✔ unit checks passed');
 }
 
@@ -132,7 +151,7 @@ function campaign(policy: Policy, nights: number, difficulty: Difficulty) {
     posts += r.postsSeen;
     combos += r.comboHits;
     for (;;) {
-      const options = UPGRADES.filter((u) => save.upgrades[u.id] < b.maxUpgradeLevel)
+      const options = UPGRADES.filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b))
         .map((u) => ({ u, c: upgradeCost(u.id, save.upgrades[u.id], b) }))
         .sort((a, z) => a.c - z.c);
       if (!options.length || options[0].c > save.dopamine) break;
