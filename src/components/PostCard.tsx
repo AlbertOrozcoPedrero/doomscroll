@@ -69,8 +69,8 @@ const LEADER = '·'.repeat(80);
 
 /**
  * "Tap to see why": every line has the same 3 parts —
- *   [who did it]  [what it does]  ·····  [= what it changed]
- * e.g.  🤣 MemeDex  Mult ×1.5 ··· +3   |   ⚡ If the next post is [Memes]  +10 ··· +10
+ *   [who did it]: [what it does] ([what it changed])  — one flowing line
+ * e.g.  🤣 MemeDex: Mult ×1.5 (+3)   |   ⚡ If the next post is [Memes]: +10 🧠
  * Combo steps are replaced by one line per combo that landed.
  */
 type BLine = { rule: { add?: number; mult?: number }; source: string; delta?: number };
@@ -106,26 +106,21 @@ function breakdownLines(steps: Step[], hits: Combo[]): BLine[] {
   return out;
 }
 
+function lineText(l: BLine): string {
+  const delta = l.delta !== undefined ? ` (${fmt(l.delta)})` : '';
+  if (l.rule.mult !== undefined) return `${l.source}: [mult:${l.rule.mult}]${delta}`;
+  const add = l.rule.add ?? 0;
+  return `${l.source}: [${add >= 0 ? '+' : '-'}${Math.abs(add)}]`;
+}
+
 function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
   const lines = breakdownLines(steps, hits);
   return (
     <View style={styles.breakdown}>
       {lines.map((l, i) => (
+        // one flowing line: "🤣 MemeDex: Mult ×1.5 (+3)" · "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
         <View key={i} style={styles.bRow}>
-          <View style={styles.bSource}>
-            <RichText size={13} color="rgba(255,255,255,0.92)" text={l.source} />
-          </View>
-          <View style={styles.bRule}>
-            {l.rule.mult !== undefined ? (
-              <MultChip value={String(l.rule.mult)} small />
-            ) : (
-              <Text style={[styles.bAdd, { color: (l.rule.add ?? 0) >= 0 ? '#3ddc84' : colors.danger }]}>{fmt(l.rule.add ?? 0)}</Text>
-            )}
-          </View>
-          <View style={styles.leaderBox}>
-            <Text style={styles.leader}>{LEADER}</Text>
-          </View>
-          <Text style={[styles.bDelta, { color: (l.delta ?? 0) >= 0 ? '#3ddc84' : colors.danger }]}>{l.delta !== undefined ? fmt(l.delta) : ''}</Text>
+          <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(l)} />
         </View>
       ))}
     </View>
@@ -491,7 +486,7 @@ const styles = StyleSheet.create({
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
   breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 30 },
-  bRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bRow: { flexDirection: 'row' },
   bRule: { alignItems: 'flex-start' },
   bAdd: { fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
   bSource: { flexShrink: 1 },
