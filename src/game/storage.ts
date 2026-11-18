@@ -17,6 +17,7 @@ export async function loadSave(): Promise<SaveData> {
       upgrades: { ...base.upgrades, ...p.upgrades },
       typeBias: { ...defaultTypeRecord(0), ...p.typeBias },
       tagPerks: { ...defaultTagRecord(0), ...p.tagPerks },
+      likePerks: { ...defaultTagRecord(0), ...p.likePerks },
       reportWeights: { ...defaultTypeRecord(1), ...p.reportWeights },
       stats: { ...base.stats, ...p.stats },
       followed: p.followed ?? [],

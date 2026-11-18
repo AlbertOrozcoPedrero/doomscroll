@@ -83,12 +83,17 @@ export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveDa
   return { ...save, dopamine: save.dopamine - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
 }
 
-export function buyTagPerk(save: SaveData, tag: TagId): SaveData {
+export type PerkAction = 'see' | 'like';
+const perkField = (a: PerkAction) => (a === 'see' ? 'tagPerks' : 'likePerks') as 'tagPerks' | 'likePerks';
+export const perkLevel = (save: SaveData, tag: TagId, a: PerkAction) => save[perkField(a)][tag];
+
+export function buyTagPerk(save: SaveData, tag: TagId, action: PerkAction = 'see'): SaveData {
   const b = getBalance(save.difficulty);
-  const level = save.tagPerks[tag];
+  const field = perkField(action);
+  const level = save[field][tag];
   const c = tagPerkCost(level, b);
   if (level >= b.tagPerk.maxLevel || save.dopamine < c) return save;
-  return { ...save, dopamine: save.dopamine - c, tagPerks: { ...save.tagPerks, [tag]: level + 1 } };
+  return { ...save, dopamine: save.dopamine - c, [field]: { ...save[field], [tag]: level + 1 } };
 }
 
 export const unfollow = (save: SaveData, channelId: string): SaveData => ({
@@ -120,6 +125,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0 },
     typeBias: defaultTypeRecord(0),
     tagPerks: defaultTagRecord(0),
+    likePerks: defaultTagRecord(0),
     reportWeights: defaultTypeRecord(1),
     followed: [],
     saved: [],

@@ -105,8 +105,8 @@ export interface Balance {
   /** "Show more / less <type>" in the shop. Weight = step ^ level */
   typeBias: { step: number; maxLevel: number };
 
-  /** Tag perks: flat dopamine bonus per level on posts with that tag */
-  tagPerk: { flatPerLevel: number; maxLevel: number };
+  /** Tag perks: flat dopamine per level on posts with that tag, when SEEN or when LIKED */
+  tagPerk: { flatPerLevel: number; likeFlatPerLevel: number; maxLevel: number };
 
   costs: {
     growth: number;
@@ -166,7 +166,7 @@ export const BASE: Balance = {
 
   typeBias: { step: 1.35, maxLevel: 3 },
 
-  tagPerk: { flatPerLevel: 1, maxLevel: 5 },
+  tagPerk: { flatPerLevel: 1, likeFlatPerLevel: 2, maxLevel: 5 },
 
   costs: {
     growth: 1.6,

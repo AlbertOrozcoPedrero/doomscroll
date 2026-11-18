@@ -56,7 +56,30 @@ const styles = StyleSheet.create({
   line: { fontSize: 13, fontWeight: '600' },
   mult: { color: '#ffd23f', fontWeight: '900' },
   title: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  detail: { color: '#fff', fontSize: 13, marginTop: 2 },
+  gain: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },
+  sign: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  signText: { color: '#fff', fontWeight: '900', fontSize: 16, lineHeight: 18 },
 });
+
+/** 👀 See / ❤️ Like, boxed like categories and tags. */
+export function ActionChip({ action, small }: { action: 'see' | 'like'; small?: boolean }) {
+  const see = action === 'see';
+  return (
+    <View style={[styles.chip, { borderColor: see ? '#8ab4ff' : '#ff6b9a', backgroundColor: see ? '#8ab4ff22' : '#ff6b9a22' }, small && styles.small]}>
+      <Text style={[styles.text, { color: see ? '#8ab4ff' : '#ff8fb1' }, small && styles.smallText]}>{see ? '👀 See' : '❤️ Like'}</Text>
+    </View>
+  );
+}
+
+/** Green + / red − badge for "show more / less". */
+export function SignBadge({ dir }: { dir: 1 | -1 }) {
+  return (
+    <View style={[styles.sign, { backgroundColor: dir > 0 ? '#2fbf71' : '#ff4d4d' }]}>
+      <Text style={styles.signText}>{dir > 0 ? '+' : '−'}</Text>
+    </View>
+  );
+}
 
 /** Title for a shop offer / pack card, with categories and tags boxed like everywhere else. */
 export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; keyId: string; fallback: string; level?: number }) {
@@ -64,18 +87,42 @@ export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; ke
     const [type, dir] = keyId.split(':') as [TypeId, string];
     return (
       <View style={styles.inline}>
-        <Text style={styles.title}>{dir === '1' ? 'Show more' : 'Show less'}</Text>
-        <TypeChip type={type} small />
+        <SignBadge dir={dir === '1' ? 1 : -1} />
+        <TypeChip type={type} />
       </View>
     );
   }
   if (kind === 'perk') {
+    const [tag, act] = keyId.split(':');
     return (
       <View style={styles.inline}>
-        <TagChip tag={keyId as TagId} small />
-        <Text style={styles.title}>fan{level !== undefined ? ` → Lv ${level}` : ''}</Text>
+        <ActionChip action={act === 'like' ? 'like' : 'see'} />
+        <TagChip tag={tag as TagId} />
+        {level !== undefined && <Text style={styles.title}>Lv {level}</Text>}
       </View>
     );
   }
   return <Text style={styles.title}>{fallback}</Text>;
+}
+
+/** Description for a shop offer / pack card. */
+export function ChoiceDetail({ kind, keyId, fallback, step, seeAmount, likeAmount }: { kind: string; keyId: string; fallback: string; step: number; seeAmount: number; likeAmount: number }) {
+  if (kind === 'feed') {
+    const more = keyId.endsWith(':1');
+    const pct = more ? Math.round((step - 1) * 100) : Math.round((1 - 1 / step) * 100);
+    return (
+      <Text style={styles.detail}>
+        Frequency <Text style={{ color: more ? '#3ddc84' : '#ff5c5c', fontWeight: '900' }}>{`${more ? '+' : '−'}${pct}%`}</Text>
+      </Text>
+    );
+  }
+  if (kind === 'perk') {
+    const action = keyId.endsWith(':like') ? 'like' : 'see';
+    return (
+      <Text style={styles.detail}>
+        <Text style={styles.gain}>+{action === 'see' ? seeAmount : likeAmount} 🧠</Text> per {action === 'see' ? 'view' : 'like'}
+      </Text>
+    );
+  }
+  return <Text style={styles.detail}>{fallback}</Text>;
 }

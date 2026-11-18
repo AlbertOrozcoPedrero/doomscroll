@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MatchChip } from './Chips';
+import { ComboStack } from './ComboStack';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
@@ -85,15 +85,8 @@ export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount, ap
 
       {/* Active combos + saved tray */}
       <View style={styles.chips} pointerEvents="box-none">
-        {night.activeCombos.map((c) => (
-          <View key={c.key} style={styles.comboChip} pointerEvents="none">
-            <Text style={styles.comboText}>🔗</Text>
-            <MatchChip match={c.match} small />
-            <Text style={styles.comboText}>
-              ×{c.mult} · {c.remaining} left
-            </Text>
-          </View>
-        ))}
+        <ComboStack combos={night.activeCombos} />
+        <View style={{ flex: 1 }} pointerEvents="none" />
         {night.saved.length > 0 && (
           <Pressable onPress={onOpenSaved} style={styles.savedChip} testID="open-saved">
             <Text style={styles.savedText}>🔖 Saved {night.saved.length}</Text>
@@ -126,9 +119,7 @@ const styles = StyleSheet.create({
   countBadge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   countText: { color: '#fff', fontWeight: '900', fontSize: 11 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
-  chips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, marginTop: 6, height: 24, overflow: 'hidden' },
-  comboChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.45)', borderColor: colors.dopamine, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6 },
-  comboText: { color: colors.dopamine, fontSize: 11, fontWeight: '800' },
-  savedChip: { backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center' },
+  chips: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 6, minHeight: 26, zIndex: 10 },
+  savedChip: { backgroundColor: 'rgba(20,18,32,0.92)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   savedText: { color: '#fff', fontSize: 11, fontWeight: '800' },
 });

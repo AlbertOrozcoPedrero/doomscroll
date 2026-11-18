@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChoiceTitle } from '../components/Chips';
+import { ActionChip, ChoiceDetail, ChoiceTitle, TagChip } from '../components/Chips';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
-import { unfollow, UPGRADES } from '../game/economy';
+import { perkLevel, unfollow, UPGRADES } from '../game/economy';
 import { targetFor } from '../game/engine';
 import {
   applyChoice,
@@ -15,6 +15,7 @@ import {
   describeChoice,
   offerCost,
   openPack,
+  parsePerk,
   PACK_MAP,
   packCost,
   reorderApps,
@@ -81,10 +82,10 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
     const can = !o.sold && cost !== null && save.dopamine >= cost;
     return (
       <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
-        <Text style={styles.rowEmoji}>{c.icon}</Text>
+        {o.kind === 'phone' && <Text style={styles.rowEmoji}>{c.icon}</Text>}
         <View style={{ flex: 1 }}>
-          <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? save.tagPerks[o.key as TagId] + 1 : undefined} />
-          <Text style={styles.rowDesc}>{c.description}</Text>
+          <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? perkLevel(save, parsePerk(o.key).tag, parsePerk(o.key).action) + 1 : undefined} />
+          <ChoiceDetail kind={o.kind} keyId={o.key} fallback={c.description} step={b.typeBias.step} seeAmount={b.tagPerk.flatPerLevel} likeAmount={b.tagPerk.likeFlatPerLevel} />
         </View>
         <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
           <Text style={styles.buyText}>{o.sold ? 'SOLD' : cost === 0 ? 'free' : `🧠 ${cost}`}</Text>
@@ -208,12 +209,20 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
             </View>
             <Text style={styles.section}>🏷️ Perks</Text>
             <View style={styles.box}>
-              {TAGS.filter((t) => save.tagPerks[t.id] > 0).map((t) => (
-                <Text key={t.id} style={[styles.owned, { color: t.color }]}>
-                  {t.label} Lv {save.tagPerks[t.id]} · +{save.tagPerks[t.id] * b.tagPerk.flatPerLevel} 🧠/post
-                </Text>
-              ))}
-              {TAGS.every((t) => save.tagPerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
+              {TAGS.flatMap((t) =>
+                (['see', 'like'] as const)
+                  .filter((a) => perkLevel(save, t.id, a) > 0)
+                  .map((a) => (
+                    <View key={`${t.id}-${a}`} style={styles.perkRow}>
+                      <ActionChip action={a} small />
+                      <TagChip tag={t.id} small />
+                      <Text style={styles.owned}>
+                        Lv {perkLevel(save, t.id, a)} · +{perkLevel(save, t.id, a) * (a === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel)} 🧠
+                      </Text>
+                    </View>
+                  )),
+              )}
+              {TAGS.every((t) => save.tagPerks[t.id] === 0 && save.likePerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
             </View>
             <Text style={styles.section}>➕ Following</Text>
             {save.followed.length === 0 && <Text style={styles.help}>Nobody yet. Follows come from upgrades.</Text>}
@@ -321,6 +330,7 @@ const styles = StyleSheet.create({
   buyBtnDisabled: { backgroundColor: colors.surface2 },
   buyText: { color: '#fff', fontWeight: '800', fontVariant: ['tabular-nums'], fontSize: 13 },
   box: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 6 },
+  perkRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   owned: { color: colors.text, fontSize: 13 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   link: { color: colors.textDim, textDecorationLine: 'underline' },

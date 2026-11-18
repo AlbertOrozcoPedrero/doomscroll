@@ -4,7 +4,8 @@ import { FRIEND_MAP } from '../game/friends';
 import { Choice, PackDef } from '../game/shop';
 import { colors } from '../theme';
 import { FriendAvatar } from './Friends';
-import { ChoiceTitle } from './Chips';
+import { ChoiceDetail, ChoiceTitle } from './Chips';
+import { getBalance } from '../game/balance';
 
 export interface OpenPack {
   pack: PackDef;
@@ -68,10 +69,10 @@ export function PackModal({ open, installed, slots, onPick, onDone }: Props) {
             <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={styles.cards}>
               {open.choices.map((c) => (
                 <Pressable key={c.key} style={[styles.card, { borderColor: RARITY_COLOR[c.rarity ?? 'common'] }]} onPress={() => choose(c)} testID={`pick-${c.key}`}>
-                  {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : <Text style={styles.cardIcon}>{c.icon}</Text>}
+                  {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : c.kind === 'phone' ? <Text style={styles.cardIcon}>{c.icon}</Text> : null}
                   <View style={{ flex: 1 }}>
                     <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
-                    <Text style={styles.cardDesc}>{c.description}</Text>
+                    <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} step={getBalance().typeBias.step} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} />
                     {c.rarity && <Text style={[styles.cardRarity, { color: RARITY_COLOR[c.rarity] }]}>{c.rarity.toUpperCase()}</Text>}
                   </View>
                 </Pressable>

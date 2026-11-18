@@ -174,6 +174,20 @@ import { NightState, SaveData } from '../src/game/types';
   const early = tick(hctx, h0, 1).sleepiness - h0.sleepiness;
   const late = tick(hctx, { ...h0, elapsed: 300 }, 1).sleepiness - h0.sleepiness;
   assert.ok(late > early * 2, `hard ramps sleep over time (${early.toFixed(2)} → ${late.toFixed(2)}/s)`);
+  // like perks: +2 per level on liking a post with that tag
+  {
+    const base = newSave(77);
+    let n0 = startNight(base);
+    const c0 = ctxFromSave(base);
+    for (let i = 0; i < 100 && !(n0.posts[n0.index].tags.length && n0.posts[n0.index].type !== 'ads'); i++) n0 = nextPost(c0, { ...n0, sleepiness: 0, battery: 100 });
+    const tag = n0.posts[n0.index].tags[0];
+    const withPerk = { ...base, likePerks: { ...base.likePerks, [tag]: 2 } };
+    let n1 = startNight(withPerk);
+    const c1 = ctxFromSave(withPerk);
+    for (let i = 0; i < n0.index; i++) n1 = nextPost(c1, { ...n1, sleepiness: 0, battery: 100 });
+    const diff = n1.posts[n1.index].likeReward - n0.posts[n0.index].likeReward;
+    assert.ok(diff >= 4, `like perk adds to like reward (+${diff})`);
+  }
   console.log('✔ app/shop/revive checks passed');
 }
 

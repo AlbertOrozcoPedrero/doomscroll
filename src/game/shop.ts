@@ -6,7 +6,7 @@ import { APP_MAP } from './apps';
 import { FRIEND_MAP, FRIENDS } from './friends';
 import { getBalance } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
-import { buyTagPerk, buyUpgrade, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
+import { buyTagPerk, buyUpgrade, PerkAction, perkLevel, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
 import { Rng, rngFor, weightedPick } from './rng';
 import { PackOffer, SaveData, ShopOffer, ShopState, TagId, TypeId, UpgradeId } from './types';
 
@@ -80,9 +80,19 @@ const feedWeight = (key: string) => {
   const neg = NEGATIVE.includes(type as TypeId);
   return dir === '1' ? 3 : neg ? 3 : 1; // mostly "more good stuff" / "less bad stuff"
 };
-function perkKeys(save: SaveData): TagId[] {
+/** Perk keys are `${tag}:see` or `${tag}:like` (old saves: plain tag = see). */
+export function parsePerk(key: string): { tag: TagId; action: PerkAction } {
+  const [tag, action] = key.split(':');
+  return { tag: tag as TagId, action: action === 'like' ? 'like' : 'see' };
+}
+function perkKeys(save: SaveData): string[] {
   const b = getBalance(save.difficulty);
-  return TAG_IDS.filter((t) => save.tagPerks[t] < b.tagPerk.maxLevel);
+  const out: string[] = [];
+  for (const t of TAG_IDS) {
+    if (save.tagPerks[t] < b.tagPerk.maxLevel) out.push(`${t}:see`);
+    if (save.likePerks[t] < b.tagPerk.maxLevel) out.push(`${t}:like`);
+  }
+  return out;
 }
 
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
@@ -101,8 +111,16 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     const t = TYPE_MAP[type];
     return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: dir === '1' ? `Appears ×${b.typeBias.step.toFixed(2)} as often` : `Appears ÷${b.typeBias.step.toFixed(2)} as often` };
   }
-  const tag = TAG_MAP[key as TagId];
-  return { kind, key, icon: '🏷️', title: `${tag.label} fan → Lv ${save.tagPerks[key as TagId] + 1}`, description: `+${b.tagPerk.flatPerLevel} 🧠 more every time you see a post with this tag` };
+  const { tag, action } = parsePerk(key);
+  const t = TAG_MAP[tag];
+  const amount = action === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel;
+  return {
+    kind,
+    key,
+    icon: action === 'see' ? '👀' : '❤️',
+    title: `${t.label} fan → Lv ${perkLevel(save, tag, action) + 1}`,
+    description: `+${amount} 🧠 every time you ${action} a ${t.label} post`,
+  };
 }
 
 // ---------- offers ----------
@@ -137,7 +155,8 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
-  return tagPerkCost(save.tagPerks[offer.key as TagId], b);
+  const { tag, action } = parsePerk(offer.key);
+  return tagPerkCost(perkLevel(save, tag, action), b);
 }
 
 export function buyOffer(save: SaveData, offerId: string): SaveData {
@@ -148,7 +167,10 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
   else if (offer.kind === 'feed') {
     const [type, dir] = offer.key.split(':');
     next = shiftTypeBias(save, type as TypeId, Number(dir) as 1 | -1);
-  } else next = buyTagPerk(save, offer.key as TagId);
+  } else {
+    const { tag, action } = parsePerk(offer.key);
+    next = buyTagPerk(save, tag, action);
+  }
   if (next === save) return save;
   return { ...next, shop: { ...next.shop!, offers: next.shop!.offers.map((o) => (o.id === offerId ? { ...o, sold: true } : o)) } };
 }
@@ -210,8 +232,10 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
       next = shiftTypeBias(free, type as TypeId, Number(dir) as 1 | -1);
       break;
     }
-    default:
-      next = buyTagPerk(free, choice.key as TagId);
+    default: {
+      const { tag, action } = parsePerk(choice.key);
+      next = buyTagPerk(free, tag, action);
+    }
   }
   return { ...next, dopamine: save.dopamine };
 }

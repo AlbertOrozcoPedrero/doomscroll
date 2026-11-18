@@ -118,15 +118,14 @@ function PostCardBase(p: Props) {
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} pointerEvents="none" />
       {post.rarity !== 'common' && <View pointerEvents="none" style={[styles.rarityFrame, { borderColor: RARITY_COLOR[post.rarity] }]} />}
 
-      {/* Main category, top-left */}
-      {!app && (
-        <View style={[styles.typeCorner, { top: topOffset + 2 }]} pointerEvents="none" testID="post-type">
-          <TypeChip type={post.type} />
-        </View>
-      )}
-
       {/* Asset + its effects right below it */}
-      <View style={[styles.center, { paddingTop: topOffset + 10, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
+      <View style={[styles.center, { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
+        {/* Category on top of the central card */}
+        {!app && (
+          <View pointerEvents="none" testID="post-type">
+            <TypeChip type={post.type} />
+          </View>
+        )}
         {(post.rarity !== 'common' || post.boost > 1) && (
           <View style={styles.badges} pointerEvents="none">
             {post.rarity !== 'common' && (
@@ -265,7 +264,6 @@ const styles = StyleSheet.create({
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
   effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
-  typeCorner: { position: 'absolute', left: 14 },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { fontSize: 15, width: 20, textAlign: 'center' },

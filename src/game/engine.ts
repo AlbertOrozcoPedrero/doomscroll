@@ -24,6 +24,7 @@ export interface Ctx {
   upgrades: Upgrades;
   typeBias: Record<TypeId, number>;
   tagPerks: Record<TagId, number>;
+  likePerks: Record<TagId, number>;
   /** Apps (in dock order) followed by friends */
   apps: AppHooks[];
   installedApps: string[];
@@ -34,6 +35,7 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   upgrades: save.upgrades,
   typeBias: save.typeBias,
   tagPerks: save.tagPerks,
+  likePerks: save.likePerks,
   apps: [...resolveApps(save.apps), ...friendHooks(save.friends)],
   installedApps: save.apps,
 });
@@ -217,6 +219,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // Tag perks: flat bonus on view.
   const perk = post.tags.reduce((s, t) => s + ctx.tagPerks[t] * b.tagPerk.flatPerLevel, 0);
   viewReward += perk;
+  if (isInteractive(post)) likeReward += post.tags.reduce((s, t) => s + ctx.likePerks[t] * b.tagPerk.likeFlatPerLevel, 0);
   const comboBonus = sum(ctx.apps, 'comboBonus');
 
   // Combos waiting for this post.

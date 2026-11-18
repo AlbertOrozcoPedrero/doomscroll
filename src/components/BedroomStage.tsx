@@ -75,7 +75,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       const LIFT = 850; // phone to face
       const HOLD = 350; // pause in front of your face
       const MERGE = 700; // zoom until it fills the screen
-      const MERGE_HOLD = 200;
+      const MERGE_HOLD = 500; // keep the loading screen up a bit after the merge
       anim = Animated.sequence([
         Animated.timing(fadeIn, { toValue: 0, duration: 500, useNativeDriver: true }),
         Animated.timing(reach, { toValue: 1, duration: 650, easing: ease, useNativeDriver: true }),

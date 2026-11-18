@@ -147,8 +147,10 @@ export interface SaveData {
   upgrades: Upgrades;
   /** Shop "show more / less": −max..+max */
   typeBias: Record<TypeId, number>;
-  /** Tag perk levels */
+  /** Tag perk levels: bonus when SEEN */
   tagPerks: Record<TagId, number>;
+  /** Tag perk levels: bonus when LIKED */
+  likePerks: Record<TagId, number>;
   /** Report suppression, 0.1..1, recovers each morning */
   reportWeights: Record<TypeId, number>;
   followed: string[];
