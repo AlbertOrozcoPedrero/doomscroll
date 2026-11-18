@@ -1,17 +1,28 @@
 {
   "expo": {
-    "name": "dopamine-scroll",
-    "slug": "dopamine-scroll",
+    "name": "Doom Scroll",
+    "slug": "doom-scroll",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "scheme": "doomscroll",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b0b12",
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.CHANGEME.doomscroll",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.CHANGEME.doomscroll",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#c14bb8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -20,6 +31,17 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#0b0b12"
+        }
+      ]
+    ]
   }
 }
