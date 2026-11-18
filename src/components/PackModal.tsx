@@ -74,7 +74,7 @@ export function PackModal({ open, save, installed, slots, onPick, onDone }: Prop
                   {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : c.kind === 'phone' ? <Text style={styles.cardIcon}>{c.icon}</Text> : null}
                   <View style={{ flex: 1 }}>
                     <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
-                    <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} step={getBalance().typeBias.step} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} change={c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)} />
+                    <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={getBalance().typeBias.stepPct} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} change={c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)} />
                     {c.rarity && <Text style={[styles.cardRarity, { color: RARITY_COLOR[c.rarity] }]}>{c.rarity.toUpperCase()}</Text>}
                   </View>
                 </Pressable>

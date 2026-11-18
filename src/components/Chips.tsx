@@ -1,17 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
-import { Combo, ComboMatch, TagId, TypeId } from '../game/types';
+import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 
 /**
  * One visual language for categories and tags. The same boxed chip is used for the
  * post's category, its tags, and anything that refers to them (combos, shop, saved…).
  */
 
-export function TypeChip({ type, small }: { type: TypeId; small?: boolean }) {
+export function TypeChip({ type, small, large }: { type: TypeId; small?: boolean; large?: boolean }) {
   const t = TYPE_MAP[type];
   return (
-    <View style={[styles.chip, styles.typeChip, small && styles.small]}>
-      <Text style={[styles.text, small && styles.smallText]}>
+    <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large]}>
+      <Text style={[styles.text, small && styles.smallText, large && styles.largeText]}>
         {t.icon} {t.label}
       </Text>
     </View>
@@ -31,27 +31,92 @@ export function MatchChip({ match, small }: { match: ComboMatch; small?: boolean
   return match.kind === 'type' ? <TypeChip type={match.id} small={small} /> : <TagChip tag={match.id} small={small} />;
 }
 
-/** "If the next post is [🐾 Pets]: dopamine ×2" with the reference boxed. */
+const KIND_LABEL: Record<PostKind, string> = { photo: '📸 Photo', video: '🎞️ Video', text: '💬 Text' };
+
+export function KindChip({ kind, small }: { kind: PostKind; small?: boolean }) {
+  return (
+    <View style={[styles.chip, styles.kindChip, small && styles.small]}>
+      <Text style={[styles.text, { color: '#d6d6e6' }, small && styles.smallText]}>{KIND_LABEL[kind]}</Text>
+    </View>
+  );
+}
+
+/** Red "Mult ×2" box (Balatro-style). Accepts "1.5" (→ ×1.5) or "+1" (→ +1). */
+export function MultChip({ value, small }: { value: string; small?: boolean }) {
+  const label = value.startsWith('+') ? `Mult ${value}` : `Mult ×${value}`;
+  return (
+    <View style={[styles.chip, styles.multChip, small && styles.small]}>
+      <Text style={[styles.text, { color: '#fff' }, small && styles.smallText]}>{label}</Text>
+    </View>
+  );
+}
+
+/**
+ * Renders effect text with references boxed:
+ * [type:pets] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
+ */
+export function RichText({ text, color = '#fff', size = 13 }: { text: string; color?: string; size?: number }) {
+  const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
+  return (
+    <View style={styles.inline}>
+      {parts.map((part, i) => {
+        const m = part.match(/^\[(.+)\]$/);
+        if (!m) {
+          return part
+            .split(' ')
+            .filter(Boolean)
+            .map((w, j) => (
+              <Text key={`${i}-${j}`} style={{ color, fontSize: size, fontWeight: '600' }}>
+                {w}
+              </Text>
+            ));
+        }
+        const [k, v] = m[1].split(':');
+        if (k === 'type') return <TypeChip key={i} type={v as TypeId} small />;
+        if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
+        if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
+        if (k === 'mult') return <MultChip key={i} value={v} small />;
+        if (k === 'see' || k === 'like') return <ActionChip key={i} action={k} small />;
+        if (/^[+−-]\d/.test(k)) {
+          return (
+            <Text key={i} style={[styles.gain, { fontSize: size }]}>
+              {k.replace('-', '−')} 🧠
+            </Text>
+          );
+        }
+        return (
+          <Text key={i} style={{ color, fontSize: size }}>
+            {part}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
+
+/** "If the next post is [🐾 Pets]: 🧠 [Mult ×2]" with the reference boxed. */
 export function ComboText({ combo, color = '#fff' }: { combo: Combo; color?: string }) {
   const lead = combo.window === 1 ? 'If the next post is' : `If one of the next ${combo.window} posts is`;
   return (
     <View style={styles.inline}>
       <Text style={[styles.line, { color }]}>{lead}</Text>
       <MatchChip match={combo.match} small />
-      <Text style={[styles.line, { color }]}>:</Text>
-      <Text style={[styles.line, { color }]}>
-        it gives dopamine <Text style={styles.mult}>×{combo.mult}</Text>
-      </Text>
+      <Text style={[styles.line, { color }]}>: 🧠</Text>
+      <MultChip value={String(combo.mult)} small />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, alignSelf: 'flex-start' },
+  kindChip: { borderColor: 'rgba(214,214,230,0.6)', backgroundColor: 'rgba(0,0,0,0.3)' },
+  multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
   text: { color: '#fff', fontWeight: '800', fontSize: 13 },
   small: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, borderWidth: 1.2 },
   smallText: { fontSize: 12 },
+  large: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, borderWidth: 2 },
+  largeText: { fontSize: 15, fontWeight: '900' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 3, flexShrink: 1 },
   line: { fontSize: 13, fontWeight: '600' },
   mult: { color: '#ffd23f', fontWeight: '900' },
@@ -116,7 +181,7 @@ export function ChoiceDetail({
   kind,
   keyId,
   fallback,
-  step,
+  stepPct,
   seeAmount,
   likeAmount,
   change,
@@ -124,7 +189,7 @@ export function ChoiceDetail({
   kind: string;
   keyId: string;
   fallback: string;
-  step: number;
+  stepPct: number;
   seeAmount: number;
   likeAmount: number;
   /** "now → after" (shop). Without it, the plain effect is shown (pack cards from old code paths). */
@@ -147,7 +212,7 @@ export function ChoiceDetail({
   }
   if (kind === 'feed') {
     const more = keyId.endsWith(':1');
-    const pct = more ? Math.round((step - 1) * 100) : Math.round((1 - 1 / step) * 100);
+    const pct = Math.round(stepPct * 100);
     return (
       <Text style={styles.detail}>
         Frequency <Text style={{ color: more ? '#3ddc84' : '#ff5c5c', fontWeight: '900' }}>{`${more ? '+' : '−'}${pct}%`}</Text>
@@ -162,5 +227,5 @@ export function ChoiceDetail({
       </Text>
     );
   }
-  return <Text style={styles.detail}>{fallback}</Text>;
+  return <RichText text={fallback} />;
 }

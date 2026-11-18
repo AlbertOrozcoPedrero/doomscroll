@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FRIEND_MAP } from '../game/friends';
 import { colors } from '../theme';
+import { RichText } from './Chips';
 
 const RARITY_RING = { common: 'rgba(255,255,255,0.35)', uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
 
@@ -58,7 +59,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
         <Text style={styles.title}>
           {f.name} <Text style={styles.sub}>{f.title}</Text>
         </Text>
-        <Text style={styles.desc}>{f.description}</Text>
+        <RichText text={f.description} />
       </View>
       {onUnfriend && unfriendValue !== undefined && (
         <Pressable onPress={onUnfriend} style={styles.btn} testID="unfriend">

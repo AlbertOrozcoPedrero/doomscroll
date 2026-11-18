@@ -37,6 +37,7 @@ interface Props {
   onFinish: (result: NightResult) => void;
   onReorderApps: (order: string[]) => void;
   onInstallApp: (appId: string, replaceIndex?: number) => void;
+  onReorderFriends: (order: string[]) => void;
 }
 
 const haptic = (fn: () => Promise<void>) => {
@@ -44,7 +45,7 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {});
 };
 
-export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Props) {
+export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const ctx = useMemo(() => ctxFromSave(save), [save]);
@@ -287,7 +288,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
           )}
-          {tab === 'friends' && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} />}
+          {tab === 'friends' && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} onReorder={onReorderFriends} />}
           {tab === 'apps' && <AppsPanel apps={save.apps} slots={ctx.b.apps.slots} width={W} topOffset={topOffset} onReorder={onReorderApps} />}
           <Hud
             night={night}

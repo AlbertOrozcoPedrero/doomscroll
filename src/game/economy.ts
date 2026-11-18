@@ -55,7 +55,9 @@ const cost = (base: number, level: number, b: Balance) => Math.round(base * Math
 
 export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
 /** Moving a type bias one step further from 0 (either direction) */
-export const typeBiasCost = (level: number, b: Balance) => cost(b.costs.typeBias, Math.abs(level), b);
+export const typeBiasCost = (level: number, b: Balance) => Math.round(b.costs.typeBias * Math.pow(b.costs.typeBiasGrowth, Math.abs(level)));
+/** Frequency multiplier for a feed level: 1 + level × stepPct (e.g. +5% per level). */
+export const typeBiasWeight = (level: number, b: Balance) => Math.max(0.05, 1 + level * b.typeBias.stepPct);
 export const tagPerkCost = (level: number, b: Balance) => cost(b.costs.tagPerk, level, b);
 
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
@@ -105,14 +107,7 @@ const fill = <K extends string>(keys: K[], v: number) => Object.fromEntries(keys
 export const defaultTypeRecord = (v: number) => fill(TYPE_IDS, v);
 export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
 
-/** Reported types drift back toward normal every morning. */
-export function recoverReportWeights(w: Record<TypeId, number>, b: Balance): Record<TypeId, number> {
-  const out = { ...w };
-  (Object.keys(out) as TypeId[]).forEach((k) => {
-    out[k] = Math.min(1, out[k] + (1 - out[k]) * b.report.recoveryPerNight);
-  });
-  return out;
-}
+
 
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {

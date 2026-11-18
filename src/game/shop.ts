@@ -2,8 +2,8 @@
  * Morning shop: a random selection each day (3 phone, 3 feed, 3 perk offers + packs).
  * Packs work like Balatro boosters: open, see N cards, keep 1 or 2.
  */
-import { APP_MAP } from './apps';
-import { FRIEND_MAP, FRIENDS } from './friends';
+import { APP_MAP, resolveApps, sum } from './apps';
+import { FRIEND_MAP, FRIENDS, friendHooks } from './friends';
 import { getBalance } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
 import { buyTagPerk, buyUpgrade, PerkAction, perkLevel, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
@@ -31,10 +31,11 @@ const tiers = (kind: PackKind, name: string, icon: string, base: number, weight:
 
 export const PACKS: PackDef[] = [
   ...tiers('friends', 'Friend Requests', '🫂', 70, 2),
-  ...tiers('phone', 'Phone Pack', '📱', 60, 1),
+  ...tiers('phone', 'Likes & More Pack', '❤️', 60, 1),
   ...tiers('feed', 'Feed Pack', '🎯', 60, 1),
   ...tiers('perk', 'Perk Pack', '🏷️', 60, 1),
 ];
+export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'perk'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -109,7 +110,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   if (kind === 'feed') {
     const [type, dir] = key.split(':') as [TypeId, string];
     const t = TYPE_MAP[type];
-    return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: dir === '1' ? `Appears ×${b.typeBias.step.toFixed(2)} as often` : `Appears ÷${b.typeBias.step.toFixed(2)} as often` };
+    return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: `Frequency ${dir === '1' ? '+' : '−'}${Math.round(b.typeBias.stepPct * 100)}%` };
   }
   const { tag, action } = parsePerk(key);
   const t = TAG_MAP[tag];
@@ -134,11 +135,13 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   ];
   let packs = keepPacks;
   if (!packs) {
-    const prng = rngFor(save.seed, 'packs', save.day);
-    const appPacks = PACKS.filter((p) => p.kind === 'friends');
-    const first = weightedPick(prng, appPacks, appPacks.map((p) => p.weight));
-    const rest = sample(prng, PACKS.filter((p) => p.id !== first.id), b.shop.packOffers - 1, (p) => p.weight);
-    packs = [first, ...rest].map((p, i) => ({ id: `pack-${save.day}-${i}`, packId: p.id, sold: false }));
+    // One pack of each kind every morning; the tier (standard / Jumbo / Mega) is random.
+    const prng = rngFor(save.seed, 'packs', save.day, rerolls);
+    packs = PACK_KINDS.map((kind, i) => {
+      const tiers = PACKS.filter((p) => p.kind === kind);
+      const p = weightedPick(prng, tiers, tiers.map((t) => t.weight));
+      return { id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false };
+    });
   }
   return { day: save.day, rerolls, offers, packs };
 }
@@ -180,11 +183,19 @@ export const rerollCost = (save: SaveData) => {
   return b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0);
 };
 
+/** Refreshes allowed per morning: 1 by default, more from friends/apps that say so. */
+export function maxRefreshes(save: SaveData): number {
+  const hooks = [...resolveApps(save.apps), ...friendHooks(save.friends)];
+  return getBalance(save.difficulty).shop.maxRefreshes + sum(hooks, 'extraRefreshes');
+}
+export const refreshesLeft = (save: SaveData) => Math.max(0, maxRefreshes(save) - (save.shop?.rerolls ?? 0));
+
 export function reroll(save: SaveData): SaveData {
   const c = rerollCost(save);
-  if (!save.shop || save.dopamine < c) return save;
+  if (!save.shop || save.dopamine < c || refreshesLeft(save) <= 0) return save;
   const paid = { ...save, dopamine: save.dopamine - c };
-  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
+  // A refresh re-rolls the tweaks AND the packs.
+  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1) };
 }
 
 // ---------- packs ----------
@@ -201,7 +212,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   const cost = packCost(save, pack.id);
   if (save.dopamine < cost) return null;
   const b = getBalance(save.difficulty);
-  const rng = rngFor(save.seed, 'pack', offerId);
+  const rng = rngFor(save.seed, 'pack', offerId, save.shop!.rerolls);
   let keys: string[];
   if (pack.kind === 'friends') {
     const avail = FRIENDS.filter((f) => !save.friends.includes(f.id));
@@ -301,7 +312,7 @@ export function describeChange(save: SaveData, kind: PackKind | 'perk', key: str
     const [type, dir] = key.split(':');
     const l = save.typeBias[type as TypeId];
     const pct = (lv: number) => {
-      const v = Math.round((Math.pow(b.typeBias.step, lv) - 1) * 100);
+      const v = Math.round(lv * b.typeBias.stepPct * 100);
       return v === 0 ? '0%' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`;
     };
     return { from: pct(l), to: pct(l + Number(dir)) };

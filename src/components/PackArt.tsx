@@ -1,18 +1,17 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind } from '../game/shop';
 
 /**
  * A booster-pack look. Everything about the pack is implicit in the design:
  *  - colour  = what's inside (friends / phone / feed / perks)
- *  - cards peeking out of the top = how many cards (3 or 5)
  *  - foil edge = tier (none = standard, silver = Jumbo, gold = Mega: keep 2)
  * The price hangs from the top on a tag.
  */
 
 const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
   friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friend Requests' },
-  phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Phone' },
+  phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Likes & more' },
   feed: { from: '#ffb03a', to: '#e8336f', label: 'Feed' },
   perk: { from: '#4fe39a', to: '#11806a', label: 'Perks' },
 };
@@ -47,14 +46,9 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
   const foil = def.picks > 1 ? '#ffd23f' : def.size > 3 ? '#e6edf5' : null;
   const height = width * (VB_H / VB_W);
   const id = `${def.id}`;
-  // cards peeking above the crimp, fanned
-  const cards = Array.from({ length: def.size }, (_, i) => {
-    const mid = (def.size - 1) / 2;
-    return { x: 38 + (i - mid) * 7, rot: (i - mid) * 6 };
-  });
 
   return (
-    <Pressable onPress={onPress} disabled={state !== 'buy'} style={[{ width, height: height + 26 }, state === 'sold' && { opacity: 0.35 }]} testID={testID}>
+    <Pressable onPress={onPress} disabled={state !== 'buy'} style={[{ width, height: height + 26 + 22 }, state === 'sold' && { opacity: 0.35 }]} testID={testID}>
       {/* Price tag hanging from the top */}
       <View style={styles.tagWrap} pointerEvents="none">
         <View style={styles.string} />
@@ -77,12 +71,6 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
               <Stop offset="1" stopColor="#fff" stopOpacity="0" />
             </LinearGradient>
           </Defs>
-          {/* cards peeking out */}
-          <G>
-            {cards.map((c, i) => (
-              <Rect key={i} x={c.x} y={6} width={24} height={30} rx={3} fill="#fbf7ff" stroke="#c9c2dd" strokeWidth={0.8} transform={`rotate(${c.rot} ${c.x + 12} 36)`} />
-            ))}
-          </G>
           {/* pack body */}
           <Path d={BODY} fill={`url(#g-${id})`} stroke={foil ?? 'rgba(255,255,255,0.35)'} strokeWidth={foil ? 2.6 : 1} />
           {/* seal bands */}
@@ -101,6 +89,10 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
           {foil && <View style={[styles.foilBar, { backgroundColor: foil }]} />}
         </View>
       </View>
+      {/* what you get */}
+      <Text style={[styles.pick, { top: height + 30 }]} testID={`${testID}-pick`}>
+        {def.picks} out of {def.size}
+      </Text>
     </Pressable>
   );
 }
@@ -130,5 +122,6 @@ const styles = StyleSheet.create({
   art: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: 22, paddingHorizontal: 8, gap: 4 },
   icon: { textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
   name: { color: '#fff', fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3, letterSpacing: 0.3 },
+  pick: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 12 },
   foilBar: { width: '50%', height: 3, borderRadius: 2, opacity: 0.9, marginTop: 2 },
 });

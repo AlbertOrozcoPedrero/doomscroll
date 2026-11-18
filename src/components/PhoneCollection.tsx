@@ -3,6 +3,7 @@ import { APP_MAP } from '../game/apps';
 import { FRIEND_MAP } from '../game/friends';
 import { colors } from '../theme';
 import { AppIcon } from './AppsDock';
+import { RichText } from './Chips';
 import { DraggableList } from './DraggableList';
 import { FriendAvatar } from './Friends';
 
@@ -12,7 +13,7 @@ import { FriendAvatar } from './Friends';
  */
 
 const RARITY_COLOR = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
-const ROW_H = 78;
+const ROW_H = 84;
 
 function Header({ title, count, slots }: { title: string; count: number; slots: number }) {
   return (
@@ -58,19 +59,16 @@ export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, on
           onReorder={onReorder}
           onDragStateChange={onDragStateChange}
           testID="apps-list"
-          renderRow={(id, i, handle, dragging) => {
+          renderRow={(id, _i, handle, dragging) => {
             const a = APP_MAP[id];
             return (
               <View style={[styles.row, dragging && styles.rowDragging]} testID={`app-row-${id}`}>
-                <Text style={styles.slot}>{i + 1}</Text>
                 <AppIcon id={id} size={46} showName={false} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name} numberOfLines={1}>
                     {a.name} <Text style={[styles.rarity, { color: RARITY_COLOR[a.rarity] }]}>{a.rarity.toUpperCase()}</Text>
                   </Text>
-                  <Text style={styles.desc} numberOfLines={2}>
-                    {a.description}
-                  </Text>
+                  <RichText text={a.description} size={12} />
                   {onUninstall && sellValue && (
                     <Pressable onPress={() => onUninstall(id)} testID={`uninstall-${id}`} hitSlop={6}>
                       <Text style={styles.remove}>Uninstall · +{sellValue(id)} 🧠</Text>
@@ -123,9 +121,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
                   <Text style={styles.name} numberOfLines={1}>
                     {f.name} <Text style={styles.sub}>{f.title}</Text>
                   </Text>
-                  <Text style={styles.desc} numberOfLines={2}>
-                    {f.description}
-                  </Text>
+                  <RichText text={f.description} size={12} />
                   {onUnfriend && unfriendValue && (
                     <Pressable onPress={() => onUnfriend(id)} testID={`unfriend-${id}`} hitSlop={6}>
                       <Text style={styles.remove}>Unfriend · +{unfriendValue(id)} 🧠</Text>

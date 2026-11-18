@@ -126,12 +126,16 @@ import { NightState, SaveData } from '../src/game/types';
   let s: SaveData = { ...newSave(7), dopamine: 5000 };
   s = ensureShop(s);
   assert.equal(s.shop!.offers.length, 9, '3+3+3 offers');
-  assert.equal(s.shop!.packs.length, 3);
+  assert.equal(s.shop!.packs.length, 4);
   assert.ok(PACK_MAP[s.shop!.packs[0].packId].kind === 'friends', 'first pack is Friend Requests');
   const before = JSON.stringify(s.shop!.offers.map((o) => o.key));
   const rr = reroll(s);
   assert.notEqual(JSON.stringify(rr.shop!.offers.map((o) => o.key)), before, 'reroll changes offers');
   assert.equal(rr.dopamine, s.dopamine - 10);
+  assert.equal(reroll(rr), rr, 'only 1 refresh per morning');
+  const withNil = ensureShop({ ...s, friends: ['nil'] });
+  assert.notEqual(reroll(reroll(withNil)), reroll(withNil), 'Nil gives a 2nd refresh');
+  assert.equal(new Set(s.shop!.packs.map((p) => PACK_MAP[p.packId].kind)).size, 4, 'one pack of each kind');
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
@@ -187,6 +191,31 @@ import { NightState, SaveData } from '../src/game/types';
     for (let i = 0; i < n0.index; i++) n1 = nextPost(c1, { ...n1, sleepiness: 0, battery: 100 });
     const diff = n1.posts[n1.index].likeReward - n0.posts[n0.index].likeReward;
     assert.ok(diff >= 4, `like perk adds to like reward (+${diff})`);
+  }
+  // reports only last the night
+  {
+    const sv = newSave(5);
+    const cx = ctxFromSave(sv);
+    let n = startNight(sv);
+    n = reportCurrent(cx, n);
+    const reportedType = n.posts[n.index].type;
+    assert.equal(n.reportWeights[reportedType], 0.5);
+    const after = applyResult(sv, finishNight(cx, { ...n, ended: 'asleep' }));
+    assert.equal(startNight(after).reportWeights[reportedType], 1, 'reports reset next night');
+  }
+  // breakdown adds up: base + steps = final
+  {
+    const sv = { ...newSave(8), apps: ['snappy', 'tagcloud', 'doubletap'], friends: ['marta'], tagPerks: { ...newSave(8).tagPerks, cute: 2 } };
+    const cx = ctxFromSave(sv);
+    let n = startNight(sv);
+    for (let i = 0; i < 60; i++) {
+      const p = n.posts[n.index];
+      if (!p.appAd) {
+        assert.equal(p.baseView + p.viewSteps.reduce((a, st) => a + st.delta, 0), p.viewReward, `view breakdown adds up (${p.id})`);
+        assert.equal(p.baseLike + p.likeSteps.reduce((a, st) => a + st.delta, 0), p.likeReward, `like breakdown adds up (${p.id})`);
+      }
+      n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
+    }
   }
   console.log('✔ app/shop/revive checks passed');
 }

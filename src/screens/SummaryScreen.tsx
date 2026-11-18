@@ -42,7 +42,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       </View>
 
       <View style={styles.bigCard}>
-        <Text style={styles.bigLabel}>Dopamine earned</Text>
+        <Text style={styles.bigLabel}>🧠 earned tonight</Text>
         <Text style={[styles.bigValue, { color: result.total >= 0 ? colors.dopamine : colors.danger }]} testID="summary-total">
           {fmt(result.total)} 🧠
         </Text>
@@ -93,7 +93,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <Text style={styles.cardTitle}>🛍️ The shop is open</Text>
-          <Text style={styles.best}>Spend dopamine on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed.</Text>
+          <Text style={styles.best}>Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed.</Text>
         </View>
       )}
 

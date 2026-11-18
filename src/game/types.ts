@@ -47,6 +47,15 @@ export interface ActiveCombo extends Combo {
   sourceEmoji: string;
 }
 
+/** One line of a post's value breakdown: "+2 · 📸 Snappy", "×2 · Rare"… */
+export interface Step {
+  source: string;
+  /** change in 🧠 this step caused */
+  delta: number;
+  /** set when the step was a multiplier */
+  mult?: number;
+}
+
 export interface Channel {
   id: string;
   handle: string;
@@ -70,6 +79,11 @@ export interface Post {
   rarity: Rarity;
   viewReward: number;
   likeReward: number;
+  /** Values before any modifier, and what changed them (shown in the post's breakdown) */
+  baseView: number;
+  baseLike: number;
+  viewSteps: Step[];
+  likeSteps: Step[];
   sleepDelta: number;
   combo: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */

@@ -21,6 +21,7 @@ import {
   packCost,
   reorderApps,
   reorderFriends,
+  refreshesLeft,
   reroll,
   rerollCost,
   sellValue,
@@ -83,7 +84,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
             kind={o.kind}
             keyId={o.key}
             fallback={c.description}
-            step={b.typeBias.step}
+            stepPct={b.typeBias.stepPct}
             seeAmount={b.tagPerk.flatPerLevel}
             likeAmount={b.tagPerk.likeFlatPerLevel}
             change={o.sold ? null : describeChange(save, o.kind, o.key)}
@@ -135,7 +136,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
                 const cost = packCost(save, def.id);
-                const packW = (width - 32 - 2 * 12) / 3;
+                const packW = (width - 32 - 3 * 8) / 4;
                 return (
                   <PackArt
                     key={p.id}
@@ -200,7 +201,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
             <View style={styles.box}>
               {TYPES.filter((t) => t.id !== 'ads' && save.typeBias[t.id] !== 0).map((t) => (
                 <Text key={t.id} style={styles.owned}>
-                  {t.icon} {t.label}: {save.typeBias[t.id] > 0 ? 'more' : 'less'} ×{Math.pow(b.typeBias.step, save.typeBias[t.id]).toFixed(2)}
+                  {t.icon} {t.label}: frequency {save.typeBias[t.id] > 0 ? '+' : '−'}{Math.round(Math.abs(save.typeBias[t.id]) * b.typeBias.stepPct * 100)}%
                 </Text>
               ))}
               {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
@@ -249,12 +250,12 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
         {tab === 'shop' && shop && (
           <Pressable
             onPress={() => update(reroll(save))}
-            disabled={save.dopamine < rerollCost(save)}
-            style={[styles.refreshBtn, save.dopamine < rerollCost(save) && styles.buyBtnDisabled]}
+            disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
+            style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
             testID="reroll"
           >
             <Text style={styles.refreshIcon}>🔄</Text>
-            <Text style={styles.refreshText}>🧠 {rerollCost(save)}</Text>
+            <Text style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🧠 ${rerollCost(save)}` : 'used'}</Text>
           </Pressable>
         )}
         <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
   offersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reroll: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  packs: { flexDirection: 'row', gap: 12, justifyContent: 'space-between', marginTop: 4 },
+  packs: { flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginTop: 4 },
   pack: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 10, alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: colors.border },
   packApps: { borderColor: colors.accent },
   packIcon: { fontSize: 32 },

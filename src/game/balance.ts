@@ -47,6 +47,8 @@ export interface Balance {
     packOffers: number;
     rerollBase: number;
     rerollStep: number;
+    /** Refreshes allowed per morning (friends/apps can add more) */
+    maxRefreshes: number;
     /** Pack prices grow this much per night */
     packPriceGrowthPerNight: number;
   };
@@ -100,10 +102,11 @@ export interface Balance {
 
   follow: { sharePerChannel: number; maxShare: number };
 
-  report: { factor: number; min: number; recoveryPerNight: number };
+  /** Reports only last for the current night */
+  report: { factor: number; min: number };
 
-  /** "Show more / less <type>" in the shop. Weight = step ^ level */
-  typeBias: { step: number; maxLevel: number };
+  /** "Show more / less <type>": each level is ±stepPct frequency (linear, e.g. 5% per level) */
+  typeBias: { stepPct: number; maxLevel: number };
 
   /** Tag perks: flat dopamine per level on posts with that tag, when SEEN or when LIKED */
   tagPerk: { flatPerLevel: number; likeFlatPerLevel: number; maxLevel: number };
@@ -119,6 +122,8 @@ export interface Balance {
     algorithm: number;
     adblock: number;
     typeBias: number;
+    /** Feed tweaks get pricier more gently than other upgrades */
+    typeBiasGrowth: number;
     tagPerk: number;
   };
 }
@@ -138,7 +143,7 @@ export const BASE: Balance = {
 
   target: { base: 30, perNight: 10, accel: 0.55, mult: 1 },
 
-  shop: { phoneOffers: 3, feedOffers: 3, perkOffers: 3, packOffers: 3, rerollBase: 10, rerollStep: 5, packPriceGrowthPerNight: 0.04 },
+  shop: { phoneOffers: 3, feedOffers: 3, perkOffers: 3, packOffers: 3, rerollBase: 10, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.04 },
 
   apps: { slots: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
@@ -162,9 +167,9 @@ export const BASE: Balance = {
 
   follow: { sharePerChannel: 0.12, maxShare: 0.45 },
 
-  report: { factor: 0.5, min: 0.1, recoveryPerNight: 0.15 },
+  report: { factor: 0.5, min: 0.1 },
 
-  typeBias: { step: 1.35, maxLevel: 3 },
+  typeBias: { stepPct: 0.05, maxLevel: 10 },
 
   tagPerk: { flatPerLevel: 1, likeFlatPerLevel: 2, maxLevel: 5 },
 
@@ -178,7 +183,8 @@ export const BASE: Balance = {
     coffee: 100,
     algorithm: 150,
     adblock: 80,
-    typeBias: 70,
+    typeBias: 30,
+    typeBiasGrowth: 1.25,
     tagPerk: 90,
   },
 };

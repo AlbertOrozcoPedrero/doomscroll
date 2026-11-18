@@ -4,10 +4,10 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { isInteractive } from '../game/engine';
-import { Post } from '../game/types';
+import { Post, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
-import { ComboText, TagChip, TypeChip } from './Chips';
+import { ComboText, KindChip, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
@@ -49,17 +49,32 @@ function RailButton(props: { icon: string; count: number; active?: boolean; disa
 
 const LEADER = '·'.repeat(80);
 
-/** "❤️ Like ·········· +14 🧠" */
-function ValueRow({ icon, label, value }: { icon: string; label: string; value: number }) {
+/** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
+function ValueRow({ icon, label, value, base, steps, expanded }: { icon: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
-    <View style={styles.valueRow}>
-      <Text style={styles.effectIcon}>{icon}</Text>
-      <Text style={styles.effectLabel}>{label}</Text>
-      {/* dotted leader: a long line of dots clipped by its box (same on iOS and web) */}
-      <View style={styles.leaderBox}>
-        <Text style={styles.leader}>{LEADER}</Text>
+    <View>
+      <View style={styles.valueRow}>
+        <Text style={styles.effectIcon}>{icon}</Text>
+        <Text style={styles.effectLabel}>{label}</Text>
+        {/* dotted leader: a long line of dots clipped by its box (same on iOS and web) */}
+        <View style={styles.leaderBox}>
+          <Text style={styles.leader}>{LEADER}</Text>
+        </View>
+        {base !== value && <Text style={styles.baseValue}>{fmt(base)} →</Text>}
+        <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</Text>
       </View>
-      <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</Text>
+      {expanded &&
+        steps.map((st, i) => (
+          <View key={i} style={styles.stepRow}>
+            <Text style={[styles.stepValue, { color: st.delta >= 0 ? '#3ddc84' : colors.danger }]}>
+              {st.mult !== undefined ? `×${st.mult}` : fmt(st.delta)}
+            </Text>
+            <Text style={styles.stepSource} numberOfLines={1}>
+              {st.source}
+              {st.mult !== undefined ? `  (${fmt(st.delta)})` : ''}
+            </Text>
+          </View>
+        ))}
     </View>
   );
 }
@@ -83,6 +98,7 @@ function PostCardBase(p: Props) {
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
+  const [breakdown, setBreakdown] = useState(false);
 
   const free = interactive && !post.liked && !post.reported && !post.saved;
   const canLike = free && counts.likes > 0;
@@ -109,7 +125,10 @@ function PostCardBase(p: Props) {
     } else lastTap.current = now;
   };
 
-  const isText = post.kind === 'text' && !app;
+  // (older saved posts may lack breakdown data)
+  const viewSteps = post.viewSteps ?? [];
+  const likeSteps = post.likeSteps ?? [];
+  const hasSteps = viewSteps.length + likeSteps.length > 0;
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
@@ -120,12 +139,6 @@ function PostCardBase(p: Props) {
 
       {/* Asset + its effects right below it */}
       <View style={[styles.center, { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
-        {/* Category on top of the central card */}
-        {!app && (
-          <View pointerEvents="none" testID="post-type">
-            <TypeChip type={post.type} />
-          </View>
-        )}
         {(post.rarity !== 'common' || post.boost > 1) && (
           <View style={styles.badges} pointerEvents="none">
             {post.rarity !== 'common' && (
@@ -146,7 +159,7 @@ function PostCardBase(p: Props) {
             <AppIcon id={app.id} size={104} showName={false} />
             <Text style={styles.appName}>{app.name}</Text>
             <Text style={[styles.appRarity, { color: APP_RARITY[app.rarity] }]}>{app.rarity.toUpperCase()} APP</Text>
-            <Text style={styles.appDesc}>{app.description}</Text>
+            <RichText text={app.description} size={15} />
             <Pressable
               onPress={p.onInstall}
               disabled={p.appInstalled}
@@ -157,11 +170,6 @@ function PostCardBase(p: Props) {
             </Pressable>
             <Text style={styles.appNote}>{p.appInstalled ? 'Installed: see it in the Apps tab' : 'Installing plays a short ad'}</Text>
           </View>
-        ) : isText ? (
-          <View style={styles.textBubble} pointerEvents="none">
-            <Text style={styles.textEmoji}>{post.emoji}</Text>
-            <Text style={styles.textCaption}>{post.caption}</Text>
-          </View>
         ) : (
           <Text style={styles.bigEmoji} pointerEvents="none">
             {post.emoji}
@@ -169,11 +177,22 @@ function PostCardBase(p: Props) {
         )}
 
         {!app && (
-          <View style={[styles.effects, { maxWidth: width - RAIL_W * 2 - 8 }]} pointerEvents="none" testID="effects">
-            <ValueRow icon="👀" label="Seen" value={post.viewReward} />
+          <Pressable
+            onPress={() => hasSteps && setBreakdown(!breakdown)}
+            style={[styles.effects, { maxWidth: width - RAIL_W * 2 - 8 }]}
+            testID="effects"
+          >
+            <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             {interactive ? (
               <>
-                <ValueRow icon={post.liked ? '❤️' : '🤍'} label={post.liked ? 'Liked' : 'Like'} value={post.likeReward} />
+                <ValueRow
+                  icon={post.liked ? '❤️' : '🤍'}
+                  label={post.liked ? 'Liked' : 'Like'}
+                  value={post.likeReward}
+                  base={post.baseLike ?? post.likeReward}
+                  steps={likeSteps}
+                  expanded={breakdown}
+                />
                 {post.combo && (
                   <Bullet>
                     <ComboText combo={post.combo} />
@@ -188,7 +207,8 @@ function PostCardBase(p: Props) {
                 <Bullet text="Ads can't be liked, reported, saved or followed" />
               </>
             )}
-          </View>
+            {hasSteps && <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>}
+          </Pressable>
         )}
       </View>
 
@@ -224,6 +244,12 @@ function PostCardBase(p: Props) {
               </Pressable>
             ))}
         </View>
+        {!app && (
+          <View style={styles.categoryRow} testID="post-type">
+            <TypeChip type={post.type} large />
+            <KindChip kind={post.kind} small />
+          </View>
+        )}
         {post.tags.length > 0 && (
           <View style={styles.tagRow} testID="post-tags">
             {post.tags.map((t) => (
@@ -273,6 +299,12 @@ const styles = StyleSheet.create({
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 26, marginTop: 2 },
   bulletDot: { color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 20 },
   bulletText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', flexShrink: 1, lineHeight: 20 },
+  baseValue: { color: 'rgba(255,255,255,0.5)', fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 28, marginTop: 1 },
+  stepValue: { fontWeight: '900', fontSize: 12, width: 40, fontVariant: ['tabular-nums'] },
+  stepSource: { color: 'rgba(255,255,255,0.8)', fontSize: 12, flexShrink: 1 },
+  why: { color: 'rgba(255,255,255,0.5)', fontSize: 11, textAlign: 'center', marginTop: 4 },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },

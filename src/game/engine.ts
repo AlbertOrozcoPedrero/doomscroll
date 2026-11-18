@@ -1,8 +1,8 @@
-import { APP_MAP, APPS, AppHooks, AppState, applyLike, applySeen, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
+import { APPS, AppHooks, AppState, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { friendHooks } from './friends';
 import { Balance, getBalance } from './balance';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, TAG_IDS, TYPE_MAP, TYPES } from './content';
-import { batteryMax, rarityOdds, recoverReportWeights, sleepMultiplier } from './economy';
+import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { nightSeed, pick, randInt, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -13,6 +13,7 @@ import {
   Post,
   Rarity,
   SaveData,
+  Step,
   TagId,
   TypeId,
   Upgrades,
@@ -51,7 +52,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 export function typeWeight(ctx: Ctx, reportWeights: Record<TypeId, number>, type: TypeId): number {
   const apps = typeWeightMult(ctx.apps, type);
   if (type === 'ads') return apps * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
-  return apps * TYPE_MAP[type].baseWeight * reportWeights[type] * Math.pow(ctx.b.typeBias.step, ctx.typeBias[type]);
+  return apps * TYPE_MAP[type].baseWeight * reportWeights[type] * typeBiasWeight(ctx.typeBias[type], ctx.b);
 }
 
 /** Ads can't be liked, reported, saved or followed. */
@@ -112,9 +113,29 @@ export function generatePost(
   }
 
   // 4. Rewards
-  const scale = (v: number) => Math.round(v > 0 ? v * rMult * b.rewards.positiveMult : v * b.rewards.negativeMult);
-  const viewReward = scale(randInt(rng, def.view[0], def.view[1]));
-  const likeReward = scale(randInt(rng, def.like[0], def.like[1]));
+  const baseView = randInt(rng, def.view[0], def.view[1]);
+  const baseLike = randInt(rng, def.like[0], def.like[1]);
+  // Rarity and difficulty are the first steps of the breakdown.
+  const scaleTraced = (v: number) => {
+    const steps: Step[] = [];
+    let cur = v;
+    if (v > 0 && rMult !== 1) {
+      const next = Math.round(cur * rMult);
+      steps.push({ source: rarity === 'viral' ? '🔥 Viral' : '✨ Rare', delta: next - cur, mult: rMult });
+      cur = next;
+    }
+    const dm = v > 0 ? b.rewards.positiveMult : b.rewards.negativeMult;
+    if (v !== 0 && dm !== 1) {
+      const next = Math.round(cur * dm);
+      if (next !== cur) steps.push({ source: 'Difficulty', delta: next - cur, mult: dm });
+      cur = next;
+    }
+    return { value: cur, steps };
+  };
+  const sv = scaleTraced(baseView);
+  const sl = scaleTraced(baseLike);
+  const viewReward = sv.value;
+  const likeReward = sl.value;
 
   // 5. Combo
   let combo: Combo | null = null;
@@ -143,6 +164,10 @@ export function generatePost(
     rarity,
     viewReward,
     likeReward,
+    baseView,
+    baseLike,
+    viewSteps: sv.steps,
+    likeSteps: sl.steps,
     sleepDelta: def.sleep,
     combo,
     boost: 1,
@@ -175,6 +200,10 @@ function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
     rarity: 'common',
     viewReward: 0,
     likeReward: 0,
+    baseView: 0,
+    baseLike: 0,
+    viewSteps: [],
+    likeSteps: [],
     sleepDelta: 0,
     combo: null,
     boost: 1,
@@ -209,17 +238,34 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const post = night.posts[i];
   if (!post || post.seen) return night;
 
+  let viewReward = post.viewReward;
+  let likeReward = post.likeReward;
+  const viewSteps: Step[] = [...post.viewSteps];
+  const likeSteps: Step[] = [...post.likeSteps];
+  const multStep = (v: number, m: number, source: string, steps: Step[]) => {
+    if (v <= 0 || m === 1) return v;
+    const next = Math.max(1, Math.round(v * m));
+    if (next !== v) steps.push({ source, delta: next - v, mult: Math.round(m * 100) / 100 });
+    return next;
+  };
+  const addStep = (v: number, add: number, source: string, steps: Step[]) => {
+    if (!add) return v;
+    steps.push({ source, delta: add });
+    return v + add;
+  };
+
   // Tolerance: repeated types lose punch (positive values only).
   const seenBefore = night.typeSeen[post.type] ?? 0;
   const tol = post.appAd ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
-  const soften = (v: number) => (v > 0 ? Math.max(1, Math.round(v * tol)) : v);
-  let viewReward = soften(post.viewReward);
-  let likeReward = soften(post.likeReward);
+  const tolLabel = `😑 ${TYPE_MAP[post.type].label} seen ${seenBefore}× tonight`;
+  viewReward = multStep(viewReward, tol, tolLabel, viewSteps);
+  likeReward = multStep(likeReward, tol, tolLabel, likeSteps);
 
-  // Tag perks: flat bonus on view.
-  const perk = post.tags.reduce((s, t) => s + ctx.tagPerks[t] * b.tagPerk.flatPerLevel, 0);
-  viewReward += perk;
-  if (isInteractive(post)) likeReward += post.tags.reduce((s, t) => s + ctx.likePerks[t] * b.tagPerk.likeFlatPerLevel, 0);
+  // Tag perks.
+  for (const t of post.tags) {
+    viewReward = addStep(viewReward, ctx.tagPerks[t] * b.tagPerk.flatPerLevel, `👀 #${t} perk`, viewSteps);
+    if (isInteractive(post)) likeReward = addStep(likeReward, ctx.likePerks[t] * b.tagPerk.likeFlatPerLevel, `❤️ #${t} perk`, likeSteps);
+  }
   const comboBonus = sum(ctx.apps, 'comboBonus');
 
   // Combos waiting for this post.
@@ -235,18 +281,22 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     }
   }
   if (boost > 1) {
-    if (viewReward > 0) viewReward = Math.round(viewReward * boost);
-    if (likeReward > 0) likeReward = Math.round(likeReward * boost);
+    viewReward = multStep(viewReward, boost, '🔗 Combo', viewSteps);
+    likeReward = multStep(likeReward, boost, '🔗 Combo', likeSteps);
   }
 
-  // Apps, left → right (not on the sponsored break).
+  // Apps (in dock order), then friends.
   if (!post.appAd) {
     const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive };
-    viewReward = Math.round(applySeen(ctx.apps, viewReward, post, st));
-    likeReward = Math.round(applyLike(ctx.apps, likeReward, post, st));
+    const tv = applyTraced(ctx.apps, 'seen', viewReward, post, st);
+    const tl = applyTraced(ctx.apps, 'like', likeReward, post, st);
+    viewReward = tv.value;
+    likeReward = tl.value;
+    viewSteps.push(...tv.steps);
+    likeSteps.push(...tl.steps);
   }
 
-  const seen: Post = { ...post, seen: true, viewReward, likeReward, boost };
+  const seen: Post = { ...post, seen: true, viewReward, likeReward, boost, viewSteps, likeSteps };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = post.appAd
     ? 0
@@ -302,7 +352,8 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     savedCount: 0,
     comboHits: 0,
     typeSeen: {},
-    reportWeights: { ...save.reportWeights },
+    // Reports only last for tonight.
+    reportWeights: defaultTypeRecord(1),
     followed: [...save.followed],
     saved: [...save.saved],
     activeCombos: [],
@@ -495,7 +546,6 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       bestNight: Math.max(save.meta.bestNight, r.total),
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
-    reportWeights: recoverReportWeights(r.reportWeights, b),
     followed: r.followedChannels,
     saved: r.savedPosts,
     stats: {

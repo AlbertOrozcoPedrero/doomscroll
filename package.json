@@ -27,7 +27,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "simulate": "npx tsx scripts/simulate.ts",
-    "icons": "python3 scripts/make_icons.py"
+    "icons": "python3 scripts/make_icons.py",
+    "systems": "npx tsx scripts/gen-systems.ts"
   },
   "private": true
 }
