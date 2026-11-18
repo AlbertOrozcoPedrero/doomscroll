@@ -510,11 +510,10 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
       {showEnd && night.ended && (
         <View style={styles.endOverlay} testID="night-end">
-          <IconText style={styles.endEmoji}>{night.ended === 'battery' ? '🪫' : '😴'}</IconText>
           <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
           <Pressable style={styles.wakeBtn} onPress={() => onFinish(finishNight(ctx, nightRef.current))} testID="wake-button">
-            <IconText style={styles.wakeText}>Wake up ☀️</IconText>
+            <Text style={styles.wakeText}>Wake up</Text>
           </Pressable>
         </View>
       )}

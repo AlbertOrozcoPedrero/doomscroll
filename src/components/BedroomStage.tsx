@@ -198,7 +198,9 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       {/* Room fade */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: fadeIn }]} />
 
-      {phase !== 'playing' && (
+      {/* only the intro can be skipped: falling asleep / the phone dying always plays out */}
+      {phase !== 'playing' && phase !== 'intro' && <View style={StyleSheet.absoluteFill} testID="outro-block" />}
+      {phase === 'intro' && (
         <Pressable style={StyleSheet.absoluteFill} onPress={skip} testID="stage-skip">
           {phase === 'intro' && <Text style={styles.skip}>tap to skip</Text>}
         </Pressable>
