@@ -49,6 +49,8 @@ const RAIL_W = 48;
 /** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
 const CARD_INSET = 5;
 const CARD_R = 40;
+/** How far the rare/viral glow fades in from the edge */
+const GLOW = 42;
 
 function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; label: string; testID: string }) {
   const { icon, activeFill, count, active, disabled, onPress, label, testID } = props;
@@ -163,27 +165,6 @@ function PostCardBase(p: Props) {
   const likeSteps = post.likeSteps ?? [];
   const hasSteps = viewSteps.length + likeSteps.length > 0;
   const special = post.rarity !== 'common';
-  // Rare / viral: waves of light roll in from the edges (two staggered waves; viral faster)
-  const waveA = useRef(new Animated.Value(0)).current;
-  const waveB = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!special) return;
-    const ms = post.rarity === 'viral' ? 1300 : 1900;
-    const wave = (v: Animated.Value) =>
-      Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.quad), useNativeDriver: true }));
-    const a = wave(waveA);
-    a.start();
-    let b: Animated.CompositeAnimation | null = null;
-    const t = setTimeout(() => {
-      b = wave(waveB);
-      b.start();
-    }, ms / 2);
-    return () => {
-      clearTimeout(t);
-      a.stop();
-      b?.stop();
-    };
-  }, [special, post.rarity, waveA, waveB]);
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   // Extra lines under the values (rarity, combo hit, linked combo, share details, status)
@@ -213,26 +194,12 @@ function PostCardBase(p: Props) {
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
           {special && (
+            // inner glow: the edge colour fading inwards over ~40px, like an inset box-shadow
             <>
-              {/* steady inner glow at the edge */}
-              {[0, 6].map((inset, i) => (
-                <View key={i} style={[styles.innerGlow, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: CARD_R - inset, borderColor: RARITY_COLOR[post.rarity], opacity: [0.5, 0.18][i] }]} />
-              ))}
-              {/* waves: a soft ring that starts at the edge and travels inwards while fading */}
-              {[waveA, waveB].map((w, i) => (
-                <Animated.View
-                  key={`w${i}`}
-                  style={[
-                    StyleSheet.absoluteFill,
-                    styles.wave,
-                    {
-                      borderColor: RARITY_COLOR[post.rarity],
-                      opacity: w.interpolate({ inputRange: [0, 0.12, 1], outputRange: [0, 0.75, 0] }),
-                      transform: [{ scaleX: w.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] }) }, { scaleY: w.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }],
-                    },
-                  ]}
-                />
-              ))}
+              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}b3`, `${RARITY_COLOR[post.rarity]}00`]} style={[styles.edge, { top: 0, height: GLOW }]} />
+              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}00`, `${RARITY_COLOR[post.rarity]}b3`]} style={[styles.edge, { bottom: 0, height: GLOW }]} />
+              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}b3`, `${RARITY_COLOR[post.rarity]}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeV, { left: 0, width: GLOW }]} />
+              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}00`, `${RARITY_COLOR[post.rarity]}b3`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeV, { right: 0, width: GLOW }]} />
             </>
           )}
         </View>
@@ -331,7 +298,7 @@ function PostCardBase(p: Props) {
       {/* Left column (mirrors the right one): rare / viral marker, just above the channel */}
       {special && (
         <View style={[styles.leftRail, { bottom: bottomInset + 150 }]} pointerEvents="none" testID="rarity-badge">
-          <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={34} color={RARITY_COLOR[post.rarity]} fill={RARITY_COLOR[post.rarity]} />
+          <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={34} color={RARITY_COLOR[post.rarity]} strokeWidth={2.2} />
           <Text style={[styles.leftRailLabel, { color: RARITY_COLOR[post.rarity] }]}>{post.rarity === 'viral' ? 'VIRAL' : 'RARE'}</Text>
           <Text style={styles.leftRailSub}>×{post.rarity === 'viral' ? 5 : 2}</Text>
         </View>
@@ -451,7 +418,8 @@ const styles = StyleSheet.create({
   leftRail: { position: 'absolute', left: 14, alignItems: 'center', minWidth: RAIL_W },
   leftRailLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 3, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
   leftRailSub: { color: '#fff', fontSize: 13, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 },
-  wave: { borderRadius: CARD_R, borderWidth: 10 },
+  edge: { position: 'absolute', left: 0, right: 0 },
+  edgeV: { position: 'absolute', top: 0, bottom: 0 },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
   railIcon: { fontSize: 30, ...shadow },
