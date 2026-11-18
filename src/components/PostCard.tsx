@@ -39,6 +39,8 @@ interface Props {
   sharesLeft: number;
   onShare: () => void;
   itemsCount: number;
+  /** Rendered right under the effects box (e.g. the active-combo pile) */
+  footer?: React.ReactNode;
   onOpenItems: () => void;
   onOptions: () => void;
 }
@@ -173,23 +175,39 @@ function PostCardBase(p: Props) {
   const special = post.rarity !== 'common';
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
-  // Extra lines under the values (rarity, combo hit, linked combo, share details, status)
+  // Linked lines sit right under the row they belong to (Seen / Like / Share); status lines go last.
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
-  const extras: Extra[] = [];
   const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} />;
-  if (comboHit) extras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
-  if (interactive && post.combo) extras.push({ icon: 'link', color: '#9fd4ff', node: <ComboText combo={post.combo} size={14} /> });
+  const seenExtras: Extra[] = [];
+  const likeExtras: Extra[] = [];
+  const shareExtras: Extra[] = [];
+  const statusExtras: Extra[] = [];
+  if (comboHit) seenExtras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
+  if (interactive && post.combo) likeExtras.push({ icon: 'link', color: '#9fd4ff', node: <ComboText combo={post.combo} size={14} /> });
   if (interactive && post.share) {
-    if (post.share.kind === 'combo' && !post.shared) extras.push({ icon: 'share', color: ICON_COLOR.share, node: line(`Share: on your next [type:${post.type}] post`) });
-    if (post.shared) extras.push({ icon: 'share', color: ICON_COLOR.share, fill: ICON_COLOR.share, node: line('Sent ✓') });
-    else if (p.shareTo) extras.push({ icon: 'share', color: ICON_COLOR.share, node: line(`with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`) });
+    if (post.share.kind === 'combo' && !post.shared) shareExtras.push({ icon: 'link', color: '#9fd4ff', node: line(`on your next [type:${post.type}] post`) });
+    if (post.shared) shareExtras.push({ icon: 'dot', node: line('Sent ✓') });
+    else if (p.shareTo) shareExtras.push({ icon: 'dot', node: line(`with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`) });
   }
-  if (post.reported) extras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
-  if (post.saved) extras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
+  if (post.reported) statusExtras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
+  if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
   if (!interactive) {
-    extras.push({ icon: 'dot', node: line('Makes you sleepier') });
-    extras.push({ icon: 'dot', node: line("Ads can't be liked, reported, saved or followed") });
+    statusExtras.push({ icon: 'dot', node: line('Makes you sleepier') });
+    statusExtras.push({ icon: 'dot', node: line("Ads can't be liked, reported, saved or followed") });
   }
+  const Extras = ({ list, sub }: { list: Extra[]; sub?: boolean }) =>
+    list.length ? (
+      <View style={sub ? styles.subExtras : styles.extras}>
+        {list.map((x, i) => (
+          <View key={i} style={styles.extraRow}>
+            <View style={styles.extraIcon}>
+              <Icon name={x.icon} size={sub ? 15 : 17} color={x.color} fill={x.fill} />
+            </View>
+            <View style={{ flex: 1 }}>{x.node}</View>
+          </View>
+        ))}
+      </View>
+    ) : null;
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
@@ -255,6 +273,7 @@ function PostCardBase(p: Props) {
             testID="effects"
           >
             <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
+            <Extras list={seenExtras} sub />
             {interactive ? (
               <>
                 <ValueRow
@@ -266,6 +285,7 @@ function PostCardBase(p: Props) {
                   steps={likeSteps}
                   expanded={breakdown}
                 />
+                <Extras list={likeExtras} sub />
                 {post.share && (
                   <>
                     <View style={styles.valueRow}>
@@ -278,27 +298,18 @@ function PostCardBase(p: Props) {
                       </View>
                       <RichText text={shareValue(post.share)} size={16} />
                     </View>
+                    <Extras list={shareExtras} sub />
                   </>
                 )}
               </>
             ) : null}
 
-            {/* Linked / extra effects: one line each, icon in the same column as Seen/Like/Share */}
-            {extras.length > 0 && (
-              <View style={styles.extras}>
-                {extras.map((x, i) => (
-                  <View key={i} style={styles.extraRow}>
-                    <View style={styles.extraIcon}>
-                      <Icon name={x.icon} size={17} color={x.color} fill={x.fill} />
-                    </View>
-                    <View style={{ flex: 1 }}>{x.node}</View>
-                  </View>
-                ))}
-              </View>
-            )}
+            <Extras list={statusExtras} />
             {hasSteps && <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>}
           </Pressable>
         )}
+        {/* active linked effects (combo pile) right under the box */}
+        {!app && p.footer ? <View style={{ alignSelf: 'flex-start' }}>{p.footer}</View> : null}
       </View>
 
       {/* Left column (mirrors the right one): rare / viral marker, just above the channel */}
@@ -385,6 +396,7 @@ const styles = StyleSheet.create({
   innerGlow: { position: 'absolute', borderWidth: 6 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
+  subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 30 },
   extraRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, minHeight: 22 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },

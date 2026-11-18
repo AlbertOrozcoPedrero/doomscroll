@@ -110,7 +110,6 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
 
       {/* Active combos + saved tray */}
       <View style={styles.chips} pointerEvents="box-none">
-        <ComboStack combos={night.activeCombos} />
         <View style={{ flex: 1 }} pointerEvents="none" />
         {night.boss && (
           <View style={styles.bossChip} pointerEvents="none" testID="hud-boss">
