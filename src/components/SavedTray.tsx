@@ -1,5 +1,5 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ICON_COLOR, IconLabel } from './Icons';
+import { ICON_COLOR, IconLabel, IconText } from './Icons';
 import { TYPE_MAP } from '../game/content';
 import { ComboText, RichText, TypeChip } from './Chips';
 import { Post } from '../game/types';
@@ -32,7 +32,7 @@ export function SavedTray({ visible, saved, likesLeft, onLike, onClose }: Props)
                 </Text>
                 <View style={styles.metaRow}>
                   <TypeChip type={p.type} small />
-                  <Text style={styles.meta}>like {fmt(p.likeReward)} 🧠</Text>
+                  <IconText style={styles.meta}>like {fmt(p.likeReward)} 🧠</IconText>
                 </View>
                 {p.combo && (
                   <View style={{ marginTop: 4 }}>

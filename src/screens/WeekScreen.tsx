@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { IconText } from '../components/Icons';
 import { MenuButton } from '../components/MenuButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
@@ -68,12 +69,12 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           );
         })}
       </View>
-      <Text style={styles.help}>Numbers are each night’s 🧠 target.</Text>
+      <IconText style={styles.help}>Numbers are each night’s 🧠 target.</IconText>
 
       {/* Tonight */}
       <View style={[styles.card, tonightIsBoss && styles.bossCard]} testID="tonight-card">
         <Text style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'Tonight'}</Text>
-        <Text style={styles.target}>🧠 {targetFor(b, day)}</Text>
+        <IconText style={styles.target}>🧠 {targetFor(b, day)}</IconText>
         <Text style={styles.cardText}>Reach this before you fall asleep or your phone dies.</Text>
         {tonightIsBoss && (
           <Text style={styles.bossLine}>

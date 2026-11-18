@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Glyph, Icon, ICON_COLOR } from './Icons';
+import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon } from './Icons';
 import { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
@@ -34,7 +34,7 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
     const [type, dir] = keyId.split(':') as [TypeId, string];
     return (
       <View>
-        <Text style={{ fontSize: big }}>{TYPE_MAP[type].icon}</Text>
+        <TypeIcon type={type} size={big} strokeWidth={1.8} />
         <View style={[styles.badge, { backgroundColor: dir === '1' ? '#2fbf71' : colors.danger }]}>
           <Text style={styles.badgeText}>{dir === '1' ? '+' : '−'}</Text>
         </View>
@@ -174,7 +174,7 @@ export function OfferSheet({
             change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
           />
           <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-${offer.id}`}>
-            <Text style={styles.buyText}>{offer.sold ? 'Sold' : cost === null ? 'Friends full' : `Buy · 🧠 ${cost}`}</Text>
+            <IconText style={styles.buyText}>{offer.sold ? 'Sold' : cost === null ? 'Friends full' : `Buy · 🧠 ${cost}`}</IconText>
           </Pressable>
           <Pressable onPress={onClose} hitSlop={8}>
             <Text style={styles.close}>Close</Text>

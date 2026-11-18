@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ICON_COLOR, IconLabel, IconName } from '../components/Icons';
+import { ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
@@ -18,8 +18,8 @@ interface Props {
 function Row({ label, value, color, icon }: { label: string; value: string; color?: string; icon?: IconName }) {
   return (
     <View style={styles.row}>
-      {icon ? <IconLabel icon={icon} text={label} size={15} weight="600" color={colors.text} iconColor={ICON_COLOR[icon]} /> : <Text style={styles.rowLabel}>{label}</Text>}
-      <Text style={[styles.rowValue, color ? { color } : null]}>{value}</Text>
+      {icon ? <IconLabel icon={icon} text={label} size={15} weight="600" color={colors.text} iconColor={ICON_COLOR[icon]} /> : <IconText style={styles.rowLabel}>{label}</IconText>}
+      <IconText style={[styles.rowValue, color ? { color } : null]}>{value}</IconText>
     </View>
   );
 }
@@ -41,16 +41,16 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       </Text>
 
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.battery }]} testID="summary-target">
-        <Text style={styles.targetText}>
+        <IconText style={styles.targetText}>
           {over ? `Target 🧠 ${result.target} missed: the run is over` : `Target 🧠 ${result.target} reached ✓`}
-        </Text>
+        </IconText>
       </View>
 
       <View style={styles.bigCard}>
-        <Text style={styles.bigLabel}>🧠 earned tonight</Text>
-        <Text style={[styles.bigValue, { color: result.total >= 0 ? colors.dopamine : colors.danger }]} testID="summary-total">
+        <IconText style={styles.bigLabel}>🧠 earned tonight</IconText>
+        <IconText style={[styles.bigValue, { color: result.total >= 0 ? colors.dopamine : colors.danger }]} testID="summary-total">
           {fmt(result.total)} 🧠
-        </Text>
+        </IconText>
       </View>
 
       <View style={styles.card}>
@@ -72,7 +72,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Text style={styles.best}>
             {result.bestPost.emoji} “{result.bestPost.caption}”
           </Text>
-          <Text style={[styles.best, { color: colors.dopamine, fontWeight: '800' }]}>{fmt(result.bestPost.amount)} 🧠</Text>
+          <IconText style={[styles.best, { color: colors.dopamine, fontWeight: '800' }]}>{fmt(result.bestPost.amount)} 🧠</IconText>
         </View>
       )}
 
@@ -100,7 +100,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <Text style={styles.cardTitle}>🛍️ The shop is open</Text>
-          <Text style={styles.best}>Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed.</Text>
+          <IconText style={styles.best}>Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed.</IconText>
         </View>
       )}
 

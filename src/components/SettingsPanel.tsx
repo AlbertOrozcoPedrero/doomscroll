@@ -1,4 +1,5 @@
 import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { IconText } from './Icons';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
@@ -34,10 +35,10 @@ export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; upda
       <Text style={styles.section}>Stats</Text>
       <View style={styles.box}>
         <Text style={styles.owned}>This run: {save.stats.nights} nights · {save.stats.postsSeen} posts · {save.stats.combos} combos</Text>
-        <Text style={styles.owned}>
+        <IconText style={styles.owned}>
           Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight} · runs lost {save.meta.runs}
-        </Text>
-        <Text style={styles.owned}>Lifetime 🧠 {save.meta.lifetimeDopamine}</Text>
+        </IconText>
+        <IconText style={styles.owned}>Lifetime 🧠 {save.meta.lifetimeDopamine}</IconText>
       </View>
       <View style={styles.footer}>
         <Pressable onPress={() => Linking.openURL(PRIVACY_URL)}>

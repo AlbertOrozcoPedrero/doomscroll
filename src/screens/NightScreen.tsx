@@ -1,4 +1,5 @@
 import { ConfirmModal } from '../components/ConfirmModal';
+import { IconText } from '../components/Icons';
 import { NightOptions } from '../components/NightOptions';
 import { FRIEND_MAP } from '../game/friends';
 import * as Haptics from 'expo-haptics';
@@ -420,9 +421,9 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           <View style={styles.promptBox}>
             <Text style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</Text>
             <Text style={styles.promptTitle}>{prompt === 'asleep' ? 'You’re dozing off…' : 'Battery at 0%…'}</Text>
-            <Text style={styles.promptText}>
+            <IconText style={styles.promptText}>
               Tonight’s target is 🧠 {night.target} and you have 🧠 {total}. Miss it and the run is over.
-            </Text>
+            </IconText>
             <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
               <Text style={styles.watchText}>
                 📺 Watch an ad · {prompt === 'asleep' ? `stay awake (−${ctx.b.monetization.reviveSleep}% sleep)` : `quick charge (+${ctx.b.monetization.reviveBatteryPct}%)`}

@@ -8,7 +8,7 @@ import { FRIEND_MAP } from '../game/friends';
 import { Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
-import { Icon, ICON_COLOR, IconName } from './Icons';
+import { Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
@@ -76,7 +76,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: I
           <Text style={styles.leader}>{LEADER}</Text>
         </View>
         {base !== value && <Text style={styles.baseValue}>{fmt(base)} →</Text>}
-        <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</Text>
+        <IconText style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</IconText>
       </View>
       {expanded &&
         steps.map((st, i) => (
@@ -260,7 +260,7 @@ function PostCardBase(p: Props) {
             style={[styles.effects, { width: width - 24 }]}
             testID="effects"
           >
-            <ValueRow icon="eye" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
+            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             {interactive ? (
               <>
                 <ValueRow

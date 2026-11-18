@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Glyph, ICON_COLOR, IconLabel } from '../components/Icons';
+import { Glyph, ICON_COLOR, IconLabel, IconText } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TagChip } from '../components/Chips';
@@ -102,7 +102,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
           />
         </View>
         <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
-          <Text style={styles.buyText}>{o.sold ? 'SOLD' : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</Text>
+          <IconText style={styles.buyText}>{o.sold ? 'SOLD' : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</IconText>
         </Pressable>
       </View>
     );
@@ -117,13 +117,13 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
               <MenuButton onPress={onExit} />
               <Text style={styles.morning}>☀️ Morning · Day {save.day}</Text>
             </View>
-            <Text style={styles.balance} testID="balance">
+            <IconText style={styles.balance} testID="balance">
               🧠 {save.dopamine}
-            </Text>
+            </IconText>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.targetLabel}>Tonight’s target</Text>
-            <Text style={styles.target}>🧠 {targetFor(b, save.day)}</Text>
+            <IconText style={styles.target}>🧠 {targetFor(b, save.day)}</IconText>
           </View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>
@@ -154,7 +154,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
                 testID="reroll"
               >
-                <Text style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 Refresh · 🧠 ${rerollCost(save)}` : '🔄 Refresh used'}</Text>
+                <IconText style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 Refresh · 🧠 ${rerollCost(save)}` : '🔄 Refresh used'}</IconText>
               </Pressable>
             </View>
             <CardRow count={shop.offers.length}>
@@ -253,9 +253,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
             <Text style={styles.section}>🎯 Feed</Text>
             <View style={styles.box}>
               {TYPES.filter((t) => t.id !== 'ads' && save.typeBias[t.id] !== 0).map((t) => (
-                <Text key={t.id} style={styles.owned}>
-                  {t.icon} {t.label}: frequency {save.typeBias[t.id] > 0 ? '+' : '−'}{Math.round(Math.abs(save.typeBias[t.id]) * b.typeBias.stepPct * 100)}%
-                </Text>
+                <RichText key={t.id} size={14} text={`[type:${t.id}] frequency ${save.typeBias[t.id] > 0 ? '+' : '−'}${Math.round(Math.abs(save.typeBias[t.id]) * b.typeBias.stepPct * 100)}%`} />
               ))}
               {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
             </View>
@@ -268,9 +266,9 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                     <View key={`${t.id}-${a}`} style={styles.perkRow}>
                       <ActionChip action={a} small />
                       <TagChip tag={t.id} small />
-                      <Text style={styles.owned}>
+                      <IconText style={styles.owned}>
                         Lv {perkLevel(save, t.id, a)} · +{perkLevel(save, t.id, a) * (a === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel)} 🧠
-                      </Text>
+                      </IconText>
                     </View>
                   )),
               )}

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { IconText } from './Icons';
 import { BottomSheet } from './BottomSheet';
 import { Icon, ICON_COLOR, IconLabel, IconName } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
@@ -18,8 +19,8 @@ interface Props {
 function Row({ label, value, icon }: { label: string; value: string | number; icon?: IconName }) {
   return (
     <View style={styles.row}>
-      {icon ? <IconLabel icon={icon} text={label} size={14} weight="600" color={colors.textDim} iconColor={ICON_COLOR[icon]} /> : <Text style={styles.label}>{label}</Text>}
-      <Text style={styles.value}>{value}</Text>
+      {icon ? <IconLabel icon={icon} text={label} size={14} weight="600" color={colors.textDim} iconColor={ICON_COLOR[icon]} /> : <IconText style={styles.label}>{label}</IconText>}
+      <IconText style={styles.value}>{value}</IconText>
     </View>
   );
 }

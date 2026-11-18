@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Glyph } from './Icons';
+import { Glyph, IconText } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind } from '../game/shop';
@@ -187,9 +187,9 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
       {!opened && !bare && (
         <View style={styles.priceWrap} pointerEvents="none">
           <View style={[styles.price, state === 'poor' && styles.pricePoor]}>
-            <Text style={styles.priceText} numberOfLines={1}>
+            <IconText style={styles.priceText} numberOfLines={1}>
               🧠 {price}
-            </Text>
+            </IconText>
           </View>
         </View>
       )}

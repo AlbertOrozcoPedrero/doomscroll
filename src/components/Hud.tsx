@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ICON_COLOR, IconLabel } from './Icons';
+import { ICON_COLOR, IconLabel, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
 import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
@@ -60,9 +60,9 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
-          <Text style={styles.earned} testID="hud-earned">
+          <IconText style={styles.earned} testID="hud-earned">
             🧠 {night.earned}
-          </Text>
+          </IconText>
           <Text style={[styles.target, met && styles.targetMet]} testID="hud-target">
             / {night.target}
             {met ? ' ✓' : ''}

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { IconText } from './Icons';
 import { ReactNode, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
@@ -96,7 +97,7 @@ export function SwipeToRemove({ children, label, sub, onRemove, testID }: Props)
         <Pressable style={styles.actionBtn} onPress={remove} testID={testID}>
           <Animated.View style={{ alignItems: 'center', transform: [{ translateX: labelX }] }}>
           <Text style={styles.label}>{label}</Text>
-          {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+          {sub ? <IconText style={styles.sub}>{sub}</IconText> : null}
           </Animated.View>
         </Pressable>
       </Animated.View>

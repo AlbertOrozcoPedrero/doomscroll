@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { IconText } from './Icons';
 import { FRIEND_MAP, friendText } from '../game/friends';
 import { colors } from '../theme';
 import { RichText } from './Chips';
@@ -64,7 +65,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
       {onUnfriend && unfriendValue !== undefined && (
         <Pressable onPress={onUnfriend} style={styles.btn} testID="unfriend">
           <Text style={styles.btnText}>Unfriend</Text>
-          <Text style={styles.btnValue}>+{unfriendValue} 🧠</Text>
+          <IconText style={styles.btnValue}>+{unfriendValue} 🧠</IconText>
         </Pressable>
       )}
     </View>

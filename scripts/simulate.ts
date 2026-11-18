@@ -277,6 +277,7 @@ import { NightState, SaveData } from '../src/game/types';
   let n = sN(sv);
   for (let i = 0; i < 400 && !n.ended; i++) {
     const p = n.posts[n.index];
+    if (p.type === 'ads') assert.equal(p.tags.length, 0, 'ads have no tags');
     for (const t of p.tags) {
       assert.ok(tagsForType(p.type).includes(t), `${t} not allowed on ${p.type}`);
       const sc = tagScope(t);

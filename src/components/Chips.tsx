@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Icon, ICON_COLOR, isIconName } from './Icons';
+import { Brain, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 
@@ -12,9 +12,10 @@ export function TypeChip({ type, small, large, center }: { type: TypeId; small?:
   const t = TYPE_MAP[type];
   return (
     <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]}>
-      <Text style={[styles.text, small && styles.smallText, large && styles.largeText]}>
-        {t.icon} {t.label}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: large ? 5 : 4 }}>
+        <TypeIcon type={type} size={large ? 17 : small ? 12 : 14} strokeWidth={2.2} />
+        <Text style={[styles.text, small && styles.smallText, large && styles.largeText]}>{t.label}</Text>
+      </View>
     </View>
   );
 }
@@ -66,11 +67,15 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
           return part
             .split(' ')
             .filter(Boolean)
-            .map((w, j) => (
-              <Text key={`${i}-${j}`} style={{ color, fontSize: size, fontWeight: '600' }}>
-                {w}
-              </Text>
-            ));
+            .map((w, j) =>
+              w === '🧠' ? (
+                <Brain key={`${i}-${j}`} size={Math.round(size * 1.25)} />
+              ) : (
+                <IconText key={`${i}-${j}`} style={{ color, fontSize: size, fontWeight: '600' }}>
+                  {w}
+                </IconText>
+              ),
+            );
         }
         const [k, v] = m[1].split(':');
         if (k === 'type') return <TypeChip key={i} type={v as TypeId} small />;
@@ -81,9 +86,10 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) {
           return (
-            <Text key={i} style={[styles.gain, { fontSize: size }]}>
-              {k.replace('-', '−')} 🧠
-            </Text>
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <Text style={[styles.gain, { fontSize: size }]}>{k.replace('-', '−')}</Text>
+              <Brain size={Math.round(size * 1.25)} />
+            </View>
           );
         }
         return (
@@ -104,12 +110,12 @@ export function ComboText({ combo, color = '#fff', size }: { combo: Combo; color
       <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>{lead}</Text>
       <MatchChip match={combo.match} small />
       {combo.add ? (
-        <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>
+        <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>
           : <Text style={styles.gain}>+{combo.add} 🧠</Text>
-        </Text>
+        </IconText>
       ) : (
         <>
-          <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>: 🧠</Text>
+          <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>: 🧠</IconText>
           <MultChip value={String(combo.mult)} small />
         </>
       )}
@@ -235,9 +241,9 @@ export function ChoiceDetail({
   if (kind === 'perk') {
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (
-      <Text style={styles.detail}>
+      <IconText style={styles.detail}>
         <Text style={styles.gain}>+{action === 'see' ? seeAmount : likeAmount} 🧠</Text> per {action === 'see' ? 'view' : 'like'}
-      </Text>
+      </IconText>
     );
   }
   return <RichText text={fallback} />;

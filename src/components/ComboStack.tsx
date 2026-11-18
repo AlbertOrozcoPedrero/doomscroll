@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IconText } from './Icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActiveCombo } from '../game/types';
 import { colors } from '../theme';
@@ -9,11 +10,11 @@ const MAX_LAYERS = 3;
 function ComboPill({ c }: { c: ActiveCombo }) {
   return (
     <View style={styles.pillInner}>
-      <Text style={styles.text}>🔗</Text>
+      <IconText style={styles.text}>🔗</IconText>
       <MatchChip match={c.match} small />
-      <Text style={styles.text}>
+      <IconText style={styles.text}>
         {c.add ? `+${c.add} 🧠` : `×${c.mult}`} · {c.remaining === 1 ? 'next post' : `${c.remaining} posts left`}
-      </Text>
+      </IconText>
     </View>
   );
 }

@@ -47,7 +47,7 @@ p('- **Breakdown:** each post shows *base → actual* and, on tap, every step th
 p('| Category | Seen | Like | Sleepiness | Good? | Exclusive tag | Shared tags |', '|---|---|---|---|---|---|---|');
 for (const t of TYPES) p(`| ${t.icon} ${t.label} | ${range(t.view)} | ${range(t.like)} | ${t.sleep >= 0 ? '+' : ''}${t.sleep} | ${t.positive ? 'yes' : 'no'} | ${TAG_LABEL[t.ownTag]} | ${t.sharedTags.map((x) => TAG_LABEL[x]).join(' ')} |`);
 p('', '### Tags', '');
-p(`A post carries ${b.tags.min}–${b.tags.max} tags, only from its category's pool: its **exclusive** tag (only ever on that category), its **2 shared** tags (each shared by a few categories), and the **universal** tags (any post). Pick weights: exclusive ${b.tags.weights.own}, shared ${b.tags.weights.shared}, universal ${b.tags.weights.universal} (+${b.tags.signatureBonus} for the channel's signature tags). So themes like Food + #yummy + #aesthetic are buildable, and #floof never shows on Food.`, '');
+p(`A post carries ${b.tags.min}–${b.tags.max} tags, only from its category's pool: its **exclusive** tag (only ever on that category), its **2 shared** tags (each shared by a few categories), and the **universal** tags (any post). Pick weights: exclusive ${b.tags.weights.own}, shared ${b.tags.weights.shared}, universal ${b.tags.weights.universal} (+${b.tags.signatureBonus} for the channel's signature tags). So themes like Food + #yummy + #aesthetic are buildable, and #floof never shows on Food. **Ads never have tags.**`, '');
 p(`Universal: ${UNIVERSAL_TAGS.map((t) => TAG_LABEL[t]).join(' · ')}`, '');
 p('| Shared tag | Shows on |', '|---|---|');
 for (const t of TAGS) { const sc = tagScope(t.id); if (sc.kind === 'shared') p(`| ${t.label} | ${sc.types.map((x) => TYPE_LABEL[x]).join(', ')} |`); }

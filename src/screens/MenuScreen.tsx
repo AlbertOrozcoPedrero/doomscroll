@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { IconText } from '../components/Icons';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,9 +44,9 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
         {canContinue && (
           <Pressable style={[styles.btn, styles.primary]} onPress={onContinue} testID="menu-continue">
             <Text style={styles.btnText}>Continue</Text>
-            <Text style={styles.btnSub}>
+            <IconText style={styles.btnSub}>
               Week {weekOf(save.day)} · Night {save.day} of {totalNights(save)} · 🧠 {save.dopamine}
-            </Text>
+            </IconText>
           </Pressable>
         )}
         <Pressable style={[styles.btn, canContinue ? styles.secondary : styles.primary]} onPress={newRun} testID="menu-new-run">
@@ -57,9 +58,9 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
         </Pressable>
       </View>
 
-      <Text style={styles.best}>
+      <IconText style={styles.best}>
         Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
-      </Text>
+      </IconText>
 
       <Modal visible={settings} animationType="slide" transparent onRequestClose={() => setSettings(false)}>
         <View style={styles.sheetBg}>

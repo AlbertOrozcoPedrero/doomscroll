@@ -119,7 +119,8 @@ export function generatePost(
   const rMult = rarity === 'viral' ? b.rarity.viralMult : rarity === 'rare' ? b.rarity.rareMult : 1;
 
   // 3. Tags (0..max, configurable)
-  const tagCount = randInt(rng, b.tags.min, b.tags.max);
+  // Ads never carry tags.
+  const tagCount = def.id === 'ads' ? 0 : randInt(rng, b.tags.min, b.tags.max);
   // Only tags this category can carry: its exclusive tag, its 2 shared tags, universal ones.
   const pool = tagsForType(def.id);
   const tw = b.tags.weights;
