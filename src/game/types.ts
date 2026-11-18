@@ -127,6 +127,8 @@ export interface Post {
   likeSteps: Step[];
   sleepDelta: number;
   combo: Combo | null;
+  /** Combo that starts when the post is seen (rare; from friends) */
+  seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
   fromFollowed: boolean;

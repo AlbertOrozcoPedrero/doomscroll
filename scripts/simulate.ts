@@ -307,6 +307,32 @@ import { NightState, SaveData } from '../src/game/types';
   }
   assert.equal(shared, 1, 'one share per friend per night');
   assert.ok(blocked > 0 && FRIEND_MAP.laia.type === 'food');
+  // like with a combo gives less than the same post without one
+  {
+    const sv2 = newSave(9); const c3 = ctxFS(sv2); let q = sN(sv2);
+    for (let i = 0; i < 300 && !q.ended; i++) {
+      const p = q.posts[q.index];
+      if (p.combo && p.baseLike > 0) {
+        const plain = Math.round(p.baseLike / getBalance('normal').combo.likeFactor);
+        assert.ok(p.baseLike < plain || p.baseLike === 1, 'combo like is reduced');
+      }
+      q = nP(c3, { ...q, battery: 100, sleepiness: 0 });
+    }
+  }
+  // seen-combos: none by default; a friend with seenComboChance makes them appear and start on sight
+  {
+    const sv3 = newSave(4); const base = ctxFS(sv3); let q = sN(sv3);
+    for (let i = 0; i < 200 && !q.ended; i++) { assert.ok(!q.posts[q.index].seenCombo, 'no seen combos by default'); q = nP(base, { ...q, battery: 100, sleepiness: 0 }); }
+    const boosted = { ...base, apps: [...base.apps, { seenComboChance: 1 }] };
+    let z = { ...sN(sv3), activeCombos: [] as typeof q.activeCombos };
+    let found = false;
+    for (let i = 0; i < 60 && !z.ended; i++) {
+      z = nP(boosted, { ...z, battery: 100, sleepiness: 0 });
+      const p = z.posts[z.index];
+      if (p.seenCombo) { assert.ok(z.activeCombos.some((c) => c.key === `${p.id}-seen`), 'seen combo starts on sight'); found = true; break; }
+    }
+    assert.ok(found, 'seen combos appear with the friend');
+  }
   console.log('✔ tag/share checks passed');
 }
 

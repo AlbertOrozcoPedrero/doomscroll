@@ -182,6 +182,7 @@ function PostCardBase(p: Props) {
   const likeExtras: Extra[] = [];
   const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
+  if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} /> });
   if (comboHit) seenExtras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
   if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} /> });
   if (interactive && post.share) {
@@ -278,7 +279,7 @@ function PostCardBase(p: Props) {
                 <ValueRow
                   icon="heart"
                   fill={post.liked ? ICON_COLOR.heart : undefined}
-                  label={post.liked ? 'Liked' : 'Like'}
+                  label="Like"
                   value={post.likeReward}
                   base={post.baseLike ?? post.likeReward}
                   steps={likeSteps}
@@ -291,7 +292,7 @@ function PostCardBase(p: Props) {
                       <View style={styles.effectIcon}>
                         <Icon name="share" size={20} fill={post.shared ? ICON_COLOR.share : undefined} />
                       </View>
-                      <Text style={styles.effectLabel}>{post.shared ? 'Shared' : 'Share'}</Text>
+                      <Text style={styles.effectLabel}>Share</Text>
                       <View style={styles.leaderBox}>
                         <Text style={styles.leader}>{LEADER}</Text>
                       </View>
@@ -311,14 +312,6 @@ function PostCardBase(p: Props) {
         {!app && p.footer ? <View style={{ alignSelf: 'flex-start' }}>{p.footer}</View> : null}
       </View>
 
-      {/* Left column (mirrors the right one): rare / viral marker, just above the channel */}
-      {special && (
-        <View style={[styles.leftRail, { bottom: bottomInset + 150 }]} pointerEvents="none" testID="rarity-badge">
-          <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={34} color={RARITY_COLOR[post.rarity]} strokeWidth={2.2} />
-          <Text style={[styles.leftRailLabel, { color: RARITY_COLOR[post.rarity] }]}>{post.rarity === 'viral' ? 'VIRAL' : 'RARE'}</Text>
-          <Text style={styles.leftRailSub}>×{post.rarity === 'viral' ? 5 : 2}</Text>
-        </View>
-      )}
 
       {/* Right column: like, share, save, report (charges left), then items and options */}
       <View style={[styles.rail, { bottom: bottomInset + 96 }]}>
@@ -360,6 +353,12 @@ function PostCardBase(p: Props) {
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!app && (
           <View style={styles.categoryRow} testID="post-type">
+            {special && (
+              <View style={[styles.rarityChip, { borderColor: RARITY_COLOR[post.rarity], backgroundColor: `${RARITY_COLOR[post.rarity]}33` }]} testID="rarity-badge">
+                <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color={RARITY_COLOR[post.rarity]} strokeWidth={2.4} shadow={false} />
+                <Text style={[styles.rarityChipText, { color: RARITY_COLOR[post.rarity] }]}>{post.rarity === 'viral' ? 'VIRAL ×5' : 'RARE ×2'}</Text>
+              </View>
+            )}
             <TypeChip type={post.type} large center />
             {post.tags.map((t) => (
               <TagChip key={t} tag={t} small center />
@@ -421,6 +420,8 @@ const styles = StyleSheet.create({
   stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, alignSelf: 'center' },
+  rarityChipText: { fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },

@@ -34,6 +34,7 @@ export const FRIENDS: FriendDef[] = [
   { id: 'marc', type: 'asmr', avatar: '🧘🏻‍♂️', color: '#5ec8ff', title: 'The Zen One', rarity: 'rare', description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } },
   { id: 'nil', type: 'ads', avatar: '🧑🏻‍💼', color: '#7c5cff', title: 'The Bargain Hunter', rarity: 'uncommon', description: '+1 shop refresh every morning', hooks: { extraRefreshes: 1 } },
   { id: 'bea', type: 'travel', avatar: '🧑🏽‍🎨', color: '#00c2a8', title: 'The Variety Seeker', rarity: 'common', description: '[+4] the first time you see each category tonight', hooks: { seen: (v, _p, s) => (s.firstOfType ? v + 4 : v) } },
+  { id: 'zoe', type: 'friends', avatar: '🧑🏻‍🎤', color: '#00c2ff', title: 'The Trendsetter', rarity: 'rare', description: 'Good posts have a 1% chance of a linked effect on [see]', hooks: { seenComboChance: 0.01 } },
   { id: 'iker', type: 'memes', avatar: '🧒🏻', color: '#ff7a3d', title: 'The Combo Kid', rarity: 'rare', description: 'Every combo gets [mult:+1]', hooks: { comboBonus: 1 } },
 ];
 

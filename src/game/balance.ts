@@ -114,6 +114,8 @@ export interface Balance {
   combo: {
     /** Chance a (positive-type) post carries a combo */
     chance: number;
+    /** A post whose like carries a combo gives this much of its normal like value */
+    likeFactor: number;
     mults: number[];
     /** Chance a combo gives flat +🧠 instead of a Mult */
     addChance: number;
@@ -214,7 +216,7 @@ export const BASE: Balance = {
 
   night: { asleepBonus: 0.15, forgotChargeChance: 0.15, forgotChargeLevel: 0.4 },
 
-  combo: { chance: 0.3, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
+  combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   follow: { sharePerChannel: 0.12, maxShare: 0.45 },
   share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 2, dopamineMin: 10, comboMult: 2, comboBrainsMult: 0.5, comboBrainsMin: 2, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },

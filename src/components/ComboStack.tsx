@@ -1,29 +1,32 @@
 import { useEffect, useState } from 'react';
-import { IconText } from './Icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActiveCombo } from '../game/types';
 import { colors } from '../theme';
-import { MatchChip } from './Chips';
+import { ComboText } from './Chips';
+import { Icon } from './Icons';
 
 const MAX_LAYERS = 3;
 
-function ComboPill({ c }: { c: ActiveCombo }) {
+/** One active linked effect, worded exactly like in the effects box (window = posts left). */
+function ComboLine({ c }: { c: ActiveCombo }) {
   return (
-    <View style={styles.pillInner}>
-      <IconText style={styles.text}>🔗</IconText>
-      <MatchChip match={c.match} small />
-      <IconText style={styles.text}>
-        {c.add ? `+${c.add} 🧠` : `×${c.mult}`} · {c.remaining === 1 ? 'next post' : `${c.remaining} posts left`}
-      </IconText>
+    <View style={styles.line}>
+      <View style={styles.icon}>
+        <Icon name="link" size={15} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <ComboText combo={{ ...c, window: c.remaining }} size={13} />
+      </View>
     </View>
   );
 }
 
 /**
- * Active combos as a card stack: the newest on top, up to 3 layers visible behind it,
- * and a count badge. Tap to expand into a list; tap again (or swipe on) to collapse.
+ * Active linked effects as a card stack: the newest on top, up to 3 layers behind it,
+ * and a count badge. Tap to expand into a (scrollable) list; tap again to collapse.
+ * `maxWidth` keeps it clear of the action column on the right.
  */
-export function ComboStack({ combos }: { combos: ActiveCombo[] }) {
+export function ComboStack({ combos, maxWidth }: { combos: ActiveCombo[]; maxWidth?: number }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (combos.length === 0) setOpen(false);
@@ -34,32 +37,34 @@ export function ComboStack({ combos }: { combos: ActiveCombo[] }) {
   const layers = Math.min(MAX_LAYERS, ordered.length) - 1;
 
   return (
-    <View style={styles.wrap}>
-      <Pressable onPress={() => setOpen(!open)} hitSlop={6} testID="combo-stack" style={{ paddingRight: layers * 6, paddingBottom: layers * 6 }}>
-        {/* layers behind */}
+    <View style={[styles.wrap, maxWidth ? { maxWidth } : null]}>
+      <Pressable onPress={() => setOpen(!open)} hitSlop={6} testID="combo-stack" style={{ paddingRight: layers * 5, paddingBottom: layers * 5 }}>
+        {/* layers behind (same size as the top card, shifted) */}
         {Array.from({ length: layers }).map((_, i) => {
           const k = layers - i; // deepest first
-          return <View key={k} style={[styles.pill, styles.layer, { top: k * 6, left: k * 6, right: (layers - k) * 6, opacity: 1 - k * 0.25 }]} />;
+          return <View key={k} style={[styles.card, styles.layer, { top: k * 5, left: k * 5, right: (layers - k) * 5, bottom: (layers - k) * 5, opacity: 1 - k * 0.25 }]} />;
         })}
-        <View style={styles.pill}>
-          <ComboPill c={ordered[0]} />
+        <View style={styles.card}>
+          <ComboLine c={ordered[0]} />
           {ordered.length > 1 && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{ordered.length}</Text>
+            <View style={styles.badgeCol}>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{ordered.length}</Text>
+              </View>
+              <Text style={styles.caret}>{open ? '▴' : '▾'}</Text>
             </View>
           )}
-          {ordered.length > 1 && <Text style={styles.caret}>{open ? '▴' : '▾'}</Text>}
         </View>
       </Pressable>
 
       {open && ordered.length > 1 && (
         <View style={styles.list} testID="combo-list">
-          <Text style={styles.listTitle}>Active combos · {ordered.length}</Text>
-          {ordered.map((c) => (
-            <View key={c.key} style={styles.listRow}>
-              <ComboPill c={c} />
-            </View>
-          ))}
+          <Text style={styles.listTitle}>Active linked effects · {ordered.length}</Text>
+          <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 8 }} nestedScrollEnabled>
+            {ordered.map((c) => (
+              <ComboLine key={c.key} c={c} />
+            ))}
+          </ScrollView>
         </View>
       )}
     </View>
@@ -67,37 +72,33 @@ export function ComboStack({ combos }: { combos: ActiveCombo[] }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignSelf: 'flex-start' },
-  pill: {
+  wrap: { alignSelf: 'flex-start', marginTop: 8 },
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    height: 26,
-    backgroundColor: 'rgba(20,18,32,0.92)',
-    borderColor: colors.dopamine,
+    gap: 8,
+    backgroundColor: 'rgba(14,12,24,0.78)',
+    borderColor: 'rgba(255,210,63,0.55)',
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 7,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
-  layer: { position: 'absolute', backgroundColor: 'rgba(60,52,30,0.95)', borderColor: 'rgba(255,210,63,0.7)' },
-  pillInner: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  text: { color: colors.dopamine, fontSize: 11, fontWeight: '800' },
-  badge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: colors.dopamine, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  layer: { position: 'absolute', backgroundColor: 'rgba(40,34,24,0.9)' },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, flexShrink: 1 },
+  icon: { height: 20, justifyContent: 'center' },
+  badgeCol: { alignItems: 'center', gap: 1 },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.dopamine, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 11 },
   caret: { color: colors.dopamine, fontSize: 11, fontWeight: '900' },
   list: {
-    position: 'absolute',
-    top: 34,
-    left: 0,
-    minWidth: 250,
-    backgroundColor: 'rgba(11,11,18,0.96)',
+    marginTop: 6,
+    backgroundColor: 'rgba(11,11,18,0.94)',
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(255,210,63,0.4)',
     padding: 10,
     gap: 8,
-    zIndex: 20,
   },
   listTitle: { color: colors.textDim, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
-  listRow: { paddingVertical: 2 },
 });

@@ -33,6 +33,8 @@ export interface AppHooks {
   typeWeight?: (type: TypeId) => number;
   /** Added to every combo's multiplier when it fires */
   comboBonus?: number;
+  /** Chance (0–1) that a good post carries a combo that starts as soon as it is SEEN */
+  seenComboChance?: number;
   /** Extra charges per night */
   extraLikes?: number;
   extraReports?: number;
@@ -91,7 +93,7 @@ export function resolveApps(ids: string[]): AppHooks[] {
 export const applySeen = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: AppHooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'extraRefreshes') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'extraRefreshes' | 'seenComboChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: AppHooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: AppHooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

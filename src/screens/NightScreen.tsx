@@ -315,7 +315,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           sharesLeft={ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length}
           onShare={onShare}
           itemsCount={night.items.length}
-          footer={role === 'current' ? <ComboStack combos={night.activeCombos} /> : undefined}
+          footer={role === 'current' ? <ComboStack combos={night.activeCombos} maxWidth={W - 84} /> : undefined}
           onOpenItems={() => setItemsOpen(true)}
           onOptions={() => setOptionsOpen(true)}
           appInstalled={!!p.appAd && save.apps.includes(p.appAd)}

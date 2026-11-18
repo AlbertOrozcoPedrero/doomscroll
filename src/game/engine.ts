@@ -158,22 +158,30 @@ export function generatePost(
   const sv = scaleTraced(baseView);
   const sl = scaleTraced(baseLike);
   const viewReward = sv.value;
-  const likeReward = sl.value;
 
-  // 5. Combo
-  let combo: Combo | null = null;
-  if (def.positive && rng() < b.combo.chance) {
+
+  // 5. Combo (on the like). A like that carries a combo gives less 🧠.
+  const rollCombo = (r: () => number): Combo => {
     let match: ComboMatch;
-    const m = rng();
+    const m = r();
     if (m < b.combo.sameTypeChance) match = { kind: 'type', id: def.id };
-    else if (tags.length && m < b.combo.sameTypeChance + (1 - b.combo.sameTypeChance) * 0.6)
-      match = { kind: 'tag', id: pick(rng, tags) };
-    else match = { kind: 'type', id: pick(rng, TYPES.filter((t) => t.positive)).id };
-    const isAdd = rng() < b.combo.addChance;
-    combo = isAdd
-      ? { match, mult: 1, add: pick(rng, b.combo.adds), window: pick(rng, b.combo.windows) }
-      : { match, mult: pick(rng, b.combo.mults), window: pick(rng, b.combo.windows) };
+    else if (tags.length && m < b.combo.sameTypeChance + (1 - b.combo.sameTypeChance) * 0.6) match = { kind: 'tag', id: pick(r, tags) };
+    else match = { kind: 'type', id: pick(r, TYPES.filter((t) => t.positive)).id };
+    const isAdd = r() < b.combo.addChance;
+    return isAdd ? { match, mult: 1, add: pick(r, b.combo.adds), window: pick(r, b.combo.windows) } : { match, mult: pick(r, b.combo.mults), window: pick(r, b.combo.windows) };
+  };
+  let combo: Combo | null = null;
+  if (def.positive && rng() < b.combo.chance) combo = rollCombo(rng);
+  let likeBase = baseLike;
+  let sl2 = sl;
+  if (combo && baseLike > 0) {
+    likeBase = Math.max(1, Math.round(baseLike * b.combo.likeFactor));
+    sl2 = scaleTraced(likeBase);
   }
+  // Seen-combo: off by default; some friends give good posts a small chance of one.
+  const seenChance = def.positive ? sum(ctx.apps, 'seenComboChance') : 0;
+  const sr = rngFor(feed.seed, 'seencombo', index);
+  const seenCombo = seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
 
   // 6. Share effect (own rng stream so it doesn't shift anything else)
   const share = def.id === 'ads' ? null : rollShare(b, rngFor(feed.seed, 'share', index), baseLike);
@@ -192,13 +200,14 @@ export function generatePost(
     colors: pick(rng, def.colors),
     rarity,
     viewReward,
-    likeReward,
+    likeReward: sl2.value,
     baseView,
-    baseLike,
+    baseLike: likeBase,
     viewSteps: sv.steps,
-    likeSteps: sl.steps,
+    likeSteps: sl2.steps,
     sleepDelta: def.sleep,
     combo,
+    seenCombo,
     boost: 1,
     fromFollowed: feed.followed.includes(channel.id),
     share,
@@ -432,7 +441,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     seenCount: night.seenCount + 1,
     comboHits: night.comboHits + hits,
     typeSeen: post.appAd ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
-    activeCombos: stillActive,
+    activeCombos: post.seenCombo ? [...stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : stillActive,
     bestPost: trackBest(night, seen, viewReward),
   };
   next = checkEnd(next);
