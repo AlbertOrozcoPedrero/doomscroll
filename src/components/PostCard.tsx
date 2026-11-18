@@ -1,4 +1,3 @@
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -213,8 +212,6 @@ function PostCardBase(p: Props) {
             style={[styles.effects, { maxWidth: width - RAIL_W * 2 - 8 }]}
             testID="effects"
           >
-            {/* frosted glass so the text reads over the art */}
-            <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />
             <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             {interactive ? (
               <>
@@ -346,7 +343,7 @@ const styles = StyleSheet.create({
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
-  effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(10,10,18,0.55)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(10,10,18,0.68)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { fontSize: 15, width: 20, textAlign: 'center' },
