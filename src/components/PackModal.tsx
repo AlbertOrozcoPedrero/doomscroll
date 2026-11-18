@@ -38,9 +38,17 @@ export function PackModal({ open, installed, slots, onPick, onDone }: Props) {
         <View style={styles.sheet} testID="pack-modal">
           <Text style={styles.packIcon}>{open.pack.icon}</Text>
           <Text style={styles.title}>{open.pack.name}</Text>
-          <Text style={styles.sub}>
-            Choose {open.picksLeft} {open.picksLeft === 1 ? 'card' : 'cards'}
-          </Text>
+          <View style={styles.infoRow}>
+            <View style={styles.infoPill}>
+              <Text style={styles.infoText}>🃏 {open.pack.size} cards</Text>
+            </View>
+            <View style={[styles.infoPill, { backgroundColor: '#ffd23f' }]}>
+              <Text style={[styles.infoText, { color: '#1a1a1a' }]}>
+                Pick {open.picksLeft}
+                {open.pack.picks > 1 && open.picksLeft < open.pack.picks ? ` more` : ''}
+              </Text>
+            </View>
+          </View>
 
           {replacing ? (
             <View style={{ gap: 10 }}>
@@ -88,6 +96,9 @@ const styles = StyleSheet.create({
   packIcon: { fontSize: 48, textAlign: 'center' },
   title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
   sub: { color: colors.textDim, textAlign: 'center', marginBottom: 6 },
+  infoRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 8 },
+  infoPill: { backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  infoText: { color: colors.text, fontWeight: '900', fontSize: 13 },
   cards: { gap: 10 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface2, borderRadius: 16, padding: 12, borderWidth: 2 },
   cardIcon: { fontSize: 34, width: 66, textAlign: 'center' },

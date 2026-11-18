@@ -5,12 +5,11 @@ import { Animated, AppState, Easing, Modal, PanResponder, Platform, Pressable, S
 import { APP_MAP } from '../game/apps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
-import { AppsDrawer } from '../components/AppsDrawer';
 import { AppIcon } from '../components/AppsDock';
-import { FriendsPanel } from '../components/Friends';
+import { AppsPanel, FriendsPanel } from '../components/NightPanels';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
-import { Hud, HUD_HEIGHT } from '../components/Hud';
+import { Hud, HUD_HEIGHT, NightTab } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
@@ -56,19 +55,18 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
   const [phase, setPhase] = useState<StagePhase>('intro');
   const [showEnd, setShowEnd] = useState(false);
   const [trayOpen, setTrayOpen] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [prompt, setPrompt] = useState<NightEnd | null>(null);
   const [adShowing, setAdShowing] = useState(false);
   const [floats, setFloats] = useState<FloatItem[]>([]);
   const floatKey = useRef(0);
   const [quip] = useState(() => Math.random());
-  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [tab, setTab] = useState<NightTab>('foryou');
   const [replacePick, setReplacePick] = useState<string | null>(null);
   const halfOpen = useRef(new Animated.Value(0.3)).current;
 
   // Everything that should freeze swiping and idle drowsiness.
   const paused = useRef(false);
-  paused.current = phase !== 'playing' || trayOpen || drawerOpen || friendsOpen || !!replacePick || !!prompt || adShowing;
+  paused.current = phase !== 'playing' || trayOpen || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
 
   const setNight = useCallback((n: NightState) => {
     nightRef.current = n;
@@ -82,9 +80,8 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
   }, []);
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
 
-  // ---- swipe pager (up = next post) + pull-down apps drawer ----
+  // ---- swipe pager (up = next post) ----
   const drag = useRef(new Animated.Value(0)).current;
-  const drawerY = useRef(new Animated.Value(-H)).current;
   const busy = useRef(false);
   const canSwipe = () => !paused.current && !nightRef.current.ended && !busy.current;
 
@@ -110,41 +107,19 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
     busy.current = false;
   }, [night.index, drag]);
 
-  const openDrawer = useCallback(() => {
-    setDrawerOpen(true);
-    Animated.spring(drawerY, { toValue: 0, useNativeDriver: true, friction: 9 }).start();
-  }, [drawerY]);
-  const closeDrawer = useCallback(() => {
-    Animated.timing(drawerY, { toValue: -H, duration: 220, useNativeDriver: true }).start(() => setDrawerOpen(false));
-  }, [drawerY, H]);
-
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
-        onPanResponderMove: (_, g) => {
-          if (g.dy < 0) {
-            drag.setValue(g.dy);
-            drawerY.setValue(-H);
-          } else {
-            drag.setValue(0);
-            drawerY.setValue(-H + g.dy);
-          }
-        },
+        onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
         onPanResponderRelease: (_, g) => {
-          if (g.dy < 0) {
-            if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
-            else Animated.spring(drag, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
-          } else if (g.dy > 90 || g.vy > 0.6) openDrawer();
-          else Animated.timing(drawerY, { toValue: -H, duration: 160, useNativeDriver: true }).start();
+          if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
+          else Animated.spring(drag, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
         },
-        onPanResponderTerminate: () => {
-          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
-          drawerY.setValue(-H);
-        },
+        onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [H, goNext, openDrawer],
+    [H, goNext],
   );
 
   // Keyboard / wheel for quick web testing.
@@ -152,7 +127,6 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === ' ') goNext();
-      if (e.key === 'a') (paused.current && drawerOpen ? closeDrawer : openDrawer)();
     };
     let lastWheel = 0;
     const onWheel = (e: WheelEvent) => {
@@ -168,7 +142,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('wheel', onWheel);
     };
-  }, [goNext, openDrawer, closeDrawer, drawerOpen]);
+  }, [goNext]);
 
   // ---- actions ----
   const act = (fn: (n: NightState) => NightState, after?: (before: NightState, n: NightState) => void) => {
@@ -231,7 +205,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
   // ---- night end: offer "stay awake" if the target isn't met, else outro ----
   const startOutro = useCallback((reason: NightEnd) => {
     setTrayOpen(false);
-    setDrawerOpen(false);
+    setTab('foryou');
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
     setPhase(reason === 'battery' ? 'outro-battery' : 'outro-asleep');
   }, []);
@@ -241,11 +215,10 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
     const short = projectedTotal(ctx, night) < night.target;
     if (short && night.revivesLeft > 0 && ads.isReady('stay_awake')) {
       setTrayOpen(false);
-      setDrawerOpen(false);
-      drawerY.setValue(-H);
+      setTab('foryou');
       setPrompt(night.ended);
     } else startOutro(night.ended);
-  }, [night, phase, prompt, ctx, startOutro, drawerY, H]);
+  }, [night, phase, prompt, ctx, startOutro]);
 
   const watchToStayAwake = async () => {
     const reason = prompt!;
@@ -314,21 +287,18 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
           )}
-          {friendsOpen && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} topOffset={topOffset} />}
-          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} tab={friendsOpen ? 'friends' : 'foryou'} friendsCount={save.friends.length} onTab={(t) => setFriendsOpen(t === 'friends')} />
+          {tab === 'friends' && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} />}
+          {tab === 'apps' && <AppsPanel apps={save.apps} slots={ctx.b.apps.slots} width={W} topOffset={topOffset} onReorder={onReorderApps} />}
+          <Hud
+            night={night}
+            topInset={insets.top}
+            onOpenSaved={() => setTrayOpen(true)}
+            tab={tab}
+            friendsCount={save.friends.length}
+            appsCount={save.apps.length}
+            onTab={setTab}
+          />
           <FloatingRewards items={floats} onDone={removeFloat} />
-          {drawerOpen || phase === 'playing' ? (
-            <AppsDrawer
-              y={drawerY}
-              width={W}
-              height={H}
-              topInset={insets.top}
-              apps={save.apps}
-              slots={ctx.b.apps.slots}
-              onReorder={onReorderApps}
-              onClose={closeDrawer}
-            />
-          ) : null}
         </View>
       </BedroomStage>
 

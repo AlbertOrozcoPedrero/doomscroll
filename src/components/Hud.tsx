@@ -3,6 +3,8 @@ import { MatchChip } from './Chips';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
+export type NightTab = 'foryou' | 'friends' | 'apps';
+
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 96;
 
@@ -24,12 +26,13 @@ interface Props {
   night: NightState;
   topInset: number;
   onOpenSaved: () => void;
-  tab: 'foryou' | 'friends';
+  tab: NightTab;
   friendsCount: number;
-  onTab: (tab: 'foryou' | 'friends') => void;
+  appsCount: number;
+  onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount }: Props) {
+export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount, appsCount }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -67,6 +70,14 @@ export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount }: 
             <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{friendsCount}</Text>
+            </View>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => onTab('apps')} hitSlop={8} testID="tab-apps">
+          <View style={styles.friendsTab}>
+            <Text style={[styles.tab, tab === 'apps' && styles.tabActive]}>Apps</Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{appsCount}</Text>
             </View>
           </View>
         </Pressable>
@@ -109,7 +120,7 @@ const styles = StyleSheet.create({
   sleepIcon: { fontSize: 12 },
   sleepTrack: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
-  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 6 },
+  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 6 },
   tab: { color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   friendsTab: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   countBadge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },

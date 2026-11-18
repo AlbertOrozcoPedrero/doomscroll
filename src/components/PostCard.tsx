@@ -156,7 +156,7 @@ function PostCardBase(p: Props) {
             >
               <Text style={styles.getText}>{p.appInstalled ? '✓ Installed' : 'GET'}</Text>
             </Pressable>
-            <Text style={styles.appNote}>{p.appInstalled ? 'Now in your dock: pull down to see it' : 'Installing plays a short ad'}</Text>
+            <Text style={styles.appNote}>{p.appInstalled ? 'Installed: see it in the Apps tab' : 'Installing plays a short ad'}</Text>
           </View>
         ) : isText ? (
           <View style={styles.textBubble} pointerEvents="none">

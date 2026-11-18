@@ -70,26 +70,6 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
   );
 }
 
-/**
- * Night-time "Friends" tab (like Instagram's Reels → Friends). It sits under the HUD,
- * so the status bar, sleep bar and tabs stay in the same place as on the feed.
- */
-export function FriendsPanel({ friends, slots, topOffset }: { friends: string[]; slots: number; topOffset: number }) {
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: topOffset }]} testID="friends-panel">
-      <Text style={styles.panelCount}>
-        {friends.length}/{slots} friends · their perks are always on
-      </Text>
-      <ScrollView contentContainerStyle={{ gap: 10, padding: 16 }}>
-        {friends.map((id) => (
-          <FriendDetails key={id} id={id} />
-        ))}
-        {friends.length === 0 && <Text style={styles.emptyText}>No friends yet 🥲{'\n'}Get Friend Requests in the morning shop.</Text>}
-      </ScrollView>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   ring: { borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   avatar: { alignItems: 'center', justifyContent: 'center' },

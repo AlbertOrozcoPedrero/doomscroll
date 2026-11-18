@@ -1,0 +1,33 @@
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { colors } from '../theme';
+import { AppsSection, FriendsSection } from './PhoneCollection';
+
+/**
+ * Night-time Friends / Apps tabs (like Instagram's Reels → Friends). They sit under the HUD,
+ * so the status bar, sleep bar and tabs stay put, and they reuse the My phone list UI.
+ */
+export function FriendsPanel({ friends, slots, width, topOffset }: { friends: string[]; slots: number; width: number; topOffset: number }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: topOffset }]} testID="friends-panel">
+      <ScrollView contentContainerStyle={styles.content}>
+        <FriendsSection friends={friends} slots={slots} width={width - 32} help="Their perks are always on. Get more friends in the morning shop." />
+      </ScrollView>
+    </View>
+  );
+}
+
+export function AppsPanel({ apps, slots, width, topOffset, onReorder }: { apps: string[]; slots: number; width: number; topOffset: number; onReorder: (order: string[]) => void }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: topOffset }]} testID="apps-panel">
+      <ScrollView contentContainerStyle={styles.content}>
+        <AppsSection apps={apps} slots={slots} width={width - 32} onReorder={onReorder} help="They apply top → bottom. Reorder them any time; it takes effect on the next post." />
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: { backgroundColor: 'rgba(11,11,18,0.98)' },
+  content: { paddingHorizontal: 16, paddingBottom: 40 },
+  _unused: { color: colors.text },
+});

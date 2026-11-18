@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppDetails } from '../components/AppDetails';
-import { AppsDock } from '../components/AppsDock';
 import { ChoiceTitle } from '../components/Chips';
-import { FriendDetails, FriendsRow } from '../components/Friends';
+import { PackArt } from '../components/PackArt';
+import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
@@ -39,7 +38,7 @@ interface Props {
   onNewRun: () => void;
 }
 
-type Tab = 'shop' | 'owned' | 'settings';
+type Tab = 'shop' | 'phone' | 'algorithm' | 'settings';
 
 const SECTION: Record<ShopOffer['kind'], string> = { phone: '📱 Phone', feed: '🎯 Feed', perk: '🏷️ Perks' };
 
@@ -47,8 +46,6 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('shop');
-  const [selectedApp, setSelectedApp] = useState<string | null>(null);
-  const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
   const [pack, setPack] = useState<OpenPack | null>(null);
   const b = getBalance(save.difficulty);
   const shop = save.shop;
@@ -115,7 +112,8 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           {(
             [
               ['shop', '🛍️ Shop'],
-              ['owned', '📱 My phone'],
+              ['phone', '📱 My phone'],
+              ['algorithm', '🧬 My algorithm'],
               ['settings', '⚙️'],
             ] as [Tab, string][]
           ).map(([id, label]) => (
@@ -127,41 +125,6 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
-        {/* Your phone: apps dock (order matters) + friends */}
-        <Text style={styles.label}>📱 Apps · from promoted apps in your feed</Text>
-        <AppsDock
-          apps={save.apps}
-          slots={b.apps.slots}
-          width={width - 32}
-          onReorder={(order) => update(reorderApps(save, order))}
-          onPressApp={(id) => setSelectedApp(id === selectedApp ? null : id)}
-          selected={selectedApp}
-        />
-        {selectedApp && save.apps.includes(selectedApp) && (
-          <AppDetails
-            id={selectedApp}
-            position={save.apps.indexOf(selectedApp)}
-            sellValue={sellValue(save, selectedApp)}
-            onUninstall={() => {
-              update(uninstallApp(save, selectedApp));
-              setSelectedApp(null);
-            }}
-          />
-        )}
-
-        <Text style={styles.label}>🫂 Friends</Text>
-        <FriendsRow friends={save.friends} slots={b.friends.slots} width={width - 32} selected={selectedFriend} onPress={(id) => setSelectedFriend(id === selectedFriend ? null : id)} />
-        {selectedFriend && save.friends.includes(selectedFriend) && (
-          <FriendDetails
-            id={selectedFriend}
-            unfriendValue={unfriendValue(save, selectedFriend)}
-            onUnfriend={() => {
-              update(unfriend(save, selectedFriend));
-              setSelectedFriend(null);
-            }}
-          />
-        )}
-
         {tab === 'shop' && shop && (
           <>
             <Text style={styles.section}>📦 Packs</Text>
@@ -169,26 +132,26 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
                 const cost = packCost(save, def.id);
-                const can = !p.sold && save.dopamine >= cost;
+                const packW = (width - 32 - 2 * 12) / 3;
                 return (
-                  <Pressable key={p.id} disabled={!can} onPress={() => buyPack(p.id)} style={[styles.pack, p.sold && { opacity: 0.4 }, def.kind === 'friends' && styles.packApps]} testID={`pack-${p.id}`}>
-                    <Text style={styles.packIcon}>{def.icon}</Text>
-                    <Text style={styles.packName}>{def.name}</Text>
-                    <Text style={styles.packDesc}>
-                      Pick {def.picks} of {def.size}
-                    </Text>
-                    <View style={[styles.packPrice, !can && styles.buyBtnDisabled]}>
-                      <Text style={styles.buyText}>{p.sold ? 'OPENED' : `🧠 ${cost}`}</Text>
-                    </View>
-                  </Pressable>
+                  <PackArt
+                    key={p.id}
+                    def={def}
+                    price={cost}
+                    width={packW}
+                    state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'}
+                    onPress={() => buyPack(p.id)}
+                    testID={`pack-${p.id}`}
+                  />
                 );
               })}
             </View>
 
+            <Text style={styles.section}>🧬 Algorithm tweaks</Text>
             <View style={styles.offersHeader}>
-              <Text style={styles.section}>Today’s offers</Text>
+              <Text style={[styles.help, { flex: 1 }]}>Today’s tweaks to your phone, feed and tags.</Text>
               <Pressable onPress={() => update(reroll(save))} disabled={save.dopamine < rerollCost(save)} style={[styles.reroll, save.dopamine < rerollCost(save) && styles.buyBtnDisabled]} testID="reroll">
-                <Text style={styles.buyText}>🔄 Reroll · 🧠 {rerollCost(save)}</Text>
+                <Text style={styles.buyText}>🔄 Refresh · 🧠 {rerollCost(save)}</Text>
               </Pressable>
             </View>
             {(['phone', 'feed', 'perk'] as const).map((kind) => (
@@ -203,8 +166,29 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           </>
         )}
 
-        {tab === 'owned' && (
+        {tab === 'phone' && (
           <>
+            <AppsSection
+              apps={save.apps}
+              slots={b.apps.slots}
+              width={width - 32}
+              sellValue={(id) => sellValue(save, id)}
+              onReorder={(order) => update(reorderApps(save, order))}
+              onUninstall={(id) => update(uninstallApp(save, id))}
+            />
+            <FriendsSection
+              friends={save.friends}
+              slots={b.friends.slots}
+              width={width - 32}
+              unfriendValue={(id) => unfriendValue(save, id)}
+              onUnfriend={(id) => update(unfriend(save, id))}
+            />
+          </>
+        )}
+
+        {tab === 'algorithm' && (
+          <>
+            <Text style={styles.help}>Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.</Text>
             <Text style={styles.section}>📱 Phone</Text>
             <View style={styles.box}>
               {UPGRADES.map((u) => (
@@ -309,19 +293,19 @@ const styles = StyleSheet.create({
   balance: { color: colors.dopamine, fontSize: 36, fontWeight: '900', fontVariant: ['tabular-nums'] },
   targetLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   target: { color: colors.text, fontSize: 22, fontWeight: '900', marginBottom: 4 },
-  tabs: { flexDirection: 'row', gap: 6, marginTop: 10, marginBottom: 10 },
-  tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surface },
+  tabs: { flexDirection: 'row', gap: 5, marginTop: 10, marginBottom: 10 },
+  tab: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 11, backgroundColor: colors.surface },
   tabActive: { backgroundColor: colors.accent2 },
-  tabText: { color: colors.textDim, fontWeight: '800' },
+  tabText: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
   tabTextActive: { color: '#fff' },
   content: { padding: 16, gap: 10 },
   label: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: 4 },
   help: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   section: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 10 },
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
-  offersHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  offersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reroll: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  packs: { flexDirection: 'row', gap: 8 },
+  packs: { flexDirection: 'row', gap: 12, justifyContent: 'space-between', marginTop: 4 },
   pack: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 10, alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: colors.border },
   packApps: { borderColor: colors.accent },
   packIcon: { fontSize: 32 },
