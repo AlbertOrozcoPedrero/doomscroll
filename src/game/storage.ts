@@ -21,7 +21,8 @@ export async function loadSave(): Promise<SaveData> {
       likePerks: { ...defaultTagRecord(0), ...p.likePerks },
       reportWeights: { ...defaultTypeRecord(1), ...p.reportWeights },
       stats: { ...base.stats, ...p.stats },
-      followed: p.followed ?? [],
+      // followed accounts used to be plain channel ids: drop those
+      followed: (p.followed ?? []).filter((a) => typeof a === 'object' && a !== null),
       saved: p.saved ?? [],
       apps: p.apps ?? [],
       friends: p.friends ?? [],

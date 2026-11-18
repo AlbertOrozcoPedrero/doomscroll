@@ -31,13 +31,23 @@ export function ShareSheet({ visible, post, friends, sharedTo, onPick, onClose }
             const done = sharedTo.includes(id);
             const ok = !!post && f.type === post.type && !done;
             return (
-              <Pressable key={id} disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.row, !ok && styles.off, pressed && styles.pressed]} testID={`share-to-${id}`}>
+              <View key={id} style={[styles.row, !ok && styles.off]}>
                 <FriendAvatar id={id} size={36} showName={false} />
-                <Text style={styles.name} numberOfLines={1}>
-                  {f.title}
-                </Text>
-                {done ? <Icon name="check" size={18} color={colors.textDim} shadow={false} /> : <TypeChip type={f.type} small center />}
-              </Pressable>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {f.title}
+                  </Text>
+                  <TypeChip type={f.type} small />
+                </View>
+                {done ? (
+                  <Icon name="check" size={20} color={colors.textDim} shadow={false} />
+                ) : (
+                  <Pressable disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} testID={`share-to-${id}`} hitSlop={6}>
+                    <Icon name="share" size={16} color="#fff" shadow={false} />
+                    <Text style={styles.btnText}>Share</Text>
+                  </Pressable>
+                )}
+              </View>
             );
           })}
         </View>
@@ -52,6 +62,8 @@ const styles = StyleSheet.create({
   box: { backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 8 },
   off: { opacity: 0.35 },
-  pressed: { backgroundColor: 'rgba(255,255,255,0.06)' },
-  name: { flex: 1, color: colors.text, fontWeight: '800', fontSize: 15 },
+  pressed: { opacity: 0.7 },
+  name: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#3b82f6', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
+  btnText: { color: '#fff', fontWeight: '900', fontSize: 14 },
 });

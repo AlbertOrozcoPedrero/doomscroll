@@ -29,7 +29,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
   const suppressed = TYPES.filter((t) => t.id !== 'ads' && result.reportWeights[t.id] < 0.95);
-  const newFollows = result.followedChannels.slice(-result.followed).filter((id) => CHANNEL_MAP[id]);
+  const newFollows = result.followedChannels.slice(-result.followed);
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
@@ -79,8 +79,8 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {(suppressed.length > 0 || newFollows.length > 0) && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Your algorithm</Text>
-          {newFollows.map((id) => (
-            <Row key={id} label={`➕ ${CHANNEL_MAP[id].handle}`} value="more often" color={colors.battery} />
+          {newFollows.map((a) => (
+            <Row key={a.id} label={`➕ ${a.user}`} value="following" color={colors.battery} />
           ))}
           {suppressed.map((t) => (
             <Row key={t.id} icon="flag" label={t.label} value={`${Math.round(result.reportWeights[t.id] * 100)}% → recovering`} />

@@ -11,7 +11,8 @@ import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
-import { perkLevel, unfollow, UPGRADES } from '../game/economy';
+import { perkLevel, UPGRADES } from '../game/economy';
+import { FollowingList } from '../components/Following';
 import { targetFor } from '../game/engine';
 import { itemInfo } from '../game/items';
 import {
@@ -291,24 +292,9 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
               )}
               {TAGS.every((t) => save.tagPerks[t.id] === 0 && save.likePerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
             </View>
-            <IconText style={styles.section}>➕ Following</IconText>
-            {save.followed.length === 0 && <Text style={styles.help}>Nobody yet. Follows come from upgrades.</Text>}
-            {save.followed.map((id) => {
-              const c = CHANNEL_MAP[id];
-              if (!c) return null;
-              return (
-                <View key={id} style={styles.row}>
-                  <Text style={styles.rowEmoji}>{c.avatar}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rowName}>{c.handle}</Text>
-                    <Text style={styles.rowDesc}>{TYPE_MAP[c.type].label}</Text>
-                  </View>
-                  <Pressable onPress={() => update(unfollow(save, id))} style={styles.buyBtn}>
-                    <Text style={styles.buyText}>Unfollow</Text>
-                  </Pressable>
-                </View>
-              );
-            })}
+            <View style={{ marginTop: 18 }}>
+              <FollowingList accounts={save.followed} slots={b.start.follows + save.upgrades.follows * b.perLevel.follows} />
+            </View>
           </>
         )}
 

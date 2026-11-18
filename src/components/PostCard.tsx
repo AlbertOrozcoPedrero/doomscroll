@@ -32,6 +32,7 @@ interface Props {
   onLike: () => void;
   onReport: () => void;
   onFollow: () => void;
+  onUnfollow: () => void;
   onSave: () => void;
   onInstall?: () => void;
   /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
@@ -399,15 +400,13 @@ function PostCardBase(p: Props) {
           </Text>
           {interactive &&
             (p.isFollowing ? (
-              <View style={[styles.followBtn, styles.followingBtn]}>
+              // tap again to unfollow (frees the follow)
+              <Pressable onPress={p.onUnfollow} style={[styles.followBtn, styles.followingBtn]} testID="unfollow-button">
                 <Text style={styles.followText}>Following</Text>
-              </View>
+              </Pressable>
             ) : (
               <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} testID="follow-button">
-                <Text style={styles.followText}>Follow</Text>
-                <View style={styles.followCount}>
-                  <Text style={styles.followCountText}>{counts.follows}</Text>
-                </View>
+                <Text style={styles.followText}>{counts.follows > 1 ? `Follow (${counts.follows})` : 'Follow'}</Text>
               </Pressable>
             ))}
         </View>

@@ -18,7 +18,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export const UPGRADES: UpgradeDef[] = [
   { id: 'likes', name: 'More Likes', emoji: '❤️', describe: (l, b) => `${plural(b.start.likes + l * b.perLevel.likes, 'like')} per night` },
   { id: 'reports', name: 'More Reports', emoji: '🚩', describe: (l, b) => `${plural(b.start.reports + l * b.perLevel.reports, 'report')} per night` },
-  { id: 'follows', name: 'More Follows', emoji: '➕', describe: (l, b) => `${plural(b.start.follows + l * b.perLevel.follows, 'follow')} per night` },
+  { id: 'follows', name: 'More Follows', emoji: '➕', describe: (l, b) => `Follow up to ${plural(b.start.follows + l * b.perLevel.follows, 'account')}` },
   { id: 'saves', name: 'Save for Later', emoji: '🔖', describe: (l, b) => `${plural(b.start.saves + l * b.perLevel.saves, 'save')} per night` },
   { id: 'battery', name: 'Bigger Battery', emoji: '🔋', describe: (l, b) => `Max battery ${b.start.battery + l * b.perLevel.battery}%` },
   {
@@ -99,9 +99,9 @@ export function buyTagPerk(save: SaveData, tag: TagId, action: PerkAction = 'see
   return { ...save, dopamine: save.dopamine - c, [field]: { ...save[field], [tag]: level + 1 } };
 }
 
-export const unfollow = (save: SaveData, channelId: string): SaveData => ({
+export const unfollow = (save: SaveData, accountId: string): SaveData => ({
   ...save,
-  followed: save.followed.filter((c) => c !== channelId),
+  followed: save.followed.filter((a) => a.id !== accountId),
 });
 
 const fill = <K extends string>(keys: K[], v: number) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;

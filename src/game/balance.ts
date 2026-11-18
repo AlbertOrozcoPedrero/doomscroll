@@ -126,7 +126,8 @@ export interface Balance {
     sameTypeChance: number;
   };
 
-  follow: { sharePerChannel: number; maxShare: number };
+  /** Followed accounts: chance that a post of their category comes from one of them */
+  follow: { chance: number };
   /** Sharing a post with a friend of its category (one share per friend per night) */
   share: {
     weights: Record<'dopamine' | 'combo' | 'battery' | 'sleep' | 'likes', number>;
@@ -218,7 +219,7 @@ export const BASE: Balance = {
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
-  follow: { sharePerChannel: 0.12, maxShare: 0.45 },
+  follow: { chance: 0.08 },
   share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 2, dopamineMin: 10, comboMult: 2, comboBrainsMult: 0.5, comboBrainsMin: 2, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
 
   report: { factor: 0.5, min: 0.1 },

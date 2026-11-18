@@ -5,7 +5,7 @@ import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
-export type NightTab = 'foryou' | 'friends' | 'apps';
+export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 100;
@@ -47,11 +47,12 @@ interface Props {
   onOpenItems: () => void;
   tab: NightTab;
   friendsCount: number;
+  followingCount: number;
   appsCount: number;
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, appsCount }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -97,6 +98,14 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
             <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countText}>{friendsCount}</Text>
+            </View>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => onTab('following')} hitSlop={8} testID="tab-following">
+          <View style={styles.friendsTab}>
+            <Text style={[styles.tab, tab === 'following' && styles.tabActive]}>Following</Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{followingCount}</Text>
             </View>
           </View>
         </Pressable>
@@ -152,9 +161,9 @@ const styles = StyleSheet.create({
   sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sleepTickPassed: { backgroundColor: 'rgba(255,255,255,0.55)' },
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
-  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 6 },
-  tab: { color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
-  friendsTab: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 6 },
+  tab: { color: 'rgba(255,255,255,0.6)', fontSize: 14.5, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  friendsTab: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   countBadge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   countText: { color: '#fff', fontWeight: '900', fontSize: 11 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },

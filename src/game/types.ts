@@ -133,7 +133,8 @@ export interface Post {
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
-  fromFollowed: boolean;
+  /** Id of the followed account this post comes from (null = not followed) */
+  fromFollowed: string | null;
   /** Promoted app: installing it plays a real rewarded ad */
   appAd?: string;
   /** Bonus for sharing this post with a friend of its category */
@@ -215,7 +216,8 @@ export interface SaveData {
   likePerks: Record<TagId, number>;
   /** Report suppression, 0.1..1, recovers each morning */
   reportWeights: Record<TypeId, number>;
-  followed: string[];
+  /** Accounts you follow this run (exact channel + category + tags) */
+  followed: FollowedAccount[];
   saved: Post[];
   /** Installed apps, in order (left → right = order of effect) */
   apps: string[];
@@ -264,7 +266,7 @@ export interface NightState {
   comboHits: number;
   typeSeen: Partial<Record<TypeId, number>>;
   reportWeights: Record<TypeId, number>;
-  followed: string[];
+  followed: FollowedAccount[];
   saved: Post[];
   activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
@@ -299,7 +301,7 @@ export interface NightResult {
   forgotToCharge: boolean;
   bestPost: NightState['bestPost'];
   reportWeights: Record<TypeId, number>;
-  followedChannels: string[];
+  followedChannels: FollowedAccount[];
   savedPosts: Post[];
   target: number;
   passed: boolean;
@@ -307,4 +309,14 @@ export interface NightResult {
   boss: BossId | null;
   typeSeen: Partial<Record<TypeId, number>>;
   typeLiked: Partial<Record<TypeId, number>>;
+}
+
+/** A followed account: saved exactly as it was when you followed it (channel, category and tags). */
+export interface FollowedAccount {
+  id: string;
+  channelId: string;
+  user: string;
+  avatar: string;
+  type: TypeId;
+  tags: TagId[];
 }

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
 import { AppIcon } from '../components/AppsDock';
 import { AppsPanel, FriendsPanel } from '../components/NightPanels';
+import { FollowingPanel } from '../components/Following';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom, NightTab } from '../components/Hud';
@@ -25,6 +26,8 @@ import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
 import {
   canFollow,
+  followSlots,
+  unfollowCurrent,
   ctxFromSave,
   finishNight,
   followCurrent,
@@ -219,6 +222,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
     });
   const onReport = () => act((n) => reportCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)));
   const onFollow = () => act((n) => followCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
+  const onUnfollow = () => act((n) => unfollowCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
   const onShare = () => setShareOpen(true);
   const onShareTo = (friendId: string) =>
     act(
@@ -326,10 +330,11 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           bottomInset={insets.bottom}
           counts={counts}
           canFollow={role === 'current' && canFollow(night)}
-          isFollowing={night.followed.includes(p.channelId)}
+          isFollowing={!!p.fromFollowed && night.followed.some((a) => a.id === p.fromFollowed)}
           onLike={onLike}
           onReport={onReport}
           onFollow={onFollow}
+          onUnfollow={onUnfollow}
           onSave={onSave}
           canShare={role === 'current' && !!p.share && !p.shared && sharesLeft(ctx, night) > 0}
           sharesLeft={sharesLeft(ctx, night)}
@@ -372,6 +377,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           {tab === 'friends' && (
             <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} onReorder={onReorderFriends} onUnfriend={onUnfriend} unfriendValue={(id) => unfriendValue(save, id)} />
           )}
+          {tab === 'following' && <FollowingPanel accounts={night.followed} slots={followSlots(ctx)} topOffset={topOffset} />}
           {tab === 'apps' && (
             <AppsPanel apps={save.apps} slots={ctx.b.apps.slots} width={W} topOffset={topOffset} onReorder={onReorderApps} onUninstall={onUninstallApp} sellValue={(id) => sellValue(save, id)} />
           )}
@@ -382,6 +388,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
             onOpenItems={() => setItemsOpen(true)}
             tab={tab}
             friendsCount={save.friends.length}
+            followingCount={night.followed.length}
             appsCount={save.apps.length}
             onTab={setTab}
           />

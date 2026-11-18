@@ -19,6 +19,7 @@ import {
   ctxFromSave,
   finishNight,
   followCurrent,
+  unfollowCurrent,
   likeCurrent,
   likeSaved,
   nextPost,
@@ -73,6 +74,26 @@ import { NightState, SaveData } from '../src/game/types';
   while (!canFollow(f)) f = { ...nextPost(ctx, f), followsLeft: 1 };
   const followed = followCurrent(ctx, f);
   assert.equal(followed.followed.length, 1); assert.equal(followed.followsLeft, 0);
+  {
+    // the followed account comes back with the same handle, category and tags
+    const acct = followed.followed[0];
+    let g = followed, seen = 0;
+    for (let i = 0; i < 600 && seen < 2; i++) {
+      g = nextPost(ctx, { ...g, battery: 100, sleepiness: 0 });
+      const p = g.posts[g.index];
+      if (p.fromFollowed === acct.id) {
+        assert.equal(p.user, acct.user); assert.equal(p.type, acct.type); assert.deepEqual(p.tags, acct.tags);
+        seen++;
+        if (seen === 2) {
+          // unfollow from its own post: slot comes back
+          const u = unfollowCurrent(ctx, g);
+          assert.equal(u.followed.length, 0); assert.equal(u.followsLeft, 1); assert.equal(u.posts[u.index].fromFollowed, null);
+        }
+      }
+    }
+    assert.equal(seen, 2, 'followed account shows up again');
+    assert.equal(unfollowCurrent(ctx, f), f, 'can only unfollow from a followed post');
+  }
 
   // report halves weight and re-rolls upcoming post deterministically
   const r1 = reportCurrent(ctx, n1), r2 = reportCurrent(ctx, n1);

@@ -36,6 +36,10 @@ export function BedroomScene({ width, height }: { width: number; height: number 
           <Stop offset="0" stopColor="#5a64b8" />
           <Stop offset="1" stopColor="#2a3170" />
         </LinearGradient>
+        <LinearGradient id="mattress" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#c4cae6" />
+          <Stop offset="1" stopColor="#9aa2d0" />
+        </LinearGradient>
         <LinearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#4a3326" />
           <Stop offset="1" stopColor="#2b1d15" />
@@ -87,15 +91,17 @@ export function BedroomScene({ width, height }: { width: number; height: number 
       <Rect x="18" y="430" width="354" height="54" rx="10" fill="url(#wood)" />
       <Rect x="18" y="430" width="354" height="6" rx="3" fill="#5d4232" />
 
-      {/* Blanket rising toward the viewer, with feet bumps at the far end */}
+      {/* Mattress: its top shows on both sides of the blanket, down to the footboard */}
+      <Path d="M4 472 Q195 458 386 472 L430 844 L-40 844 Z" fill="url(#mattress)" />
+      <Path d="M4 472 Q195 458 386 472" stroke="#f2f4ff" strokeWidth="3" fill="none" opacity={0.6} />
+      <Path d="M8 482 L-34 844" stroke="#8d95c4" strokeWidth="5" fill="none" opacity={0.6} />
+      <Path d="M382 482 L424 844" stroke="#8d95c4" strokeWidth="5" fill="none" opacity={0.6} />
+
+      {/* Blanket rising toward the viewer */}
       <Path
         d="M-30 844 L-30 650 Q40 560 110 512 Q195 474 280 512 Q350 560 420 650 L420 844 Z"
         fill="url(#blanket)"
       />
-      <Ellipse cx="166" cy="492" rx="30" ry="24" fill="#5f69bd" />
-      <Ellipse cx="226" cy="492" rx="30" ry="24" fill="#5f69bd" />
-      <Ellipse cx="160" cy="484" rx="16" ry="8" fill="#7480d6" opacity={0.6} />
-      <Ellipse cx="220" cy="484" rx="16" ry="8" fill="#7480d6" opacity={0.6} />
       {/* Folds */}
       <Path d="M70 640 Q150 600 196 560" stroke="#7480d6" strokeWidth="4" fill="none" opacity={0.35} strokeLinecap="round" />
       <Path d="M300 660 Q240 610 214 566" stroke="#7480d6" strokeWidth="4" fill="none" opacity={0.35} strokeLinecap="round" />

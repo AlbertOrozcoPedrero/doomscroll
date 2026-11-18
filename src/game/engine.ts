@@ -10,6 +10,7 @@ import {
   ActiveCombo,
   Combo,
   ComboMatch,
+  FollowedAccount,
   NightResult,
   NightState,
   Post,
@@ -73,9 +74,12 @@ export function typeWeight(ctx: Ctx, reportWeights: Record<TypeId, number>, type
 /** Ads can't be liked, reported, saved or followed. */
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 
-export function followShare(ctx: Ctx, followedCount: number): number {
-  return Math.min(ctx.b.follow.maxShare, followedCount * ctx.b.follow.sharePerChannel);
+/** How many accounts you can follow at once (follows are slots: unfollowing frees one). */
+export function followSlots(ctx: Ctx): number {
+  return ctx.b.start.follows + ctx.upgrades.follows * ctx.b.perLevel.follows;
 }
+
+const sameTags = (a: TagId[], b: TagId[]) => a.length === b.length && a.every((t) => b.includes(t));
 
 /**
  * Deterministic: the same (seed, index, report weights, follows, bias) always
@@ -94,21 +98,19 @@ export function generatePost(
   }
 
   // 1. Which channel?
-  const followRoll = rng();
-  const followedPick = rng();
-  const typeRoll = rng;
-  let channel;
-  const validFollowed = feed.followed.filter((id) => CHANNEL_MAP[id]);
-  if (validFollowed.length && followRoll < followShare(ctx, validFollowed.length)) {
-    channel = CHANNEL_MAP[validFollowed[Math.floor(followedPick * validFollowed.length)]];
-  } else {
-    const type = weightedPick(
-      typeRoll,
-      TYPES.map((t) => t.id),
-      TYPES.map((t) => typeWeight(ctx, feed.reportWeights, t.id)),
-    );
-    channel = pick(rng, channelsOfType(type));
-  }
+  rng(); // (two spare rolls, kept so existing feeds don't shift)
+  rng();
+  const type = weightedPick(
+    rng,
+    TYPES.map((t) => t.id),
+    TYPES.map((t) => typeWeight(ctx, feed.reportWeights, t.id)),
+  );
+  let channel = pick(rng, channelsOfType(type));
+  // A followed account of this category shows up now and then (own rng stream).
+  const fr = rngFor(feed.seed, 'follow', index);
+  const mine = feed.followed.filter((a) => a.type === type);
+  const account = mine.length && fr() < b.follow.chance ? mine[Math.floor(fr() * mine.length)] : null;
+  if (account && CHANNEL_MAP[account.channelId]) channel = CHANNEL_MAP[account.channelId];
   const def = TYPE_MAP[channel.type];
 
   // 2. Format and rarity
@@ -129,11 +131,15 @@ export function generatePost(
       (t === def.ownTag ? tw.own : def.sharedTags.includes(t) ? tw.shared : tw.universal) +
       (channel.signatureTags.includes(t) ? b.tags.signatureBonus : 0),
   );
-  const tags: TagId[] = [];
+  let tags: TagId[] = [];
   for (let i = 0; i < tagCount * 4 && tags.length < tagCount; i++) {
     const t = weightedPick(rng, pool, weights);
     if (!tags.includes(t)) tags.push(t);
   }
+  // A followed account always carries exactly the tags it had when you followed it.
+  if (account) tags = [...account.tags];
+  const followedAs = account ?? feed.followed.find((a) => a.channelId === channel.id && sameTags(a.tags, tags)) ?? null;
+  if (followedAs) tags = [...followedAs.tags];
 
   // 4. Rewards
   const baseView = randInt(rng, def.view[0], def.view[1]);
@@ -190,8 +196,8 @@ export function generatePost(
     id: `n${feed.seed}-p${index}`,
     index,
     channelId: channel.id,
-    user: channel.handle,
-    avatar: channel.avatar,
+    user: followedAs?.user ?? channel.handle,
+    avatar: followedAs?.avatar ?? channel.avatar,
     type: def.id,
     kind,
     tags,
@@ -209,7 +215,7 @@ export function generatePost(
     combo,
     seenCombo,
     boost: 1,
-    fromFollowed: feed.followed.includes(channel.id),
+    fromFollowed: followedAs?.id ?? null,
     share,
     shared: false,
     seen: false,
@@ -303,7 +309,7 @@ function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
     sleepDelta: 0,
     combo: null,
     boost: 1,
-    fromFollowed: false,
+    fromFollowed: null,
     appAd: app.id,
     seen: false,
     liked: false,
@@ -471,7 +477,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     sleepiness: 0,
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
-    followsLeft: b.start.follows + lvl.follows * b.perLevel.follows,
+    followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
     earned: 0,
     posts: [],
@@ -579,18 +585,33 @@ export function reportCurrent(ctx: Ctx, night: NightState): NightState {
 
 export function canFollow(night: NightState): boolean {
   const post = current(night);
-  return !!post && !night.ended && night.followsLeft > 0 && !night.followed.includes(post.channelId) && isInteractive(post);
+  return !!post && !night.ended && night.followsLeft > 0 && !post.fromFollowed && isInteractive(post);
+}
+
+/** Unfollow: only from one of that account's own posts. Frees the follow slot. */
+export function canUnfollow(night: NightState): boolean {
+  const post = current(night);
+  return !!post && !night.ended && !!post.fromFollowed && night.followed.some((a) => a.id === post.fromFollowed);
+}
+
+export function unfollowCurrent(ctx: Ctx, night: NightState): NightState {
+  if (!canUnfollow(night)) return night;
+  const id = current(night).fromFollowed;
+  const posts = night.posts.map((p) => (p.fromFollowed === id ? { ...p, fromFollowed: null } : p));
+  return refreshUpcoming(ctx, { ...night, posts, followed: night.followed.filter((a) => a.id !== id), followsLeft: night.followsLeft + 1 });
 }
 
 export function followCurrent(ctx: Ctx, night: NightState): NightState {
   if (!canFollow(night)) return night;
   const post = current(night);
+  // Saved exactly as it is: same channel, category and tags for the rest of the run.
+  const account: FollowedAccount = { id: post.id, channelId: post.channelId, user: post.user, avatar: post.avatar, type: post.type, tags: [...post.tags] };
   const posts = night.posts.slice();
-  posts[night.index] = { ...post, fromFollowed: true };
+  posts[night.index] = { ...post, fromFollowed: account.id };
   return refreshUpcoming(ctx, {
     ...night,
     posts,
-    followed: [...night.followed, post.channelId],
+    followed: [...night.followed, account],
     followsLeft: night.followsLeft - 1,
     followedCount: night.followedCount + 1,
   });
