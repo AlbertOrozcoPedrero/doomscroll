@@ -67,8 +67,70 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
 
 const LEADER = '·'.repeat(80);
 
+/**
+ * "Tap to see why": every line has the same 3 parts —
+ *   [what it does]  [who did it]  ·····  [= what it changed]
+ * e.g.  Mult ×1.5 · 🤣 MemeDex ··· +3   |   +10 · ⚡ If the next post is [Memes] ··· +10
+ * Combo steps are replaced by one line per combo that landed.
+ */
+type BLine = { rule: { add?: number; mult?: number }; source: string; delta?: number };
+function breakdownLines(steps: Step[], hits: Combo[]): BLine[] {
+  const out: BLine[] = [];
+  let combosDone = false;
+  for (const st of steps) {
+    if (st.source === '🔗 Combo') {
+      if (combosDone) continue;
+      combosDone = true;
+      if (!hits.length) {
+        out.push({ rule: st.mult !== undefined ? { mult: st.mult } : { add: st.delta }, source: '[icon:link] Combo', delta: st.delta });
+        continue;
+      }
+      // per-combo lines; flat adds are exact, multipliers share the combined change on the last one
+      const multStep = steps.find((x) => x.source === '🔗 Combo' && x.mult !== undefined);
+      const addStep = steps.find((x) => x.source === '🔗 Combo' && x.mult === undefined);
+      // only the combos that touched this value (flat adds only affect Seen)
+      const relevant = hits.filter((c) => (c.add ? !!addStep : !!multStep));
+      const mults = relevant.filter((c) => !c.add);
+      relevant.forEach((c) => {
+        const isLastMult = !c.add && c === mults[mults.length - 1];
+        out.push({
+          rule: c.add ? { add: c.add } : { mult: c.mult },
+          source: `[icon:bolt] If the next post is [${c.match.kind}:${c.match.id}]`,
+          delta: c.add ? c.add : isLastMult ? multStep?.delta : undefined,
+        });
+      });
+      continue;
+    }
+    out.push({ rule: st.mult !== undefined ? { mult: st.mult } : { add: st.delta }, source: st.source, delta: st.delta });
+  }
+  return out;
+}
+
+function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
+  const lines = breakdownLines(steps, hits);
+  return (
+    <View style={styles.breakdown}>
+      {lines.map((l, i) => (
+        <View key={i} style={styles.bRow}>
+          <View style={styles.bRule}>
+            {l.rule.mult !== undefined ? (
+              <MultChip value={String(l.rule.mult)} small />
+            ) : (
+              <Text style={[styles.bAdd, { color: (l.rule.add ?? 0) >= 0 ? '#3ddc84' : colors.danger }]}>{fmt(l.rule.add ?? 0)}</Text>
+            )}
+          </View>
+          <View style={styles.bSource}>
+            <RichText size={13} color="rgba(255,255,255,0.92)" text={l.source} />
+          </View>
+          <Text style={[styles.bDelta, { color: (l.delta ?? 0) >= 0 ? '#3ddc84' : colors.danger }]}>{l.delta !== undefined ? fmt(l.delta) : ''}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
-function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }: { hits?: Combo[]; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
+function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], showHitMark = false }: { hits?: Combo[]; showHitMark?: boolean; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
     <View>
       <View style={styles.valueRow}>
@@ -77,7 +139,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }
         </View>
         <Text style={styles.effectLabel}>{label}</Text>
         {/* combos that landed on this post: one bolt, or "N ⚡" — at least one dot after the label */}
-        {hits.length > 0 && (
+        {showHitMark && hits.length > 0 && (
           <View style={styles.hitMark} testID="combo-hit">
             <Text style={styles.hitDot}>·</Text>
             {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
@@ -100,37 +162,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }
           <Brain size={20} />
         </View>
       </View>
-      {expanded &&
-        hits.map((c, i) => (
-          // one line per landed combo: "⚡ +10 : If the next post is [Memes]"
-          <View key={`hit${i}`} style={[styles.stepRow, { gap: 5 }]}>
-            <View style={styles.hitStep}>
-              <Icon name="bolt" size={13} color={colors.dopamine} fill={colors.dopamine} />
-              <Text style={styles.hitValue}>
-                {c.add ? `+${c.add}` : `×${c.mult}`}
-                <Text style={styles.stepSource}> :</Text>
-              </Text>
-            </View>
-            <View style={{ flexShrink: 1 }}>
-              <RichText
-                size={13}
-                color="rgba(255,255,255,0.9)"
-                text={`If the next post is [${c.match.kind}:${c.match.id}]`}
-              />
-            </View>
-          </View>
-        ))}
-      {expanded &&
-        steps.filter((st) => !(hits.length && st.source === '🔗 Combo')).map((st, i) => (
-          <View key={i} style={styles.stepRow}>
-            <Text style={[styles.stepValue, { color: st.delta >= 0 ? '#3ddc84' : colors.danger }]}>
-              {st.mult !== undefined ? `×${st.mult}` : fmt(st.delta)}
-            </Text>
-            <View style={{ flexShrink: 1 }}>
-              <RichText size={13} color="rgba(255,255,255,0.9)" text={`${st.source}${st.mult !== undefined ? `  (${fmt(st.delta)})` : ''}`} />
-            </View>
-          </View>
-        ))}
+      {expanded && <Breakdown steps={steps} hits={hits} />}
     </View>
   );
 }
@@ -301,7 +333,7 @@ function PostCardBase(p: Props) {
             style={[styles.effects, { width: width - 24 }]}
             testID="effects"
           >
-            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
+            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             <Extras list={seenExtras} sub />
             {interactive ? (
               <>
@@ -309,6 +341,7 @@ function PostCardBase(p: Props) {
                   icon="heart"
                   fill={post.liked ? ICON_COLOR.heart : undefined}
                   label="Like"
+                  hits={post.hitCombos ?? []}
                   value={post.likeReward}
                   base={post.baseLike ?? post.likeReward}
                   steps={likeSteps}
@@ -454,6 +487,12 @@ const styles = StyleSheet.create({
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
+  breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 30 },
+  bRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bRule: { width: 92, alignItems: 'flex-start' },
+  bAdd: { fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
+  bSource: { flex: 1 },
+  bDelta: { width: 40, textAlign: 'right', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
   hitStep: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   hitValue: { color: '#3ddc84', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
   hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },

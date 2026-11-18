@@ -104,14 +104,23 @@ export function applyTraced(
   v: number,
   post: Post,
   s: AppState,
-): { value: number; steps: { source: string; delta: number }[] } {
-  const steps: { source: string; delta: number }[] = [];
+): { value: number; steps: { source: string; delta: number; mult?: number }[] } {
+  const steps: { source: string; delta: number; mult?: number }[] = [];
   let acc = v;
   for (const h of hooks) {
     const fn = which === 'seen' ? h.seen : h.like;
     if (!fn) continue;
     const next = Math.round(fn(acc, post, s));
-    if (next !== acc) steps.push({ source: h.label ?? 'App', delta: next - acc });
+    if (next !== acc) {
+      // Is this hook a multiplier here? Probe it with two sizes: same ratio both times → "Mult ×r".
+      let mult: number | undefined;
+      if (acc > 0) {
+        const r1 = fn(100, post, s) / 100;
+        const r2 = fn(200, post, s) / 200;
+        if (Math.abs(r1 - r2) < 1e-9 && Math.abs(r1 - 1) > 1e-9) mult = Math.round(r1 * 100) / 100;
+      }
+      steps.push({ source: h.label ?? 'App', delta: next - acc, ...(mult !== undefined ? { mult } : {}) });
+    }
     acc = next;
   }
   return { value: acc, steps };
