@@ -7,10 +7,10 @@ import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
  * post's category, its tags, and anything that refers to them (combos, shop, saved…).
  */
 
-export function TypeChip({ type, small, large }: { type: TypeId; small?: boolean; large?: boolean }) {
+export function TypeChip({ type, small, large, center }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean }) {
   const t = TYPE_MAP[type];
   return (
-    <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large]}>
+    <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]}>
       <Text style={[styles.text, small && styles.smallText, large && styles.largeText]}>
         {t.icon} {t.label}
       </Text>
@@ -18,10 +18,10 @@ export function TypeChip({ type, small, large }: { type: TypeId; small?: boolean
   );
 }
 
-export function TagChip({ tag, small }: { tag: TagId; small?: boolean }) {
+export function TagChip({ tag, small, center }: { tag: TagId; small?: boolean; center?: boolean }) {
   const t = TAG_MAP[tag];
   return (
-    <View style={[styles.chip, { borderColor: t.color, backgroundColor: `${t.color}26` }, small && styles.small]}>
+    <View style={[styles.chip, { borderColor: t.color, backgroundColor: `${t.color}26` }, small && styles.small, center && { alignSelf: 'center' }]}>
       <Text style={[styles.text, { color: t.color }, small && styles.smallText]}>{t.label}</Text>
     </View>
   );

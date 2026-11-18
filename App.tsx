@@ -78,7 +78,7 @@ export default function App() {
       <StatusBar style="light" />
       <View style={styles.root}>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} update={update} canContinue={canContinue} onContinue={resume} onNewRun={startNewRun} />
+          <MenuScreen save={save} update={update} canContinue={canContinue} onContinue={resume} onNewRun={startNewRun} onAbandon={() => update(newRun(saveRef.current!))} />
         )}
         {screen.name === 'home' && (
           <HomeScreen save={save} update={update} onStart={() => setScreen({ name: 'week' })} onNewRun={startNewRun} onExit={toMenu} />

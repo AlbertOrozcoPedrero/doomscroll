@@ -1,4 +1,5 @@
 import { ConfirmModal } from '../components/ConfirmModal';
+import { NightOptions } from '../components/NightOptions';
 import { FRIEND_MAP } from '../game/friends';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +12,7 @@ import { AppIcon } from '../components/AppsDock';
 import { AppsPanel, FriendsPanel } from '../components/NightPanels';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
-import { Hud, HUD_HEIGHT, NightTab } from '../components/Hud';
+import { Hud, hudBottom, NightTab } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
@@ -55,6 +56,7 @@ const haptic = (fn: () => Promise<void>) => {
 
 export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends, onExit }: Props) {
   const [exitAsk, setExitAsk] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const ctx = useMemo(() => ctxFromSave(save), [save]);
@@ -77,7 +79,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
   // Everything that should freeze swiping and idle drowsiness.
   const paused = useRef(false);
-  paused.current = phase !== 'playing' || trayOpen || itemsOpen || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
+  paused.current = phase !== 'playing' || trayOpen || itemsOpen || optionsOpen || exitAsk || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
 
   const setNight = useCallback((n: NightState) => {
     nightRef.current = n;
@@ -256,7 +258,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
   const upcoming = night.posts[night.index + 1];
   const counts = { likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft };
-  const topOffset = insets.top + HUD_HEIGHT;
+  const topOffset = hudBottom(insets.top);
 
   const card = (p: typeof current, role: 'current' | 'next') =>
     p && (
@@ -279,8 +281,11 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           onFollow={onFollow}
           onSave={onSave}
           shareTo={role === 'current' ? (shareTargets(ctx, night, p)[0] ?? null) : null}
-          shareUsed={ctx.shareFriends.some((id) => FRIEND_MAP[id].type === p.type && night.sharedTo.includes(id))}
+          sharesLeft={ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length}
           onShare={onShare}
+          itemsCount={night.items.length}
+          onOpenItems={() => setItemsOpen(true)}
+          onOptions={() => setOptionsOpen(true)}
           appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
           onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
         />
@@ -322,12 +327,21 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
             friendsCount={save.friends.length}
             appsCount={save.apps.length}
             onTab={setTab}
-            onExit={() => setExitAsk(true)}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
 
+      <NightOptions
+        visible={optionsOpen}
+        save={save}
+        night={night}
+        onClose={() => setOptionsOpen(false)}
+        onMainMenu={() => {
+          setOptionsOpen(false);
+          setExitAsk(true);
+        }}
+      />
       <ConfirmModal
         visible={exitAsk}
         title="Leave tonight?"

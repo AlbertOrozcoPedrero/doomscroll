@@ -9,6 +9,7 @@ import { FRIEND_MAP } from '../game/friends';
 import { Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
+import { Icon, IconName } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
@@ -35,21 +36,24 @@ interface Props {
   onInstall?: () => void;
   /** Friend who'd take this post if you share it now (same category, not used tonight) */
   shareTo: string | null;
-  /** You have a friend of this category, but already shared with them tonight */
-  shareUsed: boolean;
+  /** Shares left tonight (one per friend) */
+  sharesLeft: number;
   onShare: () => void;
+  itemsCount: number;
+  onOpenItems: () => void;
+  onOptions: () => void;
 }
 
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, viral: '#ff4dd2' } as const;
 const APP_RARITY = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
 const RAIL_W = 58;
 
-function RailButton(props: { icon: string; count: number; active?: boolean; disabled: boolean; onPress: () => void; label: string; testID: string }) {
-  const { icon, count, active, disabled, onPress, label, testID } = props;
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; label: string; testID: string }) {
+  const { icon, activeFill, count, active, disabled, onPress, label, testID } = props;
   return (
     <Pressable onPress={onPress} disabled={disabled} style={[styles.railBtn, disabled && !active && styles.railBtnDisabled]} accessibilityLabel={`${label}, ${count} left`} testID={testID} hitSlop={6}>
-      <Text style={styles.railIcon}>{icon}</Text>
-      <Text style={styles.railCount}>{count}</Text>
+      <Icon name={icon} size={30} fill={active ? activeFill : undefined} />
+      {count !== undefined && <Text style={styles.railCount}>{count}</Text>}
     </Pressable>
   );
 }
@@ -164,7 +168,7 @@ function PostCardBase(p: Props) {
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!app && (
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
-          <Text style={[styles.bigEmoji, { fontSize: Math.min(width * 0.8, 340), lineHeight: Math.min(width * 0.8, 340) * 1.15 }]}>{post.emoji}</Text>
+          <Text style={[styles.bigEmoji, { fontSize: Math.min(width * 0.5, 200), lineHeight: Math.min(width * 0.5, 200) * 1.2 }]}>{post.emoji}</Text>
         </View>
       )}
 
@@ -237,22 +241,16 @@ function PostCardBase(p: Props) {
                       </View>
                       <RichText text={shareValue(post.share)} size={13} />
                     </View>
-                    <Bullet>
-                      <RichText
-                        size={12}
-                        text={
-                          post.shared
-                            ? 'Sent ✓'
-                            : post.share.kind === 'combo'
-                              ? `on your next [type:${post.type}] post · ${p.shareTo ? `with ${FRIEND_MAP[p.shareTo].avatar}` : p.shareUsed ? 'friend already used tonight' : `needs a [type:${post.type}] friend`}`
-                              : p.shareTo
-                                ? `with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`
-                                : p.shareUsed
-                                  ? `your [type:${post.type}] friend already got one tonight`
-                                  : `needs a [type:${post.type}] friend`
-                        }
-                      />
-                    </Bullet>
+                    {post.share.kind === 'combo' && !post.shared && (
+                      <Bullet>
+                        <RichText size={12} text={`on your next [type:${post.type}] post`} />
+                      </Bullet>
+                    )}
+                    {(post.shared || p.shareTo) && (
+                      <Bullet>
+                        <RichText size={12} text={post.shared ? 'Sent ✓' : `with ${FRIEND_MAP[p.shareTo!].avatar} ${FRIEND_MAP[p.shareTo!].title}`} />
+                      </Bullet>
+                    )}
                   </>
                 )}
                 {post.reported && <Bullet text={`Reported: you'll see less ${def.label}`} />}
@@ -269,15 +267,19 @@ function PostCardBase(p: Props) {
         )}
       </View>
 
-      {/* Right column: like, report, save (counts left) */}
-      {interactive && (
-        <View style={[styles.rail, { bottom: bottomInset + 96 }]}>
-          <RailButton icon={post.liked ? '❤️' : '🤍'} count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
-          <RailButton icon={post.reported ? '🚫' : '🚩'} count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
-          <RailButton icon="🔖" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
-          <RailButton icon={post.shared ? '✅' : '📤'} count={p.shareTo ? 1 : 0} active={post.shared} disabled={!p.shareTo || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
-        </View>
-      )}
+      {/* Right column: like, share, save, report (charges left), then items and options */}
+      <View style={[styles.rail, { bottom: bottomInset + 96 }]}>
+        {interactive && (
+          <>
+            <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
+            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.shareTo || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
+            <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
+            <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
+          </>
+        )}
+        <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
+        <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
+      </View>
 
       {/* Bottom: avatar + channel + Follow, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
@@ -305,9 +307,9 @@ function PostCardBase(p: Props) {
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!app && (
           <View style={styles.categoryRow} testID="post-type">
-            <TypeChip type={post.type} large />
+            <TypeChip type={post.type} large center />
             {post.tags.map((t) => (
-              <TagChip key={t} tag={t} small />
+              <TagChip key={t} tag={t} small center />
             ))}
           </View>
         )}
@@ -369,7 +371,7 @@ const styles = StyleSheet.create({
   getBtnDone: { backgroundColor: 'rgba(255,255,255,0.25)' },
   getText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   appNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
-  rail: { position: 'absolute', right: 8, gap: 16, alignItems: 'center', width: RAIL_W },
+  rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
   railIcon: { fontSize: 30, ...shadow },

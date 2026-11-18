@@ -16,13 +16,16 @@ interface Props {
   canContinue: boolean;
   onContinue: () => void;
   onNewRun: () => void;
+  /** End the current run without starting a new night */
+  onAbandon: () => void;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, update, canContinue, onContinue, onNewRun }: Props) {
+export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, onAbandon }: Props) {
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [abandonAsk, setAbandonAsk] = useState(false);
 
   const newRun = () => (canContinue ? setConfirm(true) : onNewRun());
 
@@ -69,7 +72,28 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun }: 
             </View>
             <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
               <SettingsPanel save={save} update={update} />
+              {canContinue && (
+                <Pressable style={styles.abandon} onPress={() => setAbandonAsk(true)} testID="abandon-run">
+                  <Text style={styles.abandonText}>🏳️ Abandon run</Text>
+                  <Text style={styles.abandonSub}>
+                    Week {weekOf(save.day)} · Night {save.day}
+                  </Text>
+                </Pressable>
+              )}
             </ScrollView>
+            <ConfirmModal
+              visible={abandonAsk}
+              title="Abandon this run?"
+              message="Your dopamine, friends, apps and upgrades are lost. Best stats are kept."
+              confirmLabel="Abandon"
+              destructive
+              onCancel={() => setAbandonAsk(false)}
+              onConfirm={() => {
+                setAbandonAsk(false);
+                setSettings(false);
+                onAbandon();
+              }}
+            />
           </View>
         </View>
       </Modal>
@@ -108,4 +132,7 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 22 },
   close: { color: colors.textDim, fontSize: 22, fontWeight: '900' },
+  abandon: { marginTop: 22, borderRadius: 16, borderWidth: 2, borderColor: colors.danger, backgroundColor: 'rgba(229,57,53,0.12)', paddingVertical: 14, alignItems: 'center' },
+  abandonText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
+  abandonSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },
 });

@@ -9,6 +9,21 @@ export type NightTab = 'foryou' | 'friends' | 'apps';
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 96;
 
+/**
+ * The device status bar is hidden at night, so on notch / Dynamic Island iPhones the
+ * 🧠 + battery row sits up in the "ears" beside the cutout (like the real status bar),
+ * and only the rest of the HUD goes below the safe area.
+ */
+const EARS_TOP = 14;
+const STATUS_H = 22;
+const hasEars = (topInset: number) => topInset >= 44;
+/** Where post content can start (bottom of the HUD). */
+export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(topInset, EARS_TOP + STATUS_H + 2) - 2 + (HUD_HEIGHT - 4 - STATUS_H) : topInset + HUD_HEIGHT);
+
+/** Sleep stages, one per quarter of the bar. */
+const SLEEP_FACES = ['🙂', '😑', '😪', '😴'];
+export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
+
 function Battery({ pct }: { pct: number }) {
   const low = pct <= 20;
   const fill = low ? colors.batteryLow : '#ffffff';
@@ -32,14 +47,13 @@ interface Props {
   friendsCount: number;
   appsCount: number;
   onTab: (tab: NightTab) => void;
-  onExit: () => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, appsCount, onExit }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, appsCount }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
-    <View style={[styles.wrap, { paddingTop: topInset + 4 }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none">
       {/* Phone-style status bar: dopamine left, battery right */}
       <View style={styles.statusRow} pointerEvents="none">
         {/* 🧠 dopamine / target */}
@@ -55,11 +69,16 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         <Battery pct={batteryPct} />
       </View>
 
-      {/* Sleepiness */}
+      {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
+
+      {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
       <View style={styles.sleepRow} pointerEvents="none" testID="hud-sleep">
-        <Text style={styles.sleepIcon}>😴</Text>
+        <Text style={styles.sleepIcon}>{sleepFace(night.sleepiness)}</Text>
         <View style={styles.sleepTrack}>
           <View style={[styles.sleepFill, { width: `${night.sleepiness}%` }]} />
+          {[25, 50, 75].map((q) => (
+            <View key={q} style={[styles.sleepTick, { left: `${q}%` }, night.sleepiness >= q && styles.sleepTickPassed]} />
+          ))}
         </View>
       </View>
 
@@ -75,9 +94,6 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
               <Text style={styles.countText}>{friendsCount}</Text>
             </View>
           </View>
-        </Pressable>
-        <Pressable onPress={onExit} hitSlop={10} style={styles.exit} testID="exit-run" accessibilityLabel="Leave the night">
-          <Text style={styles.exitText}>✕</Text>
         </Pressable>
         <Pressable onPress={() => onTab('apps')} hitSlop={8} testID="tab-apps">
           <View style={styles.friendsTab}>
@@ -99,11 +115,6 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
               {BOSS_MAP[night.boss].icon} {BOSS_MAP[night.boss].name}
             </Text>
           </View>
-        )}
-        {night.items.length > 0 && (
-          <Pressable onPress={onOpenItems} style={styles.savedChip} testID="open-items">
-            <Text style={styles.savedText}>🎒 {night.items.length}</Text>
-          </Pressable>
         )}
         {night.saved.length > 0 && (
           <Pressable onPress={onOpenSaved} style={styles.savedChip} testID="open-saved">
@@ -130,8 +141,10 @@ const styles = StyleSheet.create({
   batteryFill: { height: '100%', borderRadius: 2 },
   batteryCap: { width: 2, height: 5, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.7)', marginLeft: -3 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  sleepIcon: { fontSize: 12 },
-  sleepTrack: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
+  sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
+  sleepTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
+  sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },
+  sleepTickPassed: { backgroundColor: 'rgba(255,255,255,0.55)' },
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 6 },
   tab: { color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },

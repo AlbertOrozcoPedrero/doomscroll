@@ -175,7 +175,7 @@ export const BASE: Balance = {
 
   rewards: { positiveMult: 1, negativeMult: 1 },
 
-  sleep: { basePerPost: 2.2, idlePerSec: 0.25, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
+  sleep: { basePerPost: 2.2, idlePerSec: 0, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
 
   run: { weeks: 3, nightsPerWeek: 7 },
 
@@ -186,7 +186,7 @@ export const BASE: Balance = {
   target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
 
   shop: {
-    offers: 5,
+    offers: 3,
     offerKindWeights: { phone: 3, feed: 3, perk: 3, friends: 1.2, items: 1.8 },
     packOffers: 3,
     friendPrice: { common: 60, uncommon: 90, rare: 140 },
@@ -246,7 +246,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'Softer bad posts, slower sleepiness, cheaper upgrades.',
     overrides: {
       rewards: { negativeMult: 0.5 },
-      sleep: { basePerPost: 1.8, idlePerSec: 0.15 },
+      sleep: { basePerPost: 1.8, idlePerSec: 0 },
       costs: { growth: 1.5 },
       target: { mult: 0.8 },
     },

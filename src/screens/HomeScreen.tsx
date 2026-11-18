@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, TagChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
 import { MenuButton } from '../components/MenuButton';
+import { CardRow, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
@@ -54,6 +55,8 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
   const [tab, setTab] = useState<Tab>('shop');
   const [pack, setPack] = useState<OpenPack | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [offerOpen, setOfferOpen] = useState<string | null>(null);
+  const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
   const b = getBalance(save.difficulty);
   const shop = save.shop;
 
@@ -141,9 +144,9 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
         {tab === 'shop' && shop && (
           <>
-            {/* Refresh re-rolls packs and offers */}
+            {/* Offers (refresh re-rolls offers and packs) */}
             <View style={styles.shopHeader}>
-              <Text style={styles.help}>New packs and offers every morning.</Text>
+              <Text style={styles.section}>🛒 Offers</Text>
               <Pressable
                 onPress={() => update(reroll(save))}
                 disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
@@ -153,49 +156,60 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 <Text style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 Refresh · 🧠 ${rerollCost(save)}` : '🔄 Refresh used'}</Text>
               </Pressable>
             </View>
+            <CardRow count={shop.offers.length}>
+              {shop.offers.map((o) => {
+                const cost = offerCost(save, o);
+                return (
+                  <MiniCard
+                    key={o.id}
+                    kind={o.kind}
+                    keyId={o.key}
+                    width={cardW}
+                    price={o.sold ? undefined : cost === null ? 'Full' : `🧠 ${cost}`}
+                    priceState={cost !== null && save.dopamine >= cost ? 'ok' : 'poor'}
+                    dim={o.sold}
+                    stamp={o.sold ? 'SOLD' : undefined}
+                    onPress={() => setOfferOpen(o.id)}
+                    testID={`offer-${o.id}`}
+                  />
+                );
+              })}
+            </CardRow>
+            {shop.offers.length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
 
             <Text style={styles.section}>📦 Packs</Text>
-            <View style={[styles.packs, shop.packs.length < 5 && { justifyContent: 'space-around' }]}>
+            <CardRow count={shop.packs.length}>
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
                 const cost = packCost(save, def.id);
-                const MAX = 5; // always sized as if 5 packs were shown
-                const packW = (width - 32 - (MAX - 1) * 8) / MAX;
                 return (
                   <PackArt
                     key={p.id}
                     def={def}
                     price={cost}
-                    width={packW}
+                    width={cardW}
                     state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'}
                     onPress={() => buyPack(p.id)}
                     testID={`pack-${p.id}`}
                   />
                 );
               })}
-            </View>
+            </CardRow>
 
-            {/* Bag */}
-            <View style={styles.bag} testID="shop-bag">
-              <Text style={styles.bagTitle}>
-                🎒 Items {save.items.length}/{b.items.slots}
-              </Text>
-              {save.items.length === 0 ? (
-                <Text style={styles.help}>Empty. Item packs and skipped nights fill it; use items during the night.</Text>
-              ) : (
-                save.items.map((k, i) => (
-                  <Text key={`${k}-${i}`} style={styles.bagItem}>
-                    {itemInfo(k).icon} {itemInfo(k).name}
-                  </Text>
-                ))
+            {/* Items you carry, as cards */}
+            <Text style={styles.section} testID="shop-bag">
+              🎒 Items <Text style={styles.sectionCount}>{save.items.length}/{b.items.slots}</Text>
+            </Text>
+            <CardRow count={b.items.slots}>
+              {Array.from({ length: b.items.slots }, (_, i) =>
+                save.items[i] ? (
+                  <MiniCard key={`${save.items[i]}-${i}`} kind="items" keyId={save.items[i]} width={cardW} />
+                ) : (
+                  <EmptyCard key={`empty-${i}`} width={cardW} label="empty" />
+                ),
               )}
-            </View>
-
-            <Text style={styles.section}>🛒 Offers</Text>
-            {shop.offers.map((o) => (
-              <Offer key={o.id} o={o} />
-            ))}
-            {shop.offers.length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
+            </CardRow>
+            <Text style={styles.help}>Use items during the night from 🎒. Item packs and skipped nights fill these slots.</Text>
           </>
         )}
 
@@ -287,6 +301,22 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
         </Pressable>
       </View>
 
+      {shop && (
+        <OfferSheet
+          offer={shop.offers.find((o) => o.id === offerOpen) ?? null}
+          save={save}
+          cost={(() => {
+            const o = shop.offers.find((x) => x.id === offerOpen);
+            return o ? offerCost(save, o) : null;
+          })()}
+          onBuy={() => {
+            update(buyOffer(save, offerOpen!));
+            setOfferOpen(null);
+          }}
+          onClose={() => setOfferOpen(null)}
+        />
+      )}
+
       <PackModal
         open={pack}
         save={save}
@@ -316,6 +346,7 @@ const styles = StyleSheet.create({
   label: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: 4 },
   help: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   section: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 10 },
+  sectionCount: { color: colors.textDim, fontSize: 15, fontWeight: '700' },
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
   offersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reroll: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },

@@ -87,10 +87,9 @@ import { NightState, SaveData } from '../src/game/types';
   const active = likeCurrent(cn);
   assert.equal(active.activeCombos.length, 1);
 
-  // idle → asleep
-  let t = n1;
-  for (let i = 0; i < 2000 && !t.ended; i++) t = tick(ctx, t, 1);
-  assert.equal(t.ended, 'asleep');
+  // normal: idling doesn't make you sleepy (only posts do)
+  assert.equal(tick(ctx, n1, 60).sleepiness, n1.sleepiness, 'no idle sleep on normal');
+  const t = { ...n1, sleepiness: 100, ended: 'asleep' as const };
   assert.equal(nextPost(ctx, t), t);
 
   // shop
@@ -129,7 +128,7 @@ import { NightState, SaveData } from '../src/game/types';
 {
   let s: SaveData = { ...newSave(7), dopamine: 5000 };
   s = ensureShop(s);
-  assert.equal(s.shop!.offers.length, 5, '5 mixed offers');
+  assert.equal(s.shop!.offers.length, 3, '3 mixed offers');
   assert.equal(s.shop!.packs.length, 3);
   const before = JSON.stringify(s.shop!.offers.map((o) => o.key));
   const rr = reroll(s);
@@ -169,7 +168,7 @@ import { NightState, SaveData } from '../src/game/types';
   // revive
   const ctx = ctxFromSave(newSave(3));
   let n = startNight(newSave(3));
-  while (!n.ended) n = tick(ctx, n, 5);
+  while (!n.ended) n = nextPost(ctx, { ...n, battery: 100 });
   const rv = revive(ctx, n);
   assert.equal(rv.ended, null); assert.equal(rv.revivesLeft, 0); assert.ok(rv.sleepiness <= 90);
   assert.equal(revive(ctx, { ...rv, ended: 'asleep' }).ended, 'asleep', 'only one revive');
