@@ -1,4 +1,29 @@
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+export type Weather = 'clear' | 'cloudy' | 'rainy' | 'stormy';
+const WEATHERS: [Weather, number][] = [['clear', 0.4], ['cloudy', 0.3], ['rainy', 0.2], ['stormy', 0.1]];
+/** Weather outside the window, picked from a 0..1 roll (e.g. seeded per night). */
+export function weatherFor(roll: number): Weather {
+  let acc = 0;
+  for (const [w, p] of WEATHERS) {
+    acc += p;
+    if (roll < acc) return w;
+  }
+  return 'clear';
+}
+
+// Rain streaks inside the window (fixed layout so it's stable between renders)
+const RAIN = Array.from({ length: 34 }, (_, i) => [44 + ((i * 37) % 128), 90 + ((i * 53) % 172), 10 + (i % 3) * 4] as const);
+/** Soft cloud blob */
+function Cloud({ x, y, s = 1, fill }: { x: number; y: number; s?: number; fill: string }) {
+  return (
+    <G>
+      <Ellipse cx={x} cy={y} rx={30 * s} ry={13 * s} fill={fill} />
+      <Ellipse cx={x - 16 * s} cy={y - 7 * s} rx={16 * s} ry={12 * s} fill={fill} />
+      <Ellipse cx={x + 10 * s} cy={y - 11 * s} rx={19 * s} ry={14 * s} fill={fill} />
+    </G>
+  );
+}
 
 /** Design space of the illustration; rendered with "slice" so it always fills the screen. */
 export const SCENE_W = 390;
@@ -20,7 +45,10 @@ const STARS = [
  * First-person view: lying in bed, looking down at your feet under the blanket.
  * Window with moon on the left, poster on the wall. Your phone lies on the blanket.
  */
-export function BedroomScene({ width, height }: { width: number; height: number }) {
+export function BedroomScene({ width, height, weather = 'clear' }: { width: number; height: number; weather?: Weather }) {
+  const wet = weather === 'rainy' || weather === 'stormy';
+  const sky = weather === 'clear' ? ['#24387a', '#0e1638'] : weather === 'cloudy' ? ['#2a3566', '#121a3a'] : weather === 'rainy' ? ['#1d2547', '#0b1027'] : ['#1a1d3a', '#090b1e'];
+  const cloud = weather === 'cloudy' ? '#4a5385' : weather === 'rainy' ? '#363d66' : '#2c3058';
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice">
       <Defs>
@@ -29,17 +57,21 @@ export function BedroomScene({ width, height }: { width: number; height: number 
           <Stop offset="1" stopColor="#12142e" />
         </LinearGradient>
         <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#24387a" />
-          <Stop offset="1" stopColor="#0e1638" />
+          <Stop offset="0" stopColor={sky[0]} />
+          <Stop offset="1" stopColor={sky[1]} />
         </LinearGradient>
         <LinearGradient id="blanket" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#5a64b8" />
           <Stop offset="1" stopColor="#2a3170" />
         </LinearGradient>
+        {/* fitted sheet on the mattress: same blue as the blanket, a touch darker */}
         <LinearGradient id="mattress" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#c4cae6" />
-          <Stop offset="1" stopColor="#9aa2d0" />
+          <Stop offset="0" stopColor="#4c56a6" />
+          <Stop offset="1" stopColor="#262c66" />
         </LinearGradient>
+        <ClipPath id="win">
+          <Rect x="42" y="92" width="130" height="170" />
+        </ClipPath>
         <LinearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#4a3326" />
           <Stop offset="1" stopColor="#2b1d15" />
@@ -61,13 +93,42 @@ export function BedroomScene({ width, height }: { width: number; height: number 
       {/* Window */}
       <Rect x="34" y="84" width="146" height="186" rx="6" fill="#2a2f5e" />
       <Rect x="42" y="92" width="130" height="170" fill="url(#sky)" />
-      {STARS.map(([x, y, r], i) => (
-        <Circle key={i} cx={x} cy={y} r={r} fill="#ffffff" opacity={0.8} />
-      ))}
-      <Circle cx="132" cy="138" r="46" fill="url(#moonGlow)" />
-      <Circle cx="132" cy="138" r="20" fill="#f6f1c8" />
-      <Circle cx="125" cy="133" r="4" fill="#e3dcae" />
-      <Circle cx="139" cy="146" r="3" fill="#e3dcae" />
+      <G clipPath="url(#win)">
+        {(weather === 'clear' || weather === 'cloudy') &&
+          STARS.slice(0, weather === 'clear' ? STARS.length : 3).map(([x, y, r], i) => <Circle key={i} cx={x} cy={y} r={r} fill="#ffffff" opacity={0.8} />)}
+        {weather !== 'stormy' && (
+          <G opacity={weather === 'clear' ? 1 : weather === 'cloudy' ? 0.85 : 0.35}>
+            <Circle cx="132" cy="138" r="46" fill="url(#moonGlow)" />
+            <Circle cx="132" cy="138" r="20" fill="#f6f1c8" />
+            <Circle cx="125" cy="133" r="4" fill="#e3dcae" />
+            <Circle cx="139" cy="146" r="3" fill="#e3dcae" />
+          </G>
+        )}
+        {weather === 'cloudy' && (
+          <>
+            <Cloud x={80} y={128} s={1} fill={cloud} />
+            <Cloud x={150} y={160} s={0.9} fill={cloud} />
+            <Cloud x={70} y={220} s={0.8} fill={cloud} />
+          </>
+        )}
+        {wet && (
+          <>
+            <Cloud x={70} y={112} s={1.3} fill={cloud} />
+            <Cloud x={145} y={122} s={1.4} fill={cloud} />
+            <Cloud x={105} y={100} s={1.2} fill={cloud} />
+          </>
+        )}
+        {weather === 'stormy' && (
+          <>
+            <Rect x="42" y="92" width="130" height="170" fill="#c9d6ff" opacity={0.12} />
+            <Path d="M118 128 L104 172 L118 172 L100 226 L134 160 L120 160 L132 128 Z" fill="#fff6b0" opacity={0.95} />
+          </>
+        )}
+        {wet &&
+          RAIN.map(([x, y, l], i) => (
+            <Path key={i} d={`M${x} ${y} l-4 ${l}`} stroke="#9fb4e8" strokeWidth={1.4} opacity={0.55} strokeLinecap="round" />
+          ))}
+      </G>
       <Rect x="105" y="92" width="4" height="170" fill="#2a2f5e" />
       <Rect x="42" y="175" width="130" height="4" fill="#2a2f5e" />
       {/* Curtains */}
@@ -85,7 +146,7 @@ export function BedroomScene({ width, height }: { width: number; height: number 
       <Path d="M320 300 Q316 270 330 262 Q344 270 338 300 Z" fill="#3ddc84" opacity={0.7} />
 
       {/* Moonlight beam onto the bed */}
-      <Path d="M42 262 L172 262 L300 700 L60 760 Z" fill="url(#beam)" />
+      {!wet && <Path d="M42 262 L172 262 L300 700 L60 760 Z" fill="url(#beam)" opacity={weather === 'cloudy' ? 0.6 : 1} />}
 
       {/* Footboard */}
       <Rect x="18" y="430" width="354" height="54" rx="10" fill="url(#wood)" />
@@ -93,9 +154,9 @@ export function BedroomScene({ width, height }: { width: number; height: number 
 
       {/* Mattress: its top shows on both sides of the blanket, down to the footboard */}
       <Path d="M4 472 Q195 458 386 472 L430 844 L-40 844 Z" fill="url(#mattress)" />
-      <Path d="M4 472 Q195 458 386 472" stroke="#f2f4ff" strokeWidth="3" fill="none" opacity={0.6} />
-      <Path d="M8 482 L-34 844" stroke="#8d95c4" strokeWidth="5" fill="none" opacity={0.6} />
-      <Path d="M382 482 L424 844" stroke="#8d95c4" strokeWidth="5" fill="none" opacity={0.6} />
+      <Path d="M4 472 Q195 458 386 472" stroke="#6a74c4" strokeWidth="3" fill="none" opacity={0.7} />
+      <Path d="M8 482 L-34 844" stroke="#1f2558" strokeWidth="5" fill="none" opacity={0.6} />
+      <Path d="M382 482 L424 844" stroke="#1f2558" strokeWidth="5" fill="none" opacity={0.6} />
 
       {/* Blanket rising toward the viewer */}
       <Path

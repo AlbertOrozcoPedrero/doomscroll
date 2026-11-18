@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BedroomScene, PHONE_REST, sceneToScreen } from './BedroomScene';
+import { BedroomScene, PHONE_REST, sceneToScreen, Weather } from './BedroomScene';
 import { Eyelids } from './SleepEffects';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep' | 'outro-battery';
@@ -15,6 +15,8 @@ interface Props {
   /** Called when the outro animation has finished */
   onOutroDone: () => void;
   children: ReactNode;
+  /** Weather outside the window tonight */
+  weather?: Weather;
 }
 
 const SKIN = '#e1a27c';
@@ -26,7 +28,7 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather }: Props) {
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
   const reach = useRef(new Animated.Value(startsInRoom ? 0 : 1)).current;
@@ -139,7 +141,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
-      <BedroomScene width={W} height={H} />
+      <BedroomScene width={W} height={H} weather={weather} />
 
       {/* The phone (and the hand holding it) */}
       <Animated.View

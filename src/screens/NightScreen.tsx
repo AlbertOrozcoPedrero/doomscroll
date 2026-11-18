@@ -15,6 +15,8 @@ import { ads } from '../ads/AdService';
 import { AppIcon } from '../components/AppsDock';
 import { AppsPanel, FriendsPanel } from '../components/NightPanels';
 import { FollowingPanel } from '../components/Following';
+import { weatherFor } from '../components/BedroomScene';
+import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom, NightTab } from '../components/Hud';
@@ -99,6 +101,12 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   const floatKey = useRef(0);
   const [quip] = useState(() => Math.random());
   const [tab, setTab] = useState<NightTab>('foryou');
+  // tonight's weather outside the window (seeded, so it's the same if the night restarts)
+  const weather = useMemo(() => {
+    // web testing: ?weather=rainy forces it
+    const forced = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('weather') : null;
+    return forced === 'clear' || forced === 'cloudy' || forced === 'rainy' || forced === 'stormy' ? forced : weatherFor(rngFor(night.seed, 'weather')());
+  }, [night.seed]);
   // an emptied tab (last friend/app removed) can't stay open: back to the feed
   const tabCount = tab === 'friends' ? save.friends.length : tab === 'apps' ? save.apps.length : tab === 'following' ? night.followed.length : 1;
   useEffect(() => {
@@ -367,6 +375,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         width={W}
         height={H}
         phase={phase}
+        weather={weather}
         onIntroDone={() => {
           setPhase('playing');
           const first = nightRef.current.posts[0];
