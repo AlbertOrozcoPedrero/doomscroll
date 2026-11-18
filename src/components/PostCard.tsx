@@ -34,8 +34,8 @@ interface Props {
   onFollow: () => void;
   onSave: () => void;
   onInstall?: () => void;
-  /** Friend who'd take this post if you share it now (same category, not used tonight) */
-  shareTo: string | null;
+  /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
+  canShare: boolean;
   /** Shares left tonight (one per friend) */
   sharesLeft: number;
   onShare: () => void;
@@ -246,7 +246,6 @@ function PostCardBase(p: Props) {
   if (interactive && post.share) {
     // same wording as every other linked effect: "If the next post is [X] (×N) : 🧠 Mult ×2"
     if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: post.type }, mult: post.share.amount, window: getBalance().share.comboWindow }} size={14} iconTypes /> });
-    if (post.shared) shareExtras.push({ icon: 'dot', node: line('Sent ✓') });
   }
   if (post.reported) statusExtras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
@@ -380,7 +379,7 @@ function PostCardBase(p: Props) {
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
-            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.shareTo || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
+            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
             <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
             <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           </>

@@ -4,7 +4,7 @@
  */
 
 export interface Balance {
-  start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number };
+  start: { likes: number; reports: number; follows: number; saves: number; battery: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; reports: number; follows: number; saves: number; battery: number };
   maxUpgradeLevel: number;
@@ -172,7 +172,7 @@ export interface Balance {
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export const BASE: Balance = {
-  start: { likes: 5, reports: 1, follows: 1, saves: 1, shares: 1, battery: 100 }, // follows/saves/shares at 1 for testing
+  start: { likes: 5, reports: 1, follows: 1, saves: 1, battery: 100 }, // follows/saves at 1 for testing
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15 },
   maxUpgradeLevel: 10,
 

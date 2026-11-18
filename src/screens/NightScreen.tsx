@@ -2,6 +2,7 @@ import { ComboStack } from '../components/ComboStack';
 import { sellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
+import { ShareSheet } from '../components/ShareSheet';
 import { NightOptions } from '../components/NightOptions';
 import { FRIEND_MAP } from '../game/friends';
 import * as Haptics from 'expo-haptics';
@@ -75,6 +76,7 @@ const haptic = (fn: () => Promise<void>) => {
 export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends, onUninstallApp, onUnfriend, onExit }: Props) {
   const [exitAsk, setExitAsk] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const ctx = useMemo(() => ctxFromSave(save), [save]);
@@ -97,7 +99,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
   // Everything that should freeze swiping and idle drowsiness.
   const paused = useRef(false);
-  paused.current = phase !== 'playing' || trayOpen || itemsOpen || optionsOpen || exitAsk || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
+  paused.current = phase !== 'playing' || trayOpen || itemsOpen || optionsOpen || shareOpen || exitAsk || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
 
   const setNight = useCallback((n: NightState) => {
     nightRef.current = n;
@@ -217,9 +219,10 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
     });
   const onReport = () => act((n) => reportCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)));
   const onFollow = () => act((n) => followCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
-  const onShare = () =>
+  const onShare = () => setShareOpen(true);
+  const onShareTo = (friendId: string) =>
     act(
-      (n) => shareCurrent(ctx, n),
+      (n) => shareCurrent(ctx, n, friendId),
       (b) => {
         const post = b.posts[b.index];
         if (post.share?.brains) pushFloat(post.share.brains, 'share');
@@ -328,7 +331,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           onReport={onReport}
           onFollow={onFollow}
           onSave={onSave}
-          shareTo={role === 'current' ? (shareTargets(ctx, night, p)[0] ?? null) : null}
+          canShare={role === 'current' && !!p.share && !p.shared && sharesLeft(ctx, night) > 0}
           sharesLeft={sharesLeft(ctx, night)}
           onShare={onShare}
           itemsCount={night.items.length}
@@ -386,6 +389,17 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         </View>
       </BedroomStage>
 
+      <ShareSheet
+        visible={shareOpen}
+        post={night.posts[night.index] ?? null}
+        friends={ctx.shareFriends}
+        sharedTo={night.sharedTo}
+        onClose={() => setShareOpen(false)}
+        onPick={(id) => {
+          setShareOpen(false);
+          onShareTo(id);
+        }}
+      />
       <NightOptions
         visible={optionsOpen}
         save={save}
