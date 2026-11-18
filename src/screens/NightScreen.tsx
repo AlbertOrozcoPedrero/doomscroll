@@ -35,14 +35,6 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {});
 };
 
-const HINTS = [
-  'Swipe up for the next post 👆',
-  'Double-tap the picture or press ❤️ to collect the like bonus',
-  '🚩 Report = less of this type · ➕ Follow = more of this channel',
-  '🔗 Like a combo post and the next matching post gets multiplied',
-];
-
-const AD_HINT = '📢 Ads drain dopamine and make you sleepy. Just swipe past.';
 
 export function NightScreen({ save, onFinish }: Props) {
   const insets = useSafeAreaInsets();
@@ -106,7 +98,7 @@ export function NightScreen({ save, onFinish }: Props) {
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
-        onPanResponderMove: (_, g) => drag.setValue(g.dy < 0 ? g.dy : g.dy * 0.15),
+        onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
         onPanResponderRelease: (_, g) => (g.dy < -H * 0.14 || g.vy < -0.6 ? goNext() : snapBack()),
         onPanResponderTerminate: snapBack,
       }),
@@ -209,7 +201,6 @@ export function NightScreen({ save, onFinish }: Props) {
           counts={counts}
           canFollow={role === 'current' && canFollow(night)}
           isFollowing={night.followed.includes(p.channelId)}
-          hint={night.day === 1 && role === 'current' ? (p.type === 'ads' ? AD_HINT : HINTS[night.index]) : undefined}
           onLike={onLike}
           onReport={onReport}
           onFollow={onFollow}
@@ -234,7 +225,7 @@ export function NightScreen({ save, onFinish }: Props) {
         }}
         onOutroDone={() => setShowEnd(true)}
       >
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg }]} {...pan.panHandlers} testID="feed">
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
           <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} />

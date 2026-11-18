@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { buyTagPerk, buyUpgrade, shiftTypeBias, unfollow } from './src/game/economy';
 import { applyResult } from './src/game/engine';
@@ -16,6 +16,15 @@ type Screen = { name: 'home' } | { name: 'night'; key: number } | { name: 'summa
 export default function App() {
   const [save, setSave] = useState<SaveData | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
+
+  // Web is only for quick testing: stop the page itself from bouncing/scrolling.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    for (const el of [document.documentElement, document.body]) {
+      el.style.overflow = 'hidden';
+      el.style.overscrollBehavior = 'none';
+    }
+  }, []);
 
   useEffect(() => {
     loadSave().then((s) => {

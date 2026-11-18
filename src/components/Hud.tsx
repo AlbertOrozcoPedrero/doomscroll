@@ -4,7 +4,7 @@ import { NightState } from '../game/types';
 import { colors } from '../theme';
 
 /** Height the HUD occupies below the safe-area top inset. */
-export const HUD_HEIGHT = 66;
+export const HUD_HEIGHT = 72;
 
 function Battery({ pct }: { pct: number }) {
   const low = pct <= 20;

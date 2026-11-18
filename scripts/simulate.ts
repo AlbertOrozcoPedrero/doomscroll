@@ -38,7 +38,7 @@ import { NightState, SaveData } from '../src/game/types';
   assert.notEqual(JSON.stringify(c.posts[0]), JSON.stringify(a.posts[0]), 'different seed → different feed');
 
   // starting resources
-  assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 1); assert.equal(a.savesLeft, 0);
+  assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 0); assert.equal(a.savesLeft, 0);
 
   // tags within 0..3
   for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
@@ -61,8 +61,9 @@ import { NightState, SaveData } from '../src/game/types';
   assert.equal(fromTray.saved.length, 0); assert.equal(fromTray.likesLeft, saved.likesLeft - 1);
 
   // follow
-  let f: NightState = n1;
-  while (!canFollow(f)) f = nextPost(ctx, f);
+  assert.equal(canFollow(n1), false, 'no follows at start');
+  let f: NightState = { ...n1, followsLeft: 1 };
+  while (!canFollow(f)) f = { ...nextPost(ctx, f), followsLeft: 1 };
   const followed = followCurrent(ctx, f);
   assert.equal(followed.followed.length, 1); assert.equal(followed.followsLeft, 0);
 

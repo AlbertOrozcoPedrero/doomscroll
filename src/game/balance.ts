@@ -85,7 +85,7 @@ export interface Balance {
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
 export const BASE: Balance = {
-  start: { likes: 5, reports: 1, follows: 1, saves: 0, battery: 100 },
+  start: { likes: 5, reports: 1, follows: 0, saves: 0, battery: 100 },
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15 },
   maxUpgradeLevel: 10,
 

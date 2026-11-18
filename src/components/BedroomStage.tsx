@@ -150,7 +150,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         <View style={[styles.abs, { left: -bezel, top: -bezel, width: W + bezel * 2, height: H + bezel * 2, borderRadius: radius + bezel, backgroundColor: '#0d0d12', borderWidth: 2, borderColor: '#2b2b38' }]} />
 
         {/* Screen = the actual game */}
-        <View style={{ width: W, height: H, borderRadius: radius * 0.75, overflow: 'hidden', backgroundColor: '#000' }}>
+        <View style={{ width: W, height: H, borderRadius: phase === 'playing' ? 0 : radius * 0.75, overflow: 'hidden', backgroundColor: '#000' }}>
           {children}
           {/* Lock screen shown while the phone is being picked up */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: lock }]}>
