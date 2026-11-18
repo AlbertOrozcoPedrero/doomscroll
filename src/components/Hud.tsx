@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ComboStack } from './ComboStack';
+import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
@@ -26,13 +27,14 @@ interface Props {
   night: NightState;
   topInset: number;
   onOpenSaved: () => void;
+  onOpenItems: () => void;
   tab: NightTab;
   friendsCount: number;
   appsCount: number;
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount, appsCount }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, appsCount }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -87,6 +89,18 @@ export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount, ap
       <View style={styles.chips} pointerEvents="box-none">
         <ComboStack combos={night.activeCombos} />
         <View style={{ flex: 1 }} pointerEvents="none" />
+        {night.boss && (
+          <View style={styles.bossChip} pointerEvents="none" testID="hud-boss">
+            <Text style={styles.savedText}>
+              {BOSS_MAP[night.boss].icon} {BOSS_MAP[night.boss].name}
+            </Text>
+          </View>
+        )}
+        {night.items.length > 0 && (
+          <Pressable onPress={onOpenItems} style={styles.savedChip} testID="open-items">
+            <Text style={styles.savedText}>🎒 {night.items.length}</Text>
+          </Pressable>
+        )}
         {night.saved.length > 0 && (
           <Pressable onPress={onOpenSaved} style={styles.savedChip} testID="open-saved">
             <Text style={styles.savedText}>🔖 Saved {night.saved.length}</Text>
@@ -120,6 +134,7 @@ const styles = StyleSheet.create({
   countText: { color: '#fff', fontWeight: '900', fontSize: 11 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 6, minHeight: 26, zIndex: 10 },
+  bossChip: { backgroundColor: 'rgba(229,57,53,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   savedChip: { backgroundColor: 'rgba(20,18,32,0.92)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   savedText: { color: '#fff', fontSize: 11, fontWeight: '800' },
 });

@@ -4,13 +4,14 @@
  */
 import { APP_MAP, resolveApps, sum } from './apps';
 import { FRIEND_MAP, FRIENDS, friendHooks } from './friends';
+import { addItem, allItemKeys, itemInfo } from './items';
 import { getBalance } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
 import { buyTagPerk, buyUpgrade, PerkAction, perkLevel, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
 import { Rng, rngFor, weightedPick } from './rng';
 import { PackOffer, SaveData, ShopOffer, ShopState, TagId, TypeId, UpgradeId } from './types';
 
-export type PackKind = 'friends' | 'phone' | 'feed' | 'perk';
+export type PackKind = 'friends' | 'phone' | 'feed' | 'perk' | 'items';
 
 export interface PackDef {
   id: string;
@@ -34,8 +35,9 @@ export const PACKS: PackDef[] = [
   ...tiers('phone', 'Likes & More Pack', '❤️', 60, 1),
   ...tiers('feed', 'Feed Pack', '🎯', 60, 1),
   ...tiers('perk', 'Perk Pack', '🏷️', 60, 1),
+  ...tiers('items', 'Item Pack', '🎒', 45, 1),
 ];
-export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'perk'];
+export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'perk', 'items'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -98,9 +100,13 @@ function perkKeys(save: SaveData): string[] {
 
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
   const b = getBalance(save.difficulty);
+  if (kind === 'items') {
+    const it = itemInfo(key);
+    return { kind, key, icon: it.icon, title: it.name, description: it.description, rarity: it.rarity };
+  }
   if (kind === 'friends') {
     const f = FRIEND_MAP[key];
-    return { kind, key, icon: f.avatar, title: `${f.name} · ${f.title}`, description: f.description, rarity: f.rarity };
+    return { kind, key, icon: f.avatar, title: f.title, description: f.description, rarity: f.rarity };
   }
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;
@@ -219,6 +225,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
     keys = sample(rng, avail, pack.size, (f) => b.friends.rarityWeights[f.rarity]).map((f) => f.id);
   } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
   else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
+  else if (pack.kind === 'items') keys = sample(rng, allItemKeys(), pack.size);
   else keys = sample(rng, perkKeys(save), pack.size);
   const paid: SaveData = {
     ...save,
@@ -235,6 +242,8 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
   switch (choice.kind) {
     case 'friends':
       return addFriend(save, choice.key, replaceIndex);
+    case 'items':
+      return addItem(save, choice.key);
     case 'phone':
       next = buyUpgrade(free, choice.key as UpgradeId);
       break;

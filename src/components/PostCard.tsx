@@ -7,7 +7,7 @@ import { isInteractive } from '../game/engine';
 import { Post, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
-import { ComboText, KindChip, RichText, TagChip, TypeChip } from './Chips';
+import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
@@ -129,6 +129,7 @@ function PostCardBase(p: Props) {
   const viewSteps = post.viewSteps ?? [];
   const likeSteps = post.likeSteps ?? [];
   const hasSteps = viewSteps.length + likeSteps.length > 0;
+  const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
@@ -139,16 +140,16 @@ function PostCardBase(p: Props) {
 
       {/* Asset + its effects right below it */}
       <View style={[styles.center, { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
-        {(post.rarity !== 'common' || post.boost > 1) && (
+        {(post.rarity !== 'common' || comboHit) && (
           <View style={styles.badges} pointerEvents="none">
             {post.rarity !== 'common' && (
               <View style={[styles.badge, { backgroundColor: RARITY_COLOR[post.rarity] }]}>
                 <Text style={styles.badgeText}>{post.rarity === 'viral' ? '🔥 VIRAL · rewards ×5' : '✨ RARE · rewards ×2'}</Text>
               </View>
             )}
-            {post.boost > 1 && (
+            {comboHit && (
               <View style={[styles.badge, { backgroundColor: colors.dopamine }]}>
-                <Text style={styles.badgeText}>⚡ COMBO ×{post.boost}</Text>
+                <Text style={styles.badgeText}>⚡ COMBO HIT</Text>
               </View>
             )}
           </View>
@@ -244,14 +245,10 @@ function PostCardBase(p: Props) {
               </Pressable>
             ))}
         </View>
+        {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!app && (
           <View style={styles.categoryRow} testID="post-type">
             <TypeChip type={post.type} large />
-            <KindChip kind={post.kind} small />
-          </View>
-        )}
-        {post.tags.length > 0 && (
-          <View style={styles.tagRow} testID="post-tags">
             {post.tags.map((t) => (
               <TagChip key={t} tag={t} small />
             ))}
@@ -304,7 +301,7 @@ const styles = StyleSheet.create({
   stepValue: { fontWeight: '900', fontSize: 12, width: 40, fontVariant: ['tabular-nums'] },
   stepSource: { color: 'rgba(255,255,255,0.8)', fontSize: 12, flexShrink: 1 },
   why: { color: 'rgba(255,255,255,0.5)', fontSize: 11, textAlign: 'center', marginTop: 4 },
-  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },

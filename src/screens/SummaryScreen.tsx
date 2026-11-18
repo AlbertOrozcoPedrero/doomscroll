@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
+import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { colors, fmt } from '../theme';
 
@@ -23,16 +24,18 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
 
 export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun }: Props) {
   const over = !result.passed;
+  const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
   const suppressed = TYPES.filter((t) => t.id !== 'ads' && result.reportWeights[t.id] < 0.95);
   const newFollows = result.followedChannels.slice(-result.followed).filter((id) => CHANNEL_MAP[id]);
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
-      <Text style={styles.sun}>{over ? '💀' : '☀️'}</Text>
-      <Text style={styles.title}>{over ? 'Game over' : 'Good morning'}</Text>
+      <Text style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</Text>
+      <Text style={styles.title}>{won ? 'You survived 3 weeks!' : over ? 'Game over' : 'Good morning'}</Text>
       <Text style={styles.subtitle}>
         Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'your phone died'}
+        {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
       </Text>
 
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.battery }]} testID="summary-target">
@@ -81,10 +84,10 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         </View>
       )}
 
-      {over && (
+      {(over || won) && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>This run</Text>
-          <Row label="Nights survived" value={`${result.day - 1}`} />
+          <Row label="Nights survived" value={`${won ? result.day : result.day - 1}`} />
           <Row label="Best run ever" value={`${save.meta.bestDay} nights`} />
           <Row label="Best night ever" value={`🧠 ${save.meta.bestNight}`} />
         </View>
@@ -97,7 +100,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         </View>
       )}
 
-      {over ? (
+      {over || won ? (
         <Pressable style={styles.btn} onPress={onNewRun} testID="new-run">
           <Text style={styles.btnText}>🔁 New run</Text>
         </Pressable>

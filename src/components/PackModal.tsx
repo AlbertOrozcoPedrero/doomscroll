@@ -55,7 +55,7 @@ export function PackModal({ open, save, installed, slots, onPick, onDone }: Prop
 
           {replacing ? (
             <View style={{ gap: 10 }}>
-              <Text style={styles.replaceTitle}>You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].name}?</Text>
+              <Text style={styles.replaceTitle}>You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].title}?</Text>
               <View style={styles.replaceRow}>
                 {installed.map((id, i) => (
                   <Pressable key={id} onPress={() => { onPick(replacing, i); setReplacing(null); }} testID={`replace-${id}`}>
@@ -71,7 +71,7 @@ export function PackModal({ open, save, installed, slots, onPick, onDone }: Prop
             <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={styles.cards}>
               {open.choices.map((c) => (
                 <Pressable key={c.key} style={[styles.card, { borderColor: RARITY_COLOR[c.rarity ?? 'common'] }]} onPress={() => choose(c)} testID={`pick-${c.key}`}>
-                  {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : c.kind === 'phone' ? <Text style={styles.cardIcon}>{c.icon}</Text> : null}
+                  {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : c.kind === 'phone' || c.kind === 'items' ? <Text style={styles.cardIcon}>{c.icon}</Text> : null}
                   <View style={{ flex: 1 }}>
                     <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
                     <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={getBalance().typeBias.stepPct} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} change={c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)} />

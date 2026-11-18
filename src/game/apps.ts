@@ -10,6 +10,8 @@ export interface AppState {
   seenCount: number;
   likedCount: number;
   activeCombos: ActiveCombo[];
+  /** First post of this category tonight */
+  firstOfType: boolean;
 }
 
 export interface AppHooks {
@@ -51,9 +53,9 @@ export interface AppDef {
 const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
 
 export const APPS: AppDef[] = [
-  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: '[+2] on every [kind:photo] post', hooks: { seen: (v, p) => (p.kind === 'photo' ? v + 2 : v) } },
-  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: '[+3] on every [kind:video] post', hooks: { seen: (v, p) => (p.kind === 'video' ? v + 3 : v) } },
-  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: '[+3] on every [kind:text] post', hooks: { seen: (v, p) => (p.kind === 'text' ? v + 3 : v) } },
+  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: '[+3] on [tag:aesthetic] posts', hooks: { seen: (v, p) => (p.tags.includes('aesthetic') ? v + 3 : v) } },
+  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: '[+3] on [tag:trending] posts', hooks: { seen: (v, p) => (p.tags.includes('trending') ? v + 3 : v) } },
+  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: '[+3] on [tag:relatable] posts', hooks: { seen: (v, p) => (p.tags.includes('relatable') ? v + 3 : v) } },
   { id: 'memedex', name: 'MemeDex', icon: '🤣', color: '#a18cd1', rarity: 'common', description: '[type:memes] posts [mult:1.5]', hooks: { seen: (v, p) => (p.type === 'memes' ? pos(v, (x) => Math.round(x * 1.5)) : v) } },
   { id: 'pawprint', name: 'PawPrint', icon: '🐾', color: '#ff9a5a', rarity: 'common', description: '[+4] on [type:pets] posts', hooks: { seen: (v, p) => (p.type === 'pets' ? v + 4 : v) } },
   { id: 'doomshield', name: 'Doom Shield', icon: '🛡️', color: '#5ec8ff', rarity: 'common', description: 'Bad posts: [+3] (never above 0)', hooks: { seen: (v) => (v < 0 ? Math.min(0, v + 3) : v) } },

@@ -11,9 +11,11 @@ import { NightResult, SaveData } from './src/game/types';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { NightScreen } from './src/screens/NightScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
+import { WeekScreen } from './src/screens/WeekScreen';
+import { skipNight } from './src/game/run';
 import { colors } from './src/theme';
 
-type Screen = { name: 'home' } | { name: 'night'; key: number } | { name: 'summary'; result: NightResult; first: boolean };
+type Screen = { name: 'home' } | { name: 'week' } | { name: 'night'; key: number } | { name: 'summary'; result: NightResult; first: boolean };
 
 export default function App() {
   const [save, setSave] = useState<SaveData | null>(null);
@@ -38,10 +40,13 @@ export default function App() {
   useEffect(() => {
     loadSave().then((s) => {
       // A finished run waits for "New run" on the summary; if the app was closed there, start fresh.
-      const loaded = s.runOver ? newRun(s) : s;
-      update(ensureShop(loaded));
+      const loaded = s.runOver || s.runWon ? newRun(s) : s;
+      const skippedLast = loaded.history[loaded.history.length - 1] === 'skipped';
+      update(skippedLast ? loaded : ensureShop(loaded));
       // The very first night (and every new run) starts straight away: no shop before you've played.
       if (!loaded.firstNightDone || loaded.day === 1) setScreen({ name: 'night', key: Date.now() });
+      // After a skip there's no shop: back to the week overview.
+      else if (skippedLast) setScreen({ name: 'week' });
     });
   }, [update]);
 
@@ -63,7 +68,14 @@ export default function App() {
       <StatusBar style="light" />
       <View style={styles.root}>
         {screen.name === 'home' && (
-          <HomeScreen save={save} update={update} onStart={() => setScreen({ name: 'night', key: Date.now() })} onNewRun={startNewRun} />
+          <HomeScreen save={save} update={update} onStart={() => setScreen({ name: 'week' })} onNewRun={startNewRun} />
+        )}
+        {screen.name === 'week' && (
+          <WeekScreen
+            save={save}
+            onPlay={() => setScreen({ name: 'night', key: Date.now() })}
+            onSkip={() => update(skipNight(saveRef.current!))}
+          />
         )}
         {screen.name === 'night' && (
           <NightScreen
@@ -77,7 +89,7 @@ export default function App() {
               const first = cur.day === 1;
               // Bank the night immediately so quitting on the summary loses nothing.
               const next = applyResult(cur, result);
-              update(next.runOver ? next : ensureShop(next));
+              update(next.runOver || next.runWon ? next : ensureShop(next));
               setScreen({ name: 'summary', result, first });
             }}
           />

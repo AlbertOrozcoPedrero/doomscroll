@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { bossOrderFor } from './bosses';
 import { defaultTagRecord, defaultTypeRecord, newSave } from './economy';
 import { SaveData } from './types';
 
@@ -24,6 +25,11 @@ export async function loadSave(): Promise<SaveData> {
       saved: p.saved ?? [],
       apps: p.apps ?? [],
       friends: p.friends ?? [],
+      items: p.items ?? [],
+      nextNightBuffs: p.nextNightBuffs ?? [],
+      bossOrder: p.bossOrder?.length ? p.bossOrder : bossOrderFor(p.seed ?? base.seed),
+      history: p.history ?? [],
+      runWon: p.runWon ?? false,
       meta: { ...base.meta, ...p.meta },
       version: 3,
     };

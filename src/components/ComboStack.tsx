@@ -12,7 +12,7 @@ function ComboPill({ c }: { c: ActiveCombo }) {
       <Text style={styles.text}>🔗</Text>
       <MatchChip match={c.match} small />
       <Text style={styles.text}>
-        ×{c.mult} · {c.remaining === 1 ? 'next post' : `${c.remaining} posts left`}
+        {c.add ? `+${c.add} 🧠` : `×${c.mult}`} · {c.remaining === 1 ? 'next post' : `${c.remaining} posts left`}
       </Text>
     </View>
   );

@@ -119,7 +119,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
                 <FriendAvatar id={id} size={42} showName={false} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name} numberOfLines={1}>
-                    {f.name} <Text style={styles.sub}>{f.title}</Text>
+                    {f.title}
                   </Text>
                   <RichText text={f.description} size={12} />
                   {onUnfriend && unfriendValue && (

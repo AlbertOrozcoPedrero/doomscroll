@@ -9,6 +9,7 @@ import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
 import { perkLevel, unfollow, UPGRADES } from '../game/economy';
 import { targetFor } from '../game/engine';
+import { itemInfo } from '../game/items';
 import {
   applyChoice,
   buyOffer,
@@ -132,11 +133,11 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
         {tab === 'shop' && shop && (
           <>
             <Text style={styles.section}>📦 Packs</Text>
-            <View style={styles.packs}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.packs}>
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
                 const cost = packCost(save, def.id);
-                const packW = (width - 32 - 3 * 8) / 4;
+                const packW = Math.max(62, (width - 32 - 4 * 8) / 5);
                 return (
                   <PackArt
                     key={p.id}
@@ -149,6 +150,22 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
                   />
                 );
               })}
+            </ScrollView>
+
+            {/* Bag */}
+            <View style={styles.bag} testID="shop-bag">
+              <Text style={styles.bagTitle}>
+                🎒 Items {save.items.length}/{b.items.slots}
+              </Text>
+              {save.items.length === 0 ? (
+                <Text style={styles.help}>Empty. Item packs and skipped nights fill it; use items during the night.</Text>
+              ) : (
+                save.items.map((k, i) => (
+                  <Text key={`${k}-${i}`} style={styles.bagItem}>
+                    {itemInfo(k).icon} {itemInfo(k).name}
+                  </Text>
+                ))
+              )}
             </View>
 
             <Text style={styles.section}>🧬 Algorithm tweaks</Text>
@@ -259,7 +276,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           </Pressable>
         )}
         <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
-          <Text style={styles.startText}>🛏️ Go to bed · Night {save.day}</Text>
+          <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
         </Pressable>
       </View>
 
@@ -295,7 +312,10 @@ const styles = StyleSheet.create({
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
   offersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reroll: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  packs: { flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginTop: 4 },
+  packs: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  bag: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 14, padding: 10 },
+  bagTitle: { color: colors.text, fontWeight: '900' },
+  bagItem: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontWeight: '700', fontSize: 12 },
   pack: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 10, alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: colors.border },
   packApps: { borderColor: colors.accent },
   packIcon: { fontSize: 32 },

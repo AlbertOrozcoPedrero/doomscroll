@@ -10,10 +10,11 @@ import { PackDef, PackKind } from '../game/shop';
  */
 
 const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
-  friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friend Requests' },
+  friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friends' },
   phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Likes & more' },
   feed: { from: '#ffb03a', to: '#e8336f', label: 'Feed' },
   perk: { from: '#4fe39a', to: '#11806a', label: 'Perks' },
+  items: { from: '#c084fc', to: '#5b21b6', label: 'Items' },
 };
 
 const VB_W = 100;
@@ -82,7 +83,9 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
           <View style={styles.string} />
           <View style={[styles.tag, state === 'poor' && styles.tagPoor]}>
             <View style={styles.hole} />
-            <Text style={styles.tagText}>🧠 {price}</Text>
+            <Text style={[styles.tagText, width < 80 && { fontSize: 11 }]} numberOfLines={1}>
+              🧠 {price}
+            </Text>
           </View>
         </View>
       )}

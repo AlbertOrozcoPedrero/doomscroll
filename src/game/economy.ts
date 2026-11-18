@@ -1,5 +1,6 @@
 import { Balance, getBalance } from './balance';
 import { TAG_IDS, TYPE_IDS } from './content';
+import { bossOrderFor } from './bosses';
 import { newPlayerSeed } from './rng';
 import { SaveData, TagId, TypeId, UpgradeId } from './types';
 
@@ -139,6 +140,11 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     apps: [],
     friends: [],
     shop: null,
+    items: [],
+    nextNightBuffs: [],
+    bossOrder: bossOrderFor(seed),
+    history: [],
+    runWon: false,
     firstNightDone: false,
     runOver: false,
     meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0 },

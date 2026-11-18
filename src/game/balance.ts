@@ -36,6 +36,14 @@ export interface Balance {
     veryDrowsyAt: number;
   };
 
+  /** A run = weeks × 7 nights; every 7th night (Sunday) is a boss night */
+  run: { weeks: number; nightsPerWeek: number };
+
+  items: { slots: number };
+
+  /** Skipping a (non-boss) night gives one of these */
+  skip: { dopamineBase: number; dopaminePerNight: number };
+
   /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
   target: { base: number; perNight: number; accel: number; mult: number };
 
@@ -77,6 +85,7 @@ export interface Balance {
   /** Ads: always bad, can't be interacted with. Ad Blocker multiplies their frequency per level. */
   ads: { blockFactorPerLevel: number; maxBlockLevel: number };
 
+  /** Repeat-category fatigue. decay 1 = off (default); kept for friends/bosses that may want it */
   tolerance: { decay: number; floor: number };
 
   rarity: {
@@ -94,6 +103,9 @@ export interface Balance {
     /** Chance a (positive-type) post carries a combo */
     chance: number;
     mults: number[];
+    /** Chance a combo gives flat +🧠 instead of a Mult */
+    addChance: number;
+    adds: number[];
     /** How many upcoming posts the combo waits for (1 = strictly the next post) */
     windows: number[];
     /** Chance the combo targets the post's own type (else one of its tags / another type) */
@@ -141,7 +153,13 @@ export const BASE: Balance = {
 
   sleep: { basePerPost: 2.2, idlePerSec: 0.25, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
 
-  target: { base: 30, perNight: 10, accel: 0.55, mult: 1 },
+  run: { weeks: 3, nightsPerWeek: 7 },
+
+  items: { slots: 3 },
+
+  skip: { dopamineBase: 15, dopaminePerNight: 5 },
+
+  target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
 
   shop: { phoneOffers: 3, feedOffers: 3, perkOffers: 3, packOffers: 3, rerollBase: 10, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.04 },
 
@@ -157,13 +175,13 @@ export const BASE: Balance = {
 
   ads: { blockFactorPerLevel: 0.7, maxBlockLevel: 5 },
 
-  tolerance: { decay: 0.85, floor: 0.25 },
+  tolerance: { decay: 1, floor: 0.25 },
 
   rarity: { rare: 0.08, viral: 0.015, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.015, viralPerAlgoLevel: 0.006 },
 
   night: { asleepBonus: 0.15, forgotChargeChance: 0.15, forgotChargeLevel: 0.4 },
 
-  combo: { chance: 0.3, mults: [2, 2, 2, 3], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
+  combo: { chance: 0.3, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   follow: { sharePerChannel: 0.12, maxShare: 0.45 },
 

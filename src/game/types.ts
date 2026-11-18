@@ -36,7 +36,10 @@ export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId
 
 export interface Combo {
   match: ComboMatch;
+  /** Multiplier on the matching post (1 = none) */
   mult: number;
+  /** Flat 🧠 added to the matching post's Seen value (0 = none) */
+  add?: number;
   /** How many upcoming posts it waits for (1 = strictly the next one) */
   window: number;
 }
@@ -55,6 +58,21 @@ export interface Step {
   /** set when the step was a multiplier */
   mult?: number;
 }
+
+/** A temporary bonus for one night (from items or skip rewards). */
+export interface NightBuff {
+  source: string;
+  type?: TypeId;
+  tag?: TagId;
+  /** Added to the base Seen value of matching posts */
+  seenAdd?: number;
+  likes?: number;
+  reports?: number;
+  batteryPct?: number;
+}
+
+export type BossId = 'muted' | 'lowpower' | 'burnout';
+export type DayRecord = 'played' | 'skipped';
 
 export interface Channel {
   id: string;
@@ -174,6 +192,15 @@ export interface SaveData {
   /** Friends (max 5), order doesn't matter */
   friends: string[];
   shop: ShopState | null;
+  /** Consumables (max items.slots) */
+  items: string[];
+  /** Buffs waiting for the next night you play */
+  nextNightBuffs: NightBuff[];
+  /** Boss for each week's Sunday, in order */
+  bossOrder: BossId[];
+  /** What happened on each past night of this run */
+  history: DayRecord[];
+  runWon: boolean;
   stats: Stats;
   firstNightDone: boolean;
   /** Set when a night's target was missed */
@@ -215,6 +242,9 @@ export interface NightState {
   appAdSlots: number[];
   /** Seconds the night has been running (for the time ramp) */
   elapsed: number;
+  items: string[];
+  buffs: NightBuff[];
+  boss: BossId | null;
 }
 
 export interface NightResult {
@@ -237,4 +267,6 @@ export interface NightResult {
   savedPosts: Post[];
   target: number;
   passed: boolean;
+  items: string[];
+  boss: BossId | null;
 }

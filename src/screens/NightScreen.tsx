@@ -12,6 +12,8 @@ import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, HUD_HEIGHT, NightTab } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
+import { ItemsTray } from '../components/ItemsTray';
+import { applyItem } from '../game/items';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
 import {
@@ -56,6 +58,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   const [phase, setPhase] = useState<StagePhase>('intro');
   const [showEnd, setShowEnd] = useState(false);
   const [trayOpen, setTrayOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
   const [prompt, setPrompt] = useState<NightEnd | null>(null);
   const [adShowing, setAdShowing] = useState(false);
   const [floats, setFloats] = useState<FloatItem[]>([]);
@@ -67,7 +70,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
   // Everything that should freeze swiping and idle drowsiness.
   const paused = useRef(false);
-  paused.current = phase !== 'playing' || trayOpen || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
+  paused.current = phase !== 'playing' || trayOpen || itemsOpen || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
 
   const setNight = useCallback((n: NightState) => {
     nightRef.current = n;
@@ -94,8 +97,9 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
       setNight(next);
       const seen = next.posts[next.index];
       if (seen) {
-        pushFloat(seen.viewReward, seen.boost > 1 ? `⚡×${seen.boost}` : undefined);
-        if (seen.boost > 1 || seen.rarity === 'viral') haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+        const hit = seen.viewSteps?.some((st) => st.source === '🔗 Combo');
+        pushFloat(seen.viewReward, hit ? '⚡' : undefined);
+        if (hit || seen.rarity === 'viral') haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
         else if (seen.viewReward < 0) haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
         else haptic(() => Haptics.selectionAsync());
       }
@@ -294,6 +298,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
             night={night}
             topInset={insets.top}
             onOpenSaved={() => setTrayOpen(true)}
+            onOpenItems={() => setItemsOpen(true)}
             tab={tab}
             friendsCount={save.friends.length}
             appsCount={save.apps.length}
@@ -321,6 +326,17 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           </View>
         </View>
       </Modal>
+
+      <ItemsTray
+        visible={itemsOpen}
+        items={night.items}
+        slots={ctx.b.items.slots}
+        onUse={(i) => {
+          act((n) => applyItem(n, i), () => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)));
+          setItemsOpen(false);
+        }}
+        onClose={() => setItemsOpen(false)}
+      />
 
       <SavedTray visible={trayOpen} saved={night.saved} likesLeft={night.likesLeft} onLike={onLikeSaved} onClose={() => setTrayOpen(false)} />
 

@@ -18,7 +18,7 @@ export function FriendAvatar({ id, size, showName = true }: { id: string; size: 
       </View>
       {showName && (
         <Text style={styles.name} numberOfLines={1}>
-          {f.name}
+          {f.title.replace(/^The /, '')}
         </Text>
       )}
     </View>
@@ -57,7 +57,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
       <FriendAvatar id={id} size={44} showName={false} />
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>
-          {f.name} <Text style={styles.sub}>{f.title}</Text>
+          {f.title}
         </Text>
         <RichText text={f.description} />
       </View>

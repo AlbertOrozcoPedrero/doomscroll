@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../src/game/balance';
 import { TYPES } from '../src/game/content';
 import { applySeen, resolveApps } from '../src/game/apps';
+import { applyItem } from '../src/game/items';
+import { skipNight } from '../src/game/run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../src/game/economy';
 import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../src/game/shop';
 import {
@@ -126,7 +128,7 @@ import { NightState, SaveData } from '../src/game/types';
   let s: SaveData = { ...newSave(7), dopamine: 5000 };
   s = ensureShop(s);
   assert.equal(s.shop!.offers.length, 9, '3+3+3 offers');
-  assert.equal(s.shop!.packs.length, 4);
+  assert.equal(s.shop!.packs.length, 5);
   assert.ok(PACK_MAP[s.shop!.packs[0].packId].kind === 'friends', 'first pack is Friend Requests');
   const before = JSON.stringify(s.shop!.offers.map((o) => o.key));
   const rr = reroll(s);
@@ -135,7 +137,7 @@ import { NightState, SaveData } from '../src/game/types';
   assert.equal(reroll(rr), rr, 'only 1 refresh per morning');
   const withNil = ensureShop({ ...s, friends: ['nil'] });
   assert.notEqual(reroll(reroll(withNil)), reroll(withNil), 'Nil gives a 2nd refresh');
-  assert.equal(new Set(s.shop!.packs.map((p) => PACK_MAP[p.packId].kind)).size, 4, 'one pack of each kind');
+  assert.equal(new Set(s.shop!.packs.map((p) => PACK_MAP[p.packId].kind)).size, 5, 'one pack of each kind');
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
@@ -158,12 +160,12 @@ import { NightState, SaveData } from '../src/game/types';
   assert.equal(installApp(w, 'doubletap'), w, 'dock full');
   assert.equal(installApp(w, 'doubletap', 0).apps[0], 'doubletap');
   // order matters: +2 then x1.25 vs x1.25 then +2
-  const post = { ...startNight(newSave(1)).posts[0], kind: 'photo' as const, viewReward: 8, tags: [] };
-  const st = { seenCount: 0, likedCount: 0, activeCombos: [] };
+  const post = { ...startNight(newSave(1)).posts[0], viewReward: 8, tags: ['aesthetic' as const] };
+  const st = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };
   const a1 = applySeen(resolveApps(['snappy', 'doubletap']), 8, post, st);
   const a2 = applySeen(resolveApps(['doubletap', 'snappy']), 8, post, st);
   assert.ok(a1 > a2, `order matters (${a1} vs ${a2})`);
-  assert.equal(applySeen(resolveApps(['mirror', 'snappy']), 8, post, st), 12, 'mirror copies right neighbour');
+  assert.equal(applySeen(resolveApps(['mirror', 'snappy']), 8, post, st), 14, 'mirror copies right neighbour');
   // revive
   const ctx = ctxFromSave(newSave(3));
   let n = startNight(newSave(3));
@@ -216,6 +218,41 @@ import { NightState, SaveData } from '../src/game/types';
       }
       n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
     }
+  }
+  // items: power bank, hype buff
+  {
+    const sv = { ...newSave(4), items: ['powerbank', 'hype:pets', 'espresso'] };
+    const cx = ctxFromSave(sv);
+    let n = startNight(sv);
+    n = { ...n, battery: 50, sleepiness: 40 };
+    n = applyItem(n, 0);
+    assert.equal(n.battery, 60, 'power bank +10%');
+    n = applyItem(n, 0); // items shift after each use: hype is now first
+    assert.equal(n.buffs.length, 1, 'hype buff active');
+    for (let i = 0; i < 80 && n.posts[n.index].type !== 'pets'; i++) n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
+    assert.ok(n.posts[n.index].viewSteps.some((st) => st.source.includes('Hype') && st.delta === 10), 'hype adds +10 on pets');
+  }
+  // bosses
+  {
+    const sun = { ...newSave(6), day: 7, friends: ['marta'], bossOrder: ['muted', 'lowpower', 'burnout'] as const };
+    const cx = ctxFromSave({ ...sun, bossOrder: [...sun.bossOrder] });
+    assert.equal(cx.boss, 'muted');
+    assert.equal(cx.apps.length, 0, 'muted boss: friends have no effect');
+    const lp = { ...newSave(6), day: 14, bossOrder: ['muted', 'lowpower', 'burnout'] as ('muted' | 'lowpower' | 'burnout')[] };
+    let n = startNight(lp);
+    const b0 = n.battery;
+    n = nextPost(ctxFromSave(lp), n);
+    assert.ok(Math.abs(b0 - n.battery - getBalance('normal').battery.perSwipe * 2) < 0.01, 'low power: double drain');
+    const bo = { ...newSave(6), day: 21, bossOrder: ['muted', 'lowpower', 'burnout'] as ('muted' | 'lowpower' | 'burnout')[] };
+    const bn = startNight(bo);
+    if (bn.posts[0].viewReward > 0) assert.ok(bn.posts[0].viewSteps.some((st) => st.source.includes('Burnout')), 'burnout halves');
+  }
+  // skipping
+  {
+    const sv = { ...newSave(10), day: 3, firstNightDone: true };
+    const sk = skipNight(sv);
+    assert.equal(sk.day, 4); assert.equal(sk.history[sk.history.length - 1], 'skipped');
+    assert.equal(skipNight({ ...sv, day: 7 }).day, 7, 'cannot skip boss night');
   }
   console.log('✔ app/shop/revive checks passed');
 }
@@ -283,15 +320,15 @@ function campaign(policy: Policy, maxNights: number, difficulty: Difficulty) {
     save = applyResult(save, r);
     posts += r.postsSeen;
     combos += r.comboHits;
-    if (d < 2 || d % 5 === 4 || !r.passed)
-      rows.push(`  night ${String(r.day).padStart(2)}: ${r.reason.padEnd(7)} posts ${String(r.postsSeen).padStart(3)}  +${String(r.total).padStart(4)} / target ${String(r.target).padStart(4)} ${r.passed ? '✓' : '✗ GAME OVER'}  apps ${save.apps.length} friends ${save.friends.length}`);
+    if (d < 2 || r.boss || !r.passed)
+      rows.push(`  night ${String(r.day).padStart(2)}${r.boss ? ' [' + r.boss + ']' : ''}: ${r.reason.padEnd(7)} posts ${String(r.postsSeen).padStart(3)}  +${String(r.total).padStart(4)} / target ${String(r.target).padStart(4)} ${r.passed ? '✓' : '✗ GAME OVER'}  apps ${save.apps.length} friends ${save.friends.length}`);
     if (!r.passed) break;
     save = shopBot(save);
   }
-  console.log(`\n[${difficulty}/${policy}] survived ${save.runOver ? nights - 1 : nights} nights · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · apps ${save.apps.join(',')} · friends ${save.friends.join(',')}`);
+  console.log(`\n[${difficulty}/${policy}] ${save.runWon ? '🏆 WON' : ''} survived ${save.runOver ? nights - 1 : nights} nights · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · apps ${save.apps.join(',')} · friends ${save.friends.join(',')}`);
   rows.forEach((r) => console.log(r));
 }
 
 const diff = (process.argv[2] as Difficulty) || 'normal';
-campaign('passive', 40, diff);
-campaign('smart', 40, diff);
+campaign('passive', 21, diff);
+campaign('smart', 21, diff);

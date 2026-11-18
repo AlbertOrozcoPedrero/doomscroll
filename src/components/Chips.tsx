@@ -101,8 +101,16 @@ export function ComboText({ combo, color = '#fff' }: { combo: Combo; color?: str
     <View style={styles.inline}>
       <Text style={[styles.line, { color }]}>{lead}</Text>
       <MatchChip match={combo.match} small />
-      <Text style={[styles.line, { color }]}>: 🧠</Text>
-      <MultChip value={String(combo.mult)} small />
+      {combo.add ? (
+        <Text style={[styles.line, { color }]}>
+          : <Text style={styles.gain}>+{combo.add} 🧠</Text>
+        </Text>
+      ) : (
+        <>
+          <Text style={[styles.line, { color }]}>: 🧠</Text>
+          <MultChip value={String(combo.mult)} small />
+        </>
+      )}
     </View>
   );
 }
