@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ICON_COLOR, IconLabel } from './Icons';
 import { TYPE_MAP } from '../game/content';
-import { ComboText, TypeChip } from './Chips';
+import { ComboText, RichText, TypeChip } from './Chips';
 import { Post } from '../game/types';
 import { colors, fmt } from '../theme';
 
@@ -18,8 +19,8 @@ export function SavedTray({ visible, saved, likesLeft, onLike, onClose }: Props)
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={styles.sheet}>
         <View style={styles.grab} />
-        <Text style={styles.title}>🔖 Saved for later</Text>
-        <Text style={styles.sub}>Liking a saved post collects its bonus and fires its combo right now. ❤️ {likesLeft} left</Text>
+        <IconLabel icon="bookmark" text="Saved for later" size={20} weight="900" iconColor={ICON_COLOR.bookmark} />
+        <RichText color={colors.textDim} text={`Liking a saved post collects its bonus and fires its combo right now. [icon:heart] ${likesLeft} left`} />
         <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
           {saved.length === 0 && <Text style={styles.empty}>Nothing saved yet.</Text>}
           {saved.map((p) => (
@@ -45,7 +46,7 @@ export function SavedTray({ visible, saved, likesLeft, onLike, onClose }: Props)
                 onPress={() => onLike(p.id)}
                 testID={`saved-like-${p.id}`}
               >
-                <Text style={styles.likeText}>❤️ Like</Text>
+                <IconLabel icon="heart" text="Like" size={14} weight="900" fill="#fff" />
               </Pressable>
             </View>
           ))}

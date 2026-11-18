@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Glyph } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind } from '../game/shop';
@@ -176,7 +177,7 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
         </Svg>
         {/* label art */}
         <View style={[styles.art, opened && styles.artOpened]} pointerEvents="none">
-          <Text style={[styles.icon, { fontSize: width * 0.32 }]}>{def.icon}</Text>
+          <Glyph emoji={def.icon} size={width * 0.32} style={styles.icon} />
           <Text style={[styles.name, { fontSize: Math.min(13, Math.max(9, width * 0.135)), lineHeight: Math.min(15, Math.max(11, width * 0.16)) }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {k.label}
           </Text>

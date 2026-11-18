@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Icon, ICON_COLOR, isIconName } from './Icons';
 import { colors, fmt } from '../theme';
 
 export interface FloatItem {
@@ -21,10 +22,14 @@ function Floater({ item, onDone }: { item: FloatItem; onDone: (key: number) => v
     <Animated.View
       style={[styles.floater, { opacity, transform: [{ translateX: ((item.key % 3) - 1) * 70 }, { translateY }, { scale }] }]}
     >
-      <Text style={[styles.text, { color }]}>
-        {item.label ? `${item.label} ` : ''}
-        {fmt(item.amount)} 🧠
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {isIconName(item.label) ? (
+          <Icon name={item.label} size={34} fill={item.label === 'heart' ? ICON_COLOR.heart : undefined} color={ICON_COLOR[item.label]} />
+        ) : item.label ? (
+          <Text style={[styles.text, { color }]}>{item.label}</Text>
+        ) : null}
+        <Text style={[styles.text, { color }]}>{fmt(item.amount)} 🧠</Text>
+      </View>
     </Animated.View>
   );
 }

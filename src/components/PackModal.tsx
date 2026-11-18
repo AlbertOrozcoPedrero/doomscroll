@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Glyph } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
@@ -317,7 +318,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
     <View style={styles.chooseWrap}>
       <View style={styles.header}>
         <Text style={styles.title}>
-          {open.pack.icon} {open.pack.name}
+          {open.pack.name}
         </Text>
         <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]}>
           <Text style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${n}`}</Text>
@@ -378,7 +379,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           {c.kind === 'friends' ? (
             <FriendAvatar id={c.key} size={84} showName={false} />
           ) : (
-            <Text style={styles.cardIcon}>{c.icon}</Text>
+            <Glyph emoji={c.icon} size={72} />
           )}
         </View>
         <View style={styles.cardText}>

@@ -37,8 +37,8 @@ export const FRIENDS: FriendDef[] = [
   { id: 'iker', type: 'memes', avatar: '🧒🏻', color: '#ff7a3d', title: 'The Combo Kid', rarity: 'rare', description: 'Every combo gets [mult:+1]', hooks: { comboBonus: 1 } },
 ];
 
-/** Perk text plus who they take shares for: "[+3] … · 📤 [type:food]" */
-export const friendText = (f: FriendDef) => `${f.description} · 📤 [type:${f.type}]`;
+/** Perk text plus who they take shares for: "[+3] … · [icon:share] [type:food]" */
+export const friendText = (f: FriendDef) => `${f.description} · [icon:share] [type:${f.type}]`;
 
 export const FRIEND_MAP = Object.fromEntries(FRIENDS.map((f) => [f.id, f])) as Record<string, FriendDef>;
 

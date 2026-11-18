@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ICON_COLOR, IconLabel, IconName } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
@@ -14,10 +15,10 @@ interface Props {
   onMenu: () => void;
 }
 
-function Row({ label, value, color }: { label: string; value: string; color?: string }) {
+function Row({ label, value, color, icon }: { label: string; value: string; color?: string; icon?: IconName }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
+      {icon ? <IconLabel icon={icon} text={label} size={15} weight="600" color={colors.text} iconColor={ICON_COLOR[icon]} /> : <Text style={styles.rowLabel}>{label}</Text>}
       <Text style={[styles.rowValue, color ? { color } : null]}>{value}</Text>
     </View>
   );
@@ -56,10 +57,12 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row label="From scrolling & likes" value={fmt(result.earned)} />
         {result.bonus > 0 && <Row label="😴 Sweet dreams bonus" value={fmt(result.bonus)} color={colors.sleep} />}
         {result.reason === 'battery' && <Row label="🪫 Phone died: no sleep bonus" value="0" color={colors.textDim} />}
-        <Row label="Posts seen" value={`${result.postsSeen}`} />
+        <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
-        <Row label="❤️ Liked · 🚩 Reported" value={`${result.liked} · ${result.reported}`} />
-        <Row label="➕ Followed · 🔖 Saved" value={`${result.followed} · ${result.saved}`} />
+        <Row icon="heart" label="Liked" value={`${result.liked}`} />
+        <Row icon="flag" label="Reported" value={`${result.reported}`} />
+        <Row label="➕ Followed" value={`${result.followed}`} />
+        <Row icon="bookmark" label="Saved" value={`${result.saved}`} />
         <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />
       </View>
 
@@ -80,7 +83,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
             <Row key={id} label={`➕ ${CHANNEL_MAP[id].handle}`} value="more often" color={colors.battery} />
           ))}
           {suppressed.map((t) => (
-            <Row key={t.id} label={`🚩 ${t.label}`} value={`${Math.round(result.reportWeights[t.id] * 100)}% → recovering`} />
+            <Row key={t.id} icon="flag" label={t.label} value={`${Math.round(result.reportWeights[t.id] * 100)}% → recovering`} />
           ))}
         </View>
       )}

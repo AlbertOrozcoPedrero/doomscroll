@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { Icon, ICON_COLOR, isIconName } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 
@@ -77,6 +78,7 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
         if (k === 'see' || k === 'like') return <ActionChip key={i} action={k} small />;
+        if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) {
           return (
             <Text key={i} style={[styles.gain, { fontSize: size }]}>
@@ -144,7 +146,10 @@ export function ActionChip({ action, small }: { action: 'see' | 'like'; small?: 
   const see = action === 'see';
   return (
     <View style={[styles.chip, { borderColor: see ? '#8ab4ff' : '#ff6b9a', backgroundColor: see ? '#8ab4ff22' : '#ff6b9a22' }, small && styles.small]}>
-      <Text style={[styles.text, { color: see ? '#8ab4ff' : '#ff8fb1' }, small && styles.smallText]}>{see ? '👀 See' : '❤️ Like'}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <Icon name={see ? 'eye' : 'heart'} size={small ? 12 : 14} color={see ? '#8ab4ff' : '#ff8fb1'} fill={see ? undefined : '#ff8fb1'} strokeWidth={2.4} shadow={false} />
+        <Text style={[styles.text, { color: see ? '#8ab4ff' : '#ff8fb1' }, small && styles.smallText]}>{see ? 'See' : 'Like'}</Text>
+      </View>
     </View>
   );
 }

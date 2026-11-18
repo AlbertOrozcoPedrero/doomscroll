@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Glyph, ICON_COLOR, IconLabel } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionChip, ChoiceDetail, ChoiceTitle, TagChip } from '../components/Chips';
+import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TagChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
 import { MenuButton } from '../components/MenuButton';
 import { CardRow, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
@@ -86,7 +87,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
         {o.kind === 'friends' ? (
           <FriendAvatar id={o.key} size={40} showName={false} />
         ) : o.kind === 'phone' || o.kind === 'items' ? (
-          <Text style={styles.rowEmoji}>{c.icon}</Text>
+          <Glyph emoji={c.icon} size={30} />
         ) : null}
         <View style={{ flex: 1 }}>
           <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? perkLevel(save, parsePerk(o.key).tag, parsePerk(o.key).action) + 1 : undefined} />
@@ -197,9 +198,12 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
             </CardRow>
 
             {/* Items you carry, as cards */}
-            <Text style={styles.section} testID="shop-bag">
-              🎒 Items <Text style={styles.sectionCount}>{save.items.length}/{b.items.slots}</Text>
-            </Text>
+            <View style={[styles.sectionRow]} testID="shop-bag">
+              <IconLabel icon="bag" text="Items" size={18} weight="900" iconColor={ICON_COLOR.bag} />
+              <Text style={styles.sectionCount}>
+                {save.items.length}/{b.items.slots}
+              </Text>
+            </View>
             <CardRow count={b.items.slots}>
               {Array.from({ length: b.items.slots }, (_, i) =>
                 save.items[i] ? (
@@ -209,7 +213,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 ),
               )}
             </CardRow>
-            <Text style={styles.help}>Use items during the night from 🎒. Item packs and skipped nights fill these slots.</Text>
+            <RichText color={colors.textDim} size={12} text="Use items during the night from [icon:bag] on the post. Item packs and skipped nights fill these slots." />
           </>
         )}
 
@@ -346,6 +350,7 @@ const styles = StyleSheet.create({
   label: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: 4 },
   help: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   section: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 10 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   sectionCount: { color: colors.textDim, fontSize: 15, fontWeight: '700' },
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
   offersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

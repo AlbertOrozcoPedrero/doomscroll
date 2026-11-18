@@ -1,4 +1,5 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Glyph, ICON_COLOR, IconLabel } from './Icons';
 import { itemInfo } from '../game/items';
 import { colors } from '../theme';
 import { RichText } from './Chips';
@@ -18,16 +19,17 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={styles.sheet} testID="items-tray">
         <View style={styles.grab} />
-        <Text style={styles.title}>
-          🎒 Items <Text style={styles.count}>{items.length}/{slots}</Text>
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconLabel icon="bag" text="Items" size={20} weight="900" iconColor={ICON_COLOR.bag} />
+          <Text style={styles.count}>{items.length}/{slots}</Text>
+        </View>
         <Text style={styles.sub}>Each item can be used once. Get more from Item packs or by skipping nights.</Text>
         {items.length === 0 && <Text style={styles.empty}>Your bag is empty.</Text>}
         {items.map((key, i) => {
           const it = itemInfo(key);
           return (
             <View key={`${key}-${i}`} style={styles.item}>
-              <Text style={styles.icon}>{it.icon}</Text>
+              <Glyph emoji={it.icon} size={30} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.name}>{it.name}</Text>
                 <RichText text={it.description} size={12} />

@@ -8,7 +8,7 @@ import { FRIEND_MAP } from '../game/friends';
 import { Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
-import { Icon, IconName } from './Icons';
+import { Icon, ICON_COLOR, IconName } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
@@ -63,11 +63,13 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
 const LEADER = '·'.repeat(80);
 
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
-function ValueRow({ icon, label, value, base, steps, expanded }: { icon: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
+function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
     <View>
       <View style={styles.valueRow}>
-        <Text style={styles.effectIcon}>{icon}</Text>
+        <View style={styles.effectIcon}>
+          <Icon name={icon} size={20} fill={fill} />
+        </View>
         <Text style={styles.effectLabel}>{label}</Text>
         {/* dotted leader: a long line of dots clipped by its box (same on iOS and web) */}
         <View style={styles.leaderBox}>
@@ -82,10 +84,9 @@ function ValueRow({ icon, label, value, base, steps, expanded }: { icon: string;
             <Text style={[styles.stepValue, { color: st.delta >= 0 ? '#3ddc84' : colors.danger }]}>
               {st.mult !== undefined ? `×${st.mult}` : fmt(st.delta)}
             </Text>
-            <Text style={styles.stepSource} numberOfLines={1}>
-              {st.source}
-              {st.mult !== undefined ? `  (${fmt(st.delta)})` : ''}
-            </Text>
+            <View style={{ flexShrink: 1 }}>
+              <RichText size={13} color="rgba(255,255,255,0.9)" text={`${st.source}${st.mult !== undefined ? `  (${fmt(st.delta)})` : ''}`} />
+            </View>
           </View>
         ))}
     </View>
@@ -104,7 +105,7 @@ export function shareValue(e: ShareEffect): string {
     case 'sleep':
       return `−${e.amount} 😴`;
     case 'likes':
-      return `+${e.amount} ❤️`;
+      return `+${e.amount} [icon:heart]`;
   }
 }
 
@@ -229,11 +230,12 @@ function PostCardBase(p: Props) {
             style={[styles.effects, { width: width - 24 }]}
             testID="effects"
           >
-            <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
+            <ValueRow icon="eye" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             {interactive ? (
               <>
                 <ValueRow
-                  icon={post.liked ? '❤️' : '🤍'}
+                  icon="heart"
+                  fill={post.liked ? ICON_COLOR.heart : undefined}
                   label={post.liked ? 'Liked' : 'Like'}
                   value={post.likeReward}
                   base={post.baseLike ?? post.likeReward}
@@ -248,7 +250,9 @@ function PostCardBase(p: Props) {
                 {post.share && (
                   <>
                     <View style={styles.valueRow}>
-                      <Text style={styles.effectIcon}>📤</Text>
+                      <View style={styles.effectIcon}>
+                        <Icon name="share" size={20} fill={post.shared ? ICON_COLOR.share : undefined} />
+                      </View>
                       <Text style={styles.effectLabel}>{post.shared ? 'Shared' : 'Share'}</Text>
                       <View style={styles.leaderBox}>
                         <Text style={styles.leader}>{LEADER}</Text>
@@ -333,12 +337,12 @@ function PostCardBase(p: Props) {
       </View>
 
       {heartShown && (
-        <Animated.Text
+        <Animated.View
           pointerEvents="none"
           style={[styles.heartPop, { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.2] }) }] }]}
         >
-          ❤️
-        </Animated.Text>
+          <Icon name="heart" size={120} fill={ICON_COLOR.heart} strokeWidth={1.2} />
+        </Animated.View>
       )}
     </Pressable>
   );
@@ -366,7 +370,7 @@ const styles = StyleSheet.create({
   effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  effectIcon: { fontSize: 18, width: 24, textAlign: 'center' },
+  effectIcon: { width: 24, alignItems: 'center' },
   effectLabel: { color: '#fff', fontSize: 17, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
@@ -405,5 +409,5 @@ const styles = StyleSheet.create({
   followCount: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 7, paddingHorizontal: 5 },
   followCountText: { color: '#fff', fontWeight: '900', fontSize: 11 },
   caption: { color: '#fff', fontSize: 14, ...shadow },
-  heartPop: { position: 'absolute', alignSelf: 'center', top: '35%', fontSize: 110 },
+  heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
 });

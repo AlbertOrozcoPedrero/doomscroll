@@ -347,8 +347,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Tag perks.
   for (const t of post.tags) {
-    viewReward = addStep(viewReward, ctx.tagPerks[t] * b.tagPerk.flatPerLevel, `👀 #${t} perk`, viewSteps);
-    if (isInteractive(post)) likeReward = addStep(likeReward, ctx.likePerks[t] * b.tagPerk.likeFlatPerLevel, `❤️ #${t} perk`, likeSteps);
+    viewReward = addStep(viewReward, ctx.tagPerks[t] * b.tagPerk.flatPerLevel, `[icon:eye] #${t} perk`, viewSteps);
+    if (isInteractive(post)) likeReward = addStep(likeReward, ctx.likePerks[t] * b.tagPerk.likeFlatPerLevel, `[icon:heart] #${t} perk`, likeSteps);
   }
   const comboBonus = sum(ctx.apps, 'comboBonus');
 

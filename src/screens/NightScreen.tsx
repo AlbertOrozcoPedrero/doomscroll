@@ -194,7 +194,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   };
   const onLike = () =>
     act(likeCurrent, (b) => {
-      pushFloat(b.posts[b.index].likeReward, '❤️');
+      pushFloat(b.posts[b.index].likeReward, 'heart');
       haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
     });
   const onReport = () => act((n) => reportCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)));
@@ -204,7 +204,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
       (n) => shareCurrent(ctx, n),
       (b) => {
         const post = b.posts[b.index];
-        if (post.share?.kind === 'dopamine') pushFloat(post.share.amount, '📤');
+        if (post.share?.kind === 'dopamine') pushFloat(post.share.amount, 'share');
         haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       },
     );
@@ -214,7 +214,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
       (n) => likeSaved(n, id),
       (b) => {
         const p = b.saved.find((x) => x.id === id);
-        if (p) pushFloat(p.likeReward, '🔖❤️');
+        if (p) pushFloat(p.likeReward, 'bookmark');
       },
     );
 

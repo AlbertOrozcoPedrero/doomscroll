@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
-import { Icon } from './Icons';
+import { Icon, ICON_COLOR, IconLabel, IconName } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
 import { DIFFICULTIES } from '../game/balance';
 import { bossFor, totalNights, weekOf } from '../game/run';
@@ -15,10 +15,10 @@ interface Props {
   onMainMenu: () => void;
 }
 
-function Row({ label, value }: { label: string; value: string | number }) {
+function Row({ label, value, icon }: { label: string; value: string | number; icon?: IconName }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+      {icon ? <IconLabel icon={icon} text={label} size={14} weight="600" color={colors.textDim} iconColor={ICON_COLOR[icon]} /> : <Text style={styles.label}>{label}</Text>}
       <Text style={styles.value}>{value}</Text>
     </View>
   );
@@ -34,9 +34,9 @@ export function NightOptions({ visible, save, night, onClose, onMainMenu }: Prop
             <View style={styles.box}>
               <Text style={styles.title}>🌙 Tonight</Text>
               <Row label="🧠 Earned / target" value={`${night.earned} / ${night.target}`} />
-              <Row label="👀 Posts seen" value={night.seenCount} />
-              <Row label="❤️ Liked" value={night.likedCount} />
-              <Row label="📤 Shared" value={night.sharedTo.length} />
+              <Row icon="eye" label="Posts seen" value={night.seenCount} />
+              <Row icon="heart" label="Liked" value={night.likedCount} />
+              <Row icon="share" label="Shared" value={night.sharedTo.length} />
               <Row label="🔗 Combos hit" value={night.comboHits} />
               {night.boss && <Row label="Boss" value={`${BOSS_MAP[night.boss].icon} ${BOSS_MAP[night.boss].name}`} />}
             </View>
@@ -46,7 +46,7 @@ export function NightOptions({ visible, save, night, onClose, onMainMenu }: Prop
               <Row label="Difficulty" value={DIFFICULTIES[save.difficulty].label} />
               <Row label="🧠 Banked" value={save.dopamine} />
               <Row label="Nights played" value={save.stats.nights} />
-              <Row label="Posts seen" value={save.stats.postsSeen} />
+              <Row icon="eye" label="Posts seen" value={save.stats.postsSeen} />
               <Row label="Combos" value={save.stats.combos} />
               <Row label="Friends · Apps" value={`${save.friends.length} · ${save.apps.length}`} />
               {sunday && <Row label="This Sunday" value={`${BOSS_MAP[sunday].icon} ${BOSS_MAP[sunday].name}`} />}

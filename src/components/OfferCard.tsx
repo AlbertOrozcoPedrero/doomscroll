@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { Glyph, Icon, ICON_COLOR } from './Icons';
 import { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
@@ -27,8 +28,8 @@ export const CARD_RATIO = 1.45;
 function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; width: number }) {
   const big = width * 0.46;
   if (kind === 'friends') return <FriendAvatar id={keyId} size={width * 0.62} showName={false} />;
-  if (kind === 'items') return <Text style={{ fontSize: big }}>{itemInfo(keyId).icon}</Text>;
-  if (kind === 'phone') return <Text style={{ fontSize: big }}>{UPGRADES.find((u) => u.id === keyId)?.emoji}</Text>;
+  if (kind === 'items') return <Glyph emoji={itemInfo(keyId).icon} size={big} />;
+  if (kind === 'phone') return <Glyph emoji={UPGRADES.find((u) => u.id === keyId)?.emoji ?? '📱'} size={big} />;
   if (kind === 'feed') {
     const [type, dir] = keyId.split(':') as [TypeId, string];
     return (
@@ -44,7 +45,7 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
   const t = TAG_MAP[tag];
   return (
     <View style={{ alignItems: 'center', gap: 2 }}>
-      <Text style={{ fontSize: big * 0.62 }}>{action === 'see' ? '👀' : '❤️'}</Text>
+      <Icon name={action === 'see' ? 'eye' : 'heart'} size={big * 0.75} fill={action === 'see' ? undefined : ICON_COLOR.heart} color={action === 'see' ? ICON_COLOR.eye : undefined} strokeWidth={2.2} />
       <Text style={[styles.tagText, { color: t.color, fontSize: Math.max(9, width * 0.15) }]} numberOfLines={1} adjustsFontSizeToFit>
         {t.label}
       </Text>

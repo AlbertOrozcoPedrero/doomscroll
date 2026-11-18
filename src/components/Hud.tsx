@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ICON_COLOR, IconLabel } from './Icons';
 import { ComboStack } from './ComboStack';
 import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
@@ -119,7 +120,7 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         )}
         {night.saved.length > 0 && (
           <Pressable onPress={onOpenSaved} style={styles.savedChip} testID="open-saved">
-            <Text style={styles.savedText}>🔖 Saved {night.saved.length}</Text>
+            <IconLabel icon="bookmark" text={`Saved ${night.saved.length}`} size={11} iconColor={ICON_COLOR.bookmark} />
           </Pressable>
         )}
       </View>
