@@ -94,14 +94,23 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
 
   // ---- swipe pager (up = next post) ----
-  const drag = useRef(new Animated.Value(0)).current;
+  // A fresh offset per post. Resetting one shared value with setValue(0) right after a
+  // native-driver animation sometimes never reaches the screen on iOS (new architecture):
+  // the new post stayed off-screen (black) until the next touch forced an update.
+  const dragRef = useRef(new Animated.Value(0));
+  const drag = useMemo(() => {
+    const v = new Animated.Value(0);
+    dragRef.current = v;
+    return v;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [night.index]);
   const busy = useRef(false);
   const canSwipe = () => !paused.current && !nightRef.current.ended && !busy.current;
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
     busy.current = true;
-    Animated.timing(drag, { toValue: -H, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+    Animated.timing(dragRef.current, { toValue: -H, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
       const next = nextPost(ctxRef.current, nightRef.current);
       setNight(next);
       const seen = next.posts[next.index];
@@ -117,20 +126,19 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   }, [H, pushFloat, setNight]);
 
   useLayoutEffect(() => {
-    drag.setValue(0);
     busy.current = false;
-  }, [night.index, drag]);
+  }, [night.index]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
-        onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
+        onPanResponderMove: (_, g) => dragRef.current.setValue(Math.min(0, g.dy)),
         onPanResponderRelease: (_, g) => {
           if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
-          else Animated.spring(drag, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
+          else Animated.spring(dragRef.current, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
         },
-        onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
+        onPanResponderTerminate: () => Animated.spring(dragRef.current, { toValue: 0, useNativeDriver: true }).start(),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [H, goNext],
