@@ -8,8 +8,16 @@ import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
  * post's category, its tags, and anything that refers to them (combos, shop, saved…).
  */
 
-export function TypeChip({ type, small, large, center }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean }) {
+export function TypeChip({ type, small, large, center, iconOnly }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean }) {
   const t = TYPE_MAP[type];
+  if (iconOnly) {
+    // compact form for dense places (the effects box): just the category icon in the chip
+    return (
+      <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip, center && { alignSelf: 'center' }]} accessibilityLabel={t.label}>
+        <TypeIcon type={type} size={14} strokeWidth={2.2} />
+      </View>
+    );
+  }
   return (
     <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: large ? 5 : 4 }}>
@@ -23,14 +31,14 @@ export function TypeChip({ type, small, large, center }: { type: TypeId; small?:
 export function TagChip({ tag, small, center }: { tag: TagId; small?: boolean; center?: boolean }) {
   const t = TAG_MAP[tag];
   return (
-    <View style={[styles.chip, { borderColor: t.color, backgroundColor: `${t.color}26` }, small && styles.small, center && { alignSelf: 'center' }]}>
-      <Text style={[styles.text, { color: t.color }, small && styles.smallText]}>{t.label}</Text>
+    <View style={[styles.chip, styles.tagChip, { borderColor: t.color }, small && styles.small, center && { alignSelf: 'center' }]}>
+      <Text style={[styles.text, styles.tagText, small && styles.smallText]}>{t.label}</Text>
     </View>
   );
 }
 
-export function MatchChip({ match, small }: { match: ComboMatch; small?: boolean }) {
-  return match.kind === 'type' ? <TypeChip type={match.id} small={small} /> : <TagChip tag={match.id} small={small} />;
+export function MatchChip({ match, small, iconOnly }: { match: ComboMatch; small?: boolean; iconOnly?: boolean }) {
+  return match.kind === 'type' ? <TypeChip type={match.id} small={small} iconOnly={iconOnly} /> : <TagChip tag={match.id} small={small} />;
 }
 
 const KIND_LABEL: Record<PostKind, string> = { photo: '📸 Photo', video: '🎞️ Video', text: '💬 Text' };
@@ -57,7 +65,7 @@ export function MultChip({ value, small }: { value: string; small?: boolean }) {
  * Renders effect text with references boxed:
  * [type:pets] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
  */
-export function RichText({ text, color = '#fff', size = 13 }: { text: string; color?: string; size?: number }) {
+export function RichText({ text, color = '#fff', size = 13, iconTypes }: { text: string; color?: string; size?: number; iconTypes?: boolean }) {
   const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
   return (
     <View style={styles.inline}>
@@ -78,7 +86,7 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
             );
         }
         const [k, v] = m[1].split(':');
-        if (k === 'type') return <TypeChip key={i} type={v as TypeId} small />;
+        if (k === 'type') return <TypeChip key={i} type={v as TypeId} small iconOnly={iconTypes} />;
         if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
@@ -103,12 +111,12 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
 }
 
 /** "If the next post is [🐾 Pets]: 🧠 [Mult ×2]" with the reference boxed. */
-export function ComboText({ combo, color = '#fff', size }: { combo: Combo; color?: string; size?: number }) {
+export function ComboText({ combo, color = '#fff', size, iconTypes }: { combo: Combo; color?: string; size?: number; iconTypes?: boolean }) {
   // "If the next post is [X] (×3)": the (×N) is how many posts it still waits; it counts down ×3 → ×2 → gone
   return (
     <View style={styles.inline}>
       <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>If the next post is</Text>
-      <MatchChip match={combo.match} small />
+      <MatchChip match={combo.match} small iconOnly={iconTypes} />
       {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
       {combo.add ? (
         <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>
@@ -129,6 +137,9 @@ const styles = StyleSheet.create({
   kindChip: { borderColor: 'rgba(214,214,230,0.6)', backgroundColor: 'rgba(0,0,0,0.3)' },
   multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
+  iconChip: { paddingHorizontal: 4, paddingVertical: 2 },
+  tagChip: { backgroundColor: 'rgba(250,248,255,0.94)' },
+  tagText: { color: '#1a1426' },
   text: { color: '#fff', fontWeight: '800', fontSize: 13 },
   small: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, borderWidth: 1.2 },
   smallText: { fontSize: 12 },

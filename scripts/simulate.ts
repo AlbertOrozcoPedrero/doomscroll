@@ -86,6 +86,17 @@ import { NightState, SaveData } from '../src/game/types';
   assert.ok(cn.posts[cn.index].combo, 'found a combo post');
   const active = likeCurrent(cn);
   assert.equal(active.activeCombos.length, 1);
+  {
+    // ×N lasts N posts: a hit doesn't consume it, it just counts down like a miss
+    const c0 = { ...active.activeCombos[0], window: 3, remaining: 3 };
+    let w = { ...active, activeCombos: [c0], sleepiness: 0, battery: 100 };
+    for (let i = 0; i < 3; i++) {
+      w = nextPost(ctx, w);
+      const left = w.activeCombos.find((c) => c.key === c0.key);
+      if (i < 2) assert.equal(left?.remaining, 2 - i, 'combo keeps counting down after hit or miss');
+      else assert.ok(!left, 'combo gone after N posts');
+    }
+  }
 
   // normal: idling doesn't make you sleepy (only posts do)
   assert.equal(tick(ctx, n1, 60).sleepiness, n1.sleepiness, 'no idle sleep on normal');

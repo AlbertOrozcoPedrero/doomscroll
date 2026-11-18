@@ -9,7 +9,7 @@ import { FRIEND_MAP } from '../game/friends';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
-import { Brain, Icon, ICON_COLOR, IconName, IconText } from './Icons';
+import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
@@ -120,7 +120,7 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
       {lines.map((l, i) => (
         // one flowing line: "🤣 MemeDex: Mult ×1.5 (+3)" · "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
         <View key={i} style={styles.bRow}>
-          <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(l)} />
+          <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(l)} iconTypes />
         </View>
       ))}
     </View>
@@ -236,16 +236,16 @@ function PostCardBase(p: Props) {
 
   // Linked lines sit right under the row they belong to (Seen / Like / Share); status lines go last.
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
-  const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} />;
+  const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} iconTypes />;
   const seenExtras: Extra[] = [];
   const likeExtras: Extra[] = [];
   const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
-  if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} /> });
-  if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} /> });
+  if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
+  if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
   if (interactive && post.share) {
     // same wording as every other linked effect: "If the next post is [X] (×N) : 🧠 Mult ×2"
-    if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: post.type }, mult: post.share.amount, window: getBalance().share.comboWindow }} size={14} /> });
+    if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: post.type }, mult: post.share.amount, window: getBalance().share.comboWindow }} size={14} iconTypes /> });
     if (post.shared) shareExtras.push({ icon: 'dot', node: line('Sent ✓') });
   }
   if (post.reported) statusExtras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
@@ -300,7 +300,9 @@ function PostCardBase(p: Props) {
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!app && (
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
-          <Text style={[styles.bigEmoji, { fontSize: Math.min(width * 0.5, 200), lineHeight: Math.min(width * 0.5, 200) * 1.2 }]}>{post.emoji}</Text>
+          <View style={styles.bigIcon}>
+            <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+          </View>
         </View>
       )}
 
@@ -356,7 +358,7 @@ function PostCardBase(p: Props) {
                       <View style={styles.leaderBox}>
                         <Text style={styles.leader}>{LEADER}</Text>
                       </View>
-                      <RichText text={shareValue(post.share)} size={16} />
+                      <RichText text={shareValue(post.share)} size={16} iconTypes />
                     </View>
                     <Extras list={shareExtras} sub />
                   </>
@@ -414,8 +416,8 @@ function PostCardBase(p: Props) {
         {!app && (
           <View style={styles.categoryRow} testID="post-type">
             {special && (
-              <View style={[styles.rarityChip, { borderColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
-                <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color={RARITY_COLOR[post.rarity]} strokeWidth={2.4} shadow={false} />
+              <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
+                <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
                 <MultChip value={post.rarity === 'viral' ? '5' : '2'} small />
               </View>
             )}
@@ -459,6 +461,7 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
   bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
+  bigIcon: { opacity: 0.85 },
   bigEmoji: { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: 30, textShadowOffset: { width: 0, height: 10 } },
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
@@ -480,7 +483,7 @@ const styles = StyleSheet.create({
   stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center', backgroundColor: 'rgba(18,14,30,0.88)' },
+  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center', borderColor: 'rgba(255,255,255,0.85)' },
   rarityChipText: { fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },

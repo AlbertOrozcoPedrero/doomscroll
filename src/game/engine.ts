@@ -377,9 +377,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
       if (c.add) comboAdd += c.add;
       else boost *= c.mult + comboBonus;
       hits++;
-    } else if (c.remaining > 1) {
-      stillActive.push({ ...c, remaining: c.remaining - 1 });
     }
+    // ×N = the next N posts: hit or miss, the combo keeps going until its window runs out
+    if (c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
   viewReward = addStep(viewReward, comboAdd, '🔗 Combo', viewSteps);
   if (boost > 1) {
