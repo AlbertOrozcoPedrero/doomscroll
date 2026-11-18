@@ -58,6 +58,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
   const [dragging, setDragging] = useState(false);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
+  const [itemPeek, setItemPeek] = useState<number | null>(null);
   const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
   const b = getBalance(save.difficulty);
   const shop = save.shop;
@@ -219,15 +220,35 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 {save.items.length}/{b.items.slots}
               </Text>
             </View>
-            <CardRow count={b.items.slots}>
-              {Array.from({ length: b.items.slots }, (_, i) =>
-                save.items[i] ? (
-                  <MiniCard key={`${save.items[i]}-${i}`} kind="items" keyId={save.items[i]} width={cardW} />
-                ) : (
-                  <EmptyCard key={`empty-${i}`} width={cardW} label="empty" />
-                ),
+            <View style={{ zIndex: 10 }}>
+              <CardRow count={b.items.slots}>
+                {Array.from({ length: b.items.slots }, (_, i) =>
+                  save.items[i] ? (
+                    <MiniCard
+                      key={`${save.items[i]}-${i}`}
+                      kind="items"
+                      keyId={save.items[i]}
+                      width={cardW}
+                      onLongPress={() => setItemPeek(i)}
+                      onPressOut={() => setItemPeek(null)}
+                      testID={`bag-item-${i}`}
+                    />
+                  ) : (
+                    <EmptyCard key={`empty-${i}`} width={cardW} label="empty" />
+                  ),
+                )}
+              </CardRow>
+              {itemPeek !== null && save.items[itemPeek] && (
+                <CardTooltip
+                  offer={{ id: `bag-${itemPeek}`, kind: 'items', key: save.items[itemPeek], sold: false }}
+                  save={save}
+                  index={itemPeek}
+                  count={b.items.slots}
+                  width={width - 32}
+                  top={cardW * CARD_RATIO + 18}
+                />
               )}
-            </CardRow>
+            </View>
             <RichText color={colors.textDim} size={12} text="Use items during the night from [icon:bag] on the post. Item packs and skipped nights fill these slots." />
           </>
         )}
