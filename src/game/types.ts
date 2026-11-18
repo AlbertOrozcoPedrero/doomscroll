@@ -133,6 +133,8 @@ export interface Post {
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
+  /** Rewards as generated, before seeing it (a saved post shown again starts from these) */
+  gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
   /** Id of the followed account this post comes from (null = not followed) */
   fromFollowed: string | null;
   /** Promoted app: installing it plays a real rewarded ad */
@@ -220,6 +222,8 @@ export interface SaveData {
   followed: FollowedAccount[];
   /** Battery % the phone has at the start of the next night (it carries over; +recharge between nights) */
   batteryPct: number;
+  /** Sleepiness you start the next night with */
+  sleepPct: number;
   saved: Post[];
   /** Installed apps, in order (left → right = order of effect) */
   apps: string[];
@@ -294,6 +298,10 @@ export interface NightState {
 export interface NightResult {
   day: number;
   reason: NightEnd;
+  /** you pressed Go sleep */
+  wentToSleep: boolean;
+  /** sleepiness when the night ended */
+  sleepiness: number;
   earned: number;
   bonus: number;
   total: number;

@@ -25,6 +25,7 @@ export async function loadSave(): Promise<SaveData> {
       followed: (p.followed ?? []).filter((a) => typeof a === 'object' && a !== null),
       saved: p.saved ?? [],
       batteryPct: p.batteryPct ?? 100,
+      sleepPct: p.sleepPct ?? 0,
       apps: p.apps ?? [],
       friends: p.friends ?? [],
       items: p.items ?? [],

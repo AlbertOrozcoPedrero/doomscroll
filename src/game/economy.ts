@@ -125,6 +125,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     reportWeights: defaultTypeRecord(1),
     followed: [],
     batteryPct: 100,
+    sleepPct: 0,
     saved: [],
     stats: {
       nights: 0,

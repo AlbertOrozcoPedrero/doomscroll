@@ -212,6 +212,7 @@ export function generatePost(
     baseLike: likeBase,
     viewSteps: sv.steps,
     likeSteps: sl2.steps,
+    gen: { viewReward, likeReward: sl2.value, viewSteps: sv.steps, likeSteps: sl2.steps },
     sleepDelta: def.sleep,
     combo,
     seenCombo,
@@ -339,7 +340,15 @@ function trackBest(n: NightState, post: Post, amount: number): NightState['bestP
 function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const { b } = ctx;
   const post = night.posts[i];
-  if (!post || post.seen) return night;
+  if (!post) return night;
+  const drained = (n: NightState) =>
+    i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? 2 : 1)) * 10) / 10;
+  if (post.seen) {
+    // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
+    let again: NightState = checkEnd({ ...night, index: i, battery: drained(night) });
+    if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, generatePost(ctx, again, i + 1)] };
+    return again;
+  }
 
   let viewReward = post.viewReward;
   let likeReward = post.likeReward;
@@ -442,14 +451,15 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
       sleepMultiplier(ctx.upgrades.coffee, b) *
       product(ctx.apps, 'sleepMult');
 
-  const posts = night.posts.slice(0, i);
+  // keep anything queued after it (posts pushed down by a saved post)
+  const posts = night.posts.slice();
   posts[i] = seen;
   let next: NightState = {
     ...night,
     posts,
     index: i,
     // Battery only drains from scrolling (the first post is already on screen).
-    battery: i === 0 ? night.battery : Math.round((night.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? 2 : 1)) * 10) / 10,
+    battery: drained(night),
     sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
     earned: night.earned + viewReward,
     seenCount: night.seenCount + 1,
@@ -459,7 +469,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     bestPost: trackBest(night, seen, viewReward),
   };
   next = checkEnd(next);
-  if (!next.ended) next = { ...next, posts: [...next.posts, generatePost(ctx, next, i + 1)] };
+  if (!next.ended && !next.posts[i + 1]) next = { ...next, posts: [...next.posts, generatePost(ctx, next, i + 1)] };
   return next;
 }
 
@@ -475,7 +485,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     battery: forgot ? Math.round(max * b.night.forgotChargeLevel) : Math.max(1, Math.round((max * Math.min(100, save.batteryPct ?? 100)) / 100)),
     batteryMax: max,
     forgotToCharge: forgot,
-    sleepiness: 0,
+    sleepiness: clamp(save.sleepPct ?? 0, 0, 95),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
@@ -540,9 +550,37 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
 
 /** Re-roll the not-yet-seen next post after the feed rules changed (report / follow). */
 function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
-  const posts = n.posts.slice(0, n.index + 1);
-  posts.push(generatePost(ctx, n, n.index + 1));
+  // the first not-yet-seen post after the current one (pushed-down posts stay as they are)
+  let j = n.index + 1;
+  while (n.posts[j] && n.posts[j].seen) j++;
+  const posts = n.posts.slice();
+  posts[j] = generatePost(ctx, n, j);
   return { ...n, posts };
+}
+
+/**
+ * Show a saved post now: it becomes the post on screen (seen fresh, so active combos can land on it)
+ * and the current post is pushed down to be next. Doesn't cost battery.
+ */
+export function showSaved(ctx: Ctx, night: NightState, postId: string): NightState {
+  const p = night.saved.find((x) => x.id === postId);
+  if (night.ended || !p) return night;
+  const i = night.index;
+  const fresh: Post = {
+    ...p,
+    ...(p.gen ?? {}),
+    id: `${p.id}-again${night.seenCount}`,
+    saved: false,
+    liked: false,
+    reported: false,
+    shared: false,
+    seen: !p.gen, // very old saves have no original values: show them as already seen
+    hitCombos: undefined,
+    boost: 1,
+  };
+  const posts = [...night.posts.slice(0, i), fresh, ...night.posts.slice(i)].map((q, k) => (q.index === k ? q : { ...q, index: k }));
+  const n: NightState = { ...night, posts, saved: night.saved.filter((x) => x.id !== postId) };
+  return fresh.seen ? n : seePost(ctx, { ...n, index: i }, i);
 }
 
 function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {
@@ -640,6 +678,21 @@ export function saveCurrent(night: NightState): NightState {
   };
 }
 
+/** Tap the bookmark again on the same post: unsave it and get the save back. */
+export function unsaveCurrent(night: NightState): NightState {
+  const post = current(night);
+  if (night.ended || !post || !post.saved) return night;
+  const posts = night.posts.slice();
+  posts[night.index] = { ...post, saved: false };
+  return {
+    ...night,
+    posts,
+    saved: night.saved.filter((p) => p.id !== post.id),
+    savesLeft: night.savesLeft + 1,
+    savedCount: Math.max(0, night.savedCount - 1),
+  };
+}
+
 /** Like a post from the saved tray: collects its like reward and fires its combo now. */
 export function likeSaved(night: NightState, postId: string): NightState {
   const post = night.saved.find((p) => p.id === postId);
@@ -685,6 +738,8 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
   return {
     day: night.day,
     reason,
+    wentToSleep: !!night.wentToSleep,
+    sleepiness: night.sleepiness,
     earned: night.earned,
     bonus,
     total: night.earned + bonus,
@@ -733,7 +788,9 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
     followed: r.followedChannels,
-    batteryPct: Math.min(100, r.batteryLeft + b.night.recharge),
+    // Between nights: phone died → charged to 100% but you only half recover; Go sleep → +20% and fully rested; fell asleep → +10% and rested.
+    batteryPct: r.reason === 'battery' ? 100 : Math.min(100, r.batteryLeft + (r.wentToSleep ? b.night.sleepRecharge : b.night.recharge)),
+    sleepPct: r.reason === 'battery' ? Math.round((r.sleepiness ?? 0) * b.night.deadSleepKeep) : 0,
     saved: r.savedPosts,
     stats: {
       nights: s.nights + 1,

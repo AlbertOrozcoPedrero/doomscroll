@@ -22,7 +22,8 @@ import {
   goToSleep,
   unfollowCurrent,
   likeCurrent,
-  likeSaved,
+  showSaved,
+  finishNight,
   nextPost,
   projectedTotal,
   reportCurrent,
@@ -71,8 +72,37 @@ import { NightState, SaveData } from '../src/game/types';
   const withSave = { ...n1, savesLeft: 1 };
   const saved = saveCurrent(withSave);
   assert.equal(saved.saved.length, 1);
-  const fromTray = likeSaved(saved, saved.saved[0].id);
-  assert.equal(fromTray.saved.length, 0); assert.equal(fromTray.likesLeft, saved.likesLeft - 1);
+  {
+    // show a saved post later: it takes the screen, the current one is pushed down and comes next
+    let w = nextPost(ctx, nextPost(ctx, saved));
+    const cur = w.posts[w.index];
+    const seenBefore = w.seenCount;
+    const shown = showSaved(ctx, w, saved.saved[0].id);
+    assert.equal(shown.saved.length, 0);
+    assert.equal(shown.index, w.index);
+    assert.ok(shown.posts[shown.index].id.startsWith(saved.saved[0].id), 'saved post on screen');
+    assert.equal(shown.posts[shown.index + 1].id, cur.id, 'current post pushed down');
+    assert.equal(shown.seenCount, seenBefore + 1, 'shown post counts as seen');
+    assert.equal(shown.battery, w.battery, 'showing costs no battery');
+    shown.posts.forEach((p, k) => assert.equal(p.index, k, 'indexes stay in order'));
+    const back = nextPost(ctx, shown);
+    assert.equal(back.posts[back.index].id, cur.id); assert.equal(back.earned, shown.earned, 'no rewards twice');
+    const after = nextPost(ctx, back);
+    assert.ok(!after.posts[after.index].id.startsWith(cur.id) && after.index === back.index + 1, 'feed continues');
+  }
+  {
+    // between nights: phone died → 100% battery, keeps half the sleepiness; Go sleep → +20%, rested; fell asleep → +10%, rested
+    const base = { ...newSave(3), batteryPct: 100 };
+    const mk = (reason: 'battery' | 'asleep', went: boolean, batt: number, sleep: number) =>
+      applyResult(base, { ...finishNight(ctx, startNight(base)), reason, wentToSleep: went, batteryLeft: batt, sleepiness: sleep, passed: true });
+    const dead = mk('battery', false, 0, 60);
+    assert.equal(dead.batteryPct, 100); assert.equal(dead.sleepPct, 30);
+    assert.ok(startNight(dead).sleepiness >= 30, "next night starts half-rested");
+    const went = mk('asleep', true, 40, 30);
+    assert.equal(went.batteryPct, 60); assert.equal(went.sleepPct, 0);
+    const fell = mk('asleep', false, 40, 100);
+    assert.equal(fell.batteryPct, 50); assert.equal(fell.sleepPct, 0);
+  }
 
   // follow
   assert.equal(canFollow({ ...n1, followsLeft: 0 }), false, 'no follow without charges');

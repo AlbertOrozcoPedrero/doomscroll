@@ -1,38 +1,41 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ICON_COLOR, IconLabel, IconText } from './Icons';
-import { TYPE_MAP } from '../game/content';
-import { ComboText, RichText, TypeChip } from './Chips';
+import { ICON_COLOR, IconLabel, TypeIcon } from './Icons';
+import { ComboText, TagChip, TypeChip } from './Chips';
 import { Post } from '../game/types';
-import { colors, fmt } from '../theme';
+import { colors } from '../theme';
 
 interface Props {
   visible: boolean;
   saved: Post[];
-  likesLeft: number;
-  onLike: (id: string) => void;
+  onShow: (id: string) => void;
   onClose: () => void;
 }
 
-export function SavedTray({ visible, saved, likesLeft, onLike, onClose }: Props) {
+/** Long-press the bookmark: your saved posts. Showing one puts it on screen now and pushes the current post down. */
+export function SavedTray({ visible, saved, onShow, onClose }: Props) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View style={styles.sheet}>
         <View style={styles.grab} />
         <IconLabel icon="bookmark" text="Saved for later" size={20} weight="900" iconColor={ICON_COLOR.bookmark} />
-        <RichText color={colors.textDim} text={`Liking a saved post collects its bonus and fires its combo right now. [icon:heart] ${likesLeft} left`} />
+        <Text style={styles.sub}>Pick one to see it now. The current post moves down to be next.</Text>
         <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
           {saved.length === 0 && <Text style={styles.empty}>Nothing saved yet.</Text>}
           {saved.map((p) => (
             <View key={p.id} style={styles.item}>
-              <Text style={styles.emoji}>{p.emoji}</Text>
+              <View style={styles.art}>
+                <TypeIcon type={p.type} size={26} strokeWidth={2} />
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.caption} numberOfLines={2}>
                   {p.caption}
                 </Text>
                 <View style={styles.metaRow}>
                   <TypeChip type={p.type} small />
-                  <IconText style={styles.meta}>like {fmt(p.likeReward)} 🧠</IconText>
+                  {p.tags.map((t) => (
+                    <TagChip key={t} tag={t} small />
+                  ))}
                 </View>
                 {p.combo && (
                   <View style={{ marginTop: 4 }}>
@@ -40,13 +43,8 @@ export function SavedTray({ visible, saved, likesLeft, onLike, onClose }: Props)
                   </View>
                 )}
               </View>
-              <Pressable
-                style={[styles.likeBtn, likesLeft <= 0 && { opacity: 0.4 }]}
-                disabled={likesLeft <= 0}
-                onPress={() => onLike(p.id)}
-                testID={`saved-like-${p.id}`}
-              >
-                <IconLabel icon="heart" text="Like" size={14} weight="900" fill="#fff" />
+              <Pressable style={styles.likeBtn} onPress={() => onShow(p.id)} testID={`saved-show-${p.id}`}>
+                <IconLabel icon="eye" text="Show" size={14} weight="900" />
               </Pressable>
             </View>
           ))}
@@ -69,10 +67,11 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface2, borderRadius: 14, padding: 10 },
   emoji: { fontSize: 32 },
   caption: { color: colors.text, fontWeight: '700' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, marginTop: 5 },
+  art: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
   meta: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   combo: { color: colors.dopamine, fontSize: 12, fontWeight: '700', marginTop: 2 },
-  likeBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  likeBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
   likeText: { color: '#fff', fontWeight: '800' },
   close: { alignItems: 'center', paddingVertical: 12, marginTop: 4 },
   closeText: { color: colors.textDim, fontWeight: '700' },

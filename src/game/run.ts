@@ -83,6 +83,7 @@ export function skipNight(save: SaveData): SaveData {
     day: next.day + 1,
     // a night without the phone still only charges a bit
     batteryPct: Math.min(100, (next.batteryPct ?? 100) + getBalance(next.difficulty).night.recharge),
+    sleepPct: 0,
     history: [...next.history, 'skipped'],
     shop: null,
     ...(newWeek ? { weekSeen: {}, weekLiked: {} } : {}),

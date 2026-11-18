@@ -110,7 +110,8 @@ export interface Balance {
   };
 
   /** recharge: % of battery the phone gains between nights (battery carries over) */
-  night: { asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number; recharge: number };
+  /** Between nights: recharge = battery % after falling asleep, sleepRecharge = after Go sleep, deadSleepKeep = share of sleepiness kept when the phone died (it charges to 100%) */
+  night: { asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepKeep: number };
 
   combo: {
     /** Chance a (positive-type) post carries a combo */
@@ -216,7 +217,7 @@ export const BASE: Balance = {
 
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
-  night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10 },
+  night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 20, deadSleepKeep: 0.5 },
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 

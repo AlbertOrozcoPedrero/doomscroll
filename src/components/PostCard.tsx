@@ -34,6 +34,9 @@ interface Props {
   onFollow: () => void;
   onUnfollow: () => void;
   onSave: () => void;
+  /** long-press the bookmark: open your saved posts */
+  onOpenSaved: () => void;
+  savedCount: number;
   onInstall?: () => void;
   /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
   canShare: boolean;
@@ -56,12 +59,28 @@ const CARD_R = 40;
 /** How far the rare/viral glow fades in from the edge */
 const GLOW = 42;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; label: string; testID: string }) {
-  const { icon, activeFill, count, active, disabled, onPress, label, testID } = props;
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; label: string; testID: string }) {
+  const { icon, activeFill, count, active, disabled, onPress, onLongPress, badge, label, testID } = props;
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.railBtn, disabled && !active && styles.railBtnDisabled]} accessibilityLabel={`${label}, ${count} left`} testID={testID} hitSlop={6}>
-      <Icon name={icon} size={30} fill={active ? activeFill : undefined} />
-      {count !== undefined && <Text style={styles.railCount}>{count}</Text>}
+    <Pressable
+      onPress={disabled ? undefined : onPress}
+      onLongPress={onLongPress}
+      delayLongPress={350}
+      disabled={disabled && !onLongPress}
+      style={styles.railBtn}
+      accessibilityLabel={`${label}, ${count} left`}
+      testID={testID}
+      hitSlop={6}
+    >
+      <View style={disabled && !active ? styles.railBtnDisabled : null}>
+        <Icon name={icon} size={30} fill={active ? activeFill : undefined} />
+      </View>
+      {count !== undefined && <Text style={[styles.railCount, disabled && !active && styles.railBtnDisabled]}>{count}</Text>}
+      {!!badge && (
+        <View style={styles.railBadge} pointerEvents="none">
+          <Text style={styles.railBadgeText}>{badge}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -381,9 +400,12 @@ function PostCardBase(p: Props) {
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
             <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
-            <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
-            <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           </>
+        )}
+        {/* always there (even on ads) so you can long-press it to open your saved posts */}
+        <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.onOpenSaved} badge={p.savedCount} label="Save for later" testID="save-button" />
+        {interactive && (
+          <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
         )}
         <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
@@ -514,6 +536,8 @@ const styles = StyleSheet.create({
   edgeV: { position: 'absolute', top: 0, bottom: 0 },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
+  railBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
+  railBadgeText: { color: '#1a1426', fontWeight: '900', fontSize: 11 },
   railIcon: { fontSize: 30, ...shadow },
   railCount: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 2, ...shadow },
   bottom: { position: 'absolute', left: 0, right: RAIL_W + 8, bottom: 0, paddingHorizontal: 14, gap: 8 },

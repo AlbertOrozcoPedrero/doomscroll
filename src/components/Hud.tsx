@@ -134,11 +134,6 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
             </IconText>
           </View>
         )}
-        {night.saved.length > 0 && (
-          <Pressable onPress={onOpenSaved} style={styles.savedChip} testID="open-saved">
-            <IconLabel icon="bookmark" text={`Saved ${night.saved.length}`} size={11} iconColor={ICON_COLOR.bookmark} />
-          </Pressable>
-        )}
       </View>
     </View>
   );

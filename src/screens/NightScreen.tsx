@@ -38,7 +38,8 @@ import {
   shareCurrent,
   shareTargets,
   sharesLeft,
-  likeSaved,
+  showSaved,
+  unsaveCurrent,
   nextPost,
   projectedTotal,
   reportCurrent,
@@ -159,6 +160,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         busy.current = false;
         return;
       }
+      const wasSeen = !!nightRef.current.posts[nightRef.current.index + 1]?.seen;
       const next = nextPost(ctxRef.current, nightRef.current);
       if (next.index === nightRef.current.index) {
         // nothing to move to: slide back
@@ -168,7 +170,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
       }
       setNight(next);
       const seen = next.posts[next.index];
-      if (seen) {
+      if (seen && !wasSeen) {
         const hit = seen.viewSteps?.some((st) => st.source === '🔗 Combo');
         pushFloat(seen.viewReward, hit ? '⚡' : undefined);
         if (hit || seen.rarity === 'viral') haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
@@ -248,15 +250,21 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       },
     );
-  const onSave = () => act(saveCurrent, () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
-  const onLikeSaved = (id: string) =>
+  // tap the bookmark: save; tap again on the same post: unsave (the save comes back)
+  const onSave = () => act((n) => (n.posts[n.index]?.saved ? unsaveCurrent(n) : saveCurrent(n)), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
+  // Show a saved post now: it takes the screen, the current post moves down to be next.
+  const onShowSaved = (id: string) => {
+    setTrayOpen(false);
     act(
-      (n) => likeSaved(n, id),
-      (b) => {
-        const p = b.saved.find((x) => x.id === id);
-        if (p) pushFloat(p.likeReward, 'bookmark');
+      (n) => showSaved(ctx, n, id),
+      (_, a) => {
+        const p = a.posts[a.index];
+        if (p && !p.id.startsWith(id)) return;
+        if (p && p.viewReward) pushFloat(p.viewReward, p.hitCombos?.length ? '⚡' : undefined);
+        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
       },
     );
+  };
 
   // ---- idle drowsiness (+ time ramp on the hardest difficulty) ----
   useEffect(() => {
@@ -351,6 +359,8 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           onFollow={onFollow}
           onUnfollow={onUnfollow}
           onSave={onSave}
+          onOpenSaved={() => setTrayOpen(true)}
+          savedCount={night.saved.length}
           canShare={role === 'current' && shareTargets(ctx, night, p).length > 0}
           sharesLeft={sharesLeft(ctx, night)}
           onShare={onShare}
@@ -495,7 +505,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         onClose={() => setItemsOpen(false)}
       />
 
-      <SavedTray visible={trayOpen} saved={night.saved} likesLeft={night.likesLeft} onLike={onLikeSaved} onClose={() => setTrayOpen(false)} />
+      <SavedTray visible={trayOpen} saved={night.saved} onShow={onShowSaved} onClose={() => setTrayOpen(false)} />
 
       {prompt && (
         <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
