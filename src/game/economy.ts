@@ -111,7 +111,7 @@ export function recoverReportWeights(w: Record<TypeId, number>, b: Balance): Rec
 
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
-    version: 2,
+    version: 3,
     seed,
     day: 1,
     difficulty: 'normal',
@@ -135,6 +135,16 @@ export function newSave(seed = newPlayerSeed()): SaveData {
       phoneDied: 0,
       bestNight: 0,
     },
+    apps: [],
+    friends: [],
+    shop: null,
     firstNightDone: false,
+    runOver: false,
+    meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0 },
   };
+}
+
+/** Start a fresh run after a game over. Keeps meta stats and difficulty. */
+export function newRun(save: SaveData): SaveData {
+  return { ...newSave(), difficulty: save.difficulty, meta: save.meta, firstNightDone: true };
 }

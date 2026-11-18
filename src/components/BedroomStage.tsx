@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BedroomScene, PHONE_REST, sceneToScreen } from './BedroomScene';
+import { Eyelids } from './SleepEffects';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep' | 'outro-battery';
 
@@ -31,20 +32,21 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const reach = useRef(new Animated.Value(startsInRoom ? 0 : 1)).current;
   const screenOn = useRef(new Animated.Value(startsInRoom ? 0 : 1)).current;
   const lock = useRef(new Animated.Value(startsInRoom ? 1 : 0)).current; // lock-screen overlay
-  const lids = useRef(new Animated.Value(0)).current;
+  const eyes = useRef(new Animated.Value(1)).current; // 1 open → 0 closed
   const dead = useRef(new Animated.Value(0)).current;
   const fadeIn = useRef(new Animated.Value(startsInRoom ? 1 : 0)).current;
+  const loading = useRef(new Animated.Value(0)).current; // splash loading bar 0 → 1
   const running = useRef<Animated.CompositeAnimation | null>(null);
   const doneRef = useRef(false);
 
   const rest = sceneToScreen(W, H, PHONE_REST.x, PHONE_REST.y);
-  const s0 = (42 * rest.s) / W;
+  const s0 = (50 * rest.s) / W;
   const x1 = W * 0.5;
   const y1 = H * 0.6;
 
   const tx = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: [rest.x - W / 2, x1 - W / 2, 0] });
   const ty = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: [rest.y - H / 2, y1 - H / 2, 0] });
-  const rot = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: ['-78deg', '-5deg', '0deg'] });
+  const rot = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: ['-24deg', '-5deg', '0deg'] });
   const scale = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: [s0, 0.5, 1] });
   const handX = reach.interpolate({ inputRange: [0, 1], outputRange: [W * 1.4, 0] });
   const handY = reach.interpolate({ inputRange: [0, 1], outputRange: [H * 1.1, 0] });
@@ -66,7 +68,12 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     let anim: Animated.CompositeAnimation | null = null;
     const ease = Easing.inOut(Easing.cubic);
     if (phase === 'intro') {
-      zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); lids.setValue(0); dead.setValue(0); fadeIn.setValue(1);
+      zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); eyes.setValue(1); dead.setValue(0); fadeIn.setValue(1); loading.setValue(0);
+      // The loading bar fills while the phone is picked up and brought closer.
+      Animated.sequence([
+        Animated.delay(800),
+        Animated.timing(loading, { toValue: 1, duration: 2500, easing: Easing.bezier(0.3, 0.1, 0.4, 1), useNativeDriver: false }),
+      ]).start();
       anim = Animated.sequence([
         Animated.timing(fadeIn, { toValue: 0, duration: 500, useNativeDriver: true }),
         Animated.timing(screenOn, { toValue: 1, duration: 300, useNativeDriver: true }),
@@ -83,11 +90,12 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     } else if (phase === 'outro-asleep') {
       anim = Animated.sequence([
         Animated.timing(zoom, { toValue: 1, duration: 900, easing: ease, useNativeDriver: true }),
-        Animated.timing(lids, { toValue: 0.55, duration: 600, useNativeDriver: false }),
-        Animated.timing(lids, { toValue: 0.2, duration: 300, useNativeDriver: false }),
-        Animated.timing(lids, { toValue: 0.75, duration: 600, useNativeDriver: false }),
-        Animated.timing(lids, { toValue: 0.4, duration: 300, useNativeDriver: false }),
-        Animated.timing(lids, { toValue: 1, duration: 900, useNativeDriver: false }),
+        // heavy blinks, then the eyes close for good
+        Animated.timing(eyes, { toValue: 0.35, duration: 600, easing: ease, useNativeDriver: false }),
+        Animated.timing(eyes, { toValue: 0.8, duration: 350, easing: ease, useNativeDriver: false }),
+        Animated.timing(eyes, { toValue: 0.15, duration: 700, easing: ease, useNativeDriver: false }),
+        Animated.timing(eyes, { toValue: 0.45, duration: 400, easing: ease, useNativeDriver: false }),
+        Animated.timing(eyes, { toValue: 0, duration: 1000, easing: ease, useNativeDriver: false }),
         Animated.delay(300),
       ]);
       anim.start(({ finished }) => finished && finish(onOutroDone));
@@ -117,14 +125,13 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       zoom.setValue(2); reach.setValue(1); lock.setValue(0); screenOn.setValue(1); fadeIn.setValue(0);
       finish(onIntroDone);
     } else if (phase !== 'playing') {
-      lids.setValue(phase === 'outro-asleep' ? 1 : 0);
+      eyes.setValue(phase === 'outro-asleep' ? 0 : 1);
       finish(onOutroDone);
     }
   };
 
   const bezel = W * 0.045;
   const radius = W * 0.11;
-  const lidH = lids.interpolate({ inputRange: [0, 1], outputRange: [0, H / 2 + 40] });
 
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
@@ -154,16 +161,13 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           {children}
           {/* Lock screen shown while the phone is being picked up */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: lock }]}>
-            <LinearGradient colors={['#2a1650', '#120a26']} style={StyleSheet.absoluteFill} />
-            <Animated.View style={[StyleSheet.absoluteFill, styles.lockContent, { opacity: screenOn }]}>
-              <Text style={styles.lockTitle}>Doom Scroll</Text>
-              <View style={styles.notif}>
-                <Text style={styles.notifApp}>🧠 DOOM SCROLL · now</Text>
-                <Text style={styles.notifText}>99+ new posts picked just for you</Text>
-              </View>
-              <View style={[styles.notif, { opacity: 0.8 }]}>
-                <Text style={styles.notifApp}>⏰ Alarm · 7:00</Text>
-                <Text style={styles.notifText}>You should really sleep</Text>
+            <LinearGradient colors={['#1a1030', '#0b0b12']} style={StyleSheet.absoluteFill} />
+            {/* App launch splash: logo + loading bar */}
+            <Animated.View style={[StyleSheet.absoluteFill, styles.splash, { opacity: screenOn }]}>
+              <Image source={require('../../assets/icon.png')} style={[styles.logo, { width: W * 0.34, height: W * 0.34, borderRadius: W * 0.08 }]} />
+              <Text style={styles.splashTitle}>Doom Scroll</Text>
+              <View style={[styles.barTrack, { width: W * 0.5 }]}>
+                <Animated.View style={[styles.barFill, { width: loading.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
               </View>
             </Animated.View>
           </Animated.View>
@@ -183,9 +187,8 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         </Animated.View>
       </Animated.View>
 
-      {/* Eyelids */}
-      <Animated.View pointerEvents="none" style={[styles.lid, { top: 0, height: lidH, borderBottomLeftRadius: W, borderBottomRightRadius: W }]} />
-      <Animated.View pointerEvents="none" style={[styles.lid, { bottom: 0, height: lidH, borderTopLeftRadius: W, borderTopRightRadius: W }]} />
+      {/* Eye-shaped eyelids */}
+      <Eyelids width={W} height={H} openness={eyes} />
 
       {/* Room fade */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: fadeIn }]} />
@@ -202,11 +205,10 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 const styles = StyleSheet.create({
   abs: { position: 'absolute' },
   finger: { backgroundColor: SKIN, borderWidth: 2, borderColor: SKIN_DARK },
-  lid: { position: 'absolute', left: -40, right: -40, backgroundColor: '#000' },
-  lockContent: { alignItems: 'center', paddingTop: '30%', gap: 14, paddingHorizontal: 24 },
-  lockTitle: { color: '#fff', fontSize: 40, fontWeight: '900', marginBottom: 30 },
-  notif: { alignSelf: 'stretch', backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 18, padding: 14 },
-  notifApp: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '700' },
-  notifText: { color: '#fff', fontSize: 16, fontWeight: '700', marginTop: 2 },
+  splash: { alignItems: 'center', justifyContent: 'center', gap: 18 },
+  logo: { },
+  splashTitle: { color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: -0.5 },
+  barTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden', marginTop: 6 },
+  barFill: { height: '100%', borderRadius: 3, backgroundColor: '#fff' },
   skip: { position: 'absolute', bottom: 40, alignSelf: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 13 },
 });

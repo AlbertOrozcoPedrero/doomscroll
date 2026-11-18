@@ -1,0 +1,260 @@
+/**
+ * Morning shop: a random selection each day (3 phone, 3 feed, 3 perk offers + packs).
+ * Packs work like Balatro boosters: open, see N cards, keep 1 or 2.
+ */
+import { APP_MAP } from './apps';
+import { FRIEND_MAP, FRIENDS } from './friends';
+import { getBalance } from './balance';
+import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
+import { buyTagPerk, buyUpgrade, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
+import { Rng, rngFor, weightedPick } from './rng';
+import { PackOffer, SaveData, ShopOffer, ShopState, TagId, TypeId, UpgradeId } from './types';
+
+export type PackKind = 'friends' | 'phone' | 'feed' | 'perk';
+
+export interface PackDef {
+  id: string;
+  name: string;
+  icon: string;
+  kind: PackKind;
+  size: number;
+  picks: number;
+  baseCost: number;
+  weight: number;
+}
+
+const tiers = (kind: PackKind, name: string, icon: string, base: number, weight: number): PackDef[] => [
+  { id: `${kind}`, name, icon, kind, size: 3, picks: 1, baseCost: base, weight: weight * 3 },
+  { id: `${kind}-jumbo`, name: `Jumbo ${name}`, icon, kind, size: 5, picks: 1, baseCost: Math.round(base * 1.7), weight: weight * 1.5 },
+  { id: `${kind}-mega`, name: `Mega ${name}`, icon, kind, size: 5, picks: 2, baseCost: Math.round(base * 2.7), weight: weight * 0.6 },
+];
+
+export const PACKS: PackDef[] = [
+  ...tiers('friends', 'Friend Requests', '🫂', 70, 2),
+  ...tiers('phone', 'Phone Pack', '📱', 60, 1),
+  ...tiers('feed', 'Feed Pack', '🎯', 60, 1),
+  ...tiers('perk', 'Perk Pack', '🏷️', 60, 1),
+];
+export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
+
+export interface Choice {
+  kind: PackKind;
+  key: string;
+  icon: string;
+  title: string;
+  description: string;
+  rarity?: string;
+}
+
+// ---------- helpers ----------
+function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = () => 1): T[] {
+  const pool = items.slice();
+  const out: T[] = [];
+  while (out.length < n && pool.length) {
+    const it = weightedPick(rng, pool, pool.map(weight));
+    out.push(it);
+    pool.splice(pool.indexOf(it), 1);
+  }
+  return out;
+}
+
+const NEGATIVE: TypeId[] = ['news', 'ex'];
+
+function phoneKeys(save: SaveData): UpgradeId[] {
+  const b = getBalance(save.difficulty);
+  return UPGRADES.filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b)).map((u) => u.id);
+}
+function feedKeys(save: SaveData): string[] {
+  const b = getBalance(save.difficulty);
+  const out: string[] = [];
+  for (const t of TYPES) {
+    if (t.id === 'ads') continue;
+    const lvl = save.typeBias[t.id];
+    if (lvl < b.typeBias.maxLevel && !NEGATIVE.includes(t.id)) out.push(`${t.id}:1`);
+    if (lvl > -b.typeBias.maxLevel) out.push(`${t.id}:-1`);
+  }
+  return out;
+}
+const feedWeight = (key: string) => {
+  const [type, dir] = key.split(':');
+  const neg = NEGATIVE.includes(type as TypeId);
+  return dir === '1' ? 3 : neg ? 3 : 1; // mostly "more good stuff" / "less bad stuff"
+};
+function perkKeys(save: SaveData): TagId[] {
+  const b = getBalance(save.difficulty);
+  return TAG_IDS.filter((t) => save.tagPerks[t] < b.tagPerk.maxLevel);
+}
+
+export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
+  const b = getBalance(save.difficulty);
+  if (kind === 'friends') {
+    const f = FRIEND_MAP[key];
+    return { kind, key, icon: f.avatar, title: `${f.name} · ${f.title}`, description: f.description, rarity: f.rarity };
+  }
+  if (kind === 'phone') {
+    const u = UPGRADES.find((x) => x.id === key)!;
+    const lvl = save.upgrades[u.id];
+    return { kind, key, icon: u.emoji, title: `${u.name} → Lv ${lvl + 1}`, description: u.describe(lvl + 1, b) };
+  }
+  if (kind === 'feed') {
+    const [type, dir] = key.split(':') as [TypeId, string];
+    const t = TYPE_MAP[type];
+    return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: `${t.label} ×${b.typeBias.step.toFixed(2)}${dir === '1' ? '' : '⁻¹'} as often` };
+  }
+  const tag = TAG_MAP[key as TagId];
+  return { kind, key, icon: '🏷️', title: `${tag.label} fan → Lv ${save.tagPerks[key as TagId] + 1}`, description: `+${b.tagPerk.flatPerLevel} 🧠 on every ${tag.label} post` };
+}
+
+// ---------- offers ----------
+export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[]): ShopState {
+  const b = getBalance(save.difficulty);
+  const rng = rngFor(save.seed, 'shop', save.day, rerolls);
+  const offers: ShopOffer[] = [
+    ...sample(rng, phoneKeys(save), b.shop.phoneOffers).map((key, i) => ({ id: `ph${rerolls}-${i}`, kind: 'phone' as const, key, sold: false })),
+    ...sample(rng, feedKeys(save), b.shop.feedOffers, feedWeight).map((key, i) => ({ id: `fd${rerolls}-${i}`, kind: 'feed' as const, key, sold: false })),
+    ...sample(rng, perkKeys(save), b.shop.perkOffers).map((key, i) => ({ id: `pk${rerolls}-${i}`, kind: 'perk' as const, key, sold: false })),
+  ];
+  let packs = keepPacks;
+  if (!packs) {
+    const prng = rngFor(save.seed, 'packs', save.day);
+    const appPacks = PACKS.filter((p) => p.kind === 'friends');
+    const first = weightedPick(prng, appPacks, appPacks.map((p) => p.weight));
+    const rest = sample(prng, PACKS.filter((p) => p.id !== first.id), b.shop.packOffers - 1, (p) => p.weight);
+    packs = [first, ...rest].map((p, i) => ({ id: `pack-${save.day}-${i}`, packId: p.id, sold: false }));
+  }
+  return { day: save.day, rerolls, offers, packs };
+}
+
+export function ensureShop(save: SaveData): SaveData {
+  if (save.shop && save.shop.day === save.day) return save;
+  return { ...save, shop: generateShop(save) };
+}
+
+export function offerCost(save: SaveData, offer: ShopOffer): number | null {
+  const b = getBalance(save.difficulty);
+  if (offer.kind === 'phone') return upgradeCost(offer.key as UpgradeId, save.upgrades[offer.key as UpgradeId], b);
+  if (offer.kind === 'feed') {
+    const [type, dir] = offer.key.split(':');
+    return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
+  }
+  return tagPerkCost(save.tagPerks[offer.key as TagId], b);
+}
+
+export function buyOffer(save: SaveData, offerId: string): SaveData {
+  const offer = save.shop?.offers.find((o) => o.id === offerId);
+  if (!offer || offer.sold) return save;
+  let next = save;
+  if (offer.kind === 'phone') next = buyUpgrade(save, offer.key as UpgradeId);
+  else if (offer.kind === 'feed') {
+    const [type, dir] = offer.key.split(':');
+    next = shiftTypeBias(save, type as TypeId, Number(dir) as 1 | -1);
+  } else next = buyTagPerk(save, offer.key as TagId);
+  if (next === save) return save;
+  return { ...next, shop: { ...next.shop!, offers: next.shop!.offers.map((o) => (o.id === offerId ? { ...o, sold: true } : o)) } };
+}
+
+export const rerollCost = (save: SaveData) => {
+  const b = getBalance(save.difficulty);
+  return b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0);
+};
+
+export function reroll(save: SaveData): SaveData {
+  const c = rerollCost(save);
+  if (!save.shop || save.dopamine < c) return save;
+  const paid = { ...save, dopamine: save.dopamine - c };
+  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
+}
+
+// ---------- packs ----------
+export function packCost(save: SaveData, packId: string): number {
+  const b = getBalance(save.difficulty);
+  return Math.round(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)));
+}
+
+/** Pays for a pack and returns the cards inside. */
+export function openPack(save: SaveData, offerId: string): { save: SaveData; choices: Choice[]; picks: number } | null {
+  const offer = save.shop?.packs.find((p) => p.id === offerId);
+  if (!offer || offer.sold) return null;
+  const pack = PACK_MAP[offer.packId];
+  const cost = packCost(save, pack.id);
+  if (save.dopamine < cost) return null;
+  const b = getBalance(save.difficulty);
+  const rng = rngFor(save.seed, 'pack', offerId);
+  let keys: string[];
+  if (pack.kind === 'friends') {
+    const avail = FRIENDS.filter((f) => !save.friends.includes(f.id));
+    keys = sample(rng, avail, pack.size, (f) => b.friends.rarityWeights[f.rarity]).map((f) => f.id);
+  } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
+  else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
+  else keys = sample(rng, perkKeys(save), pack.size);
+  const paid: SaveData = {
+    ...save,
+    dopamine: save.dopamine - cost,
+    shop: { ...save.shop!, packs: save.shop!.packs.map((p) => (p.id === offerId ? { ...p, sold: true } : p)) },
+  };
+  return { save: paid, choices: keys.map((k) => describeChoice(pack.kind, k, save)), picks: Math.min(pack.picks, keys.length) };
+}
+
+/** Applies a pack card for free. For friends, `replaceIndex` is required when you already have 5. */
+export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: number): SaveData {
+  const free = { ...save, dopamine: save.dopamine + 1_000_000 };
+  let next: SaveData;
+  switch (choice.kind) {
+    case 'friends':
+      return addFriend(save, choice.key, replaceIndex);
+    case 'phone':
+      next = buyUpgrade(free, choice.key as UpgradeId);
+      break;
+    case 'feed': {
+      const [type, dir] = choice.key.split(':');
+      next = shiftTypeBias(free, type as TypeId, Number(dir) as 1 | -1);
+      break;
+    }
+    default:
+      next = buyTagPerk(free, choice.key as TagId);
+  }
+  return { ...next, dopamine: save.dopamine };
+}
+
+// ---------- apps ----------
+export const appsFull = (save: SaveData) => save.apps.length >= getBalance(save.difficulty).apps.slots;
+
+export function installApp(save: SaveData, appId: string, replaceIndex?: number): SaveData {
+  if (save.apps.includes(appId) || !APP_MAP[appId]) return save;
+  if (!appsFull(save)) return { ...save, apps: [...save.apps, appId] };
+  if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.apps.length) return save;
+  const apps = save.apps.slice();
+  apps[replaceIndex] = appId;
+  return { ...save, apps };
+}
+
+export const sellValue = (save: SaveData, appId: string) => getBalance(save.difficulty).apps.sellValue[APP_MAP[appId].rarity];
+
+export function uninstallApp(save: SaveData, appId: string): SaveData {
+  if (!save.apps.includes(appId)) return save;
+  return { ...save, apps: save.apps.filter((a) => a !== appId), dopamine: save.dopamine + sellValue(save, appId) };
+}
+
+export function reorderApps(save: SaveData, order: string[]): SaveData {
+  if (order.length !== save.apps.length || order.some((a) => !save.apps.includes(a))) return save;
+  return { ...save, apps: order };
+}
+
+// ---------- friends ----------
+export const friendsFull = (save: SaveData) => save.friends.length >= getBalance(save.difficulty).friends.slots;
+
+export function addFriend(save: SaveData, id: string, replaceIndex?: number): SaveData {
+  if (save.friends.includes(id) || !FRIEND_MAP[id]) return save;
+  if (!friendsFull(save)) return { ...save, friends: [...save.friends, id] };
+  if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.friends.length) return save;
+  const friends = save.friends.slice();
+  friends[replaceIndex] = id;
+  return { ...save, friends };
+}
+
+export const unfriendValue = (save: SaveData, id: string) => getBalance(save.difficulty).friends.unfriendValue[FRIEND_MAP[id].rarity];
+
+export function unfriend(save: SaveData, id: string): SaveData {
+  if (!save.friends.includes(id)) return save;
+  return { ...save, friends: save.friends.filter((f) => f !== id), dopamine: save.dopamine + unfriendValue(save, id) };
+}

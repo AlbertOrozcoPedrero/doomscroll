@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { defaultTagRecord, defaultTypeRecord, newSave } from './economy';
 import { SaveData } from './types';
 
-const KEY = 'doomscroll/save/v2';
+const KEY = 'doomscroll/save/v3';
 
 export async function loadSave(): Promise<SaveData> {
   try {
@@ -21,7 +21,10 @@ export async function loadSave(): Promise<SaveData> {
       stats: { ...base.stats, ...p.stats },
       followed: p.followed ?? [],
       saved: p.saved ?? [],
-      version: 2,
+      apps: p.apps ?? [],
+      friends: p.friends ?? [],
+      meta: { ...base.meta, ...p.meta },
+      version: 3,
     };
   } catch {
     return newSave();

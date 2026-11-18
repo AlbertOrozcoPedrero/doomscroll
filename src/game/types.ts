@@ -75,6 +75,8 @@ export interface Post {
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
   fromFollowed: boolean;
+  /** Promoted app: installing it plays a real rewarded ad */
+  appAd?: string;
   seen: boolean;
   liked: boolean;
   reported: boolean;
@@ -106,8 +108,37 @@ export interface Stats {
   bestNight: number;
 }
 
+export type AppRarity = 'common' | 'uncommon' | 'rare';
+
+export type ShopOfferKind = 'phone' | 'feed' | 'perk';
+export interface ShopOffer {
+  id: string;
+  kind: ShopOfferKind;
+  /** UpgradeId | `${TypeId}:${1|-1}` | TagId */
+  key: string;
+  sold: boolean;
+}
+export interface PackOffer {
+  id: string;
+  packId: string;
+  sold: boolean;
+}
+export interface ShopState {
+  day: number;
+  rerolls: number;
+  offers: ShopOffer[];
+  packs: PackOffer[];
+}
+
+export interface MetaStats {
+  runs: number;
+  bestDay: number;
+  bestNight: number;
+  lifetimeDopamine: number;
+}
+
 export interface SaveData {
-  version: 2;
+  version: 3;
   seed: number;
   day: number;
   difficulty: Difficulty;
@@ -122,8 +153,16 @@ export interface SaveData {
   reportWeights: Record<TypeId, number>;
   followed: string[];
   saved: Post[];
+  /** Installed apps, in order (left → right = order of effect) */
+  apps: string[];
+  /** Friends (max 5), order doesn't matter */
+  friends: string[];
+  shop: ShopState | null;
   stats: Stats;
   firstNightDone: boolean;
+  /** Set when a night's target was missed */
+  runOver: boolean;
+  meta: MetaStats;
 }
 
 export interface NightState {
@@ -154,6 +193,12 @@ export interface NightState {
   activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
   ended: NightEnd | null;
+  target: number;
+  revivesLeft: number;
+  /** Feed indices of tonight's promoted-app posts */
+  appAdSlots: number[];
+  /** Seconds the night has been running (for the time ramp) */
+  elapsed: number;
 }
 
 export interface NightResult {
@@ -174,4 +219,6 @@ export interface NightResult {
   reportWeights: Record<TypeId, number>;
   followedChannels: string[];
   savedPosts: Post[];
+  target: number;
+  passed: boolean;
 }

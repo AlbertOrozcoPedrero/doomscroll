@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../src/game/balance';
 import { TYPES } from '../src/game/content';
-import { buyUpgrade, newSave, shiftTypeBias, UPGRADES, upgradeCost, upgradeMaxLevel } from '../src/game/economy';
+import { applySeen, resolveApps } from '../src/game/apps';
+import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../src/game/economy';
+import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../src/game/shop';
 import {
   applyResult,
   canFollow,
@@ -16,7 +18,9 @@ import {
   likeCurrent,
   likeSaved,
   nextPost,
+  projectedTotal,
   reportCurrent,
+  revive,
   saveCurrent,
   startNight,
   tick,
@@ -117,15 +121,78 @@ import { NightState, SaveData } from '../src/game/types';
   console.log('✔ unit checks passed');
 }
 
+// ---------- App / shop checks ----------
+{
+  let s: SaveData = { ...newSave(7), dopamine: 5000 };
+  s = ensureShop(s);
+  assert.equal(s.shop!.offers.length, 9, '3+3+3 offers');
+  assert.equal(s.shop!.packs.length, 3);
+  assert.ok(PACK_MAP[s.shop!.packs[0].packId].kind === 'friends', 'first pack is Friend Requests');
+  const before = JSON.stringify(s.shop!.offers.map((o) => o.key));
+  const rr = reroll(s);
+  assert.notEqual(JSON.stringify(rr.shop!.offers.map((o) => o.key)), before, 'reroll changes offers');
+  assert.equal(rr.dopamine, s.dopamine - 10);
+  const opened = openPack(s, s.shop!.packs[0].id)!;
+  assert.ok(opened.choices.length >= 3);
+  let w = applyChoice(opened.save, opened.choices[0]);
+  assert.equal(w.friends.length, 1, 'friend added');
+  for (const id of ['marta', 'laia', 'nuria', 'ona', 'carla']) w = addFriend(w, id);
+  assert.equal(w.friends.length, 5, 'max 5 friends');
+  // friend perks apply: Marta +3 on likes
+  const fctx = ctxFromSave({ ...newSave(1), friends: ['marta'] });
+  let fn = startNight({ ...newSave(1), friends: ['marta'] });
+  const plain = startNight(newSave(1));
+  assert.equal(fn.posts[0].likeReward, plain.posts[0].likeReward + (plain.posts[0].likeReward >= 0 ? 3 : 3), 'friend like bonus');
+  void fctx; void fn;
+  // app ads appear in some nights
+  let adNights = 0;
+  for (let d = 1; d <= 40; d++) if (startNight({ ...newSave(9), day: d }).appAdSlots.length) adNights++;
+  assert.ok(adNights > 10, `app ads show up (${adNights}/40 nights)`);
+  // fill dock to 5, 6th needs replace
+  for (const id of ['snappy', 'loopz', 'threadly', 'memedex', 'pawprint']) w = installApp(w, id);
+  assert.equal(w.apps.length, 5);
+  assert.equal(installApp(w, 'doubletap'), w, 'dock full');
+  assert.equal(installApp(w, 'doubletap', 0).apps[0], 'doubletap');
+  // order matters: +2 then x1.25 vs x1.25 then +2
+  const post = { ...startNight(newSave(1)).posts[0], kind: 'photo' as const, viewReward: 8, tags: [] };
+  const st = { seenCount: 0, likedCount: 0, activeCombos: [] };
+  const a1 = applySeen(resolveApps(['snappy', 'doubletap']), 8, post, st);
+  const a2 = applySeen(resolveApps(['doubletap', 'snappy']), 8, post, st);
+  assert.ok(a1 > a2, `order matters (${a1} vs ${a2})`);
+  assert.equal(applySeen(resolveApps(['mirror', 'snappy']), 8, post, st), 12, 'mirror copies right neighbour');
+  // revive
+  const ctx = ctxFromSave(newSave(3));
+  let n = startNight(newSave(3));
+  while (!n.ended) n = tick(ctx, n, 5);
+  const rv = revive(ctx, n);
+  assert.equal(rv.ended, null); assert.equal(rv.revivesLeft, 0); assert.ok(rv.sleepiness <= 90);
+  assert.equal(revive(ctx, { ...rv, ended: 'asleep' }).ended, 'asleep', 'only one revive');
+  // hard: time ramp
+  const hard = { ...newSave(3), difficulty: 'hard' as const };
+  const hctx = ctxFromSave(hard);
+  const h0 = startNight(hard);
+  const early = tick(hctx, h0, 1).sleepiness - h0.sleepiness;
+  const late = tick(hctx, { ...h0, elapsed: 300 }, 1).sleepiness - h0.sleepiness;
+  assert.ok(late > early * 2, `hard ramps sleep over time (${early.toFixed(2)} → ${late.toFixed(2)}/s)`);
+  console.log('✔ app/shop/revive checks passed');
+}
+
 // ---------- Balance simulation ----------
 type Policy = 'passive' | 'smart';
 
-function playNight(save: SaveData, policy: Policy) {
+function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finishNight>; installs: string[] } {
   const ctx = ctxFromSave(save);
+  const installs: string[] = [];
   let n = startNight(save);
   let guard = 0;
-  while (!n.ended && guard++ < 2000) {
+  while (guard++ < 2000) {
+    if (n.ended) {
+      // smart bot watches the rewarded ad if it would otherwise fail
+      if (policy === 'smart' && projectedTotal(ctx, n) < n.target && n.revivesLeft > 0) { n = revive(ctx, n); continue; }
+      break;
+    }
     const p = n.posts[n.index];
+    if (policy === 'smart' && p.appAd && save.apps.length + installs.length < 5) installs.push(p.appAd);
     if (policy === 'smart') {
       const comboValue = p.combo ? 6 : 0;
       if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n);
@@ -134,37 +201,54 @@ function playNight(save: SaveData, policy: Policy) {
       if (canFollow(n) && (p.type === 'friends' || p.type === 'travel')) n = followCurrent(ctx, n);
     }
     n = tick(ctx, n, 2);
-    if (n.ended) break;
+    if (n.ended) continue;
     n = nextPost(ctx, n);
   }
-  return finishNight(ctx, n);
+  return { r: finishNight(ctx, n), installs };
 }
 
-function campaign(policy: Policy, nights: number, difficulty: Difficulty) {
+function shopBot(save: SaveData): SaveData {
+  let s = ensureShop(save);
+  // 1) Friend Requests if affordable and not full
+  for (const pk of s.shop!.packs) {
+    if (PACK_MAP[pk.packId].kind === 'friends' && !pk.sold && !friendsFull(s) && s.dopamine >= packCost(s, pk.packId)) {
+      const o = openPack(s, pk.id);
+      if (o) s = applyChoice(o.save, o.choices.sort((a, z) => (z.rarity === 'rare' ? 1 : 0) - (a.rarity === 'rare' ? 1 : 0))[0]);
+    }
+  }
+  // 2) cheapest offers greedily
+  for (;;) {
+    const opts = s.shop!.offers.filter((o) => !o.sold).map((o) => ({ o, c: offerCost(s, o) })).filter((x) => x.c !== null && x.c <= s.dopamine).sort((a, z) => a.c! - z.c!);
+    if (!opts.length) break;
+    const next = buyOffer(s, opts[0].o.id);
+    if (next === s) break;
+    s = next;
+  }
+  // keep multipliers last
+  const order = [...s.apps].sort((a, z) => (a === 'doubletap' ? 1 : 0) - (z === 'doubletap' ? 1 : 0));
+  return reorderApps(s, order);
+}
+
+function campaign(policy: Policy, maxNights: number, difficulty: Difficulty) {
   let save: SaveData = { ...newSave(42), difficulty };
-  const b = getBalance(difficulty);
-  let asleep = 0, posts = 0, combos = 0;
   const rows: string[] = [];
-  for (let d = 0; d < nights; d++) {
-    const r = playNight(save, policy);
+  let posts = 0, combos = 0, nights = 0;
+  for (let d = 0; d < maxNights; d++) {
+    const { r, installs } = playNight(save, policy);
+    nights++;
+    for (const a of installs) save = installApp(save, a);
     save = applyResult(save, r);
-    asleep += r.reason === 'asleep' ? 1 : 0;
     posts += r.postsSeen;
     combos += r.comboHits;
-    for (;;) {
-      const options = UPGRADES.filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b))
-        .map((u) => ({ u, c: upgradeCost(u.id, save.upgrades[u.id], b) }))
-        .sort((a, z) => a.c - z.c);
-      if (!options.length || options[0].c > save.dopamine) break;
-      save = buyUpgrade(save, options[0].u.id);
-    }
-    if (d < 2 || d === nights - 1 || d % 10 === 9)
-      rows.push(`  night ${String(r.day).padStart(2)}: ${r.reason.padEnd(7)} posts ${String(r.postsSeen).padStart(3)}  combos ${r.comboHits}  +${r.total} 🧠`);
+    if (d < 2 || d % 5 === 4 || !r.passed)
+      rows.push(`  night ${String(r.day).padStart(2)}: ${r.reason.padEnd(7)} posts ${String(r.postsSeen).padStart(3)}  +${String(r.total).padStart(4)} / target ${String(r.target).padStart(4)} ${r.passed ? '✓' : '✗ GAME OVER'}  apps ${save.apps.length} friends ${save.friends.length}`);
+    if (!r.passed) break;
+    save = shopBot(save);
   }
-  console.log(`\n[${difficulty}/${policy}] ${nights} nights · asleep ${asleep}/${nights} · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · lifetime ${save.lifetimeDopamine}`);
+  console.log(`\n[${difficulty}/${policy}] survived ${save.runOver ? nights - 1 : nights} nights · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · apps ${save.apps.join(',')} · friends ${save.friends.join(',')}`);
   rows.forEach((r) => console.log(r));
 }
 
 const diff = (process.argv[2] as Difficulty) || 'normal';
-campaign('passive', 30, diff);
-campaign('smart', 30, diff);
+campaign('passive', 40, diff);
+campaign('smart', 40, diff);

@@ -1,10 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { buyTagPerk, buyUpgrade, shiftTypeBias, unfollow } from './src/game/economy';
+import { AdHost } from './src/ads/AdHost';
+import { newRun } from './src/game/economy';
 import { applyResult } from './src/game/engine';
-import { loadSave, resetSave, writeSave } from './src/game/storage';
+import { ensureShop, installApp, reorderApps } from './src/game/shop';
+import { loadSave, writeSave } from './src/game/storage';
 import { NightResult, SaveData } from './src/game/types';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { NightScreen } from './src/screens/NightScreen';
@@ -15,6 +17,7 @@ type Screen = { name: 'home' } | { name: 'night'; key: number } | { name: 'summa
 
 export default function App() {
   const [save, setSave] = useState<SaveData | null>(null);
+  const saveRef = useRef<SaveData | null>(null);
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
 
   // Web is only for quick testing: stop the page itself from bouncing/scrolling.
@@ -26,18 +29,26 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    loadSave().then((s) => {
-      setSave(s);
-      // The very first night starts straight away: no shop before you've played.
-      if (!s.firstNightDone) setScreen({ name: 'night', key: Date.now() });
-    });
-  }, []);
-
   const update = useCallback((next: SaveData) => {
+    saveRef.current = next;
     setSave(next);
     writeSave(next);
   }, []);
+
+  useEffect(() => {
+    loadSave().then((s) => {
+      // A finished run waits for "New run" on the summary; if the app was closed there, start fresh.
+      const loaded = s.runOver ? newRun(s) : s;
+      update(ensureShop(loaded));
+      // The very first night (and every new run) starts straight away: no shop before you've played.
+      if (!loaded.firstNightDone || loaded.day === 1) setScreen({ name: 'night', key: Date.now() });
+    });
+  }, [update]);
+
+  const startNewRun = () => {
+    update(ensureShop(newRun(saveRef.current!)));
+    setScreen({ name: 'night', key: Date.now() });
+  };
 
   if (!save) {
     return (
@@ -52,37 +63,35 @@ export default function App() {
       <StatusBar style="light" />
       <View style={styles.root}>
         {screen.name === 'home' && (
-          <HomeScreen
-            save={save}
-            onBuy={(id) => update(buyUpgrade(save, id))}
-            onBias={(type, dir) => update(shiftTypeBias(save, type, dir))}
-            onPerk={(tag) => update(buyTagPerk(save, tag))}
-            onUnfollow={(id) => update(unfollow(save, id))}
-            onDifficulty={(difficulty) => update({ ...save, difficulty })}
-            onStart={() => setScreen({ name: 'night', key: Date.now() })}
-            onReset={async () => {
-              const fresh = await resetSave();
-              setSave(fresh);
-              setScreen({ name: 'night', key: Date.now() });
-            }}
-          />
+          <HomeScreen save={save} update={update} onStart={() => setScreen({ name: 'night', key: Date.now() })} onNewRun={startNewRun} />
         )}
         {screen.name === 'night' && (
           <NightScreen
             key={screen.key}
             save={save}
+            onReorderApps={(order) => update(reorderApps(saveRef.current!, order))}
+            onInstallApp={(appId, replaceIndex) => update(installApp(saveRef.current!, appId, replaceIndex))}
             onFinish={(result) => {
-              const first = !save.firstNightDone;
+              const cur = saveRef.current!;
+              const first = cur.day === 1;
               // Bank the night immediately so quitting on the summary loses nothing.
-              update(applyResult(save, result));
+              const next = applyResult(cur, result);
+              update(next.runOver ? next : ensureShop(next));
               setScreen({ name: 'summary', result, first });
             }}
           />
         )}
         {screen.name === 'summary' && (
-          <SummaryScreen result={screen.result} isFirstNight={screen.first} onContinue={() => setScreen({ name: 'home' })} />
+          <SummaryScreen
+            result={screen.result}
+            save={save}
+            isFirstNight={screen.first}
+            onContinue={() => setScreen({ name: 'home' })}
+            onNewRun={startNewRun}
+          />
         )}
       </View>
+      <AdHost />
     </SafeAreaProvider>
   );
 }

@@ -1,3 +1,5 @@
+import { APP_MAP, APPS, AppHooks, AppState, applyLike, applySeen, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
+import { friendHooks } from './friends';
 import { Balance, getBalance } from './balance';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, TAG_IDS, TYPE_MAP, TYPES } from './content';
 import { batteryMax, rarityOdds, recoverReportWeights, sleepMultiplier } from './economy';
@@ -22,6 +24,9 @@ export interface Ctx {
   upgrades: Upgrades;
   typeBias: Record<TypeId, number>;
   tagPerks: Record<TagId, number>;
+  /** Apps (in dock order) followed by friends */
+  apps: AppHooks[];
+  installedApps: string[];
 }
 
 export const ctxFromSave = (save: SaveData): Ctx => ({
@@ -29,13 +34,22 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   upgrades: save.upgrades,
   typeBias: save.typeBias,
   tagPerks: save.tagPerks,
+  apps: [...resolveApps(save.apps), ...friendHooks(save.friends)],
+  installedApps: save.apps,
 });
+
+/** Dopamine needed to survive night `day`. */
+export function targetFor(b: Balance, day: number): number {
+  const n = day - 1;
+  return Math.round((b.target.base + b.target.perNight * n + b.target.accel * n * n) * b.target.mult);
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 export function typeWeight(ctx: Ctx, reportWeights: Record<TypeId, number>, type: TypeId): number {
-  if (type === 'ads') return TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
-  return TYPE_MAP[type].baseWeight * reportWeights[type] * Math.pow(ctx.b.typeBias.step, ctx.typeBias[type]);
+  const apps = typeWeightMult(ctx.apps, type);
+  if (type === 'ads') return apps * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
+  return apps * TYPE_MAP[type].baseWeight * reportWeights[type] * Math.pow(ctx.b.typeBias.step, ctx.typeBias[type]);
 }
 
 /** Ads can't be liked, reported, saved or followed. */
@@ -51,11 +65,15 @@ export function followShare(ctx: Ctx, followedCount: number): number {
  */
 export function generatePost(
   ctx: Ctx,
-  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed'>,
+  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed' | 'appAdSlots'>,
   index: number,
 ): Post {
   const { b } = ctx;
   const rng = rngFor(feed.seed, 'post', index);
+  if (feed.appAdSlots.includes(index)) {
+    const ad = appAdPost(ctx, feed.seed, index);
+    if (ad) return ad;
+  }
 
   // 1. Which channel?
   const followRoll = rng();
@@ -134,6 +152,39 @@ export function generatePost(
   };
 }
 
+/** A promoted app. Installing it (via a real rewarded ad) adds it to your dock. */
+function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
+  const rng = rngFor(seed, 'appad', index);
+  const avail = APPS.filter((a) => !ctx.installedApps.includes(a.id));
+  if (!avail.length) return null;
+  const app = weightedPick(rng, avail, avail.map((a) => ctx.b.apps.rarityWeights[a.rarity]));
+  return {
+    id: `n${seed}-p${index}`,
+    index,
+    channelId: 'app-ad',
+    user: 'Sponsored · App',
+    avatar: '📲',
+    type: 'ads',
+    kind: 'photo',
+    tags: [],
+    caption: `New app: ${app.name}. ${app.description}`,
+    emoji: app.icon,
+    colors: ['#1f1c2c', app.color],
+    rarity: 'common',
+    viewReward: 0,
+    likeReward: 0,
+    sleepDelta: 0,
+    combo: null,
+    boost: 1,
+    fromFollowed: false,
+    appAd: app.id,
+    seen: false,
+    liked: false,
+    reported: false,
+    saved: false,
+  };
+}
+
 export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'>) =>
   match.kind === 'type' ? post.type === match.id : post.tags.includes(match.id);
 
@@ -158,7 +209,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Tolerance: repeated types lose punch (positive values only).
   const seenBefore = night.typeSeen[post.type] ?? 0;
-  const tol = Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
+  const tol = post.appAd ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
   const soften = (v: number) => (v > 0 ? Math.max(1, Math.round(v * tol)) : v);
   let viewReward = soften(post.viewReward);
   let likeReward = soften(post.likeReward);
@@ -166,6 +217,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // Tag perks: flat bonus on view.
   const perk = post.tags.reduce((s, t) => s + ctx.tagPerks[t] * b.tagPerk.flatPerLevel, 0);
   viewReward += perk;
+  const comboBonus = sum(ctx.apps, 'comboBonus');
 
   // Combos waiting for this post.
   let boost = 1;
@@ -173,7 +225,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const stillActive: ActiveCombo[] = [];
   for (const c of night.activeCombos) {
     if (comboMatches(c.match, post)) {
-      boost *= c.mult;
+      boost *= c.mult + comboBonus;
       hits++;
     } else if (c.remaining > 1) {
       stillActive.push({ ...c, remaining: c.remaining - 1 });
@@ -184,9 +236,20 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     if (likeReward > 0) likeReward = Math.round(likeReward * boost);
   }
 
+  // Apps, left → right (not on the sponsored break).
+  if (!post.appAd) {
+    const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive };
+    viewReward = Math.round(applySeen(ctx.apps, viewReward, post, st));
+    likeReward = Math.round(applyLike(ctx.apps, likeReward, post, st));
+  }
+
   const seen: Post = { ...post, seen: true, viewReward, likeReward, boost };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
-  const sleepGain = (b.sleep.basePerPost + late + post.sleepDelta) * sleepMultiplier(ctx.upgrades.coffee, b);
+  const sleepGain = post.appAd
+    ? 0
+    : Math.max(0, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post)) *
+      sleepMultiplier(ctx.upgrades.coffee, b) *
+      product(ctx.apps, 'sleepMult');
 
   const posts = night.posts.slice(0, i);
   posts[i] = seen;
@@ -195,12 +258,12 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     posts,
     index: i,
     // Battery only drains from scrolling (the first post is already on screen).
-    battery: i === 0 ? night.battery : Math.round((night.battery - b.battery.perSwipe) * 10) / 10,
+    battery: i === 0 ? night.battery : Math.round((night.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult')) * 10) / 10,
     sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
     earned: night.earned + viewReward,
     seenCount: night.seenCount + 1,
     comboHits: night.comboHits + hits,
-    typeSeen: { ...night.typeSeen, [post.type]: seenBefore + 1 },
+    typeSeen: post.appAd ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
     activeCombos: stillActive,
     bestPost: trackBest(night, seen, viewReward),
   };
@@ -222,8 +285,8 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     batteryMax: max,
     forgotToCharge: forgot,
     sleepiness: 0,
-    likesLeft: b.start.likes + lvl.likes * b.perLevel.likes,
-    reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports,
+    likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
+    reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: b.start.follows + lvl.follows * b.perLevel.follows,
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
     earned: 0,
@@ -242,6 +305,20 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     activeCombos: [],
     bestPost: null,
     ended: null,
+    target: targetFor(b, save.day),
+    revivesLeft: b.monetization.revivesPerNight,
+    appAdSlots: (() => {
+      const r = rngFor(seed, 'appads');
+      const { chances, slotMin, slotMax } = b.appAds;
+      const slots: number[] = [];
+      for (const c of chances) {
+        if (r() >= c) break;
+        const at = randInt(r, slotMin, slotMax);
+        if (!slots.includes(at)) slots.push(at);
+      }
+      return slots;
+    })(),
+    elapsed: 0,
   };
   const first = { ...base, posts: [generatePost(ctx, base, 0)] };
   return seePost(ctx, first, 0);
@@ -351,8 +428,24 @@ export function likeSaved(night: NightState, postId: string): NightState {
 /** Idle drowsiness while the app is open. */
 export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
   if (night.ended) return night;
-  const gain = ctx.b.sleep.idlePerSec * seconds * sleepMultiplier(ctx.upgrades.coffee, ctx.b);
-  return checkEnd({ ...night, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
+  const { idlePerSec, timeRampPerMinute } = ctx.b.sleep;
+  const rate = idlePerSec + timeRampPerMinute * (night.elapsed / 60);
+  const gain = rate * seconds * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.apps, 'sleepMult');
+  return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
+}
+
+/** Total the night would score right now (incl. sleep bonus if it ended asleep). */
+export function projectedTotal(ctx: Ctx, night: NightState): number {
+  const bonus = night.ended === 'asleep' && night.earned > 0 ? Math.round(night.earned * ctx.b.night.asleepBonus) : 0;
+  return night.earned + bonus;
+}
+
+/** Rewarded ad "stay awake": undo the ending a little. */
+export function revive(ctx: Ctx, night: NightState): NightState {
+  if (!night.ended || night.revivesLeft <= 0) return night;
+  const m = ctx.b.monetization;
+  if (night.ended === 'asleep') return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, sleepiness: 100 - m.reviveSleep };
+  return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, battery: Math.round((night.batteryMax * m.reviveBatteryPct) / 100) };
 }
 
 export function finishNight(ctx: Ctx, night: NightState): NightResult {
@@ -376,18 +469,29 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     reportWeights: night.reportWeights,
     followedChannels: night.followed,
     savedPosts: night.saved,
+    target: night.target,
+    passed: night.earned + bonus >= night.target,
   };
 }
 
 export function applyResult(save: SaveData, r: NightResult): SaveData {
   const b = getBalance(save.difficulty);
   const s = save.stats;
+  const gained = Math.max(0, r.total);
   return {
     ...save,
     day: save.day + 1,
     firstNightDone: true,
+    runOver: !r.passed,
+    shop: null,
     dopamine: Math.max(0, save.dopamine + r.total),
-    lifetimeDopamine: save.lifetimeDopamine + Math.max(0, r.total),
+    lifetimeDopamine: save.lifetimeDopamine + gained,
+    meta: {
+      runs: save.meta.runs + (r.passed ? 0 : 1),
+      bestDay: Math.max(save.meta.bestDay, r.passed ? r.day : r.day - 1),
+      bestNight: Math.max(save.meta.bestNight, r.total),
+      lifetimeDopamine: save.meta.lifetimeDopamine + gained,
+    },
     reportWeights: recoverReportWeights(r.reportWeights, b),
     followed: r.followedChannels,
     saved: r.savedPosts,

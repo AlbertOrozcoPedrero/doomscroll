@@ -25,10 +25,14 @@ src/game/balance.ts         ALL tunable numbers + difficulty presets  ← balanc
 src/game/content.ts         types, tags, keyword caption/handle generator, channels  ← content here
 src/game/rng.ts             seeded RNG (night seeds, daily event seeds)
 src/game/engine.ts          pure game logic (swipe / like / report / follow / save / combos)
-src/game/economy.ts         shop: upgrades, feed bias, tag perks, save defaults
+src/game/economy.ts         upgrades, feed bias, tag perks, save defaults, new runs
+src/game/shop.ts            random morning shop, rerolls, packs, install/uninstall, friends
+src/game/apps.ts            apps (jokers, ordered) ← add apps here
+src/game/friends.ts         friends (jokers, unordered) ← add friends here
+src/ads/                    ad provider interface + mock ad screen (see docs/ADS.md)
 src/game/storage.ts         AsyncStorage persistence
 src/screens/                Night (feed), Summary, Home (shop)
-src/components/             BedroomScene/BedroomStage (intro/outro), PostCard, Hud, SavedTray
+src/components/             BedroomScene/BedroomStage (intro/outro), SleepEffects, PostCard, Hud, AppsDock/AppsDrawer, Friends, PackModal, SavedTray
 docs/GAME_DESIGN.md         rules and design notes
 docs/SUBMISSION_GUIDE.md    App Store steps from Windows (EAS)
 store/                      metadata, privacy policy, screenshots

@@ -4,7 +4,7 @@ import { NightState } from '../game/types';
 import { colors } from '../theme';
 
 /** Height the HUD occupies below the safe-area top inset. */
-export const HUD_HEIGHT = 72;
+export const HUD_HEIGHT = 96;
 
 function Battery({ pct }: { pct: number }) {
   const low = pct <= 20;
@@ -24,17 +24,23 @@ interface Props {
   night: NightState;
   topInset: number;
   onOpenSaved: () => void;
+  onOpenFriends: () => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenFriends }: Props) {
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 4 }]} pointerEvents="box-none">
       {/* Phone-style status bar: dopamine left, battery right */}
       <View style={styles.statusRow} pointerEvents="none">
-        <Text style={styles.earned} testID="hud-earned">
-          🧠 {night.earned}
-        </Text>
+        <View style={styles.leftRow}>
+          <Text style={styles.earned} testID="hud-earned">
+            🧠 {night.earned}
+          </Text>
+          <Text style={[styles.target, night.earned >= night.target && styles.targetMet]} testID="hud-target">
+            {night.earned >= night.target ? `✓ 🎯 ${night.target}` : `/ 🎯 ${night.target}`}
+          </Text>
+        </View>
         <Battery pct={batteryPct} />
       </View>
 
@@ -44,6 +50,14 @@ export function Hud({ night, topInset, onOpenSaved }: Props) {
         <View style={styles.sleepTrack}>
           <View style={[styles.sleepFill, { width: `${night.sleepiness}%` }]} />
         </View>
+      </View>
+
+      {/* Instagram-style tabs */}
+      <View style={styles.tabs} pointerEvents="box-none">
+        <Text style={[styles.tab, styles.tabActive]}>For you</Text>
+        <Pressable onPress={onOpenFriends} hitSlop={8} testID="tab-friends">
+          <Text style={styles.tab}>Friends</Text>
+        </Pressable>
       </View>
 
       {/* Active combos + saved tray */}
@@ -68,6 +82,9 @@ export function Hud({ night, topInset, onOpenSaved }: Props) {
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 22 },
+  leftRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 13 },
+  targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
   batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   batteryPct: { color: '#fff', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] },
@@ -78,6 +95,9 @@ const styles = StyleSheet.create({
   sleepIcon: { fontSize: 12 },
   sleepTrack: { flex: 1, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
+  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 6 },
+  tab: { color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, marginTop: 6, height: 22, overflow: 'hidden' },
   comboChip: { backgroundColor: 'rgba(255,210,63,0.18)', borderColor: colors.dopamine, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center' },
   comboText: { color: colors.dopamine, fontSize: 11, fontWeight: '800' },

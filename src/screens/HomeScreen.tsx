@@ -1,10 +1,31 @@
 import { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppDetails } from '../components/AppDetails';
+import { AppsDock } from '../components/AppsDock';
+import { FriendDetails, FriendsRow } from '../components/Friends';
+import { OpenPack, PackModal } from '../components/PackModal';
 import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
-import { tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from '../game/economy';
-import { SaveData, TagId, TypeId, UpgradeId } from '../game/types';
+import { unfollow, UPGRADES } from '../game/economy';
+import { targetFor } from '../game/engine';
+import {
+  applyChoice,
+  buyOffer,
+  describeChoice,
+  offerCost,
+  openPack,
+  PACK_MAP,
+  packCost,
+  reorderApps,
+  reroll,
+  rerollCost,
+  sellValue,
+  unfriend,
+  unfriendValue,
+  uninstallApp,
+} from '../game/shop';
+import { SaveData, ShopOffer } from '../game/types';
 import { colors } from '../theme';
 
 // CHANGEME: public URL of store/privacy-policy.md
@@ -12,43 +33,66 @@ export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
 
 interface Props {
   save: SaveData;
-  onBuy: (id: UpgradeId) => void;
-  onBias: (type: TypeId, dir: 1 | -1) => void;
-  onPerk: (tag: TagId) => void;
-  onUnfollow: (channelId: string) => void;
-  onDifficulty: (d: Difficulty) => void;
+  update: (next: SaveData) => void;
   onStart: () => void;
-  onReset: () => void;
+  onNewRun: () => void;
 }
 
-type Tab = 'phone' | 'feed' | 'perks' | 'settings';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'phone', label: '📱 Phone' },
-  { id: 'feed', label: '🎯 Feed' },
-  { id: 'perks', label: '🏷️ Perks' },
-  { id: 'settings', label: '⚙️' },
-];
+type Tab = 'shop' | 'owned' | 'settings';
 
-function BuyButton({ label, enabled, onPress, testID }: { label: string; enabled: boolean; onPress: () => void; testID?: string }) {
-  return (
-    <Pressable disabled={!enabled} onPress={onPress} style={[styles.buyBtn, !enabled && styles.buyBtnDisabled]} testID={testID}>
-      <Text style={styles.buyText}>{label}</Text>
-    </Pressable>
-  );
-}
+const SECTION: Record<ShopOffer['kind'], string> = { phone: '📱 Phone', feed: '🎯 Feed', perk: '🏷️ Perks' };
 
-export function HomeScreen(p: Props) {
-  const { save } = p;
+export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<Tab>('phone');
+  const { width } = useWindowDimensions();
+  const [tab, setTab] = useState<Tab>('shop');
+  const [selectedApp, setSelectedApp] = useState<string | null>(null);
+  const [selectedFriend, setSelectedFriend] = useState<string | null>(null);
+  const [pack, setPack] = useState<OpenPack | null>(null);
   const b = getBalance(save.difficulty);
+  const shop = save.shop;
 
-  const confirmReset = () => {
-    if (Platform.OS === 'web') return p.onReset();
-    Alert.alert('Reset progress?', 'Deletes dopamine, upgrades, follows and stats.', [
+  const confirmNewRun = () => {
+    if (Platform.OS === 'web') return onNewRun();
+    Alert.alert('Start a new run?', 'You lose this run’s dopamine, apps and upgrades. Best stats are kept.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Reset', style: 'destructive', onPress: p.onReset },
+      { text: 'New run', style: 'destructive', onPress: onNewRun },
     ]);
+  };
+
+  const buyPack = (offerId: string) => {
+    const res = openPack(save, offerId);
+    if (!res) return;
+    update(res.save);
+    const offer = save.shop!.packs.find((p) => p.id === offerId)!;
+    setPack({ pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks });
+  };
+
+  const pick = (choiceKey: string, replaceIndex?: number) => {
+    if (!pack) return;
+    const choice = pack.choices.find((c) => c.key === choiceKey)!;
+    const next = applyChoice(save, choice, replaceIndex);
+    update(next);
+    const left = pack.picksLeft - 1;
+    setPack(left > 0 ? { ...pack, picksLeft: left, choices: pack.choices.filter((c) => c.key !== choiceKey) } : null);
+  };
+
+  const Offer = ({ o }: { o: ShopOffer }) => {
+    const c = describeChoice(o.kind, o.key, save);
+    const cost = offerCost(save, o);
+    const can = !o.sold && cost !== null && save.dopamine >= cost;
+    return (
+      <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
+        <Text style={styles.rowEmoji}>{c.icon}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowName}>{c.title}</Text>
+          <Text style={styles.rowDesc}>{c.description}</Text>
+        </View>
+        <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
+          <Text style={styles.buyText}>{o.sold ? 'SOLD' : cost === 0 ? 'free' : `🧠 ${cost}`}</Text>
+        </Pressable>
+      </View>
+    );
   };
 
   return (
@@ -61,74 +105,133 @@ export function HomeScreen(p: Props) {
               🧠 {save.dopamine}
             </Text>
           </View>
-          <Text style={styles.balanceSub}>spend it on tonight</Text>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={styles.targetLabel}>Tonight’s target</Text>
+            <Text style={styles.target}>🎯 {targetFor(b, save.day)}</Text>
+          </View>
         </View>
         <View style={styles.tabs}>
-          {TABS.map((t) => (
-            <Pressable key={t.id} onPress={() => setTab(t.id)} style={[styles.tab, tab === t.id && styles.tabActive]} testID={`tab-${t.id}`}>
-              <Text style={[styles.tabText, tab === t.id && styles.tabTextActive]}>{t.label}</Text>
+          {(
+            [
+              ['shop', '🛍️ Shop'],
+              ['owned', '📱 My phone'],
+              ['settings', '⚙️'],
+            ] as [Tab, string][]
+          ).map(([id, label]) => (
+            <Pressable key={id} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.tabActive]} testID={`tab-${id}`}>
+              <Text style={[styles.tabText, tab === id && styles.tabTextActive]}>{label}</Text>
             </Pressable>
           ))}
         </View>
       </View>
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
-        {tab === 'phone' &&
-          UPGRADES.map((u) => {
-            const level = save.upgrades[u.id];
-            const maxed = level >= upgradeMaxLevel(u.id, b);
-            const cost = upgradeCost(u.id, level, b);
-            return (
-              <View key={u.id} style={styles.row}>
-                <Text style={styles.rowEmoji}>{u.emoji}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowName}>
-                    {u.name} <Text style={styles.rowLevel}>Lv {level}</Text>
-                  </Text>
-                  <Text style={styles.rowDesc}>{u.describe(level, b)}</Text>
-                  {!maxed && <Text style={styles.rowNext}>Next: {u.describe(level + 1, b)}</Text>}
-                </View>
-                <BuyButton label={maxed ? 'MAX' : `🧠 ${cost}`} enabled={!maxed && save.dopamine >= cost} onPress={() => p.onBuy(u.id)} testID={`buy-${u.id}`} />
-              </View>
-            );
-          })}
+        {/* Your phone: apps dock (order matters) + friends */}
+        <Text style={styles.label}>📱 Apps · from promoted apps in your feed</Text>
+        <AppsDock
+          apps={save.apps}
+          slots={b.apps.slots}
+          width={width - 32}
+          onReorder={(order) => update(reorderApps(save, order))}
+          onPressApp={(id) => setSelectedApp(id === selectedApp ? null : id)}
+          selected={selectedApp}
+        />
+        {selectedApp && save.apps.includes(selectedApp) && (
+          <AppDetails
+            id={selectedApp}
+            position={save.apps.indexOf(selectedApp)}
+            sellValue={sellValue(save, selectedApp)}
+            onUninstall={() => {
+              update(uninstallApp(save, selectedApp));
+              setSelectedApp(null);
+            }}
+          />
+        )}
 
-        {tab === 'feed' && (
+        <Text style={styles.label}>🫂 Friends</Text>
+        <FriendsRow friends={save.friends} slots={b.friends.slots} width={width - 32} selected={selectedFriend} onPress={(id) => setSelectedFriend(id === selectedFriend ? null : id)} />
+        {selectedFriend && save.friends.includes(selectedFriend) && (
+          <FriendDetails
+            id={selectedFriend}
+            unfriendValue={unfriendValue(save, selectedFriend)}
+            onUnfriend={() => {
+              update(unfriend(save, selectedFriend));
+              setSelectedFriend(null);
+            }}
+          />
+        )}
+
+        {tab === 'shop' && shop && (
           <>
-            <Text style={styles.help}>Tune your algorithm. Showing more of one type makes its combos easier to chain. Moving back toward normal is free. To see fewer ads, get 🛡️ Ad Blocker in the Phone tab.</Text>
-            {TYPES.filter((t) => t.id !== 'ads').map((t) => {
-              const level = save.typeBias[t.id];
-              const lessCost = typeBiasStepCost(save, t.id, -1);
-              const moreCost = typeBiasStepCost(save, t.id, 1);
-              const reported = save.reportWeights[t.id] < 0.95;
-              return (
-                <View key={t.id} style={styles.row}>
-                  <Text style={styles.rowEmoji}>{t.icon}</Text>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rowName}>{t.label}</Text>
-                    <Text style={styles.rowDesc}>
-                      {level === 0 ? 'Normal' : level > 0 ? `Show more ×${Math.pow(b.typeBias.step, level).toFixed(2)}` : `Show less ×${Math.pow(b.typeBias.step, level).toFixed(2)}`}
-                      {reported ? `  ·  🚩 ${Math.round(save.reportWeights[t.id] * 100)}%` : ''}
+            <Text style={styles.section}>📦 Packs</Text>
+            <View style={styles.packs}>
+              {shop.packs.map((p) => {
+                const def = PACK_MAP[p.packId];
+                const cost = packCost(save, def.id);
+                const can = !p.sold && save.dopamine >= cost;
+                return (
+                  <Pressable key={p.id} disabled={!can} onPress={() => buyPack(p.id)} style={[styles.pack, p.sold && { opacity: 0.4 }, def.kind === 'friends' && styles.packApps]} testID={`pack-${p.id}`}>
+                    <Text style={styles.packIcon}>{def.icon}</Text>
+                    <Text style={styles.packName}>{def.name}</Text>
+                    <Text style={styles.packDesc}>
+                      Pick {def.picks} of {def.size}
                     </Text>
-                  </View>
-                  <BuyButton
-                    label={lessCost === null ? '—' : lessCost === 0 ? '− free' : `− ${lessCost}`}
-                    enabled={lessCost !== null && save.dopamine >= lessCost}
-                    onPress={() => p.onBias(t.id, -1)}
-                    testID={`less-${t.id}`}
-                  />
-                  <Text style={styles.biasLevel}>{level > 0 ? `+${level}` : level}</Text>
-                  <BuyButton
-                    label={moreCost === null ? '—' : moreCost === 0 ? '+ free' : `+ ${moreCost}`}
-                    enabled={moreCost !== null && save.dopamine >= moreCost}
-                    onPress={() => p.onBias(t.id, 1)}
-                    testID={`more-${t.id}`}
-                  />
-                </View>
-              );
-            })}
-            <Text style={styles.section}>Following</Text>
-            {save.followed.length === 0 && <Text style={styles.help}>Follow channels at night with ➕. Their posts show up more often.</Text>}
+                    <View style={[styles.packPrice, !can && styles.buyBtnDisabled]}>
+                      <Text style={styles.buyText}>{p.sold ? 'OPENED' : `🧠 ${cost}`}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.offersHeader}>
+              <Text style={styles.section}>Today’s offers</Text>
+              <Pressable onPress={() => update(reroll(save))} disabled={save.dopamine < rerollCost(save)} style={[styles.reroll, save.dopamine < rerollCost(save) && styles.buyBtnDisabled]} testID="reroll">
+                <Text style={styles.buyText}>🔄 Reroll · 🧠 {rerollCost(save)}</Text>
+              </Pressable>
+            </View>
+            {(['phone', 'feed', 'perk'] as const).map((kind) => (
+              <View key={kind} style={{ gap: 8 }}>
+                <Text style={styles.subSection}>{SECTION[kind]}</Text>
+                {shop.offers.filter((o) => o.kind === kind).map((o) => (
+                  <Offer key={o.id} o={o} />
+                ))}
+                {shop.offers.filter((o) => o.kind === kind).length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
+              </View>
+            ))}
+          </>
+        )}
+
+        {tab === 'owned' && (
+          <>
+            <Text style={styles.section}>📱 Phone</Text>
+            <View style={styles.box}>
+              {UPGRADES.map((u) => (
+                <Text key={u.id} style={styles.owned}>
+                  {u.emoji} {u.name} Lv {save.upgrades[u.id]} · {u.describe(save.upgrades[u.id], b)}
+                </Text>
+              ))}
+            </View>
+            <Text style={styles.section}>🎯 Feed</Text>
+            <View style={styles.box}>
+              {TYPES.filter((t) => t.id !== 'ads' && save.typeBias[t.id] !== 0).map((t) => (
+                <Text key={t.id} style={styles.owned}>
+                  {t.icon} {t.label}: {save.typeBias[t.id] > 0 ? 'more' : 'less'} ×{Math.pow(b.typeBias.step, save.typeBias[t.id]).toFixed(2)}
+                </Text>
+              ))}
+              {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
+            </View>
+            <Text style={styles.section}>🏷️ Perks</Text>
+            <View style={styles.box}>
+              {TAGS.filter((t) => save.tagPerks[t.id] > 0).map((t) => (
+                <Text key={t.id} style={[styles.owned, { color: t.color }]}>
+                  {t.label} Lv {save.tagPerks[t.id]} · +{save.tagPerks[t.id] * b.tagPerk.flatPerLevel} 🧠/post
+                </Text>
+              ))}
+              {TAGS.every((t) => save.tagPerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
+            </View>
+            <Text style={styles.section}>➕ Following</Text>
+            {save.followed.length === 0 && <Text style={styles.help}>Nobody yet. Follows come from upgrades.</Text>}
             {save.followed.map((id) => {
               const c = CHANNEL_MAP[id];
               if (!c) return null;
@@ -137,31 +240,11 @@ export function HomeScreen(p: Props) {
                   <Text style={styles.rowEmoji}>{c.avatar}</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowName}>{c.handle}</Text>
-                    <Text style={styles.rowDesc}>
-                      {TYPE_MAP[c.type].icon} {TYPE_MAP[c.type].label} · {c.signatureTags.map((t) => `#${t}`).join(' ')}
-                    </Text>
+                    <Text style={styles.rowDesc}>{TYPE_MAP[c.type].label}</Text>
                   </View>
-                  <BuyButton label="Unfollow" enabled onPress={() => p.onUnfollow(id)} />
-                </View>
-              );
-            })}
-          </>
-        )}
-
-        {tab === 'perks' && (
-          <>
-            <Text style={styles.help}>Each level adds +{b.tagPerk.flatPerLevel} 🧠 every time you see a post with that tag.</Text>
-            {TAGS.map((t) => {
-              const level = save.tagPerks[t.id];
-              const maxed = level >= b.tagPerk.maxLevel;
-              const cost = tagPerkCost(level, b);
-              return (
-                <View key={t.id} style={styles.row}>
-                  <Text style={[styles.tagName, { color: t.color }]}>{t.label}</Text>
-                  <Text style={[styles.rowDesc, { flex: 1 }]}>
-                    Lv {level} · +{level * b.tagPerk.flatPerLevel} 🧠/post
-                  </Text>
-                  <BuyButton label={maxed ? 'MAX' : `🧠 ${cost}`} enabled={!maxed && save.dopamine >= cost} onPress={() => p.onPerk(t.id)} testID={`perk-${t.id}`} />
+                  <Pressable onPress={() => update(unfollow(save, id))} style={styles.buyBtn}>
+                    <Text style={styles.buyText}>Unfollow</Text>
+                  </Pressable>
                 </View>
               );
             })}
@@ -172,7 +255,7 @@ export function HomeScreen(p: Props) {
           <>
             <Text style={styles.section}>Difficulty</Text>
             {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-              <Pressable key={d} onPress={() => p.onDifficulty(d)} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
+              <Pressable key={d} onPress={() => update({ ...save, difficulty: d })} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
                 <Text style={styles.rowEmoji}>{save.difficulty === d ? '🔘' : '⚪'}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>
@@ -181,22 +264,19 @@ export function HomeScreen(p: Props) {
               </Pressable>
             ))}
             <Text style={styles.section}>Stats</Text>
-            <View style={styles.stats}>
-              <Text style={styles.stat}>Nights: {save.stats.nights} · best night 🧠 {save.stats.bestNight}</Text>
-              <Text style={styles.stat}>Posts seen: {save.stats.postsSeen} · combos hit: {save.stats.combos}</Text>
-              <Text style={styles.stat}>
-                Likes {save.stats.likes} · reports {save.stats.reports} · follows {save.stats.follows} · saves {save.stats.saves}
+            <View style={styles.box}>
+              <Text style={styles.owned}>This run: {save.stats.nights} nights · {save.stats.postsSeen} posts · {save.stats.combos} combos</Text>
+              <Text style={styles.owned}>
+                Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight} · runs lost {save.meta.runs}
               </Text>
-              <Text style={styles.stat}>
-                Fell asleep {save.stats.fellAsleep}× · phone died {save.stats.phoneDied}× · lifetime 🧠 {save.lifetimeDopamine}
-              </Text>
+              <Text style={styles.owned}>Lifetime 🧠 {save.meta.lifetimeDopamine}</Text>
             </View>
             <View style={styles.footer}>
               <Pressable onPress={() => Linking.openURL(PRIVACY_URL)}>
                 <Text style={styles.link}>Privacy policy</Text>
               </Pressable>
-              <Pressable onPress={confirmReset} testID="reset-button">
-                <Text style={[styles.link, { color: colors.danger }]}>Reset progress</Text>
+              <Pressable onPress={confirmNewRun} testID="reset-button">
+                <Text style={[styles.link, { color: colors.danger }]}>Abandon run</Text>
               </Pressable>
             </View>
           </>
@@ -204,43 +284,59 @@ export function HomeScreen(p: Props) {
       </ScrollView>
 
       <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
-        <Pressable style={styles.startBtn} onPress={p.onStart} testID="start-night">
+        <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
           <Text style={styles.startText}>🛏️ Go to bed · Night {save.day}</Text>
         </Pressable>
       </View>
+
+      <PackModal
+        open={pack}
+        installed={save.friends}
+        slots={b.friends.slots}
+        onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
+        onDone={() => setPack(null)}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  top: { paddingHorizontal: 16, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.border },
+  top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   morning: { color: colors.textDim, fontWeight: '700' },
-  balance: { color: colors.dopamine, fontSize: 38, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  balanceSub: { color: colors.textDim, marginBottom: 8 },
+  balance: { color: colors.dopamine, fontSize: 36, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  targetLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  target: { color: colors.text, fontSize: 22, fontWeight: '900', marginBottom: 4 },
   tabs: { flexDirection: 'row', gap: 6, marginTop: 10, marginBottom: 10 },
   tab: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.surface },
   tabActive: { backgroundColor: colors.accent2 },
   tabText: { color: colors.textDim, fontWeight: '800' },
   tabTextActive: { color: '#fff' },
   content: { padding: 16, gap: 10 },
+  label: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: 4 },
   help: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
-  section: { color: colors.text, fontWeight: '800', fontSize: 17, marginTop: 12 },
+  section: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 10 },
+  subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
+  offersHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  reroll: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
+  packs: { flexDirection: 'row', gap: 8 },
+  pack: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 10, alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: colors.border },
+  packApps: { borderColor: colors.accent },
+  packIcon: { fontSize: 32 },
+  packName: { color: colors.text, fontWeight: '900', fontSize: 13, textAlign: 'center' },
+  packDesc: { color: colors.textDim, fontSize: 11 },
+  packPrice: { backgroundColor: colors.accent, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 10 },
   rowSelected: { borderWidth: 2, borderColor: colors.accent2 },
-  rowEmoji: { fontSize: 26 },
+  rowEmoji: { fontSize: 26, width: 32, textAlign: 'center' },
   rowName: { color: colors.text, fontWeight: '800', fontSize: 15 },
-  rowLevel: { color: colors.textDim, fontWeight: '600', fontSize: 13 },
   rowDesc: { color: colors.text, fontSize: 13, marginTop: 2 },
-  rowNext: { color: colors.textDim, fontSize: 12, marginTop: 1 },
-  tagName: { fontWeight: '900', fontSize: 15, width: 110 },
-  biasLevel: { color: colors.text, fontWeight: '900', width: 26, textAlign: 'center' },
-  buyBtn: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, minWidth: 64, alignItems: 'center' },
+  buyBtn: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, minWidth: 70, alignItems: 'center' },
   buyBtnDisabled: { backgroundColor: colors.surface2 },
   buyText: { color: '#fff', fontWeight: '800', fontVariant: ['tabular-nums'], fontSize: 13 },
-  stats: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 6 },
-  stat: { color: colors.textDim },
+  box: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 6 },
+  owned: { color: colors.text, fontSize: 13 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   link: { color: colors.textDim, textDecorationLine: 'underline' },
   startWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(11,11,18,0.96)' },

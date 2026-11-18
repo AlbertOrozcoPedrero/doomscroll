@@ -26,6 +26,47 @@ export interface Balance {
     lateExtra: number;
     /** Late Coffee upgrade: −x sleep gain per level */
     coffeePerLevel: number;
+    /**
+     * Real-time pressure: idle drift grows by this much per second for every minute
+     * the night has lasted (0 = off). Used by the hardest difficulty.
+     */
+    timeRampPerMinute: number;
+    /** Drowsy pulse thresholds (sleepiness %) */
+    drowsyAt: number;
+    veryDrowsyAt: number;
+  };
+
+  /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
+  target: { base: number; perNight: number; accel: number; mult: number };
+
+  /** Morning shop */
+  shop: {
+    phoneOffers: number;
+    feedOffers: number;
+    perkOffers: number;
+    packOffers: number;
+    rerollBase: number;
+    rerollStep: number;
+    /** Pack prices grow this much per night */
+    packPriceGrowthPerNight: number;
+  };
+
+  apps: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
+
+  friends: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
+
+  /**
+   * Promoted-app posts in the feed. Installing one plays a real rewarded ad, then the app
+   * lands in your dock. `chances[i]` is the chance of an (i+1)-th app ad that night.
+   */
+  appAds: { chances: number[]; slotMin: number; slotMax: number };
+
+  /** Real (monetization) ads. See src/ads */
+  monetization: {
+    /** Rewarded "stay awake" per night (offered only if the target isn't met) */
+    revivesPerNight: number;
+    reviveSleep: number;
+    reviveBatteryPct: number;
   };
 
   /** Battery only drains when you swipe to the next post. */
@@ -93,7 +134,19 @@ export const BASE: Balance = {
 
   rewards: { positiveMult: 1, negativeMult: 1 },
 
-  sleep: { basePerPost: 2.2, idlePerSec: 0.25, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08 },
+  sleep: { basePerPost: 2.2, idlePerSec: 0.25, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
+
+  target: { base: 30, perNight: 10, accel: 0.55, mult: 1 },
+
+  shop: { phoneOffers: 3, feedOffers: 3, perkOffers: 3, packOffers: 3, rerollBase: 10, rerollStep: 5, packPriceGrowthPerNight: 0.04 },
+
+  apps: { slots: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
+
+  friends: { slots: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+
+  appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
+
+  monetization: { revivesPerNight: 1, reviveSleep: 10, reviveBatteryPct: 10 },
 
   battery: { perSwipe: 2.2 },
 
@@ -140,15 +193,18 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
       rewards: { negativeMult: 0.5 },
       sleep: { basePerPost: 1.8, idlePerSec: 0.15 },
       costs: { growth: 1.5 },
+      target: { mult: 0.8 },
     },
   },
   normal: { label: 'Normal', description: 'The intended experience.', overrides: {} },
   hard: {
     label: 'Doomscroller',
-    description: 'Harsher bad posts, hungrier battery, pricier upgrades.',
+    description: 'Harsher bad posts, hungrier battery, pricier upgrades, higher targets, and sleepiness that speeds up the longer you stay awake.',
     overrides: {
       rewards: { positiveMult: 0.85, negativeMult: 1.5 },
-      sleep: { basePerPost: 2.5 },
+      // Sleep also builds with real time, faster the longer the night goes on.
+      sleep: { basePerPost: 2.5, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
+      target: { mult: 1.2 },
       battery: { perSwipe: 2.5 },
       combo: { chance: 0.25 },
       costs: { growth: 1.7 },

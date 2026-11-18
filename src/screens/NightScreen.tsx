@@ -1,13 +1,19 @@
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { APP_MAP } from '../game/apps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ads } from '../ads/AdService';
+import { AppsDrawer } from '../components/AppsDrawer';
+import { AppIcon } from '../components/AppsDock';
+import { FriendsPanel } from '../components/Friends';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, HUD_HEIGHT } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
+import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
 import {
   canFollow,
@@ -17,17 +23,21 @@ import {
   likeCurrent,
   likeSaved,
   nextPost,
+  projectedTotal,
   reportCurrent,
+  revive,
   saveCurrent,
   startNight,
   tick,
 } from '../game/engine';
-import { NightResult, NightState, SaveData } from '../game/types';
+import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 import { colors } from '../theme';
 
 interface Props {
   save: SaveData;
   onFinish: (result: NightResult) => void;
+  onReorderApps: (order: string[]) => void;
+  onInstallApp: (appId: string, replaceIndex?: number) => void;
 }
 
 const haptic = (fn: () => Promise<void>) => {
@@ -35,21 +45,30 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {});
 };
 
-
-export function NightScreen({ save, onFinish }: Props) {
+export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const ctx = useMemo(() => ctxFromSave(save), [save]);
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
   const [night, setNightState] = useState<NightState>(() => startNight(save));
   const nightRef = useRef(night);
   const [phase, setPhase] = useState<StagePhase>('intro');
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
   const [showEnd, setShowEnd] = useState(false);
   const [trayOpen, setTrayOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [prompt, setPrompt] = useState<NightEnd | null>(null);
+  const [adShowing, setAdShowing] = useState(false);
   const [floats, setFloats] = useState<FloatItem[]>([]);
   const floatKey = useRef(0);
   const [quip] = useState(() => Math.random());
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [replacePick, setReplacePick] = useState<string | null>(null);
+  const halfOpen = useRef(new Animated.Value(0.3)).current;
+
+  // Everything that should freeze swiping and idle drowsiness.
+  const paused = useRef(false);
+  paused.current = phase !== 'playing' || trayOpen || drawerOpen || friendsOpen || !!replacePick || !!prompt || adShowing;
 
   const setNight = useCallback((n: NightState) => {
     nightRef.current = n;
@@ -63,17 +82,17 @@ export function NightScreen({ save, onFinish }: Props) {
   }, []);
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
 
-  // ---- swipe pager: exactly one post forward per swipe ----
+  // ---- swipe pager (up = next post) + pull-down apps drawer ----
   const drag = useRef(new Animated.Value(0)).current;
+  const drawerY = useRef(new Animated.Value(-H)).current;
   const busy = useRef(false);
-
-  const canSwipe = () => phaseRef.current === 'playing' && !nightRef.current.ended && !busy.current;
+  const canSwipe = () => !paused.current && !nightRef.current.ended && !busy.current;
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
     busy.current = true;
     Animated.timing(drag, { toValue: -H, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
-      const next = nextPost(ctx, nightRef.current);
+      const next = nextPost(ctxRef.current, nightRef.current);
       setNight(next);
       const seen = next.posts[next.index];
       if (seen) {
@@ -84,33 +103,56 @@ export function NightScreen({ save, onFinish }: Props) {
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, H, pushFloat, setNight]);
+  }, [H, pushFloat, setNight]);
 
-  // Reset the drag only once React has rendered the new post in place.
   useLayoutEffect(() => {
     drag.setValue(0);
     busy.current = false;
   }, [night.index, drag]);
 
-  const snapBack = () => Animated.spring(drag, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
+  const openDrawer = useCallback(() => {
+    setDrawerOpen(true);
+    Animated.spring(drawerY, { toValue: 0, useNativeDriver: true, friction: 9 }).start();
+  }, [drawerY]);
+  const closeDrawer = useCallback(() => {
+    Animated.timing(drawerY, { toValue: -H, duration: 220, useNativeDriver: true }).start(() => setDrawerOpen(false));
+  }, [drawerY, H]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
-        onPanResponderMove: (_, g) => drag.setValue(Math.min(0, g.dy)),
-        onPanResponderRelease: (_, g) => (g.dy < -H * 0.14 || g.vy < -0.6 ? goNext() : snapBack()),
-        onPanResponderTerminate: snapBack,
+        onPanResponderMove: (_, g) => {
+          if (g.dy < 0) {
+            drag.setValue(g.dy);
+            drawerY.setValue(-H);
+          } else {
+            drag.setValue(0);
+            drawerY.setValue(-H + g.dy);
+          }
+        },
+        onPanResponderRelease: (_, g) => {
+          if (g.dy < 0) {
+            if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
+            else Animated.spring(drag, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
+          } else if (g.dy > 90 || g.vy > 0.6) openDrawer();
+          else Animated.timing(drawerY, { toValue: -H, duration: 160, useNativeDriver: true }).start();
+        },
+        onPanResponderTerminate: () => {
+          Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start();
+          drawerY.setValue(-H);
+        },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [H, goNext],
+    [H, goNext, openDrawer],
   );
 
-  // Keyboard/wheel support for web testing.
+  // Keyboard / wheel for quick web testing.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'ArrowUp') goNext();
+      if (e.key === 'ArrowDown' || e.key === ' ') goNext();
+      if (e.key === 'a') (paused.current && drawerOpen ? closeDrawer : openDrawer)();
     };
     let lastWheel = 0;
     const onWheel = (e: WheelEvent) => {
@@ -126,7 +168,7 @@ export function NightScreen({ save, onFinish }: Props) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('wheel', onWheel);
     };
-  }, [goNext]);
+  }, [goNext, openDrawer, closeDrawer, drawerOpen]);
 
   // ---- actions ----
   const act = (fn: (n: NightState) => NightState, after?: (before: NightState, n: NightState) => void) => {
@@ -136,7 +178,6 @@ export function NightScreen({ save, onFinish }: Props) {
     setNight(n);
     after?.(before, n);
   };
-
   const onLike = () =>
     act(likeCurrent, (b) => {
       pushFloat(b.posts[b.index].likeReward, '❤️');
@@ -151,36 +192,74 @@ export function NightScreen({ save, onFinish }: Props) {
       (b) => {
         const p = b.saved.find((x) => x.id === id);
         if (p) pushFloat(p.likeReward, '🔖❤️');
-        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
       },
     );
 
-  // ---- idle drowsiness ----
+  // ---- idle drowsiness (+ time ramp on the hardest difficulty) ----
   useEffect(() => {
     let active = AppState.currentState === 'active' || Platform.OS === 'web';
     const sub = AppState.addEventListener('change', (s) => (active = s === 'active'));
     const id = setInterval(() => {
-      if (!active || phaseRef.current !== 'playing' || nightRef.current.ended || trayOpenRef.current) return;
-      setNight(tick(ctx, nightRef.current, 1));
+      if (!active || paused.current || nightRef.current.ended) return;
+      setNight(tick(ctxRef.current, nightRef.current, 1));
     }, 1000);
     return () => {
       clearInterval(id);
       sub.remove();
     };
-  }, [ctx, setNight]);
-  const trayOpenRef = useRef(false);
-  trayOpenRef.current = trayOpen;
-
-  // ---- night end → outro ----
-  useEffect(() => {
-    if (night.ended && phase === 'playing') {
-      setTrayOpen(false);
-      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
-      setPhase(night.ended === 'battery' ? 'outro-battery' : 'outro-asleep');
-    }
-  }, [night.ended, phase]);
+  }, [setNight]);
 
   const current = night.posts[night.index];
+
+  // ---- promoted apps: GET → real rewarded ad → app goes to the dock ----
+  const doInstall = async (appId: string, replaceIndex?: number) => {
+    setReplacePick(null);
+    setAdShowing(true);
+    const ok = await ads.showRewarded('install_app');
+    setAdShowing(false);
+    if (ok) {
+      onInstallApp(appId, replaceIndex);
+      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+    }
+  };
+  const onInstall = (appId: string) => {
+    if (save.apps.includes(appId)) return;
+    if (save.apps.length >= ctx.b.apps.slots) setReplacePick(appId);
+    else doInstall(appId);
+  };
+
+  // ---- night end: offer "stay awake" if the target isn't met, else outro ----
+  const startOutro = useCallback((reason: NightEnd) => {
+    setTrayOpen(false);
+    setDrawerOpen(false);
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
+    setPhase(reason === 'battery' ? 'outro-battery' : 'outro-asleep');
+  }, []);
+
+  useEffect(() => {
+    if (!night.ended || phase !== 'playing' || prompt) return;
+    const short = projectedTotal(ctx, night) < night.target;
+    if (short && night.revivesLeft > 0 && ads.isReady('stay_awake')) {
+      setTrayOpen(false);
+      setDrawerOpen(false);
+      drawerY.setValue(-H);
+      setPrompt(night.ended);
+    } else startOutro(night.ended);
+  }, [night, phase, prompt, ctx, startOutro, drawerY, H]);
+
+  const watchToStayAwake = async () => {
+    const reason = prompt!;
+    const ok = await ads.showRewarded('stay_awake');
+    setPrompt(null);
+    if (ok) setNight(revive(ctx, nightRef.current));
+    else startOutro(reason);
+  };
+  const giveUp = () => {
+    const reason = prompt!;
+    setPrompt(null);
+    startOutro(reason);
+  };
+
   const upcoming = night.posts[night.index + 1];
   const counts = { likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft };
   const topOffset = insets.top + HUD_HEIGHT;
@@ -205,11 +284,14 @@ export function NightScreen({ save, onFinish }: Props) {
           onReport={onReport}
           onFollow={onFollow}
           onSave={onSave}
+          appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
+          onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
         />
       </Animated.View>
     );
 
   const quips = night.ended === 'battery' ? BATTERY_QUIPS : ASLEEP_QUIPS;
+  const total = projectedTotal(ctx, night);
 
   return (
     <View style={styles.root}>
@@ -228,12 +310,66 @@ export function NightScreen({ save, onFinish }: Props) {
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
-          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} />
+          <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
+          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} onOpenFriends={() => setFriendsOpen(true)} />
+          {friendsOpen && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} topInset={insets.top} onBack={() => setFriendsOpen(false)} />}
           <FloatingRewards items={floats} onDone={removeFloat} />
+          {drawerOpen || phase === 'playing' ? (
+            <AppsDrawer
+              y={drawerY}
+              width={W}
+              height={H}
+              topInset={insets.top}
+              apps={save.apps}
+              slots={ctx.b.apps.slots}
+              onReorder={onReorderApps}
+              onClose={closeDrawer}
+            />
+          ) : null}
         </View>
       </BedroomStage>
 
+      <Modal visible={!!replacePick} transparent animationType="fade" onRequestClose={() => setReplacePick(null)}>
+        <View style={styles.replaceBg}>
+          <View style={styles.replaceBox} testID="replace-app">
+            <Text style={styles.replaceTitle}>Your dock is full</Text>
+            <Text style={styles.replaceText}>Which app should {replacePick ? APP_MAP[replacePick]?.name : ''} replace?</Text>
+            <View style={styles.replaceRow}>
+              {save.apps.map((id, i) => (
+                <Pressable key={id} onPress={() => replacePick && doInstall(replacePick, i)} testID={`replace-app-${id}`}>
+                  <AppIcon id={id} size={46} />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={() => setReplacePick(null)}>
+              <Text style={styles.giveUp}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <SavedTray visible={trayOpen} saved={night.saved} likesLeft={night.likesLeft} onLike={onLikeSaved} onClose={() => setTrayOpen(false)} />
+
+      {prompt && (
+        <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
+          {prompt === 'asleep' ? <Eyelids width={W} height={H} openness={halfOpen} /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)' }]} />}
+          <View style={styles.promptBox}>
+            <Text style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</Text>
+            <Text style={styles.promptTitle}>{prompt === 'asleep' ? 'You’re dozing off…' : 'Battery at 0%…'}</Text>
+            <Text style={styles.promptText}>
+              Tonight’s target is 🎯 {night.target} and you have 🧠 {total}. Miss it and the run is over.
+            </Text>
+            <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
+              <Text style={styles.watchText}>
+                📺 Watch an ad · {prompt === 'asleep' ? `stay awake (−${ctx.b.monetization.reviveSleep}% sleep)` : `quick charge (+${ctx.b.monetization.reviveBatteryPct}%)`}
+              </Text>
+            </Pressable>
+            <Pressable onPress={giveUp} testID="give-up">
+              <Text style={styles.giveUp}>{prompt === 'asleep' ? 'Let me sleep' : 'Put the phone down'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
 
       {showEnd && night.ended && (
         <View style={styles.endOverlay} testID="night-end">
@@ -251,16 +387,22 @@ export function NightScreen({ save, onFinish }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
-  endOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.8)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 32,
-  },
+  endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   endEmoji: { fontSize: 88 },
   endTitle: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 12 },
   endQuip: { color: '#ddd', fontSize: 16, textAlign: 'center', marginTop: 16, lineHeight: 22 },
   wakeBtn: { marginTop: 36, backgroundColor: colors.dopamine, paddingHorizontal: 32, paddingVertical: 14, borderRadius: 28 },
   wakeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 18 },
+  replaceBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
+  replaceBox: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, alignItems: 'center', gap: 8 },
+  replaceTitle: { color: '#fff', fontSize: 20, fontWeight: '900' },
+  replaceText: { color: colors.textDim, textAlign: 'center' },
+  replaceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 },
+  promptBox: { position: 'absolute', left: 24, right: 24, top: '30%', alignItems: 'center', gap: 10 },
+  promptEmoji: { fontSize: 64 },
+  promptTitle: { color: '#fff', fontSize: 26, fontWeight: '900' },
+  promptText: { color: '#ddd', textAlign: 'center', fontSize: 15, lineHeight: 21 },
+  watchBtn: { marginTop: 10, backgroundColor: colors.dopamine, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26 },
+  watchText: { color: '#1a1a1a', fontWeight: '900', fontSize: 15 },
+  giveUp: { color: 'rgba(255,255,255,0.7)', paddingVertical: 10, textDecorationLine: 'underline' },
 });

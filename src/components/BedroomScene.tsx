@@ -3,8 +3,8 @@ import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Re
 /** Design space of the illustration; rendered with "slice" so it always fills the screen. */
 export const SCENE_W = 390;
 export const SCENE_H = 844;
-/** Where the phone rests on the nightstand, in scene coordinates. */
-export const PHONE_REST = { x: 322, y: 590 };
+/** Where the phone lies on the bed (right side of the blanket), in scene coordinates. */
+export const PHONE_REST = { x: 300, y: 690 };
 
 /** Maps a scene coordinate to screen pixels (same math as preserveAspectRatio="xMidYMid slice"). */
 export function sceneToScreen(W: number, H: number, x: number, y: number) {
@@ -18,7 +18,7 @@ const STARS = [
 
 /**
  * First-person view: lying in bed, looking down at your feet under the blanket.
- * Window with moon on the left, poster on the wall, nightstand on the right.
+ * Window with moon on the left, poster on the wall. Your phone lies on the blanket.
  */
 export function BedroomScene({ width, height }: { width: number; height: number }) {
   return (
@@ -103,15 +103,8 @@ export function BedroomScene({ width, height }: { width: number; height: number 
       {/* Sheet edge near the chest */}
       <Path d="M-30 800 Q195 760 420 800 L420 844 L-30 844 Z" fill="#c9cfe8" opacity={0.9} />
 
-      {/* Nightstand on the right with the phone resting on it */}
-      <G>
-        <Path d="M268 572 L420 560 L420 610 L268 616 Z" fill="#5d4232" />
-        <Path d="M268 616 L420 610 L420 760 L272 760 Z" fill="url(#wood)" />
-        <Rect x="290" y="660" width="80" height="6" rx="3" fill="#6e4f3c" />
-        {/* Lamp (off) */}
-        <Rect x="372" y="500" width="10" height="62" fill="#3a2a40" />
-        <Path d="M350 460 L404 460 L392 502 L362 502 Z" fill="#8c6a9e" />
-      </G>
+      {/* Phone glow on the blanket where it lies */}
+      <Ellipse cx="300" cy="700" rx="46" ry="16" fill="#9fb4ff" opacity={0.12} />
 
       {/* Your left hand resting on the blanket */}
       <Ellipse cx="78" cy="790" rx="34" ry="22" fill="#e1a27c" />
