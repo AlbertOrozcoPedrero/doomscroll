@@ -45,7 +45,7 @@ export function FloatingRewards({ items, onDone }: { items: FloatItem[]; onDone:
 }
 
 const styles = StyleSheet.create({
-  floater: { position: 'absolute', alignSelf: 'center', top: '38%' },
+  floater: { position: 'absolute', alignSelf: 'center', top: '55%' },
   text: {
     fontSize: 36,
     fontWeight: '900',

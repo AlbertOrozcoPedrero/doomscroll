@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { isInteractive } from '../game/engine';
@@ -160,7 +160,43 @@ function PostCardBase(p: Props) {
   const likeSteps = post.likeSteps ?? [];
   const hasSteps = viewSteps.length + likeSteps.length > 0;
   const special = post.rarity !== 'common';
+  // Rare / viral glow breathes (viral a bit faster)
+  const glowPulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!special) return;
+    const ms = post.rarity === 'viral' ? 700 : 1100;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glowPulse, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [special, post.rarity, glowPulse]);
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
+
+  // Extra lines under the values (rarity, combo hit, linked combo, share details, status)
+  type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
+  const extras: Extra[] = [];
+  const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} />;
+  if (special) {
+    const c = RARITY_COLOR[post.rarity];
+    extras.push({ icon: post.rarity === 'viral' ? 'flame' : 'sparkle', color: c, fill: c, node: line(post.rarity === 'viral' ? 'Viral · rewards ×5' : 'Rare · rewards ×2', c) });
+  }
+  if (comboHit) extras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
+  if (interactive && post.combo) extras.push({ icon: 'link', color: '#9fd4ff', node: <ComboText combo={post.combo} size={14} /> });
+  if (interactive && post.share) {
+    if (post.share.kind === 'combo' && !post.shared) extras.push({ icon: 'share', color: ICON_COLOR.share, node: line(`Share: on your next [type:${post.type}] post`) });
+    if (post.shared) extras.push({ icon: 'share', color: ICON_COLOR.share, fill: ICON_COLOR.share, node: line('Sent ✓') });
+    else if (p.shareTo) extras.push({ icon: 'share', color: ICON_COLOR.share, node: line(`with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`) });
+  }
+  if (post.reported) extras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
+  if (post.saved) extras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
+  if (!interactive) {
+    extras.push({ icon: 'dot', node: line('Makes you sleepier') });
+    extras.push({ icon: 'dot', node: line("Ads can't be liked, reported, saved or followed") });
+  }
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
@@ -171,15 +207,23 @@ function PostCardBase(p: Props) {
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
           {special && (
-            <>
-              {/* inner glow: soft rings fading inwards */}
+            <Animated.View style={[StyleSheet.absoluteFill, { opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }]}>
+              {/* inner glow: soft rings fading inwards (pulses) */}
               {[0, 6, 14].map((inset, i) => (
                 <View key={i} style={[styles.innerGlow, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: CARD_R - inset, borderColor: RARITY_COLOR[post.rarity], opacity: [0.55, 0.22, 0.1][i] }]} />
               ))}
-            </>
+            </Animated.View>
           )}
         </View>
-        {special && <View style={[styles.specialCard, styles.outerGlow, { borderColor: RARITY_COLOR[post.rarity], shadowColor: RARITY_COLOR[post.rarity] }]} />}
+        {special && (
+          <Animated.View
+            style={[
+              styles.specialCard,
+              styles.outerGlow,
+              { borderColor: RARITY_COLOR[post.rarity], shadowColor: RARITY_COLOR[post.rarity], opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+            ]}
+          />
+        )}
       </View>
 
       {/* The post's icon is the background art; the effects sit in front of it */}
@@ -191,20 +235,6 @@ function PostCardBase(p: Props) {
 
       {/* Effects, in front of the art */}
       <View style={[styles.center, app ? { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 } : { justifyContent: 'flex-start', paddingTop: topOffset + 14, paddingHorizontal: 12 }]} pointerEvents="box-none">
-        {(post.rarity !== 'common' || comboHit) && (
-          <View style={styles.badges} pointerEvents="none">
-            {post.rarity !== 'common' && (
-              <View style={[styles.badge, { backgroundColor: RARITY_COLOR[post.rarity] }]}>
-                <Text style={styles.badgeText}>{post.rarity === 'viral' ? '🔥 VIRAL · rewards ×5' : '✨ RARE · rewards ×2'}</Text>
-              </View>
-            )}
-            {comboHit && (
-              <View style={[styles.badge, { backgroundColor: colors.dopamine }]}>
-                <Text style={styles.badgeText}>⚡ COMBO HIT</Text>
-              </View>
-            )}
-          </View>
-        )}
 
         {app ? (
           <View style={styles.appAd} testID="app-ad">
@@ -242,11 +272,6 @@ function PostCardBase(p: Props) {
                   steps={likeSteps}
                   expanded={breakdown}
                 />
-                {post.combo && (
-                  <Bullet>
-                    <ComboText combo={post.combo} size={14} />
-                  </Bullet>
-                )}
                 {post.share && (
                   <>
                     <View style={styles.valueRow}>
@@ -259,26 +284,23 @@ function PostCardBase(p: Props) {
                       </View>
                       <RichText text={shareValue(post.share)} size={16} />
                     </View>
-                    {post.share.kind === 'combo' && !post.shared && (
-                      <Bullet>
-                        <RichText size={14} text={`on your next [type:${post.type}] post`} />
-                      </Bullet>
-                    )}
-                    {(post.shared || p.shareTo) && (
-                      <Bullet>
-                        <RichText size={14} text={post.shared ? 'Sent ✓' : `with ${FRIEND_MAP[p.shareTo!].avatar} ${FRIEND_MAP[p.shareTo!].title}`} />
-                      </Bullet>
-                    )}
                   </>
                 )}
-                {post.reported && <Bullet text={`Reported: you'll see less ${def.label}`} />}
-                {post.saved && <Bullet text="Saved: like it later from the tray" />}
               </>
-            ) : (
-              <>
-                <Bullet text="Makes you sleepier" />
-                <Bullet text="Ads can't be liked, reported, saved or followed" />
-              </>
+            ) : null}
+
+            {/* Linked / extra effects: one line each, icon in the same column as Seen/Like/Share */}
+            {extras.length > 0 && (
+              <View style={styles.extras}>
+                {extras.map((x, i) => (
+                  <View key={i} style={styles.extraRow}>
+                    <View style={styles.extraIcon}>
+                      <Icon name={x.icon} size={17} color={x.color} fill={x.fill} />
+                    </View>
+                    <View style={{ flex: 1 }}>{x.node}</View>
+                  </View>
+                ))}
+              </View>
             )}
             {hasSteps && <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>}
           </Pressable>
@@ -359,7 +381,8 @@ const styles = StyleSheet.create({
   outerGlow: { overflow: 'visible', borderWidth: 2, shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
   innerGlow: { position: 'absolute', borderWidth: 6 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
-  badges: { flexDirection: 'row', gap: 8 },
+  extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
+  extraRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, minHeight: 22 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
   bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
@@ -371,6 +394,7 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { width: 24, alignItems: 'center' },
+  extraIcon: { width: 24, height: 22, alignItems: 'center', justifyContent: 'center' },
   effectLabel: { color: '#fff', fontSize: 17, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },

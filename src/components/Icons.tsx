@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye';
+export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot';
 
 const PATHS: Record<IconName, string> = {
   heart:
@@ -15,6 +15,15 @@ const PATHS: Record<IconName, string> = {
   exit: 'M13.5 4h4.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-4.5M9 16.5 4.5 12 9 7.5M4.5 12h10.5',
   // "Seen": an open eye
   eye: 'M1.8 12S5.5 5.2 12 5.2 22.2 12 22.2 12 18.5 18.8 12 18.8 1.8 12 1.8 12zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z',
+  // linked effects (combos)
+  link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2',
+  // rare
+  sparkle: 'M11 2.5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',
+  // viral
+  flame: 'M12 21.5c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.3-5.2 3.6-7.6.6 1.5.6 2.8 1.7 3.6.3-3.2 1.7-5.8 4.2-8.3.2 3.5 1.6 5.4 2.9 7.3 1 1.5 1.6 3 1.6 5 0 3.6-3.1 6.2-7.5 6.2z',
+  // a combo landed on this post
+  bolt: 'M13.5 2.5 4.5 13.5h6.5l-1 8 9-11h-6.5z',
+  dot: 'M12 12h.01',
 };
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 export const isIconName = (s: string | undefined): s is IconName => !!s && (ICON_NAMES as string[]).includes(s);
@@ -41,7 +50,7 @@ interface Props {
 }
 
 export function Icon({ name, size = 30, color = '#fff', fill, strokeWidth: sw = 2, shadow = true }: Props) {
-  const strokeWidth = name === 'more' ? 3.6 : sw;
+  const strokeWidth = name === 'more' || name === 'dot' ? 3.6 : sw;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {shadow && <Path d={PATHS[name]} stroke="rgba(0,0,0,0.35)" strokeWidth={strokeWidth + 2} fill="none" strokeLinejoin="round" strokeLinecap="round" />}
