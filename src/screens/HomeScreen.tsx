@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, TagChip } from '../components/Chips';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
-import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
+import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
 import { perkLevel, unfollow, UPGRADES } from '../game/economy';
 import { targetFor } from '../game/engine';
 import {
   applyChoice,
   buyOffer,
+  describeChange,
   describeChoice,
   offerCost,
   openPack,
@@ -19,6 +20,7 @@ import {
   PACK_MAP,
   packCost,
   reorderApps,
+  reorderFriends,
   reroll,
   rerollCost,
   sellValue,
@@ -29,8 +31,7 @@ import {
 import { SaveData, ShopOffer, TagId } from '../game/types';
 import { colors } from '../theme';
 
-// CHANGEME: public URL of store/privacy-policy.md
-export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
+// Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
 interface Props {
   save: SaveData;
@@ -39,7 +40,7 @@ interface Props {
   onNewRun: () => void;
 }
 
-type Tab = 'shop' | 'phone' | 'algorithm' | 'settings';
+type Tab = 'shop' | 'friends' | 'apps' | 'algorithm';
 
 const SECTION: Record<ShopOffer['kind'], string> = { phone: '📱 Phone', feed: '🎯 Feed', perk: '🏷️ Perks' };
 
@@ -48,16 +49,9 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('shop');
   const [pack, setPack] = useState<OpenPack | null>(null);
+  const [dragging, setDragging] = useState(false);
   const b = getBalance(save.difficulty);
   const shop = save.shop;
-
-  const confirmNewRun = () => {
-    if (Platform.OS === 'web') return onNewRun();
-    Alert.alert('Start a new run?', 'You lose this run’s dopamine, apps and upgrades. Best stats are kept.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'New run', style: 'destructive', onPress: onNewRun },
-    ]);
-  };
 
   const buyPack = (offerId: string) => {
     const res = openPack(save, offerId);
@@ -85,7 +79,15 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
         {o.kind === 'phone' && <Text style={styles.rowEmoji}>{c.icon}</Text>}
         <View style={{ flex: 1 }}>
           <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? perkLevel(save, parsePerk(o.key).tag, parsePerk(o.key).action) + 1 : undefined} />
-          <ChoiceDetail kind={o.kind} keyId={o.key} fallback={c.description} step={b.typeBias.step} seeAmount={b.tagPerk.flatPerLevel} likeAmount={b.tagPerk.likeFlatPerLevel} />
+          <ChoiceDetail
+            kind={o.kind}
+            keyId={o.key}
+            fallback={c.description}
+            step={b.typeBias.step}
+            seeAmount={b.tagPerk.flatPerLevel}
+            likeAmount={b.tagPerk.likeFlatPerLevel}
+            change={o.sold ? null : describeChange(save, o.kind, o.key)}
+          />
         </View>
         <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
           <Text style={styles.buyText}>{o.sold ? 'SOLD' : cost === 0 ? 'free' : `🧠 ${cost}`}</Text>
@@ -109,23 +111,23 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
             <Text style={styles.target}>🧠 {targetFor(b, save.day)}</Text>
           </View>
         </View>
-        <View style={styles.tabs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>
           {(
             [
-              ['shop', '🛍️ Shop'],
-              ['phone', '📱 My phone'],
-              ['algorithm', '🧬 My algorithm'],
-              ['settings', '⚙️'],
+              ['shop', 'Shop'],
+              ['friends', `Friends ${save.friends.length}`],
+              ['apps', `Apps ${save.apps.length}`],
+              ['algorithm', 'My algorithm'],
             ] as [Tab, string][]
           ).map(([id, label]) => (
             <Pressable key={id} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.tabActive]} testID={`tab-${id}`}>
               <Text style={[styles.tabText, tab === id && styles.tabTextActive]}>{label}</Text>
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
         {tab === 'shop' && shop && (
           <>
             <Text style={styles.section}>📦 Packs</Text>
@@ -149,12 +151,6 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
             </View>
 
             <Text style={styles.section}>🧬 Algorithm tweaks</Text>
-            <View style={styles.offersHeader}>
-              <Text style={[styles.help, { flex: 1 }]}>Today’s tweaks to your phone, feed and tags.</Text>
-              <Pressable onPress={() => update(reroll(save))} disabled={save.dopamine < rerollCost(save)} style={[styles.reroll, save.dopamine < rerollCost(save) && styles.buyBtnDisabled]} testID="reroll">
-                <Text style={styles.buyText}>🔄 Refresh · 🧠 {rerollCost(save)}</Text>
-              </Pressable>
-            </View>
             {(['phone', 'feed', 'perk'] as const).map((kind) => (
               <View key={kind} style={{ gap: 8 }}>
                 <Text style={styles.subSection}>{SECTION[kind]}</Text>
@@ -167,24 +163,26 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           </>
         )}
 
-        {tab === 'phone' && (
-          <>
-            <AppsSection
-              apps={save.apps}
-              slots={b.apps.slots}
-              width={width - 32}
-              sellValue={(id) => sellValue(save, id)}
-              onReorder={(order) => update(reorderApps(save, order))}
-              onUninstall={(id) => update(uninstallApp(save, id))}
-            />
-            <FriendsSection
-              friends={save.friends}
-              slots={b.friends.slots}
-              width={width - 32}
-              unfriendValue={(id) => unfriendValue(save, id)}
-              onUnfriend={(id) => update(unfriend(save, id))}
-            />
-          </>
+        {tab === 'friends' && (
+          <FriendsSection
+            friends={save.friends}
+            slots={b.friends.slots}
+            unfriendValue={(id) => unfriendValue(save, id)}
+            onUnfriend={(id) => update(unfriend(save, id))}
+            onReorder={(order) => update(reorderFriends(save, order))}
+            onDragStateChange={setDragging}
+          />
+        )}
+
+        {tab === 'apps' && (
+          <AppsSection
+            apps={save.apps}
+            slots={b.apps.slots}
+            sellValue={(id) => sellValue(save, id)}
+            onReorder={(order) => update(reorderApps(save, order))}
+            onUninstall={(id) => update(uninstallApp(save, id))}
+            onDragStateChange={setDragging}
+          />
         )}
 
         {tab === 'algorithm' && (
@@ -245,39 +243,20 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           </>
         )}
 
-        {tab === 'settings' && (
-          <>
-            <Text style={styles.section}>Difficulty</Text>
-            {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-              <Pressable key={d} onPress={() => update({ ...save, difficulty: d })} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
-                <Text style={styles.rowEmoji}>{save.difficulty === d ? '🔘' : '⚪'}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>
-                  <Text style={styles.rowDesc}>{DIFFICULTIES[d].description}</Text>
-                </View>
-              </Pressable>
-            ))}
-            <Text style={styles.section}>Stats</Text>
-            <View style={styles.box}>
-              <Text style={styles.owned}>This run: {save.stats.nights} nights · {save.stats.postsSeen} posts · {save.stats.combos} combos</Text>
-              <Text style={styles.owned}>
-                Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight} · runs lost {save.meta.runs}
-              </Text>
-              <Text style={styles.owned}>Lifetime 🧠 {save.meta.lifetimeDopamine}</Text>
-            </View>
-            <View style={styles.footer}>
-              <Pressable onPress={() => Linking.openURL(PRIVACY_URL)}>
-                <Text style={styles.link}>Privacy policy</Text>
-              </Pressable>
-              <Pressable onPress={confirmNewRun} testID="reset-button">
-                <Text style={[styles.link, { color: colors.danger }]}>Abandon run</Text>
-              </Pressable>
-            </View>
-          </>
-        )}
       </ScrollView>
 
       <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
+        {tab === 'shop' && shop && (
+          <Pressable
+            onPress={() => update(reroll(save))}
+            disabled={save.dopamine < rerollCost(save)}
+            style={[styles.refreshBtn, save.dopamine < rerollCost(save) && styles.buyBtnDisabled]}
+            testID="reroll"
+          >
+            <Text style={styles.refreshIcon}>🔄</Text>
+            <Text style={styles.refreshText}>🧠 {rerollCost(save)}</Text>
+          </Pressable>
+        )}
         <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
           <Text style={styles.startText}>🛏️ Go to bed · Night {save.day}</Text>
         </Pressable>
@@ -285,6 +264,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
 
       <PackModal
         open={pack}
+        save={save}
         installed={save.friends}
         slots={b.friends.slots}
         onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
@@ -334,7 +314,10 @@ const styles = StyleSheet.create({
   owned: { color: colors.text, fontSize: 13 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   link: { color: colors.textDim, textDecorationLine: 'underline' },
-  startWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(11,11,18,0.96)' },
-  startBtn: { backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center' },
+  refreshBtn: { backgroundColor: colors.accent2, borderRadius: 24, width: 74, alignItems: 'center', justifyContent: 'center' },
+  refreshIcon: { fontSize: 18 },
+  refreshText: { color: '#fff', fontWeight: '900', fontSize: 12 },
+  startWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(11,11,18,0.96)', flexDirection: 'row', gap: 10 },
+  startBtn: { flex: 1, backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center' },
   startText: { color: '#fff', fontWeight: '900', fontSize: 18 },
 });

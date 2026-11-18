@@ -1,0 +1,64 @@
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Difficulty, DIFFICULTIES } from '../game/balance';
+import { SaveData } from '../game/types';
+import { colors } from '../theme';
+
+// CHANGEME: public URL of store/privacy-policy.md
+export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
+
+/**
+ * Difficulty, stats, privacy policy, abandon run.
+ * Not shown anywhere right now: it will live on the future main screen.
+ */
+export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; update: (s: SaveData) => void; onNewRun: () => void }) {
+  const confirmNewRun = () => {
+    if (Platform.OS === 'web') return onNewRun();
+    Alert.alert('Start a new run?', 'You lose this run’s dopamine, apps and upgrades. Best stats are kept.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'New run', style: 'destructive', onPress: onNewRun },
+    ]);
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={styles.section}>Difficulty</Text>
+      {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
+        <Pressable key={d} onPress={() => update({ ...save, difficulty: d })} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
+          <Text style={styles.rowEmoji}>{save.difficulty === d ? '🔘' : '⚪'}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>
+            <Text style={styles.rowDesc}>{DIFFICULTIES[d].description}</Text>
+          </View>
+        </Pressable>
+      ))}
+      <Text style={styles.section}>Stats</Text>
+      <View style={styles.box}>
+        <Text style={styles.owned}>This run: {save.stats.nights} nights · {save.stats.postsSeen} posts · {save.stats.combos} combos</Text>
+        <Text style={styles.owned}>
+          Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight} · runs lost {save.meta.runs}
+        </Text>
+        <Text style={styles.owned}>Lifetime 🧠 {save.meta.lifetimeDopamine}</Text>
+      </View>
+      <View style={styles.footer}>
+        <Pressable onPress={() => Linking.openURL(PRIVACY_URL)}>
+          <Text style={styles.link}>Privacy policy</Text>
+        </Pressable>
+        <Pressable onPress={confirmNewRun} testID="reset-button">
+          <Text style={[styles.link, { color: colors.danger }]}>Abandon run</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 10 },
+  rowSelected: { borderWidth: 2, borderColor: colors.accent2 },
+  rowEmoji: { fontSize: 26, width: 32, textAlign: 'center' },
+  rowName: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  rowDesc: { color: colors.text, fontSize: 13, marginTop: 2 },
+  box: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 6 },
+  owned: { color: colors.text, fontSize: 13 },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
+  link: { color: colors.textDim, textDecorationLine: 'underline' },
+});

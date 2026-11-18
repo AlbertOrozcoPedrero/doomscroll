@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FRIEND_MAP } from '../game/friends';
-import { Choice, PackDef } from '../game/shop';
+import { Choice, describeChange, PackDef } from '../game/shop';
+import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { FriendAvatar } from './Friends';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
@@ -15,6 +16,7 @@ export interface OpenPack {
 
 interface Props {
   open: OpenPack | null;
+  save: SaveData;
   installed: string[];
   slots: number;
   onPick: (choice: Choice, replaceIndex?: number) => void;
@@ -23,7 +25,7 @@ interface Props {
 
 const RARITY_COLOR: Record<string, string> = { common: colors.border, uncommon: '#5ec8ff', rare: '#ffcc33' };
 
-export function PackModal({ open, installed, slots, onPick, onDone }: Props) {
+export function PackModal({ open, save, installed, slots, onPick, onDone }: Props) {
   const [replacing, setReplacing] = useState<Choice | null>(null);
   if (!open) return null;
   const full = installed.length >= slots; // installed = your friends
@@ -72,7 +74,7 @@ export function PackModal({ open, installed, slots, onPick, onDone }: Props) {
                   {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : c.kind === 'phone' ? <Text style={styles.cardIcon}>{c.icon}</Text> : null}
                   <View style={{ flex: 1 }}>
                     <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
-                    <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} step={getBalance().typeBias.step} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} />
+                    <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} step={getBalance().typeBias.step} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} change={c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)} />
                     {c.rarity && <Text style={[styles.cardRarity, { color: RARITY_COLOR[c.rarity] }]}>{c.rarity.toUpperCase()}</Text>}
                   </View>
                 </Pressable>

@@ -282,3 +282,35 @@ export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id)) return save;
   return { ...save, friends: save.friends.filter((f) => f !== id), dopamine: save.dopamine + unfriendValue(save, id) };
 }
+
+export function reorderFriends(save: SaveData, order: string[]): SaveData {
+  if (order.length !== save.friends.length || order.some((f) => !save.friends.includes(f))) return save;
+  return { ...save, friends: order };
+}
+
+/** What changes if you take this offer/card: "now → after". */
+export function describeChange(save: SaveData, kind: PackKind | 'perk', key: string): { from: string; to: string } | null {
+  const b = getBalance(save.difficulty);
+  if (kind === 'phone') {
+    const u = UPGRADES.find((x) => x.id === key);
+    if (!u) return null;
+    const l = save.upgrades[u.id];
+    return { from: u.describe(l, b), to: u.describe(l + 1, b) };
+  }
+  if (kind === 'feed') {
+    const [type, dir] = key.split(':');
+    const l = save.typeBias[type as TypeId];
+    const pct = (lv: number) => {
+      const v = Math.round((Math.pow(b.typeBias.step, lv) - 1) * 100);
+      return v === 0 ? '0%' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`;
+    };
+    return { from: pct(l), to: pct(l + Number(dir)) };
+  }
+  if (kind === 'perk') {
+    const { tag, action } = parsePerk(key);
+    const l = perkLevel(save, tag, action);
+    const amt = action === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel;
+    return { from: `+${l * amt}`, to: `+${(l + 1) * amt}` };
+  }
+  return null;
+}

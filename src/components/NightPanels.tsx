@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { colors } from '../theme';
 import { AppsSection, FriendsSection } from './PhoneCollection';
@@ -17,10 +18,11 @@ export function FriendsPanel({ friends, slots, width, topOffset }: { friends: st
 }
 
 export function AppsPanel({ apps, slots, width, topOffset, onReorder }: { apps: string[]; slots: number; width: number; topOffset: number; onReorder: (order: string[]) => void }) {
+  const [dragging, setDragging] = useState(false);
   return (
     <View style={[StyleSheet.absoluteFill, styles.panel, { paddingTop: topOffset }]} testID="apps-panel">
-      <ScrollView contentContainerStyle={styles.content}>
-        <AppsSection apps={apps} slots={slots} width={width - 32} onReorder={onReorder} help="They apply top → bottom. Reorder them any time; it takes effect on the next post." />
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={styles.content}>
+        <AppsSection apps={apps} slots={slots} width={width - 32} onReorder={onReorder} onDragStateChange={setDragging} help="They apply top → bottom. Drag ≡ to reorder; it takes effect on the next post." />
       </ScrollView>
     </View>
   );

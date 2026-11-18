@@ -59,7 +59,11 @@ const styles = StyleSheet.create({
   detail: { color: '#fff', fontSize: 13, marginTop: 2 },
   gain: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },
   sign: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  signText: { color: '#fff', fontWeight: '900', fontSize: 16, lineHeight: 18 },
+  signH: { position: 'absolute', width: 11, height: 2.6, borderRadius: 1.5, backgroundColor: '#fff' },
+  signV: { position: 'absolute', width: 2.6, height: 11, borderRadius: 1.5, backgroundColor: '#fff' },
+  from: { color: 'rgba(255,255,255,0.55)', fontWeight: '700' },
+  arrow: { color: 'rgba(255,255,255,0.55)', fontWeight: '900' },
+  to: { fontWeight: '900' },
 });
 
 /** 👀 See / ❤️ Like, boxed like categories and tags. */
@@ -76,7 +80,9 @@ export function ActionChip({ action, small }: { action: 'see' | 'like'; small?: 
 export function SignBadge({ dir }: { dir: 1 | -1 }) {
   return (
     <View style={[styles.sign, { backgroundColor: dir > 0 ? '#2fbf71' : '#ff4d4d' }]}>
-      <Text style={styles.signText}>{dir > 0 ? '+' : '−'}</Text>
+      {/* drawn, not a glyph, so it's perfectly centred on every platform */}
+      <View style={styles.signH} />
+      {dir > 0 && <View style={styles.signV} />}
     </View>
   );
 }
@@ -106,7 +112,39 @@ export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; ke
 }
 
 /** Description for a shop offer / pack card. */
-export function ChoiceDetail({ kind, keyId, fallback, step, seeAmount, likeAmount }: { kind: string; keyId: string; fallback: string; step: number; seeAmount: number; likeAmount: number }) {
+export function ChoiceDetail({
+  kind,
+  keyId,
+  fallback,
+  step,
+  seeAmount,
+  likeAmount,
+  change,
+}: {
+  kind: string;
+  keyId: string;
+  fallback: string;
+  step: number;
+  seeAmount: number;
+  likeAmount: number;
+  /** "now → after" (shop). Without it, the plain effect is shown (pack cards from old code paths). */
+  change?: { from: string; to: string } | null;
+}) {
+  if (change) {
+    const good = kind !== 'feed' || keyId.endsWith(':1');
+    const toColor = kind === 'phone' ? '#fff' : good ? '#3ddc84' : '#ff5c5c';
+    const lead = kind === 'feed' ? 'Frequency ' : '';
+    const tail = kind === 'perk' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
+    return (
+      <Text style={styles.detail}>
+        {lead}
+        <Text style={styles.from}>{change.from}</Text>
+        <Text style={styles.arrow}> → </Text>
+        <Text style={[styles.to, { color: toColor }]}>{change.to}</Text>
+        {tail}
+      </Text>
+    );
+  }
   if (kind === 'feed') {
     const more = keyId.endsWith(':1');
     const pct = more ? Math.round((step - 1) * 100) : Math.round((1 - 1 / step) * 100);
