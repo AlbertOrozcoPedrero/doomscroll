@@ -187,7 +187,7 @@ export function IconText({ style, children, numberOfLines, testID }: { style?: T
             </View>
           ) : (
             <View key={i} style={{ marginHorizontal: 1 }}>
-              <Icon name="link" size={sz} color={(own.color as string) ?? '#fff'} shadow={false} />
+              <Icon name="link" size={sz} color="#fff" shadow={false} />
             </View>
           );
         }
