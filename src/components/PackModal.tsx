@@ -377,13 +377,16 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
         <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         <View style={styles.cardArt}>
           {c.kind === 'friends' ? (
-            <FriendAvatar id={c.key} size={84} showName={false} />
+            <View style={{ alignItems: 'center', gap: 8 }}>
+              <FriendAvatar id={c.key} size={84} showName={false} />
+              <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text>
+            </View>
           ) : (
             <Glyph emoji={c.icon} size={72} />
           )}
         </View>
         <View style={styles.cardText}>
-          <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
+          {c.kind !== 'friends' && <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />}
           <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.tagPerk.flatPerLevel} likeAmount={b.tagPerk.likeFlatPerLevel} change={change} />
         </View>
         {taken && (
@@ -412,6 +415,7 @@ const styles = StyleSheet.create({
   rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2, alignSelf: 'flex-start' },
   cardArt: { flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' },
   cardIcon: { fontSize: 72 },
+  friendName: { color: colors.text, fontWeight: '900', fontSize: 18, textAlign: 'center' },
   cardText: { alignSelf: 'stretch', gap: 4 },
   stamp: { position: 'absolute', top: '38%', borderWidth: 3, borderColor: '#3ddc84', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 4, transform: [{ rotate: '-12deg' }], backgroundColor: 'rgba(0,0,0,0.55)' },
   stampText: { color: '#3ddc84', fontWeight: '900', fontSize: 22, letterSpacing: 2 },

@@ -75,6 +75,8 @@ export function MiniCard({
   dim,
   stamp,
   onPress,
+  onLongPress,
+  onPressOut,
   testID,
 }: {
   kind: ShopOffer['kind'];
@@ -85,12 +87,15 @@ export function MiniCard({
   dim?: boolean;
   stamp?: string;
   onPress?: () => void;
+  /** Hold to peek (tooltip); release to hide */
+  onLongPress?: () => void;
+  onPressOut?: () => void;
   testID?: string;
 }) {
   const look = KIND_LOOK[kind];
   const height = width * CARD_RATIO;
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={{ width, height: height + 10 }} testID={testID}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} delayLongPress={280} disabled={!onPress} style={{ width, height: height + 10 }} testID={testID}>
       <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { width, height, marginTop: 10 }, dim && { opacity: 0.4 }]}>
         <Text style={[styles.kind, { fontSize: Math.max(7, width * 0.1) }]}>{look.label}</Text>
         <View style={styles.art}>
@@ -132,6 +137,33 @@ export function EmptyCard({ width, label }: { width: number; label?: string }) {
 /** A row of card slots: sized as if `max` were shown, spread out when fewer. */
 export function CardRow({ count, max = 5, children }: { count: number; max?: number; children: ReactNode }) {
   return <View style={[styles.row, { justifyContent: count < max ? 'space-around' : 'space-between' }]}>{children}</View>;
+}
+
+/**
+ * Peek bubble under a row of cards (shown while an offer is held down).
+ * `index`/`count` place the little arrow under the held card (rows use space-around below 5).
+ */
+export function CardTooltip({ offer, save, index, count, width, top }: { offer: ShopOffer; save: SaveData; index: number; count: number; width: number; top: number }) {
+  const b = getBalance(save.difficulty);
+  const c = describeChoice(offer.kind, offer.key, save);
+  const max = 5;
+  const cardW = (width - (max - 1) * 8) / max;
+  const center = count < max ? ((index + 0.5) * width) / count : cardW / 2 + index * (cardW + 8);
+  return (
+    <View style={[styles.tip, { top }]} pointerEvents="none" testID="offer-tooltip">
+      <View style={[styles.tipArrow, { left: Math.max(14, Math.min(width - 28, center - 7)) }]} />
+      <ChoiceTitle kind={offer.kind} keyId={offer.key} fallback={c.title} />
+      <ChoiceDetail
+        kind={offer.kind}
+        keyId={offer.key}
+        fallback={c.description}
+        stepPct={b.typeBias.stepPct}
+        seeAmount={b.tagPerk.flatPerLevel}
+        likeAmount={b.tagPerk.likeFlatPerLevel}
+        change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
+      />
+    </View>
+  );
 }
 
 /** Full description + Buy, shown when an offer card is tapped. */
@@ -202,6 +234,8 @@ const styles = StyleSheet.create({
   stamp: { color: '#fff', fontWeight: '900', fontSize: 11, letterSpacing: 1, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', transform: [{ rotate: '-10deg' }] },
   empty: { borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
+  tip: { position: 'absolute', left: 0, right: 0, zIndex: 20, backgroundColor: '#24203a', borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  tipArrow: { position: 'absolute', top: -7, width: 14, height: 14, backgroundColor: '#24203a', borderLeftWidth: 1, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.15)', transform: [{ rotate: '45deg' }] },
   sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 24 },
   sheet: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 10 },
   buy: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 12, alignItems: 'center', marginTop: 6 },

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TagChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
 import { MenuButton } from '../components/MenuButton';
-import { CardRow, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
+import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
@@ -57,6 +57,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
   const [pack, setPack] = useState<OpenPack | null>(null);
   const [dragging, setDragging] = useState(false);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
+  const [peek, setPeek] = useState<string | null>(null);
   const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
   const b = getBalance(save.difficulty);
   const shop = save.shop;
@@ -157,6 +158,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 <IconText style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 Refresh · 🧠 ${rerollCost(save)}` : '🔄 Refresh used'}</IconText>
               </Pressable>
             </View>
+            <View style={{ zIndex: 10 }}>
             <CardRow count={shop.offers.length}>
               {shop.offers.map((o) => {
                 const cost = offerCost(save, o);
@@ -171,11 +173,24 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                     dim={o.sold}
                     stamp={o.sold ? 'SOLD' : undefined}
                     onPress={() => setOfferOpen(o.id)}
+                    onLongPress={() => setPeek(o.id)}
+                    onPressOut={() => setPeek(null)}
                     testID={`offer-${o.id}`}
                   />
                 );
               })}
             </CardRow>
+            {peek && shop.offers.some((o) => o.id === peek) && (
+              <CardTooltip
+                offer={shop.offers.find((o) => o.id === peek)!}
+                save={save}
+                index={shop.offers.findIndex((o) => o.id === peek)}
+                count={shop.offers.length}
+                width={width - 32}
+                top={cardW * CARD_RATIO + 18}
+              />
+            )}
+            </View>
             {shop.offers.length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
 
             <Text style={styles.section}>📦 Packs</Text>
