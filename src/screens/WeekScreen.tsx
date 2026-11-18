@@ -68,7 +68,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       </View>
 
       {/* Tonight */}
-      <View style={[styles.card, tonightIsBoss && styles.bossCard]} testID="tonight-card">
+      <View style={[styles.card, styles.tonight, tonightIsBoss && styles.bossCard]} testID="tonight-card">
         <IconText style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'DoomScroll Tonight'}</IconText>
         <IconText style={styles.target}>🧠 {targetFor(b, day)}</IconText>
         <Text style={styles.cardText}>Reach this before you fall asleep or your phone dies.</Text>
@@ -88,6 +88,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
             ))}
           </View>
         )}
+        {/* fills the free space so the screen is used top to bottom */}
+        <View style={{ flex: 1 }} />
         <Pressable style={styles.play} onPress={onPlay} testID="play-night">
           <IconText style={styles.playText}>🛏️ Go to bed</IconText>
         </Pressable>
@@ -124,7 +126,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 18, gap: 10, justifyContent: 'center' },
+  content: { paddingHorizontal: 18, gap: 10 },
   kicker: { color: colors.textDim, fontWeight: '800' },
   title: { color: colors.text, fontSize: 30, fontWeight: '900' },
   days: { flexDirection: 'row', gap: 5, marginTop: 6 },
@@ -138,6 +140,7 @@ const styles = StyleSheet.create({
   dayTarget: { color: colors.textDim, fontSize: 10, fontVariant: ['tabular-nums'] },
   help: { color: colors.textDim, fontSize: 11 },
   card: { backgroundColor: colors.surface, borderRadius: 18, padding: 14, gap: 5 },
+  tonight: { flex: 1 },
   bossCard: { borderWidth: 2, borderColor: '#e53935' },
   bossPreview: { borderWidth: 1, borderColor: 'rgba(229,57,53,0.5)' },
   cardKicker: { color: colors.textDim, fontWeight: '900', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
