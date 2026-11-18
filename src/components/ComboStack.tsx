@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { ActiveCombo } from '../game/types';
 import { colors } from '../theme';
 import { ComboText } from './Chips';
 import { Icon } from './Icons';
-
-const MAX_LAYERS = 3;
 
 /** One active linked effect, worded exactly like in the effects box (window = posts left). */
 function ComboLine({ c }: { c: ActiveCombo }) {
@@ -22,51 +19,22 @@ function ComboLine({ c }: { c: ActiveCombo }) {
 }
 
 /**
- * Active linked effects as a card stack: the newest on top, up to 3 layers behind it,
- * and a count badge. Tap to expand into a (scrollable) list; tap again to collapse.
+ * All active linked effects, newest first, in one card under the effects box.
+ * Scrolls if there are many, so it never runs into the channel row below.
  * `maxWidth` keeps it clear of the action column on the right.
  */
 export function ComboStack({ combos, maxWidth }: { combos: ActiveCombo[]; maxWidth?: number }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (combos.length === 0) setOpen(false);
-  }, [combos.length]);
   if (combos.length === 0) return null;
-
   const ordered = [...combos].reverse(); // newest first
-  const layers = Math.min(MAX_LAYERS, ordered.length) - 1;
-
   return (
-    <View style={[styles.wrap, maxWidth ? { maxWidth } : null]}>
-      <Pressable onPress={() => setOpen(!open)} hitSlop={6} testID="combo-stack" style={{ paddingRight: layers * 5, paddingBottom: layers * 5 }}>
-        {/* layers behind (same size as the top card, shifted) */}
-        {Array.from({ length: layers }).map((_, i) => {
-          const k = layers - i; // deepest first
-          return <View key={k} style={[styles.card, styles.layer, { top: k * 5, left: k * 5, right: (layers - k) * 5, bottom: (layers - k) * 5, opacity: 1 - k * 0.25 }]} />;
-        })}
-        <View style={styles.card}>
-          <ComboLine c={ordered[0]} />
-          {ordered.length > 1 && (
-            <View style={styles.badgeCol}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{ordered.length}</Text>
-              </View>
-              <Text style={styles.caret}>{open ? '▴' : '▾'}</Text>
-            </View>
-          )}
-        </View>
-      </Pressable>
-
-      {open && ordered.length > 1 && (
-        <View style={styles.list} testID="combo-list">
-          <Text style={styles.listTitle}>Active linked effects · {ordered.length}</Text>
-          <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 8 }} nestedScrollEnabled>
-            {ordered.map((c) => (
-              <ComboLine key={c.key} c={c} />
-            ))}
-          </ScrollView>
-        </View>
-      )}
+    <View style={[styles.wrap, maxWidth ? { maxWidth } : null]} testID="combo-stack">
+      <View style={styles.card}>
+        <ScrollView style={{ maxHeight: 240 }} contentContainerStyle={{ gap: 6 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
+          {ordered.map((c) => (
+            <ComboLine key={c.key} c={c} />
+          ))}
+        </ScrollView>
+      </View>
     </View>
   );
 }
@@ -74,9 +42,6 @@ export function ComboStack({ combos, maxWidth }: { combos: ActiveCombo[]; maxWid
 const styles = StyleSheet.create({
   wrap: { alignSelf: 'flex-start', marginTop: 8 },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
     backgroundColor: 'rgba(14,12,24,0.78)',
     borderColor: 'rgba(255,210,63,0.55)',
     borderWidth: 1,
