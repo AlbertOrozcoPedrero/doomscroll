@@ -106,8 +106,10 @@ export default function App() {
               const first = cur.day === 1;
               // Bank the night immediately so quitting on the summary loses nothing.
               const next = applyResult(cur, result);
-              update(next.runOver || next.runWon ? next : ensureShop(next));
-              setScreen({ name: 'summary', result, first });
+              const ended = next.runOver || next.runWon;
+              update(ended ? next : ensureShop(next));
+              // The "Good morning" summary is skipped: straight to the shop. Game over / won still show it.
+              setScreen(ended ? { name: 'summary', result, first } : { name: 'home' });
             }}
           />
         )}

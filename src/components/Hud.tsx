@@ -89,7 +89,7 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         </View>
         {/* Go to sleep (asks first) */}
         <Pressable onPress={onSleep} hitSlop={8} style={styles.sleepBtn} testID="go-to-sleep">
-          <Icon name="bed" size={16} color="#fff" />
+          <Text style={styles.sleepBtnText}>Go sleep</Text>
         </Pressable>
       </View>
 
@@ -161,7 +161,8 @@ const styles = StyleSheet.create({
   batteryCap: { width: 3, height: 9, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)', marginLeft: 1 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIconBox: { width: 20, alignItems: 'center' },
-  sleepBtn: { marginLeft: 4, width: 30, height: 24, borderRadius: 12, backgroundColor: 'rgba(124,92,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
+  sleepBtn: { marginLeft: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#7c5cff', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
+  sleepBtnText: { color: '#fff', fontWeight: '900', fontSize: 12 },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },
