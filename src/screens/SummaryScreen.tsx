@@ -1,12 +1,12 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CATEGORIES } from '../game/content';
-import { clockLabel } from '../game/engine';
+import { CHANNEL_MAP, TYPES } from '../game/content';
 import { NightResult } from '../game/types';
 import { colors, fmt } from '../theme';
 
 interface Props {
   result: NightResult;
+  isFirstNight: boolean;
   onContinue: () => void;
 }
 
@@ -19,21 +19,17 @@ function Row({ label, value, color }: { label: string; value: string; color?: st
   );
 }
 
-export function SummaryScreen({ result, onContinue }: Props) {
+export function SummaryScreen({ result, isFirstNight, onContinue }: Props) {
   const insets = useSafeAreaInsets();
-  const hours = Math.floor(result.endMinutes / 60);
-  const mins = result.endMinutes % 60;
-  const suppressed = CATEGORIES.filter((c) => result.weights[c.id] < 0.95);
+  const suppressed = TYPES.filter((t) => result.reportWeights[t.id] < 0.95);
+  const newFollows = result.followedChannels.slice(-result.followed).filter((id) => CHANNEL_MAP[id]);
 
   return (
-    <ScrollView
-      style={styles.root}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
-    >
+    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
       <Text style={styles.sun}>☀️</Text>
       <Text style={styles.title}>Good morning</Text>
       <Text style={styles.subtitle}>
-        Night {result.day} · {result.reason === 'asleep' ? 'fell asleep' : 'phone died'} at {clockLabel(result.endMinutes)}
+        Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'your phone died'}
       </Text>
 
       <View style={styles.bigCard}>
@@ -45,12 +41,13 @@ export function SummaryScreen({ result, onContinue }: Props) {
 
       <View style={styles.card}>
         <Row label="From scrolling & likes" value={fmt(result.earned)} />
-        {result.bonus > 0 && <Row label="😴 Sweet dreams bonus (+15%)" value={fmt(result.bonus)} color={colors.sleep} />}
+        {result.bonus > 0 && <Row label="😴 Sweet dreams bonus" value={fmt(result.bonus)} color={colors.sleep} />}
         {result.reason === 'battery' && <Row label="🪫 Phone died: no sleep bonus" value="0" color={colors.textDim} />}
         <Row label="Posts seen" value={`${result.postsSeen}`} />
-        <Row label="Liked / reported" value={`${result.liked} / ${result.reported}`} />
-        <Row label="Screen time" value={`${hours}h ${mins}m`} />
-        <Row label="Battery left" value={`${result.batteryLeft}%`} />
+        <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
+        <Row label="❤️ Liked · 🚩 Reported" value={`${result.liked} · ${result.reported}`} />
+        <Row label="➕ Followed · 🔖 Saved" value={`${result.followed} · ${result.saved}`} />
+        <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />
       </View>
 
       {result.bestPost && (
@@ -63,17 +60,27 @@ export function SummaryScreen({ result, onContinue }: Props) {
         </View>
       )}
 
-      {suppressed.length > 0 && (
+      {(suppressed.length > 0 || newFollows.length > 0) && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Your algorithm</Text>
-          {suppressed.map((c) => (
-            <Row key={c.id} label={`🚩 ${c.label}`} value={`${Math.round(result.weights[c.id] * 100)}% → recovering`} />
+          {newFollows.map((id) => (
+            <Row key={id} label={`➕ ${CHANNEL_MAP[id].handle}`} value="more often" color={colors.battery} />
+          ))}
+          {suppressed.map((t) => (
+            <Row key={t.id} label={`🚩 ${t.label}`} value={`${Math.round(result.reportWeights[t.id] * 100)}% → recovering`} />
           ))}
         </View>
       )}
 
+      {isFirstNight && (
+        <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
+          <Text style={styles.cardTitle}>🛍️ The shop is open</Text>
+          <Text style={styles.best}>Spend dopamine on more likes, reports and follows, a bigger battery, and feed tuning to set up combos.</Text>
+        </View>
+      )}
+
       <Pressable style={styles.btn} onPress={onContinue} testID="summary-continue">
-        <Text style={styles.btnText}>Continue</Text>
+        <Text style={styles.btnText}>{isFirstNight ? 'Open the shop' : 'Continue'}</Text>
       </Pressable>
     </ScrollView>
   );
@@ -81,7 +88,7 @@ export function SummaryScreen({ result, onContinue }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 20, alignItems: 'stretch' },
+  content: { paddingHorizontal: 20 },
   sun: { fontSize: 64, textAlign: 'center' },
   title: { color: colors.text, fontSize: 32, fontWeight: '900', textAlign: 'center' },
   subtitle: { color: colors.textDim, textAlign: 'center', marginTop: 4, marginBottom: 20 },
@@ -93,7 +100,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   rowLabel: { color: colors.textDim, flexShrink: 1 },
   rowValue: { color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  best: { color: colors.text, fontSize: 15 },
+  best: { color: colors.text, fontSize: 15, lineHeight: 21 },
   btn: { backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 18 },
 });

@@ -21,9 +21,10 @@ It's 11 PM. You're in bed. Just one more post…
 Doom Scroll is a cosy, satirical idle game about the feed we can't put down. Scroll an endless feed of fake posts and farm as much dopamine as you can before the night ends.
 
 HOW IT WORKS
-• Scroll: every post gives you dopamine just for looking, unless it's doom news, an ad or (ugh) your ex.
-• Like: collect a post's bonus. Likes are limited each night, so pick wisely.
-• Report: see less of what drains you. Train your own algorithm.
+• Scroll: one swipe, one post. Every post gives you dopamine just for looking, unless it's doom news, an ad or (ugh) your ex.
+• Like: collect a post's bonus and trigger combos. Likes are limited each night, so pick wisely.
+• Report & Follow: see less of what drains you and more of the channels you love. Train your own algorithm.
+• Save for later: keep a combo post and fire it when the moment is right.
 • Battery: every post drains your phone. Videos drain it faster.
 • Sleepiness: ASMR makes you drowsy and drama keeps you awake. Fall asleep for a Sweet Dreams bonus.
 
@@ -68,11 +69,11 @@ Expected result: a low age rating (4+ or 9+). Apple decides the final value.
 
 ## Screenshots
 `store/screenshots/` holds iPhone 6.9" screenshots (1320 × 2868), which is the required size. Upload them in this order:
-1. store-1-feed-2.png (rare post plus like)
-2. store-1-feed-0.png (feed)
-3. store-2-asleep.png
-4. store-4-summary.png
-5. store-3-upgrades.png
+1. store-1-pickup.png (picking up the phone in bed)
+2. store-2-combo.png (rare post, like and combo)
+3. store-3-feed.png
+4. store-4-shop.png (feed tuning)
+5. store-5-asleep.png (falling asleep)
 
 `supportsTablet` is `false`, so you **don't** need iPad screenshots.
 

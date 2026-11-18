@@ -1,9 +1,11 @@
-export type CategoryId =
-  | 'cats'
+import type { Difficulty } from './balance';
+
+export type TypeId =
+  | 'pets'
   | 'memes'
   | 'food'
   | 'travel'
-  | 'gym'
+  | 'fitness'
   | 'friends'
   | 'drama'
   | 'news'
@@ -12,36 +14,80 @@ export type CategoryId =
   | 'asmr'
   | 'ex';
 
+export type TagId =
+  | 'funny'
+  | 'cute'
+  | 'wholesome'
+  | 'aesthetic'
+  | 'cozy'
+  | 'chaos'
+  | 'spicy'
+  | 'relatable'
+  | 'satisfying'
+  | 'motivation'
+  | 'trending'
+  | 'nostalgia';
+
 export type PostKind = 'text' | 'photo' | 'video';
 export type Rarity = 'common' | 'rare' | 'viral';
 export type NightEnd = 'asleep' | 'battery';
 
+export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId };
+
+export interface Combo {
+  match: ComboMatch;
+  mult: number;
+  /** How many upcoming posts it waits for (1 = strictly the next one) */
+  window: number;
+}
+
+export interface ActiveCombo extends Combo {
+  key: string;
+  remaining: number;
+  sourceEmoji: string;
+}
+
+export interface Channel {
+  id: string;
+  handle: string;
+  type: TypeId;
+  avatar: string;
+  signatureTags: TagId[];
+}
+
 export interface Post {
   id: string;
-  category: CategoryId;
-  kind: PostKind;
+  index: number;
+  channelId: string;
   user: string;
+  avatar: string;
+  type: TypeId;
+  kind: PostKind;
+  tags: TagId[];
   caption: string;
   emoji: string;
   colors: [string, string];
   rarity: Rarity;
-  /** Dopamine applied the first time the post is seen. */
   viewReward: number;
-  /** Dopamine collected when liked. */
   likeReward: number;
-  /** Extra sleepiness (negative = wakes you up). */
   sleepDelta: number;
   batteryCost: number;
-  minutes: number;
+  combo: Combo | null;
+  /** Combo multiplier that landed on this post when it was seen */
+  boost: number;
+  fromFollowed: boolean;
   seen: boolean;
   liked: boolean;
   reported: boolean;
+  saved: boolean;
 }
 
 export interface Upgrades {
   battery: number;
   likes: number;
   reports: number;
+  follows: number;
+  saves: number;
   coffee: number;
   algorithm: number;
 }
@@ -50,26 +96,38 @@ export type UpgradeId = keyof Upgrades;
 export interface Stats {
   nights: number;
   postsSeen: number;
-  minutesScrolled: number;
   likes: number;
   reports: number;
+  follows: number;
+  saves: number;
+  combos: number;
   fellAsleep: number;
   phoneDied: number;
   bestNight: number;
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
+  seed: number;
   day: number;
+  difficulty: Difficulty;
   dopamine: number;
   lifetimeDopamine: number;
   upgrades: Upgrades;
-  weights: Record<CategoryId, number>;
+  /** Shop "show more / less": −max..+max */
+  typeBias: Record<TypeId, number>;
+  /** Tag perk levels */
+  tagPerks: Record<TagId, number>;
+  /** Report suppression, 0.1..1, recovers each morning */
+  reportWeights: Record<TypeId, number>;
+  followed: string[];
+  saved: Post[];
   stats: Stats;
-  tutorialDone: boolean;
+  firstNightDone: boolean;
 }
 
 export interface NightState {
+  seed: number;
   day: number;
   battery: number;
   batteryMax: number;
@@ -77,19 +135,25 @@ export interface NightState {
   sleepiness: number;
   likesLeft: number;
   reportsLeft: number;
-  /** Minutes since 23:00. */
-  minutes: number;
+  followsLeft: number;
+  savesLeft: number;
   earned: number;
+  /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
   posts: Post[];
   index: number;
   seenCount: number;
   likedCount: number;
   reportedCount: number;
-  categorySeen: Partial<Record<CategoryId, number>>;
-  weights: Record<CategoryId, number>;
+  followedCount: number;
+  savedCount: number;
+  comboHits: number;
+  typeSeen: Partial<Record<TypeId, number>>;
+  reportWeights: Record<TypeId, number>;
+  followed: string[];
+  saved: Post[];
+  activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
   ended: NightEnd | null;
-  nextId: number;
 }
 
 export interface NightResult {
@@ -101,11 +165,13 @@ export interface NightResult {
   postsSeen: number;
   liked: number;
   reported: number;
-  endMinutes: number;
+  followed: number;
+  saved: number;
+  comboHits: number;
   batteryLeft: number;
   forgotToCharge: boolean;
   bestPost: NightState['bestPost'];
-  weights: Record<CategoryId, number>;
+  reportWeights: Record<TypeId, number>;
+  followedChannels: string[];
+  savedPosts: Post[];
 }
-
-export type Rng = () => number;

@@ -1,115 +1,129 @@
-import { CATEGORIES } from './content';
-import { CategoryId, SaveData, UpgradeId, Upgrades } from './types';
-
-export const MAX_LEVEL = 10;
+import { Balance, getBalance } from './balance';
+import { TAG_IDS, TYPE_IDS } from './content';
+import { newPlayerSeed } from './rng';
+import { SaveData, TagId, TypeId, UpgradeId } from './types';
 
 export interface UpgradeDef {
   id: UpgradeId;
   name: string;
   emoji: string;
-  description: (level: number) => string;
-  baseCost: number;
+  describe: (level: number, b: Balance) => string;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export const UPGRADES: UpgradeDef[] = [
-  {
-    id: 'battery',
-    name: 'Bigger Battery',
-    emoji: '🔋',
-    description: (l) => `Max battery ${batteryMax(l)}%`,
-    baseCost: 60,
-  },
-  {
-    id: 'likes',
-    name: 'More Likes',
-    emoji: '❤️',
-    description: (l) => `${likesPerNight(l)} likes per night`,
-    baseCost: 80,
-  },
-  {
-    id: 'reports',
-    name: 'More Reports',
-    emoji: '🚩',
-    description: (l) => `${reportsPerNight(l)} reports per night`,
-    baseCost: 50,
-  },
+  { id: 'likes', name: 'More Likes', emoji: '❤️', describe: (l, b) => `${plural(b.start.likes + l * b.perLevel.likes, 'like')} per night` },
+  { id: 'reports', name: 'More Reports', emoji: '🚩', describe: (l, b) => `${plural(b.start.reports + l * b.perLevel.reports, 'report')} per night` },
+  { id: 'follows', name: 'More Follows', emoji: '➕', describe: (l, b) => `${plural(b.start.follows + l * b.perLevel.follows, 'follow')} per night` },
+  { id: 'saves', name: 'Save for Later', emoji: '🔖', describe: (l, b) => `${plural(b.start.saves + l * b.perLevel.saves, 'save')} per night` },
+  { id: 'battery', name: 'Bigger Battery', emoji: '🔋', describe: (l, b) => `Max battery ${b.start.battery + l * b.perLevel.battery}%` },
   {
     id: 'coffee',
     name: 'Late Coffee',
     emoji: '☕',
-    description: (l) => (l === 0 ? 'Normal sleepiness' : `−${Math.round((1 - sleepMultiplier(l)) * 100)}% sleepiness gain`),
-    baseCost: 100,
+    describe: (l, b) => (l === 0 ? 'Normal sleepiness' : `−${Math.round(l * b.sleep.coffeePerLevel * 100)}% sleepiness gain`),
   },
   {
     id: 'algorithm',
     name: 'Algorithm Hack',
     emoji: '📈',
-    description: (l) => {
-      const o = rarityOdds(l);
-      return `Rare ${(o.rare * 100).toFixed(0)}% · Viral ${(o.viral * 100).toFixed(1)}%`;
+    describe: (l, b) => {
+      const o = rarityOdds(l, b);
+      return `Rare ${(o.rare * 100).toFixed(1)}% · Viral ${(o.viral * 100).toFixed(1)}%`;
     },
-    baseCost: 150,
   },
 ];
 
-export const batteryMax = (level: number) => 100 + 15 * level;
-export const likesPerNight = (level: number) => 5 + 2 * level;
-export const reportsPerNight = (level: number) => 3 + level;
-export const sleepMultiplier = (level: number) => 1 - 0.08 * level;
-export const rarityOdds = (level: number) => ({
-  rare: 0.08 + 0.015 * level,
-  viral: 0.015 + 0.006 * level,
+export const batteryMax = (l: number, b: Balance) => b.start.battery + l * b.perLevel.battery;
+export const sleepMultiplier = (l: number, b: Balance) => Math.max(0.2, 1 - l * b.sleep.coffeePerLevel);
+export const rarityOdds = (l: number, b: Balance) => ({
+  rare: b.rarity.rare + l * b.rarity.rarePerAlgoLevel,
+  viral: b.rarity.viral + l * b.rarity.viralPerAlgoLevel,
 });
 
-export function upgradeCost(def: UpgradeDef, level: number): number {
-  return Math.round(def.baseCost * Math.pow(1.6, level));
-}
+const cost = (base: number, level: number, b: Balance) => Math.round(base * Math.pow(b.costs.growth, level));
 
-export function canBuy(save: SaveData, id: UpgradeId): boolean {
-  const def = UPGRADES.find((u) => u.id === id)!;
-  const level = save.upgrades[id];
-  return level < MAX_LEVEL && save.dopamine >= upgradeCost(def, level);
-}
+export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
+/** Moving a type bias one step further from 0 (either direction) */
+export const typeBiasCost = (level: number, b: Balance) => cost(b.costs.typeBias, Math.abs(level), b);
+export const tagPerkCost = (level: number, b: Balance) => cost(b.costs.tagPerk, level, b);
 
 export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
-  if (!canBuy(save, id)) return save;
-  const def = UPGRADES.find((u) => u.id === id)!;
+  const b = getBalance(save.difficulty);
   const level = save.upgrades[id];
-  const upgrades: Upgrades = { ...save.upgrades, [id]: level + 1 };
-  return { ...save, dopamine: save.dopamine - upgradeCost(def, level), upgrades };
+  const c = upgradeCost(id, level, b);
+  if (level >= b.maxUpgradeLevel || save.dopamine < c) return save;
+  return { ...save, dopamine: save.dopamine - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
 }
 
-export function defaultWeights(): Record<CategoryId, number> {
-  return Object.fromEntries(CATEGORIES.map((c) => [c.id, 1])) as Record<CategoryId, number>;
+/** dir = +1 "show more", −1 "show less". Moving back toward 0 is free. */
+export function typeBiasStepCost(save: SaveData, type: TypeId, dir: 1 | -1): number | null {
+  const b = getBalance(save.difficulty);
+  const level = save.typeBias[type];
+  const next = level + dir;
+  if (Math.abs(next) > b.typeBias.maxLevel) return null;
+  return Math.abs(next) < Math.abs(level) ? 0 : typeBiasCost(level, b);
 }
 
-/** Reported categories drift 15% back toward normal every morning. */
-export function recoverWeights(w: Record<CategoryId, number>): Record<CategoryId, number> {
+export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveData {
+  const c = typeBiasStepCost(save, type, dir);
+  if (c === null || save.dopamine < c) return save;
+  return { ...save, dopamine: save.dopamine - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
+}
+
+export function buyTagPerk(save: SaveData, tag: TagId): SaveData {
+  const b = getBalance(save.difficulty);
+  const level = save.tagPerks[tag];
+  const c = tagPerkCost(level, b);
+  if (level >= b.tagPerk.maxLevel || save.dopamine < c) return save;
+  return { ...save, dopamine: save.dopamine - c, tagPerks: { ...save.tagPerks, [tag]: level + 1 } };
+}
+
+export const unfollow = (save: SaveData, channelId: string): SaveData => ({
+  ...save,
+  followed: save.followed.filter((c) => c !== channelId),
+});
+
+const fill = <K extends string>(keys: K[], v: number) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
+export const defaultTypeRecord = (v: number) => fill(TYPE_IDS, v);
+export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
+
+/** Reported types drift back toward normal every morning. */
+export function recoverReportWeights(w: Record<TypeId, number>, b: Balance): Record<TypeId, number> {
   const out = { ...w };
-  (Object.keys(out) as CategoryId[]).forEach((k) => {
-    out[k] = Math.min(1, out[k] + (1 - out[k]) * 0.15);
+  (Object.keys(out) as TypeId[]).forEach((k) => {
+    out[k] = Math.min(1, out[k] + (1 - out[k]) * b.report.recoveryPerNight);
   });
   return out;
 }
 
-export function newSave(): SaveData {
+export function newSave(seed = newPlayerSeed()): SaveData {
   return {
-    version: 1,
+    version: 2,
+    seed,
     day: 1,
+    difficulty: 'normal',
     dopamine: 0,
     lifetimeDopamine: 0,
-    upgrades: { battery: 0, likes: 0, reports: 0, coffee: 0, algorithm: 0 },
-    weights: defaultWeights(),
+    upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0 },
+    typeBias: defaultTypeRecord(0),
+    tagPerks: defaultTagRecord(0),
+    reportWeights: defaultTypeRecord(1),
+    followed: [],
+    saved: [],
     stats: {
       nights: 0,
       postsSeen: 0,
-      minutesScrolled: 0,
       likes: 0,
       reports: 0,
+      follows: 0,
+      saves: 0,
+      combos: 0,
       fellAsleep: 0,
       phoneDied: 0,
       bestNight: 0,
     },
-    tutorialDone: false,
+    firstNightDone: false,
   };
 }

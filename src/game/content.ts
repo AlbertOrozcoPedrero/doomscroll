@@ -1,268 +1,446 @@
-import { CategoryId, PostKind } from './types';
+/**
+ * Content definitions. Captions and handles are built from keyword lists and
+ * templates, so you can add variety by adding words, not code.
+ */
+import { pick, Rng, rngFor } from './rng';
+import { Channel, PostKind, TagId, TypeId } from './types';
 
-export interface CategoryDef {
-  id: CategoryId;
+export interface TagDef {
+  id: TagId;
   label: string;
-  emojis: string[];
-  captions: string[];
-  users: string[];
-  colors: [string, string][];
-  /** [min, max] dopamine on view */
-  view: [number, number];
-  /** [min, max] dopamine on like */
-  like: [number, number];
-  /** Extra sleepiness per view (negative wakes you up) */
-  sleep: number;
-  /** Relative chance of text / photo / video */
-  kinds: [number, number, number];
-  baseWeight: number;
+  color: string;
 }
 
-export const CATEGORIES: CategoryDef[] = [
+export const TAGS: TagDef[] = [
+  { id: 'funny', label: '#funny', color: '#ffb020' },
+  { id: 'cute', label: '#cute', color: '#ff7eb6' },
+  { id: 'wholesome', label: '#wholesome', color: '#7ee081' },
+  { id: 'aesthetic', label: '#aesthetic', color: '#c6a7ff' },
+  { id: 'cozy', label: '#cozy', color: '#ffb38a' },
+  { id: 'chaos', label: '#chaos', color: '#ff5c5c' },
+  { id: 'spicy', label: '#spicy', color: '#ff7a3d' },
+  { id: 'relatable', label: '#relatable', color: '#5ec8ff' },
+  { id: 'satisfying', label: '#satisfying', color: '#5effd1' },
+  { id: 'motivation', label: '#motivation', color: '#ffd23f' },
+  { id: 'trending', label: '#trending', color: '#ff4dd2' },
+  { id: 'nostalgia', label: '#nostalgia', color: '#d9b38c' },
+];
+export const TAG_MAP = Object.fromEntries(TAGS.map((t) => [t.id, t])) as Record<TagId, TagDef>;
+
+export interface TypeDef {
+  id: TypeId;
+  label: string;
+  icon: string;
+  emojis: string[];
+  colors: [string, string][];
+  view: [number, number];
+  like: [number, number];
+  sleep: number;
+  kinds: [number, number, number];
+  baseWeight: number;
+  /** Tags this type likes to carry */
+  tagAffinity: TagId[];
+  /** Can carry combos and go rare/viral */
+  positive: boolean;
+  /** Fixed, hand-written captions */
+  captions: string[];
+  /** Templates with {slot} placeholders filled from `words` */
+  templates: string[];
+  words: Record<string, string[]>;
+  /** Handle generator parts */
+  handleRoots: string[];
+  channelCount: number;
+}
+
+const HANDLE_PREFIX = ['', '', '', 'the.', 'its', 'just', 'daily', 'not', 'real', 'big', 'tiny', 'mr.', 'ms.'];
+const HANDLE_SUFFIX = ['', 'vibes', 'club', 'hub', '.jpg', '_irl', 'lab', 'daily', 'zone', 'tv', '.exe', 'world', '99', '24/7'];
+
+export const TYPES: TypeDef[] = [
   {
-    id: 'cats',
-    label: 'Cats',
-    emojis: ['🐱', '😺', '🐈', '😹', '🐈‍⬛'],
-    captions: [
-      'he knocked it off the table and looked me in the eye',
-      'my cat has a podcast now',
-      'POV: you said “no” to a cat',
-      'loaf mode activated',
-      'he fits, therefore he sits',
-      'caught him doing taxes again',
-    ],
-    users: ['@whiskerdaily', '@catboss', '@purrfectly', '@mr.mittens'],
+    id: 'pets',
+    label: 'Pets',
+    icon: '🐾',
+    emojis: ['🐱', '😺', '🐈', '🐶', '🐕', '🐹', '🐰', '🦜', '🐈‍⬛'],
     colors: [['#ffb86b', '#ff7a59'], ['#f6d365', '#fda085'], ['#ffd1a1', '#ff9a8b']],
     view: [2, 4],
     like: [6, 10],
     sleep: 1,
     kinds: [0, 3, 4],
     baseWeight: 1.2,
+    tagAffinity: ['cute', 'funny', 'wholesome', 'chaos'],
+    positive: true,
+    captions: ['he fits, therefore he sits', 'loaf mode activated', 'POV: you said “no” to a cat', 'caught him doing taxes again'],
+    templates: [
+      'my {pet} {did} at 3am',
+      '{pet} vs {object}: round {n}',
+      'POV: your {pet} hears the {sound}',
+      'day {n} of my {pet} {did}',
+      'rate my {pet}’s {thing} 1–10',
+    ],
+    words: {
+      pet: ['cat', 'dog', 'hamster', 'bunny', 'parrot', 'corgi', 'kitten'],
+      did: ['knocked over a glass', 'judged me silently', 'learned to open the fridge', 'screamed at nothing', 'stole a whole sandwich'],
+      object: ['cucumber', 'vacuum', 'mirror', 'cardboard box', 'laser dot'],
+      sound: ['treat bag', 'doorbell', 'can opener', 'word “walk”'],
+      thing: ['side-eye', 'zoomies', 'sleeping position', 'tiny beans'],
+    },
+    handleRoots: ['whisker', 'purr', 'paws', 'meow', 'doggo', 'floof', 'beans'],
+    channelCount: 6,
   },
   {
     id: 'memes',
     label: 'Memes',
-    emojis: ['🤣', '💀', '🗿', '🤡', '😭'],
-    captions: [
-      'me explaining to my boss why I need 3 monitors',
-      'nobody: absolutely nobody: me at 2am:',
-      'this is fine 🔥',
-      'when the wifi drops for 0.2 seconds',
-      'tell me you’re tired without telling me',
-      'my last brain cell during a meeting',
-    ],
-    users: ['@memelord', '@dankvault', '@lol.factory', '@shitpostsensei'],
+    icon: '🤣',
+    emojis: ['🤣', '💀', '🗿', '🤡', '😭', '🫠', '😐'],
     colors: [['#a18cd1', '#fbc2eb'], ['#8ec5fc', '#e0c3fc'], ['#c471f5', '#fa71cd']],
     view: [3, 6],
     like: [4, 8],
     sleep: 0.5,
     kinds: [3, 4, 2],
     baseWeight: 1.4,
+    tagAffinity: ['funny', 'relatable', 'chaos', 'trending'],
+    positive: true,
+    captions: ['nobody: absolutely nobody: me at 2am:', 'this is fine 🔥', 'my last brain cell during a meeting'],
+    templates: [
+      'me explaining to my {person} why I need {thing}',
+      'when the {thing} {happens} for 0.2 seconds',
+      'tell me you’re {state} without telling me',
+      'me: I’ll sleep early tonight. also me at {late}:',
+      'my {person} when I say “{quote}”',
+    ],
+    words: {
+      person: ['boss', 'mom', 'therapist', 'landlord', 'group chat', 'cat'],
+      thing: ['3 monitors', 'wifi', 'another coffee', 'a nap', 'a new hobby'],
+      happens: ['drops', 'lags', 'disappears', 'judges me'],
+      state: ['tired', 'broke', 'chronically online', 'a millennial', 'gen z'],
+      late: ['3:47am', 'sunrise', '4am', '2:59am'],
+      quote: ['one more episode', 'I’m on my way', 'it’s just a phase', 'I can fix it'],
+    },
+    handleRoots: ['meme', 'dank', 'lol', 'shitpost', 'cringe', 'brainrot', 'kek'],
+    channelCount: 6,
   },
   {
     id: 'food',
     label: 'Food',
-    emojis: ['🍜', '🍕', '🍣', '🥐', '🍔', '🧀'],
-    captions: [
-      'the cheese pull you didn’t know you needed',
-      'midnight ramen hits different',
-      'rating every croissant in the city: #47',
-      'POV: grandma says “just a little more”',
-      'made a 12-layer lasagna for no reason',
-    ],
-    users: ['@hungryhannah', '@forkyeah', '@snack.theory', '@chefbro'],
+    icon: '🍜',
+    emojis: ['🍜', '🍕', '🍣', '🥐', '🍔', '🧀', '🌮', '🍩', '🥟'],
     colors: [['#f9d423', '#ff4e50'], ['#fce38a', '#f38181'], ['#ffecd2', '#fcb69f']],
     view: [1, 3],
     like: [5, 9],
     sleep: 1.5,
     kinds: [0, 3, 3],
     baseWeight: 1,
+    tagAffinity: ['cozy', 'satisfying', 'aesthetic', 'spicy'],
+    positive: true,
+    captions: ['the cheese pull you didn’t know you needed', 'midnight ramen hits different'],
+    templates: [
+      'rating every {dish} in the city: #{n}',
+      '{n}-layer {dish} for no reason',
+      'POV: grandma’s {dish} at {place}',
+      'the crunch on this {dish} 😮‍💨',
+      'I tried the viral {dish} so you don’t have to',
+    ],
+    words: {
+      dish: ['croissant', 'lasagna', 'ramen', 'taco', 'cheesecake', 'dumpling', 'smash burger', 'paella'],
+      place: ['midnight', 'Sunday lunch', 'the beach', 'Christmas'],
+    },
+    handleRoots: ['hungry', 'fork', 'snack', 'chef', 'yum', 'nom', 'crumbs'],
+    channelCount: 6,
   },
   {
     id: 'travel',
     label: 'Travel',
-    emojis: ['🏝️', '🏔️', '🌅', '✈️', '🗼'],
-    captions: [
-      'quit my job to live in a van, AMA',
-      'hidden beach nobody knows about (2M views)',
-      'sunrise from 4,000 m — worth it',
-      'this hotel has a slide into the pool',
-      'packing for 3 months in one backpack',
-    ],
-    users: ['@wanderlucy', '@nomad.nico', '@passportpls', '@offgrid.ana'],
+    icon: '✈️',
+    emojis: ['🏝️', '🏔️', '🌅', '✈️', '🗼', '🏕️', '🗺️'],
     colors: [['#43e97b', '#38f9d7'], ['#4facfe', '#00f2fe'], ['#89f7fe', '#66a6ff']],
     view: [1, 3],
     like: [8, 14],
     sleep: 1,
     kinds: [0, 3, 3],
     baseWeight: 0.9,
+    tagAffinity: ['aesthetic', 'wholesome', 'trending', 'nostalgia'],
+    positive: true,
+    captions: ['quit my job to live in a van, AMA', 'packing for 3 months in one backpack'],
+    templates: [
+      'hidden {spot} nobody knows about ({n}M views)',
+      'sunrise from {n},000 m — worth it',
+      'this {stay} has a {feature}',
+      '{n} days in {country} for under {n}00€',
+    ],
+    words: {
+      spot: ['beach', 'waterfall', 'café', 'lake', 'viewpoint'],
+      stay: ['hotel', 'treehouse', 'hostel', 'cabin'],
+      feature: ['slide into the pool', 'glass floor', 'cat concierge', 'hot spring'],
+      country: ['Japan', 'Portugal', 'Iceland', 'Mexico', 'Norway', 'Italy'],
+    },
+    handleRoots: ['wander', 'nomad', 'passport', 'offgrid', 'jetlag', 'roam', 'atlas'],
+    channelCount: 6,
   },
   {
-    id: 'gym',
-    label: 'Gym',
-    emojis: ['💪', '🏋️', '🔥', '🥇'],
-    captions: [
-      '5am club. what’s your excuse?',
-      'day 300 of never skipping leg day',
-      'this one trick fixed my posture',
-      'PR attempt — wait for it',
-    ],
-    users: ['@gainzgoblin', '@liftlife', '@coach.ruben', '@protein.queen'],
+    id: 'fitness',
+    label: 'Fitness',
+    icon: '💪',
+    emojis: ['💪', '🏋️', '🔥', '🥇', '🧘', '🏃'],
     colors: [['#ff0844', '#ffb199'], ['#f83600', '#f9d423']],
     view: [0, 2],
     like: [6, 12],
     sleep: -1,
     kinds: [1, 2, 4],
     baseWeight: 0.8,
+    tagAffinity: ['motivation', 'satisfying', 'trending', 'spicy'],
+    positive: true,
+    captions: ['5am club. what’s your excuse?', 'PR attempt — wait for it'],
+    templates: [
+      'day {n} of never skipping {muscle} day',
+      'this one trick fixed my {issue}',
+      '{n} {exercise} a day for {n} days. results:',
+      'gym crush saw me {fail}',
+    ],
+    words: {
+      muscle: ['leg', 'chest', 'back', 'arm', 'core'],
+      issue: ['posture', 'back pain', 'sleep', 'motivation'],
+      exercise: ['push-ups', 'squats', 'burpees', 'pull-ups'],
+      fail: ['drop the bar', 'fall off the treadmill', 'grunt too loud'],
+    },
+    handleRoots: ['gainz', 'lift', 'coach', 'protein', 'pump', 'swole', 'reps'],
+    channelCount: 6,
   },
   {
     id: 'friends',
     label: 'Friends',
-    emojis: ['🥳', '📸', '🎂', '🍻', '🫶'],
-    captions: [
-      'your bestie posted a throwback of you two',
-      'group trip photo dump 📸',
-      'happy birthday to my favourite human',
-      'we got engaged!! 💍',
-      'new puppy just dropped',
-    ],
-    users: ['@marta.g', '@pablo_rz', '@laia.v', '@jordi.m'],
+    icon: '🫶',
+    emojis: ['🥳', '📸', '🎂', '🍻', '🫶', '💍', '🐶'],
     colors: [['#fa709a', '#fee140'], ['#ff9a9e', '#fecfef']],
     view: [2, 4],
     like: [10, 16],
     sleep: 0,
     kinds: [1, 4, 1],
     baseWeight: 0.7,
+    tagAffinity: ['wholesome', 'nostalgia', 'cute', 'funny'],
+    positive: true,
+    captions: ['we got engaged!! 💍', 'new puppy just dropped'],
+    templates: [
+      'your bestie posted a throwback from {year}',
+      '{event} photo dump 📸',
+      'happy birthday to my favourite {who}',
+      'remember when we {memory}?',
+    ],
+    words: {
+      year: ['2012', '2016', 'high school', 'that summer'],
+      event: ['group trip', 'wedding', 'festival', 'graduation'],
+      who: ['human', 'gremlin', 'roommate', 'chaos agent'],
+      memory: ['got lost in Lisbon', 'missed the last train', 'tried karaoke', 'adopted that cat'],
+    },
+    handleRoots: ['marta', 'pablo', 'laia', 'jordi', 'nuria', 'alex', 'sergi', 'carla'],
+    channelCount: 8,
   },
   {
     id: 'drama',
     label: 'Drama',
-    emojis: ['☕', '👀', '🍿', '😱'],
-    captions: [
-      'influencer apology video #3 (part 1 of 7)',
-      'the comments section is a WAR ZONE',
-      'storytime: my roommate stole my identity',
-      'celebrity unfollowed celebrity. thread 🧵',
-    ],
-    users: ['@teaspiller', '@gossip.gpt', '@juicyupdates', '@thetealab'],
+    icon: '☕',
+    emojis: ['☕', '👀', '🍿', '😱', '🫖'],
     colors: [['#30cfd0', '#330867'], ['#5f72bd', '#9b23ea']],
     view: [5, 9],
     like: [2, 5],
     sleep: -3,
     kinds: [3, 1, 3],
     baseWeight: 1,
+    tagAffinity: ['spicy', 'chaos', 'trending'],
+    positive: true,
+    captions: ['the comments section is a WAR ZONE'],
+    templates: [
+      'influencer apology video #{n} (part 1 of {n})',
+      'storytime: my {who} {did}',
+      '{celeb} unfollowed {celeb}. thread 🧵',
+    ],
+    words: {
+      who: ['roommate', 'ex-boss', 'neighbour', 'wedding planner'],
+      did: ['stole my identity', 'sold my couch', 'faked a whole vacation', 'started a cult'],
+      celeb: ['a pop star', 'a youtuber', 'an influencer', 'a reality star'],
+    },
+    handleRoots: ['tea', 'gossip', 'juicy', 'receipts', 'spill', 'messy'],
+    channelCount: 5,
   },
   {
     id: 'news',
     label: 'Doom news',
-    emojis: ['📉', '🌪️', '🚨', '📰'],
-    captions: [
-      'BREAKING: everything is getting more expensive',
-      'scientists warn about the thing you were worried about',
-      '10 reasons your rent will double',
-      'experts: “it’s worse than we thought”',
-    ],
-    users: ['@breaking.now', '@doomwire', '@headline.hub'],
+    icon: '📉',
+    emojis: ['📉', '🌪️', '🚨', '📰', '🔥'],
     colors: [['#434343', '#000000'], ['#2c3e50', '#4ca1af']],
     view: [-6, -2],
     like: [0, 2],
     sleep: -4,
     kinds: [4, 2, 1],
     baseWeight: 0.9,
+    tagAffinity: ['trending', 'chaos'],
+    positive: false,
+    captions: ['experts: “it’s worse than we thought”'],
+    templates: [
+      'BREAKING: {thing} is getting more expensive',
+      '{n} reasons your {thing} will double',
+      'scientists warn about {worry}',
+    ],
+    words: {
+      thing: ['rent', 'coffee', 'everything', 'avocado toast', 'electricity'],
+      worry: ['the thing you were worried about', 'your sleep', 'your screen time', 'microplastics'],
+    },
+    handleRoots: ['breaking', 'doomwire', 'headline', 'alert', 'bulletin'],
+    channelCount: 4,
   },
   {
     id: 'ads',
     label: 'Ads',
-    emojis: ['🛒', '💸', '📦', '🧴'],
-    captions: [
-      'Sponsored · This mattress will fix your life',
-      'Sponsored · You won’t believe this one weird gadget',
-      'Sponsored · Learn to code in 7 days!!',
-      'Sponsored · 90% OFF (ends in 00:59)',
-    ],
-    users: ['Sponsored', 'Sponsored', 'Promoted'],
+    icon: '🛒',
+    emojis: ['🛒', '💸', '📦', '🧴', '🛏️'],
     colors: [['#d7d2cc', '#304352'], ['#bdc3c7', '#2c3e50']],
     view: [-3, -1],
     like: [0, 0],
     sleep: 2,
     kinds: [1, 2, 3],
     baseWeight: 1,
+    tagAffinity: ['trending'],
+    positive: false,
+    captions: ['Learn to code in 7 days!!', '90% OFF (ends in 00:59)'],
+    templates: ['This {product} will fix your life', 'You won’t believe this one weird {product}'],
+    words: { product: ['mattress', 'gadget', 'serum', 'blue-light glasses', 'smart pillow', 'course'] },
+    handleRoots: ['shopnow', 'deals', 'buymore', 'promo'],
+    channelCount: 4,
   },
   {
     id: 'crypto',
     label: 'Crypto bros',
+    icon: '🚀',
     emojis: ['🚀', '🪙', '📈', '💎'],
-    captions: [
-      'this coin is going to 100x (not financial advice)',
-      'I made 40k while you were sleeping',
-      'diamond hands 💎🙌 hold the line',
-      'my lambo arrives Tuesday',
-    ],
-    users: ['@moonboi', '@hodl.harry', '@alpha.leaks'],
     colors: [['#f7971e', '#ffd200'], ['#11998e', '#38ef7d']],
     view: [-2, 6],
     like: [-5, 15],
     sleep: -1,
     kinds: [2, 1, 3],
     baseWeight: 0.6,
+    tagAffinity: ['spicy', 'chaos', 'motivation'],
+    positive: true,
+    captions: ['diamond hands 💎🙌 hold the line', 'my lambo arrives Tuesday'],
+    templates: ['this coin is going to {n}00x (not financial advice)', 'I made {n}0k while you were {doing}'],
+    words: { doing: ['sleeping', 'scrolling', 'at work', 'reading this'] },
+    handleRoots: ['moon', 'hodl', 'alpha', 'degen', 'whale'],
+    channelCount: 4,
   },
   {
     id: 'asmr',
     label: 'ASMR',
-    emojis: ['🫧', '🌧️', '🕯️', '🎧'],
-    captions: [
-      'rain on a tent for 10 hours',
-      'soft-spoken whispers to help you sleep',
-      'kinetic sand cutting, so satisfying',
-      'tapping on glass jars 🫙',
-    ],
-    users: ['@whisper.wave', '@calm.corner', '@sleepytingles'],
+    icon: '🫧',
+    emojis: ['🫧', '🌧️', '🕯️', '🎧', '🧸'],
     colors: [['#a8edea', '#fed6e3'], ['#c1dfc4', '#deecdd']],
     view: [1, 2],
     like: [3, 6],
     sleep: 6,
     kinds: [0, 1, 4],
     baseWeight: 0.7,
+    tagAffinity: ['cozy', 'satisfying', 'aesthetic'],
+    positive: true,
+    captions: ['soft-spoken whispers to help you sleep'],
+    templates: ['{sound} for {n} hours', '{thing} cutting, so satisfying', 'tapping on {thing} 🫙'],
+    words: {
+      sound: ['rain on a tent', 'a crackling fireplace', 'ocean waves', 'a cat purring'],
+      thing: ['kinetic sand', 'glass jars', 'soap', 'honeycomb'],
+    },
+    handleRoots: ['whisper', 'calm', 'tingle', 'sleepy', 'hush'],
+    channelCount: 4,
   },
   {
     id: 'ex',
     label: 'Your ex',
+    icon: '💔',
     emojis: ['💔', '🥀', '🙃'],
-    captions: [
-      'your ex posted: “finally happy 🥰”',
-      'your ex is on vacation… with someone',
-      'your ex adopted the dog you wanted',
-      'your ex just got promoted',
-    ],
-    users: ['@the.ex', '@not.thinking.of.u'],
     colors: [['#ee0979', '#ff6a00'], ['#3a1c71', '#d76d77']],
     view: [-8, -4],
     like: [-10, -6],
     sleep: -5,
     kinds: [1, 4, 1],
     baseWeight: 0.35,
+    tagAffinity: ['spicy', 'nostalgia'],
+    positive: false,
+    captions: ['your ex posted: “finally happy 🥰”'],
+    templates: ['your ex is in {place}… with someone', 'your ex just {did}'],
+    words: {
+      place: ['Paris', 'Bali', 'your favourite restaurant', 'Ibiza'],
+      did: ['got promoted', 'adopted the dog you wanted', 'ran a marathon', 'got a new haircut'],
+    },
+    handleRoots: ['the.ex', 'not.thinking.of.u'],
+    channelCount: 1,
   },
 ];
 
-export const CATEGORY_MAP: Record<CategoryId, CategoryDef> = Object.fromEntries(
-  CATEGORIES.map((c) => [c.id, c]),
-) as Record<CategoryId, CategoryDef>;
-
+export const TYPE_MAP = Object.fromEntries(TYPES.map((t) => [t.id, t])) as Record<TypeId, TypeDef>;
+export const TYPE_IDS = TYPES.map((t) => t.id);
+export const TAG_IDS = TAGS.map((t) => t.id);
 export const KINDS: PostKind[] = ['text', 'photo', 'video'];
 
-export const KIND_BATTERY: Record<PostKind, number> = { text: 1, photo: 2, video: 3.5 };
-export const KIND_MINUTES: Record<PostKind, number> = { text: 2, photo: 2, video: 4 };
+/** Fills `{slot}` placeholders. `{n}` is a small random number. */
+export function fillTemplate(rng: Rng, template: string, words: Record<string, string[]>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => {
+    if (key === 'n') return String(Math.floor(rng() * 9) + 2);
+    const list = words[key];
+    return list ? pick(rng, list) : key;
+  });
+}
+
+export function makeCaption(rng: Rng, t: TypeDef): string {
+  if (t.captions.length && rng() < 0.3) return pick(rng, t.captions);
+  return fillTemplate(rng, pick(rng, t.templates), t.words);
+}
+
+function makeHandle(rng: Rng, t: TypeDef, taken: Set<string>): string {
+  if (t.id === 'ex') return '@the.ex';
+  for (let i = 0; i < 20; i++) {
+    const root = pick(rng, t.handleRoots);
+    const pre = pick(rng, HANDLE_PREFIX);
+    const suf = pick(rng, HANDLE_SUFFIX);
+    const handle = `@${pre}${root}${suf}`.replace(/\.\./g, '.');
+    if (!taken.has(handle)) {
+      taken.add(handle);
+      return handle;
+    }
+  }
+  return `@${pick(rng, t.handleRoots)}${taken.size}`;
+}
+
+/** Same roster for every player, since it's built from a fixed world seed. */
+export const WORLD_SEED = 'doomscroll-world-v1';
+
+function buildChannels(): Channel[] {
+  const rng = rngFor(WORLD_SEED, 'channels');
+  const taken = new Set<string>();
+  const out: Channel[] = [];
+  for (const t of TYPES) {
+    for (let i = 0; i < t.channelCount; i++) {
+      const sig = new Set<TagId>();
+      sig.add(pick(rng, t.tagAffinity));
+      if (rng() < 0.5) sig.add(pick(rng, t.tagAffinity));
+      out.push({
+        id: `${t.id}-${i}`,
+        handle: makeHandle(rng, t, taken),
+        type: t.id,
+        avatar: pick(rng, t.emojis),
+        signatureTags: [...sig],
+      });
+    }
+  }
+  return out;
+}
+
+export const CHANNELS = buildChannels();
+export const CHANNEL_MAP = Object.fromEntries(CHANNELS.map((c) => [c.id, c])) as Record<string, Channel>;
+export const channelsOfType = (type: TypeId) => CHANNELS.filter((c) => c.type === type);
 
 export const ASLEEP_QUIPS = [
-  'You drifted off mid-scroll. Your phone landed on your face. Worth it.',
+  'You drifted off mid-scroll. The phone landed on your face. Worth it.',
   'Out like a light. The algorithm will miss you.',
   'Sleep won. For now.',
-  'You fell asleep with the phone still glowing. Classic.',
 ];
 
 export const BATTERY_QUIPS = [
   'Your phone died before you did. Charger was 2 m away.',
   '1%… 0%. Darkness. Just you and your thoughts now. Terrifying.',
-  'The screen went black. You stared at the ceiling until 4 AM.',
   'Battery: 0%. Regret: 100%.',
 ];

@@ -20,14 +20,15 @@ npm start          # Expo dev server (Expo Go / simulator)
 
 ## Project layout
 ```
-App.tsx                     screen state machine (home → night → summary)
-src/game/types.ts           data model
-src/game/content.ts         post categories, captions, rewards  ← tweak content here
-src/game/engine.ts          pure game logic (view / like / report / tick / end)
-src/game/economy.ts         upgrades, costs, save defaults      ← tweak balance here
+App.tsx                     flow: first night auto-starts → summary → shop → night…
+src/game/balance.ts         ALL tunable numbers + difficulty presets  ← balance here
+src/game/content.ts         types, tags, keyword caption/handle generator, channels  ← content here
+src/game/rng.ts             seeded RNG (night seeds, daily event seeds)
+src/game/engine.ts          pure game logic (swipe / like / report / follow / save / combos)
+src/game/economy.ts         shop: upgrades, feed bias, tag perks, save defaults
 src/game/storage.ts         AsyncStorage persistence
-src/screens/                Home (shop), Night (feed), Summary
-src/components/             PostCard, Hud, FloatingRewards
+src/screens/                Night (feed), Summary, Home (shop)
+src/components/             BedroomScene/BedroomStage (intro/outro), PostCard, Hud, SavedTray
 docs/GAME_DESIGN.md         rules and design notes
 docs/SUBMISSION_GUIDE.md    App Store steps from Windows (EAS)
 store/                      metadata, privacy policy, screenshots

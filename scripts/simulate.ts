@@ -1,124 +1,150 @@
 /**
- * Balance simulator + engine sanity checks.
- * Run: npx tsx scripts/simulate.ts
+ * Engine sanity checks + balance simulation.
+ * Run: npm run simulate            (normal)
+ *      npx tsx scripts/simulate.ts hard
  */
 import assert from 'node:assert/strict';
-import { buyUpgrade, newSave, UPGRADES, upgradeCost } from '../src/game/economy';
+import { Difficulty, getBalance } from '../src/game/balance';
+import { TYPES } from '../src/game/content';
+import { buyUpgrade, newSave, shiftTypeBias, UPGRADES, upgradeCost } from '../src/game/economy';
 import {
   applyResult,
-  clockLabel,
-  ensureBuffer,
+  canFollow,
+  ctxFromSave,
   finishNight,
-  likePost,
-  reportPost,
+  followCurrent,
+  likeCurrent,
+  likeSaved,
+  nextPost,
+  reportCurrent,
+  saveCurrent,
   startNight,
   tick,
-  viewPost,
 } from '../src/game/engine';
-import { SaveData } from '../src/game/types';
+import { NightState, SaveData } from '../src/game/types';
 
-function mulberry32(seed: number) {
-  return () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// ---- Unit checks ----
-assert.equal(clockLabel(0), '11:00 PM');
-assert.equal(clockLabel(61), '12:01 AM');
-assert.equal(clockLabel(185), '2:05 AM');
-
+// ---------- Unit checks ----------
 {
-  const rng = mulberry32(1);
-  const save = newSave();
-  let n = startNight(save, rng);
-  assert.equal(n.posts[0].seen, true, 'first post auto-viewed');
-  assert.equal(n.seenCount, 1);
-  const earnedBefore = n.earned;
-  // Viewing the same post twice does nothing.
-  const again = viewPost(n, 0, 0);
-  assert.equal(again.earned, earnedBefore);
-  // Liking an unseen post is blocked.
-  n = ensureBuffer(n, 0, rng);
-  assert.equal(likePost(n, 1), n);
-  // Like works once.
-  const liked = likePost(n, 0);
-  if (n.posts[0].reported === false) {
-    assert.equal(liked.likesLeft, n.likesLeft - 1);
-    assert.equal(likePost(liked, 0), liked, 'cannot double-like');
-    assert.equal(reportPost(liked, 0), liked, 'cannot report a liked post');
-  }
-  // Report halves weight.
-  const cat = n.posts[1].category;
-  const rep = reportPost(n, 1);
-  assert.equal(rep.weights[cat], n.weights[cat] * 0.5);
-  assert.equal(rep.reportsLeft, n.reportsLeft - 1);
-  // Idle tick eventually puts you to sleep.
-  let t = n;
-  for (let i = 0; i < 1000 && !t.ended; i++) t = tick(t, 1, 0);
+  const save = newSave(1234);
+  const ctx = ctxFromSave(save);
+  const a = startNight(save);
+  const b = startNight(save);
+  assert.deepEqual(a.posts.map((p) => p.caption), b.posts.map((p) => p.caption), 'seeded: same seed → same feed');
+  let x = a, y = b;
+  for (let i = 0; i < 20; i++) { x = nextPost(ctx, x); y = nextPost(ctx, y); }
+  assert.deepEqual(x.posts.map((p) => p.id + p.caption), y.posts.map((p) => p.id + p.caption), 'deterministic over 20 swipes');
+
+  const c = startNight({ ...save, seed: 999 });
+  assert.notEqual(JSON.stringify(c.posts[0]), JSON.stringify(a.posts[0]), 'different seed → different feed');
+
+  // starting resources
+  assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 1); assert.equal(a.savesLeft, 0);
+
+  // tags within 0..3
+  for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
+
+  // one step at a time
+  const n1 = nextPost(ctx, a);
+  assert.equal(n1.index, 1); assert.equal(n1.posts.length, 3);
+
+  // like / double like
+  const liked = likeCurrent(n1);
+  assert.equal(liked.likesLeft, 4);
+  assert.equal(likeCurrent(liked), liked);
+
+  // saves start at 0 → blocked
+  assert.equal(saveCurrent(n1), n1);
+  const withSave = { ...n1, savesLeft: 1 };
+  const saved = saveCurrent(withSave);
+  assert.equal(saved.saved.length, 1);
+  const fromTray = likeSaved(saved, saved.saved[0].id);
+  assert.equal(fromTray.saved.length, 0); assert.equal(fromTray.likesLeft, saved.likesLeft - 1);
+
+  // follow
+  let f: NightState = n1;
+  while (!canFollow(f)) f = nextPost(ctx, f);
+  const followed = followCurrent(ctx, f);
+  assert.equal(followed.followed.length, 1); assert.equal(followed.followsLeft, 0);
+
+  // report halves weight and re-rolls upcoming post deterministically
+  const r1 = reportCurrent(ctx, n1), r2 = reportCurrent(ctx, n1);
+  assert.equal(r1.reportWeights[n1.posts[1].type], 0.5);
+  assert.equal(r1.posts[2].caption, r2.posts[2].caption);
+
+  // combos: force one
+  let cn = startNight(save);
+  for (let i = 0; i < 200 && !cn.posts[cn.index].combo; i++) cn = nextPost(ctx, { ...cn, sleepiness: 0, battery: 100 });
+  assert.ok(cn.posts[cn.index].combo, 'found a combo post');
+  const active = likeCurrent(cn);
+  assert.equal(active.activeCombos.length, 1);
+
+  // idle → asleep
+  let t = n1;
+  for (let i = 0; i < 2000 && !t.ended; i++) t = tick(ctx, t, 1);
   assert.equal(t.ended, 'asleep');
-  assert.equal(viewPost(t, 1, 0), t, 'no viewing after the night ends');
-  // Upgrades cost and apply.
-  let s: SaveData = { ...newSave(), dopamine: 1000 };
-  s = buyUpgrade(s, 'battery');
-  assert.equal(s.upgrades.battery, 1);
-  assert.equal(s.dopamine, 1000 - upgradeCost(UPGRADES[0], 0));
+  assert.equal(nextPost(ctx, t), t);
+
+  // shop
+  let s: SaveData = { ...newSave(), dopamine: 10000 };
+  s = buyUpgrade(s, 'likes');
+  assert.equal(s.upgrades.likes, 1);
+  assert.equal(s.dopamine, 10000 - upgradeCost('likes', 0, getBalance('normal')));
+  s = shiftTypeBias(s, 'fitness', 1);
+  assert.equal(s.typeBias.fitness, 1);
+  const before = s.dopamine;
+  s = shiftTypeBias(s, 'fitness', -1);
+  assert.equal(s.dopamine, before, 'moving bias back to 0 is free');
   console.log('✔ unit checks passed');
 }
 
-// ---- Balance simulation ----
+// ---------- Balance simulation ----------
 type Policy = 'passive' | 'smart';
 
-function playNight(save: SaveData, rng: () => number, policy: Policy) {
-  let n = startNight(save, rng);
+function playNight(save: SaveData, policy: Policy) {
+  const ctx = ctxFromSave(save);
+  let n = startNight(save);
   let guard = 0;
-  while (!n.ended && guard++ < 1000) {
-    const i = n.index;
-    const p = n.posts[i];
+  while (!n.ended && guard++ < 2000) {
+    const p = n.posts[n.index];
     if (policy === 'smart') {
-      if (p.likeReward >= 9 && n.likesLeft > 0) n = likePost(n, i);
-      else if ((p.category === 'ex' || p.category === 'ads' || p.category === 'news') && n.reportsLeft > 0)
-        n = reportPost(n, i);
+      const comboValue = p.combo ? 6 : 0;
+      if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n);
+      else if (!TYPES.find((t) => t.id === p.type)!.positive && n.reportsLeft > 0) n = reportCurrent(ctx, n);
+      else if (p.combo && n.savesLeft > 0) n = saveCurrent(n);
+      if (canFollow(n) && (p.type === 'friends' || p.type === 'travel')) n = followCurrent(ctx, n);
     }
-    n = tick(n, 2, save.upgrades.coffee); // ~2 s per post
+    n = tick(ctx, n, 2);
     if (n.ended) break;
-    n = ensureBuffer(n, save.upgrades.algorithm, rng);
-    n = viewPost(n, i + 1, save.upgrades.coffee);
+    n = nextPost(ctx, n);
   }
-  return finishNight(n);
+  return finishNight(ctx, n);
 }
 
-function campaign(policy: Policy, nights: number, seed: number) {
-  const rng = mulberry32(seed);
-  let save = newSave();
+function campaign(policy: Policy, nights: number, difficulty: Difficulty) {
+  let save: SaveData = { ...newSave(42), difficulty };
+  const b = getBalance(difficulty);
+  let asleep = 0, posts = 0, combos = 0;
   const rows: string[] = [];
-  let asleep = 0;
-  let posts = 0;
   for (let d = 0; d < nights; d++) {
-    const r = playNight(save, rng, policy);
+    const r = playNight(save, policy);
     save = applyResult(save, r);
     asleep += r.reason === 'asleep' ? 1 : 0;
     posts += r.postsSeen;
-    // Buy the cheapest affordable upgrade(s).
+    combos += r.comboHits;
     for (;;) {
-      const options = UPGRADES.filter((u) => save.upgrades[u.id] < 10)
-        .map((u) => ({ u, c: upgradeCost(u, save.upgrades[u.id]) }))
-        .sort((a, b) => a.c - b.c);
+      const options = UPGRADES.filter((u) => save.upgrades[u.id] < b.maxUpgradeLevel)
+        .map((u) => ({ u, c: upgradeCost(u.id, save.upgrades[u.id], b) }))
+        .sort((a, z) => a.c - z.c);
       if (!options.length || options[0].c > save.dopamine) break;
       save = buyUpgrade(save, options[0].u.id);
     }
-    if (d < 3 || d === nights - 1 || d % 10 === 9)
-      rows.push(
-        `  night ${String(r.day).padStart(2)}: ${r.reason.padEnd(7)} at ${clockLabel(r.endMinutes).padEnd(8)} posts ${String(r.postsSeen).padStart(3)}  +${r.total} 🧠  upgrades ${JSON.stringify(save.upgrades)}`,
-      );
+    if (d < 2 || d === nights - 1 || d % 10 === 9)
+      rows.push(`  night ${String(r.day).padStart(2)}: ${r.reason.padEnd(7)} posts ${String(r.postsSeen).padStart(3)}  combos ${r.comboHits}  +${r.total} 🧠`);
   }
-  console.log(`\n[${policy}] ${nights} nights · fell asleep ${asleep}/${nights} · avg posts ${(posts / nights).toFixed(1)}`);
+  console.log(`\n[${difficulty}/${policy}] ${nights} nights · asleep ${asleep}/${nights} · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · lifetime ${save.lifetimeDopamine}`);
   rows.forEach((r) => console.log(r));
 }
 
-campaign('passive', 30, 42);
-campaign('smart', 30, 42);
+const diff = (process.argv[2] as Difficulty) || 'normal';
+campaign('passive', 30, diff);
+campaign('smart', 30, diff);

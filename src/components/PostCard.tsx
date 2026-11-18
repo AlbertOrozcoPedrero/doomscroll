@@ -1,107 +1,223 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { categoryLabel } from '../game/engine';
+import { memo, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { TAG_MAP, TYPE_MAP } from '../game/content';
+import { describeCombo } from '../game/engine';
 import { Post } from '../game/types';
 import { colors, fmt } from '../theme';
 
-interface Props {
-  post: Post;
-  height: number;
-  likesLeft: number;
-  reportsLeft: number;
-  bottomInset: number;
-  onLike: () => void;
-  onReport: () => void;
+export interface Counts {
+  likes: number;
+  reports: number;
+  follows: number;
+  saves: number;
 }
 
-function PostCardBase({ post, height, likesLeft, reportsLeft, bottomInset, onLike, onReport }: Props) {
+interface Props {
+  post: Post;
+  width: number;
+  height: number;
+  topOffset: number;
+  bottomInset: number;
+  counts: Counts;
+  canFollow: boolean;
+  isFollowing: boolean;
+  hint?: string;
+  onLike: () => void;
+  onReport: () => void;
+  onFollow: () => void;
+  onSave: () => void;
+}
+
+const RARITY_BORDER = { common: colors.border, rare: colors.gold, viral: '#ff4dd2' } as const;
+
+function RailButton({
+  icon,
+  count,
+  active,
+  disabled,
+  onPress,
+  label,
+  testID,
+}: {
+  icon: string;
+  count: number;
+  active?: boolean;
+  disabled: boolean;
+  onPress: () => void;
+  label: string;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={[styles.railBtn, active && styles.railBtnActive, disabled && !active && styles.railBtnDisabled]}
+      accessibilityLabel={`${label}, ${count} left`}
+      testID={testID}
+      hitSlop={4}
+    >
+      <Text style={styles.railIcon}>{icon}</Text>
+      <Text style={styles.railCount}>{count}</Text>
+    </Pressable>
+  );
+}
+
+function EffectRow({ icon, label, value, highlight }: { icon: string; label: string; value?: number; highlight?: boolean }) {
+  return (
+    <View style={styles.effectRow}>
+      <Text style={styles.effectIcon}>{icon}</Text>
+      <Text style={[styles.effectLabel, highlight && { color: colors.dopamine }]} numberOfLines={2}>
+        {label}
+      </Text>
+      {value !== undefined && (
+        <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</Text>
+      )}
+    </View>
+  );
+}
+
+function PostCardBase(p: Props) {
+  const { post, width, height, topOffset, bottomInset, counts } = p;
+  const def = TYPE_MAP[post.type];
   const lastTap = useRef(0);
-  const handleTap = () => {
-    const now = Date.now();
-    if (now - lastTap.current < 300) onLike();
-    lastTap.current = now;
+  const heart = useRef(new Animated.Value(0)).current;
+  const [heartShown, setHeartShown] = useState(false);
+
+  const canLike = !post.liked && !post.reported && !post.saved && counts.likes > 0;
+  const canReport = !post.liked && !post.reported && !post.saved && counts.reports > 0;
+  const canSave = !post.liked && !post.reported && !post.saved && counts.saves > 0;
+
+  const like = () => {
+    if (!canLike) return;
+    p.onLike();
+    setHeartShown(true);
+    heart.setValue(0);
+    Animated.sequence([
+      Animated.spring(heart, { toValue: 1, useNativeDriver: true, friction: 4 }),
+      Animated.timing(heart, { toValue: 0, duration: 250, delay: 250, useNativeDriver: true }),
+    ]).start(() => setHeartShown(false));
   };
 
-  const canLike = post.seen && !post.liked && !post.reported && likesLeft > 0;
-  const canReport = !post.liked && !post.reported && reportsLeft > 0;
+  useEffect(() => () => heart.stopAnimation(), [heart]);
+
+  const onImageTap = () => {
+    const now = Date.now();
+    if (now - lastTap.current < 300) {
+      like();
+      lastTap.current = 0;
+    } else lastTap.current = now;
+  };
+
   const isText = post.kind === 'text';
 
   return (
-    <Pressable onPress={handleTap} style={{ height }} testID={`post-${post.id}`}>
-      <LinearGradient colors={post.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {post.rarity !== 'common' && (
-        <View
-          pointerEvents="none"
-          style={[styles.rarityFrame, { borderColor: post.rarity === 'viral' ? '#ff4dd2' : colors.gold }]}
-        />
-      )}
-
-      <View style={styles.center} pointerEvents="none">
-        {isText ? (
-          <View style={styles.textBubble}>
-            <Text style={styles.textEmoji}>{post.emoji}</Text>
-            <Text style={styles.textCaption}>{post.caption}</Text>
+    <View style={{ width, height, backgroundColor: colors.bg }} testID={`post-${post.index}`}>
+      <View
+        style={[
+          styles.frame,
+          { top: topOffset, bottom: bottomInset + 10, borderColor: RARITY_BORDER[post.rarity] },
+          post.rarity !== 'common' && styles.frameGlow,
+        ]}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{post.avatar}</Text>
           </View>
-        ) : (
-          <>
-            <Text style={styles.bigEmoji}>{post.emoji}</Text>
-            {post.kind === 'video' && (
-              <View style={styles.playPill}>
-                <Text style={styles.playText}>▶︎ 0:{(10 + (post.caption.length % 49)).toString()}</Text>
-              </View>
-            )}
-          </>
-        )}
-        {post.rarity !== 'common' && (
-          <View style={[styles.rarityTag, { backgroundColor: post.rarity === 'viral' ? '#ff4dd2' : colors.gold }]}>
-            <Text style={styles.rarityText}>{post.rarity === 'viral' ? '🔥 VIRAL ×5' : '✨ RARE ×2'}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.handle} numberOfLines={1}>
+              {post.type === 'ads' ? 'Sponsored' : post.user}
+            </Text>
+            {p.isFollowing && <Text style={styles.following}>Following ✓</Text>}
           </View>
-        )}
-      </View>
-
-      {/* Right action rail */}
-      <View style={[styles.rail, { bottom: 120 + bottomInset }]}>
-        <Pressable
-          onPress={onLike}
-          disabled={!canLike}
-          style={[styles.railBtn, !canLike && !post.liked && styles.railBtnDisabled]}
-          accessibilityLabel={`Like, ${likesLeft} likes left`}
-          testID="like-button"
-        >
-          <Text style={styles.railIcon}>{post.liked ? '❤️' : '🤍'}</Text>
-          <Text style={[styles.railReward, { color: post.likeReward >= 0 ? colors.dopamine : colors.danger }]}>
-            {fmt(post.likeReward)}
-          </Text>
-          <Text style={styles.railCount}>{likesLeft} left</Text>
-        </Pressable>
-        <Pressable
-          onPress={onReport}
-          disabled={!canReport}
-          style={[styles.railBtn, !canReport && !post.reported && styles.railBtnDisabled]}
-          accessibilityLabel={`Report, ${reportsLeft} reports left`}
-          testID="report-button"
-        >
-          <Text style={styles.railIcon}>{post.reported ? '🚫' : '🚩'}</Text>
-          <Text style={styles.railCount}>{reportsLeft} left</Text>
-        </Pressable>
-      </View>
-
-      {/* Bottom info */}
-      <View style={[styles.bottom, { paddingBottom: 24 + bottomInset }]} pointerEvents="none">
-        <View style={styles.chipsRow}>
-          <View style={styles.chip}>
-            <Text style={styles.chipText}>{categoryLabel(post.category)}</Text>
-          </View>
-          <View style={[styles.chip, { backgroundColor: post.viewReward >= 0 ? 'rgba(0,0,0,0.45)' : 'rgba(120,0,0,0.6)' }]}>
-            <Text style={styles.chipText}>👀 {fmt(post.viewReward)} 🧠</Text>
+          <View style={styles.typeChip}>
+            <Text style={styles.typeChipText}>
+              {def.icon} {def.label}
+            </Text>
           </View>
         </View>
-        <Text style={styles.user}>{post.user}</Text>
-        {!isText && <Text style={styles.caption}>{post.caption}</Text>}
-        {post.reported && <Text style={styles.reported}>Reported · you'll see less {categoryLabel(post.category)}</Text>}
+
+        {/* Image */}
+        <Pressable onPress={onImageTap} style={styles.imageWrap} testID="post-image">
+          <LinearGradient colors={post.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View style={styles.imageCenter} pointerEvents="none">
+            {isText ? (
+              <View style={styles.textBubble}>
+                <Text style={styles.textEmoji}>{post.emoji}</Text>
+                <Text style={styles.textCaption}>{post.caption}</Text>
+              </View>
+            ) : (
+              <Text style={styles.bigEmoji}>{post.emoji}</Text>
+            )}
+            {post.kind === 'video' && (
+              <View style={styles.playPill}>
+                <Text style={styles.playText}>▶︎ 0:{10 + (post.index % 49)}</Text>
+              </View>
+            )}
+          </View>
+          {post.rarity !== 'common' && (
+            <View style={[styles.rarityTag, { backgroundColor: RARITY_BORDER[post.rarity] }]} pointerEvents="none">
+              <Text style={styles.rarityText}>{post.rarity === 'viral' ? '🔥 VIRAL' : '✨ RARE'}</Text>
+            </View>
+          )}
+          {post.boost > 1 && (
+            <View style={styles.boostTag} pointerEvents="none">
+              <Text style={styles.boostText}>⚡ COMBO ×{post.boost}</Text>
+            </View>
+          )}
+          {p.hint && (
+            <View style={styles.hint} pointerEvents="none">
+              <Text style={styles.hintText}>{p.hint}</Text>
+            </View>
+          )}
+          {heartShown && (
+            <Animated.Text
+              pointerEvents="none"
+              style={[
+                styles.heartPop,
+                { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.2] }) }] },
+              ]}
+            >
+              ❤️
+            </Animated.Text>
+          )}
+
+          {/* Action rail: counts only */}
+          <View style={styles.rail}>
+            <RailButton icon={post.liked ? '❤️' : '🤍'} count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
+            <RailButton icon="🚩" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
+            <RailButton icon={p.isFollowing ? '✅' : '➕'} count={counts.follows} active={p.isFollowing} disabled={!p.canFollow} onPress={p.onFollow} label="Follow" testID="follow-button" />
+            <RailButton icon="🔖" count={counts.saves} active={post.saved} disabled={!canSave} onPress={p.onSave} label="Save for later" testID="save-button" />
+          </View>
+        </Pressable>
+
+        {/* Body: caption, tags, effects */}
+        <View style={styles.body}>
+          {!isText && (
+            <Text style={styles.caption} numberOfLines={2}>
+              {post.caption}
+            </Text>
+          )}
+          {post.tags.length > 0 && (
+            <View style={styles.tags}>
+              {post.tags.map((t) => (
+                <Text key={t} style={[styles.tag, { color: TAG_MAP[t].color }]}>
+                  {TAG_MAP[t].label}
+                </Text>
+              ))}
+            </View>
+          )}
+          <View style={styles.effects} testID="effects">
+            <EffectRow icon="👀" label="Seen" value={post.viewReward} />
+            <EffectRow icon={post.liked ? '❤️' : '🤍'} label={post.liked ? 'Liked' : 'Like'} value={post.likeReward} />
+            {post.combo && <EffectRow icon="🔗" label={`On like · ${describeCombo(post.combo)}`} highlight />}
+            {post.reported && <EffectRow icon="🚩" label={`Reported · less ${def.label}`} />}
+            {post.saved && <EffectRow icon="🔖" label="Saved · like it later from the tray" />}
+          </View>
+        </View>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
@@ -110,45 +226,51 @@ export const PostCard = memo(PostCardBase);
 const shadow = { textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-  bigEmoji: { fontSize: 140 },
-  playPill: {
-    marginTop: 12,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
+  frame: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    borderRadius: 22,
+    borderWidth: 2,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
   },
+  frameGlow: { shadowColor: '#ffcc33', shadowOpacity: 0.6, shadowRadius: 12, shadowOffset: { width: 0, height: 0 } },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
+  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 20 },
+  handle: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  following: { color: colors.battery, fontSize: 11, fontWeight: '700' },
+  typeChip: { backgroundColor: colors.surface2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  typeChipText: { color: colors.text, fontWeight: '700', fontSize: 12 },
+  imageWrap: { flex: 1, overflow: 'hidden' },
+  imageCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingRight: 70 },
+  bigEmoji: { fontSize: 120 },
+  playPill: { marginTop: 10, backgroundColor: 'rgba(0,0,0,0.4)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   playText: { color: '#fff', fontWeight: '700' },
-  textBubble: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    padding: 24,
-    borderRadius: 24,
-    alignItems: 'center',
-    maxWidth: 340,
-  },
-  textEmoji: { fontSize: 56, marginBottom: 12 },
-  textCaption: { color: '#fff', fontSize: 26, fontWeight: '800', textAlign: 'center', ...shadow },
-  rarityFrame: { ...StyleSheet.absoluteFill, borderWidth: 6, borderRadius: 4 },
-  rarityTag: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14 },
-  rarityText: { color: '#1a1a1a', fontWeight: '900', letterSpacing: 1 },
-  rail: { position: 'absolute', right: 10, alignItems: 'center', gap: 18 },
-  railBtn: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.35)',
-    borderRadius: 28,
-    paddingVertical: 10,
-    width: 64,
-  },
-  railBtnDisabled: { opacity: 0.45 },
-  railIcon: { fontSize: 32 },
-  railReward: { fontWeight: '900', fontSize: 15, ...shadow },
-  railCount: { color: '#fff', fontSize: 11, fontWeight: '600', ...shadow },
-  bottom: { position: 'absolute', left: 0, right: 84, bottom: 0, paddingHorizontal: 16 },
-  chipsRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  chip: { backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  chipText: { color: '#fff', fontWeight: '700', fontSize: 12 },
-  user: { color: '#fff', fontWeight: '800', fontSize: 16, ...shadow },
-  caption: { color: '#fff', fontSize: 15, marginTop: 4, ...shadow },
-  reported: { color: '#ffd0d0', marginTop: 6, fontWeight: '700', ...shadow },
+  textBubble: { backgroundColor: 'rgba(0,0,0,0.35)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
+  textEmoji: { fontSize: 44, marginBottom: 8 },
+  textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
+  rarityTag: { position: 'absolute', top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  rarityText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 1 },
+  boostTag: { position: 'absolute', top: 10, alignSelf: 'center', backgroundColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10 },
+  boostText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13 },
+  hint: { position: 'absolute', bottom: 10, left: 10, right: 76, backgroundColor: 'rgba(0,0,0,0.7)', padding: 10, borderRadius: 12 },
+  hintText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  heartPop: { position: 'absolute', alignSelf: 'center', top: '35%', fontSize: 110 },
+  rail: { position: 'absolute', right: 8, bottom: 10, gap: 10, alignItems: 'center' },
+  railBtn: { alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 24, paddingVertical: 6, width: 52 },
+  railBtnActive: { backgroundColor: 'rgba(255,255,255,0.25)' },
+  railBtnDisabled: { opacity: 0.4 },
+  railIcon: { fontSize: 24 },
+  railCount: { color: '#fff', fontSize: 13, fontWeight: '800', ...shadow },
+  body: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 6 },
+  caption: { color: colors.text, fontSize: 15, lineHeight: 20 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tag: { fontWeight: '800', fontSize: 13 },
+  effects: { backgroundColor: colors.surface2, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 8, gap: 4, marginTop: 2 },
+  effectRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  effectIcon: { fontSize: 15, width: 20, textAlign: 'center' },
+  effectLabel: { color: colors.textDim, flex: 1, fontSize: 13, fontWeight: '600' },
+  effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
 });
