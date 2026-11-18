@@ -23,7 +23,8 @@ export function SavedTray({ visible, saved, onShow, onClose }: Props) {
         <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
           {saved.length === 0 && <Text style={styles.empty}>Nothing saved yet.</Text>}
           {saved.map((p) => (
-            <View key={p.id} style={styles.item}>
+            // the whole row is the button: tap it to put this post on screen now
+            <Pressable key={p.id} onPress={() => onShow(p.id)} style={({ pressed }) => [styles.item, pressed && styles.itemPressed]} testID={`saved-item-${p.id}`}>
               <View style={styles.art}>
                 <TypeIcon type={p.type} size={26} strokeWidth={2} />
               </View>
@@ -43,10 +44,10 @@ export function SavedTray({ visible, saved, onShow, onClose }: Props) {
                   </View>
                 )}
               </View>
-              <Pressable style={styles.likeBtn} onPress={() => onShow(p.id)} testID={`saved-show-${p.id}`}>
+              <View style={styles.likeBtn} testID={`saved-show-${p.id}`}>
                 <IconLabel icon="eye" text="Show" size={14} weight="900" />
-              </Pressable>
-            </View>
+              </View>
+            </Pressable>
           ))}
         </ScrollView>
         <Pressable style={styles.close} onPress={onClose}>
@@ -64,6 +65,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontWeight: '900', fontSize: 20 },
   sub: { color: colors.textDim, fontSize: 13, marginBottom: 6 },
   empty: { color: colors.textDim },
+  itemPressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface2, borderRadius: 14, padding: 10 },
   emoji: { fontSize: 32 },
   caption: { color: colors.text, fontWeight: '700' },
