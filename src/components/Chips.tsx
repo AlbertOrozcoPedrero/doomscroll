@@ -104,11 +104,12 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
 
 /** "If the next post is [🐾 Pets]: 🧠 [Mult ×2]" with the reference boxed. */
 export function ComboText({ combo, color = '#fff', size }: { combo: Combo; color?: string; size?: number }) {
-  const lead = combo.window === 1 ? 'If the next post is' : `If one of the next ${combo.window} posts is`;
+  // "If the next post is [X] (×3)": the (×N) is how many posts it still waits; it counts down ×3 → ×2 → gone
   return (
     <View style={styles.inline}>
-      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>{lead}</Text>
+      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>If the next post is</Text>
       <MatchChip match={combo.match} small />
+      {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
       {combo.add ? (
         <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>
           : <Text style={styles.gain}>+{combo.add} 🧠</Text>
@@ -133,6 +134,7 @@ const styles = StyleSheet.create({
   smallText: { fontSize: 12 },
   large: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, borderWidth: 2 },
   largeText: { fontSize: 15, fontWeight: '900' },
+  tries: { color: 'rgba(255,255,255,0.6)', fontWeight: '800' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 3, flexShrink: 1 },
   line: { fontSize: 13, fontWeight: '600' },
   mult: { color: '#ffd23f', fontWeight: '900' },

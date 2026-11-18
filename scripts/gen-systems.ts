@@ -70,7 +70,7 @@ p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |
 p('', 'No sharing on the Group Chat Muted boss night.', '');
 
 p('## 3. Combos', '');
-p(`${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%) or "**Mult ×${b.combo.mults.join('/×')}**" (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
+p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%) or "**Mult ×${b.combo.mults.join('/×')}**" (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
 
 p('## 4. Night end, battery, sleep, target', '');
 p(`- 🔋 Battery: −${b.battery.perSwipe}% per swipe (nothing else uses battery). Max ${b.start.battery}% (+${b.perLevel.battery}% per Bigger Battery level).`);

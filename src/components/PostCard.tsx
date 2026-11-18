@@ -101,7 +101,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }
       </View>
       {expanded &&
         hits.map((c, i) => (
-          // one line per landed combo: "⚡ +10 : If one of the next 2 posts is [Memes]"
+          // one line per landed combo: "⚡ +10 : If the next post is [Memes]"
           <View key={`hit${i}`} style={[styles.stepRow, { gap: 5 }]}>
             <View style={styles.hitStep}>
               <Icon name="bolt" size={13} color={colors.dopamine} fill={colors.dopamine} />
@@ -114,7 +114,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }
               <RichText
                 size={13}
                 color="rgba(255,255,255,0.9)"
-                text={`${c.window === 1 ? 'If the next post is' : `If one of the next ${c.window} posts is`} [${c.match.kind}:${c.match.id}]`}
+                text={`If the next post is [${c.match.kind}:${c.match.id}]`}
               />
             </View>
           </View>
