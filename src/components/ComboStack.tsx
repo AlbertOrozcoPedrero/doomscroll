@@ -1,4 +1,7 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+/** Beyond this many, the rest are summed up as "+N more" so the list never reaches the channel row. */
+const MAX_SHOWN = 6;
 import { ActiveCombo } from '../game/types';
 import { colors } from '../theme';
 import { ComboText } from './Chips';
@@ -11,7 +14,8 @@ function ComboLine({ c }: { c: ActiveCombo }) {
       <View style={styles.icon}>
         <Icon name="link" size={15} />
       </View>
-      <View style={{ flex: 1 }}>
+      {/* flexShrink (not flex: 1): flex:1 has a 0 basis and collapses inside a shrink-to-fit card on iOS */}
+      <View style={{ flexShrink: 1 }}>
         <ComboText combo={{ ...c, window: c.remaining }} size={13} />
       </View>
     </View>
@@ -20,7 +24,7 @@ function ComboLine({ c }: { c: ActiveCombo }) {
 
 /**
  * All active linked effects, newest first, in one card under the effects box.
- * Scrolls if there are many, so it never runs into the channel row below.
+ * Shows up to MAX_SHOWN (then "+N more"), so it never runs into the channel row below.
  * `maxWidth` keeps it clear of the action column on the right.
  */
 export function ComboStack({ combos, maxWidth }: { combos: ActiveCombo[]; maxWidth?: number }) {
@@ -28,12 +32,13 @@ export function ComboStack({ combos, maxWidth }: { combos: ActiveCombo[]; maxWid
   const ordered = [...combos].reverse(); // newest first
   return (
     <View style={[styles.wrap, maxWidth ? { maxWidth } : null]} testID="combo-stack">
-      <View style={styles.card}>
-        <ScrollView style={{ maxHeight: 240 }} contentContainerStyle={{ gap: 6 }} nestedScrollEnabled showsVerticalScrollIndicator={false}>
-          {ordered.map((c) => (
-            <ComboLine key={c.key} c={c} />
-          ))}
-        </ScrollView>
+      {/* Plain View (no ScrollView): a ScrollView inside a shrink-to-fit box gets no width on iOS
+          and squeezes every line into one word per row. */}
+      <View style={[styles.card, { gap: 6 }]}>
+        {ordered.slice(0, MAX_SHOWN).map((c) => (
+          <ComboLine key={c.key} c={c} />
+        ))}
+        {ordered.length > MAX_SHOWN && <Text style={styles.more}>+{ordered.length - MAX_SHOWN} more</Text>}
       </View>
     </View>
   );
@@ -65,5 +70,6 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 8,
   },
+  more: { color: colors.textDim, fontSize: 12, fontWeight: '800', marginLeft: 21 },
   listTitle: { color: colors.textDim, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
 });
