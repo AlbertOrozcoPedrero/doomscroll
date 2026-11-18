@@ -94,24 +94,40 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
 
   // ---- swipe pager (up = next post) ----
-  // A fresh offset per post. Resetting one shared value with setValue(0) right after a
-  // native-driver animation sometimes never reaches the screen on iOS (new architecture):
-  // the new post stayed off-screen (black) until the next touch forced an update.
-  const dragRef = useRef(new Animated.Value(0));
-  const drag = useMemo(() => {
-    const v = new Animated.Value(0);
-    dragRef.current = v;
+  // One continuous scroll offset (= −index·H + drag). Every card sits at its own fixed
+  // position (index·H) for its whole life, so nothing is swapped or reset after a swipe.
+  // (Resetting/swapping native-driven values right after an animation glitched on iOS:
+  // black screens and the wrong card flashing in.)
+  const scroll = useRef(new Animated.Value(0)).current;
+  const base = () => -nightRef.current.index * H;
+  const cardY = useRef(new Map<number, Animated.AnimatedAddition>()).current;
+  const yFor = (index: number) => {
+    let v = cardY.get(index);
+    if (!v) {
+      v = Animated.add(scroll, index * H);
+      cardY.set(index, v);
+    }
     return v;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [night.index]);
+  };
   const busy = useRef(false);
   const canSwipe = () => !paused.current && !nightRef.current.ended && !busy.current;
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
     busy.current = true;
-    Animated.timing(dragRef.current, { toValue: -H, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
+    const target = base() - H;
+    Animated.timing(scroll, { toValue: target, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
+      if (!finished) {
+        busy.current = false;
+        return;
+      }
       const next = nextPost(ctxRef.current, nightRef.current);
+      if (next.index === nightRef.current.index) {
+        // nothing to move to: slide back
+        busy.current = false;
+        Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start();
+        return;
+      }
       setNight(next);
       const seen = next.posts[next.index];
       if (seen) {
@@ -127,18 +143,20 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
   useLayoutEffect(() => {
     busy.current = false;
-  }, [night.index]);
+    // forget positions of cards that are gone
+    for (const k of cardY.keys()) if (k < night.index - 1) cardY.delete(k);
+  }, [night.index, cardY]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
-        onPanResponderMove: (_, g) => dragRef.current.setValue(Math.min(0, g.dy)),
+        onPanResponderMove: (_, g) => scroll.setValue(base() + Math.min(0, g.dy)),
         onPanResponderRelease: (_, g) => {
           if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
-          else Animated.spring(dragRef.current, { toValue: 0, useNativeDriver: true, friction: 7 }).start();
+          else Animated.spring(scroll, { toValue: base(), useNativeDriver: true, friction: 7 }).start();
         },
-        onPanResponderTerminate: () => Animated.spring(dragRef.current, { toValue: 0, useNativeDriver: true }).start(),
+        onPanResponderTerminate: () => Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start(),
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [H, goNext],
@@ -272,7 +290,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
     p && (
       <Animated.View
         key={p.id}
-        style={[StyleSheet.absoluteFill, { transform: [{ translateY: role === 'current' ? drag : Animated.add(drag, H) }] }]}
+        style={[StyleSheet.absoluteFill, { transform: [{ translateY: yFor(p.index) }] }]}
         pointerEvents={role === 'current' ? 'auto' : 'none'}
       >
         <PostCard
