@@ -30,6 +30,7 @@ import {
   likeCurrent,
   shareCurrent,
   shareTargets,
+  sharesLeft,
   likeSaved,
   nextPost,
   projectedTotal,
@@ -328,7 +329,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           onFollow={onFollow}
           onSave={onSave}
           shareTo={role === 'current' ? (shareTargets(ctx, night, p)[0] ?? null) : null}
-          sharesLeft={ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length}
+          sharesLeft={sharesLeft(ctx, night)}
           onShare={onShare}
           itemsCount={night.items.length}
           footer={role === 'current' ? <ComboStack combos={night.activeCombos} maxWidth={W - 84} /> : undefined}

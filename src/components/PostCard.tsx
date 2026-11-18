@@ -376,7 +376,7 @@ function PostCardBase(p: Props) {
 
 
       {/* Right column: like, share, save, report (charges left), then items and options */}
-      <View style={[styles.rail, { bottom: bottomInset + 96 }]}>
+      <View style={[styles.rail, { bottom: bottomInset + 14 }]}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
   // starts where the linked-effect icons start (so ⚡ and 🔗 line up)
   breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 9 },
-  bRow: { flexDirection: 'row' },
+  bRow: { alignSelf: 'stretch' }, // column parent: the wrapping line gets the full width (a row parent made iOS wrap early)
   bRule: { alignItems: 'flex-start' },
   bAdd: { fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
   bSource: { flexShrink: 1 },

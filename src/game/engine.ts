@@ -241,7 +241,16 @@ function rollShare(b: Balance, rng: () => number, baseLike: number): ShareEffect
 /** Friends who'd take this post: same category, not shared with yet tonight. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
   if (!post || !post.share || post.shared) return [];
-  return ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
+  const friends = ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
+  return friends.length || (night.publicSharesLeft ?? 0) <= 0 ? friends : [PUBLIC_SHARE];
+}
+
+/** Share target meaning "post it to your own feed": no friend needed, uses a public share charge. */
+export const PUBLIC_SHARE = 'public';
+
+/** Shares you can still make tonight: friends not shared with yet + public share charges. */
+export function sharesLeft(ctx: Ctx, night: NightState): number {
+  return ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length + (night.publicSharesLeft ?? 0);
 }
 
 export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): NightState {
@@ -252,13 +261,13 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
   if (!to) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, shared: true };
-  const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to] };
+  const n: NightState = to === PUBLIC_SHARE ? { ...night, posts, publicSharesLeft: night.publicSharesLeft - 1 } : { ...night, posts, sharedTo: [...night.sharedTo, to] };
   const e = post.share;
   switch (e.kind) {
     case 'dopamine':
       return { ...n, earned: n.earned + e.amount };
     case 'combo':
-      return { ...n, earned: n.earned + (e.brains ?? 0), activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, FRIEND_MAP[to].avatar, `${post.id}-share`) };
+      return { ...n, earned: n.earned + (e.brains ?? 0), activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, to === PUBLIC_SHARE ? '📤' : FRIEND_MAP[to].avatar, `${post.id}-share`) };
     case 'battery':
       return { ...n, battery: Math.min(n.batteryMax, n.battery + Math.round((n.batteryMax * e.amount) / 100)) };
     case 'sleep':
@@ -285,7 +294,7 @@ function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
     tags: [],
     share: null,
     shared: false,
-    caption: `New app: ${app.name}. ${app.description}`,
+    caption: `New app: ${app.name}`, // the effect itself is shown (with chips) in the post body
     emoji: app.icon,
     colors: ['#1f1c2c', app.color],
     rarity: 'common',
@@ -468,6 +477,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: b.start.follows + lvl.follows * b.perLevel.follows,
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
+    publicSharesLeft: b.start.shares ?? 0,
     earned: 0,
     posts: [],
     index: 0,

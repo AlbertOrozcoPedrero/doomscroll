@@ -281,6 +281,8 @@ export interface NightState {
   typeLiked: Partial<Record<TypeId, number>>;
   /** Friends you've already shared a post with tonight (one each) */
   sharedTo: string[];
+  /** shares to your feed (no friend needed), used on any post when no friend of that category is left */
+  publicSharesLeft: number;
 }
 
 export interface NightResult {

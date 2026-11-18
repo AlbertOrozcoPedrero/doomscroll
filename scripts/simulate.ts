@@ -46,7 +46,7 @@ import { NightState, SaveData } from '../src/game/types';
   assert.notEqual(JSON.stringify(c.posts[0]), JSON.stringify(a.posts[0]), 'different seed → different feed');
 
   // starting resources
-  assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 0); assert.equal(a.savesLeft, 0);
+  assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 1); assert.equal(a.savesLeft, 1); assert.equal(a.publicSharesLeft, 1);
 
   // tags within 0..3
   for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
@@ -60,8 +60,7 @@ import { NightState, SaveData } from '../src/game/types';
   assert.equal(liked.likesLeft, 4);
   assert.equal(likeCurrent(liked), liked);
 
-  // saves start at 0 → blocked
-  assert.equal(saveCurrent(n1), n1);
+  { const z = { ...n1, savesLeft: 0 }; assert.equal(saveCurrent(z), z, 'no save charges → blocked'); }
   const withSave = { ...n1, savesLeft: 1 };
   const saved = saveCurrent(withSave);
   assert.equal(saved.saved.length, 1);
@@ -69,7 +68,7 @@ import { NightState, SaveData } from '../src/game/types';
   assert.equal(fromTray.saved.length, 0); assert.equal(fromTray.likesLeft, saved.likesLeft - 1);
 
   // follow
-  assert.equal(canFollow(n1), false, 'no follows at start');
+  assert.equal(canFollow({ ...n1, followsLeft: 0 }), false, 'no follow without charges');
   let f: NightState = { ...n1, followsLeft: 1 };
   while (!canFollow(f)) f = { ...nextPost(ctx, f), followsLeft: 1 };
   const followed = followCurrent(ctx, f);
@@ -299,7 +298,15 @@ import { NightState, SaveData } from '../src/game/types';
   // sharing: needs a friend of the post's category, one share per friend per night
   const withLaia = { ...newSave(5), friends: ['laia'] }; // food friend
   const c2 = ctxFS(withLaia);
-  let m = sN(withLaia);
+  {
+    // public share: 1 per night on any post, no friend needed, used only when no friend fits
+    let q = sN(withLaia);
+    while (!q.posts[q.index].share || q.posts[q.index].type === 'food') q = nP(c2, { ...q, battery: 100, sleepiness: 0 });
+    assert.deepEqual(shareTargets(c2, q), ['public']);
+    q = shareCurrent(c2, q);
+    assert.ok(q.posts[q.index].shared && q.publicSharesLeft === 0 && q.sharedTo.length === 0, 'public share used');
+  }
+  let m = { ...sN(withLaia), publicSharesLeft: 0 };
   let shared = 0, blocked = 0;
   for (let i = 0; i < 300 && !m.ended; i++) {
     const p = m.posts[m.index];
