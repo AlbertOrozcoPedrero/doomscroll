@@ -38,6 +38,7 @@ import {
   shareCurrent,
   shareTargets,
   sharesLeft,
+  storyLeft,
   likeSaved,
   nextPost,
   projectedTotal,
@@ -418,7 +419,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         post={night.posts[night.index] ?? null}
         friends={ctx.shareFriends}
         sharedTo={night.sharedTo}
-        storyLeft={night.storySharesLeft ?? 0}
+        storyLeft={storyLeft(ctx, night)}
         onClose={() => setShareOpen(false)}
         onPick={(id) => {
           setShareOpen(false);

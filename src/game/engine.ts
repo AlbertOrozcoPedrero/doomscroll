@@ -249,15 +249,20 @@ function rollShare(b: Balance, rng: () => number, baseLike: number): ShareEffect
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
   if (!post || !post.share || post.shared) return [];
   const friends = ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
-  return (night.storySharesLeft ?? 0) > 0 ? [...friends, STORY] : friends;
+  return storyLeft(ctx, night) > 0 ? [...friends, STORY] : friends;
 }
 
 /** Share target "your story": any post, no friend needed, uses a story share (1 per night by default). */
 export const STORY = 'story';
 
+/** Story shares left tonight (a night started before this existed gets the default). */
+export function storyLeft(ctx: Ctx, night: NightState): number {
+  return night.storySharesLeft ?? ctx.b.start.shares ?? 0;
+}
+
 /** Shares you can still make tonight: one per friend + story shares. */
 export function sharesLeft(ctx: Ctx, night: NightState): number {
-  return ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length + (night.storySharesLeft ?? 0);
+  return ctx.shareFriends.filter((id) => !night.sharedTo.includes(id)).length + storyLeft(ctx, night);
 }
 
 export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): NightState {
@@ -268,7 +273,7 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
   if (!to) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, shared: true };
-  const n: NightState = to === STORY ? { ...night, posts, storySharesLeft: night.storySharesLeft - 1 } : { ...night, posts, sharedTo: [...night.sharedTo, to] };
+  const n: NightState = to === STORY ? { ...night, posts, storySharesLeft: storyLeft(ctx, night) - 1 } : { ...night, posts, sharedTo: [...night.sharedTo, to] };
   const e = post.share;
   switch (e.kind) {
     case 'dopamine':
