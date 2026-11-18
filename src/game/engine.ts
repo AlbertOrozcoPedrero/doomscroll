@@ -144,7 +144,7 @@ export function generatePost(
     let cur = v;
     if (v > 0 && rMult !== 1) {
       const next = Math.round(cur * rMult);
-      steps.push({ source: rarity === 'viral' ? '🔥 Viral' : '✨ Rare', delta: next - cur, mult: rMult });
+      steps.push({ source: rarity === 'viral' ? '[icon:flame] Viral' : '[icon:sparkle] Rare', delta: next - cur, mult: rMult });
       cur = next;
     }
     const dm = v > 0 ? b.rewards.positiveMult : b.rewards.negativeMult;

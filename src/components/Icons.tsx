@@ -40,6 +40,10 @@ export const ICON_COLOR: Partial<Record<IconName, string>> = {
   flag: '#ff8a3d',
   eye: '#8ab4ff',
   bag: '#c9a7ff',
+  sparkle: '#ffcc33',
+  flame: '#ff4dd2',
+  bolt: '#ffd23f',
+  link: '#ffffff',
 };
 
 interface Props {

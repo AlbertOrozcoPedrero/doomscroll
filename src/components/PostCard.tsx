@@ -414,7 +414,7 @@ function PostCardBase(p: Props) {
         {!app && (
           <View style={styles.categoryRow} testID="post-type">
             {special && (
-              <View style={[styles.rarityChip, { borderColor: RARITY_COLOR[post.rarity], backgroundColor: `${RARITY_COLOR[post.rarity]}33` }]} testID="rarity-badge">
+              <View style={[styles.rarityChip, { borderColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
                 <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color={RARITY_COLOR[post.rarity]} strokeWidth={2.4} shadow={false} />
                 <MultChip value={post.rarity === 'viral' ? '5' : '2'} small />
               </View>
@@ -480,12 +480,13 @@ const styles = StyleSheet.create({
   stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center' },
+  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center', backgroundColor: 'rgba(18,14,30,0.88)' },
   rarityChipText: { fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
-  breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 30 },
+  // starts where the linked-effect icons start (so ⚡ and 🔗 line up)
+  breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 9 },
   bRow: { flexDirection: 'row' },
   bRule: { alignItems: 'flex-start' },
   bAdd: { fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
