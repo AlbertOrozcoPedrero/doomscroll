@@ -101,17 +101,26 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }
       </View>
       {expanded &&
         hits.map((c, i) => (
-          <View key={`hit${i}`} style={styles.stepRow}>
-            <View style={{ width: 44, alignItems: 'flex-start' }}>
-              <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
+          // one line per landed combo: "⚡ +10 : If one of the next 2 posts is [Memes]"
+          <View key={`hit${i}`} style={[styles.stepRow, { gap: 5 }]}>
+            <View style={styles.hitStep}>
+              <Icon name="bolt" size={13} color={colors.dopamine} fill={colors.dopamine} />
+              <Text style={styles.hitValue}>
+                {c.add ? `+${c.add}` : `×${c.mult}`}
+                <Text style={styles.stepSource}> :</Text>
+              </Text>
             </View>
             <View style={{ flexShrink: 1 }}>
-              <ComboText combo={c} size={13} />
+              <RichText
+                size={13}
+                color="rgba(255,255,255,0.9)"
+                text={`${c.window === 1 ? 'If the next post is' : `If one of the next ${c.window} posts is`} [${c.match.kind}:${c.match.id}]`}
+              />
             </View>
           </View>
         ))}
       {expanded &&
-        steps.map((st, i) => (
+        steps.filter((st) => !(hits.length && st.source === '🔗 Combo')).map((st, i) => (
           <View key={i} style={styles.stepRow}>
             <Text style={[styles.stepValue, { color: st.delta >= 0 ? '#3ddc84' : colors.danger }]}>
               {st.mult !== undefined ? `×${st.mult}` : fmt(st.delta)}
@@ -443,6 +452,8 @@ const styles = StyleSheet.create({
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
+  hitStep: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  hitValue: { color: '#3ddc84', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
   hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
