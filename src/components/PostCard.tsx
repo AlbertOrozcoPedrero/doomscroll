@@ -406,7 +406,7 @@ function PostCardBase(p: Props) {
               </Pressable>
             ) : (
               <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} testID="follow-button">
-                <Text style={styles.followText}>{counts.follows > 1 ? `Follow (${counts.follows})` : 'Follow'}</Text>
+                <Text style={styles.followText}>{`Follow (${counts.follows})`}</Text>
               </Pressable>
             ))}
         </View>
