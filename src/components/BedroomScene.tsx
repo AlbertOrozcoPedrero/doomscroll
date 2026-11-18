@@ -153,7 +153,8 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
 
       {/* Your left hand resting on the blanket */}
       <Ellipse cx="78" cy="790" rx="34" ry="22" fill="#e1a27c" />
-      <Ellipse cx="60" cy="772" rx="10" ry="16" fill="#e1a27c" />
+      {/* thumb on the inner (right) side of the left hand */}
+      <Ellipse cx="96" cy="772" rx="10" ry="16" fill="#e1a27c" />
       <Rect x="-10" y="790" width="80" height="60" rx="20" fill="#3c4a8f" />
     </Svg>
   );

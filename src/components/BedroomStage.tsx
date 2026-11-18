@@ -191,8 +191,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           {[0.62, 0.71, 0.8].map((y) => (
             <View key={y} style={[styles.abs, styles.finger, { left: -W * 0.1, top: H * y, width: W * 0.17, height: H * 0.075, borderRadius: W * 0.06 }]} />
           ))}
-          {/* thumb resting low on the edge, tip pointing down/in (not sticking up) */}
-          <View style={[styles.abs, styles.finger, { left: W * 0.86, top: H * 0.84, width: W * 0.17, height: H * 0.22, borderRadius: W * 0.09, transform: [{ rotate: '28deg' }] }]} />
+          <View style={[styles.abs, styles.finger, { left: W * 0.88, top: H * 0.66, width: W * 0.17, height: H * 0.3, borderRadius: W * 0.09, transform: [{ rotate: '-14deg' }] }]} />
         </Animated.View>
       </Animated.View>
 
