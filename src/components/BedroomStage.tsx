@@ -3,6 +3,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BedroomScene, PHONE_REST, sceneToScreen, Weather, WeatherLayer } from './BedroomScene';
 import { Eyelids } from './SleepEffects';
+import Svg, { Ellipse, G, LinearGradient as SvgGradient, Path, Rect, Stop, Defs } from 'react-native-svg';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep' | 'outro-battery';
 
@@ -157,8 +158,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           pointerEvents="none"
           style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: handOpacity, transform: [{ translateX: handX }, { translateY: handY }] }}
         >
-          <View style={[styles.abs, { left: W * 0.18, top: H * 1.05, width: W * 0.7, height: H * 0.9, backgroundColor: SLEEVE, borderRadius: W * 0.2 }]} />
-          <View style={[styles.abs, { left: W * 0.1, top: H * 0.78, width: W * 0.86, height: H * 0.45, backgroundColor: SKIN, borderRadius: W * 0.32 }]} />
+          <HandBack W={W} H={H} />
         </Animated.View>
 
         {/* Device body */}
@@ -188,10 +188,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           pointerEvents="none"
           style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: handOpacity, transform: [{ translateX: handX }, { translateY: handY }] }}
         >
-          {[0.62, 0.71, 0.8].map((y) => (
-            <View key={y} style={[styles.abs, styles.finger, { left: -W * 0.1, top: H * y, width: W * 0.17, height: H * 0.075, borderRadius: W * 0.06 }]} />
-          ))}
-          <View style={[styles.abs, styles.finger, { left: W * 0.88, top: H * 0.66, width: W * 0.17, height: H * 0.3, borderRadius: W * 0.09, transform: [{ rotate: '-14deg' }] }]} />
+          <HandFront W={W} H={H} />
         </Animated.View>
       </Animated.View>
 
@@ -222,3 +219,75 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 3, backgroundColor: '#fff' },
   skip: { position: 'absolute', bottom: 40, alignSelf: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 13 },
 });
+
+/** Area the hand drawings cover, in phone pixels (they spill past the phone's edges). */
+const handBox = (W: number, H: number) => ({ x: -0.3 * W, y: 0.35 * H, w: 1.6 * W, h: 1.2 * H });
+
+/** Palm and sleeve behind the phone (right hand). */
+function HandBack({ W, H }: { W: number; H: number }) {
+  const b = handBox(W, H);
+  return (
+    <Svg width={b.w} height={b.h} viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} style={{ position: 'absolute', left: b.x, top: b.y }}>
+      <Defs>
+        <SvgGradient id="palm" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#eab08a" />
+          <Stop offset="1" stopColor="#c98a63" />
+        </SvgGradient>
+      </Defs>
+      {/* sleeve + cuff */}
+      <Path d={`M${0.2 * W} ${1.08 * H} L${0.92 * W} ${1.08 * H} L${1.02 * W} ${1.55 * H} L${0.08 * W} ${1.55 * H} Z`} fill={SLEEVE} />
+      <Rect x={0.18 * W} y={1.06 * H} width={0.76 * W} height={0.05 * H} rx={0.02 * W} fill="#33407e" />
+      {/* palm cupping the back of the phone */}
+      <Path
+        d={`M${-0.06 * W} ${0.6 * H} Q${-0.1 * W} ${0.5 * H} ${0.04 * W} ${0.5 * H} L${0.9 * W} ${0.62 * H} Q${1.12 * W} ${0.7 * H} ${1.06 * W} ${0.95 * H} Q${0.98 * W} ${1.1 * H} ${0.6 * W} ${1.12 * H} Q${0.2 * W} ${1.13 * H} ${0.06 * W} ${1.0 * H} Z`}
+        fill="url(#palm)"
+      />
+    </Svg>
+  );
+}
+
+/** Fingertips curling round the left edge and the thumb resting over the screen (right hand). */
+function HandFront({ W, H }: { W: number; H: number }) {
+  const b = handBox(W, H);
+  // Thumb: from its base at the bottom-right of the palm, reaching up and in over the screen.
+  const base = { x: 1.03 * W, y: 1.0 * H };
+  const tip = { x: 0.76 * W, y: 0.72 * H };
+  const len = Math.hypot(base.x - tip.x, base.y - tip.y);
+  const ang = (Math.atan2(base.x - tip.x, base.y - tip.y) * 180) / Math.PI;
+  const tw = 0.17 * W; // thumb width
+  const fingers = [
+    { y: 0.5, h: 0.064, out: 0.07 },
+    { y: 0.585, h: 0.068, out: 0.085 },
+    { y: 0.675, h: 0.066, out: 0.08 },
+    { y: 0.76, h: 0.056, out: 0.06 },
+  ];
+  return (
+    <Svg width={b.w} height={b.h} viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} style={{ position: 'absolute', left: b.x, top: b.y }}>
+      {/* fingertips wrapping the left edge (index on top, pinky at the bottom) */}
+      {fingers.map((f, i) => {
+        const h = f.h * H;
+        const x0 = -0.1 * W;
+        const w = (0.1 + f.out) * W;
+        return (
+          <G key={i}>
+            <Rect x={x0} y={f.y * H} width={w} height={h} rx={h / 2} fill={SKIN} stroke={SKIN_DARK} strokeWidth={1.5} />
+            {/* knuckle crease just inside the phone edge */}
+            <Path d={`M${0.005 * W} ${f.y * H + h * 0.22} q${-0.012 * W} ${h * 0.28} 0 ${h * 0.56}`} stroke={SKIN_DARK} strokeWidth={1.4} fill="none" opacity={0.7} />
+          </G>
+        );
+      })}
+      {/* thumb's fleshy base (where it joins the palm) */}
+      <Ellipse cx={0.98 * W} cy={1.0 * H} rx={0.16 * W} ry={0.09 * H} fill={SKIN} />
+      {/* thumb */}
+      <G transform={`translate(${tip.x} ${tip.y}) rotate(${-ang})`}>
+        <Rect x={-tw / 2} y={0} width={tw} height={len + 0.1 * H} rx={tw / 2} fill={SKIN} stroke={SKIN_DARK} strokeWidth={1.5} />
+        {/* nail */}
+        <Rect x={-tw * 0.3} y={tw * 0.12} width={tw * 0.6} height={tw * 0.62} rx={tw * 0.26} fill="#f3c9ae" stroke="#d99b77" strokeWidth={1} />
+        {/* joint crease */}
+        <Path d={`M${-tw * 0.28} ${len * 0.42} q${tw * 0.28} ${tw * 0.12} ${tw * 0.56} 0`} stroke={SKIN_DARK} strokeWidth={1.4} fill="none" opacity={0.7} />
+        {/* soft shade on the outer side */}
+        <Ellipse cx={tw * 0.32} cy={len * 0.55} rx={tw * 0.12} ry={len * 0.35} fill={SKIN_DARK} opacity={0.18} />
+      </G>
+    </Svg>
+  );
+}
