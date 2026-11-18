@@ -99,10 +99,10 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   if (kind === 'feed') {
     const [type, dir] = key.split(':') as [TypeId, string];
     const t = TYPE_MAP[type];
-    return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: `${t.label} ×${b.typeBias.step.toFixed(2)}${dir === '1' ? '' : '⁻¹'} as often` };
+    return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: dir === '1' ? `Appears ×${b.typeBias.step.toFixed(2)} as often` : `Appears ÷${b.typeBias.step.toFixed(2)} as often` };
   }
   const tag = TAG_MAP[key as TagId];
-  return { kind, key, icon: '🏷️', title: `${tag.label} fan → Lv ${save.tagPerks[key as TagId] + 1}`, description: `+${b.tagPerk.flatPerLevel} 🧠 on every ${tag.label} post` };
+  return { kind, key, icon: '🏷️', title: `${tag.label} fan → Lv ${save.tagPerks[key as TagId] + 1}`, description: `+${b.tagPerk.flatPerLevel} 🧠 more every time you see a post with this tag` };
 }
 
 // ---------- offers ----------

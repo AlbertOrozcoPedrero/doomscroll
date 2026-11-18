@@ -1,6 +1,6 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TYPE_MAP } from '../game/content';
-import { describeCombo } from '../game/engine';
+import { ComboText, TypeChip } from './Chips';
 import { Post } from '../game/types';
 import { colors, fmt } from '../theme';
 
@@ -29,10 +29,15 @@ export function SavedTray({ visible, saved, likesLeft, onLike, onClose }: Props)
                 <Text style={styles.caption} numberOfLines={2}>
                   {p.caption}
                 </Text>
-                <Text style={styles.meta}>
-                  {TYPE_MAP[p.type].icon} {TYPE_MAP[p.type].label} · like {fmt(p.likeReward)} 🧠
-                </Text>
-                {p.combo && <Text style={styles.combo}>🔗 {describeCombo(p.combo)}</Text>}
+                <View style={styles.metaRow}>
+                  <TypeChip type={p.type} small />
+                  <Text style={styles.meta}>like {fmt(p.likeReward)} 🧠</Text>
+                </View>
+                {p.combo && (
+                  <View style={{ marginTop: 4 }}>
+                    <ComboText combo={p.combo} color={colors.dopamine} />
+                  </View>
+                )}
               </View>
               <Pressable
                 style={[styles.likeBtn, likesLeft <= 0 && { opacity: 0.4 }]}
@@ -63,6 +68,7 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface2, borderRadius: 14, padding: 10 },
   emoji: { fontSize: 32 },
   caption: { color: colors.text, fontWeight: '700' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   meta: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   combo: { color: colors.dopamine, fontSize: 12, fontWeight: '700', marginTop: 2 },
   likeBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },

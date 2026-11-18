@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { describeMatch } from '../game/engine';
+import { MatchChip } from './Chips';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
@@ -25,21 +25,25 @@ interface Props {
   topInset: number;
   onOpenSaved: () => void;
   tab: 'foryou' | 'friends';
+  friendsCount: number;
   onTab: (tab: 'foryou' | 'friends') => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, tab, onTab }: Props) {
+export function Hud({ night, topInset, onOpenSaved, tab, onTab, friendsCount }: Props) {
+  const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
     <View style={[styles.wrap, { paddingTop: topInset + 4 }]} pointerEvents="box-none">
       {/* Phone-style status bar: dopamine left, battery right */}
       <View style={styles.statusRow} pointerEvents="none">
+        {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
           <Text style={styles.earned} testID="hud-earned">
             🧠 {night.earned}
           </Text>
-          <Text style={[styles.target, night.earned >= night.target && styles.targetMet]} testID="hud-target">
-            {night.earned >= night.target ? `✓ 🎯 ${night.target}` : `/ 🎯 ${night.target}`}
+          <Text style={[styles.target, met && styles.targetMet]} testID="hud-target">
+            / {night.target}
+            {met ? ' ✓' : ''}
           </Text>
         </View>
         <Battery pct={batteryPct} />
@@ -56,10 +60,15 @@ export function Hud({ night, topInset, onOpenSaved, tab, onTab }: Props) {
       {/* Instagram-style tabs */}
       <View style={styles.tabs} pointerEvents="box-none">
         <Pressable onPress={() => onTab('foryou')} hitSlop={8} testID="tab-foryou">
-          <Text style={[styles.tab, tab === 'foryou' && styles.tabActive]}>For you</Text>
+          <Text style={[styles.tab, tab === 'foryou' && styles.tabActive]}>DoomScroll</Text>
         </Pressable>
         <Pressable onPress={() => onTab('friends')} hitSlop={8} testID="tab-friends">
-          <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
+          <View style={styles.friendsTab}>
+            <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{friendsCount}</Text>
+            </View>
+          </View>
         </Pressable>
       </View>
 
@@ -67,8 +76,10 @@ export function Hud({ night, topInset, onOpenSaved, tab, onTab }: Props) {
       <View style={styles.chips} pointerEvents="box-none">
         {night.activeCombos.map((c) => (
           <View key={c.key} style={styles.comboChip} pointerEvents="none">
+            <Text style={styles.comboText}>🔗</Text>
+            <MatchChip match={c.match} small />
             <Text style={styles.comboText}>
-              🔗 {describeMatch(c.match)} ×{c.mult} · {c.remaining}
+              ×{c.mult} · {c.remaining} left
             </Text>
           </View>
         ))}
@@ -86,7 +97,7 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 22 },
   leftRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 13 },
+  target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
   batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -100,9 +111,12 @@ const styles = StyleSheet.create({
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 22, marginTop: 6 },
   tab: { color: 'rgba(255,255,255,0.6)', fontSize: 16, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  friendsTab: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  countBadge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  countText: { color: '#fff', fontWeight: '900', fontSize: 11 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
-  chips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, marginTop: 6, height: 22, overflow: 'hidden' },
-  comboChip: { backgroundColor: 'rgba(255,210,63,0.18)', borderColor: colors.dopamine, borderWidth: 1, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, marginTop: 6, height: 24, overflow: 'hidden' },
+  comboChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(0,0,0,0.45)', borderColor: colors.dopamine, borderWidth: 1, borderRadius: 10, paddingHorizontal: 6 },
   comboText: { color: colors.dopamine, fontSize: 11, fontWeight: '800' },
   savedChip: { backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 8, justifyContent: 'center' },
   savedText: { color: '#fff', fontSize: 11, fontWeight: '800' },

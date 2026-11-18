@@ -4,6 +4,7 @@ import { FRIEND_MAP } from '../game/friends';
 import { Choice, PackDef } from '../game/shop';
 import { colors } from '../theme';
 import { FriendAvatar } from './Friends';
+import { ChoiceTitle } from './Chips';
 
 export interface OpenPack {
   pack: PackDef;
@@ -61,7 +62,7 @@ export function PackModal({ open, installed, slots, onPick, onDone }: Props) {
                 <Pressable key={c.key} style={[styles.card, { borderColor: RARITY_COLOR[c.rarity ?? 'common'] }]} onPress={() => choose(c)} testID={`pick-${c.key}`}>
                   {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : <Text style={styles.cardIcon}>{c.icon}</Text>}
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{c.title}</Text>
+                    <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
                     <Text style={styles.cardDesc}>{c.description}</Text>
                     {c.rarity && <Text style={[styles.cardRarity, { color: RARITY_COLOR[c.rarity] }]}>{c.rarity.toUpperCase()}</Text>}
                   </View>

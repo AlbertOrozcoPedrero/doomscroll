@@ -310,9 +310,12 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
-          <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
+          {/* Your eyes, not the phone: only while the phone is your whole view */}
+          {phase === 'playing' && !night.ended && (
+            <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
+          )}
           {friendsOpen && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} topOffset={topOffset} />}
-          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} tab={friendsOpen ? 'friends' : 'foryou'} onTab={(t) => setFriendsOpen(t === 'friends')} />
+          <Hud night={night} topInset={insets.top} onOpenSaved={() => setTrayOpen(true)} tab={friendsOpen ? 'friends' : 'foryou'} friendsCount={save.friends.length} onTab={(t) => setFriendsOpen(t === 'friends')} />
           <FloatingRewards items={floats} onDone={removeFloat} />
           {drawerOpen || phase === 'playing' ? (
             <AppsDrawer
@@ -357,7 +360,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp }: Pro
             <Text style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</Text>
             <Text style={styles.promptTitle}>{prompt === 'asleep' ? 'You’re dozing off…' : 'Battery at 0%…'}</Text>
             <Text style={styles.promptText}>
-              Tonight’s target is 🎯 {night.target} and you have 🧠 {total}. Miss it and the run is over.
+              Tonight’s target is 🧠 {night.target} and you have 🧠 {total}. Miss it and the run is over.
             </Text>
             <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
               <Text style={styles.watchText}>

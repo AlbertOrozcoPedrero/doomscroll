@@ -37,7 +37,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.battery }]} testID="summary-target">
         <Text style={styles.targetText}>
-          {over ? `🎯 Target ${result.target} missed: the run is over` : `🎯 Target ${result.target} reached ✓`}
+          {over ? `Target 🧠 ${result.target} missed: the run is over` : `Target 🧠 ${result.target} reached ✓`}
         </Text>
       </View>
 

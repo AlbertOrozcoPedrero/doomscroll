@@ -2,11 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
-import { TAG_MAP, TYPE_MAP } from '../game/content';
-import { describeCombo, isInteractive } from '../game/engine';
+import { TYPE_MAP } from '../game/content';
+import { isInteractive } from '../game/engine';
 import { Post } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
+import { ComboText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
@@ -46,12 +47,29 @@ function RailButton(props: { icon: string; count: number; active?: boolean; disa
   );
 }
 
-function EffectRow({ icon, label, value, highlight }: { icon: string; label: string; value?: number; highlight?: boolean }) {
+const LEADER = '·'.repeat(80);
+
+/** "❤️ Like ·········· +14 🧠" */
+function ValueRow({ icon, label, value }: { icon: string; label: string; value: number }) {
   return (
-    <View style={styles.effectRow}>
+    <View style={styles.valueRow}>
       <Text style={styles.effectIcon}>{icon}</Text>
-      <Text style={[styles.effectLabel, highlight && { color: colors.dopamine }]}>{label}</Text>
-      {value !== undefined && <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</Text>}
+      <Text style={styles.effectLabel}>{label}</Text>
+      {/* dotted leader: a long line of dots clipped by its box (same on iOS and web) */}
+      <View style={styles.leaderBox}>
+        <Text style={styles.leader}>{LEADER}</Text>
+      </View>
+      <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</Text>
+    </View>
+  );
+}
+
+/** Indented bullet under a row */
+function Bullet({ children, text }: { children?: React.ReactNode; text?: string }) {
+  return (
+    <View style={styles.bullet}>
+      <Text style={styles.bulletDot}>•</Text>
+      {text ? <Text style={styles.bulletText}>{text}</Text> : <View style={{ flexShrink: 1 }}>{children}</View>}
     </View>
   );
 }
@@ -100,13 +118,20 @@ function PostCardBase(p: Props) {
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} pointerEvents="none" />
       {post.rarity !== 'common' && <View pointerEvents="none" style={[styles.rarityFrame, { borderColor: RARITY_COLOR[post.rarity] }]} />}
 
+      {/* Main category, top-left */}
+      {!app && (
+        <View style={[styles.typeCorner, { top: topOffset + 2 }]} pointerEvents="none" testID="post-type">
+          <TypeChip type={post.type} />
+        </View>
+      )}
+
       {/* Asset + its effects right below it */}
       <View style={[styles.center, { paddingTop: topOffset + 10, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
         {(post.rarity !== 'common' || post.boost > 1) && (
           <View style={styles.badges} pointerEvents="none">
             {post.rarity !== 'common' && (
               <View style={[styles.badge, { backgroundColor: RARITY_COLOR[post.rarity] }]}>
-                <Text style={styles.badgeText}>{post.rarity === 'viral' ? '🔥 VIRAL' : '✨ RARE'}</Text>
+                <Text style={styles.badgeText}>{post.rarity === 'viral' ? '🔥 VIRAL · rewards ×5' : '✨ RARE · rewards ×2'}</Text>
               </View>
             )}
             {post.boost > 1 && (
@@ -146,28 +171,24 @@ function PostCardBase(p: Props) {
 
         {!app && (
           <View style={[styles.effects, { maxWidth: width - RAIL_W * 2 - 8 }]} pointerEvents="none" testID="effects">
-            <View style={styles.metaRow}>
-              <Text style={styles.typeText}>
-                {def.icon} {def.label}
-              </Text>
-              {post.tags.map((t) => (
-                <Text key={t} style={[styles.tag, { color: TAG_MAP[t].color }]}>
-                  {TAG_MAP[t].label}
-                </Text>
-              ))}
-            </View>
-            <EffectRow icon="👀" label="Seen" value={post.viewReward} />
+            <ValueRow icon="👀" label="Seen" value={post.viewReward} />
             {interactive ? (
-              <EffectRow icon={post.liked ? '❤️' : '🤍'} label={post.liked ? 'Liked' : 'Like'} value={post.likeReward} />
+              <>
+                <ValueRow icon={post.liked ? '❤️' : '🤍'} label={post.liked ? 'Liked' : 'Like'} value={post.likeReward} />
+                {post.combo && (
+                  <Bullet>
+                    <ComboText combo={post.combo} />
+                  </Bullet>
+                )}
+                {post.reported && <Bullet text={`Reported: you'll see less ${def.label}`} />}
+                {post.saved && <Bullet text="Saved: like it later from the tray" />}
+              </>
             ) : (
               <>
-                <EffectRow icon="😴" label="Makes you sleepier" />
-                <EffectRow icon="📢" label="Ad · no likes, reports, saves or follows" />
+                <Bullet text="Makes you sleepier" />
+                <Bullet text="Ads can't be liked, reported, saved or followed" />
               </>
             )}
-            {post.combo && <EffectRow icon="🔗" label={`On like · ${describeCombo(post.combo)}`} highlight />}
-            {post.reported && <EffectRow icon="🚩" label={`Reported · less ${def.label}`} />}
-            {post.saved && <EffectRow icon="🔖" label="Saved for later" />}
           </View>
         )}
       </View>
@@ -204,6 +225,13 @@ function PostCardBase(p: Props) {
               </Pressable>
             ))}
         </View>
+        {post.tags.length > 0 && (
+          <View style={styles.tagRow} testID="post-tags">
+            {post.tags.map((t) => (
+              <TagChip key={t} tag={t} small />
+            ))}
+          </View>
+        )}
         <Text style={styles.caption} numberOfLines={1}>
           {post.caption}
         </Text>
@@ -236,13 +264,17 @@ const styles = StyleSheet.create({
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
-  effects: { alignSelf: 'center', minWidth: 210, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
-  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginBottom: 2 },
-  typeText: { color: '#fff', fontWeight: '800', fontSize: 12 },
-  tag: { fontWeight: '800', fontSize: 12 },
-  effectRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  typeCorner: { position: 'absolute', left: 14 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { fontSize: 15, width: 20, textAlign: 'center' },
-  effectLabel: { color: 'rgba(255,255,255,0.85)', flexShrink: 1, flexGrow: 1, fontSize: 13, fontWeight: '600' },
+  effectLabel: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  leaderBox: { flex: 1, height: 18, overflow: 'hidden', justifyContent: 'center' },
+  leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
+  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 26, marginTop: 2 },
+  bulletDot: { color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 20 },
+  bulletText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', flexShrink: 1, lineHeight: 20 },
   effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },

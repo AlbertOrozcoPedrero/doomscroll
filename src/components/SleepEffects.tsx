@@ -12,7 +12,7 @@ export function DrowsyOverlay({ width, height, sleepiness, at, veryAt }: { width
 
   useEffect(() => {
     if (!level) return;
-    const half = level === 2 ? 650 : 1000;
+    const half = level === 2 ? 900 : 1300;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: half, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -24,16 +24,17 @@ export function DrowsyOverlay({ width, height, sleepiness, at, veryAt }: { width
   }, [level, pulse]);
 
   if (!level) return null;
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: level === 2 ? [0.55, 1] : [0.2, 0.65] });
-  const clear = level === 2 ? 0.25 : 0.45; // radius where darkening starts
+  // Kept subtle: a soft breathing shadow at the edges, a bit stronger above `veryAt`.
+  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: level === 2 ? [0.3, 0.65] : [0.1, 0.4] });
+  const clear = level === 2 ? 0.45 : 0.6; // radius where darkening starts
   return (
     <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity }]} testID={`drowsy-${level}`}>
       <Svg width={width} height={height}>
         <Defs>
           <RadialGradient id="drowsy" cx="50%" cy="50%" rx="70%" ry="62%" fx="50%" fy="50%">
             <Stop offset={String(clear)} stopColor="#000" stopOpacity="0" />
-            <Stop offset="0.8" stopColor="#000" stopOpacity={level === 2 ? '0.85' : '0.6'} />
-            <Stop offset="1" stopColor="#000" stopOpacity={level === 2 ? '0.95' : '0.8'} />
+            <Stop offset="0.85" stopColor="#000" stopOpacity={level === 2 ? '0.6' : '0.45'} />
+            <Stop offset="1" stopColor="#000" stopOpacity={level === 2 ? '0.75' : '0.6'} />
           </RadialGradient>
         </Defs>
         <Rect x="0" y="0" width={width} height={height} fill="url(#drowsy)" />

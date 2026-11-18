@@ -3,6 +3,7 @@ import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppDetails } from '../components/AppDetails';
 import { AppsDock } from '../components/AppsDock';
+import { ChoiceTitle } from '../components/Chips';
 import { FriendDetails, FriendsRow } from '../components/Friends';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
@@ -25,7 +26,7 @@ import {
   unfriendValue,
   uninstallApp,
 } from '../game/shop';
-import { SaveData, ShopOffer } from '../game/types';
+import { SaveData, ShopOffer, TagId } from '../game/types';
 import { colors } from '../theme';
 
 // CHANGEME: public URL of store/privacy-policy.md
@@ -85,7 +86,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
       <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
         <Text style={styles.rowEmoji}>{c.icon}</Text>
         <View style={{ flex: 1 }}>
-          <Text style={styles.rowName}>{c.title}</Text>
+          <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? save.tagPerks[o.key as TagId] + 1 : undefined} />
           <Text style={styles.rowDesc}>{c.description}</Text>
         </View>
         <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
@@ -107,7 +108,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.targetLabel}>Tonight’s target</Text>
-            <Text style={styles.target}>🎯 {targetFor(b, save.day)}</Text>
+            <Text style={styles.target}>🧠 {targetFor(b, save.day)}</Text>
           </View>
         </View>
         <View style={styles.tabs}>
