@@ -445,15 +445,15 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
           {prompt === 'asleep' ? <Eyelids width={W} height={H} openness={halfOpen} /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)' }]} />}
           <View style={styles.promptBox}>
-            <Text style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</Text>
+            <IconText style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</IconText>
             <Text style={styles.promptTitle}>{prompt === 'asleep' ? 'You’re dozing off…' : 'Battery at 0%…'}</Text>
             <IconText style={styles.promptText}>
               Tonight’s target is 🧠 {night.target} and you have 🧠 {total}. Miss it and the run is over.
             </IconText>
             <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
-              <Text style={styles.watchText}>
+              <IconText style={styles.watchText}>
                 📺 Watch an ad · {prompt === 'asleep' ? `stay awake (−${ctx.b.monetization.reviveSleep}% sleep)` : `quick charge (+${ctx.b.monetization.reviveBatteryPct}%)`}
-              </Text>
+              </IconText>
             </Pressable>
             <Pressable onPress={giveUp} testID="give-up">
               <Text style={styles.giveUp}>{prompt === 'asleep' ? 'Let me sleep' : 'Put the phone down'}</Text>
@@ -464,11 +464,11 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
       {showEnd && night.ended && (
         <View style={styles.endOverlay} testID="night-end">
-          <Text style={styles.endEmoji}>{night.ended === 'battery' ? '🪫' : '😴'}</Text>
+          <IconText style={styles.endEmoji}>{night.ended === 'battery' ? '🪫' : '😴'}</IconText>
           <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
           <Pressable style={styles.wakeBtn} onPress={() => onFinish(finishNight(ctx, nightRef.current))} testID="wake-button">
-            <Text style={styles.wakeText}>Wake up ☀️</Text>
+            <IconText style={styles.wakeText}>Wake up ☀️</IconText>
           </Pressable>
         </View>
       )}

@@ -63,7 +63,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           return (
             <View key={label} style={[styles.day, isToday && styles.dayToday, isSun && styles.daySun]}>
               <Text style={[styles.dayLabel, isToday && { color: '#fff' }]}>{label}</Text>
-              <Text style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : isSun ? boss.icon : isToday ? '●' : '·'}</Text>
+              <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : isSun ? boss.icon : isToday ? '●' : '·'}</IconText>
               <Text style={styles.dayTarget}>{targetFor(b, d)}</Text>
             </View>
           );
@@ -73,27 +73,27 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
 
       {/* Tonight */}
       <View style={[styles.card, tonightIsBoss && styles.bossCard]} testID="tonight-card">
-        <Text style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'Tonight'}</Text>
+        <IconText style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'Tonight'}</IconText>
         <IconText style={styles.target}>🧠 {targetFor(b, day)}</IconText>
         <Text style={styles.cardText}>Reach this before you fall asleep or your phone dies.</Text>
         {tonightIsBoss && (
-          <Text style={styles.bossLine}>
+          <IconText style={styles.bossLine}>
             {boss.icon} {boss.name}: {boss.description}
-          </Text>
+          </IconText>
         )}
         {tonightIsBoss && (sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         {save.nextNightBuffs.length > 0 && (
           <View style={{ marginTop: 6, gap: 4 }}>
             {save.nextNightBuffs.map((bf, i) => (
               <View key={i} style={styles.buffRow}>
-                <Text style={styles.cardText}>✨</Text>
+                <IconText style={styles.cardText}>✨</IconText>
                 <RichText text={describeBuff(bf)} size={13} />
               </View>
             ))}
           </View>
         )}
         <Pressable style={styles.play} onPress={onPlay} testID="play-night">
-          <Text style={styles.playText}>🛏️ Go to bed</Text>
+          <IconText style={styles.playText}>🛏️ Go to bed</IconText>
         </Pressable>
       </View>
 
@@ -103,11 +103,11 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           <Text style={styles.cardKicker}>Or skip tonight</Text>
           <Text style={styles.cardText}>No night and no shop tomorrow morning, but you get:</Text>
           <View style={styles.rewardRow}>
-            <Text style={styles.rewardIcon}>{reward.icon}</Text>
+            <IconText style={styles.rewardIcon}>{reward.icon}</IconText>
             <RichText text={reward.text} size={14} />
           </View>
           <Pressable style={styles.skip} onPress={onSkip} testID="skip-night">
-            <Text style={styles.skipText}>⏭ Skip</Text>
+            <IconText style={styles.skipText}>⏭ Skip</IconText>
           </Pressable>
         </View>
       )}
@@ -116,9 +116,9 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       {!tonightIsBoss && (
         <View style={[styles.card, styles.bossPreview]} testID="boss-card">
           <Text style={styles.cardKicker}>Sunday boss</Text>
-          <Text style={styles.bossName}>
+          <IconText style={styles.bossName}>
             {boss.icon} {boss.name}
-          </Text>
+          </IconText>
           <Text style={styles.cardText}>{boss.description}. Boss nights can’t be skipped.</Text>
           {(sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         </View>

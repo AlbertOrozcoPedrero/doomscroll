@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IconText } from '../components/Icons';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { mockAdBus } from './AdService';
 
@@ -28,12 +29,12 @@ export function AdHost() {
     }}>
       <View style={styles.root} testID="mock-ad">
         <Text style={styles.tag}>AD · placeholder ({req.kind})</Text>
-        <Text style={styles.big}>📺</Text>
+        <IconText style={styles.big}>📺</IconText>
         <Text style={styles.title}>Your real ad goes here</Text>
         <Text style={styles.sub}>Placement: {req.placement}</Text>
         {done ? (
           <Pressable style={styles.btn} onPress={() => mockAdBus.finish(true)} testID="mock-ad-close">
-            <Text style={styles.btnText}>{req.kind === 'rewarded' ? 'Claim reward ✓' : 'Close ✕'}</Text>
+            <IconText style={styles.btnText}>{req.kind === 'rewarded' ? 'Claim reward ✓' : 'Close ✕'}</IconText>
           </Pressable>
         ) : (
           <Text style={styles.count}>{left}</Text>

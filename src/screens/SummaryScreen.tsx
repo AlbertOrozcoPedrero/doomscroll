@@ -33,7 +33,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
-      <Text style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</Text>
+      <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
       <Text style={styles.title}>{won ? 'You survived 3 weeks!' : over ? 'Game over' : 'Good morning'}</Text>
       <Text style={styles.subtitle}>
         Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'your phone died'}
@@ -99,14 +99,14 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
-          <Text style={styles.cardTitle}>🛍️ The shop is open</Text>
+          <IconText style={styles.cardTitle}>🛍️ The shop is open</IconText>
           <IconText style={styles.best}>Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed.</IconText>
         </View>
       )}
 
       {over || won ? (
         <Pressable style={styles.btn} onPress={onNewRun} testID="new-run">
-          <Text style={styles.btnText}>🔁 New run</Text>
+          <IconText style={styles.btnText}>🔁 New run</IconText>
         </Pressable>
       ) : (
         <Pressable style={styles.btn} onPress={onContinue} testID="summary-continue">

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { IconText } from './Icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
 import { FRIEND_MAP, friendText } from '../game/friends';
@@ -24,9 +25,9 @@ const ROW_H = 84;
 
 function Header({ title, count, slots }: { title: string; count: number; slots: number }) {
   return (
-    <Text style={styles.title}>
+    <IconText style={styles.title}>
       {title} <Text style={styles.count}>{count}/{slots}</Text>
-    </Text>
+    </IconText>
   );
 }
 
@@ -108,7 +109,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
       <Text style={styles.help}>{help ?? "Their perks are always on. Swipe ← to unfriend. Make new friends with Friend Request packs."}</Text>
       {friends.length === 0 ? (
-        <Empty slots={slots} text="No friends yet 🥲" />
+        <Empty slots={slots} text="No friends yet" />
       ) : (
         <DraggableList
           items={friends}

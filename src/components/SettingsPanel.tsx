@@ -25,7 +25,7 @@ export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; upda
       <Text style={styles.section}>Difficulty</Text>
       {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
         <Pressable key={d} onPress={() => update({ ...save, difficulty: d })} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
-          <Text style={styles.rowEmoji}>{save.difficulty === d ? '🔘' : '⚪'}</Text>
+          <IconText style={styles.rowEmoji}>{save.difficulty === d ? '🔘' : '⚪'}</IconText>
           <View style={{ flex: 1 }}>
             <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>
             <Text style={styles.rowDesc}>{DIFFICULTIES[d].description}</Text>

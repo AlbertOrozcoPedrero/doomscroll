@@ -33,7 +33,7 @@ export function NightOptions({ visible, save, night, onClose, onMainMenu }: Prop
     <BottomSheet visible={visible} onClose={onClose} testID="night-options">
           <View style={{ gap: 14 }}>
             <View style={styles.box}>
-              <Text style={styles.title}>🌙 Tonight</Text>
+              <IconText style={styles.title}>🌙 Tonight</IconText>
               <Row label="🧠 Earned / target" value={`${night.earned} / ${night.target}`} />
               <Row icon="eye" label="Posts seen" value={night.seenCount} />
               <Row icon="heart" label="Liked" value={night.likedCount} />
@@ -42,7 +42,7 @@ export function NightOptions({ visible, save, night, onClose, onMainMenu }: Prop
               {night.boss && <Row label="Boss" value={`${BOSS_MAP[night.boss].icon} ${BOSS_MAP[night.boss].name}`} />}
             </View>
             <View style={styles.box}>
-              <Text style={styles.title}>🏃 This run</Text>
+              <IconText style={styles.title}>🏃 This run</IconText>
               <Row label="Week · night" value={`Week ${week} · Night ${save.day} of ${totalNights(save)}`} />
               <Row label="Difficulty" value={DIFFICULTIES[save.difficulty].label} />
               <Row label="🧠 Banked" value={save.dopamine} />

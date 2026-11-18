@@ -112,7 +112,7 @@ export function ComboText({ combo, color = '#fff', size }: { combo: Combo; color
       {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
       {combo.add ? (
         <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>
-          : <Text style={styles.gain}>+{combo.add} 🧠</Text>
+          : <IconText style={styles.gain}>+{combo.add} 🧠</IconText>
         </IconText>
       ) : (
         <>
@@ -244,7 +244,7 @@ export function ChoiceDetail({
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (
       <IconText style={styles.detail}>
-        <Text style={styles.gain}>+{action === 'see' ? seeAmount : likeAmount} 🧠</Text> per {action === 'see' ? 'view' : 'like'}
+        <IconText style={styles.gain}>+{action === 'see' ? seeAmount : likeAmount} 🧠</IconText> per {action === 'see' ? 'view' : 'like'}
       </IconText>
     );
   }

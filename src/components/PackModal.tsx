@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Glyph } from './Icons';
+import { Glyph, IconText } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
@@ -321,7 +321,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
           {open.pack.name}
         </Text>
         <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]}>
-          <Text style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${n}`}</Text>
+          <IconText style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${n}`}</IconText>
         </View>
       </View>
 
@@ -346,7 +346,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
                 style={[styles.takeBtn, (taken || done) && styles.takeBtnOff]}
                 testID={`pick-${c.key}`}
               >
-                <Text style={styles.takeText}>{taken ? '✓ Taken' : done ? '—' : 'Take'}</Text>
+                <IconText style={styles.takeText}>{taken ? '✓ Taken' : done ? '—' : 'Take'}</IconText>
               </Pressable>
             </Animated.View>
           );
@@ -391,7 +391,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
         </View>
         {taken && (
           <View style={styles.stamp} pointerEvents="none">
-            <Text style={styles.stampText}>✓ TAKEN</Text>
+            <IconText style={styles.stampText}>✓ TAKEN</IconText>
           </View>
         )}
       </View>

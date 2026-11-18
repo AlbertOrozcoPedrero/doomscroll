@@ -59,6 +59,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
   const [itemPeek, setItemPeek] = useState<number | null>(null);
+  const [headerH, setHeaderH] = useState(140);
   const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
   const b = getBalance(save.difficulty);
   const shop = save.shop;
@@ -112,12 +113,12 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 10 }]} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.header}>
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <MenuButton onPress={onExit} />
-              <Text style={styles.morning}>☀️ Morning · Day {save.day}</Text>
+              <IconText style={styles.morning}>☀️ Morning · Day {save.day}</IconText>
             </View>
             <IconText style={styles.balance} testID="balance">
               🧠 {save.dopamine}
@@ -149,7 +150,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
           <>
             {/* Offers (refresh re-rolls offers and packs) */}
             <View style={styles.shopHeader}>
-              <Text style={styles.section}>🛒 Offers</Text>
+              <IconText style={styles.section}>🛒 Offers</IconText>
               <Pressable
                 onPress={() => update(reroll(save))}
                 disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
@@ -181,20 +182,10 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 );
               })}
             </CardRow>
-            {peek && shop.offers.some((o) => o.id === peek) && (
-              <CardTooltip
-                offer={shop.offers.find((o) => o.id === peek)!}
-                save={save}
-                index={shop.offers.findIndex((o) => o.id === peek)}
-                count={shop.offers.length}
-                width={width - 32}
-                top={cardW * CARD_RATIO + 18}
-              />
-            )}
             </View>
             {shop.offers.length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
 
-            <Text style={styles.section}>📦 Packs</Text>
+            <IconText style={styles.section}>📦 Packs</IconText>
             <CardRow count={shop.packs.length}>
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
@@ -238,16 +229,6 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                   ),
                 )}
               </CardRow>
-              {itemPeek !== null && save.items[itemPeek] && (
-                <CardTooltip
-                  offer={{ id: `bag-${itemPeek}`, kind: 'items', key: save.items[itemPeek], sold: false }}
-                  save={save}
-                  index={itemPeek}
-                  count={b.items.slots}
-                  width={width - 32}
-                  top={cardW * CARD_RATIO + 18}
-                />
-              )}
             </View>
             <RichText color={colors.textDim} size={12} text="Use items during the night from [icon:bag] on the post. Item packs and skipped nights fill these slots." />
           </>
@@ -278,7 +259,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
         {tab === 'algorithm' && (
           <>
             <Text style={styles.help}>Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.</Text>
-            <Text style={styles.section}>📱 Phone</Text>
+            <IconText style={styles.section}>📱 Phone</IconText>
             <View style={styles.box}>
               {UPGRADES.map((u) => (
                 <Text key={u.id} style={styles.owned}>
@@ -286,14 +267,14 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                 </Text>
               ))}
             </View>
-            <Text style={styles.section}>🎯 Feed</Text>
+            <IconText style={styles.section}>🎯 Feed</IconText>
             <View style={styles.box}>
               {TYPES.filter((t) => t.id !== 'ads' && save.typeBias[t.id] !== 0).map((t) => (
                 <RichText key={t.id} size={14} text={`[type:${t.id}] frequency ${save.typeBias[t.id] > 0 ? '+' : '−'}${Math.round(Math.abs(save.typeBias[t.id]) * b.typeBias.stepPct * 100)}%`} />
               ))}
               {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
             </View>
-            <Text style={styles.section}>🏷️ Perks</Text>
+            <IconText style={styles.section}>🏷️ Perks</IconText>
             <View style={styles.box}>
               {TAGS.flatMap((t) =>
                 (['see', 'like'] as const)
@@ -310,7 +291,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
               )}
               {TAGS.every((t) => save.tagPerks[t.id] === 0 && save.likePerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
             </View>
-            <Text style={styles.section}>➕ Following</Text>
+            <IconText style={styles.section}>➕ Following</IconText>
             {save.followed.length === 0 && <Text style={styles.help}>Nobody yet. Follows come from upgrades.</Text>}
             {save.followed.map((id) => {
               const c = CHANNEL_MAP[id];
@@ -338,6 +319,19 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
           <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
         </Pressable>
       </View>
+
+      {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
+      {(() => {
+        const o = peek && shop ? shop.offers.find((x) => x.id === peek) : null;
+        const it = itemPeek !== null ? save.items[itemPeek] : null;
+        const offer = o ?? (it ? { id: `bag-${itemPeek}`, kind: 'items' as const, key: it, sold: false } : null);
+        if (!offer) return null;
+        return (
+          <View style={[styles.peek, { top: headerH + 8 }]} pointerEvents="none">
+            <CardTooltip offer={offer} save={save} />
+          </View>
+        );
+      })()}
 
       {shop && (
         <OfferSheet
@@ -384,6 +378,7 @@ const styles = StyleSheet.create({
   label: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: 4 },
   help: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   section: { color: colors.text, fontWeight: '900', fontSize: 18, marginTop: 10 },
+  peek: { position: 'absolute', left: 16, right: 16, zIndex: 50 },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   sectionCount: { color: colors.textDim, fontSize: 15, fontWeight: '700' },
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },

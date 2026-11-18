@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Brain, ICON_COLOR, IconLabel, IconText } from './Icons';
+import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
 import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
@@ -22,7 +22,7 @@ const hasEars = (topInset: number) => topInset >= 44;
 export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(topInset, EARS_TOP + STATUS_H + 2) - 2 + (HUD_HEIGHT - 4 - STATUS_H) : topInset + HUD_HEIGHT);
 
 /** Sleep stages, one per quarter of the bar. */
-const SLEEP_FACES = ['🙂', '😑', '😪', '😴'];
+const SLEEP_FACES: IconName[] = ['faceAwake', 'faceTired', 'faceSleepy', 'faceAsleep'];
 export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
 
 /** The game's battery: bigger than the real iOS one, coloured, with the % inside. */
@@ -64,10 +64,10 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
             <Brain size={19} />
             <Text style={styles.earned}>{night.earned}</Text>
           </View>
-          <Text style={[styles.target, met && styles.targetMet]} testID="hud-target">
+          <IconText style={[styles.target, met && styles.targetMet]} testID="hud-target">
             / {night.target}
             {met ? ' ✓' : ''}
-          </Text>
+          </IconText>
         </View>
         <Battery pct={batteryPct} />
       </View>
@@ -76,7 +76,9 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
       <View style={styles.sleepRow} pointerEvents="none" testID="hud-sleep">
-        <Text style={styles.sleepIcon}>{sleepFace(night.sleepiness)}</Text>
+        <View style={styles.sleepIconBox}>
+          <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
+        </View>
         <View style={styles.sleepTrack}>
           <View style={[styles.sleepFill, { width: `${night.sleepiness}%` }]} />
           {[25, 50, 75].map((q) => (
@@ -113,9 +115,9 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         <View style={{ flex: 1 }} pointerEvents="none" />
         {night.boss && (
           <View style={styles.bossChip} pointerEvents="none" testID="hud-boss">
-            <Text style={styles.savedText}>
+            <IconText style={styles.savedText}>
               {BOSS_MAP[night.boss].icon} {BOSS_MAP[night.boss].name}
-            </Text>
+            </IconText>
           </View>
         )}
         {night.saved.length > 0 && (
@@ -144,6 +146,7 @@ const styles = StyleSheet.create({
   batteryPct: { color: '#fff', fontWeight: '900', fontSize: 12, textAlign: 'center', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
   batteryCap: { width: 3, height: 9, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)', marginLeft: 1 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  sleepIconBox: { width: 20, alignItems: 'center' },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },

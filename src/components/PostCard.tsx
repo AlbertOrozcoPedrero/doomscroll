@@ -319,7 +319,7 @@ function PostCardBase(p: Props) {
               style={[styles.getBtn, p.appInstalled && styles.getBtnDone]}
               testID="install-app"
             >
-              <Text style={styles.getText}>{p.appInstalled ? '✓ Installed' : 'GET'}</Text>
+              <IconText style={styles.getText}>{p.appInstalled ? '✓ Installed' : 'GET'}</IconText>
             </Pressable>
             <Text style={styles.appNote}>{p.appInstalled ? 'Installed: see it in the Apps tab' : 'Installing plays a short ad'}</Text>
           </View>

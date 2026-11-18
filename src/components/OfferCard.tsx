@@ -140,18 +140,13 @@ export function CardRow({ count, max = 5, children }: { count: number; max?: num
 }
 
 /**
- * Peek bubble under a row of cards (shown while an offer is held down).
- * `index`/`count` place the little arrow under the held card (rows use space-around below 5).
+ * Peek bubble shown while an offer / item is held down (placed by the screen, away from the thumb).
  */
-export function CardTooltip({ offer, save, index, count, width, top }: { offer: ShopOffer; save: SaveData; index: number; count: number; width: number; top: number }) {
+export function CardTooltip({ offer, save }: { offer: ShopOffer; save: SaveData }) {
   const b = getBalance(save.difficulty);
   const c = describeChoice(offer.kind, offer.key, save);
-  const max = 5;
-  const cardW = (width - (max - 1) * 8) / max;
-  const center = count < max ? ((index + 0.5) * width) / count : cardW / 2 + index * (cardW + 8);
   return (
-    <View style={[styles.tip, { top }]} pointerEvents="none" testID="offer-tooltip">
-      <View style={[styles.tipArrow, { left: Math.max(14, Math.min(width - 28, center - 7)) }]} />
+    <View style={styles.tip} testID="offer-tooltip">
       <ChoiceTitle kind={offer.kind} keyId={offer.key} fallback={c.title} />
       <ChoiceDetail
         kind={offer.kind}
@@ -234,8 +229,8 @@ const styles = StyleSheet.create({
   stamp: { color: '#fff', fontWeight: '900', fontSize: 11, letterSpacing: 1, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', transform: [{ rotate: '-10deg' }] },
   empty: { borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   emptyText: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
-  tip: { position: 'absolute', left: 0, right: 0, zIndex: 20, backgroundColor: '#24203a', borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
-  tipArrow: { position: 'absolute', top: -7, width: 14, height: 14, backgroundColor: '#24203a', borderLeftWidth: 1, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.15)', transform: [{ rotate: '45deg' }] },
+  tip: { backgroundColor: '#24203a', borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  tipArrow: { position: 'absolute', bottom: -7, width: 14, height: 14, backgroundColor: '#24203a', borderRightWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(255,255,255,0.15)', transform: [{ rotate: '45deg' }] },
   sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 24 },
   sheet: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 10 },
   buy: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 12, alignItems: 'center', marginTop: 6 },

@@ -33,7 +33,7 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
       <View style={styles.logoWrap}>
-        <Text style={styles.logoIcon}>📱</Text>
+        <IconText style={styles.logoIcon}>📱</IconText>
         <Text style={styles.logo}>
           Doom<Text style={{ color: colors.accent }}>Scroll</Text>
         </Text>
@@ -54,7 +54,7 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
           <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label}</Text>
         </Pressable>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setSettings(true)} testID="menu-settings">
-          <Text style={styles.btnText}>⚙️ Settings</Text>
+          <IconText style={styles.btnText}>⚙️ Settings</IconText>
         </Pressable>
       </View>
 
@@ -68,14 +68,14 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Settings</Text>
               <Pressable onPress={() => setSettings(false)} hitSlop={10} testID="settings-close">
-                <Text style={styles.close}>✕</Text>
+                <IconText style={styles.close}>✕</IconText>
               </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
               <SettingsPanel save={save} update={update} />
               {canContinue && (
                 <Pressable style={styles.abandon} onPress={() => setAbandonAsk(true)} testID="abandon-run">
-                  <Text style={styles.abandonText}>🏳️ Abandon run</Text>
+                  <IconText style={styles.abandonText}>🏳️ Abandon run</IconText>
                   <Text style={styles.abandonSub}>
                     Week {weekOf(save.day)} · Night {save.day}
                   </Text>
