@@ -45,7 +45,7 @@ interface Props {
 
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, viral: '#ff4dd2' } as const;
 const APP_RARITY = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
-const RAIL_W = 58;
+const RAIL_W = 48;
 /** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
 const CARD_INSET = 5;
 const CARD_R = 40;
@@ -226,7 +226,7 @@ function PostCardBase(p: Props) {
         {!app && (
           <Pressable
             onPress={() => hasSteps && setBreakdown(!breakdown)}
-            style={[styles.effects, { width: width - RAIL_W - 28, marginRight: RAIL_W - 4 }]}
+            style={[styles.effects, { width: width - 2 * (RAIL_W + 10) }]}
             testID="effects"
           >
             <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
