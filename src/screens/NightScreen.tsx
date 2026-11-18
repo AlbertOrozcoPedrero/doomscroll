@@ -54,6 +54,18 @@ interface Props {
   onExit: () => void;
 }
 
+/** Blank "loading" slot shown in place of the next post while you drag. */
+function NextPlaceholder({ width, height, topOffset }: { width: number; height: number; topOffset: number }) {
+  return (
+    <View style={{ width, height, backgroundColor: '#0e0d16' }}>
+      <View style={{ position: 'absolute', top: topOffset + 14, left: 12, right: 12, height: 130, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+      <View style={{ position: 'absolute', top: height * 0.42, alignSelf: 'center', width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.04)' }} />
+      <View style={{ position: 'absolute', bottom: 120, left: 14, width: 180, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.06)' }} />
+      <View style={{ position: 'absolute', bottom: 96, left: 14, width: 120, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.05)' }} />
+    </View>
+  );
+}
+
 const haptic = (fn: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
   fn().catch(() => {});
@@ -298,6 +310,10 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         style={[StyleSheet.absoluteFill, { transform: [{ translateY: yFor(p.index) }] }]}
         pointerEvents={role === 'current' ? 'auto' : 'none'}
       >
+        {role === 'next' ? (
+          // The upcoming post stays hidden until you actually land on it (no peeking by half-swiping).
+          <NextPlaceholder width={W} height={H} topOffset={topOffset} />
+        ) : (
         <PostCard
           post={p}
           width={W}
@@ -321,6 +337,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
           onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
         />
+        )}
       </Animated.View>
     );
 
@@ -460,7 +477,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
+  root: { flex: 1, backgroundColor: '#000', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   endEmoji: { fontSize: 88 },
   endTitle: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 12 },
