@@ -142,7 +142,7 @@ export interface Stats {
 
 export type AppRarity = 'common' | 'uncommon' | 'rare';
 
-export type ShopOfferKind = 'phone' | 'feed' | 'perk';
+export type ShopOfferKind = 'phone' | 'feed' | 'perk' | 'friends' | 'items';
 export interface ShopOffer {
   id: string;
   kind: ShopOfferKind;

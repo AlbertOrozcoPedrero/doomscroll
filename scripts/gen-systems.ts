@@ -87,7 +87,7 @@ for (const k of allItemKeys()) {
 p('');
 
 p('## 7. Shop', '');
-p(`Every morning (after a played night): **3 Phone + 3 Feed + 3 Perk tweaks** and **one pack of each kind** (Friends, Likes & more, Feed, Perks, Items). Each item can be bought once. **Refresh** (re-rolls tweaks *and* packs): ${b.shop.maxRefreshes} per morning (more from friends/apps), costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each).`, '');
+p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of phone, feed, perk, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): ${b.shop.maxRefreshes} per morning (more from friends/apps), costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each).`, '');
 p('### Phone upgrades', '', '| Upgrade | Lv 0 → Lv 1 | Base cost |', '|---|---|---|');
 for (const u of UPGRADES) p(`| ${u.emoji} ${u.name} | ${u.describe(0, b)} → ${u.describe(1, b)} | ${b.costs[u.id]} |`);
 p('', `Costs grow ×${b.costs.growth} per level (max ${b.maxUpgradeLevel}; Ad Blocker max ${b.ads.maxBlockLevel}).`, '');

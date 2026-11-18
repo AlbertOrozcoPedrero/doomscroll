@@ -9,7 +9,7 @@ import { PackDef, PackKind } from '../game/shop';
  * The price hangs from the top on a tag.
  */
 
-const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
+export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
   friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friends' },
   phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Likes & more' },
   feed: { from: '#ffb03a', to: '#e8336f', label: 'Feed' },
@@ -66,9 +66,11 @@ interface Props {
   width: number;
   onPress: () => void;
   testID?: string;
+  /** Just the pack: no price pill, no "N out of M" line (used by the opening animation). */
+  bare?: boolean;
 }
 
-export function PackArt({ def, price, state, width, onPress, testID }: Props) {
+export function PackArt({ def, price, state, width, onPress, testID, bare }: Props) {
   const k = KIND_STYLE[def.kind];
   const foil = def.picks > 1 ? '#ffd23f' : def.size > 3 ? '#e6edf5' : null;
   const height = width * (VB_H / VB_W);
@@ -76,7 +78,7 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
   const opened = state === 'sold';
 
   return (
-    <Pressable onPress={onPress} disabled={state !== 'buy'} style={{ width, height: height + 22 }} testID={testID}>
+    <Pressable onPress={onPress} disabled={state !== 'buy'} style={{ width, height: bare ? height : height + 22 }} testID={testID}>
       <View style={{ position: 'absolute', top: 0, width, height }}>
         <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
           <Defs>
@@ -129,7 +131,7 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
         </View>
       </View>
       {/* Price: a small pill on the top seal (gone once the pack is opened) */}
-      {!opened && (
+      {!opened && !bare && (
         <View style={styles.priceWrap} pointerEvents="none">
           <View style={[styles.price, state === 'poor' && styles.pricePoor]}>
             <Text style={styles.priceText} numberOfLines={1}>
@@ -139,9 +141,11 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
         </View>
       )}
       {/* what you get */}
-      <Text style={[styles.pick, { top: height + 4 }, opened && { opacity: 0.4 }]} testID={`${testID}-pick`}>
-        {def.picks} out of {def.size}
-      </Text>
+      {!bare && (
+        <Text style={[styles.pick, { top: height + 4 }, opened && { opacity: 0.4 }]} testID={`${testID}-pick`}>
+          {def.picks} out of {def.size}
+        </Text>
+      )}
     </Pressable>
   );
 }

@@ -49,10 +49,15 @@ export interface Balance {
 
   /** Morning shop */
   shop: {
-    phoneOffers: number;
-    feedOffers: number;
-    perkOffers: number;
+    /** Random single offers of any kind (phone / feed / perk / friend / item) */
+    offers: number;
+    /** How likely each kind is to fill an offer slot */
+    offerKindWeights: { phone: number; feed: number; perk: number; friends: number; items: number };
+    /** Random packs (any kind, any tier) */
     packOffers: number;
+    /** Price of single friend / item offers by rarity */
+    friendPrice: { common: number; uncommon: number; rare: number };
+    itemPrice: { common: number; uncommon: number; rare: number };
     rerollBase: number;
     rerollStep: number;
     /** Refreshes allowed per morning (friends/apps can add more) */
@@ -161,7 +166,13 @@ export const BASE: Balance = {
 
   target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
 
-  shop: { phoneOffers: 3, feedOffers: 3, perkOffers: 3, packOffers: 3, rerollBase: 10, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.04 },
+  shop: {
+    offers: 5,
+    offerKindWeights: { phone: 3, feed: 3, perk: 3, friends: 1.2, items: 1.8 },
+    packOffers: 3,
+    friendPrice: { common: 60, uncommon: 90, rare: 140 },
+    itemPrice: { common: 25, uncommon: 40, rare: 60 },
+    rerollBase: 10, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.04 },
 
   apps: { slots: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 

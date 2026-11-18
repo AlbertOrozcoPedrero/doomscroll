@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, TagChip } from '../components/Chips';
+import { FriendAvatar } from '../components/Friends';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
@@ -44,7 +45,6 @@ interface Props {
 
 type Tab = 'shop' | 'friends' | 'apps' | 'algorithm';
 
-const SECTION: Record<ShopOffer['kind'], string> = { phone: '📱 Phone', feed: '🎯 Feed', perk: '🏷️ Perks' };
 
 export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
   const insets = useSafeAreaInsets();
@@ -60,7 +60,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
     if (!res) return;
     update(res.save);
     const offer = save.shop!.packs.find((p) => p.id === offerId)!;
-    setPack({ pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks });
+    setPack({ id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] });
   };
 
   const pick = (choiceKey: string, replaceIndex?: number) => {
@@ -69,7 +69,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
     const next = applyChoice(save, choice, replaceIndex);
     update(next);
     const left = pack.picksLeft - 1;
-    setPack(left > 0 ? { ...pack, picksLeft: left, choices: pack.choices.filter((c) => c.key !== choiceKey) } : null);
+    setPack({ ...pack, picksLeft: left, taken: [...pack.taken, choiceKey] });
   };
 
   const Offer = ({ o }: { o: ShopOffer }) => {
@@ -78,7 +78,11 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
     const can = !o.sold && cost !== null && save.dopamine >= cost;
     return (
       <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
-        {o.kind === 'phone' && <Text style={styles.rowEmoji}>{c.icon}</Text>}
+        {o.kind === 'friends' ? (
+          <FriendAvatar id={o.key} size={40} showName={false} />
+        ) : o.kind === 'phone' || o.kind === 'items' ? (
+          <Text style={styles.rowEmoji}>{c.icon}</Text>
+        ) : null}
         <View style={{ flex: 1 }}>
           <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? perkLevel(save, parsePerk(o.key).tag, parsePerk(o.key).action) + 1 : undefined} />
           <ChoiceDetail
@@ -92,7 +96,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
           />
         </View>
         <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
-          <Text style={styles.buyText}>{o.sold ? 'SOLD' : cost === 0 ? 'free' : `🧠 ${cost}`}</Text>
+          <Text style={styles.buyText}>{o.sold ? 'SOLD' : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</Text>
         </Pressable>
       </View>
     );
@@ -132,12 +136,26 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
         {tab === 'shop' && shop && (
           <>
+            {/* Refresh re-rolls packs and offers */}
+            <View style={styles.shopHeader}>
+              <Text style={styles.help}>New packs and offers every morning.</Text>
+              <Pressable
+                onPress={() => update(reroll(save))}
+                disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
+                style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
+                testID="reroll"
+              >
+                <Text style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 Refresh · 🧠 ${rerollCost(save)}` : '🔄 Refresh used'}</Text>
+              </Pressable>
+            </View>
+
             <Text style={styles.section}>📦 Packs</Text>
-            <View style={styles.packs}>
+            <View style={[styles.packs, shop.packs.length < 5 && { justifyContent: 'space-around' }]}>
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
                 const cost = packCost(save, def.id);
-                const packW = (width - 32 - (shop.packs.length - 1) * 8) / shop.packs.length;
+                const MAX = 5; // always sized as if 5 packs were shown
+                const packW = (width - 32 - (MAX - 1) * 8) / MAX;
                 return (
                   <PackArt
                     key={p.id}
@@ -168,16 +186,11 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
               )}
             </View>
 
-            <Text style={styles.section}>🧬 Algorithm tweaks</Text>
-            {(['phone', 'feed', 'perk'] as const).map((kind) => (
-              <View key={kind} style={{ gap: 8 }}>
-                <Text style={styles.subSection}>{SECTION[kind]}</Text>
-                {shop.offers.filter((o) => o.kind === kind).map((o) => (
-                  <Offer key={o.id} o={o} />
-                ))}
-                {shop.offers.filter((o) => o.kind === kind).length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
-              </View>
+            <Text style={styles.section}>🛒 Offers</Text>
+            {shop.offers.map((o) => (
+              <Offer key={o.id} o={o} />
             ))}
+            {shop.offers.length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
           </>
         )}
 
@@ -264,17 +277,6 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
       </ScrollView>
 
       <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
-        {tab === 'shop' && shop && (
-          <Pressable
-            onPress={() => update(reroll(save))}
-            disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
-            style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
-            testID="reroll"
-          >
-            <Text style={styles.refreshIcon}>🔄</Text>
-            <Text style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🧠 ${rerollCost(save)}` : 'used'}</Text>
-          </Pressable>
-        )}
         <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
           <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
         </Pressable>
@@ -335,9 +337,9 @@ const styles = StyleSheet.create({
   owned: { color: colors.text, fontSize: 13 },
   footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   link: { color: colors.textDim, textDecorationLine: 'underline' },
-  refreshBtn: { backgroundColor: colors.accent2, borderRadius: 24, width: 74, alignItems: 'center', justifyContent: 'center' },
-  refreshIcon: { fontSize: 18 },
-  refreshText: { color: '#fff', fontWeight: '900', fontSize: 12 },
+  shopHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  refreshBtn: { backgroundColor: colors.accent2, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
+  refreshText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   startWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(11,11,18,0.96)', flexDirection: 'row', gap: 10 },
   startBtn: { flex: 1, backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center' },
   startText: { color: '#fff', fontWeight: '900', fontSize: 18 },

@@ -8,8 +8,8 @@ import { addItem, allItemKeys, itemInfo } from './items';
 import { getBalance } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
 import { buyTagPerk, buyUpgrade, PerkAction, perkLevel, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
-import { Rng, rngFor, weightedPick } from './rng';
-import { PackOffer, SaveData, ShopOffer, ShopState, TagId, TypeId, UpgradeId } from './types';
+import { pick, Rng, rngFor, weightedPick } from './rng';
+import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TagId, TypeId, UpgradeId } from './types';
 
 export type PackKind = 'friends' | 'phone' | 'feed' | 'perk' | 'items';
 
@@ -134,20 +134,29 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
 export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[]): ShopState {
   const b = getBalance(save.difficulty);
   const rng = rngFor(save.seed, 'shop', save.day, rerolls);
-  const offers: ShopOffer[] = [
-    ...sample(rng, phoneKeys(save), b.shop.phoneOffers).map((key, i) => ({ id: `ph${rerolls}-${i}`, kind: 'phone' as const, key, sold: false })),
-    ...sample(rng, feedKeys(save), b.shop.feedOffers, feedWeight).map((key, i) => ({ id: `fd${rerolls}-${i}`, kind: 'feed' as const, key, sold: false })),
-    ...sample(rng, perkKeys(save), b.shop.perkOffers).map((key, i) => ({ id: `pk${rerolls}-${i}`, kind: 'perk' as const, key, sold: false })),
-  ];
+  // N random single offers of any kind (no duplicates).
+  const pools: Record<ShopOfferKind, string[]> = {
+    phone: phoneKeys(save),
+    feed: feedKeys(save),
+    perk: perkKeys(save),
+    friends: FRIENDS.filter((f) => !save.friends.includes(f.id)).map((f) => f.id),
+    items: allItemKeys(),
+  };
+  const kinds = Object.keys(pools) as ShopOfferKind[];
+  const offers: ShopOffer[] = [];
+  for (let i = 0; i < b.shop.offers; i++) {
+    const avail = kinds.filter((k) => pools[k].length > 0);
+    if (!avail.length) break;
+    const kind = weightedPick(rng, avail, avail.map((k) => b.shop.offerKindWeights[k]));
+    const key = kind === 'feed' ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight)) : pick(rng, pools[kind]);
+    pools[kind] = pools[kind].filter((k) => k !== key);
+    offers.push({ id: `of${rerolls}-${i}`, kind, key, sold: false });
+  }
   let packs = keepPacks;
   if (!packs) {
-    // One pack of each kind every morning; the tier (standard / Jumbo / Mega) is random.
+    // N random packs: any kind, any tier (weighted by tier rarity).
     const prng = rngFor(save.seed, 'packs', save.day, rerolls);
-    packs = PACK_KINDS.map((kind, i) => {
-      const tiers = PACKS.filter((p) => p.kind === kind);
-      const p = weightedPick(prng, tiers, tiers.map((t) => t.weight));
-      return { id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false };
-    });
+    packs = sample(prng, PACKS, b.shop.packOffers, (p) => p.weight).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
   }
   return { day: save.day, rerolls, offers, packs };
 }
@@ -164,6 +173,8 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
+  if (offer.kind === 'friends') return friendsFull(save) ? null : b.shop.friendPrice[FRIEND_MAP[offer.key].rarity];
+  if (offer.kind === 'items') return b.shop.itemPrice[itemInfo(offer.key).rarity];
   const { tag, action } = parsePerk(offer.key);
   return tagPerkCost(perkLevel(save, tag, action), b);
 }
@@ -176,6 +187,11 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
   else if (offer.kind === 'feed') {
     const [type, dir] = offer.key.split(':');
     next = shiftTypeBias(save, type as TypeId, Number(dir) as 1 | -1);
+  } else if (offer.kind === 'friends' || offer.kind === 'items') {
+    const c = offerCost(save, offer);
+    if (c === null || save.dopamine < c) return save;
+    const paid = { ...save, dopamine: save.dopamine - c };
+    next = offer.kind === 'friends' ? addFriend(paid, offer.key) : addItem(paid, offer.key);
   } else {
     const { tag, action } = parsePerk(offer.key);
     next = buyTagPerk(save, tag, action);

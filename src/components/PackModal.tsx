@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { G, Path, Polyline } from 'react-native-svg';
+import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP } from '../game/friends';
 import { Choice, describeChange, PackDef } from '../game/shop';
 import { SaveData } from '../game/types';
@@ -7,11 +10,15 @@ import { colors } from '../theme';
 import { FriendAvatar } from './Friends';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
+import { KIND_STYLE, PackArt } from './PackArt';
 
 export interface OpenPack {
+  /** shop offer id: a new id restarts the opening animation */
+  id: string;
   pack: PackDef;
   choices: Choice[];
   picksLeft: number;
+  taken: string[];
 }
 
 interface Props {
@@ -23,92 +30,391 @@ interface Props {
   onDone: () => void;
 }
 
-const RARITY_COLOR: Record<string, string> = { common: colors.border, uncommon: '#5ec8ff', rare: '#ffcc33' };
+const ND = Platform.OS !== 'web';
+const RARITY: Record<string, { edge: [string, string]; label: string; text: string }> = {
+  common: { edge: ['#3a3a4d', '#24242f'], label: 'COMMON', text: '#b8b8c8' },
+  uncommon: { edge: ['#7fd8ff', '#2f6bff'], label: 'UNCOMMON', text: '#7fd8ff' },
+  rare: { edge: ['#fff1a8', '#ffb300'], label: 'RARE', text: '#ffd23f' },
+};
+const haptic = (f: () => Promise<void>) => {
+  if (Platform.OS !== 'web') f().catch(() => {});
+};
 
-export function PackModal({ open, save, installed, slots, onPick, onDone }: Props) {
-  const [replacing, setReplacing] = useState<Choice | null>(null);
-  if (!open) return null;
-  const full = installed.length >= slots; // installed = your friends
-
-  const choose = (c: Choice) => {
-    if (c.kind === 'friends' && full) setReplacing(c);
-    else onPick(c);
-  };
-
+export function PackModal(props: Props) {
+  if (!props.open) return null;
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onDone}>
-      <View style={styles.backdrop}>
-        <View style={styles.sheet} testID="pack-modal">
-          <Text style={styles.packIcon}>{open.pack.icon}</Text>
-          <Text style={styles.title}>{open.pack.name}</Text>
-          <View style={styles.infoRow}>
-            <View style={styles.infoPill}>
-              <Text style={styles.infoText}>🃏 {open.pack.size} cards</Text>
-            </View>
-            <View style={[styles.infoPill, { backgroundColor: '#ffd23f' }]}>
-              <Text style={[styles.infoText, { color: '#1a1a1a' }]}>
-                Pick {open.picksLeft}
-                {open.pack.picks > 1 && open.picksLeft < open.pack.picks ? ` more` : ''}
-              </Text>
-            </View>
-          </View>
-
-          {replacing ? (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.replaceTitle}>You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].title}?</Text>
-              <View style={styles.replaceRow}>
-                {installed.map((id, i) => (
-                  <Pressable key={id} onPress={() => { onPick(replacing, i); setReplacing(null); }} testID={`replace-${id}`}>
-                    <FriendAvatar id={id} size={46} />
-                  </Pressable>
-                ))}
-              </View>
-              <Pressable onPress={() => setReplacing(null)}>
-                <Text style={styles.skip}>Cancel</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={styles.cards}>
-              {open.choices.map((c) => (
-                <Pressable key={c.key} style={[styles.card, { borderColor: RARITY_COLOR[c.rarity ?? 'common'] }]} onPress={() => choose(c)} testID={`pick-${c.key}`}>
-                  {c.kind === 'friends' ? <FriendAvatar id={c.key} size={50} showName={false} /> : c.kind === 'phone' || c.kind === 'items' ? <Text style={styles.cardIcon}>{c.icon}</Text> : null}
-                  <View style={{ flex: 1 }}>
-                    <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
-                    <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={getBalance().typeBias.stepPct} seeAmount={getBalance().tagPerk.flatPerLevel} likeAmount={getBalance().tagPerk.likeFlatPerLevel} change={c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)} />
-                    {c.rarity && <Text style={[styles.cardRarity, { color: RARITY_COLOR[c.rarity] }]}>{c.rarity.toUpperCase()}</Text>}
-                  </View>
-                </Pressable>
-              ))}
-            </ScrollView>
-          )}
-
-          {!replacing && (
-            <Pressable onPress={onDone} testID="pack-skip">
-              <Text style={styles.skip}>Skip</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
+    <Modal visible transparent animationType="fade" onRequestClose={props.onDone}>
+      <PackFlow key={props.open.id} {...props} open={props.open} />
     </Modal>
   );
 }
 
+function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
+  const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
+  return (
+    <View style={styles.backdrop} testID="pack-modal">
+      {phase === 'reveal' ? (
+        <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
+      ) : (
+        <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+      )}
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------
+// Phase 1: the pack shines, shakes, cracks and bursts open
+// ------------------------------------------------------------------
+const CRACKS = [
+  '30,40 38,52 34,63 44,78 40,92',
+  '62,30 58,44 66,55 60,70',
+  '20,96 30,104 26,118 36,128',
+  '70,92 64,106 74,116 68,132',
+];
+const RAYS = Array.from({ length: 14 }, (_, i) => {
+  const a = (i / 14) * Math.PI * 2;
+  const w = 0.09;
+  const p = (ang: number) => `${50 + Math.cos(ang) * 60} ${50 + Math.sin(ang) * 60}`;
+  return `M50 50 L${p(a - w)} L${p(a + w)} Z`;
+});
+
+function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const packW = Math.min(width * 0.52, 230);
+  const packH = packW * 1.6;
+  const k = KIND_STYLE[pack.kind];
+
+  const intro = useRef(new Animated.Value(0)).current; // zoom in
+  const charge = useRef(new Animated.Value(0)).current; // 0..1 build-up (glow / rays)
+  const shake = useRef(new Animated.Value(0)).current; // -1..1
+  const shine = useRef(new Animated.Value(0)).current; // sweep
+  const crack = useRef(new Animated.Value(0)).current; // 0..4 cracks visible
+  const burst = useRef(new Animated.Value(0)).current; // split + flash
+  const spin = useRef(new Animated.Value(0)).current;
+  const done = useRef(false);
+
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    onDone();
+  };
+
+  useEffect(() => {
+    const shakeStep = (amp: number, ms: number) =>
+      Animated.sequence([
+        Animated.timing(shake, { toValue: amp, duration: ms, useNativeDriver: ND }),
+        Animated.timing(shake, { toValue: -amp, duration: ms, useNativeDriver: ND }),
+      ]);
+    const rumble = Animated.sequence([0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1].map((a, i) => shakeStep(a, 70 - i * 4)));
+    const cracks = Animated.sequence(
+      [1, 2, 3, 4].map((n) =>
+        Animated.sequence([Animated.delay(150), Animated.timing(crack, { toValue: n, duration: 40, useNativeDriver: ND })]),
+      ),
+    );
+    Animated.loop(Animated.timing(spin, { toValue: 1, duration: 9000, easing: Easing.linear, useNativeDriver: ND })).start();
+
+    const crackHaptics = [600, 750, 900, 1050].map((t) => setTimeout(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)), t));
+    const boom = setTimeout(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), 1250);
+
+    Animated.sequence([
+      Animated.spring(intro, { toValue: 1, friction: 6, tension: 70, useNativeDriver: ND }),
+      Animated.parallel([
+        Animated.timing(charge, { toValue: 1, duration: 1000, easing: Easing.in(Easing.quad), useNativeDriver: ND }),
+        Animated.sequence([
+          Animated.timing(shine, { toValue: 1, duration: 450, easing: Easing.inOut(Easing.quad), useNativeDriver: ND }),
+          Animated.timing(shine, { toValue: 2, duration: 350, easing: Easing.inOut(Easing.quad), useNativeDriver: ND }),
+        ]),
+        Animated.sequence([Animated.delay(250), rumble]),
+        Animated.sequence([Animated.delay(250), cracks]),
+      ]),
+      Animated.timing(burst, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: ND }),
+    ]).start(({ finished }) => finished && finish());
+
+    return () => {
+      crackHaptics.forEach(clearTimeout);
+      clearTimeout(boom);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const scale = Animated.multiply(
+    intro.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+    charge.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }),
+  );
+  const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] });
+  const tx = shake.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] });
+  const glow = Animated.add(charge, burst).interpolate({ inputRange: [0, 1, 2], outputRange: [0.15, 0.9, 0] });
+  const raysScale = Animated.add(charge, burst).interpolate({ inputRange: [0, 1, 2], outputRange: [0.6, 1.1, 2.4] });
+  const spinDeg = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+  const shineX = shine.interpolate({ inputRange: [0, 1, 2], outputRange: [-packW, packW, -packW] });
+  const crackOp = (n: number) => crack.interpolate({ inputRange: [n - 1, n], outputRange: [0, 1], extrapolate: 'clamp' });
+  const flash = burst.interpolate({ inputRange: [0, 0.12, 0.5], outputRange: [0, 1, 0], extrapolate: 'clamp' });
+  const topY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, -height * 0.6] });
+  const topRot = burst.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-35deg'] });
+  const botY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.5] });
+  const partsOp = burst.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] });
+  const fxOp = burst.interpolate({ inputRange: [0, 0.1], outputRange: [1, 0], extrapolate: 'clamp' });
+  const cut = packH * 0.25; // where the pack splits
+
+  const packImg = <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare />;
+
+  return (
+    <Pressable style={styles.revealWrap} onPress={finish} testID="pack-reveal">
+      {/* light rays */}
+      <Animated.View style={{ position: 'absolute', width: width * 1.6, height: width * 1.6, opacity: glow, transform: [{ rotate: spinDeg }, { scale: raysScale }] }} pointerEvents="none">
+        <Svg width="100%" height="100%" viewBox="0 0 100 100">
+          <G>
+            {RAYS.map((d, i) => (
+              <Path key={i} d={d} fill={i % 2 ? k.from : '#fff'} opacity={i % 2 ? 0.35 : 0.22} />
+            ))}
+          </G>
+        </Svg>
+      </Animated.View>
+      {/* soft glow: stacked translucent discs fake a radial gradient */}
+      {[2.4, 1.9, 1.5, 1.15].map((f, i) => (
+        <Animated.View key={f} style={{ position: 'absolute', width: packW * f, height: packW * f, borderRadius: packW * f, backgroundColor: i === 3 ? '#fff' : k.from, opacity: Animated.multiply(glow, [0.12, 0.16, 0.22, 0.18][i]) }} pointerEvents="none" />
+      ))}
+
+      <Animated.View style={{ width: packW, height: packH, transform: [{ translateX: tx }, { rotate }, { scale }] }}>
+        {/* top piece (flies off) */}
+        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: cut, overflow: 'hidden', opacity: partsOp, transform: [{ translateY: topY }, { rotate: topRot }] }}>
+          {packImg}
+        </Animated.View>
+        {/* bottom piece (drops) */}
+        <Animated.View style={{ position: 'absolute', top: cut, width: packW, height: packH - cut, overflow: 'hidden', opacity: partsOp, transform: [{ translateY: botY }] }}>
+          <View style={{ marginTop: -cut }}>{packImg}</View>
+        </Animated.View>
+        {/* shine sweep + cracks (only before the burst) */}
+        <Animated.View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 6, opacity: fxOp }]} pointerEvents="none">
+          <Animated.View style={{ position: 'absolute', top: -packH * 0.2, bottom: -packH * 0.2, width: packW * 0.45, transform: [{ translateX: shineX }, { rotate: '20deg' }] }}>
+            <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.75)', 'rgba(255,255,255,0)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+          {CRACKS.map((pts, i) => (
+            <Animated.View key={i} style={[StyleSheet.absoluteFill, { opacity: crackOp(i + 1) }]}>
+              <Svg width="100%" height="100%" viewBox="0 0 100 160">
+                <Polyline points={pts} fill="none" stroke="#fff6c2" strokeWidth={4} strokeOpacity={0.35} strokeLinejoin="round" />
+                <Polyline points={pts} fill="none" stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
+              </Svg>
+            </Animated.View>
+          ))}
+        </Animated.View>
+      </Animated.View>
+
+      <Animated.Text style={[styles.revealHint, { opacity: partsOp }]}>{pack.name}</Animated.Text>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: flash }]} pointerEvents="none" />
+    </Pressable>
+  );
+}
+
+// ------------------------------------------------------------------
+// Phase 2: swipeable card carousel
+// ------------------------------------------------------------------
+function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
+  const { width, height } = useWindowDimensions();
+  const [replacing, setReplacing] = useState<Choice | null>(null);
+  const [index, setIndex] = useState(0);
+  const pos = useRef(new Animated.Value(0)).current; // float index of the centred card
+  const posNow = useRef(0);
+  const dragStart = useRef(0);
+  const lastDrag = useRef(0); // presses right after a swipe are ignored
+  const tapOk = () => Date.now() - lastDrag.current > 250;
+  const enter = useRef(new Animated.Value(0)).current;
+  const b = getBalance();
+
+  const cardW = Math.min(width * 0.7, 300);
+  const gap = 14;
+  void gap;
+  const step = cardW + gap;
+  const side = (width - cardW) / 2;
+  const cardH = Math.min(cardW * 1.45, height * 0.56);
+  const full = installed.length >= slots;
+  const n = open.choices.length;
+  const done = open.picksLeft <= 0;
+
+  useEffect(() => {
+    Animated.spring(enter, { toValue: 1, friction: 7, tension: 50, useNativeDriver: ND }).start();
+    const id = pos.addListener(({ value }) => {
+      posNow.current = value;
+      setIndex(Math.max(0, Math.min(n - 1, Math.round(value))));
+    });
+    return () => pos.removeListener(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const goTo = (i: number, velocity = 0) => {
+    const to = Math.max(0, Math.min(n - 1, i));
+    if (to !== index) haptic(() => Haptics.selectionAsync());
+    Animated.spring(pos, { toValue: to, velocity, friction: 8, tension: 60, useNativeDriver: ND }).start();
+  };
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+        onPanResponderGrant: () => {
+          pos.stopAnimation();
+          dragStart.current = posNow.current;
+          lastDrag.current = Date.now();
+        },
+        onPanResponderMove: (_, g) => {
+          let v = dragStart.current - g.dx / step;
+          if (v < 0) v = v / 3; // rubber band at the ends
+          if (v > n - 1) v = n - 1 + (v - (n - 1)) / 3;
+          pos.setValue(v);
+        },
+        onPanResponderRelease: (_, g) => {
+          lastDrag.current = Date.now();
+          const fling = -g.vx * 0.35;
+          goTo(Math.round(dragStart.current - g.dx / step + fling), -g.vx / 2);
+        },
+        onPanResponderTerminate: () => goTo(Math.round(posNow.current)),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [n, step],
+  );
+
+  const take = (c: Choice) => {
+    if (done || open.taken.includes(c.key)) return;
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+    if (c.kind === 'friends' && full) setReplacing(c);
+    else onPick(c);
+  };
+
+  if (replacing) {
+    return (
+      <View style={styles.replaceBox}>
+        <Text style={styles.replaceTitle}>
+          You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].title}?
+        </Text>
+        <View style={styles.replaceRow}>
+          {installed.map((id, i) => (
+            <Pressable key={id} onPress={() => { onPick(replacing, i); setReplacing(null); }} testID={`replace-${id}`}>
+              <FriendAvatar id={id} size={46} />
+            </Pressable>
+          ))}
+        </View>
+        <Pressable onPress={() => setReplacing(null)}>
+          <Text style={styles.skip}>Cancel</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.chooseWrap}>
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {open.pack.icon} {open.pack.name}
+        </Text>
+        <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]}>
+          <Text style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${n}`}</Text>
+        </View>
+      </View>
+
+      <View style={{ width, height: cardH + 40 }} {...pan.panHandlers} testID="carousel">
+        {open.choices.map((c, i) => {
+          const input = [i - 1, i, i + 1];
+          const x = pos.interpolate({ inputRange: [i - 1, i + 1], outputRange: [step, -step] });
+          const s = pos.interpolate({ inputRange: input, outputRange: [0.86, 1, 0.86], extrapolate: 'clamp' });
+          const o = pos.interpolate({ inputRange: input, outputRange: [0.5, 1, 0.5], extrapolate: 'clamp' });
+          const ry = pos.interpolate({ inputRange: input, outputRange: ['12deg', '0deg', '-12deg'], extrapolate: 'clamp' });
+          const dealY = enter.interpolate({ inputRange: [0, 1], outputRange: [height * 0.35 + i * 40, 0] });
+          const dealR = enter.interpolate({ inputRange: [0, 1], outputRange: [`${(i - index) * 12}deg`, '0deg'] });
+          const taken = open.taken.includes(c.key);
+          return (
+            <Animated.View key={c.key} style={{ position: 'absolute', left: side, top: 16, width: cardW, height: cardH, opacity: o, zIndex: i === index ? 2 : 1, transform: [{ perspective: 800 }, { translateX: x }, { translateY: dealY }, { rotate: dealR }, { rotateY: ry }, { scale: s }] }}>
+              <Pressable style={{ flex: 1 }} onPress={() => tapOk() && (i === index ? take(c) : goTo(i))} testID={`card-${c.key}`}>
+                <Card c={c} save={save} taken={taken} dim={done && !taken} b={b} />
+              </Pressable>
+              <Pressable
+                onPress={() => tapOk() && take(c)}
+                disabled={taken || done}
+                style={[styles.takeBtn, (taken || done) && styles.takeBtnOff]}
+                testID={`pick-${c.key}`}
+              >
+                <Text style={styles.takeText}>{taken ? '✓ Taken' : done ? '—' : 'Take'}</Text>
+              </Pressable>
+            </Animated.View>
+          );
+        })}
+      </View>
+
+      <View style={styles.dots}>
+        {open.choices.map((c, i) => (
+          <Pressable key={c.key} onPress={() => goTo(i)} hitSlop={6}>
+            <View style={[styles.dot, i === index && styles.dotOn, open.taken.includes(c.key) && styles.dotTaken]} />
+          </Pressable>
+        ))}
+      </View>
+
+      <Pressable onPress={onDone} testID="pack-skip" style={done ? styles.doneBtn : undefined}>
+        <Text style={done ? styles.doneText : styles.skip}>{done ? 'Done' : open.taken.length ? 'Skip the rest' : 'Skip'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: boolean; dim: boolean; b: ReturnType<typeof getBalance> }) {
+  const r = RARITY[c.rarity ?? 'common'] ?? RARITY.common;
+  const change = useMemo(() => (c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)), [c, save]);
+  return (
+    <LinearGradient colors={r.edge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardEdge}>
+      <View style={[styles.card, dim && { opacity: 0.45 }]}>
+        <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
+        <View style={styles.cardArt}>
+          {c.kind === 'friends' ? (
+            <FriendAvatar id={c.key} size={84} showName={false} />
+          ) : (
+            <Text style={styles.cardIcon}>{c.icon}</Text>
+          )}
+        </View>
+        <View style={styles.cardText}>
+          <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />
+          <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.tagPerk.flatPerLevel} likeAmount={b.tagPerk.likeFlatPerLevel} change={change} />
+        </View>
+        {taken && (
+          <View style={styles.stamp} pointerEvents="none">
+            <Text style={styles.stampText}>✓ TAKEN</Text>
+          </View>
+        )}
+      </View>
+    </LinearGradient>
+  );
+}
+
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 16 },
-  sheet: { backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 8 },
-  packIcon: { fontSize: 48, textAlign: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(5,5,12,0.94)', justifyContent: 'center' },
+  revealWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  revealHint: { position: 'absolute', bottom: '18%', color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 0.5 },
+
+  chooseWrap: { alignItems: 'center', gap: 6 },
+  header: { alignItems: 'center', gap: 8, paddingHorizontal: 16 },
   title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
-  sub: { color: colors.textDim, textAlign: 'center', marginBottom: 6 },
-  infoRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 8 },
-  infoPill: { backgroundColor: colors.surface2, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
-  infoText: { color: colors.text, fontWeight: '900', fontSize: 13 },
-  cards: { gap: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface2, borderRadius: 16, padding: 12, borderWidth: 2 },
-  cardIcon: { fontSize: 34, width: 66, textAlign: 'center' },
-  cardTitle: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  cardDesc: { color: colors.text, fontSize: 13, marginTop: 2 },
-  cardRarity: { fontSize: 10, fontWeight: '900', marginTop: 4, letterSpacing: 1 },
-  skip: { color: colors.textDim, textAlign: 'center', paddingVertical: 10, textDecorationLine: 'underline' },
+  pickPill: { backgroundColor: '#ffd23f', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 },
+  pickText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13 },
+
+  cardEdge: { flex: 1, borderRadius: 22, padding: 3 },
+  card: { flex: 1, backgroundColor: colors.surface, borderRadius: 19, padding: 14, alignItems: 'center', overflow: 'hidden' },
+  rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2, alignSelf: 'flex-start' },
+  cardArt: { flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' },
+  cardIcon: { fontSize: 72 },
+  cardText: { alignSelf: 'stretch', gap: 4 },
+  stamp: { position: 'absolute', top: '38%', borderWidth: 3, borderColor: '#3ddc84', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 4, transform: [{ rotate: '-12deg' }], backgroundColor: 'rgba(0,0,0,0.55)' },
+  stampText: { color: '#3ddc84', fontWeight: '900', fontSize: 22, letterSpacing: 2 },
+
+  takeBtn: { position: 'absolute', bottom: -18, alignSelf: 'center', backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 26, paddingVertical: 9 },
+  takeBtnOff: { backgroundColor: colors.surface2 },
+  takeText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+
+  dots: { flexDirection: 'row', gap: 8, marginTop: 22 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
+  dotOn: { backgroundColor: '#fff', width: 20 },
+  dotTaken: { backgroundColor: '#3ddc84' },
+
+  skip: { color: colors.textDim, textAlign: 'center', paddingVertical: 12, textDecorationLine: 'underline' },
+  doneBtn: { backgroundColor: colors.accent, borderRadius: 20, paddingHorizontal: 36, paddingVertical: 12, marginTop: 8 },
+  doneText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+
+  replaceBox: { margin: 16, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 10 },
   replaceTitle: { color: colors.text, fontWeight: '800', textAlign: 'center' },
   replaceRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 },
 });
