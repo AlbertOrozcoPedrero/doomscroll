@@ -116,7 +116,7 @@ export function ComboText({ combo, color = '#fff', size }: { combo: Combo; color
         </IconText>
       ) : (
         <>
-          <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>: 🧠</IconText>
+          <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>:</Text>
           <MultChip value={String(combo.mult)} small />
         </>
       )}

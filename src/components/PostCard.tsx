@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { getBalance } from '../game/balance';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
@@ -213,7 +214,8 @@ function PostCardBase(p: Props) {
   if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} /> });
   if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} /> });
   if (interactive && post.share) {
-    if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: line(`[mult:${post.share.amount}] on your next [type:${post.type}] post`) });
+    // same wording as every other linked effect: "If the next post is [X] (×N) : 🧠 Mult ×2"
+    if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: post.type }, mult: post.share.amount, window: getBalance().share.comboWindow }} size={14} /> });
     if (post.shared) shareExtras.push({ icon: 'dot', node: line('Sent ✓') });
   }
   if (post.reported) statusExtras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
