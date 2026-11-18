@@ -69,22 +69,26 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     const ease = Easing.inOut(Easing.cubic);
     if (phase === 'intro') {
       zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); eyes.setValue(1); dead.setValue(0); fadeIn.setValue(1); loading.setValue(0);
-      // The loading bar fills while the phone is picked up and brought closer.
-      Animated.sequence([
-        Animated.delay(800),
-        Animated.timing(loading, { toValue: 1, duration: 2500, easing: Easing.bezier(0.3, 0.1, 0.4, 1), useNativeDriver: false }),
-      ]).start();
+      // Timeline: room fades in → hand grabs the phone (screen still off) → the app opens:
+      // the splash + loading bar run while the phone comes to your face and merges with the
+      // real screen, and the bar finishes MERGE_HOLD ms after the merge. Then the splash fades.
+      const LIFT = 850; // phone to face
+      const HOLD = 350; // pause in front of your face
+      const MERGE = 700; // zoom until it fills the screen
+      const MERGE_HOLD = 200;
       anim = Animated.sequence([
         Animated.timing(fadeIn, { toValue: 0, duration: 500, useNativeDriver: true }),
-        Animated.timing(screenOn, { toValue: 1, duration: 300, useNativeDriver: true }),
-        Animated.delay(250),
         Animated.timing(reach, { toValue: 1, duration: 650, easing: ease, useNativeDriver: true }),
-        Animated.timing(zoom, { toValue: 1, duration: 850, easing: ease, useNativeDriver: true }),
-        Animated.delay(350),
         Animated.parallel([
-          Animated.timing(zoom, { toValue: 2, duration: 700, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-          Animated.timing(lock, { toValue: 0, duration: 500, delay: 350, useNativeDriver: true }),
+          Animated.timing(screenOn, { toValue: 1, duration: 250, useNativeDriver: true }),
+          Animated.timing(loading, { toValue: 1, duration: LIFT + HOLD + MERGE + MERGE_HOLD, easing: Easing.bezier(0.3, 0.1, 0.4, 1), useNativeDriver: false }),
+          Animated.sequence([
+            Animated.timing(zoom, { toValue: 1, duration: LIFT, easing: ease, useNativeDriver: true }),
+            Animated.delay(HOLD),
+            Animated.timing(zoom, { toValue: 2, duration: MERGE, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+          ]),
         ]),
+        Animated.timing(lock, { toValue: 0, duration: 250, useNativeDriver: true }),
       ]);
       anim.start(({ finished }) => finished && finish(onIntroDone));
     } else if (phase === 'outro-asleep') {
