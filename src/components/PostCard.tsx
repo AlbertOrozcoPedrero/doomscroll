@@ -9,7 +9,7 @@ import { Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
 import { Brain, Icon, ICON_COLOR, IconName, IconText } from './Icons';
-import { ComboText, RichText, TagChip, TypeChip } from './Chips';
+import { ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
@@ -356,7 +356,7 @@ function PostCardBase(p: Props) {
             {special && (
               <View style={[styles.rarityChip, { borderColor: RARITY_COLOR[post.rarity], backgroundColor: `${RARITY_COLOR[post.rarity]}33` }]} testID="rarity-badge">
                 <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color={RARITY_COLOR[post.rarity]} strokeWidth={2.4} shadow={false} />
-                <Text style={[styles.rarityChipText, { color: RARITY_COLOR[post.rarity] }]}>{post.rarity === 'viral' ? 'VIRAL ×5' : 'RARE ×2'}</Text>
+                <MultChip value={post.rarity === 'viral' ? '5' : '2'} small />
               </View>
             )}
             <TypeChip type={post.type} large center />
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3, alignSelf: 'center' },
+  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center' },
   rarityChipText: { fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
