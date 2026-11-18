@@ -112,7 +112,7 @@ export function shareValue(e: ShareEffect): string {
     case 'dopamine':
       return `+${e.amount} 🧠`;
     case 'combo':
-      return `[mult:${e.amount}]`;
+      return `+${e.brains ?? 0} 🧠`;
     case 'battery':
       return `+${e.amount}% 🔋`;
     case 'sleep':
@@ -183,9 +183,9 @@ function PostCardBase(p: Props) {
   const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
   if (comboHit) seenExtras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
-  if (interactive && post.combo) likeExtras.push({ icon: 'link', color: '#9fd4ff', node: <ComboText combo={post.combo} size={14} /> });
+  if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} /> });
   if (interactive && post.share) {
-    if (post.share.kind === 'combo' && !post.shared) shareExtras.push({ icon: 'link', color: '#9fd4ff', node: line(`on your next [type:${post.type}] post`) });
+    if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: line(`[mult:${post.share.amount}] on your next [type:${post.type}] post`) });
     if (post.shared) shareExtras.push({ icon: 'dot', node: line('Sent ✓') });
     else if (p.shareTo) shareExtras.push({ icon: 'dot', node: line(`with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`) });
   }
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   innerGlow: { position: 'absolute', borderWidth: 6 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
-  subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 30 },
+  subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 10 },
   extraRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, minHeight: 22 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },

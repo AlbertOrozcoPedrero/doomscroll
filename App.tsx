@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdHost } from './src/ads/AdHost';
 import { newRun } from './src/game/economy';
 import { applyResult } from './src/game/engine';
-import { ensureShop, installApp, reorderApps, reorderFriends } from './src/game/shop';
+import { ensureShop, installApp, reorderApps, reorderFriends, unfriend, uninstallApp } from './src/game/shop';
 import { loadSave, writeSave } from './src/game/storage';
 import { NightResult, SaveData } from './src/game/types';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -98,6 +98,8 @@ export default function App() {
             onReorderApps={(order) => update(reorderApps(saveRef.current!, order))}
             onInstallApp={(appId, replaceIndex) => update(installApp(saveRef.current!, appId, replaceIndex))}
             onReorderFriends={(order) => update(reorderFriends(saveRef.current!, order))}
+            onUninstallApp={(id) => update(uninstallApp(saveRef.current!, id))}
+            onUnfriend={(id) => update(unfriend(saveRef.current!, id))}
             onExit={toMenu}
             onFinish={(result) => {
               const cur = saveRef.current!;

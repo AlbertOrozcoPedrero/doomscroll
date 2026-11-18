@@ -63,7 +63,7 @@ p(`| 📤 Share | — | Send the post to a friend **of the same category** (each
 p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
 p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');
 p(`| 🧠 Dopamine | ${b.share.weights.dopamine} | +base like ×${b.share.dopamineMult} (min ${b.share.dopamineMin}) |`);
-p(`| Combo | ${b.share.weights.combo} | Mult ×${b.share.comboMult} on your next post of that category (within ${b.share.comboWindow}) |`);
+p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.comboBrainsMult}, min ${b.share.comboBrainsMin}) + Mult ×${b.share.comboMult} on your next post of that category (within ${b.share.comboWindow}) |`);
 p(`| 🔋 Battery | ${b.share.weights.battery} | +${b.share.battery}% battery |`);
 p(`| 😴 Wake up | ${b.share.weights.sleep} | −${b.share.sleep} sleepiness |`);
 p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |`);

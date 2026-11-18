@@ -213,12 +213,15 @@ export function generatePost(
 function rollShare(b: Balance, rng: () => number, baseLike: number): ShareEffect {
   const kinds = Object.keys(b.share.weights) as ShareKind[];
   const kind = weightedPick(rng, kinds, kinds.map((k) => b.share.weights[k]));
+  if (kind === 'dopamine') {
+    const brains = Math.max(b.share.dopamineMin, Math.round(baseLike * b.share.dopamineMult));
+    return { kind, amount: brains, brains };
+  }
+  if (kind === 'combo') {
+    return { kind, amount: b.share.comboMult, brains: Math.max(b.share.comboBrainsMin, Math.round(baseLike * b.share.comboBrainsMult)) };
+  }
   const amount =
-    kind === 'dopamine'
-      ? Math.max(b.share.dopamineMin, Math.round(baseLike * b.share.dopamineMult))
-      : kind === 'combo'
-        ? b.share.comboMult
-        : kind === 'battery'
+    kind === 'battery'
           ? b.share.battery
           : kind === 'sleep'
             ? b.share.sleep
@@ -246,7 +249,7 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
     case 'dopamine':
       return { ...n, earned: n.earned + e.amount };
     case 'combo':
-      return { ...n, activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, FRIEND_MAP[to].avatar, `${post.id}-share`) };
+      return { ...n, earned: n.earned + (e.brains ?? 0), activeCombos: activate(n, { match: { kind: 'type', id: post.type }, mult: e.amount, window: ctx.b.share.comboWindow }, FRIEND_MAP[to].avatar, `${post.id}-share`) };
     case 'battery':
       return { ...n, battery: Math.min(n.batteryMax, n.battery + Math.round((n.batteryMax * e.amount) / 100)) };
     case 'sleep':

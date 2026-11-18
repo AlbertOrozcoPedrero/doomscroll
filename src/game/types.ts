@@ -67,6 +67,8 @@ export interface ActiveCombo extends Combo {
 export type ShareKind = 'dopamine' | 'combo' | 'battery' | 'sleep' | 'likes';
 export interface ShareEffect {
   kind: ShareKind;
+  /** 🧠 you get right away (dopamine and combo shares) */
+  brains?: number;
   /** 🧠 for dopamine, % for battery, sleepiness removed for sleep, likes for likes, the Mult for combo */
   amount: number;
 }

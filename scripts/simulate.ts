@@ -298,7 +298,7 @@ import { NightState, SaveData } from '../src/game/types';
       const before = m.earned;
       m = shareCurrent(c2, m);
       assert.ok(m.posts[m.index].shared && m.sharedTo.includes('laia'));
-      if (p.share.kind === 'dopamine') assert.equal(m.earned, before + p.share.amount);
+      if (p.share.brains) assert.equal(m.earned, before + p.share.brains);
       shared++;
     } else {
       if (p.type !== 'food' || m.sharedTo.includes('laia')) { assert.equal(t.length, 0); assert.equal(shareCurrent(c2, m), m); blocked++; }

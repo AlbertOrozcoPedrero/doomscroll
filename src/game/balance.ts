@@ -131,7 +131,10 @@ export interface Balance {
     /** 🧠 = post's base like × this (at least `dopamineMin`) */
     dopamineMult: number;
     dopamineMin: number;
+    /** The combo share: a small 🧠 now plus a Mult on your next post of that category */
     comboMult: number;
+    comboBrainsMult: number;
+    comboBrainsMin: number;
     comboWindow: number;
     battery: number;
     sleep: number;
@@ -207,14 +210,14 @@ export const BASE: Balance = {
 
   tolerance: { decay: 1, floor: 0.25 },
 
-  rarity: { rare: 0.08, viral: 0.015, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.015, viralPerAlgoLevel: 0.006 },
+  rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
   night: { asleepBonus: 0.15, forgotChargeChance: 0.15, forgotChargeLevel: 0.4 },
 
   combo: { chance: 0.3, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   follow: { sharePerChannel: 0.12, maxShare: 0.45 },
-  share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 3, dopamineMin: 15, comboMult: 3, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
+  share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 2, dopamineMin: 10, comboMult: 2, comboBrainsMult: 0.5, comboBrainsMin: 2, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
 
   report: { factor: 0.5, min: 0.1 },
 

@@ -1,4 +1,5 @@
 import { ComboStack } from '../components/ComboStack';
+import { sellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { NightOptions } from '../components/NightOptions';
@@ -47,6 +48,8 @@ interface Props {
   onReorderApps: (order: string[]) => void;
   onInstallApp: (appId: string, replaceIndex?: number) => void;
   onReorderFriends: (order: string[]) => void;
+  onUninstallApp: (id: string) => void;
+  onUnfriend: (id: string) => void;
   /** Leave to the main menu (tonight restarts on Continue) */
   onExit: () => void;
 }
@@ -56,7 +59,7 @@ const haptic = (fn: () => Promise<void>) => {
   fn().catch(() => {});
 };
 
-export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends, onExit }: Props) {
+export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends, onUninstallApp, onUnfriend, onExit }: Props) {
   const [exitAsk, setExitAsk] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const insets = useSafeAreaInsets();
@@ -206,7 +209,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
       (n) => shareCurrent(ctx, n),
       (b) => {
         const post = b.posts[b.index];
-        if (post.share?.kind === 'dopamine') pushFloat(post.share.amount, 'share');
+        if (post.share?.brains) pushFloat(post.share.brains, 'share');
         haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
       },
     );
@@ -345,8 +348,12 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
           )}
-          {tab === 'friends' && <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} onReorder={onReorderFriends} />}
-          {tab === 'apps' && <AppsPanel apps={save.apps} slots={ctx.b.apps.slots} width={W} topOffset={topOffset} onReorder={onReorderApps} />}
+          {tab === 'friends' && (
+            <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} onReorder={onReorderFriends} onUnfriend={onUnfriend} unfriendValue={(id) => unfriendValue(save, id)} />
+          )}
+          {tab === 'apps' && (
+            <AppsPanel apps={save.apps} slots={ctx.b.apps.slots} width={W} topOffset={topOffset} onReorder={onReorderApps} onUninstall={onUninstallApp} sellValue={(id) => sellValue(save, id)} />
+          )}
           <Hud
             night={night}
             topInset={insets.top}
