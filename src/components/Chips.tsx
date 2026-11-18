@@ -28,11 +28,21 @@ export function TypeChip({ type, small, large, center, iconOnly }: { type: TypeI
   );
 }
 
+/** Black or white, whichever reads better on a solid background colour (#rrggbb). */
+export function contrastOn(hex: string): string {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+  if (!m) return '#fff';
+  const lin = (c: string) => { const v = parseInt(c, 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin(m[1]) + 0.7152 * lin(m[2]) + 0.0722 * lin(m[3]);
+  // contrast vs white = 1.05/(L+0.05), vs black = (L+0.05)/0.05
+  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? '#ffffff' : '#111111';
+}
+
 export function TagChip({ tag, small, center }: { tag: TagId; small?: boolean; center?: boolean }) {
   const t = TAG_MAP[tag];
   return (
-    <View style={[styles.chip, styles.tagChip, { borderColor: t.color }, small && styles.small, center && { alignSelf: 'center' }]}>
-      <Text style={[styles.text, styles.tagText, small && styles.smallText]}>{t.label}</Text>
+    <View style={[styles.chip, { backgroundColor: t.color, borderColor: contrastOn(t.color) }, small && styles.small, center && { alignSelf: 'center' }]}>
+      <Text style={[styles.text, { color: contrastOn(t.color) }, small && styles.smallText]}>{t.label}</Text>
     </View>
   );
 }
@@ -138,8 +148,6 @@ const styles = StyleSheet.create({
   multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
   iconChip: { paddingHorizontal: 4, paddingVertical: 2 },
-  tagChip: { backgroundColor: 'rgba(250,248,255,0.94)' },
-  tagText: { color: '#1a1426' },
   text: { color: '#fff', fontWeight: '800', fontSize: 13 },
   small: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, borderWidth: 1.2 },
   smallText: { fontSize: 12 },
