@@ -76,21 +76,8 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
   const opened = state === 'sold';
 
   return (
-    <Pressable onPress={onPress} disabled={state !== 'buy'} style={{ width, height: height + 26 + 22 }} testID={testID}>
-      {/* Price tag hanging from the top (gone once the pack is opened) */}
-      {!opened && (
-        <View style={styles.tagWrap} pointerEvents="none">
-          <View style={styles.string} />
-          <View style={[styles.tag, state === 'poor' && styles.tagPoor]}>
-            <View style={styles.hole} />
-            <Text style={[styles.tagText, width < 80 && { fontSize: 11 }]} numberOfLines={1}>
-              🧠 {price}
-            </Text>
-          </View>
-        </View>
-      )}
-
-      <View style={{ position: 'absolute', top: 26, width, height }}>
+    <Pressable onPress={onPress} disabled={state !== 'buy'} style={{ width, height: height + 22 }} testID={testID}>
+      <View style={{ position: 'absolute', top: 0, width, height }}>
         <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
           <Defs>
             <LinearGradient id={`g-${id}`} x1="0" y1="0" x2="1" y2="1">
@@ -134,15 +121,25 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
         </Svg>
         {/* label art */}
         <View style={[styles.art, opened && styles.artOpened]} pointerEvents="none">
-          <Text style={[styles.icon, { fontSize: width * 0.38 }]}>{def.icon}</Text>
-          <Text style={[styles.name, { fontSize: Math.max(11, width * 0.12) }]} numberOfLines={2}>
+          <Text style={[styles.icon, { fontSize: width * 0.32 }]}>{def.icon}</Text>
+          <Text style={[styles.name, { fontSize: Math.min(13, Math.max(9, width * 0.135)), lineHeight: Math.min(15, Math.max(11, width * 0.16)) }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {k.label}
           </Text>
           {foil && <View style={[styles.foilBar, { backgroundColor: foil }]} />}
         </View>
       </View>
+      {/* Price: a small pill on the top seal (gone once the pack is opened) */}
+      {!opened && (
+        <View style={styles.priceWrap} pointerEvents="none">
+          <View style={[styles.price, state === 'poor' && styles.pricePoor]}>
+            <Text style={styles.priceText} numberOfLines={1}>
+              🧠 {price}
+            </Text>
+          </View>
+        </View>
+      )}
       {/* what you get */}
-      <Text style={[styles.pick, { top: height + 30 }, opened && { opacity: 0.4 }]} testID={`${testID}-pick`}>
+      <Text style={[styles.pick, { top: height + 4 }, opened && { opacity: 0.4 }]} testID={`${testID}-pick`}>
         {def.picks} out of {def.size}
       </Text>
     </Pressable>
@@ -150,30 +147,14 @@ export function PackArt({ def, price, state, width, onPress, testID }: Props) {
 }
 
 const styles = StyleSheet.create({
-  tagWrap: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', zIndex: 2 },
-  string: { width: 1.5, height: 10, backgroundColor: 'rgba(255,255,255,0.6)' },
-  tag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#fff6d6',
-    borderRadius: 6,
-    paddingLeft: 6,
-    paddingRight: 8,
-    paddingVertical: 3,
-    transform: [{ rotate: '-4deg' }],
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  tagPoor: { backgroundColor: '#bdbdc7' },
-  hole: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#0b0b12' },
-  tagText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'] },
-  art: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: 22, paddingHorizontal: 8, gap: 4 },
+  priceWrap: { position: 'absolute', top: 2, left: 0, right: 0, alignItems: 'center', zIndex: 2 },
+  price: { backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
+  pricePoor: { backgroundColor: '#bdbdc7' },
+  priceText: { color: '#1a1a1a', fontWeight: '900', fontSize: 11, fontVariant: ['tabular-nums'] },
+  art: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: 22, paddingBottom: 14, paddingHorizontal: 5, gap: 3 },
   icon: { textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
-  name: { color: '#fff', fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3, letterSpacing: 0.3 },
-  artOpened: { opacity: 0.45, paddingTop: 44 },
+  name: { color: '#fff', fontWeight: '900', textAlign: 'center', alignSelf: 'stretch', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3, letterSpacing: 0.3 },
+  artOpened: { opacity: 0.45, paddingTop: 34 },
   pick: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 12 },
   foilBar: { width: '50%', height: 3, borderRadius: 2, opacity: 0.9, marginTop: 2 },
 });

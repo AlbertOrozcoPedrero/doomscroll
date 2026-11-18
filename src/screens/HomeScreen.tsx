@@ -133,11 +133,11 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
         {tab === 'shop' && shop && (
           <>
             <Text style={styles.section}>📦 Packs</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.packs}>
+            <View style={styles.packs}>
               {shop.packs.map((p) => {
                 const def = PACK_MAP[p.packId];
                 const cost = packCost(save, def.id);
-                const packW = Math.max(62, (width - 32 - 4 * 8) / 5);
+                const packW = (width - 32 - (shop.packs.length - 1) * 8) / shop.packs.length;
                 return (
                   <PackArt
                     key={p.id}
@@ -150,7 +150,7 @@ export function HomeScreen({ save, update, onStart, onNewRun }: Props) {
                   />
                 );
               })}
-            </ScrollView>
+            </View>
 
             {/* Bag */}
             <View style={styles.bag} testID="shop-bag">
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   subSection: { color: colors.textDim, fontWeight: '800', fontSize: 13, marginTop: 6 },
   offersHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   reroll: { backgroundColor: colors.accent2, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  packs: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  packs: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   bag: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: 14, padding: 10 },
   bagTitle: { color: colors.text, fontWeight: '900' },
   bagItem: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontWeight: '700', fontSize: 12 },
