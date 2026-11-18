@@ -187,7 +187,6 @@ function PostCardBase(p: Props) {
   if (interactive && post.share) {
     if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: line(`[mult:${post.share.amount}] on your next [type:${post.type}] post`) });
     if (post.shared) shareExtras.push({ icon: 'dot', node: line('Sent ✓') });
-    else if (p.shareTo) shareExtras.push({ icon: 'dot', node: line(`with ${FRIEND_MAP[p.shareTo].avatar} ${FRIEND_MAP[p.shareTo].title}`) });
   }
   if (post.reported) statusExtras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
@@ -200,7 +199,7 @@ function PostCardBase(p: Props) {
       <View style={sub ? styles.subExtras : styles.extras}>
         {list.map((x, i) => (
           <View key={i} style={styles.extraRow}>
-            <View style={styles.extraIcon}>
+            <View style={sub ? styles.subIcon : styles.extraIcon}>
               <Icon name={x.icon} size={sub ? 15 : 17} color={x.color} fill={x.fill} />
             </View>
             <View style={{ flex: 1 }}>{x.node}</View>
@@ -396,7 +395,7 @@ const styles = StyleSheet.create({
   innerGlow: { position: 'absolute', borderWidth: 6 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
-  subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 10 },
+  subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 0 },
   extraRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, minHeight: 22 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
@@ -409,6 +408,7 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { width: 24, alignItems: 'center' },
+  subIcon: { width: 24, height: 22, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 1 },
   extraIcon: { width: 24, height: 22, alignItems: 'center', justifyContent: 'center' },
   effectLabel: { color: '#fff', fontSize: 17, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
