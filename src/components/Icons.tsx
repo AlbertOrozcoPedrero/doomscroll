@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
+import { Fragment, isValidElement, ReactElement, ReactNode } from 'react';
 import { StyleSheet, Text, TextStyle, View } from 'react-native';
 import type { TypeId } from '../game/types';
 import { TYPES } from '../game/content';
@@ -126,43 +126,77 @@ export function Brain({ size = 16 }: { size?: number }) {
 }
 
 /**
- * <Text> that draws 🧠 and 🔗 as icons (inline, sized to the font).
- * Use it anywhere a string may contain those emojis.
+ * <Text> that draws 🧠 and 🔗 as icons, sized to the font.
+ * With no icons it is a plain <Text>. With icons it becomes a row of text pieces and icons,
+ * all centred on one line (an icon *inside* a Text sits differently on iOS and web).
  */
+type Seg = { t: 'text'; text: string; style: TextStyle } | { t: 'icon'; name: '🧠' | '🔗'; style: TextStyle } | { t: 'node'; node: ReactNode };
+const LAYOUT_KEYS = ['margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical', 'alignSelf', 'flex', 'flexShrink', 'flexGrow', 'position', 'top', 'left', 'right', 'bottom', 'width', 'maxWidth', 'minWidth'] as const;
+
 export function IconText({ style, children, numberOfLines, testID }: { style?: TextStyle | (TextStyle | false | null | undefined)[]; children?: ReactNode; numberOfLines?: number; testID?: string }) {
-  const flat = StyleSheet.flatten(style) ?? {};
-  const fs = (flat.fontSize as number) ?? 14;
-  const sz = Math.round(fs * 1.2);
-  const render = (node: ReactNode): ReactNode => {
+  const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
+  const segs: Seg[] = [];
+  let hasIcon = false;
+  const walk = (node: ReactNode, st: TextStyle) => {
+    if (node === null || node === undefined || node === false || node === true) return;
     if (typeof node === 'number') node = String(node);
     if (typeof node === 'string') {
-      if (!/🧠|🔗/.test(node)) return node;
-      return node.split(/(🧠|🔗)/).map((part, i) =>
-        part === '🧠' ? (
-          <View key={i} style={{ width: sz, height: sz, marginBottom: -fs * 0.26 }}>
-            <Brain size={sz} />
-          </View>
-        ) : part === '🔗' ? (
-          <View key={i} style={{ width: sz, height: sz, marginBottom: -fs * 0.26 }}>
-            <Icon name="link" size={sz} color={(flat.color as string) ?? '#fff'} shadow={false} />
-          </View>
-        ) : (
-          part
-        ),
-      );
+      for (const part of node.split(/(🧠|🔗)/)) {
+        if (!part) continue;
+        if (part === '🧠' || part === '🔗') {
+          hasIcon = true;
+          segs.push({ t: 'icon', name: part, style: st });
+        } else segs.push({ t: 'text', text: part, style: st });
+      }
+      return;
     }
-    if (Array.isArray(node)) return node.map((n, i) => <TextFrag key={i}>{render(n)}</TextFrag>);
-    // nested <Text> (e.g. a highlighted part): process its children too
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, st));
     if (isValidElement(node) && node.type === Text) {
-      const el = node as ReactElement<{ children?: ReactNode }>;
-      return cloneElement(el, {}, render(el.props.children));
+      const el = node as ReactElement<{ children?: ReactNode; style?: TextStyle }>;
+      return walk(el.props.children, { ...st, ...((StyleSheet.flatten(el.props.style) ?? {}) as TextStyle) });
     }
-    return node;
+    if (isValidElement(node) && (node.type === Fragment || node.type === TextFrag)) {
+      return walk((node as ReactElement<{ children?: ReactNode }>).props.children, st);
+    }
+    segs.push({ t: 'node', node });
   };
+  walk(children, flat);
+  if (!hasIcon) {
+    return (
+      <Text style={style} numberOfLines={numberOfLines} testID={testID}>
+        {children}
+      </Text>
+    );
+  }
+  const layout: Record<string, unknown> = {};
+  const textStyle: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flat)) ((LAYOUT_KEYS as readonly string[]).includes(k) ? layout : textStyle)[k] = v;
+  const justify = flat.textAlign === 'center' ? 'center' : flat.textAlign === 'right' ? 'flex-end' : 'flex-start';
   return (
-    <Text style={style} numberOfLines={numberOfLines} testID={testID}>
-      {render(children)}
-    </Text>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: justify }, layout]} testID={testID}>
+      {segs.map((sg, i) => {
+        if (sg.t === 'node') return <TextFrag key={i}>{sg.node}</TextFrag>;
+        const own = { ...textStyle, ...Object.fromEntries(Object.entries(sg.style).filter(([k]) => !(LAYOUT_KEYS as readonly string[]).includes(k))) } as TextStyle;
+        const fs = (own.fontSize as number) ?? 14;
+        if (sg.t === 'icon') {
+          const sz = Math.round(fs * 1.2);
+          return sg.name === '🧠' ? (
+            <View key={i} style={{ marginHorizontal: 1 }}>
+              <Brain size={sz} />
+            </View>
+          ) : (
+            <View key={i} style={{ marginHorizontal: 1 }}>
+              <Icon name="link" size={sz} color={(own.color as string) ?? '#fff'} shadow={false} />
+            </View>
+          );
+        }
+        return (
+          <Text key={i} style={own}>
+            {sg.text}
+          </Text>
+        );
+      })}
+    </View>
   );
 }
 function TextFrag({ children }: { children: ReactNode }) {

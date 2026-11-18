@@ -8,7 +8,7 @@ import { FRIEND_MAP } from '../game/friends';
 import { Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
-import { Icon, ICON_COLOR, IconName, IconText } from './Icons';
+import { Brain, Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
@@ -76,7 +76,10 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: I
           <Text style={styles.leader}>{LEADER}</Text>
         </View>
         {base !== value && <Text style={styles.baseValue}>{fmt(base)} →</Text>}
-        <IconText style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)} 🧠</IconText>
+        <View style={styles.valueBox}>
+          <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
+          <Brain size={20} />
+        </View>
       </View>
       {expanded &&
         steps.map((st, i) => (
@@ -160,30 +163,33 @@ function PostCardBase(p: Props) {
   const likeSteps = post.likeSteps ?? [];
   const hasSteps = viewSteps.length + likeSteps.length > 0;
   const special = post.rarity !== 'common';
-  // Rare / viral glow breathes (viral a bit faster)
-  const glowPulse = useRef(new Animated.Value(0)).current;
+  // Rare / viral: waves of light roll in from the edges (two staggered waves; viral faster)
+  const waveA = useRef(new Animated.Value(0)).current;
+  const waveB = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!special) return;
-    const ms = post.rarity === 'viral' ? 700 : 1100;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowPulse, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(glowPulse, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [special, post.rarity, glowPulse]);
+    const ms = post.rarity === 'viral' ? 1300 : 1900;
+    const wave = (v: Animated.Value) =>
+      Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+    const a = wave(waveA);
+    a.start();
+    let b: Animated.CompositeAnimation | null = null;
+    const t = setTimeout(() => {
+      b = wave(waveB);
+      b.start();
+    }, ms / 2);
+    return () => {
+      clearTimeout(t);
+      a.stop();
+      b?.stop();
+    };
+  }, [special, post.rarity, waveA, waveB]);
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   // Extra lines under the values (rarity, combo hit, linked combo, share details, status)
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
   const extras: Extra[] = [];
   const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} />;
-  if (special) {
-    const c = RARITY_COLOR[post.rarity];
-    extras.push({ icon: post.rarity === 'viral' ? 'flame' : 'sparkle', color: c, fill: c, node: line(post.rarity === 'viral' ? 'Viral · rewards ×5' : 'Rare · rewards ×2', c) });
-  }
   if (comboHit) extras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
   if (interactive && post.combo) extras.push({ icon: 'link', color: '#9fd4ff', node: <ComboText combo={post.combo} size={14} /> });
   if (interactive && post.share) {
@@ -207,12 +213,27 @@ function PostCardBase(p: Props) {
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
           {special && (
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }]}>
-              {/* inner glow: soft rings fading inwards (pulses) */}
-              {[0, 6, 14].map((inset, i) => (
-                <View key={i} style={[styles.innerGlow, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: CARD_R - inset, borderColor: RARITY_COLOR[post.rarity], opacity: [0.55, 0.22, 0.1][i] }]} />
+            <>
+              {/* steady inner glow at the edge */}
+              {[0, 6].map((inset, i) => (
+                <View key={i} style={[styles.innerGlow, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: CARD_R - inset, borderColor: RARITY_COLOR[post.rarity], opacity: [0.5, 0.18][i] }]} />
               ))}
-            </Animated.View>
+              {/* waves: a soft ring that starts at the edge and travels inwards while fading */}
+              {[waveA, waveB].map((w, i) => (
+                <Animated.View
+                  key={`w${i}`}
+                  style={[
+                    StyleSheet.absoluteFill,
+                    styles.wave,
+                    {
+                      borderColor: RARITY_COLOR[post.rarity],
+                      opacity: w.interpolate({ inputRange: [0, 0.12, 1], outputRange: [0, 0.75, 0] }),
+                      transform: [{ scaleX: w.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] }) }, { scaleY: w.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }) }],
+                    },
+                  ]}
+                />
+              ))}
+            </>
           )}
         </View>
         {special && (
@@ -220,7 +241,7 @@ function PostCardBase(p: Props) {
             style={[
               styles.specialCard,
               styles.outerGlow,
-              { borderColor: RARITY_COLOR[post.rarity], shadowColor: RARITY_COLOR[post.rarity], opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) },
+              { borderColor: RARITY_COLOR[post.rarity], shadowColor: RARITY_COLOR[post.rarity] },
             ]}
           />
         )}
@@ -306,6 +327,15 @@ function PostCardBase(p: Props) {
           </Pressable>
         )}
       </View>
+
+      {/* Left column (mirrors the right one): rare / viral marker, just above the channel */}
+      {special && (
+        <View style={[styles.leftRail, { bottom: bottomInset + 150 }]} pointerEvents="none" testID="rarity-badge">
+          <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={34} color={RARITY_COLOR[post.rarity]} fill={RARITY_COLOR[post.rarity]} />
+          <Text style={[styles.leftRailLabel, { color: RARITY_COLOR[post.rarity] }]}>{post.rarity === 'viral' ? 'VIRAL' : 'RARE'}</Text>
+          <Text style={styles.leftRailSub}>×{post.rarity === 'viral' ? 5 : 2}</Text>
+        </View>
+      )}
 
       {/* Right column: like, share, save, report (charges left), then items and options */}
       <View style={[styles.rail, { bottom: bottomInset + 96 }]}>
@@ -407,6 +437,7 @@ const styles = StyleSheet.create({
   stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
@@ -417,6 +448,10 @@ const styles = StyleSheet.create({
   getText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   appNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
+  leftRail: { position: 'absolute', left: 14, alignItems: 'center', minWidth: RAIL_W },
+  leftRailLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 3, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
+  leftRailSub: { color: '#fff', fontSize: 13, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 },
+  wave: { borderRadius: CARD_R, borderWidth: 10 },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
   railIcon: { fontSize: 30, ...shadow },
