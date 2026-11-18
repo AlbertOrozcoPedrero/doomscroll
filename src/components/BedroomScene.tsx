@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 export type Weather = 'clear' | 'cloudy' | 'rainy' | 'stormy';
@@ -48,7 +50,6 @@ const STARS = [
 export function BedroomScene({ width, height, weather = 'clear' }: { width: number; height: number; weather?: Weather }) {
   const wet = weather === 'rainy' || weather === 'stormy';
   const sky = weather === 'clear' ? ['#24387a', '#0e1638'] : weather === 'cloudy' ? ['#2a3566', '#121a3a'] : weather === 'rainy' ? ['#1d2547', '#0b1027'] : ['#1a1d3a', '#090b1e'];
-  const cloud = weather === 'cloudy' ? '#4a5385' : weather === 'rainy' ? '#363d66' : '#2c3058';
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice">
       <Defs>
@@ -104,30 +105,7 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
             <Circle cx="139" cy="146" r="3" fill="#e3dcae" />
           </G>
         )}
-        {weather === 'cloudy' && (
-          <>
-            <Cloud x={80} y={128} s={1} fill={cloud} />
-            <Cloud x={150} y={160} s={0.9} fill={cloud} />
-            <Cloud x={70} y={220} s={0.8} fill={cloud} />
-          </>
-        )}
-        {wet && (
-          <>
-            <Cloud x={70} y={112} s={1.3} fill={cloud} />
-            <Cloud x={145} y={122} s={1.4} fill={cloud} />
-            <Cloud x={105} y={100} s={1.2} fill={cloud} />
-          </>
-        )}
-        {weather === 'stormy' && (
-          <>
-            <Rect x="42" y="92" width="130" height="170" fill="#c9d6ff" opacity={0.12} />
-            <Path d="M118 128 L104 172 L118 172 L100 226 L134 160 L120 160 L132 128 Z" fill="#fff6b0" opacity={0.95} />
-          </>
-        )}
-        {wet &&
-          RAIN.map(([x, y, l], i) => (
-            <Path key={i} d={`M${x} ${y} l-4 ${l}`} stroke="#9fb4e8" strokeWidth={1.4} opacity={0.55} strokeLinecap="round" />
-          ))}
+        {/* clouds, rain and lightning are animated on top: see WeatherLayer */}
       </G>
       <Rect x="105" y="92" width="4" height="170" fill="#2a2f5e" />
       <Rect x="42" y="175" width="130" height="4" fill="#2a2f5e" />
@@ -178,5 +156,108 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
       <Ellipse cx="60" cy="772" rx="10" ry="16" fill="#e1a27c" />
       <Rect x="-10" y="790" width="80" height="60" rx="20" fill="#3c4a8f" />
     </Svg>
+  );
+}
+
+const cloudColor = (w: Weather) => (w === 'cloudy' ? '#4a5385' : w === 'rainy' ? '#363d66' : '#2c3058');
+const WIN = { x: 42, y: 92, w: 130, h: 170 };
+
+/**
+ * Animated weather in the window (drawn over the static scene, clipped to the glass):
+ * drifting clouds, falling rain and lightning flashes that also light up the room.
+ * Window bars and curtain edges are redrawn on top so they stay in front.
+ */
+export function WeatherLayer({ width, height, weather, animate }: { width: number; height: number; weather: Weather; animate: boolean }) {
+  const drift = useRef(new Animated.Value(0.5)).current;
+  const rain = useRef(new Animated.Value(0)).current;
+  const flash = useRef(new Animated.Value(0)).current;
+  const wet = weather === 'rainy' || weather === 'stormy';
+
+  useEffect(() => {
+    if (!animate || weather === 'clear') return;
+    const loops: Animated.CompositeAnimation[] = [
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(drift, { toValue: 1, duration: weather === 'stormy' ? 4000 : 8000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(drift, { toValue: 0, duration: weather === 'stormy' ? 4000 : 8000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        ]),
+      ),
+    ];
+    if (wet) loops.push(Animated.loop(Animated.timing(rain, { toValue: 1, duration: weather === 'stormy' ? 450 : 650, easing: Easing.linear, useNativeDriver: true })));
+    if (weather === 'stormy')
+      loops.push(
+        Animated.loop(
+          Animated.sequence([
+            Animated.delay(1600),
+            Animated.timing(flash, { toValue: 1, duration: 60, useNativeDriver: true }),
+            Animated.timing(flash, { toValue: 0.15, duration: 90, useNativeDriver: true }),
+            Animated.timing(flash, { toValue: 0.9, duration: 50, useNativeDriver: true }),
+            Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: true }),
+            Animated.delay(2400),
+          ]),
+        ),
+      );
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, [animate, weather, wet, drift, rain, flash]);
+
+  if (weather === 'clear') return null;
+  const tl = sceneToScreen(width, height, WIN.x, WIN.y);
+  const w = WIN.w * tl.s;
+  const h = WIN.h * tl.s;
+  const vb = `${WIN.x} ${WIN.y} ${WIN.w} ${WIN.h}`;
+  const cloud = cloudColor(weather);
+  const tx = drift.interpolate({ inputRange: [0, 1], outputRange: [-16 * tl.s, 16 * tl.s] });
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* the lightning lights up the whole room for a moment */}
+      {weather === 'stormy' && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#dfe8ff', opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.16] }) }]} />}
+      <View style={{ position: 'absolute', left: tl.x, top: tl.y, width: w, height: h, overflow: 'hidden' }}>
+        {weather === 'stormy' && (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: flash }]}>
+            <Svg width={w} height={h} viewBox={vb}>
+              <Rect x={WIN.x} y={WIN.y} width={WIN.w} height={WIN.h} fill="#c9d6ff" opacity={0.35} />
+              <Path d="M118 128 L104 172 L118 172 L100 226 L134 160 L120 160 L132 128 Z" fill="#fff6b0" />
+            </Svg>
+          </Animated.View>
+        )}
+        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: tx }] }]}>
+          <Svg width={w} height={h} viewBox={vb}>
+            {weather === 'cloudy' ? (
+              <>
+                <Cloud x={80} y={128} s={1} fill={cloud} />
+                <Cloud x={150} y={160} s={0.9} fill={cloud} />
+                <Cloud x={70} y={220} s={0.8} fill={cloud} />
+              </>
+            ) : (
+              <>
+                <Cloud x={70} y={112} s={1.3} fill={cloud} />
+                <Cloud x={145} y={122} s={1.4} fill={cloud} />
+                <Cloud x={105} y={100} s={1.2} fill={cloud} />
+                <Cloud x={40} y={135} s={1} fill={cloud} />
+                <Cloud x={175} y={140} s={1} fill={cloud} />
+              </>
+            )}
+          </Svg>
+        </Animated.View>
+        {wet && (
+          <Animated.View style={{ position: 'absolute', left: 0, top: -h, width: w, height: h * 2, transform: [{ translateY: rain.interpolate({ inputRange: [0, 1], outputRange: [0, h] }) }] }}>
+            <Svg width={w} height={h * 2} viewBox={`${WIN.x} ${WIN.y - WIN.h} ${WIN.w} ${WIN.h * 2}`}>
+              {[0, -WIN.h].map((off) =>
+                RAIN.map(([x, y, l], i) => <Path key={`${off}-${i}`} d={`M${x} ${y + off} l-4 ${l}`} stroke="#9fb4e8" strokeWidth={1.4} opacity={0.55} strokeLinecap="round" />),
+              )}
+            </Svg>
+          </Animated.View>
+        )}
+        {/* window bars + curtain edges stay in front of the weather */}
+        <Svg width={w} height={h} viewBox={vb} style={StyleSheet.absoluteFill}>
+          <Rect x="105" y="92" width="4" height="170" fill="#2a2f5e" />
+          <Rect x="42" y="175" width="130" height="4" fill="#2a2f5e" />
+          <Path d="M26 76 Q46 170 30 290 L16 290 L16 76 Z" fill="#6b3a6e" />
+          <Path d="M188 76 Q168 170 184 290 L198 290 L198 76 Z" fill="#6b3a6e" />
+        </Svg>
+      </View>
+    </View>
   );
 }

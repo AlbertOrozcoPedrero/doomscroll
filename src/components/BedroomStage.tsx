@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BedroomScene, PHONE_REST, sceneToScreen, Weather } from './BedroomScene';
+import { BedroomScene, PHONE_REST, sceneToScreen, Weather, WeatherLayer } from './BedroomScene';
 import { Eyelids } from './SleepEffects';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep' | 'outro-battery';
@@ -142,6 +142,8 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
       <BedroomScene width={W} height={H} weather={weather} />
+      {/* animated only while the room is visible (not while you're scrolling) */}
+      <WeatherLayer width={W} height={H} weather={weather ?? 'clear'} animate={phase !== 'playing'} />
 
       {/* The phone (and the hand holding it) */}
       <Animated.View
