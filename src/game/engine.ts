@@ -369,9 +369,11 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   let boost = 1;
   let comboAdd = 0;
   let hits = 0;
+  const hitCombos: Combo[] = [];
   const stillActive: ActiveCombo[] = [];
   for (const c of night.activeCombos) {
     if (comboMatches(c.match, post)) {
+      hitCombos.push({ match: c.match, mult: c.mult, add: c.add, window: c.window });
       if (c.add) comboAdd += c.add;
       else boost *= c.mult + comboBonus;
       hits++;
@@ -420,7 +422,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = half(likeReward, likeSteps);
   }
 
-  const seen: Post = { ...post, seen: true, viewReward, likeReward, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps };
+  const seen: Post = { ...post, seen: true, viewReward, likeReward, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = post.appAd
     ? 0

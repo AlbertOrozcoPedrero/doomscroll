@@ -5,7 +5,7 @@ import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { isInteractive } from '../game/engine';
 import { FRIEND_MAP } from '../game/friends';
-import { Post, ShareEffect, Step } from '../game/types';
+import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
 import { AppIcon } from './AppsDock';
 import { Brain, Icon, ICON_COLOR, IconName, IconText } from './Icons';
@@ -67,7 +67,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
 const LEADER = '·'.repeat(80);
 
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
-function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
+function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [] }: { hits?: Combo[]; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
     <View>
       <View style={styles.valueRow}>
@@ -75,6 +75,14 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: I
           <Icon name={icon} size={20} fill={fill} />
         </View>
         <Text style={styles.effectLabel}>{label}</Text>
+        {/* combos that landed on this post: one bolt, or "N ⚡" — at least one dot after the label */}
+        {hits.length > 0 && (
+          <View style={styles.hitMark} testID="combo-hit">
+            <Text style={styles.hitDot}>·</Text>
+            {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
+            <Icon name="bolt" size={16} color={colors.dopamine} fill={colors.dopamine} />
+          </View>
+        )}
         {/* dotted leader: a long line of dots clipped by its box (same on iOS and web) */}
         <View style={styles.leaderBox}>
           <Text style={styles.leader}>{LEADER}</Text>
@@ -91,6 +99,17 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded }: { icon: I
           <Brain size={20} />
         </View>
       </View>
+      {expanded &&
+        hits.map((c, i) => (
+          <View key={`hit${i}`} style={styles.stepRow}>
+            <View style={{ width: 44, alignItems: 'flex-start' }}>
+              <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
+            </View>
+            <View style={{ flexShrink: 1 }}>
+              <ComboText combo={c} size={13} />
+            </View>
+          </View>
+        ))}
       {expanded &&
         steps.map((st, i) => (
           <View key={i} style={styles.stepRow}>
@@ -183,7 +202,6 @@ function PostCardBase(p: Props) {
   const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
   if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} /> });
-  if (comboHit) seenExtras.push({ icon: 'bolt', color: colors.dopamine, fill: colors.dopamine, node: line('Combo hit!', colors.dopamine) });
   if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} /> });
   if (interactive && post.share) {
     if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: line(`[mult:${post.share.amount}] on your next [type:${post.type}] post`) });
@@ -272,7 +290,7 @@ function PostCardBase(p: Props) {
             style={[styles.effects, { width: width - 24 }]}
             testID="effects"
           >
-            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
+            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             <Extras list={seenExtras} sub />
             {interactive ? (
               <>
@@ -423,6 +441,9 @@ const styles = StyleSheet.create({
   rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center' },
   rarityChipText: { fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
+  hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
+  hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
