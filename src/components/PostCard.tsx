@@ -189,7 +189,7 @@ function PostCardBase(p: Props) {
       )}
 
       {/* Effects, in front of the art */}
-      <View style={[styles.center, { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
+      <View style={[styles.center, app ? { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 } : { justifyContent: 'flex-start', paddingTop: topOffset + 14, paddingHorizontal: 12 }]} pointerEvents="box-none">
         {(post.rarity !== 'common' || comboHit) && (
           <View style={styles.badges} pointerEvents="none">
             {post.rarity !== 'common' && (
@@ -226,7 +226,7 @@ function PostCardBase(p: Props) {
         {!app && (
           <Pressable
             onPress={() => hasSteps && setBreakdown(!breakdown)}
-            style={[styles.effects, { width: width - 2 * (RAIL_W + 10) }]}
+            style={[styles.effects, { width: width - 24 }]}
             testID="effects"
           >
             <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
