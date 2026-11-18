@@ -1,3 +1,4 @@
+import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -160,7 +161,14 @@ function PostCardBase(p: Props) {
       <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} pointerEvents="none" />
       {post.rarity !== 'common' && <View pointerEvents="none" style={[styles.rarityFrame, { borderColor: RARITY_COLOR[post.rarity] }]} />}
 
-      {/* Asset + its effects right below it */}
+      {/* The post's icon is the background art; the effects sit in front of it */}
+      {!app && (
+        <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
+          <Text style={[styles.bigEmoji, { fontSize: Math.min(width * 0.8, 340), lineHeight: Math.min(width * 0.8, 340) * 1.15 }]}>{post.emoji}</Text>
+        </View>
+      )}
+
+      {/* Effects, in front of the art */}
       <View style={[styles.center, { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 }]} pointerEvents="box-none">
         {(post.rarity !== 'common' || comboHit) && (
           <View style={styles.badges} pointerEvents="none">
@@ -193,11 +201,7 @@ function PostCardBase(p: Props) {
             </Pressable>
             <Text style={styles.appNote}>{p.appInstalled ? 'Installed: see it in the Apps tab' : 'Installing plays a short ad'}</Text>
           </View>
-        ) : (
-          <Text style={styles.bigEmoji} pointerEvents="none">
-            {post.emoji}
-          </Text>
-        )}
+        ) : null}
 
         {!app && (
           <Pressable
@@ -205,6 +209,8 @@ function PostCardBase(p: Props) {
             style={[styles.effects, { maxWidth: width - RAIL_W * 2 - 8 }]}
             testID="effects"
           >
+            {/* frosted glass so the text reads over the art */}
+            <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} pointerEvents="none" />
             <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             {interactive ? (
               <>
@@ -333,27 +339,28 @@ const styles = StyleSheet.create({
   badges: { flexDirection: 'row', gap: 8 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
-  bigEmoji: { fontSize: 128 },
+  bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
+  bigEmoji: { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: 30, textShadowOffset: { width: 0, height: 10 } },
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
-  effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, gap: 4 },
+  effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(10,10,18,0.55)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { fontSize: 15, width: 20, textAlign: 'center' },
-  effectLabel: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  effectLabel: { color: '#fff', fontSize: 14, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   leaderBox: { flex: 1, height: 18, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 26, marginTop: 2 },
   bulletDot: { color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 20 },
-  bulletText: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600', flexShrink: 1, lineHeight: 20 },
+  bulletText: { color: 'rgba(255,255,255,0.92)', fontSize: 13, fontWeight: '600', flexShrink: 1, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   baseValue: { color: 'rgba(255,255,255,0.5)', fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 28, marginTop: 1 },
   stepValue: { fontWeight: '900', fontSize: 12, width: 40, fontVariant: ['tabular-nums'] },
   stepSource: { color: 'rgba(255,255,255,0.8)', fontSize: 12, flexShrink: 1 },
   why: { color: 'rgba(255,255,255,0.5)', fontSize: 11, textAlign: 'center', marginTop: 4 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
+  effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
