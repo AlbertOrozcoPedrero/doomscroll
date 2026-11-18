@@ -124,6 +124,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     likePerks: defaultTagRecord(0),
     reportWeights: defaultTypeRecord(1),
     followed: [],
+    batteryPct: 100,
     saved: [],
     stats: {
       nights: 0,

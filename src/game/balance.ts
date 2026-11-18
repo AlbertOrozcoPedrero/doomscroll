@@ -109,7 +109,8 @@ export interface Balance {
     viralPerAlgoLevel: number;
   };
 
-  night: { asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number };
+  /** recharge: % of battery the phone gains between nights (battery carries over) */
+  night: { asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number; recharge: number };
 
   combo: {
     /** Chance a (positive-type) post carries a combo */
@@ -215,7 +216,7 @@ export const BASE: Balance = {
 
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
-  night: { asleepBonus: 0.15, forgotChargeChance: 0.15, forgotChargeLevel: 0.4 },
+  night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10 },
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 

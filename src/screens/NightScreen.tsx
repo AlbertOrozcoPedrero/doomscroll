@@ -26,6 +26,7 @@ import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
 import {
   canFollow,
+  goToSleep,
   followSlots,
   unfollowCurrent,
   ctxFromSave,
@@ -80,6 +81,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   const [exitAsk, setExitAsk] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [sleepAsk, setSleepAsk] = useState(false);
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const ctx = useMemo(() => ctxFromSave(save), [save]);
@@ -107,7 +109,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
 
   // Everything that should freeze swiping and idle drowsiness.
   const paused = useRef(false);
-  paused.current = phase !== 'playing' || trayOpen || itemsOpen || optionsOpen || shareOpen || exitAsk || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
+  paused.current = phase !== 'playing' || trayOpen || itemsOpen || optionsOpen || shareOpen || sleepAsk || exitAsk || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
 
   const setNight = useCallback((n: NightState) => {
     nightRef.current = n;
@@ -292,7 +294,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
   useEffect(() => {
     if (!night.ended || phase !== 'playing' || prompt) return;
     const short = projectedTotal(ctx, night) < night.target;
-    if (short && night.revivesLeft > 0 && ads.isReady('stay_awake')) {
+    if (short && !night.wentToSleep && night.revivesLeft > 0 && ads.isReady('stay_awake')) {
       setTrayOpen(false);
       setTab('foryou');
       setPrompt(night.ended);
@@ -396,6 +398,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
             followingCount={night.followed.length}
             appsCount={save.apps.length}
             onTab={setTab}
+            onSleep={() => setSleepAsk(true)}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
@@ -421,6 +424,22 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           setOptionsOpen(false);
           // let the drawer finish closing first (iOS can't show two modals at once)
           setTimeout(() => setExitAsk(true), 260);
+        }}
+      />
+      <ConfirmModal
+        visible={sleepAsk}
+        title="Go to sleep?"
+        message={
+          projectedTotal(ctx, night) < night.target
+            ? "Please don't go… just one more post?\nYou haven't reached tonight's target: sleeping now ends the run."
+            : "Please don't go… just one more post?"
+        }
+        cancelLabel="Stay"
+        confirmLabel="Go to sleep"
+        onCancel={() => setSleepAsk(false)}
+        onConfirm={() => {
+          setSleepAsk(false);
+          setNight(goToSleep(nightRef.current));
         }}
       />
       <ConfirmModal

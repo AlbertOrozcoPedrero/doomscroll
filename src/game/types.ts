@@ -218,6 +218,8 @@ export interface SaveData {
   reportWeights: Record<TypeId, number>;
   /** Accounts you follow this run (exact channel + category + tags) */
   followed: FollowedAccount[];
+  /** Battery % the phone has at the start of the next night (it carries over; +recharge between nights) */
+  batteryPct: number;
   saved: Post[];
   /** Installed apps, in order (left → right = order of effect) */
   apps: string[];
@@ -267,6 +269,8 @@ export interface NightState {
   typeSeen: Partial<Record<TypeId, number>>;
   reportWeights: Record<TypeId, number>;
   followed: FollowedAccount[];
+  /** You chose to go to sleep (no "stay awake" offer) */
+  wentToSleep?: boolean;
   saved: Post[];
   activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;

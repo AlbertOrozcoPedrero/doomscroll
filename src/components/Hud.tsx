@@ -48,11 +48,12 @@ interface Props {
   tab: NightTab;
   friendsCount: number;
   followingCount: number;
+  onSleep: () => void;
   appsCount: number;
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -76,7 +77,7 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={styles.sleepRow} pointerEvents="none" testID="hud-sleep">
+      <View style={styles.sleepRow} pointerEvents="box-none" testID="hud-sleep">
         <View style={styles.sleepIconBox}>
           <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
         </View>
@@ -86,6 +87,10 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
             <View key={q} style={[styles.sleepTick, { left: `${q}%` }, night.sleepiness >= q && styles.sleepTickPassed]} />
           ))}
         </View>
+        {/* Go to sleep (asks first) */}
+        <Pressable onPress={onSleep} hitSlop={8} style={styles.sleepBtn} testID="go-to-sleep">
+          <Icon name="bed" size={16} color="#fff" />
+        </Pressable>
       </View>
 
       {/* Instagram-style tabs */}
@@ -156,6 +161,7 @@ const styles = StyleSheet.create({
   batteryCap: { width: 3, height: 9, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)', marginLeft: 1 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIconBox: { width: 20, alignItems: 'center' },
+  sleepBtn: { marginLeft: 4, width: 30, height: 24, borderRadius: 12, backgroundColor: 'rgba(124,92,255,0.55)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },

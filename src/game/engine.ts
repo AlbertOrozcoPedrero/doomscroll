@@ -471,7 +471,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   const base: NightState = {
     seed,
     day: save.day,
-    battery: forgot ? Math.round(max * b.night.forgotChargeLevel) : max,
+    battery: forgot ? Math.round(max * b.night.forgotChargeLevel) : Math.max(1, Math.round((max * Math.min(100, save.batteryPct ?? 100)) / 100)),
     batteryMax: max,
     forgotToCharge: forgot,
     sleepiness: 0,
@@ -581,6 +581,12 @@ export function reportCurrent(ctx: Ctx, night: NightState): NightState {
     reportsLeft: night.reportsLeft - 1,
     reportedCount: night.reportedCount + 1,
   });
+}
+
+/** You choose to go to sleep: the night ends now (asleep bonus applies, no "stay awake" offer). */
+export function goToSleep(night: NightState): NightState {
+  if (night.ended) return night;
+  return { ...night, ended: 'asleep', wentToSleep: true };
 }
 
 export function canFollow(night: NightState): boolean {
@@ -725,6 +731,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
     followed: r.followedChannels,
+    batteryPct: Math.min(100, r.batteryLeft + b.night.recharge),
     saved: r.savedPosts,
     stats: {
       nights: s.nights + 1,

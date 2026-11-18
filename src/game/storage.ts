@@ -24,6 +24,7 @@ export async function loadSave(): Promise<SaveData> {
       // followed accounts used to be plain channel ids: drop those
       followed: (p.followed ?? []).filter((a) => typeof a === 'object' && a !== null),
       saved: p.saved ?? [],
+      batteryPct: p.batteryPct ?? 100,
       apps: p.apps ?? [],
       friends: p.friends ?? [],
       items: p.items ?? [],

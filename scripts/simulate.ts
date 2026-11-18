@@ -19,6 +19,7 @@ import {
   ctxFromSave,
   finishNight,
   followCurrent,
+  goToSleep,
   unfollowCurrent,
   likeCurrent,
   likeSaved,
@@ -392,6 +393,8 @@ function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finis
     }
     n = tick(ctx, n, 2);
     if (n.ended) continue;
+    // battery carries over between nights: the smart bot goes to sleep once the target is safely met
+    if (policy === 'smart' && n.earned >= n.target * 1.15) { n = goToSleep(n); continue; }
     n = nextPost(ctx, n);
   }
   return { r: finishNight(ctx, n), installs };

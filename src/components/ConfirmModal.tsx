@@ -6,13 +6,14 @@ interface Props {
   title: string;
   message?: string;
   confirmLabel: string;
+  cancelLabel?: string;
   destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /** In-app confirmation (same look on iOS and web). */
-export function ConfirmModal({ visible, title, message, confirmLabel, destructive, onConfirm, onCancel }: Props) {
+export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive, onConfirm, onCancel }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.bg} onPress={onCancel}>
@@ -21,7 +22,7 @@ export function ConfirmModal({ visible, title, message, confirmLabel, destructiv
           {message ? <Text style={styles.msg}>{message}</Text> : null}
           <View style={styles.row}>
             <Pressable style={[styles.btn, styles.cancel]} onPress={onCancel} testID="confirm-cancel">
-              <Text style={styles.btnText}>Cancel</Text>
+              <Text style={styles.btnText}>{cancelLabel}</Text>
             </Pressable>
             <Pressable style={[styles.btn, { backgroundColor: destructive ? colors.danger : colors.accent }]} onPress={onConfirm} testID="confirm-ok">
               <Text style={styles.btnText}>{confirmLabel}</Text>

@@ -4,7 +4,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TagChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
-import { MenuButton } from '../components/MenuButton';
 import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
@@ -117,10 +116,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
       <View style={[styles.top, { paddingTop: insets.top + 10 }]} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         <View style={styles.header}>
           <View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <MenuButton onPress={onExit} />
-              <IconText style={styles.morning}>☀️ Morning · Day {save.day}</IconText>
-            </View>
+            <IconText style={styles.morning}>☀️ Morning · Day {save.day}</IconText>
             <IconText style={styles.balance} testID="balance">
               🧠 {save.dopamine}
             </IconText>
@@ -150,17 +146,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
         {tab === 'shop' && shop && (
           <>
             {/* Offers (refresh re-rolls offers and packs) */}
-            <View style={styles.shopHeader}>
-              <IconText style={styles.section}>🛒 Offers</IconText>
-              <Pressable
-                onPress={() => update(reroll(save))}
-                disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
-                style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
-                testID="reroll"
-              >
-                <IconText style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 Refresh · 🧠 ${rerollCost(save)}` : '🔄 Refresh used'}</IconText>
-              </Pressable>
-            </View>
+            <IconText style={styles.section}>🛒 Offers</IconText>
             <View style={{ zIndex: 10 }}>
             <CardRow count={shop.offers.length}>
               {shop.offers.map((o) => {
@@ -301,6 +287,17 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
       </ScrollView>
 
       <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
+        {/* Refresh re-rolls the whole shop (offers and packs), so it sits with the global actions */}
+        {tab === 'shop' && shop && (
+          <Pressable
+            onPress={() => update(reroll(save))}
+            disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
+            style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
+            testID="reroll"
+          >
+            <IconText style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 🧠 ${rerollCost(save)}` : '🔄 used'}</IconText>
+          </Pressable>
+        )}
         <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
           <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
         </Pressable>
@@ -394,8 +391,8 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   link: { color: colors.textDim, textDecorationLine: 'underline' },
   shopHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  refreshBtn: { backgroundColor: colors.accent2, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 },
-  refreshText: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  refreshBtn: { backgroundColor: colors.accent2, borderRadius: 28, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center' },
+  refreshText: { color: '#fff', fontWeight: '900', fontSize: 15 },
   startWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(11,11,18,0.96)', flexDirection: 'row', gap: 10 },
   startBtn: { flex: 1, backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center' },
   startText: { color: '#fff', fontWeight: '900', fontSize: 18 },

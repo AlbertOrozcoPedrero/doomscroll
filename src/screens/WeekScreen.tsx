@@ -1,12 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { IconText } from '../components/Icons';
-import { MenuButton } from '../components/MenuButton';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Brain, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
 import { getBalance } from '../game/balance';
 import { describeBuff } from '../game/items';
 import { targetFor } from '../game/engine';
-import { BOSS_MAP, bossFor, describeSkipReward, isBossNight, skipRewardFor, totalNights, weekdayOf, WEEKDAY_NAMES, WEEKDAYS, weekOf } from '../game/run';
+import { BOSS_MAP, bossFor, describeSkipReward, isBossNight, skipRewardFor, WEEKDAYS, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 
@@ -38,7 +37,6 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const b = getBalance(save.difficulty);
   const day = save.day;
   const week = weekOf(day);
-  const weeks = b.run.weeks;
   const weekStart = (week - 1) * 7 + 1;
   const sundayBoss = bossFor(save, weekStart + 6)!;
   const boss = BOSS_MAP[sundayBoss];
@@ -46,13 +44,9 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const reward = describeSkipReward(skipRewardFor(save));
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]}>
-      <MenuButton onPress={onExit} />
-      <Text style={styles.kicker}>
-        Week {week} of {weeks} · Night {day} of {totalNights(save)}
-      </Text>
-      <Text style={styles.title}>{WEEKDAY_NAMES[weekdayOf(day)]} night</Text>
+    <View style={[styles.root, styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
 
+      <Text style={styles.weekLabel}>Week {week}</Text>
       {/* The week at a glance */}
       <View style={styles.days} testID="week-days">
         {WEEKDAYS.map((label, i) => {
@@ -64,16 +58,18 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
             <View key={label} style={[styles.day, isToday && styles.dayToday, isSun && styles.daySun]}>
               <Text style={[styles.dayLabel, isToday && { color: '#fff' }]}>{label}</Text>
               <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : isSun ? boss.icon : isToday ? '●' : '·'}</IconText>
-              <Text style={styles.dayTarget}>{targetFor(b, d)}</Text>
+              <View style={styles.dayTargetRow}>
+                <Brain size={11} />
+                <Text style={styles.dayTarget}>{targetFor(b, d)}</Text>
+              </View>
             </View>
           );
         })}
       </View>
-      <IconText style={styles.help}>Numbers are each night’s 🧠 target.</IconText>
 
       {/* Tonight */}
       <View style={[styles.card, tonightIsBoss && styles.bossCard]} testID="tonight-card">
-        <IconText style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'Tonight'}</IconText>
+        <IconText style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'DoomScroll Tonight'}</IconText>
         <IconText style={styles.target}>🧠 {targetFor(b, day)}</IconText>
         <Text style={styles.cardText}>Reach this before you fall asleep or your phone dies.</Text>
         {tonightIsBoss && (
@@ -101,7 +97,6 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       {!tonightIsBoss && (
         <View style={styles.card} testID="skip-card">
           <Text style={styles.cardKicker}>Or skip tonight</Text>
-          <Text style={styles.cardText}>No night and no shop tomorrow morning, but you get:</Text>
           <View style={styles.rewardRow}>
             <IconText style={styles.rewardIcon}>{reward.icon}</IconText>
             <RichText text={reward.text} size={14} />
@@ -123,13 +118,13 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           {(sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         </View>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 18, gap: 12 },
+  content: { paddingHorizontal: 18, gap: 10, justifyContent: 'center' },
   kicker: { color: colors.textDim, fontWeight: '800' },
   title: { color: colors.text, fontSize: 30, fontWeight: '900' },
   days: { flexDirection: 'row', gap: 5, marginTop: 6 },
@@ -138,9 +133,11 @@ const styles = StyleSheet.create({
   daySun: { borderWidth: 1.5, borderColor: '#e53935' },
   dayLabel: { color: colors.textDim, fontWeight: '800', fontSize: 11 },
   dayIcon: { color: colors.text, fontSize: 16, fontWeight: '900' },
+  weekLabel: { color: colors.textDim, fontWeight: '800', fontSize: 13, letterSpacing: 0.5, marginBottom: -4 },
+  dayTargetRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   dayTarget: { color: colors.textDim, fontSize: 10, fontVariant: ['tabular-nums'] },
   help: { color: colors.textDim, fontSize: 11 },
-  card: { backgroundColor: colors.surface, borderRadius: 18, padding: 16, gap: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: 18, padding: 14, gap: 5 },
   bossCard: { borderWidth: 2, borderColor: '#e53935' },
   bossPreview: { borderWidth: 1, borderColor: 'rgba(229,57,53,0.5)' },
   cardKicker: { color: colors.textDim, fontWeight: '900', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
@@ -153,6 +150,6 @@ const styles = StyleSheet.create({
   rewardIcon: { fontSize: 26 },
   play: { backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, alignItems: 'center', marginTop: 10 },
   playText: { color: '#fff', fontWeight: '900', fontSize: 17 },
-  skip: { backgroundColor: colors.surface2, borderRadius: 26, paddingVertical: 12, alignItems: 'center', marginTop: 6, borderWidth: 1, borderColor: colors.border },
-  skipText: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  skip: { backgroundColor: 'rgba(124,92,255,0.22)', borderRadius: 26, paddingVertical: 12, alignItems: 'center', marginTop: 6, borderWidth: 2, borderColor: colors.accent2 },
+  skipText: { color: '#fff', fontWeight: '900', fontSize: 15 },
 });
