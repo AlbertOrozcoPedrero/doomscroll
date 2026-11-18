@@ -161,6 +161,7 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
 
 const cloudColor = (w: Weather) => (w === 'cloudy' ? '#4a5385' : w === 'rainy' ? '#363d66' : '#2c3058');
 const WIN = { x: 42, y: 92, w: 130, h: 170 };
+const PAD = 60;
 
 /**
  * Animated weather in the window (drawn over the static scene, clipped to the glass):
@@ -222,13 +223,16 @@ export function WeatherLayer({ width, height, weather, animate }: { width: numbe
             </Svg>
           </Animated.View>
         )}
-        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: tx }] }]}>
-          <Svg width={w} height={h} viewBox={vb}>
+        {/* the cloud layer is wider than the window (PAD each side), so drifting never shows a cut edge */}
+        <Animated.View style={{ position: 'absolute', left: -PAD * tl.s, top: 0, width: w + 2 * PAD * tl.s, height: h, transform: [{ translateX: tx }] }}>
+          <Svg width={w + 2 * PAD * tl.s} height={h} viewBox={`${WIN.x - PAD} ${WIN.y} ${WIN.w + 2 * PAD} ${WIN.h}`}>
             {weather === 'cloudy' ? (
               <>
                 <Cloud x={80} y={128} s={1} fill={cloud} />
                 <Cloud x={150} y={160} s={0.9} fill={cloud} />
                 <Cloud x={70} y={220} s={0.8} fill={cloud} />
+                <Cloud x={10} y={180} s={0.9} fill={cloud} />
+                <Cloud x={210} y={110} s={0.9} fill={cloud} />
               </>
             ) : (
               <>
@@ -237,6 +241,8 @@ export function WeatherLayer({ width, height, weather, animate }: { width: numbe
                 <Cloud x={105} y={100} s={1.2} fill={cloud} />
                 <Cloud x={40} y={135} s={1} fill={cloud} />
                 <Cloud x={175} y={140} s={1} fill={cloud} />
+                <Cloud x={5} y={115} s={1.3} fill={cloud} />
+                <Cloud x={215} y={118} s={1.3} fill={cloud} />
               </>
             )}
           </Svg>

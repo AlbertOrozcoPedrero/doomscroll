@@ -47,7 +47,12 @@ import { NightState, SaveData } from '../src/game/types';
   const c = startNight({ ...save, seed: 999 });
   assert.notEqual(JSON.stringify(c.posts[0]), JSON.stringify(a.posts[0]), 'different seed → different feed');
 
-  // starting resources
+  // the first post of a night is never an ad
+  for (let sd = 1; sd <= 300; sd++) {
+    const f = startNight({ ...save, seed: sd }).posts[0];
+    assert.ok(f.type !== 'ads' && !f.appAd, `first post is not an ad (seed ${sd})`);
+  }
+    // starting resources
   assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 1); assert.equal(a.savesLeft, 1);
 
   // tags within 0..3
@@ -320,7 +325,16 @@ import { NightState, SaveData } from '../src/game/types';
   // sharing: needs a friend of the post's category, one share per friend per night
   const withLaia = { ...newSave(5), friends: ['laia'] }; // food friend
   const c2 = ctxFS(withLaia);
-  let m = sN(withLaia);
+  {
+    // story share: 1 per night, any post (not ads), no friend needed
+    let q = sN(newSave(5));
+    assert.equal(q.storySharesLeft, 1);
+    while (!q.posts[q.index].share) q = nP(ctxFS(newSave(5)), { ...q, battery: 100, sleepiness: 0 });
+    assert.deepEqual(shareTargets(ctxFS(newSave(5)), q), ['story']);
+    q = shareCurrent(ctxFS(newSave(5)), q, 'story');
+    assert.ok(q.posts[q.index].shared && q.storySharesLeft === 0 && q.sharedTo.length === 0, 'story share used');
+  }
+  let m = { ...sN(withLaia), storySharesLeft: 0 };
   let shared = 0, blocked = 0;
   for (let i = 0; i < 300 && !m.ended; i++) {
     const p = m.posts[m.index];

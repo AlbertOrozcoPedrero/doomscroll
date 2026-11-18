@@ -269,6 +269,8 @@ export interface NightState {
   typeSeen: Partial<Record<TypeId, number>>;
   reportWeights: Record<TypeId, number>;
   followed: FollowedAccount[];
+  /** Shares to your story: work on any post, no friend needed */
+  storySharesLeft: number;
   /** You chose to go to sleep (no "stay awake" offer) */
   wentToSleep?: boolean;
   saved: Post[];
