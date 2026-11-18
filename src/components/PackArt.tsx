@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind } from '../game/shop';
 
 /**
  * A booster-pack look. Everything about the pack is implicit in the design:
  *  - colour  = what's inside (friends / phone / feed / perks)
- *  - foil edge = tier (none = standard, silver = Jumbo, gold = Mega: keep 2)
+ *  - aura = tier (none = standard, silver = Jumbo: more cards, gold = Mega: keep 2)
  * The price hangs from the top on a tag.
  */
 
@@ -16,6 +17,58 @@ export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: str
   perk: { from: '#4fe39a', to: '#11806a', label: 'Perks' },
   items: { from: '#c084fc', to: '#5b21b6', label: 'Items' },
 };
+
+/** Tier aura: silver for big packs, gold when you keep 2. Also tints the opening animation. */
+export function packAura(def: PackDef): { color: string; tier: 'gold' | 'silver' } | null {
+  if (def.picks > 1) return { color: '#ffcf3a', tier: 'gold' };
+  if (def.size > 3) return { color: '#dfe8f5', tier: 'silver' };
+  return null;
+}
+
+/** Soft pulsing glow behind the pack (stacked translucent layers = a fake blur). */
+export function Aura({ color, width, height, dim }: { color: string; width: number; height: number; dim: boolean }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (dim) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(pulse, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: Platform.OS !== 'web' }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [dim, pulse]);
+  const opacity = dim ? 0.25 : pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] });
+  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] });
+  const layers = [
+    { pad: 9, o: 0.14 },
+    { pad: 6, o: 0.2 },
+    { pad: 3.5, o: 0.32 },
+    { pad: 1.5, o: 0.5 },
+  ];
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, opacity, transform: [{ scale }] }}>
+      {layers.map((l, i) => (
+        <View
+          key={i}
+          style={{
+            position: 'absolute',
+            left: -l.pad,
+            right: -l.pad,
+            top: height * 0.12 - l.pad,
+            bottom: height * 0.03 - l.pad,
+            borderRadius: 6 + l.pad * 1.5,
+            backgroundColor: color,
+            opacity: l.o,
+          }}
+        />
+      ))}
+      {/* real blur where supported (iOS shadow / web box-shadow) */}
+      <View style={{ position: 'absolute', left: 2, right: 2, top: height * 0.14, bottom: height * 0.05, borderRadius: 8, backgroundColor: color, opacity: 0.35, shadowColor: color, shadowOpacity: 1, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } }} />
+    </Animated.View>
+  );
+}
 
 const VB_W = 100;
 const VB_H = 160;
@@ -72,13 +125,14 @@ interface Props {
 
 export function PackArt({ def, price, state, width, onPress, testID, bare }: Props) {
   const k = KIND_STYLE[def.kind];
-  const foil = def.picks > 1 ? '#ffd23f' : def.size > 3 ? '#e6edf5' : null;
+  const aura = packAura(def);
   const height = width * (VB_H / VB_W);
   const id = `${def.id}`;
   const opened = state === 'sold';
 
   return (
     <Pressable onPress={onPress} disabled={state !== 'buy'} style={{ width, height: bare ? height : height + 22 }} testID={testID}>
+      {aura && !bare && <Aura color={aura.color} width={width} height={height} dim={opened} />}
       <View style={{ position: 'absolute', top: 0, width, height }}>
         <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
           <Defs>
@@ -95,7 +149,7 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
           {opened ? (
             <G>
               {/* empty, torn-open pack */}
-              <Path d={OPEN_BODY} fill={`url(#g-${id})`} stroke={foil ?? 'rgba(255,255,255,0.35)'} strokeWidth={foil ? 2.6 : 1} />
+              <Path d={OPEN_BODY} fill={`url(#g-${id})`} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
               {/* dark empty inside, seen through the tear */}
               <Path d={`M${tearLine()} L96 46 Q50 58 4 46 Z`} fill="rgba(0,0,0,0.55)" />
               <Rect x={4} y={143} width={92} height={5} fill="rgba(0,0,0,0.18)" />
@@ -104,20 +158,19 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
               <Path d={OPEN_BODY} fill="rgba(11,11,18,0.35)" />
               {/* torn-off strip, lifted and tilted */}
               <G transform="translate(3 -11) rotate(-8 50 30)">
-                <Path d={FLAP} fill={`url(#g-${id})`} stroke={foil ?? 'rgba(255,255,255,0.35)'} strokeWidth={foil ? 2.2 : 1} />
+                <Path d={FLAP} fill={`url(#g-${id})`} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
                 <Rect x={4} y={26} width={92} height={4} fill="rgba(0,0,0,0.18)" />
               </G>
             </G>
           ) : (
             <G>
               {/* pack body */}
-              <Path d={BODY} fill={`url(#g-${id})`} stroke={foil ?? 'rgba(255,255,255,0.35)'} strokeWidth={foil ? 2.6 : 1} />
+              <Path d={BODY} fill={`url(#g-${id})`} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
               {/* seal bands */}
               <Rect x={4} y={26} width={92} height={5} fill="rgba(0,0,0,0.18)" />
               <Rect x={4} y={143} width={92} height={5} fill="rgba(0,0,0,0.18)" />
               {/* diagonal shine */}
               <Path d="M10 152 L48 22 L64 22 L26 152 Z" fill={`url(#shine-${id})`} />
-              {foil && <Path d="M70 152 L92 70 L96 70 L96 90 L80 152 Z" fill={foil} opacity={0.25} />}
             </G>
           )}
         </Svg>
@@ -127,7 +180,6 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
           <Text style={[styles.name, { fontSize: Math.min(13, Math.max(9, width * 0.135)), lineHeight: Math.min(15, Math.max(11, width * 0.16)) }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {k.label}
           </Text>
-          {foil && <View style={[styles.foilBar, { backgroundColor: foil }]} />}
         </View>
       </View>
       {/* Price: a small pill on the top seal (gone once the pack is opened) */}
@@ -160,5 +212,4 @@ const styles = StyleSheet.create({
   name: { color: '#fff', fontWeight: '900', textAlign: 'center', alignSelf: 'stretch', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3, letterSpacing: 0.3 },
   artOpened: { opacity: 0.45, paddingTop: 34 },
   pick: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 12 },
-  foilBar: { width: '50%', height: 3, borderRadius: 2, opacity: 0.9, marginTop: 2 },
 });

@@ -10,7 +10,7 @@ import { colors } from '../theme';
 import { FriendAvatar } from './Friends';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
-import { KIND_STYLE, PackArt } from './PackArt';
+import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
 
 export interface OpenPack {
   /** shop offer id: a new id restarts the opening animation */
@@ -83,6 +83,11 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const packW = Math.min(width * 0.52, 230);
   const packH = packW * 1.6;
   const k = KIND_STYLE[pack.kind];
+  // gold / silver packs light the room in their tier colour
+  const aura = packAura(pack);
+  const glowColor = aura?.color ?? k.from;
+  const rayA = aura ? aura.color : '#fff';
+  const rayB = aura ? '#fff' : k.from;
 
   const intro = useRef(new Animated.Value(0)).current; // zoom in
   const charge = useRef(new Animated.Value(0)).current; // 0..1 build-up (glow / rays)
@@ -165,17 +170,23 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
         <Svg width="100%" height="100%" viewBox="0 0 100 100">
           <G>
             {RAYS.map((d, i) => (
-              <Path key={i} d={d} fill={i % 2 ? k.from : '#fff'} opacity={i % 2 ? 0.35 : 0.22} />
+              <Path key={i} d={d} fill={i % 2 ? rayB : rayA} opacity={i % 2 ? 0.35 : aura ? 0.4 : 0.22} />
             ))}
           </G>
         </Svg>
       </Animated.View>
       {/* soft glow: stacked translucent discs fake a radial gradient */}
       {[2.4, 1.9, 1.5, 1.15].map((f, i) => (
-        <Animated.View key={f} style={{ position: 'absolute', width: packW * f, height: packW * f, borderRadius: packW * f, backgroundColor: i === 3 ? '#fff' : k.from, opacity: Animated.multiply(glow, [0.12, 0.16, 0.22, 0.18][i]) }} pointerEvents="none" />
+        <Animated.View key={f} style={{ position: 'absolute', width: packW * f, height: packW * f, borderRadius: packW * f, backgroundColor: i === 3 ? '#fff' : glowColor, opacity: Animated.multiply(glow, [0.12, 0.16, 0.22, 0.18][i]) }} pointerEvents="none" />
       ))}
 
       <Animated.View style={{ width: packW, height: packH, transform: [{ translateX: tx }, { rotate }, { scale }] }}>
+        {/* tier aura around the whole pack (fades as it bursts) */}
+        {aura && (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: fxOp }]} pointerEvents="none">
+            <Aura color={aura.color} width={packW} height={packH} dim={false} />
+          </Animated.View>
+        )}
         {/* top piece (flies off) */}
         <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: cut, overflow: 'hidden', opacity: partsOp, transform: [{ translateY: topY }, { rotate: topRot }] }}>
           {packImg}
@@ -200,8 +211,11 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
         </Animated.View>
       </Animated.View>
 
-      <Animated.Text style={[styles.revealHint, { opacity: partsOp }]}>{pack.name}</Animated.Text>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: flash }]} pointerEvents="none" />
+      <Animated.Text style={[styles.revealHint, { opacity: partsOp }, aura && { color: aura.color }]}>
+        {aura ? (aura.tier === 'gold' ? '✦ ' : '✧ ') : ''}
+        {pack.name}
+      </Animated.Text>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: aura?.tier === 'gold' ? '#fff3c4' : '#fff', opacity: flash }]} pointerEvents="none" />
     </Pressable>
   );
 }
