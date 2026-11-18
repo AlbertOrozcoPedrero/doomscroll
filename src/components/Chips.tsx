@@ -95,19 +95,19 @@ export function RichText({ text, color = '#fff', size = 13 }: { text: string; co
 }
 
 /** "If the next post is [🐾 Pets]: 🧠 [Mult ×2]" with the reference boxed. */
-export function ComboText({ combo, color = '#fff' }: { combo: Combo; color?: string }) {
+export function ComboText({ combo, color = '#fff', size }: { combo: Combo; color?: string; size?: number }) {
   const lead = combo.window === 1 ? 'If the next post is' : `If one of the next ${combo.window} posts is`;
   return (
     <View style={styles.inline}>
-      <Text style={[styles.line, { color }]}>{lead}</Text>
+      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>{lead}</Text>
       <MatchChip match={combo.match} small />
       {combo.add ? (
-        <Text style={[styles.line, { color }]}>
+        <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>
           : <Text style={styles.gain}>+{combo.add} 🧠</Text>
         </Text>
       ) : (
         <>
-          <Text style={[styles.line, { color }]}>: 🧠</Text>
+          <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>: 🧠</Text>
           <MultChip value={String(combo.mult)} small />
         </>
       )}

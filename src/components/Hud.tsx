@@ -7,7 +7,7 @@ import { colors } from '../theme';
 export type NightTab = 'foryou' | 'friends' | 'apps';
 
 /** Height the HUD occupies below the safe-area top inset. */
-export const HUD_HEIGHT = 96;
+export const HUD_HEIGHT = 100;
 
 /**
  * The device status bar is hidden at night, so on notch / Dynamic Island iPhones the
@@ -15,7 +15,7 @@ export const HUD_HEIGHT = 96;
  * and only the rest of the HUD goes below the safe area.
  */
 const EARS_TOP = 14;
-const STATUS_H = 22;
+const STATUS_H = 26;
 const hasEars = (topInset: number) => topInset >= 44;
 /** Where post content can start (bottom of the HUD). */
 export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(topInset, EARS_TOP + STATUS_H + 2) - 2 + (HUD_HEIGHT - 4 - STATUS_H) : topInset + HUD_HEIGHT);
@@ -24,14 +24,15 @@ export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(top
 const SLEEP_FACES = ['🙂', '😑', '😪', '😴'];
 export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
 
+/** The game's battery: bigger than the real iOS one, coloured, with the % inside. */
 function Battery({ pct }: { pct: number }) {
-  const low = pct <= 20;
-  const fill = low ? colors.batteryLow : '#ffffff';
+  const p = Math.max(0, Math.min(100, pct));
+  const fill = p <= 20 ? '#ff4d4d' : p <= 50 ? '#ffc93c' : '#3ddc84';
   return (
     <View style={styles.batteryRow} testID="hud-battery">
-      <Text style={[styles.batteryPct, low && { color: colors.batteryLow }]}>{Math.max(0, Math.round(pct))}%</Text>
       <View style={styles.batteryBody}>
-        <View style={[styles.batteryFill, { width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: fill }]} />
+        <View style={[styles.batteryFill, { width: `${p * 0.92}%`, backgroundColor: fill }]} />
+        <Text style={styles.batteryPct}>{Math.round(p)}%</Text>
       </View>
       <View style={styles.batteryCap} />
     </View>
@@ -54,8 +55,8 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
     <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none">
-      {/* Phone-style status bar: dopamine left, battery right */}
-      <View style={styles.statusRow} pointerEvents="none">
+      {/* Phone-style status bar: dopamine left, battery right (pulled in from the rounded corners) */}
+      <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
           <Text style={styles.earned} testID="hud-earned">
@@ -130,16 +131,16 @@ const styles = StyleSheet.create({
   exit: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 4 },
   exitText: { color: 'rgba(255,255,255,0.7)', fontWeight: '900', fontSize: 16 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 22 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
   leftRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
-  batteryRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  batteryPct: { color: '#fff', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'] },
-  batteryBody: { width: 26, height: 13, borderRadius: 4, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)', padding: 1.5 },
-  batteryFill: { height: '100%', borderRadius: 2 },
-  batteryCap: { width: 2, height: 5, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.7)', marginLeft: -3 },
+  batteryRow: { flexDirection: 'row', alignItems: 'center' },
+  batteryBody: { width: 54, height: 24, borderRadius: 7, borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)', padding: 2, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center' },
+  batteryFill: { position: 'absolute', left: 2, top: 2, bottom: 2, borderRadius: 4 },
+  batteryPct: { color: '#fff', fontWeight: '900', fontSize: 12, textAlign: 'center', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
+  batteryCap: { width: 3, height: 9, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)', marginLeft: 1 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },

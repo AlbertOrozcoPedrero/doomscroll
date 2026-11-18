@@ -365,7 +365,8 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         onClose={() => setOptionsOpen(false)}
         onMainMenu={() => {
           setOptionsOpen(false);
-          setExitAsk(true);
+          // let the drawer finish closing first (iOS can't show two modals at once)
+          setTimeout(() => setExitAsk(true), 260);
         }}
       />
       <ConfirmModal

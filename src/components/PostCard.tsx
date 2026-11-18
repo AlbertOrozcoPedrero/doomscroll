@@ -46,6 +46,9 @@ interface Props {
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, viral: '#ff4dd2' } as const;
 const APP_RARITY = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
 const RAIL_W = 58;
+/** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
+const CARD_INSET = 5;
+const CARD_R = 40;
 
 function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; label: string; testID: string }) {
   const { icon, activeFill, count, active, disabled, onPress, label, testID } = props;
@@ -155,14 +158,28 @@ function PostCardBase(p: Props) {
   const viewSteps = post.viewSteps ?? [];
   const likeSteps = post.likeSteps ?? [];
   const hasSteps = viewSteps.length + likeSteps.length > 0;
+  const special = post.rarity !== 'common';
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
-      <LinearGradient colors={post.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} pointerEvents="none" />
-      <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} pointerEvents="none" />
-      {post.rarity !== 'common' && <View pointerEvents="none" style={[styles.rarityFrame, { borderColor: RARITY_COLOR[post.rarity] }]} />}
+      {/* Rare / viral posts float as a rounded card with a coloured glow */}
+      <View style={[StyleSheet.absoluteFill, special && styles.specialBg]} pointerEvents="none">
+        <View style={[StyleSheet.absoluteFill, special && styles.specialCard]}>
+          <LinearGradient colors={post.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
+          <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
+          {special && (
+            <>
+              {/* inner glow: soft rings fading inwards */}
+              {[0, 6, 14].map((inset, i) => (
+                <View key={i} style={[styles.innerGlow, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: CARD_R - inset, borderColor: RARITY_COLOR[post.rarity], opacity: [0.55, 0.22, 0.1][i] }]} />
+              ))}
+            </>
+          )}
+        </View>
+        {special && <View style={[styles.specialCard, styles.outerGlow, { borderColor: RARITY_COLOR[post.rarity], shadowColor: RARITY_COLOR[post.rarity] }]} />}
+      </View>
 
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!app && (
@@ -209,7 +226,7 @@ function PostCardBase(p: Props) {
         {!app && (
           <Pressable
             onPress={() => hasSteps && setBreakdown(!breakdown)}
-            style={[styles.effects, { maxWidth: width - RAIL_W * 2 - 8 }]}
+            style={[styles.effects, { width: width - RAIL_W - 28, marginRight: RAIL_W - 4 }]}
             testID="effects"
           >
             <ValueRow icon="👀" label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
@@ -225,7 +242,7 @@ function PostCardBase(p: Props) {
                 />
                 {post.combo && (
                   <Bullet>
-                    <ComboText combo={post.combo} />
+                    <ComboText combo={post.combo} size={14} />
                   </Bullet>
                 )}
                 {post.share && (
@@ -236,16 +253,16 @@ function PostCardBase(p: Props) {
                       <View style={styles.leaderBox}>
                         <Text style={styles.leader}>{LEADER}</Text>
                       </View>
-                      <RichText text={shareValue(post.share)} size={13} />
+                      <RichText text={shareValue(post.share)} size={16} />
                     </View>
                     {post.share.kind === 'combo' && !post.shared && (
                       <Bullet>
-                        <RichText size={12} text={`on your next [type:${post.type}] post`} />
+                        <RichText size={14} text={`on your next [type:${post.type}] post`} />
                       </Bullet>
                     )}
                     {(post.shared || p.shareTo) && (
                       <Bullet>
-                        <RichText size={12} text={post.shared ? 'Sent ✓' : `with ${FRIEND_MAP[p.shareTo!].avatar} ${FRIEND_MAP[p.shareTo!].title}`} />
+                        <RichText size={14} text={post.shared ? 'Sent ✓' : `with ${FRIEND_MAP[p.shareTo!].avatar} ${FRIEND_MAP[p.shareTo!].title}`} />
                       </Bullet>
                     )}
                   </>
@@ -333,7 +350,10 @@ const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 
 
 const styles = StyleSheet.create({
   shade: { position: 'absolute', left: 0, right: 0 },
-  rarityFrame: { ...StyleSheet.absoluteFill, borderWidth: 5 },
+  specialBg: { backgroundColor: '#07070c' },
+  specialCard: { position: 'absolute', top: CARD_INSET, left: CARD_INSET, right: CARD_INSET, bottom: CARD_INSET, borderRadius: CARD_R, overflow: 'hidden' },
+  outerGlow: { overflow: 'visible', borderWidth: 2, shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
+  innerGlow: { position: 'absolute', borderWidth: 6 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   badges: { flexDirection: 'row', gap: 8 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
@@ -343,23 +363,23 @@ const styles = StyleSheet.create({
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
-  effects: { alignSelf: 'center', minWidth: 270, backgroundColor: 'rgba(10,10,18,0.68)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, gap: 4, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  effectIcon: { fontSize: 15, width: 20, textAlign: 'center' },
-  effectLabel: { color: '#fff', fontSize: 14, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
-  leaderBox: { flex: 1, height: 18, overflow: 'hidden', justifyContent: 'center' },
+  effectIcon: { fontSize: 18, width: 24, textAlign: 'center' },
+  effectLabel: { color: '#fff', fontSize: 17, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
-  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 26, marginTop: 2 },
-  bulletDot: { color: 'rgba(255,255,255,0.7)', fontSize: 13, lineHeight: 20 },
-  bulletText: { color: 'rgba(255,255,255,0.92)', fontSize: 13, fontWeight: '600', flexShrink: 1, lineHeight: 20, textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
-  baseValue: { color: 'rgba(255,255,255,0.5)', fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 28, marginTop: 1 },
-  stepValue: { fontWeight: '900', fontSize: 12, width: 40, fontVariant: ['tabular-nums'] },
-  stepSource: { color: 'rgba(255,255,255,0.8)', fontSize: 12, flexShrink: 1 },
-  why: { color: 'rgba(255,255,255,0.5)', fontSize: 11, textAlign: 'center', marginTop: 4 },
+  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 6, marginTop: 1 },
+  bulletDot: { color: 'rgba(255,255,255,0.7)', fontSize: 14, lineHeight: 22 },
+  bulletText: { color: 'rgba(255,255,255,0.95)', fontSize: 14, fontWeight: '600', flexShrink: 1, lineHeight: 22, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  baseValue: { color: 'rgba(255,255,255,0.6)', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, marginTop: 1 },
+  stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  effectValue: { fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },

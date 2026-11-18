@@ -1,4 +1,6 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BottomSheet } from './BottomSheet';
+import { Icon } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
 import { DIFFICULTIES } from '../game/balance';
 import { bossFor, totalNights, weekOf } from '../game/run';
@@ -27,11 +29,8 @@ export function NightOptions({ visible, save, night, onClose, onMainMenu }: Prop
   const week = weekOf(save.day);
   const sunday = bossFor(save, (week - 1) * 7 + 7);
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.bg} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}} testID="night-options">
-          <View style={styles.handle} />
-          <ScrollView contentContainerStyle={{ gap: 14 }}>
+    <BottomSheet visible={visible} onClose={onClose} testID="night-options">
+          <View style={{ gap: 14 }}>
             <View style={styles.box}>
               <Text style={styles.title}>🌙 Tonight</Text>
               <Row label="🧠 Earned / target" value={`${night.earned} / ${night.target}`} />
@@ -53,30 +52,26 @@ export function NightOptions({ visible, save, night, onClose, onMainMenu }: Prop
               {sunday && <Row label="This Sunday" value={`${BOSS_MAP[sunday].icon} ${BOSS_MAP[sunday].name}`} />}
             </View>
             <Pressable style={styles.menuBtn} onPress={onMainMenu} testID="exit-run">
-              <Text style={styles.menuText}>☰ Main menu</Text>
+              <View style={styles.menuRow}>
+                <Icon name="exit" size={22} color={colors.danger} />
+                <Text style={styles.menuText}>Main menu</Text>
+              </View>
               <Text style={styles.menuSub}>Tonight restarts when you continue</Text>
             </Pressable>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Text style={styles.close}>Back to the feed</Text>
-            </Pressable>
-          </ScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          </View>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, paddingBottom: 34, maxHeight: '85%' },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border, marginBottom: 12 },
   box: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, gap: 6 },
   title: { color: colors.text, fontWeight: '900', fontSize: 17, marginBottom: 2 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   label: { color: colors.textDim, fontSize: 14 },
   value: { color: colors.text, fontWeight: '800', fontSize: 14, flexShrink: 1, textAlign: 'right' },
-  menuBtn: { backgroundColor: colors.surface2, borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
-  menuText: { color: colors.text, fontWeight: '900', fontSize: 17 },
+  menuBtn: { backgroundColor: 'rgba(229,57,53,0.14)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 16, paddingVertical: 13, alignItems: 'center' },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  menuText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
   menuSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },
   close: { color: colors.textDim, textAlign: 'center', paddingVertical: 6, textDecorationLine: 'underline' },
 });

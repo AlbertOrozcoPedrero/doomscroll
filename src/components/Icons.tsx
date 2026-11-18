@@ -1,7 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
 
 /** Line icons for the post's action column (24×24 grid, Instagram-like). */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more';
+export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit';
 
 const PATHS: Record<IconName, string> = {
   heart:
@@ -11,6 +11,7 @@ const PATHS: Record<IconName, string> = {
   share: 'M21.5 2.5 10.6 13.4M21.5 2.5l-6.8 19-4.1-8.1-8.1-4.1 19-6.8z',
   bag: 'M5.2 8.5h13.6l-1 11.6a1.5 1.5 0 0 1-1.5 1.4H7.7a1.5 1.5 0 0 1-1.5-1.4zM8.8 8.5V7a3.2 3.2 0 0 1 6.4 0v1.5M9.5 13h5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  exit: 'M13.5 4h4.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-4.5M9 16.5 4.5 12 9 7.5M4.5 12h10.5',
 };
 
 interface Props {
