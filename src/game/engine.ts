@@ -394,7 +394,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const stillActive: ActiveCombo[] = [];
   for (const c of night.activeCombos) {
     if (comboMatches(c.match, post)) {
-      hitCombos.push({ match: c.match, mult: c.mult, add: c.add, window: c.window });
+      // record the multiplier actually applied (Combo Coach / Combo Kid add +1), so "tap to see why" matches
+      hitCombos.push({ match: c.match, mult: c.add ? c.mult : c.mult + comboBonus, add: c.add, window: c.window });
       if (c.add) comboAdd += c.add;
       else boost *= c.mult + comboBonus;
       hits++;
