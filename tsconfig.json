@@ -9,6 +9,7 @@
   },
   "exclude": [
     "scripts",
+    "trailer",
     "node_modules"
   ]
 }

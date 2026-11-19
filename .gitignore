@@ -42,3 +42,6 @@ yarn-error.*
 
 # store credentials (Google Play service account, etc.)
 secrets/
+
+# teaser trailer pipeline (local only)
+trailer/
