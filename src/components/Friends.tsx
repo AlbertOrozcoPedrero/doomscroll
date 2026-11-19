@@ -1,5 +1,6 @@
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { IconText } from './Icons';
+import { Brain, IconText } from './Icons';
 import { FRIEND_MAP, friendText } from '../game/friends';
 import { colors } from '../theme';
 import { RichText } from './Chips';
@@ -72,7 +73,81 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
   );
 }
 
+const RARITY_TEXT = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
+
+/**
+ * The one way a friend is shown everywhere (pack suggestions, your friends, share sheet):
+ * avatar · name · rarity · what they do, and an optional action on the right.
+ */
+export function FriendRow({ id, action, extra, trailing, dim, testID, style }: { id: string; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
+  const f = FRIEND_MAP[id];
+  if (!f) return null;
+  return (
+    <View style={[styles.fRow, style, dim && { opacity: 0.4 }]} testID={testID}>
+      <FriendAvatar id={id} size={44} showName={false} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.fName} numberOfLines={1}>
+          {f.title}
+        </Text>
+        <Text style={[styles.fRarity, { color: RARITY_TEXT[f.rarity] }]}>{f.rarity.toUpperCase()}</Text>
+        {extra}
+        <RichText text={friendText(f)} size={12} color={colors.textDim} />
+      </View>
+      {action}
+      {trailing}
+    </View>
+  );
+}
+
+/** Blue action button used on friend rows (Add friend / Share). */
+export function FriendButton({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
+  return (
+    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.fBtn, disabled && styles.fBtnOff, pressed && { opacity: 0.75 }]} testID={testID} hitSlop={6}>
+      <Text style={styles.fBtnText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** "Remove · +N 🧠": first tap asks, second tap removes (resets after a moment). */
+export function RemoveFriendButton({ value, onRemove, testID }: { value: number; onRemove: () => void; testID?: string }) {
+  const [armed, setArmed] = useState(false);
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (t.current) clearTimeout(t.current);
+  }, []);
+  const press = () => {
+    if (armed) {
+      if (t.current) clearTimeout(t.current);
+      setArmed(false);
+      onRemove();
+      return;
+    }
+    setArmed(true);
+    t.current = setTimeout(() => setArmed(false), 2500);
+  };
+  return (
+    <Pressable onPress={press} style={({ pressed }) => [styles.rmBtn, armed && styles.rmBtnArmed, pressed && { opacity: 0.75 }]} testID={testID} hitSlop={6}>
+      <Text style={[styles.rmText, armed && { color: '#fff' }]}>{armed ? 'Sure?' : 'Remove'}</Text>
+      <View style={styles.rmValue}>
+        <Text style={[styles.rmValueText, armed && { color: '#fff' }]}>+{value}</Text>
+        <Brain size={13} />
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
+  fName: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  fRarity: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
+  fBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  fBtnOff: { backgroundColor: colors.surface2, opacity: 0.6 },
+  fBtnText: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  rmBtn: { borderWidth: 1.5, borderColor: colors.danger, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center', minWidth: 74 },
+  rmBtnArmed: { backgroundColor: colors.danger },
+  rmText: { color: colors.danger, fontWeight: '900', fontSize: 12 },
+  rmValue: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  rmValueText: { color: colors.dopamine, fontWeight: '900', fontSize: 12 },
   ring: { borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   name: { color: '#fff', fontSize: 11, fontWeight: '700', marginTop: 4 },

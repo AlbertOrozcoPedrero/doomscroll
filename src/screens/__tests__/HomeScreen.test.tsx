@@ -104,6 +104,19 @@ describe('shop', () => {
     expect(screen.getByText('Pick 1')).toBeTruthy();
   });
 
+  it('friends list: Remove asks once, then removes the friend and gives the dopamine back', async () => {
+    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['laia', 'nuria'] } }));
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('tab-friends'));
+    const before = useRunStore.getState().save!.dopamine;
+    await fireEvent.press(screen.getByTestId('unfriend-laia'));
+    expect(screen.getByText('Sure?')).toBeTruthy();
+    expect(useRunStore.getState().save!.friends).toContain('laia');
+    await fireEvent.press(screen.getByTestId('unfriend-laia'));
+    expect(useRunStore.getState().save!.friends).toEqual(['nuria']);
+    expect(useRunStore.getState().save!.dopamine).toBeGreaterThan(before);
+  });
+
   it('Skip closes the pack', async () => {
     await render(<App />);
     await fireEvent.press(screen.getByTestId(`pack-${useRunStore.getState().save!.shop!.packs[0].id}`));

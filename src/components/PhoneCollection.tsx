@@ -13,7 +13,7 @@ import { SwipeToRemove } from './SwipeToRemove';
 function Removable({ enabled, children, ...rest }: { enabled: boolean; children: ReactNode; label: string; sub: string; onRemove: () => void; testID: string }) {
   return enabled ? <SwipeToRemove {...rest}>{children}</SwipeToRemove> : <>{children}</>;
 }
-import { FriendAvatar } from './Friends';
+import { FriendRow, RemoveFriendButton } from './Friends';
 
 /**
  * Apps / Friends as vertical lists: picture on the left, effect on the right, ≡ to drag.
@@ -22,6 +22,7 @@ import { FriendAvatar } from './Friends';
 
 const RARITY_COLOR = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
 const ROW_H = 84;
+const FRIEND_ROW_H = 104;
 
 function Header({ title, count, slots }: { title: string; count: number; slots: number }) {
   return (
@@ -107,33 +108,25 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
   return (
     <View style={styles.section} testID="friends-section">
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
-      <Text style={styles.help}>{help ?? "Their perks are always on. Swipe ← to unfriend. Make new friends with Friend Request packs."}</Text>
+      <Text style={styles.help}>{help ?? "Their perks are always on. Remove a friend to get some 🧠 back. Make new friends with Friend Request packs."}</Text>
       {friends.length === 0 ? (
         <Empty slots={slots} text="No friends yet" />
       ) : (
         <DraggableList
           items={friends}
-          rowHeight={ROW_H}
+          rowHeight={FRIEND_ROW_H}
           onReorder={onReorder ?? (() => {})}
           onDragStateChange={onDragStateChange}
           testID="friends-list"
-          renderRow={(id, _i, handle, dragging) => {
-            const f = FRIEND_MAP[id];
-            return (
-              <Removable enabled={!!(onUnfriend && unfriendValue)} label="Unfriend" sub={unfriendValue ? `+${unfriendValue(id)} 🧠` : ''} onRemove={() => onUnfriend?.(id)} testID={`unfriend-${id}`}>
-              <View style={[styles.row, dragging && styles.rowDragging]} testID={`friend-row-${id}`}>
-                <FriendAvatar id={id} size={42} showName={false} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {f.title}
-                  </Text>
-                  <RichText text={friendText(f)} size={12} />
-                </View>
-                {onReorder ? handle : null}
-              </View>
-              </Removable>
-            );
-          }}
+          renderRow={(id, _i, handle, dragging) => (
+            <FriendRow
+              id={id}
+              style={[styles.friendRow, dragging && styles.rowDragging]}
+              testID={`friend-row-${id}`}
+              action={onUnfriend && unfriendValue ? <RemoveFriendButton value={unfriendValue(id)} onRemove={() => onUnfriend(id)} testID={`unfriend-${id}`} /> : undefined}
+              trailing={onReorder ? handle : null}
+            />
+          )}
         />
       )}
     </View>
@@ -146,6 +139,7 @@ const styles = StyleSheet.create({
   count: { color: colors.textDim, fontWeight: '700', fontSize: 15 },
   help: { color: colors.textDim, fontSize: 12, lineHeight: 17, marginBottom: 2 },
   row: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingLeft: 10, paddingRight: 4 },
+  friendRow: { flex: 1, paddingVertical: 8, paddingRight: 4 },
   rowDragging: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.accent2 },
   slot: { color: colors.textDim, fontWeight: '900', width: 12, textAlign: 'center' },
   name: { color: colors.text, fontWeight: '900', fontSize: 15 },

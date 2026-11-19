@@ -8,7 +8,7 @@ import { FRIEND_MAP, friendText } from '../game/friends';
 import { Choice, describeChange, PackDef } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
-import { FriendAvatar } from './Friends';
+import { FriendAvatar, FriendButton, FriendRow } from './Friends';
 import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
@@ -429,25 +429,9 @@ function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: O
         <Text style={styles.title}>Friend suggestions</Text>
       </View>
       <View style={styles.suggestList}>
-        {people.map((c) => {
-          const f = FRIEND_MAP[c.key];
-          const r = RARITY[f.rarity] ?? RARITY.common;
-          return (
-            <View key={c.key} style={styles.suggestRow}>
-              <FriendAvatar id={c.key} size={48} showName={false} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.suggestName} numberOfLines={1}>
-                  {f.title}
-                </Text>
-                <Text style={[styles.suggestRarity, { color: r.text }]}>{r.label}</Text>
-                <RichText text={friendText(f)} size={12} color={colors.textDim} />
-              </View>
-              <Pressable onPress={() => add(c)} disabled={done} style={[styles.addBtn, done && styles.takeBtnOff]} testID={`pick-${c.key}`}>
-                <Text style={styles.addText}>Add friend</Text>
-              </Pressable>
-            </View>
-          );
-        })}
+        {people.map((c) => (
+          <FriendRow key={c.key} id={c.key} action={<FriendButton label="Add friend" onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />} />
+        ))}
       </View>
       <PackFooter open={open} onDone={onDone} />
     </View>

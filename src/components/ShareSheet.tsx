@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
-import { FriendAvatar } from './Friends';
+import { FriendRow } from './Friends';
 import { TypeChip } from './Chips';
 import { Icon } from './Icons';
 import { FRIEND_MAP } from '../game/friends';
@@ -26,29 +26,29 @@ export function ShareSheet({ visible, post, friends, sharedTo, charges, onPick, 
           <Icon name="share" size={20} color="#fff" shadow={false} />
           <Text style={styles.title}>Share with</Text>
         </View>
-        <View style={styles.box}>
+        <View style={{ gap: 8 }}>
           {friends.map((id) => {
             const f = FRIEND_MAP[id];
             const done = sharedTo.includes(id);
             const ok = !!post && f.type === post.type && !done && charges > 0;
             return (
-              <View key={id} style={[styles.row, !ok && styles.off]}>
-                <FriendAvatar id={id} size={36} showName={false} />
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {f.title}
-                  </Text>
-                  <TypeChip type={f.type} small />
-                </View>
-                {done ? (
-                  <Icon name="check" size={20} color={colors.textDim} shadow={false} />
-                ) : (
-                  <Pressable disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} testID={`share-to-${id}`} hitSlop={6}>
-                    <Icon name="share" size={16} color="#fff" shadow={false} />
-                    <Text style={styles.btnText}>Share</Text>
-                  </Pressable>
-                )}
-              </View>
+              <FriendRow
+                key={id}
+                id={id}
+                dim={!ok && !done}
+                // the friend's category decides who can take this post
+                extra={<TypeChip type={f.type} small />}
+                action={
+                  done ? (
+                    <Icon name="check" size={20} color={colors.textDim} shadow={false} />
+                  ) : (
+                    <Pressable disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} testID={`share-to-${id}`} hitSlop={6}>
+                      <Icon name="share" size={16} color="#fff" shadow={false} />
+                      <Text style={styles.btnText}>Share</Text>
+                    </Pressable>
+                  )
+                }
+              />
             );
           })}
         </View>
