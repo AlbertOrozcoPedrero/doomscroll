@@ -31,15 +31,24 @@ const settle = () =>
   });
 
 describe('NightScreen interactions', () => {
-  it('Active pill opens tonight\'s buffs and the week\'s boss', async () => {
+  it('active banner: tonight\'s buffs in a dropdown; the week\'s boss is not listed on a normal night', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { buffs: [{ source: '☕ Test buff', type: 'pets', seenAdd: 7 }] });
+    const store = makeNightStore(save, { buffs: [{ source: '☕ Test buff', type: 'pets', seenAdd: 7 }], boss: undefined });
     await show(save, store);
-    await fireEvent.press(screen.getByTestId('hud-active'));
+    await fireEvent.press(screen.getByTestId('active-banner'));
     expect(store.getState().overlay).toBe('active');
-    expect(screen.getByTestId('active-buff-0')).toBeTruthy();
+    expect(screen.getByTestId('active-tonight-0')).toBeTruthy();
     expect(screen.getByText('☕ Test buff')).toBeTruthy();
-    expect(screen.getByTestId('active-week-boss')).toBeTruthy();
+    expect(screen.queryByTestId('active-tonight-1')).toBeNull(); // no boss tonight
+    await fireEvent.press(screen.getByTestId('active-banner'));
+    expect(store.getState().overlay).toBe(null);
+  });
+
+  it('active banner: hidden when nothing is active', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { buffs: [], boss: undefined });
+    await show(save, store);
+    expect(screen.queryByTestId('active-banner')).toBeNull();
   });
 
   it('ads: no like, share, report or save buttons, and no "can\'t be liked" line', async () => {

@@ -3,7 +3,6 @@ import { appsFull, sellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { ShareSheet } from '../components/ShareSheet';
-import { ActiveEffects } from '../components/ActiveEffects';
 import { isPagerScrollLocked } from '../components/scrollLock';
 import { NightOptions } from '../components/NightOptions';
 import * as Haptics from 'expo-haptics';
@@ -333,6 +332,8 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
               sellValue={(id) => sellValue(save, id)}
             />
           )}
+          {/* tap outside the active-effects dropdown to close it */}
+          {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
           <Hud
             night={night}
             topInset={insets.top}
@@ -344,13 +345,13 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}
             onSleep={() => A().open('sleepAsk')}
-            onActive={() => A().open('active')}
+            onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
+            activeOpen={overlay === 'active'}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
 
-      <ActiveEffects visible={overlay === 'active'} save={save} night={night} onClose={() => A().close()} />
       <ShareSheet
         visible={overlay === 'share'}
         post={current ?? null}

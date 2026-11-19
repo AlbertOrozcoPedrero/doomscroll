@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
@@ -44,7 +44,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const reward = describeSkipReward(skipRewardFor(save));
 
   return (
-    <View style={[styles.root, styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
+    // Fits one screen when it can (the Tonight card stretches); scrolls when there's more (buffs, long boss text)
+    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { flexGrow: 1, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
 
       <Text style={styles.weekLabel}>Week {week}</Text>
       {/* The week at a glance */}
@@ -124,7 +125,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           {(sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
   dayTarget: { color: colors.textDim, fontSize: 10, fontVariant: ['tabular-nums'] },
   help: { color: colors.textDim, fontSize: 11 },
   card: { backgroundColor: colors.surface, borderRadius: 18, padding: 14, gap: 5 },
-  tonight: { flex: 1 },
+  tonight: { flexGrow: 1 },
   bossCard: { borderWidth: 2, borderColor: '#e53935' },
   bossPreview: { borderWidth: 1, borderColor: 'rgba(229,57,53,0.5)' },
   cardKicker: { color: colors.textDim, fontWeight: '900', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },

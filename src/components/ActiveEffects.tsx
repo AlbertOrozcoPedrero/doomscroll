@@ -1,67 +1,87 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { BottomSheet } from './BottomSheet';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
-import { IconText } from './Icons';
+import { Icon, IconText } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
 import { describeBuff } from '../game/items';
-import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
-import { NightState, SaveData } from '../game/types';
+import { NightState } from '../game/types';
 import { colors } from '../theme';
 
-/** How many things are active tonight (buffs + tonight's boss): the HUD pill's count. */
-export const activeCount = (night: NightState) => night.buffs.length + (night.boss ? 1 : 0);
+/** One active effect: who it's from, the full rule, and a short form for the banner. */
+export interface ActiveEffect {
+  source: string;
+  text: string;
+  short: string;
+}
 
 /**
- * "Active" sheet: what changes tonight (items used, skip buffs, tonight's boss) and what's
- * coming this week (the Sunday boss). Opened from the Active pill in the HUD.
+ * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only), items you
+ * used and skip buffs. Week = effects that last the whole week (none in the game yet: the
+ * section only shows once something gives one).
  */
-export function ActiveEffects({ visible, save, night, onClose }: { visible: boolean; save: SaveData; night: NightState; onClose: () => void }) {
-  const week = weekOf(night.day);
-  const sunday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 1);
-  const tonightBoss = night.boss ? BOSS_MAP[night.boss] : null;
+export function activeEffects(night: NightState): { week: ActiveEffect[]; tonight: ActiveEffect[] } {
+  const tonight: ActiveEffect[] = [];
+  if (night.boss) {
+    const b = BOSS_MAP[night.boss];
+    tonight.push({ source: `${b.icon} ${b.name} · boss`, text: b.description, short: `${b.icon} ${b.name}` });
+  }
+  for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
+  return { week: [], tonight };
+}
+
+/**
+ * Full-width banner right above the effects box: "WEEK: … · TONIGHT: …" on one line.
+ * Tap to open the dropdown with every effect listed under WEEK and TONIGHT.
+ */
+export function ActiveBanner({ night, open, onToggle }: { night: NightState; open: boolean; onToggle: () => void }) {
+  const { week, tonight } = activeEffects(night);
+  if (!week.length && !tonight.length) return null;
+  const summary = [week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '', tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '']
+    .filter(Boolean)
+    .join('  //  ');
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="active-effects">
-      <View style={{ gap: 14, paddingBottom: 12 }}>
-        <Text style={styles.title}>Active</Text>
+    <View style={styles.wrap} pointerEvents="box-none">
+      <Pressable onPress={onToggle} style={[styles.banner, night.boss && styles.bannerBoss]} testID="active-banner">
+        <View style={styles.summary}>
+          <RichText text={summary} size={12} />
+        </View>
+        <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+          <Icon name="arrow" size={14} color="#fff" shadow={false} />
+        </View>
+      </Pressable>
+      {open && (
+        <View style={styles.drop} testID="active-effects">
+          <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 10 }}>
+            <Section title="Week" items={week} prefix="week" />
+            <Section title="Tonight" items={tonight} prefix="tonight" />
+          </ScrollView>
+        </View>
+      )}
+    </View>
+  );
+}
 
-        <Text style={styles.section}>Tonight</Text>
-        {tonightBoss && (
-          <View style={[styles.card, styles.bossCard]} testID="active-boss">
-            <IconText style={styles.name}>
-              {tonightBoss.icon} {tonightBoss.name} · boss night
-            </IconText>
-            <RichText text={tonightBoss.description} size={13} />
-          </View>
-        )}
-        {night.buffs.map((bf, i) => (
-          <View key={i} style={styles.card} testID={`active-buff-${i}`}>
-            <IconText style={styles.name}>{bf.source}</IconText>
-            <RichText text={describeBuff(bf)} size={13} />
-          </View>
-        ))}
-        {!tonightBoss && night.buffs.length === 0 && <Text style={styles.empty}>Nothing extra tonight. Items you use and skip rewards show up here.</Text>}
-
-        <Text style={styles.section}>This week · Week {week}</Text>
-        {sunday && !tonightBoss ? (
-          <View style={styles.card} testID="active-week-boss">
-            <IconText style={styles.name}>
-              {BOSS_MAP[sunday].icon} {BOSS_MAP[sunday].name} · Sunday
-            </IconText>
-            <RichText text={BOSS_MAP[sunday].description} size={13} />
-          </View>
-        ) : (
-          <Text style={styles.empty}>{tonightBoss ? 'Tonight is the week’s boss night.' : 'No boss this week.'}</Text>
-        )}
-      </View>
-    </BottomSheet>
+function Section({ title, items, prefix }: { title: string; items: ActiveEffect[]; prefix: string }) {
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.section}>{title}</Text>
+      {items.map((e, i) => (
+        <View key={i} style={styles.item} testID={`active-${prefix}-${i}`}>
+          <IconText style={styles.itemSource}>{e.source}</IconText>
+          <RichText text={e.text} size={13} />
+        </View>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.text, fontWeight: '900', fontSize: 22 },
-  section: { color: colors.textDim, fontWeight: '800', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
-  card: { backgroundColor: colors.surface, borderRadius: 14, padding: 12, gap: 6 },
-  bossCard: { borderWidth: 1, borderColor: colors.danger },
-  name: { color: colors.text, fontWeight: '800', fontSize: 15 },
-  empty: { color: colors.textDim, fontSize: 13 },
+  wrap: { zIndex: 20 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(124,92,255,0.85)' },
+  bannerBoss: { backgroundColor: 'rgba(229,57,53,0.85)' },
+  summary: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
+  drop: { position: 'absolute', top: 32, left: 0, right: 0, backgroundColor: 'rgba(20,18,32,0.97)', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  section: { color: colors.textDim, fontWeight: '900', fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  item: { gap: 4 },
+  itemSource: { color: colors.text, fontWeight: '800', fontSize: 14 },
 });
