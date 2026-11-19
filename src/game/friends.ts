@@ -15,37 +15,81 @@ export interface FriendDef {
   rarity: AppRarity;
   /** Their category: you can share one post of it with them per night */
   type: TypeId;
+  /** Effect at level 1 (see `at` for other levels) */
   description: string;
   hooks: AppHooks;
+  /** Effect at a level */
+  at: (level?: number) => { description: string; hooks: AppHooks };
 }
 
 const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
-// Effect sizes live in balance.ts → friendFx (descriptions are built from them).
-const F = BASE.friendFx;
+// Effect sizes live in balance.ts → friendFx: { base, perLevel }. A friend's value at level L is
+// base + perLevel × (L − 1); each extra copy you get adds a level (up to friends.maxLevel).
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+const r2 = (v: number) => Math.round(v * 100) / 100;
+/** The friend's value at a level */
+export const friendValue = (id: FriendId, level = 1) => {
+  const fx = BASE.friendFx[id];
+  return r2(fx.base + fx.perLevel * (Math.max(1, level) - 1));
+};
+/** Highest level this friend can reach (1 if it doesn't scale) */
+export const friendMaxLevel = (id: string) => (BASE.friendFx[id as FriendId]?.perLevel ? BASE.friends.maxLevel : 1);
+
+type FriendId = keyof typeof BASE.friendFx;
+type Effect = (v: number) => { description: string; hooks: AppHooks };
+
+const EFFECTS: Record<FriendId, Effect> = {
+  marta: (v) => ({ description: `[like]: [+${v}]`, hooks: { like: (x) => x + v } }),
+  laia: (v) => ({ description: `[+${v}] on [type:food] posts`, hooks: { seen: (x, p) => (p.type === 'food' ? x + v : x) } }),
+  nuria: (v) => ({ description: `[+${v}] on [type:memes] posts`, hooks: { seen: (x, p) => (p.type === 'memes' ? x + v : x) } }),
+  ona: (v) => ({ description: `[like] on [type:travel] [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'travel' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  carla: (v) => ({ description: `[+${v}] on [tag:wholesome] and [tag:cute] posts`, hooks: { seen: (x, p) => (p.tags.includes('wholesome') || p.tags.includes('cute') ? x + v : x) } }),
+  jordi: (v) => ({ description: `[type:fitness] posts [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'fitness' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  pablo: (v) => ({ description: `Sleepiness per post −${pct(v)}`, hooks: { sleepMult: 1 - v } }),
+  alex: (v) => ({ description: `Swipes use ${pct(v)} less battery`, hooks: { batteryMult: 1 - v } }),
+  sergi: (v) => ({ description: `[type:drama] posts [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'drama' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  lucia: (v) => ({ description: `+${v} [icon:heart] every night`, hooks: { extraLikes: v } }),
+  marc: () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } }),
+  nil: (v) => ({ description: `+${v} shop refresh${v === 1 ? '' : 'es'} every morning`, hooks: { extraRefreshes: v } }),
+  bea: (v) => ({ description: `[+${v}] the first time you see each category tonight`, hooks: { seen: (x, _p, s) => (s.firstOfType ? x + v : x) } }),
+  zoe: (v) => ({ description: `Good posts have a ${pct(v)} chance of a linked effect on [see]`, hooks: { seenComboChance: v } }),
+  iker: (v) => ({ description: `Every combo gets [mult:+${v}]`, hooks: { comboBonus: v } }),
+};
+
+const def = (id: FriendId, type: TypeId, avatar: string, color: string, title: string, rarity: AppRarity): FriendDef => {
+  const at = (level = 1) => EFFECTS[id](friendValue(id, level));
+  return { id, type, avatar, color, title, rarity, at, description: at(1).description, hooks: at(1).hooks };
+};
 
 export const FRIENDS: FriendDef[] = [
-  { id: 'marta', type: 'friends', avatar: '👩🏻', color: '#ff7eb6', title: 'The Hype Friend', rarity: 'common', description: `[like]: [+${F.marta}]`, hooks: { like: (v) => v + F.marta } },
-  { id: 'laia', type: 'food', avatar: '👩🏽‍🍳', color: '#f9d423', title: 'The Foodie', rarity: 'common', description: `[+${F.laia}] on [type:food] posts`, hooks: { seen: (v, p) => (p.type === 'food' ? v + F.laia : v) } },
-  { id: 'nuria', type: 'memes', avatar: '👩🏼‍🎤', color: '#a18cd1', title: 'The Meme Dealer', rarity: 'common', description: `[+${F.nuria}] on [type:memes] posts`, hooks: { seen: (v, p) => (p.type === 'memes' ? v + F.nuria : v) } },
-  { id: 'ona', type: 'travel', avatar: '🧑🏽‍🦱', color: '#4facfe', title: 'The Traveler', rarity: 'common', description: `[like] on [type:travel] [mult:${F.ona}]`, hooks: { like: (v, p) => (p.type === 'travel' ? pos(v, (x) => x * F.ona) : v) } },
-  { id: 'carla', type: 'pets', avatar: '👱🏻‍♀️', color: '#7ee081', title: 'The Wholesome One', rarity: 'common', description: `[+${F.carla}] on [tag:wholesome] and [tag:cute] posts`, hooks: { seen: (v, p) => (p.tags.includes('wholesome') || p.tags.includes('cute') ? v + F.carla : v) } },
-  { id: 'jordi', type: 'fitness', avatar: '🧔🏻', color: '#ff0844', title: 'The Gym Buddy', rarity: 'uncommon', description: `[type:fitness] posts [mult:${F.jordi}]`, hooks: { seen: (v, p) => (p.type === 'fitness' ? pos(v, (x) => x * F.jordi) : v) } },
-  { id: 'pablo', type: 'news', avatar: '🦉', color: '#3a3f8f', title: 'The Night Owl', rarity: 'uncommon', description: `Sleepiness per post −${pct(F.pablo)}`, hooks: { sleepMult: 1 - F.pablo } },
-  { id: 'alex', type: 'crypto', avatar: '🧑🏻‍💻', color: '#3ddc84', title: 'The Tech Guy', rarity: 'uncommon', description: `Swipes use ${pct(F.alex)} less battery`, hooks: { batteryMult: 1 - F.alex } },
-  { id: 'sergi', type: 'drama', avatar: '🕵🏻‍♂️', color: '#9b23ea', title: 'The Gossip', rarity: 'uncommon', description: `[type:drama] posts [mult:${F.sergi}]`, hooks: { seen: (v, p) => (p.type === 'drama' ? pos(v, (x) => Math.round(x * F.sergi)) : v) } },
-  { id: 'lucia', type: 'ex', avatar: '💁🏻‍♀️', color: '#ffd23f', title: 'The Plug', rarity: 'uncommon', description: `+${F.lucia} like${F.lucia === 1 ? '' : 's'} every night`, hooks: { extraLikes: F.lucia } },
-  { id: 'marc', type: 'asmr', avatar: '🧘🏻‍♂️', color: '#5ec8ff', title: 'The Zen One', rarity: 'rare', description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } },
-  { id: 'nil', type: 'ads', avatar: '🧑🏻‍💼', color: '#7c5cff', title: 'The Bargain Hunter', rarity: 'uncommon', description: `+${F.nil} shop refresh${F.nil === 1 ? '' : 'es'} every morning`, hooks: { extraRefreshes: F.nil } },
-  { id: 'bea', type: 'travel', avatar: '🧑🏽‍🎨', color: '#00c2a8', title: 'The Variety Seeker', rarity: 'common', description: `[+${F.bea}] the first time you see each category tonight`, hooks: { seen: (v, _p, s) => (s.firstOfType ? v + F.bea : v) } },
-  { id: 'zoe', type: 'friends', avatar: '🧑🏻‍🎤', color: '#00c2ff', title: 'The Trendsetter', rarity: 'rare', description: `Good posts have a ${pct(F.zoe)} chance of a linked effect on [see]`, hooks: { seenComboChance: F.zoe } },
-  { id: 'iker', type: 'memes', avatar: '🧒🏻', color: '#ff7a3d', title: 'The Combo Kid', rarity: 'rare', description: `Every combo gets [mult:+${F.iker}]`, hooks: { comboBonus: F.iker } },
+  def('marta', 'friends', '👩🏻', '#ff7eb6', 'The Hype Friend', 'common'),
+  def('laia', 'food', '👩🏽‍🍳', '#f9d423', 'The Foodie', 'common'),
+  def('nuria', 'memes', '👩🏼‍🎤', '#a18cd1', 'The Meme Dealer', 'common'),
+  def('ona', 'travel', '🧑🏽‍🦱', '#4facfe', 'The Traveler', 'common'),
+  def('carla', 'pets', '👱🏻‍♀️', '#7ee081', 'The Wholesome One', 'common'),
+  def('jordi', 'fitness', '🧔🏻', '#ff0844', 'The Gym Buddy', 'uncommon'),
+  def('pablo', 'news', '🦉', '#3a3f8f', 'The Night Owl', 'uncommon'),
+  def('alex', 'crypto', '🧑🏻‍💻', '#3ddc84', 'The Tech Guy', 'uncommon'),
+  def('sergi', 'drama', '🕵🏻‍♂️', '#9b23ea', 'The Gossip', 'uncommon'),
+  def('lucia', 'ex', '💁🏻‍♀️', '#ffd23f', 'The Plug', 'uncommon'),
+  def('marc', 'asmr', '🧘🏻‍♂️', '#5ec8ff', 'The Zen One', 'rare'),
+  def('nil', 'ads', '🧑🏻‍💼', '#7c5cff', 'The Bargain Hunter', 'uncommon'),
+  def('bea', 'travel', '🧑🏽‍🎨', '#00c2a8', 'The Variety Seeker', 'common'),
+  def('zoe', 'friends', '🧑🏻‍🎤', '#00c2ff', 'The Trendsetter', 'rare'),
+  def('iker', 'memes', '🧒🏻', '#ff7a3d', 'The Combo Kid', 'rare'),
 ];
 
-/** What the friend does. (Their category, which decides what you can share with them, is implicit.) */
-export const friendText = (f: FriendDef) => f.description;
+/** What the friend does at a level. (Their category, which decides what you can share with them, is implicit.) */
+export const friendText = (f: FriendDef, level = 1) => f.at(level).description;
 
 export const FRIEND_MAP = Object.fromEntries(FRIENDS.map((f) => [f.id, f])) as Record<string, FriendDef>;
 
-export const friendHooks = (ids: string[]): AppHooks[] =>
-  ids.filter((id) => FRIEND_MAP[id]).map((id) => ({ ...FRIEND_MAP[id].hooks, label: `${FRIEND_MAP[id].avatar} ${FRIEND_MAP[id].title}` }));
+/** Hooks of your friends at their levels (`levels[id]`, default 1). */
+export const friendHooks = (ids: string[], levels: Record<string, number> = {}): AppHooks[] =>
+  ids
+    .filter((id) => FRIEND_MAP[id])
+    .map((id) => {
+      const f = FRIEND_MAP[id];
+      const lvl = levels[id] ?? 1;
+      return { ...f.at(lvl).hooks, label: `${f.avatar} ${f.title}${lvl > 1 ? ` Lv ${lvl}` : ''}` };
+    });

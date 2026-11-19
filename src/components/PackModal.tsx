@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { Choice, describeChange, PackDef } from '../game/shop';
+import { Choice, describeChange, friendLevel, PackDef } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { FriendAvatar, FriendButton, FriendRow } from './Friends';
@@ -55,7 +55,7 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
         <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
       ) : (
         open.pack.kind === 'friends' ? (
-          <FriendSuggestions open={open} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+          <FriendSuggestions open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
         ) : (
           <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
         )
@@ -423,7 +423,7 @@ function PackFooter({ open, onDone }: { open: OpenPack; onDone: () => void }) {
 }
 
 /** Friend Requests pack: a vertical list of friend suggestions, each with "Add friend". */
-function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: OpenPack; installed: string[]; slots: number; onPick: (c: Choice, replaceIndex?: number) => void; onDone: () => void }) {
+function FriendSuggestions({ open, save, installed, slots, onPick, onDone }: { open: OpenPack; save: SaveData; installed: string[]; slots: number; onPick: (c: Choice, replaceIndex?: number) => void; onDone: () => void }) {
   const [replacing, setReplacing] = useState<Choice | null>(null);
   const full = installed.length >= slots;
   const done = open.picksLeft <= 0;
@@ -431,7 +431,8 @@ function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: O
   const add = (c: Choice) => {
     if (done) return;
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    if (full) setReplacing(c);
+    // a friend you already have levels up: no slot needed
+    if (full && !installed.includes(c.key)) setReplacing(c);
     else onPick(c);
   };
   if (replacing) {
@@ -460,7 +461,12 @@ function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: O
       </View>
       <View style={styles.suggestList}>
         {people.map((c) => (
-          <FriendRow key={c.key} id={c.key} action={<FriendButton label="Add friend" onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />} />
+          <FriendRow
+            key={c.key}
+            id={c.key}
+            level={installed.includes(c.key) ? friendLevel(save, c.key) + 1 : 1}
+            action={<FriendButton label={installed.includes(c.key) ? 'Level up' : 'Add friend'} onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />}
+          />
         ))}
       </View>
       <PackFooter open={open} onDone={onDone} />

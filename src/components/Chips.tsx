@@ -240,6 +240,15 @@ export function ChoiceDetail({
     const toColor = kind === 'phone' ? '#fff' : good ? '#3ddc84' : '#ff5c5c';
     const lead = kind === 'feed' ? 'Frequency ' : '';
     const tail = kind === 'perk' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
+    // phone upgrades carry action icons ([icon:heart] …), so they go through RichText
+    if (kind === 'phone')
+      return (
+        <View style={styles.inline}>
+          <RichText text={change.from} color="rgba(255,255,255,0.6)" />
+          <Text style={styles.arrow}> → </Text>
+          <RichText text={change.to} color={toColor} />
+        </View>
+      );
     return (
       <Text style={styles.detail}>
         {lead}

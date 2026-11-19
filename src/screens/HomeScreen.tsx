@@ -235,9 +235,7 @@ export function HomeScreen({ save, onStart }: Props) {
             <IconText style={styles.section}>📱 Phone</IconText>
             <View style={styles.box}>
               {UPGRADES.map((u) => (
-                <Text key={u.id} style={styles.owned}>
-                  {u.emoji} {u.name} Lv {save.upgrades[u.id]} · {u.describe(save.upgrades[u.id], b)}
-                </Text>
+                <RichText key={u.id} text={`${u.emoji} ${u.name} Lv ${save.upgrades[u.id]} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
               ))}
             </View>
             <IconText style={styles.section}>🎯 Feed</IconText>

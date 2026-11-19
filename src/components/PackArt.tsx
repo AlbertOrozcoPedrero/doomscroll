@@ -201,7 +201,7 @@ export function PackArt({ def, price, state, width, onPress, testID, bare, piece
         {/* label art (not on the flying seal strip) */}
         {piece !== 'flap' && (
         <View style={[styles.art, opened && styles.artOpened]} pointerEvents="none">
-          <Glyph emoji={def.icon} size={width * 0.32} style={styles.icon} />
+          <Glyph emoji={def.icon} size={width * 0.32} style={styles.icon} mono />
           <Text style={[styles.name, { fontSize: Math.min(13, Math.max(9, width * 0.135)), lineHeight: Math.min(15, Math.max(11, width * 0.16)) }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {k.label}
           </Text>

@@ -110,13 +110,14 @@ export interface Balance {
     { view: [number, number]; like: [number, number]; sleep: number; weight: number }
   >;
 
-  /** Friend effects, by friend id (see friends.ts for what each one does) */
-  friendFx: {
-    marta: number; laia: number; nuria: number; ona: number; carla: number; jordi: number;
-    /** fractions: −10% sleep = 0.1 */
-    pablo: number; alex: number;
-    sergi: number; lucia: number; nil: number; bea: number; zoe: number; iker: number;
-  };
+  /**
+   * Friend effects, by friend id (see friends.ts for what each one does): value at level L is
+   * base + perLevel × (L − 1). perLevel 0 = the friend can't level up. Fractions: −10% = 0.1.
+   */
+  friendFx: Record<
+    'marta' | 'laia' | 'nuria' | 'ona' | 'carla' | 'jordi' | 'pablo' | 'alex' | 'sergi' | 'lucia' | 'marc' | 'nil' | 'bea' | 'zoe' | 'iker',
+    { base: number; perLevel: number }
+  >;
 
   /** App effects, by app id (see apps.ts for what each one does) */
   appFx: {
@@ -160,7 +161,8 @@ export interface Balance {
 
   apps: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
 
-  friends: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
+  /** unfriendValue is per level: removing a Lv 3 friend gives 3× it. Another copy of a friend you have levels it up (to maxLevel). */
+  friends: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
 
   /**
    * Promoted-app posts in the feed. Installing one plays a real rewarded ad, then the app
@@ -327,7 +329,23 @@ export const BASE: Balance = {
     ex: { view: [-8, -4], like: [-10, -6], sleep: -5, weight: 0.35 },
   },
 
-  friendFx: { marta: 3, laia: 5, nuria: 4, ona: 2, carla: 4, jordi: 2, pablo: 0.1, alex: 0.15, sergi: 1.5, lucia: 1, nil: 1, bea: 4, zoe: 0.01, iker: 1 },
+  friendFx: {
+    marta: { base: 3, perLevel: 2 }, // +🧠 per like
+    laia: { base: 5, perLevel: 3 }, // +🧠 on food
+    nuria: { base: 4, perLevel: 2 }, // +🧠 on memes
+    ona: { base: 2, perLevel: 0.5 }, // like Mult on travel
+    carla: { base: 4, perLevel: 2 }, // +🧠 on #wholesome / #cute
+    jordi: { base: 2, perLevel: 0.5 }, // Mult on fitness
+    pablo: { base: 0.1, perLevel: 0.05 }, // −sleepiness per post
+    alex: { base: 0.15, perLevel: 0.05 }, // −battery per swipe
+    sergi: { base: 1.5, perLevel: 0.5 }, // Mult on drama
+    lucia: { base: 1, perLevel: 1 }, // +likes per night
+    marc: { base: 0, perLevel: 0 }, // no doom news (doesn't level)
+    nil: { base: 1, perLevel: 1 }, // +shop refreshes
+    bea: { base: 4, perLevel: 2 }, // +🧠 first of each category
+    zoe: { base: 0.01, perLevel: 0.01 }, // seen-combo chance
+    iker: { base: 1, perLevel: 1 }, // +combo Mult
+  },
 
   appFx: {
     snappy: 3, loopz: 3, threadly: 3, memedex: 1.5, pawprint: 4, doomshield: 3, foodiecam: 2,
@@ -351,7 +369,7 @@ export const BASE: Balance = {
   // no max apps/friends by default (99 = unlimited; the UI hides the limit)
   apps: { slots: UNLIMITED_SLOTS, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
-  friends: { slots: UNLIMITED_SLOTS, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  friends: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 

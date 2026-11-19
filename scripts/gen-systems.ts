@@ -8,7 +8,7 @@ import { BASE, DIFFICULTIES, roundPrice, UNLIMITED_SLOTS } from '../src/game/bal
 import { NIGHTS_PER_WEEK } from '../src/game/run';
 import { TAGS, tagScope, TYPES, UNIVERSAL_TAGS } from '../src/game/content';
 import { UPGRADES } from '../src/game/economy';
-import { FRIENDS } from '../src/game/friends';
+import { friendMaxLevel, FRIENDS, friendText } from '../src/game/friends';
 import { PACKS } from '../src/game/shop';
 import { allItemKeys, itemInfo } from '../src/game/items';
 import { BOSSES } from '../src/game/bosses';
@@ -25,6 +25,7 @@ const plain = (s: string) =>
     if (k === 'tag') return `[${TAG_LABEL[v]}]`;
     if (k === 'kind') return `[${KIND[v]}]`;
     if (k === 'mult') return v.startsWith('+') ? `**Mult ${v}**` : `**Mult ×${v}**`;
+    if (k === 'icon') return ({ heart: '❤️', flag: '🚩', bookmark: '🔖' } as Record<string, string>)[v] ?? v;
     if (k === 'see') return '[👀 See]';
     if (k === 'like') return '[❤️ Like]';
     if (/^[+−-]\d/.test(k)) return `**${k} 🧠**`;
@@ -103,7 +104,7 @@ p('');
 p('## 7. Shop', '');
 p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of phone, feed, perk, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): ${b.shop.maxRefreshes} per morning (more from friends/apps), costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each).`, '');
 p('### Phone upgrades', '', '| Upgrade | Lv 0 → Lv 1 | Base cost |', '|---|---|---|');
-for (const u of UPGRADES) p(`| ${u.emoji} ${u.name} | ${u.describe(0, b)} → ${u.describe(1, b)} | ${b.costs[u.id]} |`);
+for (const u of UPGRADES) p(`| ${u.emoji} ${u.name} | ${plain(u.describe(0, b))} → ${plain(u.describe(1, b))} | ${b.costs[u.id]} |`);
 p('', `Costs grow ×${b.costs.growth} per level (max ${b.maxUpgradeLevel}; Ad Blocker max ${b.ads.maxBlockLevel}).`, '');
 p('### Feed tweaks', '', `**+ / − [category]**: frequency ±${b.typeBias.stepPct * 100}% per level (−${b.typeBias.maxLevel} … +${b.typeBias.maxLevel}). Cost ${b.costs.typeBias} × ${b.costs.typeBiasGrowth}^|level|; moving back toward 0 is free. (Ads aren't tunable: use Ad Blocker.)`, '');
 p('### Perks (per tag)', '', `- **[👀 See] [#tag]**: +${b.tagPerk.flatPerLevel} 🧠 per level each time you see a post with that tag.`, `- **[❤️ Like] [#tag]**: +${b.tagPerk.likeFlatPerLevel} 🧠 per level each time you like one.`, `- Max ${b.tagPerk.maxLevel} levels each. Cost ${b.costs.tagPerk} × ${b.costs.growth}^level.`, '');
@@ -111,8 +112,8 @@ p('### Packs (pick from cards; tier is random)', '', '| Pack | Cards | Keep | Ba
 for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${roundPrice(pk.baseCost, b)} |`);
 p('', `Pack prices +${b.shop.packPriceGrowthPerNight * 100}% per night.`, '');
 
-p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', 'Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss.', '', '| Friend | Category (shares) | Rarity | Effect |', '|---|---|---|---|');
-for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(f.description)} |`);
+p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', `Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss. **Levels:** getting a friend you already have (shop offer or Friend Requests pack) levels it up, up to Lv ${b.friends.maxLevel}; each level makes its effect stronger, and removing it gives back the rarity value × its level (${Object.entries(b.friends.unfriendValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠 per level).`, '', `| Friend | Category (shares) | Rarity | Lv 1 | Lv ${b.friends.maxLevel} |`, '|---|---|---|---|---|');
+for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(friendText(f, 1))} | ${friendMaxLevel(f.id) > 1 ? plain(friendText(f, b.friends.maxLevel)) : "doesn't level"} |`);
 p('');
 
 p(`## 9. Apps (${b.apps.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.apps.slots}`}, from promoted posts in the feed → real rewarded ad)`, '', `Applied **in list order, top → bottom**, before friends. 0–${b.appAds.chances.length} promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}).`, '', '| App | Rarity | Effect |', '|---|---|---|');

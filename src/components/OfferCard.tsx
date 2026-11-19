@@ -6,12 +6,12 @@ import { getBalance } from '../game/balance';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo } from '../game/items';
-import { describeChange, describeChoice, parsePerk } from '../game/shop';
+import { describeChange, describeChoice, friendLevel, parsePerk } from '../game/shop';
 import { SaveData, ShopOffer, TypeId } from '../game/types';
 import { UPGRADES } from '../game/economy';
 import { colors } from '../theme';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
-import { FriendAvatar } from './Friends';
+import { FriendAvatar, FriendButton, FriendRow } from './Friends';
 
 /** Card colour per offer kind (matches the pack colours). */
 const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
@@ -183,6 +183,28 @@ export function OfferSheet({
     const { tag, action } = parsePerk(offer.key);
     return (action === 'see' ? save.tagPerks[tag] : save.likePerks[tag]) + 1;
   })() : undefined;
+  // Friends look exactly like in a Friend Requests pack: one row with the Add friend / Level up button.
+  if (offer.kind === 'friends') {
+    const owned = save.friends.includes(offer.key);
+    const label = offer.sold ? (owned ? 'Done' : 'Added') : cost === null ? 'Friends full' : `${owned ? 'Level up' : 'Add friend'} · 🧠 ${cost}`;
+    return (
+      <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+        <Pressable style={[styles.sheetBg, { padding: 8 }]} onPress={onClose}>
+          <Pressable style={[styles.sheet, { padding: 12 }]} onPress={() => {}} testID="offer-sheet">
+            <Text style={styles.sheetTitle}>{owned ? 'Level up a friend' : 'Friend suggestion'}</Text>
+            <FriendRow
+              id={offer.key}
+              level={owned ? friendLevel(save, offer.key) + (offer.sold ? 0 : 1) : 1}
+              action={<FriendButton label={label} onPress={onBuy} disabled={!can} testID={`buy-${offer.id}`} />}
+            />
+            <Pressable onPress={onClose} hitSlop={8}>
+              <Text style={styles.close}>Close</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  }
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.sheetBg} onPress={onClose}>
@@ -198,10 +220,10 @@ export function OfferSheet({
             stepPct={b.typeBias.stepPct}
             seeAmount={b.tagPerk.flatPerLevel}
             likeAmount={b.tagPerk.likeFlatPerLevel}
-            change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
+            change={offer.sold ? null : describeChange(save, offer.kind, offer.key)}
           />
           <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-${offer.id}`}>
-            <IconText style={styles.buyText}>{offer.kind === 'friends' ? (offer.sold ? 'Request sent' : cost === null ? 'Friends full' : `Send friend request · 🧠 ${cost}`) : offer.sold ? 'Sold' : cost === null ? 'Full' : `Buy · 🧠 ${cost}`}</IconText>
+            <IconText style={styles.buyText}>{offer.sold ? 'Sold' : cost === null ? 'Full' : `Buy · 🧠 ${cost}`}</IconText>
           </Pressable>
           <Pressable onPress={onClose} hitSlop={8}>
             <Text style={styles.close}>Close</Text>
@@ -235,5 +257,6 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 10 },
   buy: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 12, alignItems: 'center', marginTop: 6 },
   buyText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 18 },
   close: { color: colors.textDim, textAlign: 'center', paddingVertical: 6, textDecorationLine: 'underline' },
 });

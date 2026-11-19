@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, IconText } from './Icons';
-import { FRIEND_MAP, friendText } from '../game/friends';
+import { FRIEND_MAP, friendMaxLevel, friendText } from '../game/friends';
+import { useRunStore } from '../state/runStore';
 import { colors, RARITY, RarityName } from '../theme';
 import { RichText } from './Chips';
 
@@ -68,6 +69,7 @@ export function FriendsRow({ friends, slots, width, selected, onPress }: { frien
 
 export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; unfriendValue?: number; onUnfriend?: () => void }) {
   const f = FRIEND_MAP[id];
+  const level = useRunStore((s) => s.save?.friendLevels?.[id] ?? 1);
   if (!f) return null;
   return (
     <View style={styles.card} testID="friend-details">
@@ -76,7 +78,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
         <Text style={styles.title}>
           {f.title}
         </Text>
-        <RichText text={friendText(f)} />
+        <RichText text={friendText(f, level)} />
       </View>
       {onUnfriend && unfriendValue !== undefined && (
         <Pressable onPress={onUnfriend} style={styles.btn} testID="unfriend">
@@ -90,21 +92,31 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
 
 
 /**
- * The one way a friend is shown everywhere (pack suggestions, your friends, share sheet):
- * avatar · name · rarity · what they do, and an optional action on the right.
+ * The one way a friend is shown everywhere (pack suggestions, shop offers, your friends, share sheet):
+ * avatar (rarity badge) · name (+ level) · what they do at that level, and an optional action on the right.
+ * `level`: the level to show (e.g. the next level for a level-up offer); default = your friend's level.
  */
-export function FriendRow({ id, action, extra, trailing, dim, testID, style }: { id: string; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
+export function FriendRow({ id, level, action, extra, trailing, dim, testID, style }: { id: string; level?: number; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
   const f = FRIEND_MAP[id];
+  const owned = useRunStore((s) => s.save?.friendLevels?.[id] ?? 1);
   if (!f) return null;
+  const lvl = level ?? owned;
   return (
     <View style={[styles.fRow, style, dim && { opacity: 0.4 }]} testID={testID}>
       <FriendAvatar id={id} size={44} showName={false} badge />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.fName} numberOfLines={1}>
-          {f.title}
-        </Text>
+        <View style={styles.fNameRow}>
+          <Text style={[styles.fName, { flexShrink: 1 }]} numberOfLines={1}>
+            {f.title}
+          </Text>
+          {friendMaxLevel(id) > 1 && lvl > 1 && (
+            <Text style={styles.fLevel} testID={`level-${id}`}>
+              Lv {lvl}
+            </Text>
+          )}
+        </View>
         {extra}
-        <RichText text={friendText(f)} size={12} color={colors.textDim} />
+        <RichText text={friendText(f, lvl)} size={12} color={colors.textDim} />
       </View>
       {action}
       {trailing}
@@ -116,7 +128,7 @@ export function FriendRow({ id, action, extra, trailing, dim, testID, style }: {
 export function FriendButton({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.fBtn, disabled && styles.fBtnOff, pressed && { opacity: 0.75 }]} testID={testID} hitSlop={6}>
-      <Text style={styles.fBtnText}>{label}</Text>
+      <IconText style={styles.fBtnText}>{label}</IconText>
     </Pressable>
   );
 }
@@ -151,6 +163,8 @@ export function RemoveFriendButton({ value, onRemove, testID }: { value: number;
 
 const styles = StyleSheet.create({
   fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
+  fNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  fLevel: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
   fName: { color: colors.text, fontWeight: '900', fontSize: 15 },
   badgeSpot: { position: 'absolute', right: -4, bottom: -4 },
   badge: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },

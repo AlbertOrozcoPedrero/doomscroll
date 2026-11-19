@@ -3,7 +3,7 @@
  * Packs work like Balatro boosters: open, see N cards, keep 1 or 2.
  */
 import { APP_MAP, resolveApps, sum } from './apps';
-import { FRIEND_MAP, FRIENDS, friendHooks, friendText } from './friends';
+import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './friends';
 import { addItem, allItemKeys, itemInfo } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
@@ -38,7 +38,7 @@ export const PACKS: PackDef[] = [
   ...tiers('friends', 'Friend Requests', '🫂'),
   ...tiers('phone', 'Likes & More Pack', '❤️'),
   ...tiers('feed', 'Feed Pack', '🎯'),
-  ...tiers('perk', 'Perk Pack', '🏷️'),
+  ...tiers('perk', 'Perk Pack', '#️⃣'),
   ...tiers('items', 'Item Pack', '🎒'),
 ];
 /** Tier of a pack, for its look (silver = bigger, gold = keep more) */
@@ -115,7 +115,10 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   }
   if (kind === 'friends') {
     const f = FRIEND_MAP[key];
-    return { kind, key, icon: f.avatar, title: f.title, description: friendText(f), rarity: f.rarity };
+    // a friend you already have comes as a level up
+    const owned = save.friends.includes(key);
+    const next = owned ? friendLevel(save, key) + 1 : 1;
+    return { kind, key, icon: f.avatar, title: owned ? `${f.title} · Lv ${next}` : f.title, description: friendText(f, next), rarity: f.rarity };
   }
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;
@@ -148,7 +151,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
     phone: phoneKeys(save),
     feed: feedKeys(save),
     perk: perkKeys(save),
-    friends: FRIENDS.filter((f) => !save.friends.includes(f.id)).map((f) => f.id),
+    friends: friendCandidates(save).map((f) => f.id),
     items: allItemKeys(),
   };
   const kinds = Object.keys(pools) as ShopOfferKind[];
@@ -182,7 +185,7 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
-  if (offer.kind === 'friends') return friendsFull(save) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[FRIEND_MAP[offer.key].rarity], b);
+  if (offer.kind === 'friends') return friendsFull(save) && !save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[FRIEND_MAP[offer.key].rarity], b);
   if (offer.kind === 'items') return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
   const { tag, action } = parsePerk(offer.key);
   return tagPerkCost(perkLevel(save, tag, action), b);
@@ -201,6 +204,7 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
     if (c === null || save.dopamine < c) return save;
     const paid = { ...save, dopamine: save.dopamine - c };
     next = offer.kind === 'friends' ? addFriend(paid, offer.key) : addItem(paid, offer.key);
+    if (next === paid) return save; // couldn't add / level up: don't charge
   } else {
     const { tag, action } = parsePerk(offer.key);
     next = buyTagPerk(save, tag, action);
@@ -216,7 +220,7 @@ export const rerollCost = (save: SaveData) => {
 
 /** Refreshes allowed per morning: 1 by default, more from friends/apps that say so. */
 export function maxRefreshes(save: SaveData): number {
-  const hooks = [...resolveApps(save.apps), ...friendHooks(save.friends)];
+  const hooks = [...resolveApps(save.apps), ...friendHooks(save.friends, save.friendLevels)];
   return getBalance(save.difficulty).shop.maxRefreshes + sum(hooks, 'extraRefreshes');
 }
 export const refreshesLeft = (save: SaveData) => Math.max(0, maxRefreshes(save) - (save.shop?.rerolls ?? 0));
@@ -246,8 +250,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   const rng = rngFor(save.seed, 'pack', offerId, save.shop!.rerolls);
   let keys: string[];
   if (pack.kind === 'friends') {
-    const avail = FRIENDS.filter((f) => !save.friends.includes(f.id));
-    keys = sample(rng, avail, pack.size, (f) => b.friends.rarityWeights[f.rarity]).map((f) => f.id);
+    keys = sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[f.rarity]).map((f) => f.id);
   } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
   else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
   else if (pack.kind === 'items') keys = sample(rng, allItemKeys(), pack.size);
@@ -311,7 +314,7 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
   const choice = op.choices.find((c) => c.key === key);
   if (!choice) return save;
   const next = applyChoice(save, choice, replaceIndex);
-  if (choice.kind === 'friends' && next.friends === save.friends) return save; // friend couldn't be added
+  if (choice.kind === 'friends' && next.friends === save.friends && next.friendLevels === save.friendLevels) return save; // friend couldn't be added / levelled
   const left = op.picksLeft - 1;
   return { ...next, openPack: left <= 0 ? null : { ...op, picksLeft: left, taken: [...op.taken, key] } };
 }
@@ -345,21 +348,37 @@ export function reorderApps(save: SaveData, order: string[]): SaveData {
 
 // ---------- friends ----------
 export const friendsFull = (save: SaveData) => save.friends.length >= getBalance(save.difficulty).friends.slots;
+export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
+/** Friends that can be offered: ones you don't have, and ones you have that can still level up. */
+export const friendCandidates = (save: SaveData) =>
+  FRIENDS.filter((f) => !save.friends.includes(f.id) || friendLevel(save, f.id) < friendMaxLevel(f.id));
 
+/** Adds a friend; a friend you already have levels up instead (no slot needed). */
 export function addFriend(save: SaveData, id: string, replaceIndex?: number): SaveData {
-  if (save.friends.includes(id) || !FRIEND_MAP[id]) return save;
+  if (!FRIEND_MAP[id]) return save;
+  if (save.friends.includes(id)) {
+    const lvl = friendLevel(save, id);
+    if (lvl >= friendMaxLevel(id)) return save;
+    return { ...save, friendLevels: { ...save.friendLevels, [id]: lvl + 1 } };
+  }
   if (!friendsFull(save)) return { ...save, friends: [...save.friends, id] };
   if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.friends.length) return save;
   const friends = save.friends.slice();
+  const out = friends[replaceIndex];
   friends[replaceIndex] = id;
-  return { ...save, friends };
+  return { ...save, friends, friendLevels: withoutLevel(save.friendLevels, out) };
 }
+const withoutLevel = (levels: Record<string, number> | undefined, id: string) => {
+  const { [id]: _gone, ...rest } = levels ?? {};
+  return rest;
+};
 
-export const unfriendValue = (save: SaveData, id: string) => getBalance(save.difficulty).friends.unfriendValue[FRIEND_MAP[id].rarity];
+/** Removing a friend gives back 🧠: the rarity's value × the friend's level. */
+export const unfriendValue = (save: SaveData, id: string) => getBalance(save.difficulty).friends.unfriendValue[FRIEND_MAP[id].rarity] * friendLevel(save, id);
 
 export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id)) return save;
-  return { ...save, friends: save.friends.filter((f) => f !== id), dopamine: save.dopamine + unfriendValue(save, id) };
+  return { ...save, friends: save.friends.filter((f) => f !== id), friendLevels: withoutLevel(save.friendLevels, id), dopamine: save.dopamine + unfriendValue(save, id) };
 }
 
 export function reorderFriends(save: SaveData, order: string[]): SaveData {

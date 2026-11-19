@@ -138,11 +138,13 @@ const ICON_RE = new RegExp(`(🧠|${Object.keys(EMOJI_ICON_N).map(escapeRe).join
 const ICON_SPLIT = new RegExp(ICON_RE.source, 'gu');
 
 /** Renders an object's emoji, or the action icon it stands for (filled, in its colour). */
-export function Glyph({ emoji, size, style }: { emoji: string; size: number; style?: object }) {
+/** `mono`: plain white outline, for art where every icon should look the same (e.g. the shop packs). */
+export function Glyph({ emoji, size, style, mono }: { emoji: string; size: number; style?: object; mono?: boolean }) {
   const name = emojiIcon(emoji);
   const type = TYPES.find((t) => t.icon === emoji)?.id;
   if (type) return <TypeIcon type={type} size={size} strokeWidth={1.8} />;
   if (!name) return <Text style={[{ fontSize: size }, style]}>{emoji}</Text>;
+  if (mono) return <Icon name={name} size={size * 1.1} color="#fff" strokeWidth={2.2} />;
   const c = ICON_COLOR[name] ?? '#fff';
   const filled = name === 'heart' || name === 'bookmark' || name === 'flag';
   return <Icon name={name} size={size * 1.1} color={c} fill={filled ? c : undefined} strokeWidth={2.2} />;

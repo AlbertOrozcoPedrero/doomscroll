@@ -229,6 +229,8 @@ export interface SaveData {
   apps: string[];
   /** Friends (max 5), order doesn't matter */
   friends: string[];
+  /** Friend levels (missing = 1). Another copy of a friend you have levels it up. */
+  friendLevels?: Record<string, number>;
   shop: ShopState | null;
   /** a bought pack whose cards you haven't finished picking */
   openPack?: import('./shop').OpenPack | null;

@@ -18,13 +18,12 @@ export interface ItemInfo {
 
 // Amounts live in balance.ts → items (descriptions are built from them).
 const I = BASE.items;
-const plural = (n: number, one: string, many: string) => `+${n} ${n === 1 ? one : many}`;
 const BASE_ITEMS: ItemInfo[] = [
   { key: 'powerbank', icon: '🔋', name: 'Power Bank', description: `Recharge +${I.powerBankBatteryPct}% battery right now`, rarity: 'common' },
   { key: 'espresso', icon: '☕', name: 'Espresso Shot', description: `−${I.espressoSleep}% sleepiness right now`, rarity: 'common' },
-  { key: 'likecoupon', icon: '❤️', name: 'Like Coupon', description: `${plural(I.likeCouponLikes, 'like', 'likes')} tonight`, rarity: 'common' },
-  { key: 'reportpass', icon: '🚩', name: 'Report Pass', description: `${plural(I.reportPassReports, 'report', 'reports')} tonight`, rarity: 'common' },
-  { key: 'bookmark', icon: '🔖', name: 'Bookmark', description: `${plural(I.bookmarkSaves, 'save', 'saves')} for later tonight`, rarity: 'uncommon' },
+  { key: 'likecoupon', icon: '❤️', name: 'Like Coupon', description: `+${I.likeCouponLikes} [icon:heart] tonight`, rarity: 'common' },
+  { key: 'reportpass', icon: '🚩', name: 'Report Pass', description: `+${I.reportPassReports} [icon:flag] tonight`, rarity: 'common' },
+  { key: 'bookmark', icon: '🔖', name: 'Bookmark', description: `+${I.bookmarkSaves} [icon:bookmark] tonight`, rarity: 'uncommon' },
 ];
 
 export const GOOD_TYPES = TYPES.filter((t) => t.positive).map((t) => t.id);
@@ -94,8 +93,8 @@ export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
   if (b.seenAdd && b.type) parts.push(`[type:${b.type}] posts [+${b.seenAdd}] base`);
   if (b.seenAdd && b.tag) parts.push(`[tag:${b.tag}] posts [+${b.seenAdd}] base`);
-  if (b.likes) parts.push(`+${b.likes} likes`);
-  if (b.reports) parts.push(`+${b.reports} reports`);
+  if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
+  if (b.reports) parts.push(`+${b.reports} [icon:flag]`);
   if (b.batteryPct) parts.push(`+${b.batteryPct}% battery`);
   return parts.join(', ');
 }

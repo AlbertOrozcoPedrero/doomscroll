@@ -28,6 +28,7 @@ export async function loadSave(): Promise<SaveData> {
       sleepPct: p.sleepPct ?? 0,
       apps: p.apps ?? [],
       friends: p.friends ?? [],
+      friendLevels: p.friendLevels ?? {},
       items: p.items ?? [],
       nextNightBuffs: p.nextNightBuffs ?? [],
       bossOrder: p.bossOrder?.length ? p.bossOrder : bossOrderFor(p.seed ?? base.seed),

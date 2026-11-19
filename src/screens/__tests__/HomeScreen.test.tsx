@@ -21,6 +21,21 @@ beforeEach(() => {
 });
 
 describe('shop', () => {
+  it('a friend offer opens as a friend row with Add friend; one you have shows Level up and levels it', async () => {
+    const base = useRunStore.getState().save!;
+    useRunStore.setState({ save: { ...base, friends: ['nuria'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'marta', sold: false }, { id: 'fB', kind: 'friends', key: 'nuria', sold: false }] } } });
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('offer-fA'));
+    expect(screen.getByText(/^Add friend/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('buy-fA'));
+    expect(useRunStore.getState().save!.friends).toEqual(['nuria', 'marta']);
+    await fireEvent.press(screen.getByTestId('offer-fB'));
+    expect(screen.getByText(/^Level up ·/)).toBeTruthy();
+    expect(screen.getByTestId('level-nuria')).toBeTruthy(); // shows the level you'd get: Lv 2
+    await fireEvent.press(screen.getByTestId('buy-fB'));
+    expect(useRunStore.getState().save!.friendLevels?.nuria).toBe(2);
+  });
+
   it('tap an offer → its card → Buy: sold, card closes', async () => {
     await render(<App />);
     const offer = useRunStore.getState().save!.shop!.offers[0];

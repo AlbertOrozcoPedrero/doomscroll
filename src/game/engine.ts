@@ -49,7 +49,7 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   typeBias: save.typeBias,
   tagPerks: save.tagPerks,
   likePerks: save.likePerks,
-  apps: [...resolveApps(save.apps), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends))],
+  apps: [...resolveApps(save.apps), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
   installedApps: save.apps,
   boss: bossFor(save, save.day),
   weekSeen: save.weekSeen ?? {},
