@@ -26,11 +26,13 @@ describe('shop', () => {
     useRunStore.setState({ save: { ...base, friends: ['nuria'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'marta', sold: false }, { id: 'fB', kind: 'friends', key: 'nuria', sold: false }] } } });
     await render(<App />);
     await fireEvent.press(screen.getByTestId('offer-fA'));
-    expect(screen.getByText(/^Add friend/)).toBeTruthy();
+    expect(screen.getByText('Add friend')).toBeTruthy();
+    expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
     expect(useRunStore.getState().save!.friends).toEqual(['nuria', 'marta']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
-    expect(screen.getByText(/^Level up ·/)).toBeTruthy();
+    expect(screen.getByText('Level up')).toBeTruthy();
+    expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     expect(screen.getByTestId('level-nuria')).toBeTruthy(); // shows the level you'd get: Lv 2
     await fireEvent.press(screen.getByTestId('buy-fB'));
     expect(useRunStore.getState().save!.friendLevels?.nuria).toBe(2);

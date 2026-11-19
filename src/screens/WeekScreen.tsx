@@ -73,9 +73,12 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
         <IconText style={styles.target}>🧠 {targetFor(b, day)}</IconText>
         <Text style={styles.cardText}>Reach this before you fall asleep or your phone dies.</Text>
         {tonightIsBoss && (
-          <IconText style={styles.bossLine}>
-            {boss.icon} {boss.name}: {boss.description}
-          </IconText>
+          <View style={{ gap: 4 }}>
+            <IconText style={styles.bossLine}>
+              {boss.icon} {boss.name}
+            </IconText>
+            <RichText text={boss.description} size={13} />
+          </View>
         )}
         {tonightIsBoss && (sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         {save.nextNightBuffs.length > 0 && (
@@ -116,7 +119,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           <IconText style={styles.bossName}>
             {boss.icon} {boss.name}
           </IconText>
-          <Text style={styles.cardText}>{boss.description}. Boss nights can’t be skipped.</Text>
+          <RichText text={boss.description} size={13} />
+          <Text style={styles.cardText}>Boss nights can’t be skipped.</Text>
           {(sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
         </View>
       )}

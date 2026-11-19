@@ -219,6 +219,9 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
         </Animated.View>
       </Animated.View>
 
+      <Animated.Text style={[styles.skipHint, { opacity: fxOp }]} pointerEvents="none">
+        tap to skip
+      </Animated.Text>
       <Animated.Text style={[styles.revealHint, { opacity: partsOp }, aura && { color: aura.color }]}>
         {aura ? (aura.tier === 'gold' ? '✦ ' : '✧ ') : ''}
         {pack.name}
@@ -503,6 +506,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
 }
 
 const styles = StyleSheet.create({
+  skipHint: { position: 'absolute', bottom: 48, alignSelf: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: 'rgba(5,5,12,0.97)', justifyContent: 'center' },
   revealWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   revealHint: { position: 'absolute', bottom: '18%', color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 0.5 },

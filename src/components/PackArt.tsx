@@ -138,7 +138,7 @@ export function PackArt({ def, price, state, width, onPress, testID, bare, piece
   const opened = state === 'sold';
 
   return (
-    <Pressable onPress={onPress} disabled={state !== 'buy'} style={{ width, height: bare ? height : height + 22 }} testID={testID}>
+    <Pressable onPress={onPress} disabled={state !== 'buy' || bare} style={{ width, height: bare ? height : height + 22 }} testID={testID}>
       {aura && !bare && <Aura color={aura.color} width={width} height={height} dim={opened} />}
       <View style={{ position: 'absolute', top: 0, width, height }}>
         <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>

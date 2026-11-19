@@ -34,11 +34,11 @@ export function itemInfo(key: string): ItemInfo {
   if (base) return base;
   if (id === 'hype') {
     const t = TYPE_MAP[param as TypeId];
-    return { key, icon: t.icon, name: `${t.label} Hype`, description: `[type:${param}] posts [+${I.hypeSeenAdd}] base tonight`, rarity: 'uncommon' };
+    return { key, icon: t.icon, name: `${t.label} Hype`, description: `[see] [type:${param}] [+${I.hypeSeenAdd}] tonight`, rarity: 'uncommon' };
   }
   if (id === 'tagboost') {
     const t = TAG_MAP[param as TagId];
-    return { key, icon: '#️⃣', name: `${t.label} Boost`, description: `[tag:${param}] posts [+${I.tagBoostSeenAdd}] base tonight`, rarity: 'common' };
+    return { key, icon: '#️⃣', name: `${t.label} Boost`, description: `[see] [tag:${param}] [+${I.tagBoostSeenAdd}] tonight`, rarity: 'common' };
   }
   return { key, icon: '❓', name: key, description: key, rarity: 'common' };
 }
@@ -91,8 +91,8 @@ export function applyItem(night: NightState, index: number, b: Balance = BASE): 
 /** Short description of a buff, as token text. */
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
-  if (b.seenAdd && b.type) parts.push(`[type:${b.type}] posts [+${b.seenAdd}] base`);
-  if (b.seenAdd && b.tag) parts.push(`[tag:${b.tag}] posts [+${b.seenAdd}] base`);
+  if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
+  if (b.seenAdd && b.tag) parts.push(`[see] [tag:${b.tag}] [+${b.seenAdd}]`);
   if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
   if (b.reports) parts.push(`+${b.reports} [icon:flag]`);
   if (b.batteryPct) parts.push(`+${b.batteryPct}% battery`);

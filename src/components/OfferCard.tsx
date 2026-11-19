@@ -186,12 +186,20 @@ export function OfferSheet({
   // Friends look exactly like in a Friend Requests pack: one row with the Add friend / Level up button.
   if (offer.kind === 'friends') {
     const owned = save.friends.includes(offer.key);
-    const label = offer.sold ? (owned ? 'Done' : 'Added') : cost === null ? 'Friends full' : `${owned ? 'Level up' : 'Add friend'} · 🧠 ${cost}`;
+    // the dialog is the same either way; only the button says what taking this friend does
+    const label = offer.sold ? (owned ? 'Levelled up' : 'Added') : cost === null ? 'Friends full' : owned ? 'Level up' : 'Add friend';
     return (
       <Modal visible transparent animationType="fade" onRequestClose={onClose}>
         <Pressable style={[styles.sheetBg, { padding: 8 }]} onPress={onClose}>
           <Pressable style={[styles.sheet, { padding: 12 }]} onPress={() => {}} testID="offer-sheet">
-            <Text style={styles.sheetTitle}>{owned ? 'Level up a friend' : 'Friend suggestion'}</Text>
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>Friend suggestion</Text>
+              {!offer.sold && cost !== null && (
+                <View style={styles.sheetPrice}>
+                  <IconText style={styles.sheetPriceText}>🧠 {cost}</IconText>
+                </View>
+              )}
+            </View>
             <FriendRow
               id={offer.key}
               level={owned ? friendLevel(save, offer.key) + (offer.sold ? 0 : 1) : 1}
@@ -257,6 +265,9 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 10 },
   buy: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 12, alignItems: 'center', marginTop: 6 },
   buyText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 18 },
+  sheetPrice: { backgroundColor: '#fff6d6', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 },
+  sheetPriceText: { color: '#1a1a1a', fontWeight: '900', fontSize: 14 },
   close: { color: colors.textDim, textAlign: 'center', paddingVertical: 6, textDecorationLine: 'underline' },
 });

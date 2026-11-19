@@ -138,7 +138,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     key,
     icon: action === 'see' ? '👀' : '❤️',
     title: `${t.label} fan → Lv ${perkLevel(save, tag, action) + 1}`,
-    description: `+${amount} 🧠 every time you ${action} a ${t.label} post`,
+    description: `[${action}] [tag:${tag}] [+${amount}]`,
   };
 }
 

@@ -39,21 +39,21 @@ type FriendId = keyof typeof BASE.friendFx;
 type Effect = (v: number) => { description: string; hooks: AppHooks };
 
 const EFFECTS: Record<FriendId, Effect> = {
-  marta: (v) => ({ description: `[like]: [+${v}]`, hooks: { like: (x) => x + v } }),
-  laia: (v) => ({ description: `[+${v}] on [type:food] posts`, hooks: { seen: (x, p) => (p.type === 'food' ? x + v : x) } }),
-  nuria: (v) => ({ description: `[+${v}] on [type:memes] posts`, hooks: { seen: (x, p) => (p.type === 'memes' ? x + v : x) } }),
-  ona: (v) => ({ description: `[like] on [type:travel] [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'travel' ? pos(x, (y) => Math.round(y * v)) : x) } }),
-  carla: (v) => ({ description: `[+${v}] on [tag:wholesome] and [tag:cute] posts`, hooks: { seen: (x, p) => (p.tags.includes('wholesome') || p.tags.includes('cute') ? x + v : x) } }),
-  jordi: (v) => ({ description: `[type:fitness] posts [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'fitness' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  marta: (v) => ({ description: `[like] [+${v}]`, hooks: { like: (x) => x + v } }),
+  laia: (v) => ({ description: `[see] [type:food] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'food' ? x + v : x) } }),
+  nuria: (v) => ({ description: `[see] [type:memes] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'memes' ? x + v : x) } }),
+  ona: (v) => ({ description: `[like] [type:travel] [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'travel' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  carla: (v) => ({ description: `[see] [tag:wholesome] or [tag:cute] [+${v}]`, hooks: { seen: (x, p) => (p.tags.includes('wholesome') || p.tags.includes('cute') ? x + v : x) } }),
+  jordi: (v) => ({ description: `[see] [type:fitness] [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'fitness' ? pos(x, (y) => Math.round(y * v)) : x) } }),
   pablo: (v) => ({ description: `Sleepiness per post −${pct(v)}`, hooks: { sleepMult: 1 - v } }),
   alex: (v) => ({ description: `Swipes use ${pct(v)} less battery`, hooks: { batteryMult: 1 - v } }),
-  sergi: (v) => ({ description: `[type:drama] posts [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'drama' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  sergi: (v) => ({ description: `[see] [type:drama] [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'drama' ? pos(x, (y) => Math.round(y * v)) : x) } }),
   lucia: (v) => ({ description: `+${v} [icon:heart] every night`, hooks: { extraLikes: v } }),
   marc: () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } }),
   nil: (v) => ({ description: `+${v} shop refresh${v === 1 ? '' : 'es'} every morning`, hooks: { extraRefreshes: v } }),
-  bea: (v) => ({ description: `[+${v}] the first time you see each category tonight`, hooks: { seen: (x, _p, s) => (s.firstOfType ? x + v : x) } }),
+  bea: (v) => ({ description: `[see] first post of each category tonight [+${v}]`, hooks: { seen: (x, _p, s) => (s.firstOfType ? x + v : x) } }),
   zoe: (v) => ({ description: `Good posts have a ${pct(v)} chance of a linked effect on [see]`, hooks: { seenComboChance: v } }),
-  iker: (v) => ({ description: `Every combo gets [mult:+${v}]`, hooks: { comboBonus: v } }),
+  iker: (v) => ({ description: `Mult combos get [mult:+${v}]`, hooks: { comboBonus: v } }),
 };
 
 const def = (id: FriendId, type: TypeId, avatar: string, color: string, title: string, rarity: AppRarity): FriendDef => {

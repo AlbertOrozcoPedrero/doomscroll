@@ -11,7 +11,7 @@ import { colors, fmt, RARITY } from '../theme';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { AppIcon } from './AppsDock';
 import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
-import { ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
+import { ActionChip, ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
@@ -392,6 +392,10 @@ function PostCardBase(p: Props) {
             {special && (
               <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
                 <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
+                {/* rarity multiplies both values: shown as two effects */}
+                <ActionChip action="see" small />
+                <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
+                <ActionChip action="like" small />
                 <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
               </View>
             )}

@@ -128,13 +128,20 @@ export function ComboText({ combo, color = '#fff', size, iconTypes }: { combo: C
       <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>If the next post is</Text>
       <MatchChip match={combo.match} small iconOnly={iconTypes} />
       {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
+      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>:</Text>
       {combo.add ? (
-        <IconText style={[styles.line, { color }, size ? { fontSize: size } : null]}>
-          : <IconText style={styles.gain}>+{combo.add} 🧠</IconText>
-        </IconText>
-      ) : (
+        // a flat combo only adds to the post's Seen value
         <>
-          <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>:</Text>
+          <ActionChip action="see" small />
+          <IconText style={[styles.line, styles.gain, size ? { fontSize: size } : null]}>+{combo.add} 🧠</IconText>
+        </>
+      ) : (
+        // a Mult combo multiplies both values: shown as two separate effects
+        <>
+          <ActionChip action="see" small />
+          <MultChip value={String(combo.mult)} small />
+          <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>·</Text>
+          <ActionChip action="like" small />
           <MultChip value={String(combo.mult)} small />
         </>
       )}
@@ -168,14 +175,14 @@ const styles = StyleSheet.create({
   to: { fontWeight: '900' },
 });
 
-/** 👀 See / ❤️ Like, boxed like categories and tags. */
+/** 👀 Seen / ❤️ Like, boxed like categories and tags: which of the post's two values an effect changes. */
 export function ActionChip({ action, small }: { action: 'see' | 'like'; small?: boolean }) {
   const see = action === 'see';
   return (
     <View style={[styles.chip, { borderColor: see ? '#8ab4ff' : '#ff6b9a', backgroundColor: see ? '#8ab4ff22' : '#ff6b9a22' }, small && styles.small]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
         <Icon name={see ? 'eye' : 'heart'} size={small ? 12 : 14} color={see ? '#8ab4ff' : '#ff8fb1'} fill={see ? undefined : '#ff8fb1'} strokeWidth={2.4} shadow={false} />
-        <Text style={[styles.text, { color: see ? '#8ab4ff' : '#ff8fb1' }, small && styles.smallText]}>{see ? 'See' : 'Like'}</Text>
+        <Text style={[styles.text, { color: see ? '#8ab4ff' : '#ff8fb1' }, small && styles.smallText]}>{see ? 'Seen' : 'Like'}</Text>
       </View>
     </View>
   );
@@ -240,6 +247,16 @@ export function ChoiceDetail({
     const toColor = kind === 'phone' ? '#fff' : good ? '#3ddc84' : '#ff5c5c';
     const lead = kind === 'feed' ? 'Frequency ' : '';
     const tail = kind === 'perk' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
+    // perks say which value they change first: [Seen] +1 → +2 🧠
+    if (kind === 'perk')
+      return (
+        <View style={styles.inline}>
+          <ActionChip action={keyId.endsWith(':like') ? 'like' : 'see'} small />
+          <Text style={styles.from}>{change.from}</Text>
+          <Text style={styles.arrow}> → </Text>
+          <IconText style={[styles.to, { color: toColor }]}>{`${change.to} 🧠`}</IconText>
+        </View>
+      );
     // phone upgrades carry action icons ([icon:heart] …), so they go through RichText
     if (kind === 'phone')
       return (
@@ -271,9 +288,7 @@ export function ChoiceDetail({
   if (kind === 'perk') {
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (
-      <IconText style={styles.detail}>
-        <IconText style={styles.gain}>+{action === 'see' ? seeAmount : likeAmount} 🧠</IconText> per {action === 'see' ? 'view' : 'like'}
-      </IconText>
+      <RichText text={`[${action}] [+${action === 'see' ? seeAmount : likeAmount}] per level`} />
     );
   }
   return <RichText text={fallback} />;

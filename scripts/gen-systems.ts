@@ -26,7 +26,7 @@ const plain = (s: string) =>
     if (k === 'kind') return `[${KIND[v]}]`;
     if (k === 'mult') return v.startsWith('+') ? `**Mult ${v}**` : `**Mult ×${v}**`;
     if (k === 'icon') return ({ heart: '❤️', flag: '🚩', bookmark: '🔖' } as Record<string, string>)[v] ?? v;
-    if (k === 'see') return '[👀 See]';
+    if (k === 'see') return '[👀 Seen]';
     if (k === 'like') return '[❤️ Like]';
     if (/^[+−-]\d/.test(k)) return `**${k} 🧠**`;
     return tok;
@@ -65,14 +65,14 @@ p(`| 📤 Share | — | Send the post to a friend **of the same category** (each
 p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
 p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');
 p(`| 🧠 Dopamine | ${b.share.weights.dopamine} | +base like ×${b.share.dopamineMult} (min ${b.share.dopamineMin}) |`);
-p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.comboBrainsMult}, min ${b.share.comboBrainsMin}) + Mult ×${b.share.comboMult} on your next post of that category (within ${b.share.comboWindow}) |`);
+p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.comboBrainsMult}, min ${b.share.comboBrainsMin}) + a combo on your next post of that category (within ${b.share.comboWindow}): [👀 Seen] **Mult ×${b.share.comboMult}** · [❤️ Like] **Mult ×${b.share.comboMult}** |`);
 p(`| 🔋 Battery | ${b.share.weights.battery} | +${b.share.battery}% battery |`);
 p(`| 😴 Wake up | ${b.share.weights.sleep} | −${b.share.sleep} sleepiness |`);
 p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |`);
 p('', 'No sharing on the Group Chat Muted boss night.', '');
 
 p('## 3. Combos', '');
-p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%) or "**Mult ×${b.combo.mults.join('/×')}**" (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
+p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: [👀 Seen] **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%; flat combos only add to Seen) or "[👀 Seen] **Mult ×N** · [❤️ Like] **Mult ×N**" with N = ${b.combo.mults.join('/')} (Mult combos multiply both values, shown as two effects) (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
 
 p('## 4. Night end, battery, sleep, target', '');
 p(`- 🔋 Battery: −${b.battery.perSwipe}% per swipe (nothing else uses battery). Max ${b.start.battery}% (+${b.perLevel.battery}% per Bigger Battery level).`);
@@ -84,7 +84,7 @@ p(`- 📺 Stay awake (rewarded ad, ${b.monetization.revivesPerNight}× per night
 p(`## 5. Run structure: ${b.run.weeks} weeks, Sunday bosses, skipping`, '');
 p(`- A run is **${b.run.weeks} weeks × ${NIGHTS_PER_WEEK} nights** (${b.run.weeks * NIGHTS_PER_WEEK}). Survive the last night to **win**. Miss a target and the run ends.`);
 p('- Before every night (except the very first) the **week overview** shows the week (✓ played, ⏭ skipped), every night\'s target, tonight, and this week\'s **Sunday boss**.');
-p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 See] perk level, or a buff for the next night (+${b.skip.buffSeenAdd[0]}–${b.skip.buffSeenAdd[1]} base on a category, +${b.skip.buffLikes} likes, +${b.skip.buffReports} report, +${b.skip.buffBatteryPct}% battery). Odds (weights): ${Object.entries(b.skip.kindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}.`);
+p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 Seen] perk level, or a buff for the next night ([👀 Seen] +${b.skip.buffSeenAdd[0]}–${b.skip.buffSeenAdd[1]} 🧠 on a category, +${b.skip.buffLikes} likes, +${b.skip.buffReports} report, +${b.skip.buffBatteryPct}% battery). Odds (weights): ${Object.entries(b.skip.kindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}.`);
 p(`- **Bosses** (${b.run.weeks} of these ${BOSSES.length} per run, one per Sunday, random order):`, '');
 for (const x of BOSSES) p(`  - ${x.icon} **${x.name}**: ${x.description}`);
 p('');
@@ -97,7 +97,7 @@ for (const k of allItemKeys()) {
   const fam = k.split(':')[0];
   if (seen.has(fam)) continue;
   seen.add(fam);
-  p(`- ${it.icon} **${fam === 'hype' ? '[Category] Hype' : fam === 'tagboost' ? '[#tag] Boost' : it.name}**: ${plain(fam === 'hype' ? `[+${b.items.hypeSeenAdd}] base on that category's posts tonight` : fam === 'tagboost' ? `[+${b.items.tagBoostSeenAdd}] base on that tag's posts tonight` : it.description)}`);
+  p(`- ${it.icon} **${fam === 'hype' ? '[Category] Hype' : fam === 'tagboost' ? '[#tag] Boost' : it.name}**: ${plain(fam === 'hype' ? `[see] that category [+${b.items.hypeSeenAdd}] tonight` : fam === 'tagboost' ? `[see] that tag [+${b.items.tagBoostSeenAdd}] tonight` : it.description)}`);
 }
 p('');
 
@@ -107,7 +107,7 @@ p('### Phone upgrades', '', '| Upgrade | Lv 0 → Lv 1 | Base cost |', '|---|---
 for (const u of UPGRADES) p(`| ${u.emoji} ${u.name} | ${plain(u.describe(0, b))} → ${plain(u.describe(1, b))} | ${b.costs[u.id]} |`);
 p('', `Costs grow ×${b.costs.growth} per level (max ${b.maxUpgradeLevel}; Ad Blocker max ${b.ads.maxBlockLevel}).`, '');
 p('### Feed tweaks', '', `**+ / − [category]**: frequency ±${b.typeBias.stepPct * 100}% per level (−${b.typeBias.maxLevel} … +${b.typeBias.maxLevel}). Cost ${b.costs.typeBias} × ${b.costs.typeBiasGrowth}^|level|; moving back toward 0 is free. (Ads aren't tunable: use Ad Blocker.)`, '');
-p('### Perks (per tag)', '', `- **[👀 See] [#tag]**: +${b.tagPerk.flatPerLevel} 🧠 per level each time you see a post with that tag.`, `- **[❤️ Like] [#tag]**: +${b.tagPerk.likeFlatPerLevel} 🧠 per level each time you like one.`, `- Max ${b.tagPerk.maxLevel} levels each. Cost ${b.costs.tagPerk} × ${b.costs.growth}^level.`, '');
+p('### Perks (per tag)', '', `- **[👀 Seen] [#tag]**: +${b.tagPerk.flatPerLevel} 🧠 per level on posts with that tag.`, `- **[❤️ Like] [#tag]**: +${b.tagPerk.likeFlatPerLevel} 🧠 per level on posts with that tag.`, `- Max ${b.tagPerk.maxLevel} levels each. Cost ${b.costs.tagPerk} × ${b.costs.growth}^level.`, '');
 p('### Packs (pick from cards; tier is random)', '', '| Pack | Cards | Keep | Base price |', '|---|---|---|---|');
 for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${roundPrice(pk.baseCost, b)} |`);
 p('', `Pack prices +${b.shop.packPriceGrowthPerNight * 100}% per night.`, '');
