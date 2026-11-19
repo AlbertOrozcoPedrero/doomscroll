@@ -101,6 +101,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes }: { text:
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
         if (k === 'see' || k === 'like') return <ActionChip key={i} action={k} small />;
+        if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) {
           return (
@@ -136,12 +137,9 @@ export function ComboText({ combo, color = '#fff', size, iconTypes }: { combo: C
           <IconText style={[styles.line, styles.gain, size ? { fontSize: size } : null]}>+{combo.add} 🧠</IconText>
         </>
       ) : (
-        // a Mult combo multiplies both values: shown as two separate effects
+        // a Mult combo multiplies both values
         <>
-          <ActionChip action="see" small />
-          <MultChip value={String(combo.mult)} small />
-          <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>·</Text>
-          <ActionChip action="like" small />
+          <ActionChip action="both" small />
           <MultChip value={String(combo.mult)} small />
         </>
       )}
@@ -176,7 +174,21 @@ const styles = StyleSheet.create({
 });
 
 /** 👀 Seen / ❤️ Like, boxed like categories and tags: which of the post's two values an effect changes. */
-export function ActionChip({ action, small }: { action: 'see' | 'like'; small?: boolean }) {
+export function ActionChip({ action, small }: { action: 'see' | 'like' | 'both'; small?: boolean }) {
+  if (action === 'both') {
+    // one chip for effects that change both values: 👁 Seen / ❤ Like
+    return (
+      <View style={[styles.chip, { borderColor: '#c9b8ff', backgroundColor: '#c9b8ff22' }, small && styles.small]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+          <Icon name="eye" size={small ? 12 : 14} color="#8ab4ff" strokeWidth={2.4} shadow={false} />
+          <Text style={[styles.text, { color: '#8ab4ff' }, small && styles.smallText]}>Seen</Text>
+          <Text style={[styles.text, { color: '#c9b8ff' }, small && styles.smallText]}>/</Text>
+          <Icon name="heart" size={small ? 12 : 14} color="#ff8fb1" fill="#ff8fb1" strokeWidth={2.4} shadow={false} />
+          <Text style={[styles.text, { color: '#ff8fb1' }, small && styles.smallText]}>Like</Text>
+        </View>
+      </View>
+    );
+  }
   const see = action === 'see';
   return (
     <View style={[styles.chip, { borderColor: see ? '#8ab4ff' : '#ff6b9a', backgroundColor: see ? '#8ab4ff22' : '#ff6b9a22' }, small && styles.small]}>

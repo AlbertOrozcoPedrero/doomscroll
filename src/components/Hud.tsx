@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
+import { activeCount } from './ActiveEffects';
 import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
@@ -50,11 +51,13 @@ interface Props {
   friendsCount: number;
   followingCount: number;
   onSleep: () => void;
+  /** opens the Active sheet (tonight's boss and buffs, this week's boss) */
+  onActive: () => void;
   appsCount: number;
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -128,13 +131,13 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
       {/* Active combos + saved tray */}
       <View style={styles.chips} pointerEvents="box-none">
         <View style={{ flex: 1 }} pointerEvents="none" />
-        {night.boss && (
-          <View style={styles.bossChip} pointerEvents="none" testID="hud-boss">
-            <IconText style={styles.savedText}>
-              {BOSS_MAP[night.boss].icon} {BOSS_MAP[night.boss].name}
-            </IconText>
-          </View>
-        )}
+        {/* what's active tonight / this week (boss, items used, skip buffs): opens a sheet */}
+        <Pressable onPress={onActive} hitSlop={8} style={[styles.activeChip, night.boss && styles.bossChip]} testID="hud-active">
+          <IconText style={styles.savedText}>
+            {night.boss ? `${BOSS_MAP[night.boss].icon} ${BOSS_MAP[night.boss].name}` : '✨ Active'}
+            {activeCount(night) > (night.boss ? 1 : 0) ? ` · ${activeCount(night)}` : ''}
+          </IconText>
+        </Pressable>
       </View>
     </View>
   );
@@ -172,6 +175,7 @@ const styles = StyleSheet.create({
   tabOff: { opacity: 0.4 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 6, minHeight: 26, zIndex: 10 },
+  activeChip: { backgroundColor: 'rgba(124,92,255,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   bossChip: { backgroundColor: 'rgba(229,57,53,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   savedChip: { backgroundColor: 'rgba(20,18,32,0.92)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   savedText: { color: '#fff', fontSize: 11, fontWeight: '800' },

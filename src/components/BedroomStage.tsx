@@ -126,11 +126,12 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         Animated.delay(900),
         // the empty battery stays on the screen while the phone comes down and you fall asleep
         Animated.timing(zoom, { toValue: 1, duration: 900, easing: ease, useNativeDriver: true }),
-        Animated.parallel([
-          Animated.timing(screenOn, { toValue: 0, duration: 300, useNativeDriver: true }),
-          Animated.timing(fadeIn, { toValue: 0.75, duration: 1400, useNativeDriver: true }),
-        ]),
-        Animated.delay(400),
+        Animated.timing(screenOn, { toValue: 0, duration: 300, useNativeDriver: true }),
+        // nothing left to look at: a couple of heavy blinks, then the eyes close for good
+        Animated.timing(eyes, { toValue: 0.3, duration: 550, easing: ease, useNativeDriver: false }),
+        Animated.timing(eyes, { toValue: 0.7, duration: 350, easing: ease, useNativeDriver: false }),
+        Animated.timing(eyes, { toValue: 0, duration: 900, easing: ease, useNativeDriver: false }),
+        Animated.delay(300),
       ]);
       anim.start(({ finished }) => finished && finish(onOutroDone));
     } else {

@@ -27,6 +27,7 @@ const plain = (s: string) =>
     if (k === 'mult') return v.startsWith('+') ? `**Mult ${v}**` : `**Mult ×${v}**`;
     if (k === 'icon') return ({ heart: '❤️', flag: '🚩', bookmark: '🔖' } as Record<string, string>)[v] ?? v;
     if (k === 'see') return '[👀 Seen]';
+    if (k === 'both') return '[👀 Seen / ❤️ Like]';
     if (k === 'like') return '[❤️ Like]';
     if (/^[+−-]\d/.test(k)) return `**${k} 🧠**`;
     return tok;
@@ -65,14 +66,14 @@ p(`| 📤 Share | — | Send the post to a friend **of the same category** (each
 p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
 p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');
 p(`| 🧠 Dopamine | ${b.share.weights.dopamine} | +base like ×${b.share.dopamineMult} (min ${b.share.dopamineMin}) |`);
-p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.comboBrainsMult}, min ${b.share.comboBrainsMin}) + a combo on your next post of that category (within ${b.share.comboWindow}): [👀 Seen] **Mult ×${b.share.comboMult}** · [❤️ Like] **Mult ×${b.share.comboMult}** |`);
+p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.comboBrainsMult}, min ${b.share.comboBrainsMin}) + a combo on your next post of that category (within ${b.share.comboWindow}): [👀 Seen / ❤️ Like] **Mult ×${b.share.comboMult}** |`);
 p(`| 🔋 Battery | ${b.share.weights.battery} | +${b.share.battery}% battery |`);
 p(`| 😴 Wake up | ${b.share.weights.sleep} | −${b.share.sleep} sleepiness |`);
 p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |`);
 p('', 'No sharing on the Group Chat Muted boss night.', '');
 
 p('## 3. Combos', '');
-p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: [👀 Seen] **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%; flat combos only add to Seen) or "[👀 Seen] **Mult ×N** · [❤️ Like] **Mult ×N**" with N = ${b.combo.mults.join('/')} (Mult combos multiply both values, shown as two effects) (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
+p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: [👀 Seen] **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%; flat combos only add to Seen) or "[👀 Seen / ❤️ Like] **Mult ×N**" with N = ${b.combo.mults.join('/')} (Mult combos multiply both values) (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
 
 p('## 4. Night end, battery, sleep, target', '');
 p(`- 🔋 Battery: −${b.battery.perSwipe}% per swipe (nothing else uses battery). Max ${b.start.battery}% (+${b.perLevel.battery}% per Bigger Battery level).`);

@@ -34,7 +34,7 @@ import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'saved' | 'items' | 'options' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad';
+export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad';
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 export type Fx = { type: 'float'; amount: number; label?: string } | { type: 'haptic'; kind: HapticKind };
 
