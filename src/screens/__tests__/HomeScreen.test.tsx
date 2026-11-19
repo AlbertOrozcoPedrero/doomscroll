@@ -65,15 +65,43 @@ describe('shop', () => {
     if (reveal) await fireEvent.press(reveal);
     await settle();
     const op = useRunStore.getState().save!.openPack!;
+    expect(screen.getByText('Pick 2')).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`pick-${op.choices[0].key}`));
     await settle(600);
     expect(useRunStore.getState().save!.openPack!.picksLeft).toBe(1);
+    expect(screen.getByText('1 left')).toBeTruthy();
     expect(screen.queryByTestId(`pick-${op.choices[0].key}`)).toBeNull();
     expect(screen.getAllByTestId(/^pick-/)).toHaveLength(op.choices.length - 1);
     await fireEvent.press(screen.getByTestId(`pick-${op.choices[1].key}`));
     await settle(600);
     expect(useRunStore.getState().save!.openPack).toBe(null);
     expect(screen.queryByTestId('pack-modal')).toBeNull();
+  });
+
+  it('friend packs are a list of suggestions with "Add friend"; other packs are a card carousel with a full-width Take', async () => {
+    const packs = useRunStore.getState().save!.shop!.packs;
+    const kinds = packs.map((p) => p.packId.split('-')[0]);
+    // seed 1 shop: friends, perk, friends
+    expect(kinds).toContain('friends');
+    useRunStore.getState().openPack(packs[kinds.indexOf('friends')].id);
+    await render(<App />);
+    await settle();
+    const r1 = screen.queryByTestId('pack-reveal');
+    if (r1) await fireEvent.press(r1);
+    await settle();
+    expect(screen.getByTestId('friend-suggestions')).toBeTruthy();
+    expect(screen.getAllByText('Add friend').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('pack-skip'));
+
+    const other = useRunStore.getState().save!.shop!.packs.findIndex((p, i) => !p.sold && kinds[i] !== 'friends');
+    useRunStore.getState().openPack(useRunStore.getState().save!.shop!.packs[other].id);
+    await settle();
+    const r2 = screen.queryByTestId('pack-reveal');
+    if (r2) await fireEvent.press(r2);
+    await settle();
+    expect(screen.getByTestId('carousel')).toBeTruthy();
+    expect(screen.getAllByText('Take').length).toBeGreaterThan(0);
+    expect(screen.getByText('Pick 1')).toBeTruthy();
   });
 
   it('Skip closes the pack', async () => {

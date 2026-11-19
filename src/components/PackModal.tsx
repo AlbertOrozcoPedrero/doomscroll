@@ -4,12 +4,12 @@ import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet,
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { FRIEND_MAP } from '../game/friends';
+import { FRIEND_MAP, friendText } from '../game/friends';
 import { Choice, describeChange, PackDef } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { FriendAvatar } from './Friends';
-import { ChoiceDetail, ChoiceTitle } from './Chips';
+import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
 
@@ -26,6 +26,8 @@ interface Props {
 }
 
 const ND = Platform.OS !== 'web';
+/** height of the Take button row under each card */
+const TAKE_H = 58;
 const RARITY: Record<string, { edge: [string, string]; label: string; text: string }> = {
   common: { edge: ['#3a3a4d', '#24242f'], label: 'COMMON', text: '#b8b8c8' },
   uncommon: { edge: ['#7fd8ff', '#2f6bff'], label: 'UNCOMMON', text: '#7fd8ff' },
@@ -51,7 +53,11 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
       {phase === 'reveal' ? (
         <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
       ) : (
-        <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+        open.pack.kind === 'friends' ? (
+          <FriendSuggestions open={open} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+        ) : (
+          <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+        )
       )}
     </View>
   );
@@ -60,11 +66,12 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
 // ------------------------------------------------------------------
 // Phase 1: the pack shines, shakes, cracks and bursts open
 // ------------------------------------------------------------------
+// The pack tears open along the top only, left to right (viewBox 100×160, tear line ≈ y 19).
 const CRACKS = [
-  '30,40 38,52 34,63 44,78 40,92',
-  '62,30 58,44 66,55 60,70',
-  '20,96 30,104 26,118 36,128',
-  '70,92 64,106 74,116 68,132',
+  '0,19 6,17 12,21 18,18 25,20',
+  '25,20 31,17 37,21 43,18 50,20',
+  '50,20 56,17 62,21 68,18 75,20',
+  '75,20 81,17 87,21 93,18 100,19',
 ];
 const RAYS = Array.from({ length: 14 }, (_, i) => {
   const a = (i / 14) * Math.PI * 2;
@@ -151,10 +158,10 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const flash = burst.interpolate({ inputRange: [0, 0.12, 0.5], outputRange: [0, 1, 0], extrapolate: 'clamp' });
   const topY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, -height * 0.6] });
   const topRot = burst.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-35deg'] });
-  const botY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.5] });
+  const botY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.25] });
   const partsOp = burst.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] });
   const fxOp = burst.interpolate({ inputRange: [0, 0.1], outputRange: [1, 0], extrapolate: 'clamp' });
-  const cut = packH * 0.25; // where the pack splits
+  const cut = packH * 0.12; // the top strip that tears off
 
   const packImg = <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare />;
 
@@ -235,7 +242,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
   void gap;
   const step = cardW + gap;
   const side = (width - cardW) / 2;
-  const cardH = Math.min(cardW * 1.45, height * 0.56);
+  const cardH = Math.min(cardW * 1.4, height * 0.5);
   const full = installed.length >= slots;
   // picked cards leave the carousel; the pack closes once you've picked all you can
   const choices = open.choices.filter((c) => !open.taken.includes(c.key));
@@ -327,15 +334,10 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
   return (
     <View style={styles.chooseWrap}>
       <View style={styles.header}>
-        <Text style={styles.title}>
-          {open.pack.name}
-        </Text>
-        <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]}>
-          <IconText style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${open.choices.length}`}</IconText>
-        </View>
+        <Text style={styles.title}>{open.pack.name}</Text>
       </View>
 
-      <View style={{ width, height: cardH + 40 }} {...pan.panHandlers} testID="carousel">
+      <View style={{ width, height: cardH + TAKE_H + 24 }} {...pan.panHandlers} testID="carousel">
         {choices.map((c, i) => {
           const input = [i - 1, i, i + 1];
           const x = pos.interpolate({ inputRange: [i - 1, i + 1], outputRange: [step, -step] });
@@ -345,8 +347,8 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
           const dealY = enter.interpolate({ inputRange: [0, 1], outputRange: [height * 0.35 + i * 40, 0] });
           const dealR = enter.interpolate({ inputRange: [0, 1], outputRange: [`${(i - index) * 12}deg`, '0deg'] });
           return (
-            <Animated.View key={c.key} style={{ position: 'absolute', left: side, top: 16, width: cardW, height: cardH, opacity: o, zIndex: i === index ? 2 : 1, transform: [{ perspective: 800 }, { translateX: x }, { translateY: dealY }, { rotate: dealR }, { rotateY: ry }, { scale: s }] }}>
-              <Pressable style={{ flex: 1 }} onPress={() => tapOk() && (i === Math.min(targetRef.current, n - 1) ? take(c) : goTo(i))} testID={`card-${c.key}`}>
+            <Animated.View key={c.key} style={{ position: 'absolute', left: side, top: 12, width: cardW, height: cardH + TAKE_H, opacity: o, zIndex: i === index ? 2 : 1, transform: [{ perspective: 800 }, { translateX: x }, { translateY: dealY }, { rotate: dealR }, { rotateY: ry }, { scale: s }] }}>
+              <Pressable style={{ height: cardH }} onPress={() => tapOk() && (i === Math.min(targetRef.current, n - 1) ? take(c) : goTo(i))} testID={`card-${c.key}`}>
                 <Card c={c} save={save} taken={false} dim={done} b={b} />
               </Pressable>
               <Pressable
@@ -355,7 +357,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
                 style={[styles.takeBtn, done && styles.takeBtnOff]}
                 testID={`pick-${c.key}`}
               >
-                <IconText style={styles.takeText}>{done ? '—' : c.kind === 'friends' ? 'Send request' : 'Take'}</IconText>
+                <IconText style={styles.takeText}>{done ? '—' : 'Take'}</IconText>
               </Pressable>
             </Animated.View>
           );
@@ -370,9 +372,84 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
         ))}
       </View>
 
-      <Pressable onPress={onDone} testID="pack-skip" style={done ? styles.doneBtn : undefined}>
-        <Text style={done ? styles.doneText : styles.skip}>{done ? 'Done' : open.taken.length ? 'Skip the rest' : 'Skip'}</Text>
+      <PackFooter open={open} onDone={onDone} />
+    </View>
+  );
+}
+
+/** "Pick 2" → after a pick "1 left", then a clear Skip button. */
+function PackFooter({ open, onDone }: { open: OpenPack; onDone: () => void }) {
+  const done = open.picksLeft <= 0;
+  return (
+    <View style={styles.footer}>
+      <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count">
+        <Text style={styles.pickText}>{done ? 'All picked' : open.taken.length ? `${open.picksLeft} left` : `Pick ${open.picksLeft}`}</Text>
+      </View>
+      <Pressable onPress={onDone} testID="pack-skip" style={styles.skipBtn}>
+        <Text style={styles.skipText}>{done ? 'Done' : open.taken.length ? 'Skip the rest' : 'Skip'}</Text>
       </Pressable>
+    </View>
+  );
+}
+
+/** Friend Requests pack: a vertical list of friend suggestions, each with "Add friend". */
+function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: OpenPack; installed: string[]; slots: number; onPick: (c: Choice, replaceIndex?: number) => void; onDone: () => void }) {
+  const [replacing, setReplacing] = useState<Choice | null>(null);
+  const full = installed.length >= slots;
+  const done = open.picksLeft <= 0;
+  const people = open.choices.filter((c) => !open.taken.includes(c.key));
+  const add = (c: Choice) => {
+    if (done) return;
+    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+    if (full) setReplacing(c);
+    else onPick(c);
+  };
+  if (replacing) {
+    return (
+      <View style={styles.replaceBox}>
+        <Text style={styles.replaceTitle}>
+          You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].title}?
+        </Text>
+        <View style={styles.replaceRow}>
+          {installed.map((id, i) => (
+            <Pressable key={id} onPress={() => { onPick(replacing, i); setReplacing(null); }} testID={`replace-${id}`}>
+              <FriendAvatar id={id} size={46} />
+            </Pressable>
+          ))}
+        </View>
+        <Pressable onPress={() => setReplacing(null)}>
+          <Text style={styles.skipText}>Cancel</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.chooseWrap} testID="friend-suggestions">
+      <View style={styles.header}>
+        <Text style={styles.title}>Friend suggestions</Text>
+      </View>
+      <View style={styles.suggestList}>
+        {people.map((c) => {
+          const f = FRIEND_MAP[c.key];
+          const r = RARITY[f.rarity] ?? RARITY.common;
+          return (
+            <View key={c.key} style={styles.suggestRow}>
+              <FriendAvatar id={c.key} size={48} showName={false} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.suggestName} numberOfLines={1}>
+                  {f.title}
+                </Text>
+                <Text style={[styles.suggestRarity, { color: r.text }]}>{r.label}</Text>
+                <RichText text={friendText(f)} size={12} color={colors.textDim} />
+              </View>
+              <Pressable onPress={() => add(c)} disabled={done} style={[styles.addBtn, done && styles.takeBtnOff]} testID={`pick-${c.key}`}>
+                <Text style={styles.addText}>Add friend</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+      <PackFooter open={open} onDone={onDone} />
     </View>
   );
 }
@@ -383,21 +460,18 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
   return (
     <LinearGradient colors={r.edge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardEdge}>
       <View style={[styles.card, dim && { opacity: 0.45 }]}>
-        <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
+        {/* name, then rarity (small) */}
+        <View style={styles.cardHead}>
+          {c.kind === 'friends' ? <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text> : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />}
+          <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
+        </View>
         <View style={styles.cardArt}>
-          {c.kind === 'friends' ? (
-            <View style={{ alignItems: 'center', gap: 8 }}>
-              <FriendAvatar id={c.key} size={84} showName={false} />
-              <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text>
-            </View>
-          ) : (
-            <Glyph emoji={c.icon} size={72} />
-          )}
+          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} /> : <Glyph emoji={c.icon} size={72} />}
         </View>
         <View style={styles.cardText}>
-          {c.kind !== 'friends' && <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />}
           <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.tagPerk.flatPerLevel} likeAmount={b.tagPerk.likeFlatPerLevel} change={change} />
         </View>
+        <View style={{ height: 14 }} />
         {taken && (
           <View style={styles.stamp} pointerEvents="none">
             <IconText style={styles.stampText}>{c.kind === 'friends' ? '✓ SENT' : '✓ TAKEN'}</IconText>
@@ -409,7 +483,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(5,5,12,0.94)', justifyContent: 'center' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(5,5,12,0.97)', justifyContent: 'center' },
   revealWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   revealHint: { position: 'absolute', bottom: '18%', color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 0.5 },
 
@@ -421,7 +495,8 @@ const styles = StyleSheet.create({
 
   cardEdge: { flex: 1, borderRadius: 22, padding: 3 },
   card: { flex: 1, backgroundColor: colors.surface, borderRadius: 19, padding: 14, alignItems: 'center', overflow: 'hidden' },
-  rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2, alignSelf: 'flex-start' },
+  cardHead: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
+  rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2 },
   cardArt: { flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' },
   cardIcon: { fontSize: 72 },
   friendName: { color: colors.text, fontWeight: '900', fontSize: 18, textAlign: 'center' },
@@ -429,11 +504,21 @@ const styles = StyleSheet.create({
   stamp: { position: 'absolute', top: '38%', borderWidth: 3, borderColor: '#3ddc84', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 4, transform: [{ rotate: '-12deg' }], backgroundColor: 'rgba(0,0,0,0.55)' },
   stampText: { color: '#3ddc84', fontWeight: '900', fontSize: 22, letterSpacing: 2 },
 
-  takeBtn: { position: 'absolute', bottom: -18, alignSelf: 'center', backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 26, paddingVertical: 9 },
+  // full-width button right under the card
+  takeBtn: { height: TAKE_H - 10, marginTop: 10, alignSelf: 'stretch', backgroundColor: colors.accent, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   takeBtnOff: { backgroundColor: colors.surface2 },
   takeText: { color: '#fff', fontWeight: '900', fontSize: 15 },
 
-  dots: { flexDirection: 'row', gap: 8, marginTop: 22 },
+  dots: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  footer: { alignItems: 'center', gap: 10, marginTop: 14, alignSelf: 'stretch', paddingHorizontal: 24 },
+  skipBtn: { alignSelf: 'stretch', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
+  skipText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  suggestList: { alignSelf: 'stretch', paddingHorizontal: 16, gap: 10, marginTop: 8 },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 12 },
+  suggestName: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  suggestRarity: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
+  addBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  addText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
   dotOn: { backgroundColor: '#fff', width: 20 },
   dotTaken: { backgroundColor: '#3ddc84' },

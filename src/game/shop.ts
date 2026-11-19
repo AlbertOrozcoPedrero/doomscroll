@@ -111,7 +111,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;
     const lvl = save.upgrades[u.id];
-    return { kind, key, icon: u.emoji, title: `${u.name} → Lv ${lvl + 1}`, description: u.describe(lvl + 1, b) };
+    return { kind, key, icon: u.emoji, title: `${u.name} · Level up`, description: u.describe(lvl + 1, b) };
   }
   if (kind === 'feed') {
     const [type, dir] = key.split(':') as [TypeId, string];
