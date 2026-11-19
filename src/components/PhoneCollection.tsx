@@ -26,7 +26,7 @@ const ROW_H = 84;
 function Header({ title, count, slots }: { title: string; count: number; slots: number }) {
   return (
     <IconText style={styles.title}>
-      {title} <Text style={styles.count}>{count}/{slots}</Text>
+      {title} <Text style={styles.count}>{slots >= 99 ? count : `${count}/${slots}`}</Text>
     </IconText>
   );
 }
@@ -35,7 +35,7 @@ function Empty({ slots, text }: { slots: number; text: string }) {
   return (
     <View style={styles.emptyBox}>
       <Text style={styles.emptyText}>{text}</Text>
-      <Text style={styles.emptySub}>{slots} free slots</Text>
+      {slots < 99 && <Text style={styles.emptySub}>{slots} free slots</Text>}
     </View>
   );
 }

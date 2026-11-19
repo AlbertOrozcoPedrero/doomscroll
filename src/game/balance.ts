@@ -56,6 +56,8 @@ export interface Balance {
 
   /** Morning shop */
   shop: {
+    /** TESTING: everything in the shop costs 0 (set back to false to restore prices) */
+    free: boolean;
     /** Random single offers of any kind (phone / feed / perk / friend / item) */
     offers: number;
     /** How likely each kind is to fill an offer slot */
@@ -194,6 +196,7 @@ export const BASE: Balance = {
   target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
 
   shop: {
+    free: true,
     offers: 3,
     offerKindWeights: { phone: 3, feed: 3, perk: 3, friends: 1.2, items: 1.8 },
     packOffers: 3,
@@ -201,9 +204,10 @@ export const BASE: Balance = {
     itemPrice: { common: 25, uncommon: 40, rare: 60 },
     rerollBase: 10, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.04 },
 
-  apps: { slots: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
+  // no max apps/friends by default (99 = unlimited; the UI hides the limit)
+  apps: { slots: 99, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
-  friends: { slots: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  friends: { slots: 99, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 

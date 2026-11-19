@@ -243,18 +243,28 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
   const side = (width - cardW) / 2;
   const cardH = Math.min(cardW * 1.45, height * 0.56);
   const full = installed.length >= slots;
-  const n = open.choices.length;
+  // picked cards leave the carousel; the pack closes once you've picked all you can
+  const choices = open.choices.filter((c) => !open.taken.includes(c.key));
+  const n = choices.length;
+  const nRef = useRef(n);
+  nRef.current = n;
   const done = open.picksLeft <= 0;
 
   useEffect(() => {
     Animated.spring(enter, { toValue: 1, friction: 7, tension: 50, useNativeDriver: ND }).start();
     const id = pos.addListener(({ value }) => {
       posNow.current = value;
-      setIndex(Math.max(0, Math.min(n - 1, Math.round(value))));
+      setIndex(Math.max(0, Math.min(nRef.current - 1, Math.round(value))));
     });
     return () => pos.removeListener(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // a card was picked: keep the carousel on a card that still exists
+  useEffect(() => {
+    if (n > 0 && posNow.current > n - 1) Animated.spring(pos, { toValue: n - 1, friction: 8, tension: 60, useNativeDriver: ND }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
 
   const goTo = (i: number, velocity = 0) => {
     const to = Math.max(0, Math.min(n - 1, i));
@@ -321,12 +331,12 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
           {open.pack.name}
         </Text>
         <View style={[styles.pickPill, done && { backgroundColor: '#3ddc84' }]}>
-          <IconText style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${n}`}</IconText>
+          <IconText style={styles.pickText}>{done ? 'All picked ✓' : `Pick ${open.picksLeft}${open.taken.length ? ' more' : ''} of ${open.choices.length}`}</IconText>
         </View>
       </View>
 
       <View style={{ width, height: cardH + 40 }} {...pan.panHandlers} testID="carousel">
-        {open.choices.map((c, i) => {
+        {choices.map((c, i) => {
           const input = [i - 1, i, i + 1];
           const x = pos.interpolate({ inputRange: [i - 1, i + 1], outputRange: [step, -step] });
           const s = pos.interpolate({ inputRange: input, outputRange: [0.86, 1, 0.86], extrapolate: 'clamp' });
@@ -334,19 +344,18 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
           const ry = pos.interpolate({ inputRange: input, outputRange: ['12deg', '0deg', '-12deg'], extrapolate: 'clamp' });
           const dealY = enter.interpolate({ inputRange: [0, 1], outputRange: [height * 0.35 + i * 40, 0] });
           const dealR = enter.interpolate({ inputRange: [0, 1], outputRange: [`${(i - index) * 12}deg`, '0deg'] });
-          const taken = open.taken.includes(c.key);
           return (
             <Animated.View key={c.key} style={{ position: 'absolute', left: side, top: 16, width: cardW, height: cardH, opacity: o, zIndex: i === index ? 2 : 1, transform: [{ perspective: 800 }, { translateX: x }, { translateY: dealY }, { rotate: dealR }, { rotateY: ry }, { scale: s }] }}>
               <Pressable style={{ flex: 1 }} onPress={() => tapOk() && (i === index ? take(c) : goTo(i))} testID={`card-${c.key}`}>
-                <Card c={c} save={save} taken={taken} dim={done && !taken} b={b} />
+                <Card c={c} save={save} taken={false} dim={done} b={b} />
               </Pressable>
               <Pressable
                 onPress={() => tapOk() && take(c)}
-                disabled={taken || done}
-                style={[styles.takeBtn, (taken || done) && styles.takeBtnOff]}
+                disabled={done}
+                style={[styles.takeBtn, done && styles.takeBtnOff]}
                 testID={`pick-${c.key}`}
               >
-                <IconText style={styles.takeText}>{c.kind === 'friends' ? (taken ? '✓ Request sent' : done ? '—' : 'Send request') : taken ? '✓ Taken' : done ? '—' : 'Take'}</IconText>
+                <IconText style={styles.takeText}>{done ? '—' : c.kind === 'friends' ? 'Send request' : 'Take'}</IconText>
               </Pressable>
             </Animated.View>
           );
@@ -354,9 +363,9 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
       </View>
 
       <View style={styles.dots}>
-        {open.choices.map((c, i) => (
+        {choices.map((c, i) => (
           <Pressable key={c.key} onPress={() => goTo(i)} hitSlop={6}>
-            <View style={[styles.dot, i === index && styles.dotOn, open.taken.includes(c.key) && styles.dotTaken]} />
+            <View style={[styles.dot, i === index && styles.dotOn]} />
           </Pressable>
         ))}
       </View>

@@ -173,8 +173,8 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
-  if (offer.kind === 'friends') return friendsFull(save) ? null : b.shop.friendPrice[FRIEND_MAP[offer.key].rarity];
-  if (offer.kind === 'items') return b.shop.itemPrice[itemInfo(offer.key).rarity];
+  if (offer.kind === 'friends') return friendsFull(save) ? null : b.shop.free ? 0 : b.shop.friendPrice[FRIEND_MAP[offer.key].rarity];
+  if (offer.kind === 'items') return b.shop.free ? 0 : b.shop.itemPrice[itemInfo(offer.key).rarity];
   const { tag, action } = parsePerk(offer.key);
   return tagPerkCost(perkLevel(save, tag, action), b);
 }
@@ -202,7 +202,7 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
 
 export const rerollCost = (save: SaveData) => {
   const b = getBalance(save.difficulty);
-  return b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0);
+  return b.shop.free ? 0 : b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0);
 };
 
 /** Refreshes allowed per morning: 1 by default, more from friends/apps that say so. */
@@ -223,7 +223,7 @@ export function reroll(save: SaveData): SaveData {
 // ---------- packs ----------
 export function packCost(save: SaveData, packId: string): number {
   const b = getBalance(save.difficulty);
-  return Math.round(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)));
+  return b.shop.free ? 0 : Math.round(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)));
 }
 
 /** Pays for a pack and returns the cards inside. */

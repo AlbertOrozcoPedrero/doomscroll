@@ -35,6 +35,9 @@ import {
 } from '../src/game/engine';
 import { NightState, SaveData } from '../src/game/types';
 
+// the shop is free in the build for testing pack visuals; the checks and bots use real prices
+for (const d of ['easy', 'normal', 'hard'] as const) getBalance(d).shop.free = false;
+
 // ---------- Unit checks ----------
 {
   const save = newSave(1234);
@@ -255,7 +258,7 @@ import { NightState, SaveData } from '../src/game/types';
   let w = applyChoice(opened.save, opened.choices[0]);
   assert.equal(w.friends.length, 1, 'friend added');
   for (const id of ['marta', 'laia', 'nuria', 'ona', 'carla']) w = addFriend(w, id);
-  assert.equal(w.friends.length, 5, 'max 5 friends');
+  assert.equal(w.friends.length, 6, 'no max friends by default');
   // friend perks apply: Marta +3 on likes
   const fctx = ctxFromSave({ ...newSave(1), friends: ['marta'] });
   let fn = startNight({ ...newSave(1), friends: ['marta'] });
@@ -266,11 +269,11 @@ import { NightState, SaveData } from '../src/game/types';
   let adNights = 0;
   for (let d = 1; d <= 40; d++) if (startNight({ ...newSave(9), day: d }).appAdSlots.length) adNights++;
   assert.ok(adNights > 10, `app ads show up (${adNights}/40 nights)`);
-  // fill dock to 5, 6th needs replace
+  // no max apps by default: a 6th just installs; replacing a slot still works
   for (const id of ['snappy', 'loopz', 'threadly', 'memedex', 'pawprint']) w = installApp(w, id);
   assert.equal(w.apps.length, 5);
-  assert.equal(installApp(w, 'doubletap'), w, 'dock full');
-  assert.equal(installApp(w, 'doubletap', 0).apps[0], 'doubletap');
+  assert.equal(installApp(w, 'doubletap').apps.length, 6, 'no max apps');
+  assert.equal(installApp(w, 'doubletap', 0).apps.at(-1), 'doubletap', 'not full: it just installs');
   // order matters: +2 then x1.25 vs x1.25 then +2
   const post = { ...startNight(newSave(1)).posts[0], viewReward: 8, tags: ['aesthetic' as const] };
   const st = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };

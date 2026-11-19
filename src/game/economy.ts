@@ -53,7 +53,7 @@ export const rarityOdds = (l: number, b: Balance) => ({
   viral: b.rarity.viral + l * b.rarity.viralPerAlgoLevel,
 });
 
-const cost = (base: number, level: number, b: Balance) => Math.round(base * Math.pow(b.costs.growth, level));
+const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : Math.round(base * Math.pow(b.costs.growth, level)));
 
 export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
 /** Moving a type bias one step further from 0 (either direction) */
