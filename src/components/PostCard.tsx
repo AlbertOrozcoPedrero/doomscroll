@@ -403,7 +403,7 @@ function PostCardBase(p: Props) {
           </>
         )}
         {/* always there (even on ads) so you can long-press it to open your saved posts */}
-        <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.onOpenSaved} badge={p.savedCount} label="Save for later" testID="save-button" />
+        <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.savedCount > 0 ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
         {interactive && (
           <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
         )}
