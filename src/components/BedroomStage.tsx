@@ -113,8 +113,8 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           Animated.timing(dead, { toValue: 1, duration: 350, useNativeDriver: true }),
           Animated.timing(deadIcon, { toValue: 1, duration: 350, useNativeDriver: true }),
         ]),
-        Animated.delay(1300),
-        Animated.timing(deadIcon, { toValue: 0, duration: 300, useNativeDriver: true }),
+        Animated.delay(900),
+        // the empty battery stays on the screen while the phone comes down and you fall asleep
         Animated.timing(zoom, { toValue: 1, duration: 900, easing: ease, useNativeDriver: true }),
         Animated.parallel([
           Animated.timing(screenOn, { toValue: 0, duration: 300, useNativeDriver: true }),
