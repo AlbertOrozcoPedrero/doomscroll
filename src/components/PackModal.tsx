@@ -162,6 +162,9 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const topRot = burst.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-35deg'] });
   const botY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.25] });
   const partsOp = burst.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] });
+  // intact pack → torn halves, swapped the instant the burst starts
+  const intactOp = burst.interpolate({ inputRange: [0, 0.02], outputRange: [1, 0], extrapolate: 'clamp' });
+  const piecesOp = burst.interpolate({ inputRange: [0, 0.02, 0.6, 1], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' });
   const fxOp = burst.interpolate({ inputRange: [0, 0.1], outputRange: [1, 0], extrapolate: 'clamp' });
 
 
@@ -189,11 +192,15 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
             <Aura color={aura.color} width={packW} height={packH} dim={false} />
           </Animated.View>
         )}
-        {/* the pack splits on the same jagged line the cracks draw: body drops, seal strip flies off */}
-        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: partsOp, transform: [{ translateY: botY }] }}>
+        {/* the whole pack until it bursts (no tear line on it before then) */}
+        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: intactOp }}>
+          <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare />
+        </Animated.View>
+        {/* at the burst it splits on the same jagged line the cracks draw: body drops, seal strip flies off */}
+        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: piecesOp, transform: [{ translateY: botY }] }}>
           <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare piece="body" />
         </Animated.View>
-        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: partsOp, transformOrigin: '50% 14%', transform: [{ translateY: topY }, { rotate: topRot }] }}>
+        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: piecesOp, transformOrigin: '50% 14%', transform: [{ translateY: topY }, { rotate: topRot }] }}>
           <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare piece="flap" />
         </Animated.View>
         {/* shine sweep + cracks (only before the burst) */}
