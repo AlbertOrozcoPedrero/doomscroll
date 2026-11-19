@@ -79,6 +79,8 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
     update(next);
     const left = pack.picksLeft - 1;
     setPack({ ...pack, picksLeft: left, taken: [...pack.taken, choiceKey] });
+    // picked everything you can: close the pack right away (a beat to see the stamp)
+    if (left <= 0) setTimeout(() => setPack(null), 450);
   };
 
   const Offer = ({ o }: { o: ShopOffer }) => {
