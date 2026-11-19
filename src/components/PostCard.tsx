@@ -8,6 +8,7 @@ import { isInteractive } from '../game/engine';
 import { FRIEND_MAP } from '../game/friends';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt } from '../theme';
+import { breakdownLines, lineText } from '../game/breakdown';
 import { AppIcon } from './AppsDock';
 import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
@@ -86,52 +87,6 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
 }
 
 const LEADER = '·'.repeat(80);
-
-/**
- * "Tap to see why": every line has the same 3 parts —
- *   [who did it]: [what it does] ([what it changed])  — one flowing line
- * e.g.  🤣 MemeDex: Mult ×1.5 (+3)   |   ⚡ If the next post is [Memes]: +10 🧠
- * Combo steps are replaced by one line per combo that landed.
- */
-type BLine = { rule: { add?: number; mult?: number }; source: string; delta?: number };
-function breakdownLines(steps: Step[], hits: Combo[]): BLine[] {
-  const out: BLine[] = [];
-  let combosDone = false;
-  for (const st of steps) {
-    if (st.source === '🔗 Combo') {
-      if (combosDone) continue;
-      combosDone = true;
-      if (!hits.length) {
-        out.push({ rule: st.mult !== undefined ? { mult: st.mult } : { add: st.delta }, source: '[icon:link] Combo', delta: st.delta });
-        continue;
-      }
-      // per-combo lines; flat adds are exact, multipliers share the combined change on the last one
-      const multStep = steps.find((x) => x.source === '🔗 Combo' && x.mult !== undefined);
-      const addStep = steps.find((x) => x.source === '🔗 Combo' && x.mult === undefined);
-      // only the combos that touched this value (flat adds only affect Seen)
-      const relevant = hits.filter((c) => (c.add ? !!addStep : !!multStep));
-      const mults = relevant.filter((c) => !c.add);
-      relevant.forEach((c) => {
-        const isLastMult = !c.add && c === mults[mults.length - 1];
-        out.push({
-          rule: c.add ? { add: c.add } : { mult: c.mult },
-          source: `[icon:bolt] If the next post is [${c.match.kind}:${c.match.id}]`,
-          delta: c.add ? c.add : isLastMult ? multStep?.delta : undefined,
-        });
-      });
-      continue;
-    }
-    out.push({ rule: st.mult !== undefined ? { mult: st.mult } : { add: st.delta }, source: st.source, delta: st.delta });
-  }
-  return out;
-}
-
-function lineText(l: BLine): string {
-  const delta = l.delta !== undefined ? ` (${fmt(l.delta)})` : '';
-  if (l.rule.mult !== undefined) return `${l.source}: [mult:${l.rule.mult}]${delta}`;
-  const add = l.rule.add ?? 0;
-  return `${l.source}: [${add >= 0 ? '+' : '-'}${Math.abs(add)}]`;
-}
 
 function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
   const lines = breakdownLines(steps, hits);

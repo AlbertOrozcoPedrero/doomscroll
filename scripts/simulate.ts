@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../src/game/balance';
 import { tagScope, tagsForType, TYPES } from '../src/game/content';
 import { FRIEND_MAP } from '../src/game/friends';
+import { breakdownLines } from '../src/game/breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';
 import { applySeen, resolveApps } from '../src/game/apps';
 import { applyItem } from '../src/game/items';
@@ -48,6 +49,39 @@ import { NightState, SaveData } from '../src/game/types';
   const c = startNight({ ...save, seed: 999 });
   assert.notEqual(JSON.stringify(c.posts[0]), JSON.stringify(a.posts[0]), 'different seed → different feed');
 
+  {
+    // combos: Mult ×N boosts Seen AND Like, flat +N only Seen — and "tap to see why" shows a line for each
+    let mults = 0, adds = 0;
+    for (let sd = 1; sd < 80 && (mults < 5 || adds < 5); sd++) {
+      const sv = { ...newSave(sd), upgrades: { ...newSave(sd).upgrades, likes: 30 } };
+      const cx = ctxFromSave(sv);
+      let n = startNight(sv);
+      for (let i = 0; i < 80 && !n.ended; i++) {
+        if (n.posts[n.index].combo && n.likesLeft > 0) n = likeCurrent(n);
+        n = nextPost(cx, { ...n, battery: 100, sleepiness: 0 });
+        const q = n.posts[n.index];
+        if (!q.hitCombos?.length) continue;
+        const seenLines = breakdownLines(q.viewSteps, q.hitCombos).filter((l) => l.source.includes('If the next post is'));
+        const likeLines = breakdownLines(q.likeSteps, q.hitCombos).filter((l) => l.source.includes('If the next post is'));
+        for (const c of q.hitCombos) {
+          if (c.add) {
+            adds++;
+            assert.ok(seenLines.some((l) => l.rule.add === c.add), 'flat combo shown under Seen');
+            assert.ok(!likeLines.some((l) => l.rule.add !== undefined), 'flat combo never under Like');
+          } else if (q.viewReward > 0 && q.likeReward > 0) {
+            mults++;
+            assert.ok(seenLines.some((l) => l.rule.mult === c.mult), 'mult combo shown under Seen');
+            assert.ok(likeLines.some((l) => l.rule.mult === c.mult), 'mult combo shown under Like');
+          }
+        }
+        // the lines' changes add up to what the post actually gives
+        const sumOf = (lines: ReturnType<typeof breakdownLines>) => lines.reduce((a2, l) => a2 + (l.delta ?? 0), 0);
+        assert.equal(q.baseView + sumOf(breakdownLines(q.viewSteps, q.hitCombos)), q.viewReward, 'Seen lines add up');
+        assert.equal(q.baseLike + sumOf(breakdownLines(q.likeSteps, q.hitCombos)), q.likeReward, 'Like lines add up');
+      }
+    }
+    assert.ok(mults >= 5 && adds >= 5, `found combo hits (${mults} mult, ${adds} flat)`);
+  }
   // the first post of a night is never an ad
   for (let sd = 1; sd <= 300; sd++) {
     const f = startNight({ ...save, seed: sd }).posts[0];
