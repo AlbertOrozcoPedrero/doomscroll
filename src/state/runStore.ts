@@ -25,7 +25,8 @@ import { NightResult, SaveData } from '../game/types';
 
 export type Screen =
   | { name: 'menu' }
-  | { name: 'home' }
+  /** `morning`: play the wake-up animation (grab the phone) before the shop */
+  | { name: 'home'; morning?: boolean }
   | { name: 'week' }
   | { name: 'night'; key: number }
   | { name: 'summary'; result: NightResult; first: boolean };
@@ -118,7 +119,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       const next = applyResult(cur, result);
       const ended = next.runOver || next.runWon;
       // The "Good morning" summary is skipped: straight to the shop. Game over / won still show it.
-      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home' } });
+      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home', morning: true } });
     },
 
     buyOffer: (id) => edit((s) => buyOffer(s, id)),

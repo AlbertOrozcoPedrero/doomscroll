@@ -7,7 +7,7 @@ import { TYPE_MAP } from '../game/content';
 import { isInteractive } from '../game/engine';
 import { FRIEND_MAP } from '../game/friends';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
-import { colors, fmt } from '../theme';
+import { colors, fmt, RARITY } from '../theme';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { AppIcon } from './AppsDock';
 import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
@@ -52,7 +52,7 @@ interface Props {
 }
 
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, viral: '#ff4dd2' } as const;
-const APP_RARITY = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
+const APP_RARITY = { common: RARITY.common.color, uncommon: RARITY.uncommon.color, rare: RARITY.rare.color } as const;
 const RAIL_W = 48;
 /** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
 const CARD_INSET = 5;

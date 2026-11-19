@@ -30,8 +30,9 @@ const ND = Platform.OS !== 'web';
 const TAKE_H = 58;
 const RARITY: Record<string, { edge: [string, string]; label: string; text: string }> = {
   common: { edge: ['#3a3a4d', '#24242f'], label: 'COMMON', text: '#b8b8c8' },
-  uncommon: { edge: ['#7fd8ff', '#2f6bff'], label: 'UNCOMMON', text: '#7fd8ff' },
-  rare: { edge: ['#fff1a8', '#ffb300'], label: 'RARE', text: '#ffd23f' },
+  uncommon: { edge: ['#9bf0bf', '#1f9d57'], label: 'UNCOMMON', text: '#3ddc84' },
+  rare: { edge: ['#9cc0ff', '#2f5fe0'], label: 'RARE', text: '#4f8cff' },
+  legend: { edge: ['#fff1a8', '#ffb300'], label: 'LEGEND', text: '#ffcc33' },
 };
 const haptic = (f: () => Promise<void>) => {
   if (Platform.OS !== 'web') f().catch(() => {});

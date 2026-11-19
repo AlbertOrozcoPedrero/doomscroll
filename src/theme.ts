@@ -15,4 +15,13 @@ export const colors = {
   gold: '#ffcc33',
 };
 
+/** Rarity scale used for friends, apps and pack cards: grey C · green U · blue R · gold L. */
+export const RARITY = {
+  common: { color: '#9aa0b5', letter: 'C', label: 'Common' },
+  uncommon: { color: '#3ddc84', letter: 'U', label: 'Uncommon' },
+  rare: { color: '#4f8cff', letter: 'R', label: 'Rare' },
+  legend: { color: '#ffcc33', letter: 'L', label: 'Legend' },
+} as const;
+export type RarityName = keyof typeof RARITY;
+
 export const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);

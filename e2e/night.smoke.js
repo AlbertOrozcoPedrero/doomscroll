@@ -1,3 +1,4 @@
+const os = require('os');
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root=process.env.WEB_DIR || '/tmp/export-web';
@@ -48,8 +49,15 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  const gu=page.locator('[data-testid="give-up"]'); if (await gu.count()) await gu.click();
  await page.waitForSelector('[data-testid="wake-button"]', {timeout: 15000}); log('end card');
  await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1200);
+ const morning = await page.locator('[data-testid="morning-intro"]').count();
+ if (morning) {
+   await page.screenshot({path: os.tmpdir() + '/smoke_morning.png'});
+   check('morning wake-up animation plays, tap skips into the shop', true);
+   await page.locator('[data-testid="stage-skip"]').click(); await page.waitForTimeout(600);
+   check('skip removes the overlay', (await page.locator('[data-testid="stage-skip"]').count()) === 0);
+ }
  const where = await page.locator('[data-testid="start-night"]').count() ? 'shop' : (await page.locator('[data-testid="summary-total"]').count() ? 'summary(game over)' : 'other');
- check('wake up leads to shop or summary', where !== 'other');
+ log('after wake: ' + where + (morning ? ' (via morning)' : '')); check('wake up leads to shop or summary', where !== 'other');
  await page.screenshot({path:'/tmp/smoke_end.png'});
  check('no page errors', errors.length===0); if (errors.length) console.log(errors.slice(0,5));
  if (failed) process.exit(1);

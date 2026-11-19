@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BedroomScene, PHONE_REST, sceneToScreen, Weather, WeatherLayer } from './BedroomScene';
+import { BedroomScene, PHONE_REST, sceneToScreen, TimeOfDay, Weather, WeatherLayer } from './BedroomScene';
 import { Eyelids } from './SleepEffects';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep' | 'outro-battery';
@@ -17,6 +17,8 @@ interface Props {
   children: ReactNode;
   /** Weather outside the window tonight */
   weather?: Weather;
+  /** 'morning': you wake up (eyes open) in a sunny room and grab the phone to go to the shop */
+  time?: TimeOfDay;
 }
 
 const SKIN = '#e1a27c';
@@ -28,7 +30,8 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night' }: Props) {
+  const morning = time === 'morning';
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
   const reach = useRef(new Animated.Value(startsInRoom ? 0 : 1)).current;
@@ -71,7 +74,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     let anim: Animated.CompositeAnimation | null = null;
     const ease = Easing.inOut(Easing.cubic);
     if (phase === 'intro') {
-      zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); eyes.setValue(1); dead.setValue(0); deadIcon.setValue(0); fadeIn.setValue(1); loading.setValue(0);
+      zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); eyes.setValue(morning ? 0 : 1); dead.setValue(0); deadIcon.setValue(0); fadeIn.setValue(morning ? 0 : 1); loading.setValue(0);
       // Timeline: room fades in → hand grabs the phone (screen still off) → the app opens:
       // the splash + loading bar run while the phone comes to your face and merges with the
       // real screen, and the bar finishes MERGE_HOLD ms after the merge. Then the splash fades.
@@ -80,7 +83,14 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       const MERGE = 700; // zoom until it fills the screen
       const MERGE_HOLD = 500; // keep the loading screen up a bit after the merge
       anim = Animated.sequence([
-        Animated.timing(fadeIn, { toValue: 0, duration: 500, useNativeDriver: true }),
+        morning
+          ? // waking up: sleepy blinks, then the eyes open on a sunny room
+            Animated.sequence([
+              Animated.timing(eyes, { toValue: 0.4, duration: 450, easing: ease, useNativeDriver: false }),
+              Animated.timing(eyes, { toValue: 0.1, duration: 250, easing: ease, useNativeDriver: false }),
+              Animated.timing(eyes, { toValue: 1, duration: 600, easing: ease, useNativeDriver: false }),
+            ])
+          : Animated.timing(fadeIn, { toValue: 0, duration: 500, useNativeDriver: true }),
         Animated.timing(reach, { toValue: 1, duration: 650, easing: ease, useNativeDriver: true }),
         Animated.parallel([
           Animated.timing(screenOn, { toValue: 1, duration: 250, useNativeDriver: true }),
@@ -134,7 +144,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const skip = () => {
     running.current?.stop();
     if (phase === 'intro') {
-      zoom.setValue(2); reach.setValue(1); lock.setValue(0); screenOn.setValue(1); fadeIn.setValue(0);
+      zoom.setValue(2); reach.setValue(1); lock.setValue(0); screenOn.setValue(1); fadeIn.setValue(0); eyes.setValue(1);
       finish(onIntroDone);
     } else if (phase !== 'playing') {
       eyes.setValue(phase === 'outro-asleep' ? 0 : 1);
@@ -147,9 +157,9 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
-      <BedroomScene width={W} height={H} weather={weather} />
+      <BedroomScene width={W} height={H} weather={weather} time={time} />
       {/* animated only while the room is visible (not while you're scrolling) */}
-      <WeatherLayer width={W} height={H} weather={weather ?? 'clear'} animate={phase !== 'playing'} />
+      {!morning && <WeatherLayer width={W} height={H} weather={weather ?? 'clear'} animate={phase !== 'playing'} />}
 
       {/* The phone (and the hand holding it) */}
       <Animated.View

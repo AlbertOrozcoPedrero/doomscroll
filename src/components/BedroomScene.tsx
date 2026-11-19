@@ -47,15 +47,22 @@ const STARS = [
  * First-person view: lying in bed, looking down at your feet under the blanket.
  * Window with moon on the left, poster on the wall. Your phone lies on the blanket.
  */
-export function BedroomScene({ width, height, weather = 'clear' }: { width: number; height: number; weather?: Weather }) {
+export type TimeOfDay = 'night' | 'morning';
+
+/** Morning palette: the same room in daylight (blue sky, sun, warm light). */
+const DAY = { wall: ['#f1dcc2', '#dcc0a0'], floor: '#b8946f', frame: '#fbf3e6', sky: ['#6ec3ff', '#d4f0ff'], beam: '#fff1b8', curtain: '#d9879a', rod: '#a0705a' };
+
+export function BedroomScene({ width, height, weather = 'clear', time = 'night' }: { width: number; height: number; weather?: Weather; time?: TimeOfDay }) {
+  const day = time === 'morning';
+  if (day) weather = 'clear';
   const wet = weather === 'rainy' || weather === 'stormy';
-  const sky = weather === 'clear' ? ['#24387a', '#0e1638'] : weather === 'cloudy' ? ['#2a3566', '#121a3a'] : weather === 'rainy' ? ['#1d2547', '#0b1027'] : ['#1a1d3a', '#090b1e'];
+  const sky = day ? DAY.sky : weather === 'clear' ? ['#24387a', '#0e1638'] : weather === 'cloudy' ? ['#2a3566', '#121a3a'] : weather === 'rainy' ? ['#1d2547', '#0b1027'] : ['#1a1d3a', '#090b1e'];
   return (
     <Svg width={width} height={height} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice">
       <Defs>
         <LinearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#1d2148" />
-          <Stop offset="1" stopColor="#12142e" />
+          <Stop offset="0" stopColor={day ? DAY.wall[0] : '#1d2148'} />
+          <Stop offset="1" stopColor={day ? DAY.wall[1] : '#12142e'} />
         </LinearGradient>
         <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor={sky[0]} />
@@ -81,23 +88,35 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
           <Stop offset="0" stopColor="#fff7c2" stopOpacity="0.55" />
           <Stop offset="1" stopColor="#fff7c2" stopOpacity="0" />
         </RadialGradient>
+        <RadialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+          <Stop offset="0" stopColor="#fff3a6" stopOpacity="0.9" />
+          <Stop offset="1" stopColor="#fff3a6" stopOpacity="0" />
+        </RadialGradient>
         <LinearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#bcd0ff" stopOpacity="0.16" />
-          <Stop offset="1" stopColor="#bcd0ff" stopOpacity="0" />
+          <Stop offset="0" stopColor={day ? DAY.beam : '#bcd0ff'} stopOpacity={day ? 0.45 : 0.16} />
+          <Stop offset="1" stopColor={day ? DAY.beam : '#bcd0ff'} stopOpacity="0" />
         </LinearGradient>
       </Defs>
 
       {/* Wall + floor */}
       <Rect x="0" y="0" width={SCENE_W} height={SCENE_H} fill="url(#wall)" />
-      <Rect x="0" y="470" width={SCENE_W} height="80" fill="#0c0e22" />
+      <Rect x="0" y="470" width={SCENE_W} height="80" fill={day ? DAY.floor : '#0c0e22'} />
 
       {/* Window */}
-      <Rect x="34" y="84" width="146" height="186" rx="6" fill="#2a2f5e" />
+      <Rect x="34" y="84" width="146" height="186" rx="6" fill={day ? DAY.frame : '#2a2f5e'} />
       <Rect x="42" y="92" width="130" height="170" fill="url(#sky)" />
       <G clipPath="url(#win)">
-        {(weather === 'clear' || weather === 'cloudy') &&
+        {day && (
+          <G>
+            <Circle cx="132" cy="140" r="56" fill="url(#sunGlow)" />
+            <Circle cx="132" cy="140" r="22" fill="#ffd84a" />
+            <Ellipse cx="72" cy="215" rx="26" ry="10" fill="#ffffff" opacity={0.85} />
+            <Ellipse cx="90" cy="208" rx="16" ry="9" fill="#ffffff" opacity={0.85} />
+          </G>
+        )}
+        {!day && (weather === 'clear' || weather === 'cloudy') &&
           STARS.slice(0, weather === 'clear' ? STARS.length : 3).map(([x, y, r], i) => <Circle key={i} cx={x} cy={y} r={r} fill="#ffffff" opacity={0.8} />)}
-        {weather !== 'stormy' && (
+        {!day && weather !== 'stormy' && (
           <G opacity={weather === 'clear' ? 1 : weather === 'cloudy' ? 0.85 : 0.35}>
             <Circle cx="132" cy="138" r="46" fill="url(#moonGlow)" />
             <Circle cx="132" cy="138" r="20" fill="#f6f1c8" />
@@ -107,12 +126,12 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
         )}
         {/* clouds, rain and lightning are animated on top: see WeatherLayer */}
       </G>
-      <Rect x="105" y="92" width="4" height="170" fill="#2a2f5e" />
-      <Rect x="42" y="175" width="130" height="4" fill="#2a2f5e" />
+      <Rect x="105" y="92" width="4" height="170" fill={day ? DAY.frame : '#2a2f5e'} />
+      <Rect x="42" y="175" width="130" height="4" fill={day ? DAY.frame : '#2a2f5e'} />
       {/* Curtains */}
-      <Path d="M26 76 Q46 170 30 290 L16 290 L16 76 Z" fill="#6b3a6e" />
-      <Path d="M188 76 Q168 170 184 290 L198 290 L198 76 Z" fill="#6b3a6e" />
-      <Rect x="12" y="70" width="190" height="8" rx="4" fill="#3a2a40" />
+      <Path d="M26 76 Q46 170 30 290 L16 290 L16 76 Z" fill={day ? DAY.curtain : '#6b3a6e'} />
+      <Path d="M188 76 Q168 170 184 290 L198 290 L198 76 Z" fill={day ? DAY.curtain : '#6b3a6e'} />
+      <Rect x="12" y="70" width="190" height="8" rx="4" fill={day ? DAY.rod : '#3a2a40'} />
 
       {/* Poster + shelf */}
       <Rect x="250" y="110" width="96" height="128" rx="4" fill="#3d2f66" />
@@ -149,7 +168,7 @@ export function BedroomScene({ width, height, weather = 'clear' }: { width: numb
       <Path d="M-30 800 Q195 760 420 800 L420 844 L-30 844 Z" fill="#c9cfe8" opacity={0.9} />
 
       {/* Phone glow on the blanket where it lies */}
-      <Ellipse cx="300" cy="700" rx="46" ry="16" fill="#9fb4ff" opacity={0.12} />
+      {!day && <Ellipse cx="300" cy="700" rx="46" ry="16" fill="#9fb4ff" opacity={0.12} />}
 
       {/* Your left hand resting on the blanket */}
       <Ellipse cx="78" cy="790" rx="34" ry="22" fill="#e1a27c" />

@@ -2,12 +2,22 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, IconText } from './Icons';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { colors } from '../theme';
+import { colors, RARITY, RarityName } from '../theme';
 import { RichText } from './Chips';
 
-const RARITY_RING = { common: 'rgba(255,255,255,0.35)', uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
+const RARITY_RING = { common: 'rgba(255,255,255,0.35)', uncommon: RARITY.uncommon.color, rare: RARITY.rare.color, legend: RARITY.legend.color } as const;
 
-export function FriendAvatar({ id, size, showName = true }: { id: string; size: number; showName?: boolean }) {
+/** Round letter badge for a rarity (C / U / R / L), meant for an avatar's bottom-right corner. */
+export function RarityBadge({ rarity, size = 18 }: { rarity: RarityName; size?: number }) {
+  const r = RARITY[rarity] ?? RARITY.common;
+  return (
+    <View style={[styles.badge, { width: size, height: size, borderRadius: size / 2, backgroundColor: r.color }]} accessibilityLabel={r.label} testID={`rarity-${rarity}`}>
+      <Text style={[styles.badgeText, { fontSize: size * 0.58 }]}>{r.letter}</Text>
+    </View>
+  );
+}
+
+export function FriendAvatar({ id, size, showName = true, badge = false }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
   const f = FRIEND_MAP[id];
   if (!f) return null;
   return (
@@ -17,6 +27,11 @@ export function FriendAvatar({ id, size, showName = true }: { id: string; size: 
         <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: f.color }]}>
           <Text style={{ fontSize: size * 0.55 }}>{f.avatar}</Text>
         </View>
+        {badge && (
+          <View style={styles.badgeSpot}>
+            <RarityBadge rarity={f.rarity} size={Math.max(16, Math.round(size * 0.4))} />
+          </View>
+        )}
       </View>
       {showName && (
         <Text style={styles.name} numberOfLines={1}>
@@ -56,7 +71,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
   if (!f) return null;
   return (
     <View style={styles.card} testID="friend-details">
-      <FriendAvatar id={id} size={44} showName={false} />
+      <FriendAvatar id={id} size={44} showName={false} badge />
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>
           {f.title}
@@ -73,7 +88,6 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
   );
 }
 
-const RARITY_TEXT = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
 
 /**
  * The one way a friend is shown everywhere (pack suggestions, your friends, share sheet):
@@ -84,12 +98,11 @@ export function FriendRow({ id, action, extra, trailing, dim, testID, style }: {
   if (!f) return null;
   return (
     <View style={[styles.fRow, style, dim && { opacity: 0.4 }]} testID={testID}>
-      <FriendAvatar id={id} size={44} showName={false} />
+      <FriendAvatar id={id} size={44} showName={false} badge />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.fName} numberOfLines={1}>
           {f.title}
         </Text>
-        <Text style={[styles.fRarity, { color: RARITY_TEXT[f.rarity] }]}>{f.rarity.toUpperCase()}</Text>
         {extra}
         <RichText text={friendText(f)} size={12} color={colors.textDim} />
       </View>
@@ -139,7 +152,9 @@ export function RemoveFriendButton({ value, onRemove, testID }: { value: number;
 const styles = StyleSheet.create({
   fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
   fName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  fRarity: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
+  badgeSpot: { position: 'absolute', right: -4, bottom: -4 },
+  badge: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
+  badgeText: { color: '#0b0a12', fontWeight: '900', includeFontPadding: false },
   fBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   fBtnOff: { backgroundColor: colors.surface2, opacity: 0.6 },
   fBtnText: { color: '#fff', fontWeight: '900', fontSize: 13 },

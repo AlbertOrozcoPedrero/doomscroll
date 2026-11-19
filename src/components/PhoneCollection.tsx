@@ -3,7 +3,7 @@ import { IconText } from './Icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { APP_MAP } from '../game/apps';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { colors } from '../theme';
+import { colors, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { RichText } from './Chips';
 import { DraggableList } from './DraggableList';
@@ -20,7 +20,7 @@ import { FriendRow, RemoveFriendButton } from './Friends';
  * (The horizontal "quick view" dock lives in AppsDock / FriendsRow; it's unused for now.)
  */
 
-const RARITY_COLOR = { common: colors.textDim, uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
+const RARITY_COLOR = { common: RARITY.common.color, uncommon: RARITY.uncommon.color, rare: RARITY.rare.color } as const;
 const ROW_H = 84;
 const FRIEND_ROW_H = 104;
 

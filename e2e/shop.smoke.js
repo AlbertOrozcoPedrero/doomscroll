@@ -24,7 +24,20 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  const t0=await page.locator('[data-testid="post-type"]').last().innerText().catch(()=> '');
  for (let i=0;i<3;i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  check('night 2: swiping works', t0 !== await page.locator('[data-testid="post-type"]').last().innerText().catch(()=> ''));
- // pack persistence: open a pack, reload, still open
+ // go to sleep → Wake up → the morning animation (skippable) → shop
+ await page.locator('[data-testid="go-to-sleep"]').click(); await page.waitForTimeout(500);
+ await page.locator('[data-testid="confirm-ok"]').click(); await page.waitForTimeout(500);
+ const gu=page.locator('[data-testid="give-up"]'); if (await gu.count()) await gu.click();
+ await page.waitForSelector('[data-testid="wake-button"]', {timeout: 15000});
+ await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1600);
+ const morning = await page.locator('[data-testid="morning-intro"]').count();
+ const ended = await page.locator('[data-testid="summary-total"]').count();
+ log(morning ? 'morning animation' : ended ? 'run ended (summary)' : 'other');
+ if (morning) {
+   await page.screenshot({path: require('os').tmpdir() + '/smoke_morning.png'});
+   await page.locator('[data-testid="stage-skip"]').click(); await page.waitForTimeout(700);
+   check('morning: tap skips into the shop', (await page.locator('[data-testid="stage-skip"]').count()) === 0 && (await page.locator('[data-testid="start-night"]').count()) > 0);
+ } else check('wake up → morning animation or summary', ended > 0);
  check('no page errors', errors.length===0);
  if (failed) process.exit(1);
  await b.close(); server.close();

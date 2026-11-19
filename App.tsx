@@ -6,6 +6,7 @@ import { AdHost } from './src/ads/AdHost';
 import { loadSave, writeSave } from './src/game/storage';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
+import { MorningScreen } from './src/screens/MorningScreen';
 import { NightScreen } from './src/screens/NightScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { WeekScreen } from './src/screens/WeekScreen';
@@ -48,7 +49,8 @@ export default function App() {
         {screen.name === 'menu' && (
           <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={() => run().newRun()} onAbandon={() => run().abandon()} />
         )}
-        {screen.name === 'home' && <HomeScreen save={save} onStart={() => run().toWeek()} />}
+        {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
+        {screen.name === 'home' && screen.morning && <MorningScreen save={save} onStart={() => run().toWeek()} />}
         {screen.name === 'week' && <WeekScreen save={save} onPlay={() => run().playNight()} onSkip={() => run().skipNight()} onExit={() => run().toMenu()} />}
         {screen.name === 'night' && <NightScreen key={screen.key} save={save} onFinish={(r) => run().bankNight(r)} onExit={() => run().toMenu()} />}
         {screen.name === 'summary' && (

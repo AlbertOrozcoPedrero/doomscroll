@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { APP_MAP } from '../game/apps';
 import { colors } from '../theme';
 
-const RARITY_RING = { common: 'rgba(255,255,255,0.25)', uncommon: '#5ec8ff', rare: '#ffcc33' } as const;
+const RARITY_RING = { common: 'rgba(255,255,255,0.25)', uncommon: '#3ddc84', rare: '#4f8cff' } as const;
 
 export function AppIcon({ id, size, showName = true }: { id: string; size: number; showName?: boolean }) {
   const a = APP_MAP[id];
