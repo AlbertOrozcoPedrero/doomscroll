@@ -240,6 +240,15 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   );
   const topOffset = hudBottom(insets.top);
   const total = projectedTotal(ctx, night);
+  // Missed the target: no "Wake up" card, straight to Game over once the outro has played.
+  const result = useMemo(() => (phase === 'end' ? A().finish() : null), [phase, night]); // eslint-disable-line react-hooks/exhaustive-deps
+  const runOver = !!result && !result.passed;
+  const handedOff = useRef(false);
+  useEffect(() => {
+    if (!runOver || !result || handedOff.current) return;
+    handedOff.current = true;
+    onFinish(result);
+  }, [runOver, result, onFinish]);
   // the bedroom animation keeps its outro pose while the end card is up
   const stagePhase: StagePhase = phase === 'end' ? (night.ended === 'battery' ? 'outro-battery' : 'outro-asleep') : phase === 'prompt' ? 'playing' : phase;
 
@@ -343,7 +352,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         post={current ?? null}
         friends={ctx.shareFriends}
         sharedTo={night.sharedTo}
-        charges={sharesLeft(ctx, night)}
+        targets={current ? shareTargets(ctx, night, current) : []}
         onClose={() => A().close()}
         onPick={(id) => A().shareTo(id)}
       />
@@ -432,7 +441,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         </View>
       )}
 
-      {phase === 'end' && night.ended && (
+      {phase === 'end' && night.ended && !runOver && (
         <View style={styles.endOverlay} testID="night-end">
           <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>

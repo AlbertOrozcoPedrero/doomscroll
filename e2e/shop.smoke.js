@@ -28,10 +28,10 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  await page.locator('[data-testid="go-to-sleep"]').click(); await page.waitForTimeout(500);
  await page.locator('[data-testid="confirm-ok"]').click(); await page.waitForTimeout(500);
  const gu=page.locator('[data-testid="give-up"]'); if (await gu.count()) await gu.click();
- await page.waitForSelector('[data-testid="wake-button"]', {timeout: 15000});
- await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1600);
+ await page.waitForSelector('[data-testid="wake-button"], [data-testid="game-over"]', {timeout: 15000});
+ if (await page.locator('[data-testid="wake-button"]').count()) { await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1600); }
  const morning = await page.locator('[data-testid="morning-intro"]').count();
- const ended = await page.locator('[data-testid="summary-total"]').count();
+ const ended = await page.locator('[data-testid="game-over"]').count();
  log(morning ? 'morning animation' : ended ? 'run ended (summary)' : 'other');
  if (morning) {
    await page.screenshot({path: require('os').tmpdir() + '/smoke_morning.png'});

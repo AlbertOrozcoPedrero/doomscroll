@@ -10,7 +10,7 @@ import { breakdownLines } from '../src/game/breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';
 import { applySeen, resolveApps } from '../src/game/apps';
 import { applyItem } from '../src/game/items';
-import { skipNight } from '../src/game/run';
+import { skipNight, totalNights } from '../src/game/run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../src/game/economy';
 import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../src/game/shop';
 import {
@@ -51,7 +51,7 @@ function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finis
       break;
     }
     const p = n.posts[n.index];
-    if (policy === 'smart' && p.appAd && save.apps.length + installs.length < 5) installs.push(p.appAd);
+    if (policy === 'smart' && p.appAd && save.apps.length + installs.length < getBalance(save.difficulty).apps.slots) installs.push(p.appAd);
     if (policy === 'smart') {
       const comboValue = p.combo ? 6 : 0;
       if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n);
@@ -111,5 +111,6 @@ function campaign(policy: Policy, maxNights: number, difficulty: Difficulty) {
 }
 
 const diff = (process.argv[2] as Difficulty) || 'normal';
-campaign('passive', 21, diff);
-campaign('smart', 21, diff);
+const nights = totalNights({ difficulty: diff });
+campaign('passive', nights, diff);
+campaign('smart', nights, diff);

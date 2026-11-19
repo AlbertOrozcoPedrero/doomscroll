@@ -13,6 +13,8 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  const night = async () => page.evaluate(()=>0);
  await page.goto('http://localhost:8790/'); await page.waitForTimeout(1500);
  await page.locator('[data-testid="menu-new-run"]').click(); await page.waitForTimeout(800);
+ check('new run asks for the difficulty (Test included)', (await page.locator('[data-testid="new-run-test"]').count()) > 0);
+ await page.locator('[data-testid="new-run-test"]').click(); await page.waitForTimeout(800);
  for (let k=0;k<4;k++){ const s=page.locator('[data-testid="stage-skip"]'); if (await s.count()) await s.first().click().catch(()=>{}); await page.waitForTimeout(900);} await page.waitForTimeout(1500);
  check('feed visible', !!(await vis(page,'[data-testid="feed"]')));
  // find an interactive post
@@ -47,8 +49,9 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  await page.locator('[data-testid="confirm-ok"]').click();
  await page.waitForTimeout(500);
  const gu=page.locator('[data-testid="give-up"]'); if (await gu.count()) await gu.click();
- await page.waitForSelector('[data-testid="wake-button"]', {timeout: 15000}); log('end card');
- await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1200);
+ await page.waitForSelector('[data-testid="wake-button"], [data-testid="game-over"]', {timeout: 15000}); log('end card');
+ if (await page.locator('[data-testid="wake-button"]').count()) { await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1200); }
+ else check('missed target → straight to game over (no Wake up)', (await page.locator('[data-testid="new-run"]').count()) > 0 && (await page.locator('[data-testid="summary-menu"]').count()) > 0);
  const morning = await page.locator('[data-testid="morning-intro"]').count();
  if (morning) {
    await page.screenshot({path: os.tmpdir() + '/smoke_morning.png'});
@@ -56,7 +59,7 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
    await page.locator('[data-testid="stage-skip"]').click(); await page.waitForTimeout(600);
    check('skip removes the overlay', (await page.locator('[data-testid="stage-skip"]').count()) === 0);
  }
- const where = await page.locator('[data-testid="start-night"]').count() ? 'shop' : (await page.locator('[data-testid="summary-total"]').count() ? 'summary(game over)' : 'other');
+ const where = await page.locator('[data-testid="start-night"]').count() ? 'shop' : (await page.locator('[data-testid="game-over"]').count() ? 'game over' : 'other');
  log('after wake: ' + where + (morning ? ' (via morning)' : '')); check('wake up leads to shop or summary', where !== 'other');
  await page.screenshot({path:'/tmp/smoke_end.png'});
  check('no page errors', errors.length===0); if (errors.length) console.log(errors.slice(0,5));

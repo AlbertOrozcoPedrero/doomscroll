@@ -1,9 +1,10 @@
 /**
- * Apps are the game's "jokers". You install up to 5 on your phone, and they apply
+ * Apps are the game's "jokers". You install them on your phone (no limit by default), and they apply
  * LEFT → RIGHT, so order matters: put flat bonuses (+) before multipliers (×).
  * Add a new app by appending to APPS. The hooks are documented on AppHooks.
  * Descriptions use tokens rendered as chips: [type:x] [tag:x] [kind:x] [mult:x] [see] [like] [+N].
  */
+import { BASE } from './balance';
 import { AppRarity, ActiveCombo, Post, TypeId } from './types';
 
 export interface AppState {
@@ -53,28 +54,32 @@ export interface AppDef {
 }
 
 const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
+// Effect sizes live in balance.ts → appFx (descriptions are built from them).
+const A = BASE.appFx;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const minCombo = Math.min(...BASE.combo.mults);
 
 export const APPS: AppDef[] = [
-  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: '[+3] on [tag:aesthetic] posts', hooks: { seen: (v, p) => (p.tags.includes('aesthetic') ? v + 3 : v) } },
-  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: '[+3] on [tag:trending] posts', hooks: { seen: (v, p) => (p.tags.includes('trending') ? v + 3 : v) } },
-  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: '[+3] on [tag:relatable] posts', hooks: { seen: (v, p) => (p.tags.includes('relatable') ? v + 3 : v) } },
-  { id: 'memedex', name: 'MemeDex', icon: '🤣', color: '#a18cd1', rarity: 'common', description: '[type:memes] posts [mult:1.5]', hooks: { seen: (v, p) => (p.type === 'memes' ? pos(v, (x) => Math.round(x * 1.5)) : v) } },
-  { id: 'pawprint', name: 'PawPrint', icon: '🐾', color: '#ff9a5a', rarity: 'common', description: '[+4] on [type:pets] posts', hooks: { seen: (v, p) => (p.type === 'pets' ? v + 4 : v) } },
-  { id: 'doomshield', name: 'Doom Shield', icon: '🛡️', color: '#5ec8ff', rarity: 'common', description: 'Bad posts: [+3] (never above 0)', hooks: { seen: (v) => (v < 0 ? Math.min(0, v + 3) : v) } },
+  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: `[+${A.snappy}] on [tag:aesthetic] posts`, hooks: { seen: (v, p) => (p.tags.includes('aesthetic') ? v + A.snappy : v) } },
+  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: `[+${A.loopz}] on [tag:trending] posts`, hooks: { seen: (v, p) => (p.tags.includes('trending') ? v + A.loopz : v) } },
+  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: `[+${A.threadly}] on [tag:relatable] posts`, hooks: { seen: (v, p) => (p.tags.includes('relatable') ? v + A.threadly : v) } },
+  { id: 'memedex', name: 'MemeDex', icon: '🤣', color: '#a18cd1', rarity: 'common', description: `[type:memes] posts [mult:${A.memedex}]`, hooks: { seen: (v, p) => (p.type === 'memes' ? pos(v, (x) => Math.round(x * A.memedex)) : v) } },
+  { id: 'pawprint', name: 'PawPrint', icon: '🐾', color: '#ff9a5a', rarity: 'common', description: `[+${A.pawprint}] on [type:pets] posts`, hooks: { seen: (v, p) => (p.type === 'pets' ? v + A.pawprint : v) } },
+  { id: 'doomshield', name: 'Doom Shield', icon: '🛡️', color: '#5ec8ff', rarity: 'common', description: `Bad posts: [+${A.doomshield}] (never above 0)`, hooks: { seen: (v) => (v < 0 ? Math.min(0, v + A.doomshield) : v) } },
   { id: 'exblocker', name: 'Ex-Blocker', icon: '🚫', color: '#ff5252', rarity: 'common', description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } },
-  { id: 'lofi', name: 'Lofi Radio', icon: '🎧', color: '#8ab4ff', rarity: 'common', description: '[type:asmr] no longer makes you sleepier', hooks: { sleepFlat: (p) => (p.type === 'asmr' ? -6 : 0) } },
-  { id: 'foodiecam', name: 'FoodieCam', icon: '🍜', color: '#f9d423', rarity: 'uncommon', description: '[like] on [type:food] [mult:2]', hooks: { like: (v, p) => (p.type === 'food' ? pos(v, (x) => x * 2) : v) } },
-  { id: 'nightmode', name: 'Night Mode', icon: '🌙', color: '#3a3f8f', rarity: 'uncommon', description: 'Sleepiness per post −15%', hooks: { sleepMult: 0.85 } },
-  { id: 'batterysaver', name: 'Battery Saver', icon: '🔋', color: '#3ddc84', rarity: 'uncommon', description: 'Swipes use 25% less battery', hooks: { batteryMult: 0.75 } },
-  { id: 'tagcloud', name: 'Tag Cloud', icon: '🏷️', color: '#7ee081', rarity: 'uncommon', description: '[+2] per tag on the post', hooks: { seen: (v, p) => v + p.tags.length * 2 } },
-  { id: 'raredar', name: 'Rarity Radar', icon: '📡', color: '#ffcc33', rarity: 'uncommon', description: 'Rare & viral posts [mult:1.5]', hooks: { seen: (v, p) => (p.rarity !== 'common' ? pos(v, (x) => Math.round(x * 1.5)) : v) } },
-  { id: 'streaks', name: 'Streaks', icon: '🔥', color: '#ff7a3d', rarity: 'uncommon', description: '[+1] per post, +1 more every 10 posts tonight', hooks: { seen: (v, _p, s) => v + 1 + Math.floor(s.seenCount / 10) } },
-  { id: 'likefarm', name: 'Like Farm', icon: '👍', color: '#ffd23f', rarity: 'uncommon', description: '+2 likes every night', hooks: { extraLikes: 2 } },
-  { id: 'hypehouse', name: 'Hype House', icon: '📣', color: '#ff4dd2', rarity: 'uncommon', description: '[like]: [+4]', hooks: { like: (v) => v + 4 } },
-  { id: 'hodl', name: 'HODL Wallet', icon: '🪙', color: '#f7971e', rarity: 'uncommon', description: '[like] on [type:crypto] is never negative, then [mult:1.5]', hooks: { like: (v, p) => (p.type === 'crypto' ? Math.round(Math.abs(v) * 1.5) : v) } },
-  { id: 'snitch', name: 'Snitch', icon: '👮', color: '#5f72bd', rarity: 'uncommon', description: '+1 report every night', hooks: { extraReports: 1 } },
-  { id: 'combocoach', name: 'Combo Coach', icon: '🔗', color: '#ffd23f', rarity: 'rare', description: 'Every combo gets [mult:+1] (×2 → ×3)', hooks: { comboBonus: 1 } },
-  { id: 'doubletap', name: 'Double Tap', icon: '💯', color: '#ff3d7f', rarity: 'rare', description: 'All good posts [mult:1.25]. Put it last!', hooks: { seen: (v) => pos(v, (x) => Math.round(x * 1.25)) } },
+  { id: 'lofi', name: 'Lofi Radio', icon: '🎧', color: '#8ab4ff', rarity: 'common', description: '[type:asmr] no longer makes you sleepier', hooks: { sleepFlat: (p) => (p.type === 'asmr' ? -BASE.categories.asmr.sleep : 0) } },
+  { id: 'foodiecam', name: 'FoodieCam', icon: '🍜', color: '#f9d423', rarity: 'uncommon', description: `[like] on [type:food] [mult:${A.foodiecam}]`, hooks: { like: (v, p) => (p.type === 'food' ? pos(v, (x) => x * A.foodiecam) : v) } },
+  { id: 'nightmode', name: 'Night Mode', icon: '🌙', color: '#3a3f8f', rarity: 'uncommon', description: `Sleepiness per post −${pct(A.nightmode)}`, hooks: { sleepMult: 1 - A.nightmode } },
+  { id: 'batterysaver', name: 'Battery Saver', icon: '🔋', color: '#3ddc84', rarity: 'uncommon', description: `Swipes use ${pct(A.batterysaver)} less battery`, hooks: { batteryMult: 1 - A.batterysaver } },
+  { id: 'tagcloud', name: 'Tag Cloud', icon: '🏷️', color: '#7ee081', rarity: 'uncommon', description: `[+${A.tagcloud}] per tag on the post`, hooks: { seen: (v, p) => v + p.tags.length * A.tagcloud } },
+  { id: 'raredar', name: 'Rarity Radar', icon: '📡', color: '#ffcc33', rarity: 'uncommon', description: `Rare & viral posts [mult:${A.raredar}]`, hooks: { seen: (v, p) => (p.rarity !== 'common' ? pos(v, (x) => Math.round(x * A.raredar)) : v) } },
+  { id: 'streaks', name: 'Streaks', icon: '🔥', color: '#ff7a3d', rarity: 'uncommon', description: `[+${A.streaksBase}] per post, +1 more every ${A.streaksEvery} posts tonight`, hooks: { seen: (v, _p, s) => v + A.streaksBase + Math.floor(s.seenCount / A.streaksEvery) } },
+  { id: 'likefarm', name: 'Like Farm', icon: '👍', color: '#ffd23f', rarity: 'uncommon', description: `+${A.likefarm} like${A.likefarm === 1 ? '' : 's'} every night`, hooks: { extraLikes: A.likefarm } },
+  { id: 'hypehouse', name: 'Hype House', icon: '📣', color: '#ff4dd2', rarity: 'uncommon', description: `[like]: [+${A.hypehouse}]`, hooks: { like: (v) => v + A.hypehouse } },
+  { id: 'hodl', name: 'HODL Wallet', icon: '🪙', color: '#f7971e', rarity: 'uncommon', description: `[like] on [type:crypto] is never negative, then [mult:${A.hodl}]`, hooks: { like: (v, p) => (p.type === 'crypto' ? Math.round(Math.abs(v) * A.hodl) : v) } },
+  { id: 'snitch', name: 'Snitch', icon: '👮', color: '#5f72bd', rarity: 'uncommon', description: `+${A.snitch} report${A.snitch === 1 ? '' : 's'} every night`, hooks: { extraReports: A.snitch } },
+  { id: 'combocoach', name: 'Combo Coach', icon: '🔗', color: '#ffd23f', rarity: 'rare', description: `Every combo gets [mult:+${A.combocoach}] (×${minCombo} → ×${minCombo + A.combocoach})`, hooks: { comboBonus: A.combocoach } },
+  { id: 'doubletap', name: 'Double Tap', icon: '💯', color: '#ff3d7f', rarity: 'rare', description: `All good posts [mult:${A.doubletap}]. Put it last!`, hooks: { seen: (v) => pos(v, (x) => Math.round(x * A.doubletap)) } },
   { id: 'mirror', name: 'Mirror', icon: '🪞', color: '#c6a7ff', rarity: 'rare', description: 'Copies the app below it', hooks: {}, mirror: true },
 ];
 

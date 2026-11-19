@@ -15,13 +15,16 @@ export { BOSS_MAP, BOSSES, bossOrderFor };
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export const totalNights = (save: Pick<SaveData, 'difficulty'>) => {
-  const b = getBalance(save.difficulty);
-  return b.run.weeks * b.run.nightsPerWeek;
-};
-export const weekOf = (day: number) => Math.floor((day - 1) / 7) + 1;
-export const weekdayOf = (day: number) => (day - 1) % 7; // 0 = Monday … 6 = Sunday
-export const isBossNight = (day: number) => weekdayOf(day) === 6;
+/** A week is a calendar week (Mon–Sun); the last night of each week is the boss night. */
+export const NIGHTS_PER_WEEK = WEEKDAYS.length;
+export const BOSS_WEEKDAY = NIGHTS_PER_WEEK - 1;
+
+export const totalNights = (save: Pick<SaveData, 'difficulty'>) => getBalance(save.difficulty).run.weeks * NIGHTS_PER_WEEK;
+export const weekOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_WEEK) + 1;
+export const weekdayOf = (day: number) => (day - 1) % NIGHTS_PER_WEEK; // 0 = Monday … 6 = Sunday
+export const isBossNight = (day: number) => weekdayOf(day) === BOSS_WEEKDAY;
+/** First night of a week (1-based week number) */
+export const weekStartDay = (week: number) => (week - 1) * NIGHTS_PER_WEEK + 1;
 
 export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number): BossId | null {
   if (!isBossNight(day)) return null;
@@ -39,15 +42,16 @@ export type SkipReward =
 export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const b = getBalance(save.difficulty);
   const rng = rngFor(save.seed, 'skip', day);
-  const roll = rng();
-  if (roll < 0.25) return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
-  if (roll < 0.5) return { kind: 'item', key: pick(rng, allItemKeys()) };
-  if (roll < 0.7) return { kind: 'perk', tag: pick(rng, TAG_IDS) };
+  const w = b.skip.kindWeights;
+  const roll = rng() * (w.dopamine + w.item + w.perk + w.buff);
+  if (roll < w.dopamine) return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
+  if (roll < w.dopamine + w.item) return { kind: 'item', key: pick(rng, allItemKeys()) };
+  if (roll < w.dopamine + w.item + w.perk) return { kind: 'perk', tag: pick(rng, TAG_IDS) };
   const buffs: NightBuff[] = [
-    { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, 4, 8) },
-    { source: '⏭ Skip bonus', likes: 2 },
-    { source: '⏭ Skip bonus', reports: 1 },
-    { source: '⏭ Skip bonus', batteryPct: 20 },
+    { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
+    { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
+    { source: '⏭ Skip bonus', reports: b.skip.buffReports },
+    { source: '⏭ Skip bonus', batteryPct: b.skip.buffBatteryPct },
   ];
   return { kind: 'buff', buff: pick(rng, buffs) };
 }

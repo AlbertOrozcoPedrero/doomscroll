@@ -47,7 +47,8 @@ export interface RunState {
   toWeek(): void;
   toHome(): void;
   playNight(): void;
-  newRun(): void;
+  /** Start a fresh run (optionally on another difficulty) */
+  newRun(difficulty?: Difficulty): void;
   abandon(): void;
   skipNight(): void;
   /** "Wake up": bank the night and go to the shop (or the summary when the run is over) */
@@ -104,10 +105,10 @@ export const useRunStore = create<RunState>()((set, get) => {
     toWeek: () => set({ screen: { name: 'week' } }),
     toHome: () => set({ screen: { name: 'home' } }),
     playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
-    newRun: () => {
+    newRun: (difficulty) => {
       const s = get().save;
       if (!s) return;
-      set({ save: ensureShop(newRun(s)), screen: { name: 'night', key: Date.now() } });
+      set({ save: ensureShop(newRun(difficulty ? { ...s, difficulty } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
     skipNight: () => edit((s) => skipNight(s)),

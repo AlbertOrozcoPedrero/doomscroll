@@ -2,6 +2,7 @@
  * Content definitions. Captions and handles are built from keyword lists and
  * templates, so you can add variety by adding words, not code.
  */
+import { BASE } from './balance';
 import { pick, Rng, rngFor } from './rng';
 import { Channel, PostKind, TagId, TypeId } from './types';
 
@@ -78,18 +79,16 @@ export interface TypeDef {
 const HANDLE_PREFIX = ['', '', '', 'the.', 'its', 'just', 'daily', 'not', 'real', 'big', 'tiny', 'mr.', 'ms.'];
 const HANDLE_SUFFIX = ['', 'vibes', 'club', 'hub', '.jpg', '_irl', 'lab', 'daily', 'zone', 'tv', '.exe', 'world', '99', '24/7'];
 
-export const TYPES: TypeDef[] = [
+type Tuned = 'view' | 'like' | 'sleep' | 'baseWeight';
+
+const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   {
     id: 'pets',
     label: 'Pets',
     icon: '🐾',
     emojis: ['🐱', '😺', '🐈', '🐶', '🐕', '🐹', '🐰', '🦜', '🐈‍⬛'],
     colors: [['#ffb86b', '#ff7a59'], ['#f6d365', '#fda085'], ['#ffd1a1', '#ff9a8b']],
-    view: [2, 4],
-    like: [6, 10],
-    sleep: 1,
     kinds: [0, 3, 4],
-    baseWeight: 1.2,
     ownTag: 'floof',
     sharedTags: ['cute', 'funny'],
     positive: true,
@@ -117,11 +116,7 @@ export const TYPES: TypeDef[] = [
     icon: '🤣',
     emojis: ['🤣', '💀', '🗿', '🤡', '😭', '🫠', '😐'],
     colors: [['#a18cd1', '#fbc2eb'], ['#8ec5fc', '#e0c3fc'], ['#c471f5', '#fa71cd']],
-    view: [3, 6],
-    like: [4, 8],
-    sleep: 0.5,
     kinds: [3, 4, 2],
-    baseWeight: 1.4,
     ownTag: 'brainrot',
     sharedTags: ['funny', 'chaos'],
     positive: true,
@@ -150,11 +145,7 @@ export const TYPES: TypeDef[] = [
     icon: '🍜',
     emojis: ['🍜', '🍕', '🍣', '🥐', '🍔', '🧀', '🌮', '🍩', '🥟'],
     colors: [['#f9d423', '#ff4e50'], ['#fce38a', '#f38181'], ['#ffecd2', '#fcb69f']],
-    view: [1, 3],
-    like: [5, 9],
-    sleep: 1.5,
     kinds: [0, 3, 3],
-    baseWeight: 1,
     ownTag: 'yummy',
     sharedTags: ['aesthetic', 'cozy'],
     positive: true,
@@ -179,11 +170,7 @@ export const TYPES: TypeDef[] = [
     icon: '✈️',
     emojis: ['🏝️', '🏔️', '🌅', '✈️', '🗼', '🏕️', '🗺️'],
     colors: [['#43e97b', '#38f9d7'], ['#4facfe', '#00f2fe'], ['#89f7fe', '#66a6ff']],
-    view: [1, 3],
-    like: [8, 14],
-    sleep: 1,
     kinds: [0, 3, 3],
-    baseWeight: 0.9,
     ownTag: 'wanderlust',
     sharedTags: ['aesthetic', 'wholesome'],
     positive: true,
@@ -209,11 +196,7 @@ export const TYPES: TypeDef[] = [
     icon: '💪',
     emojis: ['💪', '🏋️', '🔥', '🥇', '🧘', '🏃'],
     colors: [['#ff0844', '#ffb199'], ['#f83600', '#f9d423']],
-    view: [0, 2],
-    like: [6, 12],
-    sleep: -1,
     kinds: [1, 2, 4],
-    baseWeight: 0.8,
     ownTag: 'gains',
     sharedTags: ['motivation', 'satisfying'],
     positive: true,
@@ -239,11 +222,7 @@ export const TYPES: TypeDef[] = [
     icon: '🫶',
     emojis: ['🥳', '📸', '🎂', '🍻', '🫶', '💍', '🐶'],
     colors: [['#fa709a', '#fee140'], ['#ff9a9e', '#fecfef']],
-    view: [2, 4],
-    like: [10, 16],
-    sleep: 0,
     kinds: [1, 4, 1],
-    baseWeight: 0.7,
     ownTag: 'besties',
     sharedTags: ['wholesome', 'cute'],
     positive: true,
@@ -269,11 +248,7 @@ export const TYPES: TypeDef[] = [
     icon: '☕',
     emojis: ['☕', '👀', '🍿', '😱', '🫖'],
     colors: [['#30cfd0', '#330867'], ['#5f72bd', '#9b23ea']],
-    view: [5, 9],
-    like: [2, 5],
-    sleep: -3,
     kinds: [3, 1, 3],
-    baseWeight: 1,
     ownTag: 'tea',
     sharedTags: ['spicy', 'chaos'],
     positive: true,
@@ -297,11 +272,7 @@ export const TYPES: TypeDef[] = [
     icon: '📉',
     emojis: ['📉', '🌪️', '🚨', '📰', '🔥'],
     colors: [['#434343', '#000000'], ['#2c3e50', '#4ca1af']],
-    view: [-6, -2],
-    like: [0, 2],
-    sleep: -4,
     kinds: [4, 2, 1],
-    baseWeight: 0.9,
     ownTag: 'breaking',
     sharedTags: ['chaos', 'spicy'],
     positive: false,
@@ -324,11 +295,7 @@ export const TYPES: TypeDef[] = [
     icon: '🛒',
     emojis: ['🛒', '💸', '📦', '🧴', '🛏️'],
     colors: [['#d7d2cc', '#304352'], ['#bdc3c7', '#2c3e50']],
-    view: [-4, -2],
-    like: [0, 0],
-    sleep: 3.5,
     kinds: [1, 2, 3],
-    baseWeight: 1,
     ownTag: 'sponsored',
     sharedTags: ['aesthetic', 'motivation'],
     positive: false,
@@ -344,11 +311,7 @@ export const TYPES: TypeDef[] = [
     icon: '🚀',
     emojis: ['🚀', '🪙', '📈', '💎'],
     colors: [['#f7971e', '#ffd200'], ['#11998e', '#38ef7d']],
-    view: [-2, 6],
-    like: [-5, 15],
-    sleep: -1,
     kinds: [2, 1, 3],
-    baseWeight: 0.6,
     ownTag: 'tothemoon',
     sharedTags: ['motivation', 'spicy'],
     positive: true,
@@ -364,11 +327,7 @@ export const TYPES: TypeDef[] = [
     icon: '🫧',
     emojis: ['🫧', '🌧️', '🕯️', '🎧', '🧸'],
     colors: [['#a8edea', '#fed6e3'], ['#c1dfc4', '#deecdd']],
-    view: [1, 2],
-    like: [3, 6],
-    sleep: 6,
     kinds: [0, 1, 4],
-    baseWeight: 0.7,
     ownTag: 'tingles',
     sharedTags: ['cozy', 'satisfying'],
     positive: true,
@@ -387,11 +346,7 @@ export const TYPES: TypeDef[] = [
     icon: '💔',
     emojis: ['💔', '🥀', '🙃'],
     colors: [['#ee0979', '#ff6a00'], ['#3a1c71', '#d76d77']],
-    view: [-8, -4],
-    like: [-10, -6],
-    sleep: -5,
     kinds: [1, 4, 1],
-    baseWeight: 0.35,
     ownTag: 'situationship',
     sharedTags: ['spicy', 'chaos'],
     positive: false,
@@ -405,6 +360,11 @@ export const TYPES: TypeDef[] = [
     channelCount: 1,
   },
 ];
+/** Rewards, sleep and frequency per category come from balance.ts → categories. */
+export const TYPES: TypeDef[] = RAW_TYPES.map((t) => {
+  const c = BASE.categories[t.id as keyof typeof BASE.categories];
+  return { ...t, view: c.view, like: c.like, sleep: c.sleep, baseWeight: c.weight };
+});
 
 export const TYPE_MAP = Object.fromEntries(TYPES.map((t) => [t.id, t])) as Record<TypeId, TypeDef>;
 export const TYPE_IDS = TYPES.map((t) => t.id);

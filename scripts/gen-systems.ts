@@ -4,7 +4,8 @@
  */
 import { writeFileSync } from 'node:fs';
 import { APPS } from '../src/game/apps';
-import { BASE, DIFFICULTIES } from '../src/game/balance';
+import { BASE, DIFFICULTIES, roundPrice, UNLIMITED_SLOTS } from '../src/game/balance';
+import { NIGHTS_PER_WEEK } from '../src/game/run';
 import { TAGS, tagScope, TYPES, UNIVERSAL_TAGS } from '../src/game/content';
 import { UPGRADES } from '../src/game/economy';
 import { FRIENDS } from '../src/game/friends';
@@ -58,7 +59,7 @@ p('| Action | Start | What it does |', '|---|---|---|');
 p(`| ❤️ Like (or double-tap) | ${b.start.likes} | Collect the like value; activates the post's 🔗 combo |`);
 p(`| 🚩 Report | ${b.start.reports} | That category ×${b.report.factor} as frequent **for tonight only** |`);
 p(`| ➕ Follow | ${b.start.follows} slot(s) | Saves the account (channel + category + tags) for the run; each post of that category has a ${b.follow.chance * 100}% chance to be from a followed account. Tap Following on one of its posts to unfollow and free the slot |`);
-p(`| 🔖 Save for later | ${b.start.saves} per night (+1 per upgrade) | Tap the bookmark to save a post (tap again to unsave). Long-press it to open your saved posts (they carry over to later nights) and show one right now: it's seen fresh and the current post is pushed down |`);
+p(`| 🔖 Save for later | ${b.start.saves} per night (+${b.perLevel.saves} per upgrade) | Tap the bookmark to save a post (tap again to unsave). Long-press it to open your saved posts (they carry over to later nights) and show one right now: it's seen fresh and the current post is pushed down |`);
 p(`| 📤 Share | — | Send the post to a friend **of the same category** (each friend takes one share per night). Every post has a share bonus, stronger than a like |`);
 p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
 p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');
@@ -79,11 +80,11 @@ p(`- Falling asleep: +${b.night.asleepBonus * 100}% bonus. Dead phone: no bonus.
 p(`- 🎯 Target: ${b.target.base} + ${b.target.perNight}·n + ${b.target.accel}·n² (n = night − 1). Missing it ends the run.`);
 p(`- 📺 Stay awake (rewarded ad, ${b.monetization.revivesPerNight}× per night, only if below target): −${b.monetization.reviveSleep}% sleep or +${b.monetization.reviveBatteryPct}% battery.`, '');
 
-p('## 5. Run structure: 3 weeks, Sunday bosses, skipping', '');
-p(`- A run is **${b.run.weeks} weeks × ${b.run.nightsPerWeek} nights** (${b.run.weeks * b.run.nightsPerWeek}). Survive the last night to **win**. Miss a target and the run ends.`);
+p(`## 5. Run structure: ${b.run.weeks} weeks, Sunday bosses, skipping`, '');
+p(`- A run is **${b.run.weeks} weeks × ${NIGHTS_PER_WEEK} nights** (${b.run.weeks * NIGHTS_PER_WEEK}). Survive the last night to **win**. Miss a target and the run ends.`);
 p('- Before every night (except the very first) the **week overview** shows the week (✓ played, ⏭ skipped), every night\'s target, tonight, and this week\'s **Sunday boss**.');
-p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 See] perk level, or a buff for the next night (+4–8 base on a category, +2 likes, +1 report, +20% battery).`);
-p('- **Bosses** (3 of these 5 per run, one per Sunday, random order):', '');
+p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 See] perk level, or a buff for the next night (+${b.skip.buffSeenAdd[0]}–${b.skip.buffSeenAdd[1]} base on a category, +${b.skip.buffLikes} likes, +${b.skip.buffReports} report, +${b.skip.buffBatteryPct}% battery). Odds (weights): ${Object.entries(b.skip.kindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}.`);
+p(`- **Bosses** (${b.run.weeks} of these ${BOSSES.length} per run, one per Sunday, random order):`, '');
 for (const x of BOSSES) p(`  - ${x.icon} **${x.name}**: ${x.description}`);
 p('');
 
@@ -95,7 +96,7 @@ for (const k of allItemKeys()) {
   const fam = k.split(':')[0];
   if (seen.has(fam)) continue;
   seen.add(fam);
-  p(`- ${it.icon} **${fam === 'hype' ? '[Category] Hype' : fam === 'tagboost' ? '[#tag] Boost' : it.name}**: ${plain(fam === 'hype' ? '[+10] base on that category\'s posts tonight' : fam === 'tagboost' ? '[+5] base on that tag\'s posts tonight' : it.description)}`);
+  p(`- ${it.icon} **${fam === 'hype' ? '[Category] Hype' : fam === 'tagboost' ? '[#tag] Boost' : it.name}**: ${plain(fam === 'hype' ? `[+${b.items.hypeSeenAdd}] base on that category's posts tonight` : fam === 'tagboost' ? `[+${b.items.tagBoostSeenAdd}] base on that tag's posts tonight` : it.description)}`);
 }
 p('');
 
@@ -107,14 +108,14 @@ p('', `Costs grow ×${b.costs.growth} per level (max ${b.maxUpgradeLevel}; Ad Bl
 p('### Feed tweaks', '', `**+ / − [category]**: frequency ±${b.typeBias.stepPct * 100}% per level (−${b.typeBias.maxLevel} … +${b.typeBias.maxLevel}). Cost ${b.costs.typeBias} × ${b.costs.typeBiasGrowth}^|level|; moving back toward 0 is free. (Ads aren't tunable: use Ad Blocker.)`, '');
 p('### Perks (per tag)', '', `- **[👀 See] [#tag]**: +${b.tagPerk.flatPerLevel} 🧠 per level each time you see a post with that tag.`, `- **[❤️ Like] [#tag]**: +${b.tagPerk.likeFlatPerLevel} 🧠 per level each time you like one.`, `- Max ${b.tagPerk.maxLevel} levels each. Cost ${b.costs.tagPerk} × ${b.costs.growth}^level.`, '');
 p('### Packs (pick from cards; tier is random)', '', '| Pack | Cards | Keep | Base price |', '|---|---|---|---|');
-for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${pk.baseCost} |`);
+for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${roundPrice(pk.baseCost, b)} |`);
 p('', `Pack prices +${b.shop.packPriceGrowthPerNight * 100}% per night.`, '');
 
-p('## 8. Friends (max 5, from Friend Request packs)', '', 'Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss.', '', '| Friend | Category (shares) | Rarity | Effect |', '|---|---|---|---|');
+p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', 'Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss.', '', '| Friend | Category (shares) | Rarity | Effect |', '|---|---|---|---|');
 for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(f.description)} |`);
 p('');
 
-p('## 9. Apps (max 5, from promoted posts in the feed → real rewarded ad)', '', `Applied **in list order, top → bottom**, before friends. 0–2 promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}).`, '', '| App | Rarity | Effect |', '|---|---|---|');
+p(`## 9. Apps (${b.apps.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.apps.slots}`}, from promoted posts in the feed → real rewarded ad)`, '', `Applied **in list order, top → bottom**, before friends. 0–${b.appAds.chances.length} promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}).`, '', '| App | Rarity | Effect |', '|---|---|---|');
 for (const a of APPS) p(`| ${a.icon} ${a.name} | ${a.rarity} | ${plain(a.description)} |`);
 p('');
 

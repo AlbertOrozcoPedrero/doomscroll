@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Glyph, IconText } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { PackDef, PackKind } from '../game/shop';
+import { PackDef, PackKind, packTier } from '../game/shop';
 
 /**
  * A booster-pack look. Everything about the pack is implicit in the design:
@@ -21,8 +21,9 @@ export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: str
 
 /** Tier aura: silver for big packs, gold when you keep 2. Also tints the opening animation. */
 export function packAura(def: PackDef): { color: string; tier: 'gold' | 'silver' } | null {
-  if (def.picks > 1) return { color: '#ffcf3a', tier: 'gold' };
-  if (def.size > 3) return { color: '#dfe8f5', tier: 'silver' };
+  const tier = packTier(def);
+  if (tier === 'mega') return { color: '#ffcf3a', tier: 'gold' };
+  if (tier === 'jumbo') return { color: '#dfe8f5', tier: 'silver' };
   return null;
 }
 

@@ -391,7 +391,7 @@ function PostCardBase(p: Props) {
             {special && (
               <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
                 <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
-                <MultChip value={post.rarity === 'viral' ? '5' : '2'} small />
+                <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
               </View>
             )}
             <TypeChip type={post.type} large center />

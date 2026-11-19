@@ -157,4 +157,18 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(screen.getByTestId('wake-button'));
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep', wentToSleep: true }));
   });
+
+  it('missed the target: no Wake up card, straight to game over', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { earned: 0 });
+    const { onFinish } = await show(save, store);
+    await fireEvent.press(screen.getByTestId('go-to-sleep'));
+    await fireEvent.press(screen.getByTestId('confirm-ok'));
+    await act(async () => {
+      store.getState().outroDone();
+    });
+    expect(screen.queryByTestId('wake-button')).toBeNull();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ passed: false }));
+  });
 });

@@ -214,7 +214,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       useItem: (index) => {
         if (get().overlay !== 'items') return;
         set({ overlay: null });
-        if (act((n) => applyItem(n, index))) fx({ type: 'haptic', kind: 'success' });
+        if (act((n) => applyItem(n, index, get().ctx.b))) fx({ type: 'haptic', kind: 'success' });
       },
       confirmSleep: () => {
         if (get().overlay !== 'sleepAsk') return;

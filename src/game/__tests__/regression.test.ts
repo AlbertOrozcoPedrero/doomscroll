@@ -248,7 +248,7 @@ describe('engine regression checks', () => {
   const before = JSON.stringify(s.shop!.offers.map((o) => o.key));
   const rr = reroll(s);
   assert.notEqual(JSON.stringify(rr.shop!.offers.map((o) => o.key)), before, 'reroll changes offers');
-  assert.equal(rr.dopamine, s.dopamine - 10);
+  assert.equal(rr.dopamine, s.dopamine - getBalance('normal').shop.rerollBase);
   assert.equal(reroll(rr), rr, 'only 1 refresh per morning');
   const withNil = ensureShop({ ...s, friends: ['nil'] });
   assert.notEqual(reroll(reroll(withNil)), reroll(withNil), 'Nil gives a 2nd refresh');

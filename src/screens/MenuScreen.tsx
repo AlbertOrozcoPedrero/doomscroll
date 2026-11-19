@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
-import { DIFFICULTIES } from '../game/balance';
+import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
@@ -16,7 +16,7 @@ interface Props {
   /** A run is in progress (you've played or skipped at least one night) */
   canContinue: boolean;
   onContinue: () => void;
-  onNewRun: () => void;
+  onNewRun: (difficulty: Difficulty) => void;
   /** End the current run without starting a new night */
   onAbandon: () => void;
 }
@@ -27,8 +27,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
+  const [pickDifficulty, setPickDifficulty] = useState(false);
 
-  const newRun = () => (canContinue ? setConfirm(true) : onNewRun());
+  // New run → (confirm if a run is in progress) → choose the difficulty → play
+  const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
@@ -106,9 +108,29 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);
-          onNewRun();
+          setPickDifficulty(true);
         }}
       />
+
+      <BottomSheet visible={pickDifficulty} onClose={() => setPickDifficulty(false)} testID="difficulty-picker">
+        <View style={{ gap: 10, paddingBottom: 12 }}>
+          <Text style={styles.sheetTitle}>Choose difficulty</Text>
+          {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
+            <Pressable
+              key={d}
+              style={[styles.diff, d === save.difficulty && styles.diffSelected, d === 'test' && styles.diffTest]}
+              onPress={() => {
+                setPickDifficulty(false);
+                onNewRun(d);
+              }}
+              testID={`new-run-${d}`}
+            >
+              <Text style={styles.diffName}>{DIFFICULTIES[d].label}</Text>
+              <Text style={styles.diffDesc}>{DIFFICULTIES[d].description}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
     </LinearGradient>
   );
 }
@@ -131,6 +153,11 @@ const styles = StyleSheet.create({
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 22 },
   close: { color: colors.textDim, fontSize: 22, fontWeight: '900' },
+  diff: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 2, borderColor: 'transparent', gap: 2 },
+  diffSelected: { borderColor: colors.accent },
+  diffTest: { borderStyle: 'dashed', borderColor: colors.dopamine },
+  diffName: { color: colors.text, fontWeight: '900', fontSize: 17 },
+  diffDesc: { color: colors.textDim, fontSize: 13 },
   abandon: { marginTop: 22, borderRadius: 16, borderWidth: 2, borderColor: colors.danger, backgroundColor: 'rgba(229,57,53,0.12)', paddingVertical: 14, alignItems: 'center' },
   abandonText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
   abandonSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },

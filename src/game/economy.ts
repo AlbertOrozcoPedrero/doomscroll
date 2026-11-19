@@ -1,4 +1,4 @@
-import { Balance, getBalance } from './balance';
+import { Balance, getBalance, roundPrice } from './balance';
 import { TAG_IDS, TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { newPlayerSeed } from './rng';
@@ -47,19 +47,19 @@ export const UPGRADES: UpgradeDef[] = [
 ];
 
 export const batteryMax = (l: number, b: Balance) => b.start.battery + l * b.perLevel.battery;
-export const sleepMultiplier = (l: number, b: Balance) => Math.max(0.2, 1 - l * b.sleep.coffeePerLevel);
+export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
 export const rarityOdds = (l: number, b: Balance) => ({
   rare: b.rarity.rare + l * b.rarity.rarePerAlgoLevel,
   viral: b.rarity.viral + l * b.rarity.viralPerAlgoLevel,
 });
 
-const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : Math.round(base * Math.pow(b.costs.growth, level)));
+const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(base * Math.pow(b.costs.growth, level), b));
 
 export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
 /** Moving a type bias one step further from 0 (either direction) */
-export const typeBiasCost = (level: number, b: Balance) => Math.round(b.costs.typeBias * Math.pow(b.costs.typeBiasGrowth, Math.abs(level)));
+export const typeBiasCost = (level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(b.costs.typeBias * Math.pow(b.costs.typeBiasGrowth, Math.abs(level)), b));
 /** Frequency multiplier for a feed level: 1 + level × stepPct (e.g. +5% per level). */
-export const typeBiasWeight = (level: number, b: Balance) => Math.max(0.05, 1 + level * b.typeBias.stepPct);
+export const typeBiasWeight = (level: number, b: Balance) => Math.max(b.typeBias.minWeight, 1 + level * b.typeBias.stepPct);
 export const tagPerkCost = (level: number, b: Balance) => cost(b.costs.tagPerk, level, b);
 
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;

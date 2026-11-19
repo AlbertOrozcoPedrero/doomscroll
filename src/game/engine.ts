@@ -1,7 +1,6 @@
 import { APPS, AppHooks, AppState, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
-import { FATIGUE_FLOOR, FATIGUE_PER_SEEN, OVEREXPOSED_FLOOR, OVEREXPOSED_PER_LIKE } from './bosses';
 import { Balance, getBalance } from './balance';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
@@ -173,7 +172,7 @@ export function generatePost(
     let match: ComboMatch;
     const m = r();
     if (m < b.combo.sameTypeChance) match = { kind: 'type', id: def.id };
-    else if (tags.length && m < b.combo.sameTypeChance + (1 - b.combo.sameTypeChance) * 0.6) match = { kind: 'tag', id: pick(r, tags) };
+    else if (tags.length && m < b.combo.sameTypeChance + (1 - b.combo.sameTypeChance) * b.combo.tagChance) match = { kind: 'tag', id: pick(r, tags) };
     else match = { kind: 'type', id: pick(r, TYPES.filter((t) => t.positive)).id };
     const isAdd = r() < b.combo.addChance;
     return isAdd ? { match, mult: 1, add: pick(r, b.combo.adds), window: pick(r, b.combo.windows) } : { match, mult: pick(r, b.combo.mults), window: pick(r, b.combo.windows) };
@@ -343,7 +342,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const post = night.posts[i];
   if (!post) return night;
   const drained = (n: NightState) =>
-    i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? 2 : 1)) * 10) / 10;
+    i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : 1)) * 10) / 10;
   if (post.seen) {
     // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
     // linked effects still count this post (they just can't land on it)
@@ -359,7 +358,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const likeSteps: Step[] = [...post.likeSteps];
   const multStep = (v: number, m: number, source: string, steps: Step[]) => {
     if (v <= 0 || m === 1) return v;
-    const next = Math.max(1, Math.round(v * m));
+    const next = Math.max(ctx.b.rewards.minPositive, Math.round(v * m));
     if (next !== v) steps.push({ source, delta: next - v, mult: Math.round(m * 100) / 100 });
     return next;
   };
@@ -425,12 +424,12 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Bosses that remember your week.
   if (ctx.boss === 'fatigue') {
-    const m = Math.max(FATIGUE_FLOOR, 1 - FATIGUE_PER_SEEN * ((ctx.weekSeen[post.type] ?? 0) + seenBefore));
+    const m = Math.max(ctx.b.bosses.fatigueFloor, 1 - ctx.b.bosses.fatiguePerSeen * ((ctx.weekSeen[post.type] ?? 0) + seenBefore));
     viewReward = multStep(viewReward, m, '🥱 Algorithm Fatigue', viewSteps);
     likeReward = multStep(likeReward, m, '🥱 Algorithm Fatigue', likeSteps);
   }
   if (ctx.boss === 'overexposed') {
-    const m = Math.max(OVEREXPOSED_FLOOR, 1 - OVEREXPOSED_PER_LIKE * ((ctx.weekLiked[post.type] ?? 0) + (night.typeLiked[post.type] ?? 0)));
+    const m = Math.max(ctx.b.bosses.overexposedFloor, 1 - ctx.b.bosses.overexposedPerLike * ((ctx.weekLiked[post.type] ?? 0) + (night.typeLiked[post.type] ?? 0)));
     viewReward = multStep(viewReward, m, '📵 Overexposed', viewSteps);
     likeReward = multStep(likeReward, m, '📵 Overexposed', likeSteps);
   }
@@ -439,8 +438,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   if (ctx.boss === 'burnout') {
     const half = (v: number, steps: Step[]) => {
       if (v <= 0) return v;
-      const next = Math.floor(v / 2);
-      steps.push({ source: '😵 Sunday Burnout', delta: next - v, mult: 0.5 });
+      const next = Math.floor(v * ctx.b.bosses.burnoutMult);
+      steps.push({ source: '😵 Sunday Burnout', delta: next - v, mult: ctx.b.bosses.burnoutMult });
       return next;
     };
     viewReward = half(viewReward, viewSteps);
@@ -451,7 +450,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = post.appAd
     ? 0
-    : Math.max(0, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post)) *
+    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post)) *
       sleepMultiplier(ctx.upgrades.coffee, b) *
       product(ctx.apps, 'sleepMult');
 
@@ -489,7 +488,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     battery: forgot ? Math.round(max * b.night.forgotChargeLevel) : Math.max(1, Math.round((max * Math.min(100, save.batteryPct ?? 100)) / 100)),
     batteryMax: max,
     forgotToCharge: forgot,
-    sleepiness: clamp(save.sleepPct ?? 0, 0, 95),
+    sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
@@ -808,8 +807,8 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
     followed: r.followedChannels,
-    // Between nights: phone died → charged to 100% but you only half recover; Go sleep → +20% and fully rested; fell asleep → +10% and rested.
-    batteryPct: r.reason === 'battery' ? 100 : Math.min(100, r.batteryLeft + (r.wentToSleep ? b.night.sleepRecharge : b.night.recharge)),
+    // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → +sleepRecharge and rested; fell asleep → +recharge and rested.
+    batteryPct: r.reason === 'battery' ? b.night.deadRecharge : Math.min(100, r.batteryLeft + (r.wentToSleep ? b.night.sleepRecharge : b.night.recharge)),
     sleepPct: r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
     saved: r.savedPosts,
     stats: {

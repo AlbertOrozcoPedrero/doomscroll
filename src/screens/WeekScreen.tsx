@@ -5,7 +5,7 @@ import { RichText } from '../components/Chips';
 import { getBalance } from '../game/balance';
 import { describeBuff } from '../game/items';
 import { targetFor } from '../game/engine';
-import { BOSS_MAP, bossFor, describeSkipReward, isBossNight, skipRewardFor, WEEKDAYS, weekOf } from '../game/run';
+import { BOSS_MAP, bossFor, describeSkipReward, isBossNight, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 
@@ -37,8 +37,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const b = getBalance(save.difficulty);
   const day = save.day;
   const week = weekOf(day);
-  const weekStart = (week - 1) * 7 + 1;
-  const sundayBoss = bossFor(save, weekStart + 6)!;
+  const weekStart = weekStartDay(week);
+  const sundayBoss = bossFor(save, weekStart + NIGHTS_PER_WEEK - 1)!;
   const boss = BOSS_MAP[sundayBoss];
   const tonightIsBoss = isBossNight(day);
   const reward = describeSkipReward(skipRewardFor(save));
@@ -53,7 +53,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           const d = weekStart + i;
           const rec = save.history[d - 1];
           const isToday = d === day;
-          const isSun = i === 6;
+          const isSun = isBossNight(d);
           return (
             <View key={label} style={[styles.day, isToday && styles.dayToday, isSun && styles.daySun]}>
               <Text style={[styles.dayLabel, isToday && { color: '#fff' }]}>{label}</Text>

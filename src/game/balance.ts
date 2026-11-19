@@ -23,6 +23,8 @@ export interface Balance {
     positiveMult: number;
     /** Multiplier on negative rewards (doom news, ex…) */
     negativeMult: number;
+    /** A positive reward can't be multiplied below this */
+    minPositive: number;
   };
 
   sleep: {
@@ -38,26 +40,107 @@ export interface Balance {
      * the night has lasted (0 = off). Used by the hardest difficulty.
      */
     timeRampPerMinute: number;
+    /** Late Coffee can't cut sleep gain below this multiplier */
+    coffeeMinMult: number;
+    /** Sleepiness a post adds never goes below this (so calming posts don't lower it) */
+    minPerPost: number;
     /** Drowsy pulse thresholds (sleepiness %) */
     drowsyAt: number;
     veryDrowsyAt: number;
   };
 
-  /** A run = weeks × 7 nights; every 7th night (Sunday) is a boss night */
-  run: { weeks: number; nightsPerWeek: number };
+  /** A run = weeks × 7 nights (Mon–Sun); every Sunday is a boss night, one boss per week */
+  run: { weeks: number };
 
-  items: { slots: number };
+  /** Items: bag size and what each one does */
+  items: {
+    slots: number;
+    /** Power Bank: +% of max battery */
+    powerBankBatteryPct: number;
+    /** Espresso Shot: − sleepiness points */
+    espressoSleep: number;
+    likeCouponLikes: number;
+    reportPassReports: number;
+    bookmarkSaves: number;
+    /** [Category] Hype: + base 🧠 on that category's posts tonight */
+    hypeSeenAdd: number;
+    /** [#tag] Boost: + base 🧠 on posts with that tag tonight */
+    tagBoostSeenAdd: number;
+  };
 
   /** Skipping a (non-boss) night gives one of these */
-  skip: { dopamineBase: number; dopaminePerNight: number };
+  skip: {
+    dopamineBase: number;
+    dopaminePerNight: number;
+    /** Odds of each reward kind (relative weights) */
+    kindWeights: { dopamine: number; item: number; perk: number; buff: number };
+    /** "Next night" buff options (one is picked at random) */
+    buffSeenAdd: [number, number];
+    buffLikes: number;
+    buffReports: number;
+    buffBatteryPct: number;
+  };
+
+  /** Sunday bosses */
+  bosses: {
+    /** Low Power Mode: battery per swipe × this */
+    lowPowerBatteryMult: number;
+    /** Sunday Burnout: every 🧠 gain × this (rounded down) */
+    burnoutMult: number;
+    /** Algorithm Fatigue: −x per post of that category seen this week, down to floor */
+    fatiguePerSeen: number;
+    fatigueFloor: number;
+    /** Overexposed: −x per post of that category liked this week, down to floor */
+    overexposedPerLike: number;
+    overexposedFloor: number;
+  };
+
+  /** Packs: base price and how often each kind shows up, and the three tiers */
+  packs: {
+    kinds: Record<'friends' | 'phone' | 'feed' | 'perk' | 'items', { price: number; weight: number }>;
+    tiers: Record<'normal' | 'jumbo' | 'mega', { size: number; picks: number; priceMult: number; weightMult: number }>;
+  };
+
+  /**
+   * Per-category rewards: base Seen and Like 🧠 (random in [min, max]), sleepiness added per
+   * post (on top of sleep.basePerPost; negative wakes you up) and how often it shows up.
+   */
+  categories: Record<
+    'pets' | 'memes' | 'food' | 'travel' | 'fitness' | 'friends' | 'drama' | 'news' | 'ads' | 'crypto' | 'asmr' | 'ex',
+    { view: [number, number]; like: [number, number]; sleep: number; weight: number }
+  >;
+
+  /** Friend effects, by friend id (see friends.ts for what each one does) */
+  friendFx: {
+    marta: number; laia: number; nuria: number; ona: number; carla: number; jordi: number;
+    /** fractions: −10% sleep = 0.1 */
+    pablo: number; alex: number;
+    sergi: number; lucia: number; nil: number; bea: number; zoe: number; iker: number;
+  };
+
+  /** App effects, by app id (see apps.ts for what each one does) */
+  appFx: {
+    snappy: number; loopz: number; threadly: number; memedex: number; pawprint: number; doomshield: number;
+    foodiecam: number;
+    /** fractions: −15% sleep = 0.15 */
+    nightmode: number; batterysaver: number;
+    tagcloud: number; raredar: number;
+    /** +base per post, +1 more every `streaksEvery` posts */
+    streaksBase: number; streaksEvery: number;
+    likefarm: number; hypehouse: number; hodl: number; snitch: number; combocoach: number; doubletap: number;
+  };
 
   /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
   target: { base: number; perNight: number; accel: number; mult: number };
 
   /** Morning shop */
   shop: {
-    /** TESTING: everything in the shop costs 0 (set back to false to restore prices) */
+    /** TESTING: everything in the shop costs 0 (the Test difficulty turns it on) */
     free: boolean;
+    /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
+    priceStep: number;
+    /** Feed offers: weight of "Show more <good>", "Show less <bad>", "Show less <good>" */
+    feedOfferWeights: { more: number; lessBad: number; lessGood: number };
     /** Random single offers of any kind (phone / feed / perk / friend / item) */
     offers: number;
     /** How likely each kind is to fill an offer slot */
@@ -113,7 +196,13 @@ export interface Balance {
 
   /** recharge: % of battery the phone gains between nights (battery carries over) */
   /** Between nights: recharge = battery % after falling asleep, sleepRecharge = after Go sleep, deadSleepRecover = sleepiness points you recover when the phone died (it charges to 100%) */
-  night: { asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number };
+  night: {
+    asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number;
+    /** Battery % after the phone died (it charged all night) */
+    deadRecharge: number;
+    /** Sleepiness carried into a night is capped here */
+    maxCarrySleep: number;
+  };
 
   combo: {
     /** Chance a (positive-type) post carries a combo */
@@ -128,6 +217,8 @@ export interface Balance {
     windows: number[];
     /** Chance the combo targets the post's own type (else one of its tags / another type) */
     sameTypeChance: number;
+    /** When not its own type: chance it targets one of the post's tags (else another type) */
+    tagChance: number;
   };
 
   /** Followed accounts: chance that a post of their category comes from one of them */
@@ -152,7 +243,7 @@ export interface Balance {
   report: { factor: number; min: number };
 
   /** "Show more / less <type>": each level is ±stepPct frequency (linear, e.g. 5% per level) */
-  typeBias: { stepPct: number; maxLevel: number };
+  typeBias: { stepPct: number; maxLevel: number; /** a category is never rarer than this × normal */ minWeight: number };
 
   /** Tag perks: flat dopamine per level on posts with that tag, when SEEN or when LIKED */
   tagPerk: { flatPerLevel: number; likeFlatPerLevel: number; maxLevel: number };
@@ -174,7 +265,10 @@ export interface Balance {
   };
 }
 
-export type Difficulty = 'easy' | 'normal' | 'hard';
+/** A slot count at or above this means "no limit" (the UI hides it) */
+export const UNLIMITED_SLOTS = 99;
+
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100 },
@@ -183,31 +277,81 @@ export const BASE: Balance = {
 
   tags: { min: 0, max: 3, weights: { own: 3, shared: 2, universal: 1 }, signatureBonus: 2 },
 
-  rewards: { positiveMult: 1, negativeMult: 1 },
+  rewards: { positiveMult: 1, negativeMult: 1, minPositive: 1 },
 
-  sleep: { basePerPost: 2.2, idlePerSec: 0, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
+  sleep: { basePerPost: 2.2, idlePerSec: 0, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, coffeeMinMult: 0.2, minPerPost: 0, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
 
-  run: { weeks: 3, nightsPerWeek: 7 },
+  run: { weeks: 3 },
 
-  items: { slots: 3 },
+  items: { slots: 3, powerBankBatteryPct: 10, espressoSleep: 15, likeCouponLikes: 2, reportPassReports: 1, bookmarkSaves: 1, hypeSeenAdd: 10, tagBoostSeenAdd: 5 },
 
-  skip: { dopamineBase: 15, dopaminePerNight: 5 },
+  skip: {
+    dopamineBase: 15,
+    dopaminePerNight: 5,
+    kindWeights: { dopamine: 25, item: 25, perk: 20, buff: 30 },
+    buffSeenAdd: [4, 8],
+    buffLikes: 2,
+    buffReports: 1,
+    buffBatteryPct: 20,
+  },
+
+  bosses: { lowPowerBatteryMult: 2, burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.15, overexposedFloor: 0.25 },
+
+  packs: {
+    kinds: {
+      friends: { price: 55, weight: 2 },
+      phone: { price: 45, weight: 1 },
+      feed: { price: 45, weight: 1 },
+      perk: { price: 45, weight: 1 },
+      items: { price: 35, weight: 1 },
+    },
+    tiers: {
+      normal: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
+      jumbo: { size: 5, picks: 1, priceMult: 1.7, weightMult: 1.5 },
+      mega: { size: 5, picks: 2, priceMult: 2.7, weightMult: 0.6 },
+    },
+  },
+
+  categories: {
+    pets: { view: [2, 4], like: [6, 10], sleep: 1, weight: 1.2 },
+    memes: { view: [3, 6], like: [4, 8], sleep: 0.5, weight: 1.4 },
+    food: { view: [1, 3], like: [5, 9], sleep: 1.5, weight: 1 },
+    travel: { view: [1, 3], like: [8, 14], sleep: 1, weight: 0.9 },
+    fitness: { view: [0, 2], like: [6, 12], sleep: -1, weight: 0.8 },
+    friends: { view: [2, 4], like: [10, 16], sleep: 0, weight: 0.7 },
+    drama: { view: [5, 9], like: [2, 5], sleep: -3, weight: 1 },
+    news: { view: [-6, -2], like: [0, 2], sleep: -4, weight: 0.9 },
+    ads: { view: [-4, -2], like: [0, 0], sleep: 3.5, weight: 1 },
+    crypto: { view: [-2, 6], like: [-5, 15], sleep: -1, weight: 0.6 },
+    asmr: { view: [1, 2], like: [3, 6], sleep: 6, weight: 0.7 },
+    ex: { view: [-8, -4], like: [-10, -6], sleep: -5, weight: 0.35 },
+  },
+
+  friendFx: { marta: 3, laia: 5, nuria: 4, ona: 2, carla: 4, jordi: 2, pablo: 0.1, alex: 0.15, sergi: 1.5, lucia: 1, nil: 1, bea: 4, zoe: 0.01, iker: 1 },
+
+  appFx: {
+    snappy: 3, loopz: 3, threadly: 3, memedex: 1.5, pawprint: 4, doomshield: 3, foodiecam: 2,
+    nightmode: 0.15, batterysaver: 0.25, tagcloud: 2, raredar: 1.5, streaksBase: 1, streaksEvery: 10,
+    likefarm: 2, hypehouse: 4, hodl: 1.5, snitch: 1, combocoach: 1, doubletap: 1.25,
+  },
 
   target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
 
   shop: {
     free: false,
+    priceStep: 5,
+    feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
     offerKindWeights: { phone: 3, feed: 3, perk: 3, friends: 1.2, items: 1.8 },
     packOffers: 3,
-    friendPrice: { common: 60, uncommon: 90, rare: 140 },
-    itemPrice: { common: 25, uncommon: 40, rare: 60 },
-    rerollBase: 10, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.04 },
+    friendPrice: { common: 45, uncommon: 70, rare: 110 },
+    itemPrice: { common: 20, uncommon: 30, rare: 45 },
+    rerollBase: 5, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.03 },
 
   // no max apps/friends by default (99 = unlimited; the UI hides the limit)
-  apps: { slots: 99, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
+  apps: { slots: UNLIMITED_SLOTS, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
-  friends: { slots: 99, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  friends: { slots: UNLIMITED_SLOTS, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
@@ -221,32 +365,32 @@ export const BASE: Balance = {
 
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
-  night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 20, deadSleepRecover: 50 },
+  night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 20, deadSleepRecover: 50, deadRecharge: 100, maxCarrySleep: 95 },
 
-  combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
+  combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6, tagChance: 0.6 },
 
   follow: { chance: 0.08 },
   share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 2, dopamineMin: 10, comboMult: 2, comboBrainsMult: 0.5, comboBrainsMin: 2, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
 
   report: { factor: 0.5, min: 0.1 },
 
-  typeBias: { stepPct: 0.05, maxLevel: 10 },
+  typeBias: { stepPct: 0.05, maxLevel: 10, minWeight: 0.05 },
 
   tagPerk: { flatPerLevel: 1, likeFlatPerLevel: 2, maxLevel: 5 },
 
   costs: {
-    growth: 1.6,
-    battery: 60,
-    likes: 70,
-    reports: 60,
-    follows: 120,
-    saves: 150,
-    coffee: 100,
-    algorithm: 150,
-    adblock: 80,
-    typeBias: 30,
+    growth: 1.5,
+    battery: 45,
+    likes: 55,
+    reports: 45,
+    follows: 95,
+    saves: 120,
+    coffee: 80,
+    algorithm: 120,
+    adblock: 65,
+    typeBias: 25,
     typeBiasGrowth: 1.25,
-    tagPerk: 90,
+    tagPerk: 70,
   },
 };
 
@@ -259,7 +403,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     overrides: {
       rewards: { negativeMult: 0.5 },
       sleep: { basePerPost: 1.8, idlePerSec: 0 },
-      costs: { growth: 1.5 },
+      costs: { growth: 1.4 },
       target: { mult: 0.8 },
     },
   },
@@ -274,10 +418,23 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
       target: { mult: 1.2 },
       battery: { perSwipe: 2.5 },
       combo: { chance: 0.25 },
-      costs: { growth: 1.7 },
+      costs: { growth: 1.6 },
+    },
+  },
+  // TESTING ONLY (remove before release): Normal, but the shop is free (refresh too, no limit)
+  // and you start every night with +1 of every charge.
+  test: {
+    label: 'Test',
+    description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
+    overrides: {
+      shop: { free: true, maxRefreshes: 99 },
+      start: { likes: BASE.start.likes + 1, reports: BASE.start.reports + 1, follows: BASE.start.follows + 1, saves: BASE.start.saves + 1, shares: BASE.start.shares + 1 },
     },
   },
 };
+
+/** Rounds a price to the shop's step (multiples of 5), never below one step unless it's free. */
+export const roundPrice = (v: number, b: Balance) => (v <= 0 ? 0 : Math.max(b.shop.priceStep, Math.round(v / b.shop.priceStep) * b.shop.priceStep));
 
 function deepMerge<T>(base: T, over: DeepPartial<T> | undefined): T {
   if (!over) return base;

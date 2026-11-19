@@ -4,7 +4,7 @@ import { BottomSheet } from './BottomSheet';
 import { Icon, ICON_COLOR, IconLabel, IconName } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
 import { DIFFICULTIES } from '../game/balance';
-import { bossFor, totalNights, weekOf } from '../game/run';
+import { bossFor, NIGHTS_PER_WEEK, totalNights, weekOf, weekStartDay } from '../game/run';
 import { NightState, SaveData } from '../game/types';
 import { colors } from '../theme';
 
@@ -29,7 +29,7 @@ function Row({ label, value, icon }: { label: string; value: string | number; ic
 /** "⋯" from the post rail: tonight's and the run's stats, and the way back to the menu. */
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
   const week = weekOf(save.day);
-  const sunday = bossFor(save, (week - 1) * 7 + 7);
+  const sunday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 1);
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} testID="night-options">
           <View style={{ gap: 14 }}>

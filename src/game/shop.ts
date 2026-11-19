@@ -5,7 +5,7 @@
 import { APP_MAP, resolveApps, sum } from './apps';
 import { FRIEND_MAP, FRIENDS, friendHooks, friendText } from './friends';
 import { addItem, allItemKeys, itemInfo } from './items';
-import { getBalance } from './balance';
+import { BASE, getBalance, roundPrice } from './balance';
 import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
 import { buyTagPerk, buyUpgrade, PerkAction, perkLevel, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
 import { pick, Rng, rngFor, weightedPick } from './rng';
@@ -24,19 +24,26 @@ export interface PackDef {
   weight: number;
 }
 
-const tiers = (kind: PackKind, name: string, icon: string, base: number, weight: number): PackDef[] => [
-  { id: `${kind}`, name, icon, kind, size: 3, picks: 1, baseCost: base, weight: weight * 3 },
-  { id: `${kind}-jumbo`, name: `Jumbo ${name}`, icon, kind, size: 5, picks: 1, baseCost: Math.round(base * 1.7), weight: weight * 1.5 },
-  { id: `${kind}-mega`, name: `Mega ${name}`, icon, kind, size: 5, picks: 2, baseCost: Math.round(base * 2.7), weight: weight * 0.6 },
-];
+// Sizes, picks, prices and weights live in balance.ts → packs.
+const tiers = (kind: PackKind, name: string, icon: string): PackDef[] => {
+  const k = BASE.packs.kinds[kind];
+  const T = BASE.packs.tiers;
+  const tier = (id: string, title: string, t: (typeof T)['normal']): PackDef => ({
+    id, name: title, icon, kind, size: t.size, picks: t.picks, baseCost: k.price * t.priceMult, weight: k.weight * t.weightMult,
+  });
+  return [tier(kind, name, T.normal), tier(`${kind}-jumbo`, `Jumbo ${name}`, T.jumbo), tier(`${kind}-mega`, `Mega ${name}`, T.mega)];
+};
 
 export const PACKS: PackDef[] = [
-  ...tiers('friends', 'Friend Requests', '🫂', 70, 2),
-  ...tiers('phone', 'Likes & More Pack', '❤️', 60, 1),
-  ...tiers('feed', 'Feed Pack', '🎯', 60, 1),
-  ...tiers('perk', 'Perk Pack', '🏷️', 60, 1),
-  ...tiers('items', 'Item Pack', '🎒', 45, 1),
+  ...tiers('friends', 'Friend Requests', '🫂'),
+  ...tiers('phone', 'Likes & More Pack', '❤️'),
+  ...tiers('feed', 'Feed Pack', '🎯'),
+  ...tiers('perk', 'Perk Pack', '🏷️'),
+  ...tiers('items', 'Item Pack', '🎒'),
 ];
+/** Tier of a pack, for its look (silver = bigger, gold = keep more) */
+export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): 'normal' | 'jumbo' | 'mega' =>
+  p.picks > BASE.packs.tiers.normal.picks ? 'mega' : p.size > BASE.packs.tiers.normal.size ? 'jumbo' : 'normal';
 export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'perk', 'items'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
@@ -61,7 +68,8 @@ function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = (
   return out;
 }
 
-const NEGATIVE: TypeId[] = ['news', 'ex'];
+/** Categories that are bad for you: the shop only offers "Show less" for them */
+const NEGATIVE: TypeId[] = TYPES.filter((t) => !t.positive && t.id !== 'ads').map((t) => t.id);
 
 function phoneKeys(save: SaveData): UpgradeId[] {
   const b = getBalance(save.difficulty);
@@ -81,7 +89,8 @@ function feedKeys(save: SaveData): string[] {
 const feedWeight = (key: string) => {
   const [type, dir] = key.split(':');
   const neg = NEGATIVE.includes(type as TypeId);
-  return dir === '1' ? 3 : neg ? 3 : 1; // mostly "more good stuff" / "less bad stuff"
+  const w = BASE.shop.feedOfferWeights;
+  return dir === '1' ? w.more : neg ? w.lessBad : w.lessGood; // mostly "more good stuff" / "less bad stuff"
 };
 /** Perk keys are `${tag}:see` or `${tag}:like` (old saves: plain tag = see). */
 export function parsePerk(key: string): { tag: TagId; action: PerkAction } {
@@ -173,8 +182,8 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
-  if (offer.kind === 'friends') return friendsFull(save) ? null : b.shop.free ? 0 : b.shop.friendPrice[FRIEND_MAP[offer.key].rarity];
-  if (offer.kind === 'items') return b.shop.free ? 0 : b.shop.itemPrice[itemInfo(offer.key).rarity];
+  if (offer.kind === 'friends') return friendsFull(save) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[FRIEND_MAP[offer.key].rarity], b);
+  if (offer.kind === 'items') return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
   const { tag, action } = parsePerk(offer.key);
   return tagPerkCost(perkLevel(save, tag, action), b);
 }
@@ -202,7 +211,7 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
 
 export const rerollCost = (save: SaveData) => {
   const b = getBalance(save.difficulty);
-  return b.shop.free ? 0 : b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0);
+  return b.shop.free ? 0 : roundPrice(b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0), b);
 };
 
 /** Refreshes allowed per morning: 1 by default, more from friends/apps that say so. */
@@ -223,7 +232,7 @@ export function reroll(save: SaveData): SaveData {
 // ---------- packs ----------
 export function packCost(save: SaveData, packId: string): number {
   const b = getBalance(save.difficulty);
-  return b.shop.free ? 0 : Math.round(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)));
+  return b.shop.free ? 0 : roundPrice(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)), b);
 }
 
 /** Pays for a pack and returns the cards inside. */

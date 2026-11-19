@@ -3,6 +3,7 @@ import { ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
+import { getBalance } from '../game/balance';
 import { NightResult, SaveData } from '../game/types';
 import { colors, fmt } from '../theme';
 
@@ -30,11 +31,36 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const insets = useSafeAreaInsets();
   const suppressed = TYPES.filter((t) => t.id !== 'ads' && result.reportWeights[t.id] < 0.95);
   const newFollows = result.followedChannels.slice(-result.followed);
+  const how = result.reason === 'asleep' ? 'you fell asleep' : 'your phone died';
+
+  // Game over: just the verdict and the two ways out, centred on one screen.
+  if (over) {
+    return (
+      <View style={[styles.root, styles.overWrap, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} testID="game-over">
+        <View style={styles.overCenter}>
+          <IconText style={styles.overIcon}>💀</IconText>
+          <Text style={styles.overTitle}>Game over</Text>
+          <Text style={styles.overSub} testID="summary-total">
+            Night {result.day} · {how}
+          </Text>
+        </View>
+        <View style={styles.overButtons}>
+          <Pressable style={styles.btn} onPress={onNewRun} testID="new-run">
+            <Text style={styles.btnText}>New run</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, styles.btnGhost]} onPress={onMenu} testID="summary-menu">
+            <Text style={[styles.btnText, { color: colors.text }]}>Main menu</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
+    <View style={styles.root}>
+    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140 }]}>
       <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
-      <Text style={styles.title}>{won ? 'You survived 3 weeks!' : over ? 'Game over' : 'Good morning'}</Text>
+      <Text style={styles.title}>{won ? `You survived ${getBalance(save.difficulty).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</Text>
       <Text style={styles.subtitle}>
         Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'your phone died'}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
@@ -104,19 +130,23 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         </View>
       )}
 
-      {over || won ? (
-        <Pressable style={styles.btn} onPress={onNewRun} testID="new-run">
-          <IconText style={styles.btnText}>🔁 New run</IconText>
-        </Pressable>
-      ) : (
-        <Pressable style={styles.btn} onPress={onContinue} testID="summary-continue">
-          <Text style={styles.btnText}>{isFirstNight ? 'Open the shop' : 'Continue'}</Text>
-        </Pressable>
-      )}
-      <Pressable onPress={onMenu} testID="summary-menu" hitSlop={8}>
-        <Text style={{ color: colors.textDim, textAlign: 'center', paddingVertical: 14, textDecorationLine: 'underline' }}>Main menu</Text>
-      </Pressable>
     </ScrollView>
+      {/* Buttons float in a bar at the bottom, always visible */}
+      <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+        {won ? (
+          <Pressable style={[styles.btn, { flex: 1 }]} onPress={onNewRun} testID="new-run">
+            <Text style={styles.btnText}>New run</Text>
+          </Pressable>
+        ) : (
+          <Pressable style={[styles.btn, { flex: 1 }]} onPress={onContinue} testID="summary-continue">
+            <Text style={styles.btnText}>{isFirstNight ? 'Open the shop' : 'Continue'}</Text>
+          </Pressable>
+        )}
+        <Pressable style={[styles.btn, styles.btnGhost, { flex: 1 }]} onPress={onMenu} testID="summary-menu">
+          <Text style={[styles.btnText, { color: colors.text }]}>Main menu</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -137,6 +167,14 @@ const styles = StyleSheet.create({
   rowLabel: { color: colors.textDim, flexShrink: 1 },
   rowValue: { color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
   best: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  btn: { backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  btn: { backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center' },
+  btnGhost: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, backgroundColor: 'rgba(11,10,18,0.94)', borderTopWidth: 1, borderTopColor: colors.border },
+  overWrap: { paddingHorizontal: 28, justifyContent: 'center' },
+  overCenter: { alignItems: 'center', gap: 6 },
+  overIcon: { fontSize: 88, textAlign: 'center' },
+  overTitle: { color: colors.text, fontSize: 40, fontWeight: '900', textAlign: 'center', marginTop: 8 },
+  overSub: { color: colors.textDim, fontSize: 16, textAlign: 'center' },
+  overButtons: { gap: 12, marginTop: 48 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 18 },
 });

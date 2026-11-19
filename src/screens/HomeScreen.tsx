@@ -12,7 +12,7 @@ import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
 import { perkLevel, UPGRADES } from '../game/economy';
 import { FollowingList } from '../components/Following';
-import { targetFor } from '../game/engine';
+import { ctxFromSave, followSlots, targetFor } from '../game/engine';
 import { itemInfo } from '../game/items';
 import {
   applyChoice,
@@ -265,7 +265,7 @@ export function HomeScreen({ save, onStart }: Props) {
               {TAGS.every((t) => save.tagPerks[t.id] === 0 && save.likePerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
             </View>
             <View style={{ marginTop: 18 }}>
-              <FollowingList accounts={save.followed} slots={b.start.follows + save.upgrades.follows * b.perLevel.follows} />
+              <FollowingList accounts={save.followed} slots={followSlots(ctxFromSave(save))} />
             </View>
           </>
         )}

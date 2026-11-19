@@ -12,13 +12,14 @@ interface Props {
   post: Post | null;
   friends: string[];
   sharedTo: string[];
-  charges: number;
+  /** Friends this post can be shared with right now (engine shareTargets) */
+  targets: string[];
   onPick: (friendId: string) => void;
   onClose: () => void;
 }
 
 /** "Share with…": every friend is listed; only the ones of the post's category (not shared with tonight) can be tapped. */
-export function ShareSheet({ visible, post, friends, sharedTo, charges, onPick, onClose }: Props) {
+export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, onClose }: Props) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="share-sheet">
       <View style={{ gap: 10 }}>
@@ -30,7 +31,7 @@ export function ShareSheet({ visible, post, friends, sharedTo, charges, onPick, 
           {friends.map((id) => {
             const f = FRIEND_MAP[id];
             const done = sharedTo.includes(id);
-            const ok = !!post && f.type === post.type && !done && charges > 0;
+            const ok = !!post && targets.includes(id);
             return (
               <FriendRow
                 key={id}
