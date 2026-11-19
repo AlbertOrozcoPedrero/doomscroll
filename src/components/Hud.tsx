@@ -5,7 +5,8 @@ import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
-export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
+export type { NightTab } from '../state/nightStore';
+import type { NightTab } from '../state/nightStore';
 
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 100;

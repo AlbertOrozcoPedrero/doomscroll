@@ -11,6 +11,7 @@ import {
   Combo,
   ComboMatch,
   FollowedAccount,
+  NightEnd,
   NightResult,
   NightState,
   Post,
@@ -696,6 +697,20 @@ export function unsaveCurrent(night: NightState): NightState {
     savesLeft: night.savesLeft + 1,
     savedCount: Math.max(0, night.savedCount - 1),
   };
+}
+
+/** Bookmark tap: save the post on screen, or unsave it if it's already saved. */
+export function toggleSave(night: NightState): NightState {
+  return current(night)?.saved ? unsaveCurrent(night) : saveCurrent(night);
+}
+
+/** What happens once a night has ended: offer "stay awake" (rewarded ad) or go straight to the outro. */
+export type EndOutcome = { kind: 'prompt'; reason: NightEnd } | { kind: 'outro'; reason: NightEnd };
+export function endOutcome(ctx: Ctx, night: NightState, adReady: boolean): EndOutcome | null {
+  if (!night.ended) return null;
+  const short = projectedTotal(ctx, night) < night.target;
+  if (short && !night.wentToSleep && night.revivesLeft > 0 && adReady) return { kind: 'prompt', reason: night.ended };
+  return { kind: 'outro', reason: night.ended };
 }
 
 /** Like a post from the saved tray: collects its like reward and fires its combo now. */

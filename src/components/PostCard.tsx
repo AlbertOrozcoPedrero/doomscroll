@@ -66,7 +66,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
     <Pressable
       onPress={disabled ? undefined : onPress}
       onLongPress={onLongPress}
-      delayLongPress={350}
+      delayLongPress={300}
       disabled={disabled && !onLongPress}
       style={styles.railBtn}
       accessibilityLabel={`${label}, ${count} left`}
@@ -359,7 +359,7 @@ function PostCardBase(p: Props) {
           </>
         )}
         {/* always there (even on ads) so you can long-press it to open your saved posts */}
-        <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.savedCount > 0 ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
+        <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.savedCount > 0 || canSave ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
         <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>

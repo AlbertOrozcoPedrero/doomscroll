@@ -13,7 +13,6 @@ import { colors } from '../theme';
 
 interface Props {
   save: SaveData;
-  update: (s: SaveData) => void;
   /** A run is in progress (you've played or skipped at least one night) */
   canContinue: boolean;
   onContinue: () => void;
@@ -23,7 +22,7 @@ interface Props {
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, onAbandon }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon }: Props) {
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -72,7 +71,7 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
               </Pressable>
             </View>
             <View style={{ paddingBottom: 12 }}>
-              <SettingsPanel save={save} update={update} />
+              <SettingsPanel save={save} />
               {canContinue && (
                 <Pressable style={styles.abandon} onPress={() => setAbandonAsk(true)} testID="abandon-run">
                   <IconText style={styles.abandonText}>🏳️ Abandon run</IconText>

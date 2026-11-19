@@ -4,16 +4,16 @@
  *      npx tsx scripts/simulate.ts hard
  */
 import assert from 'node:assert/strict';
-import { Difficulty, getBalance } from '../src/game/balance';
-import { tagScope, tagsForType, TYPES } from '../src/game/content';
-import { FRIEND_MAP } from '../src/game/friends';
-import { breakdownLines } from '../src/game/breakdown';
-import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';
-import { applySeen, resolveApps } from '../src/game/apps';
-import { applyItem } from '../src/game/items';
-import { skipNight } from '../src/game/run';
-import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../src/game/economy';
-import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../src/game/shop';
+import { Difficulty, getBalance } from '../balance';
+import { tagScope, tagsForType, TYPES } from '../content';
+import { FRIEND_MAP } from '../friends';
+import { breakdownLines } from '../breakdown';
+import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../engine';
+import { applySeen, resolveApps } from '../apps';
+import { applyItem } from '../items';
+import { skipNight } from '../run';
+import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
+import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../shop';
 import {
   applyResult,
   canFollow,
@@ -24,7 +24,6 @@ import {
   unfollowCurrent,
   likeCurrent,
   showSaved,
-  finishNight,
   nextPost,
   projectedTotal,
   reportCurrent,
@@ -32,14 +31,15 @@ import {
   saveCurrent,
   startNight,
   tick,
-} from '../src/game/engine';
-import { NightState, SaveData } from '../src/game/types';
+} from '../engine';
+import { NightState, SaveData } from '../types';
 
-// the shop is free in the build for testing pack visuals; the checks and bots use real prices
-for (const d of ['easy', 'normal', 'hard'] as const) getBalance(d).shop.free = false;
 
-// ---------- Unit checks ----------
-{
+
+
+// These are the original simulate.ts checks (engine regression), now run by Jest.
+describe('engine regression checks', () => {
+  it('core feed, actions, combos, saved posts, between nights', () => {
   const save = newSave(1234);
   const ctx = ctxFromSave(save);
   const a = startNight(save);
@@ -236,12 +236,9 @@ for (const d of ['easy', 'normal', 'hard'] as const) getBalance(d).shop.free = f
   const countAds = (s: SaveData) => { let n = startNight(s), c = 0; const cx = ctxFromSave(s); for (let i = 0; i < 400; i++) { n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 }); if (n.posts[n.index].type === 'ads') c++; } return c; };
   const adsNormal = countAds(save), adsBlocked = countAds({ ...save, upgrades: { ...save.upgrades, adblock: 5 } });
   assert.ok(adsBlocked < adsNormal * 0.5, `ad blocker works (${adsNormal} → ${adsBlocked})`);
-  console.log(`  ads per 400 posts: ${adsNormal} → ${adsBlocked} with Ad Blocker 5`);
-  console.log('✔ unit checks passed');
-}
+  });
 
-// ---------- App / shop checks ----------
-{
+  it('apps, shop, packs, revive', () => {
   let s: SaveData = { ...newSave(7), dopamine: 5000 };
   s = ensureShop(s);
   assert.equal(s.shop!.offers.length, 3, '3 mixed offers');
@@ -382,11 +379,9 @@ for (const d of ['easy', 'normal', 'hard'] as const) getBalance(d).shop.free = f
     assert.equal(sk.day, 4); assert.equal(sk.history[sk.history.length - 1], 'skipped');
     assert.equal(skipNight({ ...sv, day: 7 }).day, 7, 'cannot skip boss night');
   }
-  console.log('✔ app/shop/revive checks passed');
-}
+  });
 
-// ---------- Tags & sharing ----------
-{
+  it('tags and sharing', () => {
   // every post only carries tags its category allows; exclusive tags never leak
   const sv = newSave(3);
   const cx = ctxFS(sv);
@@ -456,83 +451,5 @@ for (const d of ['easy', 'normal', 'hard'] as const) getBalance(d).shop.free = f
     }
     assert.ok(found, 'seen combos appear with the friend');
   }
-  console.log('✔ tag/share checks passed');
-}
-
-// ---------- Balance simulation ----------
-type Policy = 'passive' | 'smart';
-
-function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finishNight>; installs: string[] } {
-  const ctx = ctxFromSave(save);
-  const installs: string[] = [];
-  let n = startNight(save);
-  let guard = 0;
-  while (guard++ < 2000) {
-    if (n.ended) {
-      // smart bot watches the rewarded ad if it would otherwise fail
-      if (policy === 'smart' && projectedTotal(ctx, n) < n.target && n.revivesLeft > 0) { n = revive(ctx, n); continue; }
-      break;
-    }
-    const p = n.posts[n.index];
-    if (policy === 'smart' && p.appAd && save.apps.length + installs.length < 5) installs.push(p.appAd);
-    if (policy === 'smart') {
-      const comboValue = p.combo ? 6 : 0;
-      if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n);
-      else if (!TYPES.find((t) => t.id === p.type)!.positive && n.reportsLeft > 0) n = reportCurrent(ctx, n);
-      else if (p.combo && n.savesLeft > 0) n = saveCurrent(n);
-      if (canFollow(n) && (p.type === 'friends' || p.type === 'travel')) n = followCurrent(ctx, n);
-    }
-    n = tick(ctx, n, 2);
-    if (n.ended) continue;
-    // battery carries over between nights: the smart bot goes to sleep once the target is safely met
-    if (policy === 'smart' && n.earned >= n.target * 1.15) { n = goToSleep(n); continue; }
-    n = nextPost(ctx, n);
-  }
-  return { r: finishNight(ctx, n), installs };
-}
-
-function shopBot(save: SaveData): SaveData {
-  let s = ensureShop(save);
-  // 1) Friend Requests if affordable and not full
-  for (const pk of s.shop!.packs) {
-    if (PACK_MAP[pk.packId].kind === 'friends' && !pk.sold && !friendsFull(s) && s.dopamine >= packCost(s, pk.packId)) {
-      const o = openPack(s, pk.id);
-      if (o) s = applyChoice(o.save, o.choices.sort((a, z) => (z.rarity === 'rare' ? 1 : 0) - (a.rarity === 'rare' ? 1 : 0))[0]);
-    }
-  }
-  // 2) cheapest offers greedily
-  for (;;) {
-    const opts = s.shop!.offers.filter((o) => !o.sold).map((o) => ({ o, c: offerCost(s, o) })).filter((x) => x.c !== null && x.c <= s.dopamine).sort((a, z) => a.c! - z.c!);
-    if (!opts.length) break;
-    const next = buyOffer(s, opts[0].o.id);
-    if (next === s) break;
-    s = next;
-  }
-  // keep multipliers last
-  const order = [...s.apps].sort((a, z) => (a === 'doubletap' ? 1 : 0) - (z === 'doubletap' ? 1 : 0));
-  return reorderApps(s, order);
-}
-
-function campaign(policy: Policy, maxNights: number, difficulty: Difficulty) {
-  let save: SaveData = { ...newSave(42), difficulty };
-  const rows: string[] = [];
-  let posts = 0, combos = 0, nights = 0;
-  for (let d = 0; d < maxNights; d++) {
-    const { r, installs } = playNight(save, policy);
-    nights++;
-    for (const a of installs) save = installApp(save, a);
-    save = applyResult(save, r);
-    posts += r.postsSeen;
-    combos += r.comboHits;
-    if (d < 2 || r.boss || !r.passed)
-      rows.push(`  night ${String(r.day).padStart(2)}${r.boss ? ' [' + r.boss + ']' : ''}: ${r.reason.padEnd(7)} posts ${String(r.postsSeen).padStart(3)}  +${String(r.total).padStart(4)} / target ${String(r.target).padStart(4)} ${r.passed ? '✓' : '✗ GAME OVER'}  apps ${save.apps.length} friends ${save.friends.length}`);
-    if (!r.passed) break;
-    save = shopBot(save);
-  }
-  console.log(`\n[${difficulty}/${policy}] ${save.runWon ? '🏆 WON' : ''} survived ${save.runOver ? nights - 1 : nights} nights · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · apps ${save.apps.join(',')} · friends ${save.friends.join(',')}`);
-  rows.forEach((r) => console.log(r));
-}
-
-const diff = (process.argv[2] as Difficulty) || 'normal';
-campaign('passive', 21, diff);
-campaign('smart', 21, diff);
+  });
+});

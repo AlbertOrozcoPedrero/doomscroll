@@ -230,6 +230,8 @@ export interface SaveData {
   /** Friends (max 5), order doesn't matter */
   friends: string[];
   shop: ShopState | null;
+  /** a bought pack whose cards you haven't finished picking */
+  openPack?: import('./shop').OpenPack | null;
   /** Consumables (max items.slots) */
   items: string[];
   /** Buffs waiting for the next night you play */

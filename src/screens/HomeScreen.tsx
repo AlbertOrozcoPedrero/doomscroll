@@ -36,25 +36,25 @@ import {
 } from '../game/shop';
 import { SaveData, ShopOffer, TagId } from '../game/types';
 import { colors } from '../theme';
+import { useRunStore } from '../state/runStore';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
 interface Props {
   save: SaveData;
-  update: (next: SaveData) => void;
   onStart: () => void;
-  onNewRun: () => void;
-  onExit: () => void;
 }
 
 type Tab = 'shop' | 'friends' | 'apps' | 'algorithm';
 
 
-export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
+export function HomeScreen({ save, onStart }: Props) {
+  const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('shop');
-  const [pack, setPack] = useState<OpenPack | null>(null);
+  // the open pack lives in the save (it survives closing the app)
+  const pack = save.openPack ?? null;
   const [dragging, setDragging] = useState(false);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
@@ -64,24 +64,8 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
   const b = getBalance(save.difficulty);
   const shop = save.shop;
 
-  const buyPack = (offerId: string) => {
-    const res = openPack(save, offerId);
-    if (!res) return;
-    update(res.save);
-    const offer = save.shop!.packs.find((p) => p.id === offerId)!;
-    setPack({ id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] });
-  };
-
-  const pick = (choiceKey: string, replaceIndex?: number) => {
-    if (!pack) return;
-    const choice = pack.choices.find((c) => c.key === choiceKey)!;
-    const next = applyChoice(save, choice, replaceIndex);
-    update(next);
-    const left = pack.picksLeft - 1;
-    setPack({ ...pack, picksLeft: left, taken: [...pack.taken, choiceKey] });
-    // picked everything you can: close the pack right away (a beat to see the stamp)
-    if (left <= 0) setTimeout(() => setPack(null), 200);
-  };
+  const buyPack = (offerId: string) => run().openPack(offerId);
+  const pick = (choiceKey: string, replaceIndex?: number) => run().pickFromPack(choiceKey, replaceIndex);
 
   const Offer = ({ o }: { o: ShopOffer }) => {
     const c = describeChoice(o.kind, o.key, save);
@@ -106,7 +90,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
             change={o.sold ? null : describeChange(save, o.kind, o.key)}
           />
         </View>
-        <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
+        <Pressable disabled={!can} onPress={() => run().buyOffer(o.id)} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
           <IconText style={styles.buyText}>{o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</IconText>
         </Pressable>
       </View>
@@ -228,8 +212,8 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
             friends={save.friends}
             slots={b.friends.slots}
             unfriendValue={(id) => unfriendValue(save, id)}
-            onUnfriend={(id) => update(unfriend(save, id))}
-            onReorder={(order) => update(reorderFriends(save, order))}
+            onUnfriend={(id) => run().unfriend(id)}
+            onReorder={(order) => run().reorderFriends(order)}
             onDragStateChange={setDragging}
           />
         )}
@@ -239,8 +223,8 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
             apps={save.apps}
             slots={b.apps.slots}
             sellValue={(id) => sellValue(save, id)}
-            onReorder={(order) => update(reorderApps(save, order))}
-            onUninstall={(id) => update(uninstallApp(save, id))}
+            onReorder={(order) => run().reorderApps(order)}
+            onUninstall={(id) => run().uninstallApp(id)}
             onDragStateChange={setDragging}
           />
         )}
@@ -292,7 +276,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
         {/* Refresh re-rolls the whole shop (offers and packs), so it sits with the global actions */}
         {tab === 'shop' && shop && (
           <Pressable
-            onPress={() => update(reroll(save))}
+            onPress={() => run().reroll()}
             disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
             style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
             testID="reroll"
@@ -327,7 +311,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
             return o ? offerCost(save, o) : null;
           })()}
           onBuy={() => {
-            update(buyOffer(save, offerOpen!));
+            run().buyOffer(offerOpen!);
             setOfferOpen(null);
           }}
           onClose={() => setOfferOpen(null)}
@@ -340,7 +324,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
         installed={save.friends}
         slots={b.friends.slots}
         onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
-        onDone={() => setPack(null)}
+        onDone={() => run().closePack()}
       />
     </View>
   );

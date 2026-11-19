@@ -1,0 +1,144 @@
+/**
+ * Run store: the save (the whole run: weeks, friends, apps, upgrades, saved posts, shop, open pack)
+ * and which screen you're on. Every change goes through an action that reads the *latest* save
+ * (never a stale prop), and the save is written to storage by a single subscription.
+ */
+import { create } from 'zustand';
+import { newRun } from '../game/economy';
+import { applyResult } from '../game/engine';
+import { skipNight } from '../game/run';
+import {
+  buyOffer,
+  closePack,
+  ensureShop,
+  installApp,
+  pickFromPack,
+  reorderApps,
+  reorderFriends,
+  reroll,
+  startPack,
+  unfriend,
+  uninstallApp,
+} from '../game/shop';
+import { Difficulty } from '../game/balance';
+import { NightResult, SaveData } from '../game/types';
+
+export type Screen =
+  | { name: 'menu' }
+  | { name: 'home' }
+  | { name: 'week' }
+  | { name: 'night'; key: number }
+  | { name: 'summary'; result: NightResult; first: boolean };
+
+export interface RunState {
+  save: SaveData | null;
+  screen: Screen;
+
+  /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
+  hydrate(loaded: SaveData): void;
+  /** Escape hatch for small edits: `apply(s => ({ ...s, difficulty }))` — always gets the latest save. */
+  apply(fn: (s: SaveData) => SaveData): void;
+
+  // navigation
+  canContinue(): boolean;
+  resume(): void;
+  toMenu(): void;
+  toWeek(): void;
+  toHome(): void;
+  playNight(): void;
+  newRun(): void;
+  abandon(): void;
+  skipNight(): void;
+  /** "Wake up": bank the night and go to the shop (or the summary when the run is over) */
+  bankNight(result: NightResult): void;
+
+  // shop
+  buyOffer(offerId: string): void;
+  reroll(): void;
+  openPack(offerId: string): void;
+  pickFromPack(key: string, replaceIndex?: number): void;
+  closePack(): void;
+  setDifficulty(d: Difficulty): void;
+
+  // phone
+  installApp(appId: string, replaceIndex?: number): void;
+  uninstallApp(appId: string): void;
+  reorderApps(order: string[]): void;
+  reorderFriends(order: string[]): void;
+  unfriend(id: string): void;
+}
+
+export const useRunStore = create<RunState>()((set, get) => {
+  const edit = (fn: (s: SaveData) => SaveData) => {
+    const s = get().save;
+    if (!s) return;
+    const next = fn(s);
+    if (next !== s) set({ save: next });
+  };
+  return {
+    save: null,
+    screen: { name: 'menu' },
+
+    hydrate: (loaded) => {
+      const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
+      const skippedLast = s.history[s.history.length - 1] === 'skipped';
+      set({ save: skippedLast ? s : ensureShop(s), screen: { name: 'menu' } });
+    },
+    apply: edit,
+
+    canContinue: () => {
+      const s = get().save;
+      return !!s && s.day > 1 && !s.runOver && !s.runWon;
+    },
+    resume: () => {
+      const s = get().save;
+      if (!s) return;
+      // The very first night (and every new run) starts straight away: no shop before you've played.
+      if (!s.firstNightDone || s.day === 1) set({ screen: { name: 'night', key: Date.now() } });
+      // After a skip there's no shop: back to the week overview.
+      else if (s.history[s.history.length - 1] === 'skipped') set({ screen: { name: 'week' } });
+      else set({ screen: { name: 'home' } });
+    },
+    toMenu: () => set({ screen: { name: 'menu' } }),
+    toWeek: () => set({ screen: { name: 'week' } }),
+    toHome: () => set({ screen: { name: 'home' } }),
+    playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
+    newRun: () => {
+      const s = get().save;
+      if (!s) return;
+      set({ save: ensureShop(newRun(s)), screen: { name: 'night', key: Date.now() } });
+    },
+    abandon: () => edit((s) => newRun(s)),
+    skipNight: () => edit((s) => skipNight(s)),
+    bankNight: (result) => {
+      const cur = get().save;
+      if (!cur) return;
+      const first = cur.day === 1;
+      // Bank the night immediately so quitting afterwards loses nothing.
+      const next = applyResult(cur, result);
+      const ended = next.runOver || next.runWon;
+      // The "Good morning" summary is skipped: straight to the shop. Game over / won still show it.
+      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home' } });
+    },
+
+    buyOffer: (id) => edit((s) => buyOffer(s, id)),
+    reroll: () => edit((s) => reroll(s)),
+    openPack: (id) => edit((s) => startPack(s, id)),
+    pickFromPack: (key, i) => edit((s) => pickFromPack(s, key, i)),
+    closePack: () => edit((s) => closePack(s)),
+    setDifficulty: (d) => edit((s) => (s.difficulty === d ? s : { ...s, difficulty: d })),
+
+    installApp: (id, i) => edit((s) => installApp(s, id, i)),
+    uninstallApp: (id) => edit((s) => uninstallApp(s, id)),
+    reorderApps: (o) => edit((s) => reorderApps(s, o)),
+    reorderFriends: (o) => edit((s) => reorderFriends(s, o)),
+    unfriend: (id) => edit((s) => unfriend(s, id)),
+  };
+});
+
+/** Write every change of the save to storage. Returns the unsubscribe function. */
+export function persistRun(write: (s: SaveData) => void): () => void {
+  return useRunStore.subscribe((state, prev) => {
+    if (state.save && state.save !== prev.save) write(state.save);
+  });
+}

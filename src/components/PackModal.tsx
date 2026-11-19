@@ -13,14 +13,8 @@ import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
 
-export interface OpenPack {
-  /** shop offer id: a new id restarts the opening animation */
-  id: string;
-  pack: PackDef;
-  choices: Choice[];
-  picksLeft: number;
-  taken: string[];
-}
+export type { OpenPack } from '../game/shop';
+import type { OpenPack } from '../game/shop';
 
 interface Props {
   open: OpenPack | null;
@@ -262,12 +256,18 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
 
   // a card was picked: keep the carousel on a card that still exists
   useEffect(() => {
-    if (n > 0 && posNow.current > n - 1) Animated.spring(pos, { toValue: n - 1, friction: 8, tension: 60, useNativeDriver: ND }).start();
+    if (n > 0 && posNow.current > n - 1) {
+      targetRef.current = n - 1;
+      Animated.spring(pos, { toValue: n - 1, friction: 8, tension: 60, useNativeDriver: ND }).start();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
+  // where the carousel is heading (the live index lags while the spring runs)
+  const targetRef = useRef(0);
   const goTo = (i: number, velocity = 0) => {
     const to = Math.max(0, Math.min(n - 1, i));
+    targetRef.current = to;
     if (to !== index) haptic(() => Haptics.selectionAsync());
     Animated.spring(pos, { toValue: to, velocity, friction: 8, tension: 60, useNativeDriver: ND }).start();
   };
@@ -346,7 +346,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
           const dealR = enter.interpolate({ inputRange: [0, 1], outputRange: [`${(i - index) * 12}deg`, '0deg'] });
           return (
             <Animated.View key={c.key} style={{ position: 'absolute', left: side, top: 16, width: cardW, height: cardH, opacity: o, zIndex: i === index ? 2 : 1, transform: [{ perspective: 800 }, { translateX: x }, { translateY: dealY }, { rotate: dealR }, { rotateY: ry }, { scale: s }] }}>
-              <Pressable style={{ flex: 1 }} onPress={() => tapOk() && (i === index ? take(c) : goTo(i))} testID={`card-${c.key}`}>
+              <Pressable style={{ flex: 1 }} onPress={() => tapOk() && (i === Math.min(targetRef.current, n - 1) ? take(c) : goTo(i))} testID={`card-${c.key}`}>
                 <Card c={c} save={save} taken={false} dim={done} b={b} />
               </Pressable>
               <Pressable

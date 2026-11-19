@@ -6,6 +6,8 @@ import { colors } from '../theme';
 interface Props {
   visible: boolean;
   onClose: () => void;
+  /** called once the sheet is fully gone (safe moment to open another modal) */
+  onClosed?: () => void;
   children: ReactNode;
   testID?: string;
 }
@@ -16,7 +18,7 @@ const ND = true;
  * Bottom drawer: slides up, dims the screen, and closes by swiping it down
  * (or tapping outside). Drag past ~25% of its height or flick down to close.
  */
-export function BottomSheet({ visible, onClose, children, testID }: Props) {
+export function BottomSheet({ visible, onClose, onClosed, children, testID }: Props) {
   const { height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
@@ -25,20 +27,44 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
   const scrollY = useRef(0);
   const cb = useRef(onClose);
   cb.current = onClose;
+  const closedCb = useRef(onClosed);
+  closedCb.current = onClosed;
+  /** the user already slid it away (drag / backdrop): no second close animation needed */
+  const slidAway = useRef(false);
+  /** while closing, the sheet ignores touches (no double taps on rows that are going away) */
+  const [closing, setClosing] = useState(false);
 
   useEffect(() => {
     if (visible) {
+      slidAway.current = false;
+      setClosing(false);
       setMounted(true);
       y.setValue(H);
       Animated.spring(y, { toValue: 0, friction: 10, tension: 70, useNativeDriver: ND }).start();
     } else if (mounted) {
-      Animated.timing(y, { toValue: sheetH.current + 40, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(() => setMounted(false));
+      setClosing(true);
+      const done = () => {
+        setMounted(false);
+        closedCb.current?.();
+      };
+      if (slidAway.current) done();
+      else
+        Animated.timing(y, { toValue: sheetH.current + 40, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(({ finished }) => {
+          // reopened while closing: the open animation stopped this one, so stay mounted
+          if (finished) done();
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   const close = () => {
-    Animated.timing(y, { toValue: sheetH.current + 40, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(() => cb.current());
+    if (closing) return;
+    setClosing(true);
+    Animated.timing(y, { toValue: sheetH.current + 40, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(({ finished }) => {
+      if (!finished) return;
+      slidAway.current = true;
+      cb.current();
+    });
   };
 
   const pan = useMemo(
@@ -64,6 +90,7 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
+      <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: dim }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} testID="sheet-backdrop" />
       </Animated.View>
@@ -96,6 +123,7 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
           {children}
         </ScrollView>
       </Animated.View>
+      </View>
     </Modal>
   );
 }

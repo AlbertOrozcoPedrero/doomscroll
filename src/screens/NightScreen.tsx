@@ -1,14 +1,14 @@
 import { ComboStack } from '../components/ComboStack';
-import { sellValue, unfriendValue } from '../game/shop';
+import { appsFull, sellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { ShareSheet } from '../components/ShareSheet';
 import { NightOptions } from '../components/NightOptions';
-import { FRIEND_MAP } from '../game/friends';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useStore } from 'zustand';
 import { APP_MAP } from '../game/apps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
@@ -19,48 +19,26 @@ import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
-import { Hud, hudBottom, NightTab } from '../components/Hud';
+import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
-import { applyItem } from '../game/items';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
-import {
-  canFollow,
-  goToSleep,
-  followSlots,
-  unfollowCurrent,
-  ctxFromSave,
-  finishNight,
-  followCurrent,
-  likeCurrent,
-  shareCurrent,
-  shareTargets,
-  sharesLeft,
-  showSaved,
-  unsaveCurrent,
-  nextPost,
-  projectedTotal,
-  reportCurrent,
-  revive,
-  saveCurrent,
-  startNight,
-  tick,
-} from '../game/engine';
-import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
+import { canFollow, followSlots, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
+import { NightResult, SaveData } from '../game/types';
+import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
+import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 
 interface Props {
   save: SaveData;
+  /** "Wake up": hand the night's result to the run */
   onFinish: (result: NightResult) => void;
-  onReorderApps: (order: string[]) => void;
-  onInstallApp: (appId: string, replaceIndex?: number) => void;
-  onReorderFriends: (order: string[]) => void;
-  onUninstallApp: (id: string) => void;
-  onUnfriend: (id: string) => void;
   /** Leave to the main menu (tonight restarts on Continue) */
   onExit: () => void;
+  /** tests: drive a pre-seeded night store */
+  store?: NightStore;
 }
 
 /** Blank "loading" slot shown in place of the next post while you drag. */
@@ -79,66 +57,68 @@ const haptic = (fn: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
   fn().catch(() => {});
 };
+const HAPTIC: Record<HapticKind, () => Promise<void>> = {
+  select: () => Haptics.selectionAsync(),
+  light: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
+  medium: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
+  heavy: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
+  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  warning: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
+  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+};
 
-export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReorderFriends, onUninstallApp, onUnfriend, onExit }: Props) {
-  const [exitAsk, setExitAsk] = useState(false);
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [sleepAsk, setSleepAsk] = useState(false);
+/**
+ * The night: renders from the night store and calls its actions. All rules live in the store
+ * and the engine; this file only owns layout, the swipe pager (native-driven animation) and side
+ * effects (ads, haptics, floating rewards).
+ */
+export function NightScreen({ save, onFinish, onExit, store: injected }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
-  const ctx = useMemo(() => ctxFromSave(save), [save]);
-  const ctxRef = useRef(ctx);
-  ctxRef.current = ctx;
-  const [night, setNightState] = useState<NightState>(() => startNight(save));
-  const nightRef = useRef(night);
-  const [phase, setPhase] = useState<StagePhase>('intro');
-  const [showEnd, setShowEnd] = useState(false);
-  const [trayOpen, setTrayOpen] = useState(false);
-  const [itemsOpen, setItemsOpen] = useState(false);
-  const [prompt, setPrompt] = useState<NightEnd | null>(null);
-  const [adShowing, setAdShowing] = useState(false);
+
+  // ---- floating rewards + haptics, fed by the store's fx events ----
   const [floats, setFloats] = useState<FloatItem[]>([]);
   const floatKey = useRef(0);
+  const pushFloat = useCallback((amount: number, label?: string) => {
+    if (!amount) return;
+    const key = ++floatKey.current;
+    setFloats((f) => [...f.slice(-3), { key, amount, label }]);
+  }, []);
+  const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
+  const onFx = useRef<(e: Fx) => void>(() => {});
+  onFx.current = (e) => (e.type === 'float' ? pushFloat(e.amount, e.label) : haptic(HAPTIC[e.kind]));
+
+  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p) }));
+  const A = store.getState; // actions always see the latest state
+  const night = useStore(store, (s) => s.night);
+  const ctx = useStore(store, (s) => s.ctx);
+  const phase = useStore(store, (s) => s.phase);
+  const prompt = useStore(store, (s) => s.prompt);
+  const overlay = useStore(store, (s) => s.overlay);
+  const tab = useStore(store, (s) => s.tab);
+  const replaceApp = useStore(store, (s) => s.replaceApp);
+  const run = useRunStore.getState;
+
+  // the run's save can change mid-night (install / uninstall / unfriend / reorder)
+  useEffect(() => {
+    if (A().save !== save) A().setSave(save);
+  }, [save, A]);
+
   const [quip] = useState(() => Math.random());
-  const [tab, setTab] = useState<NightTab>('foryou');
   // tonight's weather outside the window (seeded, so it's the same if the night restarts)
   const weather = useMemo(() => {
     // web testing: ?weather=rainy forces it
     const forced = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('weather') : null;
     return forced === 'clear' || forced === 'cloudy' || forced === 'rainy' || forced === 'stormy' ? forced : weatherFor(rngFor(night.seed, 'weather')());
   }, [night.seed]);
-  // an emptied tab (last friend/app removed) can't stay open: back to the feed
-  const tabCount = tab === 'friends' ? save.friends.length : tab === 'apps' ? save.apps.length : tab === 'following' ? night.followed.length : 1;
-  useEffect(() => {
-    if (tabCount === 0) setTab('foryou');
-  }, [tabCount]);
-  const [replacePick, setReplacePick] = useState<string | null>(null);
   const halfOpen = useRef(new Animated.Value(0.3)).current;
 
-  // Everything that should freeze swiping and idle drowsiness.
-  const paused = useRef(false);
-  paused.current = phase !== 'playing' || trayOpen || itemsOpen || optionsOpen || shareOpen || sleepAsk || exitAsk || tab !== 'foryou' || !!replacePick || !!prompt || adShowing;
-
-  const setNight = useCallback((n: NightState) => {
-    nightRef.current = n;
-    setNightState(n);
-  }, []);
-
-  const pushFloat = useCallback((amount: number, label?: string) => {
-    if (amount === 0) return;
-    const key = ++floatKey.current;
-    setFloats((f) => [...f.slice(-3), { key, amount, label }]);
-  }, []);
-  const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
-
   // ---- swipe pager (up = next post) ----
-  // One continuous scroll offset (= −index·H + drag). Every card sits at its own fixed
-  // position (index·H) for its whole life, so nothing is swapped or reset after a swipe.
-  // (Resetting/swapping native-driven values right after an animation glitched on iOS:
-  // black screens and the wrong card flashing in.)
+  // One continuous scroll offset (= −index·H + drag). Every *slot* (index) sits at its own fixed
+  // position (index·H) for its whole life, so nothing is swapped or reset after a swipe — even when
+  // a saved post is shown in the current slot. (Swapping native-driven values glitched on iOS.)
   const scroll = useRef(new Animated.Value(0)).current;
-  const base = () => -nightRef.current.index * H;
+  const base = () => -A().night.index * H;
   const cardY = useRef(new Map<number, Animated.AnimatedAddition>()).current;
   const yFor = (index: number) => {
     let v = cardY.get(index);
@@ -149,7 +129,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
     return v;
   };
   const busy = useRef(false);
-  const canSwipe = () => !paused.current && !nightRef.current.ended && !busy.current;
+  const canSwipe = () => !A().isPaused() && !busy.current;
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
@@ -160,37 +140,25 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         busy.current = false;
         return;
       }
-      const wasSeen = !!nightRef.current.posts[nightRef.current.index + 1]?.seen;
-      const next = nextPost(ctxRef.current, nightRef.current);
-      if (next.index === nightRef.current.index) {
+      if (!A().swipe()) {
         // nothing to move to: slide back
         busy.current = false;
         Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start();
-        return;
-      }
-      setNight(next);
-      const seen = next.posts[next.index];
-      if (seen && !wasSeen) {
-        const hit = seen.viewSteps?.some((st) => st.source === '🔗 Combo');
-        pushFloat(seen.viewReward, hit ? '⚡' : undefined);
-        if (hit || seen.rarity === 'viral') haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-        else if (seen.viewReward < 0) haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
-        else haptic(() => Haptics.selectionAsync());
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [H, pushFloat, setNight]);
+  }, [H]);
 
   useLayoutEffect(() => {
     busy.current = false;
-    // forget positions of cards that are gone
+    // forget positions of slots that are gone
     for (const k of cardY.keys()) if (k < night.index - 1) cardY.delete(k);
   }, [night.index, cardY]);
 
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 10 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
+        onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
         onPanResponderMove: (_, g) => scroll.setValue(base() + Math.min(0, g.dy)),
         onPanResponderRelease: (_, g) => {
           if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
@@ -224,120 +192,62 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
     };
   }, [goNext]);
 
-  // ---- actions ----
-  const act = (fn: (n: NightState) => NightState, after?: (before: NightState, n: NightState) => void) => {
-    const before = nightRef.current;
-    const n = fn(before);
-    if (n === before) return;
-    setNight(n);
-    after?.(before, n);
-  };
-  const onLike = () =>
-    act(likeCurrent, (b) => {
-      pushFloat(b.posts[b.index].likeReward, 'heart');
-      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
-    });
-  const onReport = () => act((n) => reportCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)));
-  const onFollow = () => act((n) => followCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
-  const onUnfollow = () => act((n) => unfollowCurrent(ctx, n), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
-  const onShare = () => setShareOpen(true);
-  const onShareTo = (friendId: string) =>
-    act(
-      (n) => shareCurrent(ctx, n, friendId),
-      (b) => {
-        const post = b.posts[b.index];
-        if (post.share?.brains) pushFloat(post.share.brains, 'share');
-        haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-      },
-    );
-  // tap the bookmark: save; tap again on the same post: unsave (the save comes back)
-  const onSave = () => act((n) => (n.posts[n.index]?.saved ? unsaveCurrent(n) : saveCurrent(n)), () => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)));
-  // Show a saved post now: it takes the screen, the current post moves down to be next.
-  const onShowSaved = (id: string) => {
-    setTrayOpen(false);
-    act(
-      (n) => showSaved(ctx, n, id),
-      (_, a) => {
-        const p = a.posts[a.index];
-        if (p && !p.id.startsWith(id)) return;
-        if (p && p.viewReward) pushFloat(p.viewReward, p.hitCombos?.length ? '⚡' : undefined);
-        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
-      },
-    );
-  };
-
   // ---- idle drowsiness (+ time ramp on the hardest difficulty) ----
   useEffect(() => {
     let active = AppState.currentState === 'active' || Platform.OS === 'web';
-    const sub = AppState.addEventListener('change', (s) => (active = s === 'active'));
+    const sub = AppState.addEventListener('change', (st) => (active = st === 'active'));
     const id = setInterval(() => {
-      if (!active || paused.current || nightRef.current.ended) return;
-      setNight(tick(ctxRef.current, nightRef.current, 1));
+      if (active) A().tick(1);
     }, 1000);
     return () => {
       clearInterval(id);
       sub.remove();
     };
-  }, [setNight]);
-
-  const current = night.posts[night.index];
+  }, [A]);
 
   // ---- promoted apps: GET → real rewarded ad → app goes to the dock ----
   const doInstall = async (appId: string, replaceIndex?: number) => {
-    setReplacePick(null);
-    setAdShowing(true);
+    A().close();
+    A().open('ad');
     const ok = await ads.showRewarded('install_app');
-    setAdShowing(false);
+    A().close();
     if (ok) {
-      onInstallApp(appId, replaceIndex);
-      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+      run().installApp(appId, replaceIndex);
+      haptic(HAPTIC.success);
     }
   };
   const onInstall = (appId: string) => {
     if (save.apps.includes(appId)) return;
-    if (save.apps.length >= ctx.b.apps.slots) setReplacePick(appId);
+    if (appsFull(save)) A().askReplace(appId);
     else doInstall(appId);
   };
 
-  // ---- night end: offer "stay awake" if the target isn't met, else outro ----
-  const startOutro = useCallback((reason: NightEnd) => {
-    setTrayOpen(false);
-    setTab('foryou');
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
-    setPhase(reason === 'battery' ? 'outro-battery' : 'outro-asleep');
-  }, []);
-
-  useEffect(() => {
-    if (!night.ended || phase !== 'playing' || prompt) return;
-    const short = projectedTotal(ctx, night) < night.target;
-    if (short && !night.wentToSleep && night.revivesLeft > 0 && ads.isReady('stay_awake')) {
-      setTrayOpen(false);
-      setTab('foryou');
-      setPrompt(night.ended);
-    } else startOutro(night.ended);
-  }, [night, phase, prompt, ctx, startOutro]);
-
+  // ---- stay awake (rewarded ad) when the night ends below the target ----
   const watchToStayAwake = async () => {
-    const reason = prompt!;
     const ok = await ads.showRewarded('stay_awake');
-    setPrompt(null);
-    if (ok) setNight(revive(ctx, nightRef.current));
-    else startOutro(reason);
-  };
-  const giveUp = () => {
-    const reason = prompt!;
-    setPrompt(null);
-    startOutro(reason);
+    A().stayAwake(ok);
   };
 
+  // Options → "Main menu": open the confirm only once the options sheet has really closed
+  // (iOS can't present a second modal while one is still dismissing).
+  const afterOptionsClosed = useRef<(() => void) | null>(null);
+
+  const current = night.posts[night.index];
   const upcoming = night.posts[night.index + 1];
-  const counts = { likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft };
+  const counts = useMemo(
+    () => ({ likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft }),
+    [night.likesLeft, night.reportsLeft, night.followsLeft, night.savesLeft],
+  );
   const topOffset = hudBottom(insets.top);
+  const total = projectedTotal(ctx, night);
+  // the bedroom animation keeps its outro pose while the end card is up
+  const stagePhase: StagePhase = phase === 'end' ? (night.ended === 'battery' ? 'outro-battery' : 'outro-asleep') : phase === 'prompt' ? 'playing' : phase;
 
   const card = (p: typeof current, role: 'current' | 'next') =>
     p && (
       <Animated.View
-        key={p.id}
+        // keyed by slot (not post id): each slot keeps its own native-driven position for its whole life
+        key={`slot-${p.index}`}
         style={[StyleSheet.absoluteFill, { transform: [{ translateY: yFor(p.index) }] }]}
         pointerEvents={role === 'current' ? 'auto' : 'none'}
       >
@@ -345,54 +255,43 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
           // The upcoming post stays hidden until you actually land on it (no peeking by half-swiping).
           <NextPlaceholder width={W} height={H} topOffset={topOffset} />
         ) : (
-        <PostCard
-          post={p}
-          width={W}
-          height={H}
-          topOffset={topOffset}
-          bottomInset={insets.bottom}
-          counts={counts}
-          canFollow={role === 'current' && canFollow(night)}
-          isFollowing={!!p.fromFollowed && night.followed.some((a) => a.id === p.fromFollowed)}
-          onLike={onLike}
-          onReport={onReport}
-          onFollow={onFollow}
-          onUnfollow={onUnfollow}
-          onSave={onSave}
-          onOpenSaved={() => setTrayOpen(true)}
-          savedCount={night.saved.length}
-          canShare={role === 'current' && shareTargets(ctx, night, p).length > 0}
-          sharesLeft={sharesLeft(ctx, night)}
-          onShare={onShare}
-          itemsCount={night.items.length}
-          footer={role === 'current' ? <ComboStack combos={night.activeCombos} maxWidth={W - 84} /> : undefined}
-          onOpenItems={() => setItemsOpen(true)}
-          onOptions={() => setOptionsOpen(true)}
-          appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
-          onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
-        />
+          <PostCard
+            key={p.id}
+            post={p}
+            width={W}
+            height={H}
+            topOffset={topOffset}
+            bottomInset={insets.bottom}
+            counts={counts}
+            canFollow={canFollow(night)}
+            isFollowing={!!p.fromFollowed && night.followed.some((a) => a.id === p.fromFollowed)}
+            onLike={() => A().like()}
+            onReport={() => A().report()}
+            onFollow={() => A().follow()}
+            onUnfollow={() => A().unfollow()}
+            onSave={() => A().toggleSave()}
+            onOpenSaved={() => A().open('saved')}
+            savedCount={night.saved.length}
+            canShare={shareTargets(ctx, night, p).length > 0}
+            sharesLeft={sharesLeft(ctx, night)}
+            onShare={() => A().open('share')}
+            itemsCount={night.items.length}
+            footer={<ComboStack combos={night.activeCombos} maxWidth={W - 84} />}
+            onOpenItems={() => A().open('items')}
+            onOptions={() => A().open('options')}
+            appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
+            onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
+          />
         )}
       </Animated.View>
     );
 
   const quips = night.ended === 'battery' ? BATTERY_QUIPS : ASLEEP_QUIPS;
-  const total = projectedTotal(ctx, night);
 
   return (
     <View style={styles.root}>
       <StatusBar hidden />
-      <BedroomStage
-        width={W}
-        height={H}
-        phase={phase}
-        weather={weather}
-        onIntroDone={() => {
-          setPhase('playing');
-          const first = nightRef.current.posts[0];
-          if (first) pushFloat(first.viewReward);
-        }}
-        onOutroDone={() => setShowEnd(true)}
-      >
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -401,113 +300,118 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
           )}
           {tab === 'friends' && (
-            <FriendsPanel friends={save.friends} slots={ctx.b.friends.slots} width={W} topOffset={topOffset} onReorder={onReorderFriends} onUnfriend={onUnfriend} unfriendValue={(id) => unfriendValue(save, id)} />
+            <FriendsPanel
+              friends={save.friends}
+              slots={ctx.b.friends.slots}
+              width={W}
+              topOffset={topOffset}
+              onReorder={(o) => run().reorderFriends(o)}
+              onUnfriend={(id) => run().unfriend(id)}
+              unfriendValue={(id) => unfriendValue(save, id)}
+            />
           )}
           {tab === 'following' && <FollowingPanel accounts={night.followed} slots={followSlots(ctx)} topOffset={topOffset} />}
           {tab === 'apps' && (
-            <AppsPanel apps={save.apps} slots={ctx.b.apps.slots} width={W} topOffset={topOffset} onReorder={onReorderApps} onUninstall={onUninstallApp} sellValue={(id) => sellValue(save, id)} />
+            <AppsPanel
+              apps={save.apps}
+              slots={ctx.b.apps.slots}
+              width={W}
+              topOffset={topOffset}
+              onReorder={(o) => run().reorderApps(o)}
+              onUninstall={(id) => run().uninstallApp(id)}
+              sellValue={(id) => sellValue(save, id)}
+            />
           )}
           <Hud
             night={night}
             topInset={insets.top}
-            onOpenSaved={() => setTrayOpen(true)}
-            onOpenItems={() => setItemsOpen(true)}
+            onOpenSaved={() => A().open('saved')}
+            onOpenItems={() => A().open('items')}
             tab={tab}
             friendsCount={save.friends.length}
             followingCount={night.followed.length}
             appsCount={save.apps.length}
-            onTab={setTab}
-            onSleep={() => setSleepAsk(true)}
+            onTab={(t) => A().setTab(t)}
+            onSleep={() => A().open('sleepAsk')}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
 
       <ShareSheet
-        visible={shareOpen}
-        post={night.posts[night.index] ?? null}
+        visible={overlay === 'share'}
+        post={current ?? null}
         friends={ctx.shareFriends}
         sharedTo={night.sharedTo}
         charges={sharesLeft(ctx, night)}
-        onClose={() => setShareOpen(false)}
-        onPick={(id) => {
-          setShareOpen(false);
-          onShareTo(id);
-        }}
+        onClose={() => A().close()}
+        onPick={(id) => A().shareTo(id)}
       />
       <NightOptions
-        visible={optionsOpen}
+        visible={overlay === 'options'}
         save={save}
         night={night}
-        onClose={() => setOptionsOpen(false)}
+        onClose={() => A().close()}
+        onClosed={() => {
+          const f = afterOptionsClosed.current;
+          afterOptionsClosed.current = null;
+          f?.();
+        }}
         onMainMenu={() => {
-          setOptionsOpen(false);
-          // let the drawer finish closing first (iOS can't show two modals at once)
-          setTimeout(() => setExitAsk(true), 260);
+          afterOptionsClosed.current = () => A().open('exitAsk');
+          A().close();
         }}
       />
       <ConfirmModal
-        visible={sleepAsk}
+        visible={overlay === 'sleepAsk'}
         title="Go to sleep?"
         message={
-          projectedTotal(ctx, night) < night.target
+          total < night.target
             ? "Please don't go… just one more post?\nYou haven't reached tonight's target: sleeping now ends the run."
             : "Please don't go… just one more post?"
         }
         cancelLabel="Stay"
         confirmLabel="Go to sleep"
-        onCancel={() => setSleepAsk(false)}
-        onConfirm={() => {
-          setSleepAsk(false);
-          setNight(goToSleep(nightRef.current));
-        }}
+        onCancel={() => A().close()}
+        onConfirm={() => A().confirmSleep()}
       />
       <ConfirmModal
-        visible={exitAsk}
+        visible={overlay === 'exitAsk'}
         title="Leave tonight?"
         message="Tonight's progress is lost. Your run is saved: Continue from the main menu restarts this night."
         confirmLabel="Leave"
         destructive
-        onCancel={() => setExitAsk(false)}
+        onCancel={() => A().close()}
         onConfirm={() => {
-          setExitAsk(false);
+          A().close();
           onExit();
         }}
       />
 
-      <Modal visible={!!replacePick} transparent animationType="fade" onRequestClose={() => setReplacePick(null)}>
+      <Modal visible={overlay === 'replaceApp' && !!replaceApp} transparent animationType="fade" onRequestClose={() => A().close()}>
         <View style={styles.replaceBg}>
           <View style={styles.replaceBox} testID="replace-app">
             <Text style={styles.replaceTitle}>Your dock is full</Text>
-            <Text style={styles.replaceText}>Which app should {replacePick ? APP_MAP[replacePick]?.name : ''} replace?</Text>
+            <Text style={styles.replaceText}>Which app should {replaceApp ? APP_MAP[replaceApp]?.name : ''} replace?</Text>
             <View style={styles.replaceRow}>
               {save.apps.map((id, i) => (
-                <Pressable key={id} onPress={() => replacePick && doInstall(replacePick, i)} testID={`replace-app-${id}`}>
+                <Pressable key={id} onPress={() => replaceApp && doInstall(replaceApp, i)} testID={`replace-app-${id}`}>
                   <AppIcon id={id} size={46} />
                 </Pressable>
               ))}
             </View>
-            <Pressable onPress={() => setReplacePick(null)}>
+            <Pressable onPress={() => A().close()}>
               <Text style={styles.giveUp}>Cancel</Text>
             </Pressable>
           </View>
         </View>
       </Modal>
 
-      <ItemsTray
-        visible={itemsOpen}
-        items={night.items}
-        slots={ctx.b.items.slots}
-        onUse={(i) => {
-          act((n) => applyItem(n, i), () => haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)));
-          setItemsOpen(false);
-        }}
-        onClose={() => setItemsOpen(false)}
-      />
+      <ItemsTray visible={overlay === 'items'} items={night.items} slots={ctx.b.items.slots} onUse={(i) => A().useItem(i)} onClose={() => A().close()} />
 
-      <SavedTray visible={trayOpen} saved={night.saved} currentId={night.posts[night.index]?.id} onShow={onShowSaved} onClose={() => setTrayOpen(false)} />
+      <SavedTray visible={overlay === 'saved'} saved={night.saved} currentId={current?.id} onShow={(id) => A().showSaved(id)} onClose={() => A().close()} />
 
-      {prompt && (
+      {phase === 'prompt' && prompt && (
         <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
           {prompt === 'asleep' ? <Eyelids width={W} height={H} openness={halfOpen} /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)' }]} />}
           <View style={styles.promptBox}>
@@ -521,18 +425,18 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
                 📺 Watch an ad · {prompt === 'asleep' ? `stay awake (−${ctx.b.monetization.reviveSleep}% sleep)` : `quick charge (+${ctx.b.monetization.reviveBatteryPct}%)`}
               </IconText>
             </Pressable>
-            <Pressable onPress={giveUp} testID="give-up">
+            <Pressable onPress={() => A().giveUp()} testID="give-up">
               <Text style={styles.giveUp}>{prompt === 'asleep' ? 'Let me sleep' : 'Put the phone down'}</Text>
             </Pressable>
           </View>
         </View>
       )}
 
-      {showEnd && night.ended && (
+      {phase === 'end' && night.ended && (
         <View style={styles.endOverlay} testID="night-end">
           <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
-          <Pressable style={styles.wakeBtn} onPress={() => onFinish(finishNight(ctx, nightRef.current))} testID="wake-button">
+          <Pressable style={styles.wakeBtn} onPress={() => onFinish(A().finish())} testID="wake-button">
             <Text style={styles.wakeText}>Wake up</Text>
           </Pressable>
         </View>

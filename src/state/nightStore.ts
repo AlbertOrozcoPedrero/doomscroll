@@ -1,0 +1,257 @@
+/**
+ * Night store: one per night. Holds the engine state (NightState), the night's phase and which
+ * overlay is open, and exposes every player action. Screens only render from it and call actions,
+ * so all rules live here or in the pure engine, and tests can seed any situation and drive it
+ * without rendering anything.
+ *
+ * Side effects (haptics, floating "+N 🧠") go through the injected `fx` sink; ads are asked through
+ * `adReady`, so tests can mock both.
+ */
+import { createStore, StoreApi } from 'zustand/vanilla';
+import {
+  canFollow,
+  Ctx,
+  ctxFromSave,
+  endOutcome,
+  finishNight,
+  followCurrent,
+  goToSleep,
+  likeCurrent,
+  nextPost,
+  reportCurrent,
+  revive,
+  shareCurrent,
+  shareTargets,
+  showSaved,
+  startNight,
+  tick,
+  toggleSave,
+  unfollowCurrent,
+} from '../game/engine';
+import { applyItem } from '../game/items';
+import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
+
+export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
+export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
+/** Only one thing can be open over the feed at a time. */
+export type NightOverlay = null | 'saved' | 'items' | 'options' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad';
+export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
+export type Fx = { type: 'float'; amount: number; label?: string } | { type: 'haptic'; kind: HapticKind };
+
+export interface NightDeps {
+  fx?: (e: Fx) => void;
+  /** Is a rewarded ad ready for this placement? (stay awake offer) */
+  adReady?: (placement: 'stay_awake') => boolean;
+}
+
+export interface NightStoreState {
+  save: SaveData;
+  ctx: Ctx;
+  night: NightState;
+  phase: NightPhase;
+  /** why the night ended, while the "stay awake" offer is up */
+  prompt: NightEnd | null;
+  overlay: NightOverlay;
+  tab: NightTab;
+  /** app waiting to replace one in a full dock */
+  replaceApp: string | null;
+
+  /** swiping and idle drowsiness are frozen */
+  isPaused(): boolean;
+
+  /** the run's save changed mid-night (install / uninstall / unfriend / reorder) */
+  setSave(save: SaveData): void;
+  introDone(): void;
+  tick(seconds: number): void;
+  /** scroll to the next post; false if there was nowhere to go */
+  swipe(): boolean;
+  like(): void;
+  report(): void;
+  follow(): void;
+  unfollow(): void;
+  toggleSave(): void;
+  shareTo(friendId: string): void;
+  /** show a saved post now (only while the saved list is open) */
+  showSaved(postId: string): boolean;
+  useItem(index: number): void;
+  confirmSleep(): void;
+  open(o: Exclude<NightOverlay, null>): void;
+  close(): void;
+  setTab(t: NightTab): void;
+  askReplace(appId: string): void;
+  /** result of the "stay awake" rewarded ad */
+  stayAwake(watched: boolean): void;
+  giveUp(): void;
+  outroDone(): void;
+  /** bank the night (the "Wake up" button) */
+  finish(): NightResult;
+}
+
+export type NightStore = StoreApi<NightStoreState>;
+
+const tabCount = (s: Pick<NightStoreState, 'tab' | 'save' | 'night'>) =>
+  s.tab === 'friends' ? s.save.friends.length : s.tab === 'apps' ? s.save.apps.length : s.tab === 'following' ? s.night.followed.length : 1;
+
+export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Partial<Pick<NightStoreState, 'night' | 'phase' | 'overlay' | 'tab'>>): NightStore {
+  const fx = deps.fx ?? (() => {});
+  const adReady = deps.adReady ?? (() => false);
+
+  return createStore<NightStoreState>()((set, get) => {
+    /** Apply a new night state + everything that follows from it (end of night, emptied tab). */
+    const commit = (night: NightState) => {
+      const s = get();
+      const patch: Partial<NightStoreState> = { night };
+      if (night.ended && s.phase === 'playing') {
+        const out = endOutcome(s.ctx, night, adReady('stay_awake'))!;
+        patch.overlay = null;
+        patch.tab = 'foryou';
+        if (out.kind === 'prompt') {
+          patch.phase = 'prompt';
+          patch.prompt = out.reason;
+        } else {
+          patch.phase = out.reason === 'battery' ? 'outro-battery' : 'outro-asleep';
+          fx({ type: 'haptic', kind: 'error' });
+        }
+      }
+      set(patch);
+      const t = get();
+      if (tabCount(t) === 0) set({ tab: 'foryou' });
+    };
+    /** Run an engine action on the current night; returns [before, after] or null if nothing changed. */
+    const act = (fn: (n: NightState, ctx: Ctx) => NightState): [NightState, NightState] | null => {
+      const { night, ctx } = get();
+      if (night.ended) return null;
+      const next = fn(night, ctx);
+      if (next === night) return null;
+      commit(next);
+      return [night, next];
+    };
+
+    return {
+      save,
+      ctx: ctxFromSave(save),
+      night: init?.night ?? startNight(save),
+      phase: init?.phase ?? 'intro',
+      prompt: null,
+      overlay: init?.overlay ?? null,
+      tab: init?.tab ?? 'foryou',
+      replaceApp: null,
+
+      isPaused: () => {
+        const s = get();
+        return s.phase !== 'playing' || s.overlay !== null || s.tab !== 'foryou' || !!s.night.ended;
+      },
+
+      setSave: (next) => {
+        set({ save: next, ctx: ctxFromSave(next) });
+        if (tabCount(get()) === 0) set({ tab: 'foryou' });
+      },
+
+      introDone: () => {
+        if (get().phase !== 'intro') return;
+        set({ phase: 'playing' });
+        const first = get().night.posts[get().night.index];
+        if (first) fx({ type: 'float', amount: first.viewReward });
+      },
+
+      tick: (seconds) => {
+        if (get().isPaused()) return;
+        act((n, ctx) => tick(ctx, n, seconds));
+      },
+
+      swipe: () => {
+        if (get().isPaused()) return false;
+        const before = get().night;
+        const wasSeen = !!before.posts[before.index + 1]?.seen;
+        const r = act((n, ctx) => nextPost(ctx, n));
+        if (!r || r[1].index === before.index) return false;
+        const seen = r[1].posts[r[1].index];
+        if (seen && !wasSeen) {
+          const hit = !!seen.hitCombos?.length;
+          fx({ type: 'float', amount: seen.viewReward, label: hit ? '⚡' : undefined });
+          fx({ type: 'haptic', kind: hit || seen.rarity === 'viral' ? 'success' : seen.viewReward < 0 ? 'warning' : 'select' });
+        }
+        return true;
+      },
+
+      like: () => {
+        const r = act((n) => likeCurrent(n));
+        if (!r) return;
+        fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
+        fx({ type: 'haptic', kind: 'medium' });
+      },
+      report: () => {
+        if (act((n, ctx) => reportCurrent(ctx, n))) fx({ type: 'haptic', kind: 'heavy' });
+      },
+      follow: () => {
+        if (act((n, ctx) => (canFollow(n) ? followCurrent(ctx, n) : n))) fx({ type: 'haptic', kind: 'light' });
+      },
+      unfollow: () => {
+        if (act((n, ctx) => unfollowCurrent(ctx, n))) fx({ type: 'haptic', kind: 'light' });
+      },
+      toggleSave: () => {
+        if (act((n) => toggleSave(n))) fx({ type: 'haptic', kind: 'light' });
+      },
+      shareTo: (friendId) => {
+        if (get().overlay !== 'share') return; // the sheet is closing (or was never open): ignore stray taps
+        set({ overlay: null });
+        const r = act((n, ctx) => (shareTargets(ctx, n).includes(friendId) ? shareCurrent(ctx, n, friendId) : n));
+        if (!r) return;
+        fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
+        fx({ type: 'haptic', kind: 'success' });
+      },
+      showSaved: (postId) => {
+        if (get().overlay !== 'saved') return false; // closing sheet: a second quick tap must not use another save
+        set({ overlay: null });
+        const r = act((n, ctx) => showSaved(ctx, n, postId));
+        if (!r) return false;
+        const gained = r[1].earned - r[0].earned;
+        const p = r[1].posts[r[1].index];
+        fx({ type: 'float', amount: gained, label: p?.hitCombos?.length ? '⚡' : undefined });
+        fx({ type: 'haptic', kind: 'medium' });
+        return true;
+      },
+      useItem: (index) => {
+        if (get().overlay !== 'items') return;
+        set({ overlay: null });
+        if (act((n) => applyItem(n, index))) fx({ type: 'haptic', kind: 'success' });
+      },
+      confirmSleep: () => {
+        if (get().overlay !== 'sleepAsk') return;
+        set({ overlay: null });
+        act((n) => goToSleep(n));
+      },
+
+      open: (o) => {
+        const s = get();
+        if (s.phase !== 'playing' || s.night.ended) return;
+        set({ overlay: o });
+      },
+      close: () => set({ overlay: null, replaceApp: null }),
+      setTab: (t) => {
+        const s = get();
+        if (t !== 'foryou' && tabCount({ ...s, tab: t }) === 0) return;
+        set({ tab: t });
+      },
+      askReplace: (appId) => set({ overlay: 'replaceApp', replaceApp: appId }),
+
+      stayAwake: (watched) => {
+        const s = get();
+        if (s.phase !== 'prompt' || !s.prompt) return;
+        if (watched) {
+          set({ phase: 'playing', prompt: null, night: revive(s.ctx, s.night) });
+        } else get().giveUp();
+      },
+      giveUp: () => {
+        const s = get();
+        if (s.phase !== 'prompt' || !s.prompt) return;
+        fx({ type: 'haptic', kind: 'error' });
+        set({ phase: s.prompt === 'battery' ? 'outro-battery' : 'outro-asleep', prompt: null });
+      },
+      outroDone: () => {
+        if (get().phase === 'outro-asleep' || get().phase === 'outro-battery') set({ phase: 'end' });
+      },
+      finish: () => finishNight(get().ctx, get().night),
+    };
+  });
+}

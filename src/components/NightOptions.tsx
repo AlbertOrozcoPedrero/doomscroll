@@ -13,6 +13,7 @@ interface Props {
   save: SaveData;
   night: NightState;
   onClose: () => void;
+  onClosed?: () => void;
   onMainMenu: () => void;
 }
 
@@ -26,11 +27,11 @@ function Row({ label, value, icon }: { label: string; value: string | number; ic
 }
 
 /** "⋯" from the post rail: tonight's and the run's stats, and the way back to the menu. */
-export function NightOptions({ visible, save, night, onClose, onMainMenu }: Props) {
+export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
   const week = weekOf(save.day);
   const sunday = bossFor(save, (week - 1) * 7 + 7);
   return (
-    <BottomSheet visible={visible} onClose={onClose} testID="night-options">
+    <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} testID="night-options">
           <View style={{ gap: 14 }}>
             <View style={styles.box}>
               <IconText style={styles.title}>🌙 Tonight</IconText>

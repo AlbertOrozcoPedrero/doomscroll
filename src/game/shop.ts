@@ -276,6 +276,40 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
   return { ...next, dopamine: save.dopamine };
 }
 
+// ---------- pack sessions (kept in the save, so an open pack survives the app being closed) ----------
+export interface OpenPack {
+  /** shop offer id: a new id restarts the opening animation */
+  id: string;
+  pack: PackDef;
+  choices: Choice[];
+  picksLeft: number;
+  taken: string[];
+}
+
+/** Pay for a pack and open it: its cards wait in `save.openPack` until you've picked or skipped. */
+export function startPack(save: SaveData, offerId: string): SaveData {
+  if (save.openPack) return save;
+  const res = openPack(save, offerId);
+  if (!res) return save;
+  const offer = save.shop!.packs.find((p) => p.id === offerId)!;
+  return { ...res.save, openPack: { id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] } };
+}
+
+/** Take a card from the open pack. The pack closes by itself after the last pick. */
+export function pickFromPack(save: SaveData, key: string, replaceIndex?: number): SaveData {
+  const op = save.openPack;
+  if (!op || op.picksLeft <= 0 || op.taken.includes(key)) return save;
+  const choice = op.choices.find((c) => c.key === key);
+  if (!choice) return save;
+  const next = applyChoice(save, choice, replaceIndex);
+  if (choice.kind === 'friends' && next.friends === save.friends) return save; // friend couldn't be added
+  const left = op.picksLeft - 1;
+  return { ...next, openPack: left <= 0 ? null : { ...op, picksLeft: left, taken: [...op.taken, key] } };
+}
+
+/** Skip / done: close the open pack (unpicked cards are lost). */
+export const closePack = (save: SaveData): SaveData => (save.openPack ? { ...save, openPack: null } : save);
+
 // ---------- apps ----------
 export const appsFull = (save: SaveData) => save.apps.length >= getBalance(save.difficulty).apps.slots;
 

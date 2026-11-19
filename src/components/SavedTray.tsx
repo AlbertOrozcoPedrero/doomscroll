@@ -22,8 +22,9 @@ export function SavedTray({ visible, saved, onShow, onClose, currentId }: Props)
         <IconLabel icon="bookmark" text="Saved for later" size={20} weight="900" iconColor={ICON_COLOR.bookmark} />
         <Text style={styles.sub}>Pick one to see it now. The current post moves down to be next.</Text>
         <View style={{ gap: 10, paddingBottom: 8 }}>
-          {saved.length === 0 && <Text style={styles.empty}>Nothing saved yet.</Text>}
-          {saved.map((p) => (
+          {saved.length === 0 && <Text style={styles.empty}>Nothing saved yet. Tap the bookmark on a post to save it for later.</Text>}
+          {/* the post that's already on screen goes last: you can't show it again */}
+          {[...saved].sort((a, z) => Number(a.id === currentId) - Number(z.id === currentId)).map((p) => (
             // the whole row is the button: tap it to put this post on screen now
             <Pressable key={p.id} disabled={p.id === currentId} onPress={() => onShow(p.id)} style={({ pressed }) => [styles.item, pressed && styles.itemPressed, p.id === currentId && { opacity: 0.5 }]} testID={`saved-item-${p.id}`}>
               <View style={styles.art}>
@@ -46,7 +47,7 @@ export function SavedTray({ visible, saved, onShow, onClose, currentId }: Props)
                 )}
               </View>
               {p.id === currentId ? (
-                <Text style={styles.onScreen}>On screen</Text>
+                <Text style={styles.onScreen}>On screen now</Text>
               ) : (
                 <View style={styles.likeBtn} testID={`saved-show-${p.id}`}>
                   <IconLabel icon="eye" text="Show" size={14} weight="900" />

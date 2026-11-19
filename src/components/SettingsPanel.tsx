@@ -3,6 +3,7 @@ import { IconText } from './Icons';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
+import { useRunStore } from '../state/runStore';
 
 // CHANGEME: public URL of store/privacy-policy.md
 export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
@@ -11,7 +12,7 @@ export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
  * Difficulty, stats, privacy policy, abandon run.
  * Shown from the main menu's Settings.
  */
-export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; update: (s: SaveData) => void; onNewRun?: () => void }) {
+export function SettingsPanel({ save, onNewRun }: { save: SaveData; onNewRun?: () => void }) {
   const confirmNewRun = () => {
     if (!onNewRun) return;
     if (Platform.OS === 'web') return onNewRun();
@@ -24,7 +25,7 @@ export function SettingsPanel({ save, update, onNewRun }: { save: SaveData; upda
     <View style={{ gap: 10 }}>
       <Text style={styles.section}>Difficulty</Text>
       {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-        <Pressable key={d} onPress={() => update({ ...save, difficulty: d })} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
+        <Pressable key={d} onPress={() => useRunStore.getState().setDifficulty(d)} style={[styles.row, save.difficulty === d && styles.rowSelected]} testID={`difficulty-${d}`}>
           <IconText style={styles.rowEmoji}>{save.difficulty === d ? '🔘' : '⚪'}</IconText>
           <View style={{ flex: 1 }}>
             <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>

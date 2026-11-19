@@ -1,0 +1,57 @@
+const { chromium, devices } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const root=process.env.WEB_DIR || '/tmp/export-web';
+const server = http.createServer((req, res) => { let p = path.join(root, req.url.split('?')[0]); if (!fs.existsSync(p)||fs.statSync(p).isDirectory()) p = path.join(root,'index.html'); res.writeHead(200,{'Content-Type': p.endsWith('.js')?'application/javascript':'text/html'}); fs.createReadStream(p).pipe(res);}).listen(8790);
+const log=(...a)=>console.log(...a);
+async function vis(page, sel){ const l=page.locator(sel); const n=await l.count(); for (let i=n-1;i>=0;i--){ const bb=await l.nth(i).boundingBox(); if (bb && bb.y>-1 && bb.y<852 && bb.x>-1 && bb.x<393) return l.nth(i);} return null; }
+async function must(page, sel, what){ const e=await vis(page, sel); if(!e) throw new Error('missing '+(what||sel)); return e; }
+let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+name); if(!ok) failed=true; };
+(async()=>{
+ const b=await chromium.launch(); const ctx=await b.newContext({...devices['iPhone 14 Pro'], deviceScaleFactor:1});
+ const page=await ctx.newPage(); const errors=[]; page.on('pageerror', e=>errors.push(e.message)); page.on('console', m=>{ if(m.type()==='error') errors.push(m.text()); });
+ const night = async () => page.evaluate(()=>0);
+ await page.goto('http://localhost:8790/'); await page.waitForTimeout(1500);
+ await page.locator('[data-testid="menu-new-run"]').click(); await page.waitForTimeout(800);
+ for (let k=0;k<4;k++){ const s=page.locator('[data-testid="stage-skip"]'); if (await s.count()) await s.first().click().catch(()=>{}); await page.waitForTimeout(900);} await page.waitForTimeout(1500);
+ check('feed visible', !!(await vis(page,'[data-testid="feed"]')));
+ // find an interactive post
+ for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
+ // save this post, then like the next one
+ await (await must(page,'[data-testid="save-button"]')).click(); await page.waitForTimeout(300);
+ const capSaved = await (await must(page,'[data-testid="post-type"]')).innerText();
+ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500);
+ for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
+ const likes0 = await (await must(page,'[data-testid="like-button"]')).innerText();
+ const earned0 = await (await must(page,'[data-testid="hud-earned"]')).innerText();
+ await (await must(page,'[data-testid="like-button"]')).click(); await page.waitForTimeout(300);
+ log('like: likes left', likes0.trim(), '→', (await (await must(page,'[data-testid="like-button"]')).innerText()).trim(), '| earned', earned0.trim(), '→', (await (await must(page,'[data-testid="hud-earned"]')).innerText()).trim());
+ const bb=await (await must(page,'[data-testid="save-button"]')).boundingBox();
+ await page.mouse.move(bb.x+bb.width/2, bb.y+bb.height/2); await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up(); await page.waitForTimeout(800);
+ const item = await vis(page,'[data-testid^="saved-item-"]'); check('long-press opens the saved list', !!item);
+ await item.click(); await page.waitForTimeout(900);
+ log('saved shown (category on screen):', (await (await must(page,'[data-testid="post-type"]')).innerText()).replace(/\n/g,' '), '| was', capSaved.replace(/\n/g,' '));
+ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(600);
+ check('swipe onto the pushed-down post', !!(await vis(page,'[data-testid="post-type"]')));
+ // options → main menu → cancel
+ await (await must(page,'[data-testid="options-button"]')).click(); await page.waitForTimeout(800);
+ await page.locator('[data-testid="exit-run"]').click(); await page.waitForTimeout(900);
+ check('options → main menu opens the confirm', (await page.locator('[data-testid="confirm-modal"]').count())>0);
+ await page.locator('[data-testid="confirm-cancel"]').click(); await page.waitForTimeout(400);
+ // swipe still works after modals
+ const before = await (await must(page,'[data-testid="post-type"]')).innerText();
+ for (let i=0;i<3;i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
+ check('swiping still works after the modals', before !== await (await must(page,'[data-testid="post-type"]')).innerText());
+ // go sleep → confirm
+ await (await must(page,'[data-testid="go-to-sleep"]')).click(); await page.waitForTimeout(500);
+ await page.locator('[data-testid="confirm-ok"]').click();
+ await page.waitForTimeout(500);
+ const gu=page.locator('[data-testid="give-up"]'); if (await gu.count()) await gu.click();
+ await page.waitForSelector('[data-testid="wake-button"]', {timeout: 15000}); log('end card');
+ await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1200);
+ const where = await page.locator('[data-testid="start-night"]').count() ? 'shop' : (await page.locator('[data-testid="summary-total"]').count() ? 'summary(game over)' : 'other');
+ check('wake up leads to shop or summary', where !== 'other');
+ await page.screenshot({path:'/tmp/smoke_end.png'});
+ check('no page errors', errors.length===0); if (errors.length) console.log(errors.slice(0,5));
+ if (failed) process.exit(1);
+ await b.close(); server.close();
+})().catch(async e=>{ console.log('FAIL', e.message); process.exit(1); });
