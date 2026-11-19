@@ -46,6 +46,7 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
       PanResponder.create({
         // drag down closes it, unless you're scrolling the content back up
         onMoveShouldSetPanResponderCapture: (_, g) => scrollY.current <= 0 && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        onStartShouldSetPanResponder: () => Platform.OS !== 'web',
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_, g) => y.setValue(g.dy > 0 ? g.dy : g.dy / 4), // rubber band upwards
         onPanResponderRelease: (_, g) => {
@@ -71,9 +72,11 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
         style={[styles.sheet, { height: H * 0.9, transform: [{ translateY: y }] }]}
         onLayout={(e) => (sheetH.current = e.nativeEvent.layout.height)}
         testID={testID}
-        {...pan.panHandlers}
+        // web: drag anywhere on the sheet. iOS/Android: the scroll view owns touches on the content,
+        // so the sheet follows your finger from the top bar, and pulling the content down closes it.
+        {...(Platform.OS === 'web' ? pan.panHandlers : {})}
       >
-        <View style={styles.grabArea}>
+        <View style={styles.grabArea} {...(Platform.OS !== 'web' ? pan.panHandlers : {})}>
           <View style={styles.handle} />
         </View>
         <ScrollView
@@ -81,6 +84,13 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
           contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
           scrollEventThrottle={16}
           onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+          // iOS: the content takes the touch, so pulling it down past the top (overscroll) closes the drawer too
+          alwaysBounceVertical
+          onScrollEndDrag={(e) => {
+            const oy = e.nativeEvent.contentOffset.y;
+            const vy = e.nativeEvent.velocity?.y ?? 0;
+            if (oy < -60 || (oy < -10 && vy < -0.8)) close();
+          }}
           showsVerticalScrollIndicator={false}
         >
           {children}
@@ -93,6 +103,6 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20, ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
-  grabArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 12 },
+  grabArea: { alignItems: 'center', paddingTop: 14, paddingBottom: 18, alignSelf: 'stretch' },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
 });
