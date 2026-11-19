@@ -239,7 +239,9 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     () => ({ likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft }),
     [night.likesLeft, night.reportsLeft, night.followsLeft, night.savesLeft],
   );
-  const topOffset = hudBottom(insets.top);
+  // posts start below the HUD: its measured height (incl. the active-effects banner row), never less than the estimate
+  const [hudH, setHudH] = useState(0);
+  const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
   const total = projectedTotal(ctx, night);
   // Missed the target: no "Wake up" card, straight to Game over once the outro has played.
   const result = useMemo(() => (phase === 'end' ? A().finish() : null), [phase, night]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -347,6 +349,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             onSleep={() => A().open('sleepAsk')}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}
+            onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>

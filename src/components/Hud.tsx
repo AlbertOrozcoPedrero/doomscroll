@@ -54,15 +54,17 @@ interface Props {
   /** opens / closes the active-effects dropdown */
   onActive: () => void;
   activeOpen?: boolean;
+  /** the HUD's real height (status bar, sleep bar, tabs and the banner row): posts start below it */
+  onHeight?: (h: number) => void;
   appsCount: number;
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
-    <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none">
+    <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
       {/* Phone-style status bar: dopamine left, battery right (pulled in from the rounded corners) */}
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}

@@ -46,9 +46,10 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
   const summary = [week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '', tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '']
     .filter(Boolean)
     .join('  //  ');
+  const color = night.boss ? BOSS_COLOR : BANNER_COLOR;
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      <Pressable onPress={onToggle} style={[styles.banner, night.boss && styles.bannerBoss]} testID="active-banner">
+      <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} testID="active-banner">
         <View style={styles.summary}>
           <RichText text={summary} size={12} />
         </View>
@@ -57,7 +58,8 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
         </View>
       </Pressable>
       {open && (
-        <View style={styles.drop} testID="active-effects">
+        // attached to the banner: same colour, square corners where they meet, a thin line for the split
+        <View style={[styles.drop, { backgroundColor: color }]} testID="active-effects">
           <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 10 }}>
             <Section title="Week" items={week} prefix="week" />
             <Section title="Tonight" items={tonight} prefix="tonight" />
@@ -83,13 +85,16 @@ function Section({ title, items, prefix }: { title: string; items: ActiveEffect[
   );
 }
 
+const BANNER_COLOR = 'rgb(98,72,214)';
+const BOSS_COLOR = 'rgb(190,48,45)';
+
 const styles = StyleSheet.create({
   wrap: { zIndex: 20 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(124,92,255,0.85)' },
-  bannerBoss: { backgroundColor: 'rgba(229,57,53,0.85)' },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 10 },
+  bannerOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   summary: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
-  drop: { position: 'absolute', top: 32, left: 0, right: 0, backgroundColor: 'rgba(20,18,32,0.97)', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  section: { color: colors.textDim, fontWeight: '900', fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  drop: { position: 'absolute', top: 28, left: 0, right: 0, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, padding: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.35)', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
+  section: { color: 'rgba(255,255,255,0.75)', fontWeight: '900', fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
   item: { gap: 4 },
   itemSource: { color: colors.text, fontWeight: '800', fontSize: 14 },
 });
