@@ -44,6 +44,17 @@ describe('NightScreen interactions', () => {
     expect(store.getState().overlay).toBe(null);
   });
 
+  it('reporting a post adds "Reported <category>" to tonight\'s active effects', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { current: postOf({ id: 'r', type: 'drama' }), buffs: [], boss: undefined, reportsLeft: 1 });
+    await show(save, store);
+    expect(screen.queryByTestId('active-banner')).toBeNull();
+    await fireEvent.press(rail('report-button'));
+    await fireEvent.press(screen.getByTestId('active-banner'));
+    expect(screen.getByTestId('active-tonight-0')).toBeTruthy();
+    expect(screen.getByText('Reported')).toBeTruthy();
+  });
+
   it('active banner: hidden when nothing is active', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [], boss: undefined });

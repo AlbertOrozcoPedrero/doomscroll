@@ -3,6 +3,7 @@ import { RichText } from './Chips';
 import { Icon, IconText } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
 import { describeBuff } from '../game/items';
+import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
 
@@ -25,6 +26,13 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
     tonight.push({ source: `${b.icon} ${b.name} · boss`, text: b.description, short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
+  // reported categories show up less for the rest of tonight
+  for (const t of TYPES) {
+    const w = night.reportWeights[t.id];
+    if (w === undefined || w >= 1) continue;
+    const pct = Math.round((1 - w) * 100);
+    tonight.push({ source: `[icon:flag] Reported ${t.label}`, text: `[type:${t.id}] shows up −${pct}% tonight`, short: `[icon:flag] [type:${t.id}] −${pct}%` });
+  }
   return { week: [], tonight };
 }
 
@@ -67,7 +75,7 @@ function Section({ title, items, prefix }: { title: string; items: ActiveEffect[
       <Text style={styles.section}>{title}</Text>
       {items.map((e, i) => (
         <View key={i} style={styles.item} testID={`active-${prefix}-${i}`}>
-          <IconText style={styles.itemSource}>{e.source}</IconText>
+          {e.source.includes('[') ? <RichText text={e.source} size={14} /> : <IconText style={styles.itemSource}>{e.source}</IconText>}
           <RichText text={e.text} size={13} />
         </View>
       ))}
