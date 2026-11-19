@@ -67,12 +67,14 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
 // ------------------------------------------------------------------
 // Phase 1: the pack shines, shakes, cracks and bursts open
 // ------------------------------------------------------------------
-// The pack tears open along the top only, left to right (viewBox 100×160, tear line ≈ y 19).
+// The pack tears open just under the top seal, left to right (viewBox 100×160, tear line ≈ y 35),
+// on the same jagged line the opened pack shows in the shop (PackArt TEAR).
+const TEAR_Y = 35;
 const CRACKS = [
-  '0,19 6,17 12,21 18,18 25,20',
-  '25,20 31,17 37,21 43,18 50,20',
-  '50,20 56,17 62,21 68,18 75,20',
-  '75,20 81,17 87,21 93,18 100,19',
+  '4,36 10,33 15,38 22,34 28,39',
+  '28,39 35,33 41,37 48,32',
+  '48,32 55,38 61,34 68,39',
+  '68,39 74,33 81,37 88,34 96,37',
 ];
 const RAYS = Array.from({ length: 14 }, (_, i) => {
   const a = (i / 14) * Math.PI * 2;
@@ -162,7 +164,7 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const botY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.25] });
   const partsOp = burst.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] });
   const fxOp = burst.interpolate({ inputRange: [0, 0.1], outputRange: [1, 0], extrapolate: 'clamp' });
-  const cut = packH * 0.12; // the top strip that tears off
+  const cut = (packH * TEAR_Y) / 160; // the top strip that tears off (seal + crimp)
 
   const packImg = <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare />;
 
