@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BottomSheet } from './BottomSheet';
 import { Glyph, ICON_COLOR, IconLabel } from './Icons';
 import { itemInfo } from '../game/items';
 import { colors } from '../theme';
@@ -15,10 +16,8 @@ interface Props {
 /** 🎒 Your consumables during the night. One tap = used. */
 export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet} testID="items-tray">
-        <View style={styles.grab} />
+    <BottomSheet visible={visible} onClose={onClose} testID="items-tray">
+      <View style={styles.sheet}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <IconLabel icon="bag" text="Items" size={20} weight="900" iconColor={ICON_COLOR.bag} />
           <Text style={styles.count}>{items.length}/{slots}</Text>
@@ -40,17 +39,14 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
             </View>
           );
         })}
-        <Pressable style={styles.close} onPress={onClose}>
-          <Text style={styles.closeText}>Back to feed</Text>
-        </Pressable>
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 34, gap: 10 },
+  sheet: { gap: 10 },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 4 },
   title: { color: colors.text, fontWeight: '900', fontSize: 20 },
   count: { color: colors.textDim, fontSize: 15 },

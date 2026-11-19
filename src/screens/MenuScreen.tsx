@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { DIFFICULTIES } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
@@ -62,16 +63,15 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
         Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
       </IconText>
 
-      <Modal visible={settings} animationType="slide" transparent onRequestClose={() => setSettings(false)}>
-        <View style={styles.sheetBg}>
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} testID="settings">
+      <BottomSheet visible={settings} onClose={() => setSettings(false)} testID="settings">
+          <View>
             <View style={styles.sheetHeader}>
               <Text style={styles.sheetTitle}>Settings</Text>
               <Pressable onPress={() => setSettings(false)} hitSlop={10} testID="settings-close">
                 <IconText style={styles.close}>✕</IconText>
               </Pressable>
             </View>
-            <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+            <View style={{ paddingBottom: 12 }}>
               <SettingsPanel save={save} update={update} />
               {canContinue && (
                 <Pressable style={styles.abandon} onPress={() => setAbandonAsk(true)} testID="abandon-run">
@@ -81,7 +81,7 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
                   </Text>
                 </Pressable>
               )}
-            </ScrollView>
+            </View>
             <ConfirmModal
               visible={abandonAsk}
               title="Abandon this run?"
@@ -96,8 +96,7 @@ export function MenuScreen({ save, update, canContinue, onContinue, onNewRun, on
               }}
             />
           </View>
-        </View>
-      </Modal>
+      </BottomSheet>
 
       <ConfirmModal
         visible={confirm}

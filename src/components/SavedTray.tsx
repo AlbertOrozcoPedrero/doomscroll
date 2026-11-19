@@ -1,4 +1,5 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BottomSheet } from './BottomSheet';
 import { ICON_COLOR, IconLabel, TypeIcon } from './Icons';
 import { ComboText, TagChip, TypeChip } from './Chips';
 import { Post } from '../game/types';
@@ -14,13 +15,11 @@ interface Props {
 /** Long-press the bookmark: your saved posts. Showing one puts it on screen now and pushes the current post down. */
 export function SavedTray({ visible, saved, onShow, onClose }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
+    <BottomSheet visible={visible} onClose={onClose} testID="saved-tray">
       <View style={styles.sheet}>
-        <View style={styles.grab} />
         <IconLabel icon="bookmark" text="Saved for later" size={20} weight="900" iconColor={ICON_COLOR.bookmark} />
         <Text style={styles.sub}>Pick one to see it now. The current post moves down to be next.</Text>
-        <ScrollView style={{ maxHeight: 380 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }}>
+        <View style={{ gap: 10, paddingBottom: 8 }}>
           {saved.length === 0 && <Text style={styles.empty}>Nothing saved yet.</Text>}
           {saved.map((p) => (
             // the whole row is the button: tap it to put this post on screen now
@@ -49,18 +48,15 @@ export function SavedTray({ visible, saved, onShow, onClose }: Props) {
               </View>
             </Pressable>
           ))}
-        </ScrollView>
-        <Pressable style={styles.close} onPress={onClose}>
-          <Text style={styles.closeText}>Back to feed</Text>
-        </Pressable>
+        </View>
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 34, gap: 8 },
+  sheet: { gap: 8 },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 6 },
   title: { color: colors.text, fontWeight: '900', fontSize: 20 },
   sub: { color: colors.textDim, fontSize: 13, marginBottom: 6 },

@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 
@@ -21,7 +21,8 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
   const y = useRef(new Animated.Value(H)).current; // sheet offset (0 = fully open)
-  const sheetH = useRef(400);
+  const sheetH = useRef(H * 0.9);
+  const scrollY = useRef(0);
   const cb = useRef(onClose);
   cb.current = onClose;
 
@@ -43,7 +44,8 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, g) => g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        // drag down closes it, unless you're scrolling the content back up
+        onMoveShouldSetPanResponderCapture: (_, g) => scrollY.current <= 0 && g.dy > 8 && Math.abs(g.dy) > Math.abs(g.dx),
         onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_, g) => y.setValue(g.dy > 0 ? g.dy : g.dy / 4), // rubber band upwards
         onPanResponderRelease: (_, g) => {
@@ -65,7 +67,8 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
         <Pressable style={StyleSheet.absoluteFill} onPress={close} testID="sheet-backdrop" />
       </Animated.View>
       <Animated.View
-        style={[styles.sheet, { paddingBottom: insets.bottom + 16, maxHeight: H * 0.88, transform: [{ translateY: y }] }]}
+        // every drawer is the same size: 90% of the screen (content scrolls inside)
+        style={[styles.sheet, { height: H * 0.9, transform: [{ translateY: y }] }]}
         onLayout={(e) => (sheetH.current = e.nativeEvent.layout.height)}
         testID={testID}
         {...pan.panHandlers}
@@ -73,14 +76,22 @@ export function BottomSheet({ visible, onClose, children, testID }: Props) {
         <View style={styles.grabArea}>
           <View style={styles.handle} />
         </View>
-        {children}
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+          scrollEventThrottle={16}
+          onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
       </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
+  backdrop: { backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20, ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   grabArea: { alignItems: 'center', paddingTop: 10, paddingBottom: 12 },
   handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
