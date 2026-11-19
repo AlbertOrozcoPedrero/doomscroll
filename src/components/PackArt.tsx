@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Glyph, IconText } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind, packTier } from '../game/shop';
 
 /**
@@ -123,9 +123,14 @@ interface Props {
   testID?: string;
   /** Just the pack: no price pill, no "N out of M" line (used by the opening animation). */
   bare?: boolean;
+  /**
+   * Opening animation: draw only one half of the pack, split on the same jagged tear line
+   * the opened pack shows ('flap' = the seal strip that flies off, 'body' = the rest).
+   */
+  piece?: 'flap' | 'body';
 }
 
-export function PackArt({ def, price, state, width, onPress, testID, bare }: Props) {
+export function PackArt({ def, price, state, width, onPress, testID, bare, piece }: Props) {
   const k = KIND_STYLE[def.kind];
   const aura = packAura(def);
   const height = width * (VB_H / VB_W);
@@ -138,7 +143,8 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
       <View style={{ position: 'absolute', top: 0, width, height }}>
         <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
           <Defs>
-            <LinearGradient id={`g-${id}`} x1="0" y1="0" x2="1" y2="1">
+            {/* pieces use the whole pack's coordinates so both halves keep the same colours */}
+            <LinearGradient id={`g-${id}`} {...(piece ? { gradientUnits: 'userSpaceOnUse', x1: '0', y1: '0', x2: '100', y2: '160' } : { x1: '0', y1: '0', x2: '1', y2: '1' })}>
               <Stop offset="0" stopColor={k.from} />
               <Stop offset="1" stopColor={k.to} />
             </LinearGradient>
@@ -147,8 +153,24 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
               <Stop offset="0.5" stopColor="#fff" stopOpacity="0.28" />
               <Stop offset="1" stopColor="#fff" stopOpacity="0" />
             </LinearGradient>
+            <ClipPath id={`body-${id}`}>
+              <Path d={OPEN_BODY} />
+            </ClipPath>
           </Defs>
-          {opened ? (
+          {piece === 'flap' ? (
+            <G>
+              <Path d={FLAP} fill={`url(#g-${id})`} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
+              <Rect x={4} y={26} width={92} height={5} fill="rgba(0,0,0,0.18)" />
+            </G>
+          ) : piece === 'body' ? (
+            <G>
+              <Path d={OPEN_BODY} fill={`url(#g-${id})`} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
+              <Rect x={4} y={143} width={92} height={5} fill="rgba(0,0,0,0.18)" />
+              <G clipPath={`url(#body-${id})`}>
+                <Path d="M10 152 L48 22 L64 22 L26 152 Z" fill={`url(#shine-${id})`} />
+              </G>
+            </G>
+          ) : opened ? (
             <G>
               {/* empty, torn-open pack */}
               <Path d={OPEN_BODY} fill={`url(#g-${id})`} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
@@ -176,13 +198,15 @@ export function PackArt({ def, price, state, width, onPress, testID, bare }: Pro
             </G>
           )}
         </Svg>
-        {/* label art */}
+        {/* label art (not on the flying seal strip) */}
+        {piece !== 'flap' && (
         <View style={[styles.art, opened && styles.artOpened]} pointerEvents="none">
           <Glyph emoji={def.icon} size={width * 0.32} style={styles.icon} />
           <Text style={[styles.name, { fontSize: Math.min(13, Math.max(9, width * 0.135)), lineHeight: Math.min(15, Math.max(11, width * 0.16)) }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
             {k.label}
           </Text>
         </View>
+        )}
       </View>
       {/* Price: a small pill on the top seal (gone once the pack is opened) */}
       {!opened && !bare && (

@@ -42,6 +42,12 @@ describe('shop', () => {
     const op = useRunStore.getState().save!.openPack!;
     const total = op.choices.length;
     const picks = op.picksLeft;
+    // tapping the card itself never picks it: only the Take button does
+    const card = screen.queryByTestId(`card-${op.choices[0].key}`); // carousel packs only (friends use a list)
+    if (card) {
+      await fireEvent.press(card);
+      expect(useRunStore.getState().save!.openPack!.taken).toEqual([]);
+    }
     await fireEvent.press(screen.getByTestId(`pick-${op.choices[0].key}`));
     await settle(600);
     if (picks > 1) {

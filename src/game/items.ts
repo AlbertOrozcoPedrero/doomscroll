@@ -39,7 +39,7 @@ export function itemInfo(key: string): ItemInfo {
   }
   if (id === 'tagboost') {
     const t = TAG_MAP[param as TagId];
-    return { key, icon: '🏷️', name: `${t.label} Boost`, description: `[tag:${param}] posts [+${I.tagBoostSeenAdd}] base tonight`, rarity: 'common' };
+    return { key, icon: '#️⃣', name: `${t.label} Boost`, description: `[tag:${param}] posts [+${I.tagBoostSeenAdd}] base tonight`, rarity: 'common' };
   }
   return { key, icon: '❓', name: key, description: key, rarity: 'common' };
 }

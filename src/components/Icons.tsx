@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
 export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow'
-  | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'refresh' | 'target' | 'tag' | 'phone' | 'plus'
+  | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
 
@@ -42,6 +42,7 @@ const PATHS: Record<IconName, string> = {
   refresh: 'M20 12a8 8 0 0 1-13.7 5.7M4 12a8 8 0 0 1 13.7-5.7M17.5 2.5v4h-4M6.5 21.5v-4h4',
   target: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M11.5 12h1',
   tag: 'M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l8 8a1.5 1.5 0 0 1 0 2.1l-6.9 6.9a1.5 1.5 0 0 1-2.1 0zM8 8h.01',
+  hash: 'M5 9h15M4 15h15M10.5 3.5 8.5 20.5M15.5 3.5l-2 17',
   phone: 'M7 2.5h10a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5zM11 18.5h2',
   plus: 'M12 5v14M5 12h14',
   battery: 'M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM21.5 10.5v3M5 10.5v3M8 10.5v3M11 10.5v3M14 10.5v3',
@@ -122,7 +123,7 @@ export function IconLabel({ icon, text, color = '#fff', size = 15, weight = '800
 const EMOJI_ICON: Record<string, IconName> = {
   '❤️': 'heart', '🚩': 'flag', '🔖': 'bookmark', '🎒': 'bag', '👀': 'eye', '📤': 'share',
   '✓': 'check', '✕': 'close', '☰': 'menu', '⚙️': 'gear', '🌙': 'moon', '☀️': 'sun', '🛒': 'cart', '📦': 'box', '🔄': 'refresh',
-  '🎯': 'target', '🏷️': 'tag', '📱': 'phone', '📲': 'phone', '➕': 'plus', '🔋': 'battery', '🪫': 'batteryLow', '⏭': 'skip',
+  '🎯': 'target', '🏷️': 'tag', '#️⃣': 'hash', '📱': 'phone', '📲': 'phone', '➕': 'plus', '🔋': 'battery', '🪫': 'batteryLow', '⏭': 'skip',
   '🛏️': 'bed', '⚠️': 'warning', '✨': 'sparkle', '⚡': 'bolt', '🔥': 'flame', '🏆': 'trophy', '💀': 'skull', '📺': 'tv', '😴': 'zzz',
   '🔁': 'repeat', '🛍️': 'bag', '🏳️': 'flag', '🔇': 'mute', '📵': 'noPhone', '😵': 'dizzy', '🥱': 'yawn', '🛡️': 'shield',
   '📈': 'chart', '🫂': 'people', '🏃': 'repeat', '😑': 'faceTired', '😪': 'faceSleepy', '🔘': 'radioOn', '⚪': 'radioOff', '🔗': 'link',

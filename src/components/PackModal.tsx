@@ -67,9 +67,8 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
 // ------------------------------------------------------------------
 // Phase 1: the pack shines, shakes, cracks and bursts open
 // ------------------------------------------------------------------
-// The pack tears open just under the top seal, left to right (viewBox 100×160, tear line ≈ y 35),
+// The pack tears open just under the top seal, left to right (viewBox 100×160, tear line ≈ y 32–39),
 // on the same jagged line the opened pack shows in the shop (PackArt TEAR).
-const TEAR_Y = 35;
 const CRACKS = [
   '4,36 10,33 15,38 22,34 28,39',
   '28,39 35,33 41,37 48,32',
@@ -164,9 +163,7 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const botY = burst.interpolate({ inputRange: [0, 1], outputRange: [0, height * 0.25] });
   const partsOp = burst.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] });
   const fxOp = burst.interpolate({ inputRange: [0, 0.1], outputRange: [1, 0], extrapolate: 'clamp' });
-  const cut = (packH * TEAR_Y) / 160; // the top strip that tears off (seal + crimp)
 
-  const packImg = <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare />;
 
   return (
     <Pressable style={styles.revealWrap} onPress={finish} testID="pack-reveal">
@@ -192,13 +189,12 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
             <Aura color={aura.color} width={packW} height={packH} dim={false} />
           </Animated.View>
         )}
-        {/* top piece (flies off) */}
-        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: cut, overflow: 'hidden', opacity: partsOp, transform: [{ translateY: topY }, { rotate: topRot }] }}>
-          {packImg}
+        {/* the pack splits on the same jagged line the cracks draw: body drops, seal strip flies off */}
+        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: partsOp, transform: [{ translateY: botY }] }}>
+          <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare piece="body" />
         </Animated.View>
-        {/* bottom piece (drops) */}
-        <Animated.View style={{ position: 'absolute', top: cut, width: packW, height: packH - cut, overflow: 'hidden', opacity: partsOp, transform: [{ translateY: botY }] }}>
-          <View style={{ marginTop: -cut }}>{packImg}</View>
+        <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: partsOp, transformOrigin: '50% 14%', transform: [{ translateY: topY }, { rotate: topRot }] }}>
+          <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare piece="flap" />
         </Animated.View>
         {/* shine sweep + cracks (only before the burst) */}
         <Animated.View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 6, opacity: fxOp }]} pointerEvents="none">
@@ -264,14 +260,36 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // a card was picked: keep the carousel on a card that still exists
+  // A card was picked and left the carousel. The cards after it "gather": they start one step to
+  // the right (where they were) and slide left to close the gap, so the next card takes focus.
+  // If the picked card was the last one, the carousel slides back to the previous card instead.
+  // (Detected during render so the very first frame without the card is already shifted.)
+  const shift = useRef(new Animated.Value(0)).current;
+  const gapAt = useRef<number | null>(null);
+  const prevKeys = useRef(choices.map((c) => c.key));
+  const keys = choices.map((c) => c.key);
+  if (keys.join('|') !== prevKeys.current.join('|')) {
+    const removed = prevKeys.current.findIndex((k) => !keys.includes(k));
+    prevKeys.current = keys;
+    if (removed >= 0 && removed < n) {
+      gapAt.current = removed;
+      shift.setValue(1);
+    } else gapAt.current = null;
+  }
   useEffect(() => {
-    if (n > 0 && posNow.current > n - 1) {
-      targetRef.current = n - 1;
-      Animated.spring(pos, { toValue: n - 1, friction: 8, tension: 60, useNativeDriver: ND }).start();
+    if (n === 0) return;
+    if (gapAt.current !== null) {
+      Animated.spring(shift, { toValue: 0, friction: 8, tension: 70, useNativeDriver: ND }).start(() => (gapAt.current = null));
+    }
+    const to = Math.min(Math.round(targetRef.current), n - 1);
+    if (to !== targetRef.current || posNow.current > n - 1) {
+      targetRef.current = to;
+      Animated.spring(pos, { toValue: to, friction: 8, tension: 60, useNativeDriver: ND }).start();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
+  // cards after the gap are driven by (pos − shift) so they also scale/fade as they slide in
+  const shifted = useMemo(() => Animated.subtract(pos, shift), [pos, shift]);
 
   // where the carousel is heading (the live index lags while the spring runs)
   const targetRef = useRef(0);
@@ -343,19 +361,21 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
       <View style={{ width, height: cardH + TAKE_H + 24 }} {...pan.panHandlers} testID="carousel">
         {choices.map((c, i) => {
           const input = [i - 1, i, i + 1];
-          const x = pos.interpolate({ inputRange: [i - 1, i + 1], outputRange: [step, -step] });
-          const s = pos.interpolate({ inputRange: input, outputRange: [0.86, 1, 0.86], extrapolate: 'clamp' });
-          const o = pos.interpolate({ inputRange: input, outputRange: [0.5, 1, 0.5], extrapolate: 'clamp' });
-          const ry = pos.interpolate({ inputRange: input, outputRange: ['12deg', '0deg', '-12deg'], extrapolate: 'clamp' });
+          const drive = (gapAt.current !== null && i >= gapAt.current ? shifted : pos) as Animated.Value;
+          const x = drive.interpolate({ inputRange: [i - 1, i + 1], outputRange: [step, -step] });
+          const s = drive.interpolate({ inputRange: input, outputRange: [0.86, 1, 0.86], extrapolate: 'clamp' });
+          const o = drive.interpolate({ inputRange: input, outputRange: [0.5, 1, 0.5], extrapolate: 'clamp' });
+          const ry = drive.interpolate({ inputRange: input, outputRange: ['12deg', '0deg', '-12deg'], extrapolate: 'clamp' });
           const dealY = enter.interpolate({ inputRange: [0, 1], outputRange: [height * 0.35 + i * 40, 0] });
           const dealR = enter.interpolate({ inputRange: [0, 1], outputRange: [`${(i - index) * 12}deg`, '0deg'] });
           return (
             <Animated.View key={c.key} style={{ position: 'absolute', left: side, top: 12, width: cardW, height: cardH + TAKE_H, opacity: o, zIndex: i === index ? 2 : 1, transform: [{ perspective: 800 }, { translateX: x }, { translateY: dealY }, { rotate: dealR }, { rotateY: ry }, { scale: s }] }}>
-              <Pressable style={{ height: cardH }} onPress={() => tapOk() && (i === Math.min(targetRef.current, n - 1) ? take(c) : goTo(i))} testID={`card-${c.key}`}>
+              {/* tapping a card only brings it to the centre: picking is the Take button's job */}
+              <Pressable style={{ height: cardH }} onPress={() => tapOk() && goTo(i)} testID={`card-${c.key}`}>
                 <Card c={c} save={save} taken={false} dim={done} b={b} />
               </Pressable>
               <Pressable
-                onPress={() => tapOk() && take(c)}
+                onPress={() => tapOk() && (i === Math.min(targetRef.current, n - 1) ? take(c) : goTo(i))}
                 disabled={done}
                 style={[styles.takeBtn, done && styles.takeBtnOff]}
                 testID={`pick-${c.key}`}
