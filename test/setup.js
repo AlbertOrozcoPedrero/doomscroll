@@ -9,6 +9,6 @@ jest.mock('expo-haptics', () => ({
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-// The shipped build has a free shop for testing pack visuals; tests always use real prices.
+// Tests always use real prices, even if shop.free is flipped on for playtesting.
 const { getBalance } = require('../src/game/balance');
 for (const d of ['easy', 'normal', 'hard']) getBalance(d).shop.free = false;

@@ -91,7 +91,8 @@ describe('engine regression checks', () => {
     assert.ok(f.type !== 'ads' && !f.appAd, `first post is not an ad (seed ${sd})`);
   }
     // starting resources
-  assert.equal(a.likesLeft, 5); assert.equal(a.reportsLeft, 1); assert.equal(a.followsLeft, 1); assert.equal(a.savesLeft, 1);
+  { const st = getBalance('normal').start;
+    assert.equal(a.likesLeft, st.likes); assert.equal(a.reportsLeft, st.reports); assert.equal(a.followsLeft, st.follows); assert.equal(a.savesLeft, st.saves); }
 
   // tags within 0..3
   for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
@@ -144,9 +145,10 @@ describe('engine regression checks', () => {
     assert.ok(startNight(dead).sleepiness >= 10, "next night starts partly rested");
     // saves refill every night (1 + upgrade levels); saved posts carry over
     const usedUp = applyResult(base, { ...finishNight(ctx, { ...startNight(base), savesLeft: 0, ended: 'asleep' }), passed: true });
-    assert.equal(startNight(usedUp).savesLeft, 1, 'saves refill each night');
+    const st0 = getBalance('normal').start.saves, perLvl = getBalance('normal').perLevel.saves;
+    assert.equal(startNight(usedUp).savesLeft, st0, 'saves refill each night');
     const bought = buyUpgrade({ ...usedUp, dopamine: 9999 }, 'saves');
-    assert.equal(startNight(bought).savesLeft, 2, 'upgrade: 1 → 2 saves per night');
+    assert.equal(startNight(bought).savesLeft, st0 + perLvl, 'upgrade: +1 save per night');
     const went = mk('asleep', true, 40, 30);
     assert.equal(went.batteryPct, 60); assert.equal(went.sleepPct, 0);
     const fell = mk('asleep', false, 40, 100);

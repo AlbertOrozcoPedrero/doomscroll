@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0b0b12",
     "ios": {
-      "bundleIdentifier": "com.CHANGEME.doomscroll",
+      "bundleIdentifier": "com.sillytoast.doomscroll",
       "buildNumber": "1",
       "supportsTablet": false,
       "config": {
@@ -20,7 +20,7 @@
       }
     },
     "android": {
-      "package": "com.CHANGEME.doomscroll",
+      "package": "com.sillytoast.doomscroll",
       "adaptiveIcon": {
         "backgroundColor": "#c14bb8",
         "foregroundImage": "./assets/android-icon-foreground.png",
