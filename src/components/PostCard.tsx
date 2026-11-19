@@ -394,19 +394,17 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like, share, save, report (charges left), then items and options */}
+      {/* Right column: like, share, report (per-night actions), then save and items (used up for good), then options */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
             <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
+            <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           </>
         )}
         {/* always there (even on ads) so you can long-press it to open your saved posts */}
         <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.savedCount > 0 ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
-        {interactive && (
-          <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
-        )}
         <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
