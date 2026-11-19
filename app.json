@@ -42,6 +42,12 @@
           "backgroundColor": "#0b0b12"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b398f5e6-db16-462f-889c-18434c8311e0"
+      }
+    },
+    "owner": "sillytoast"
   }
 }
