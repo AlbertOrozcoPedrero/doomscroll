@@ -74,6 +74,7 @@ import { NightState, SaveData } from '../src/game/types';
   assert.equal(saved.saved.length, 1);
   {
     // show a saved post later: it takes the screen, the current one is pushed down and comes next
+    assert.equal(showSaved(ctx, saved, saved.saved[0].id), saved, 'showing the post already on screen does nothing');
     let w = nextPost(ctx, nextPost(ctx, saved));
     const cur = w.posts[w.index];
     const seenBefore = w.seenCount;

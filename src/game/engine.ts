@@ -564,7 +564,8 @@ function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
  */
 export function showSaved(ctx: Ctx, night: NightState, postId: string): NightState {
   const p = night.saved.find((x) => x.id === postId);
-  if (night.ended || !p) return night;
+  // it's already the post on screen: nothing to do (and don't use it up)
+  if (night.ended || !p || night.posts[night.index]?.id === postId) return night;
   const i = night.index;
   const fresh: Post = {
     ...p,

@@ -505,7 +505,7 @@ export function NightScreen({ save, onFinish, onReorderApps, onInstallApp, onReo
         onClose={() => setItemsOpen(false)}
       />
 
-      <SavedTray visible={trayOpen} saved={night.saved} onShow={onShowSaved} onClose={() => setTrayOpen(false)} />
+      <SavedTray visible={trayOpen} saved={night.saved} currentId={night.posts[night.index]?.id} onShow={onShowSaved} onClose={() => setTrayOpen(false)} />
 
       {prompt && (
         <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
