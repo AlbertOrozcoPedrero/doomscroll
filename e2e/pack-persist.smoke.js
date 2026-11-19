@@ -5,7 +5,7 @@ const server = http.createServer((req, res) => { let p = path.join(root, req.url
 let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+name); if(!ok) failed=true; };
 (async()=>{
  const b=await chromium.launch(); const ctx=await b.newContext({...devices['iPhone 14 Pro'], deviceScaleFactor:1});
- const SAVE=fs.readFileSync('/tmp/e2e-save.json','utf8').trim(); await ctx.addInitScript((v)=>{ if(!sessionStorage.getItem('seeded')){ localStorage.setItem('doomscroll/save/v3', v); sessionStorage.setItem('seeded','1'); } }, SAVE);
+ const SAVE=fs.readFileSync(process.env.E2E_SAVE,'utf8').trim(); await ctx.addInitScript((v)=>{ if(!sessionStorage.getItem('seeded')){ localStorage.setItem('doomscroll/save/v3', v); sessionStorage.setItem('seeded','1'); } }, SAVE);
  const page=await ctx.newPage();
  await page.goto('http://localhost:8792/'); await page.waitForTimeout(1500);
  await page.locator('[data-testid="menu-continue"]').click(); await page.waitForTimeout(1200);

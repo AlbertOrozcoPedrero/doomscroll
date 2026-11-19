@@ -24,7 +24,9 @@
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.15",
+    "playwright": "1.63.0",
     "test-renderer": "^1.3.1",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -33,12 +35,13 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "simulate": "npx tsx scripts/balance-sim.ts",
+    "simulate": "tsx scripts/balance-sim.ts",
     "icons": "python3 scripts/make_icons.py",
-    "systems": "npx tsx scripts/gen-systems.ts",
+    "systems": "tsx scripts/gen-systems.ts",
     "test": "jest",
-    "e2e": "bash e2e/run.sh",
-    "test:all": "npm run typecheck && npm test && npm run e2e"
+    "e2e": "node e2e/run.js",
+    "test:all": "npm run typecheck && npm test && npm run e2e",
+    "e2e:setup": "npx playwright install chromium"
   },
   "private": true
 }
