@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { lockPagerScroll } from './scrollLock';
 import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { isInteractive } from '../game/engine';
@@ -58,7 +59,7 @@ const RAIL_W = 48;
 const CARD_INSET = 5;
 const CARD_R = 40;
 /** How far the rare/viral glow fades in from the edge */
-const GLOW = 42;
+const GLOW = 18; // how far the rare/viral edge colour fades inwards
 
 function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; label: string; testID: string }) {
   const { icon, activeFill, count, active, disabled, onPress, onLongPress, badge, label, testID } = props;
@@ -176,6 +177,12 @@ function PostCardBase(p: Props) {
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
   const [breakdown, setBreakdown] = useState(false);
+  // keep the effects box (and the combo pile under it) above the right-column buttons
+  const [railTop, setRailTop] = useState(height);
+  const [footerH, setFooterH] = useState(0);
+  const [boxContentH, setBoxContentH] = useState(0);
+  const boxMax = Math.max(140, railTop - (topOffset + 14) - footerH - 16);
+  const boxOverflows = boxContentH + 24 > boxMax; // 24 = the box's vertical padding
 
   const free = interactive && !post.liked && !post.reported && !post.saved;
   const canLike = free && counts.likes > 0;
@@ -301,9 +308,23 @@ function PostCardBase(p: Props) {
         ) : null}
 
         {!app && (
+          // The box never grows past the right-column buttons: past that its content scrolls
+          // (a drag that starts on it then scrolls it instead of swiping to the next post).
+          <View style={[styles.effects, { width: width - 24, maxHeight: boxMax }]}>
+          <ScrollView
+            style={{ flexGrow: 0 }}
+            nestedScrollEnabled
+            scrollEnabled={boxOverflows}
+            showsVerticalScrollIndicator={boxOverflows}
+            onContentSizeChange={(_, h) => setBoxContentH(h)}
+            onTouchStart={() => boxOverflows && lockPagerScroll(true)}
+            onTouchEnd={() => lockPagerScroll(false)}
+            onTouchCancel={() => lockPagerScroll(false)}
+            onScrollEndDrag={() => lockPagerScroll(false)}
+          >
           <Pressable
             onPress={() => hasSteps && setBreakdown(!breakdown)}
-            style={[styles.effects, { width: width - 24 }]}
+            style={styles.effectsInner}
             testID="effects"
           >
             <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
@@ -342,14 +363,16 @@ function PostCardBase(p: Props) {
             <Extras list={statusExtras} />
             {hasSteps && <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>}
           </Pressable>
+          </ScrollView>
+          </View>
         )}
         {/* active linked effects (combo pile) right under the box */}
-        {!app && p.footer ? <View style={{ alignSelf: 'flex-start' }}>{p.footer}</View> : null}
+        {!app && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
       </View>
 
 
       {/* Right column: like, share, report (per-night actions), then save and items (used up for good), then options */}
-      <View style={[styles.rail, { bottom: bottomInset + 14 }]}>
+      <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
@@ -392,10 +415,8 @@ function PostCardBase(p: Props) {
             {special && (
               <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
                 <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
-                {/* rarity multiplies both values: shown as two effects */}
-                <ActionChip action="see" small />
-                <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
-                <ActionChip action="like" small />
+                {/* rarity multiplies both values */}
+                <ActionChip action="both" small />
                 <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
               </View>
             )}
@@ -444,7 +465,8 @@ const styles = StyleSheet.create({
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
-  effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
+  effectsInner: { gap: 6 },
+  effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { width: 24, alignItems: 'center' },

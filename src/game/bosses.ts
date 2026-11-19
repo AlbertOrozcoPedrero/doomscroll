@@ -18,9 +18,9 @@ const times = (m: number) => (m === 2 ? 'twice as fast' : `×${m} as fast`);
 export const BOSSES: BossDef[] = [
   { id: 'muted', name: 'Group Chat Muted', icon: '🔇', description: 'Your friends have no effect tonight' },
   { id: 'lowpower', name: 'Low Power Mode', icon: '🪫', description: `Battery drains ${times(X.lowPowerBatteryMult)}` },
-  { id: 'burnout', name: 'Sunday Burnout', icon: '😵', description: `Every post: [see] [mult:${X.burnoutMult}] · [like] [mult:${X.burnoutMult}] (rounded down)` },
-  { id: 'fatigue', name: 'Algorithm Fatigue', icon: '🥱', description: `[see] −${pct(X.fatiguePerSeen)} · [like] −${pct(X.fatiguePerSeen)} per post of that category you saw this week (min ${pct(X.fatigueFloor)})` },
-  { id: 'overexposed', name: 'Overexposed', icon: '📵', description: `[see] −${pct(X.overexposedPerLike)} · [like] −${pct(X.overexposedPerLike)} per post of that category you liked this week (min ${pct(X.overexposedFloor)})` },
+  { id: 'burnout', name: 'Sunday Burnout', icon: '😵', description: `Every post: [both] [mult:${X.burnoutMult}] (rounded down)` },
+  { id: 'fatigue', name: 'Algorithm Fatigue', icon: '🥱', description: `[both] −${pct(X.fatiguePerSeen)} per post of that category you saw this week (min ${pct(X.fatigueFloor)})` },
+  { id: 'overexposed', name: 'Overexposed', icon: '📵', description: `[both] −${pct(X.overexposedPerLike)} per post of that category you liked this week (min ${pct(X.overexposedFloor)})` },
 ];
 export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Record<BossId, BossDef>;
 
