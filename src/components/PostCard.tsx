@@ -226,7 +226,6 @@ function PostCardBase(p: Props) {
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
   if (!interactive) {
     statusExtras.push({ icon: 'dot', node: line('Makes you sleepier') });
-    statusExtras.push({ icon: 'dot', node: line("Ads can't be liked, reported, saved or followed") });
   }
   const Extras = ({ list, sub }: { list: Extra[]; sub?: boolean }) =>
     list.length ? (
@@ -358,8 +357,10 @@ function PostCardBase(p: Props) {
             <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           </>
         )}
-        {/* always there (even on ads) so you can long-press it to open your saved posts */}
-        <RailButton icon="bookmark" activeFill="#ffd23f" count={interactive ? counts.saves : undefined} active={post.saved} disabled={!canSave && !(interactive && post.saved)} onPress={p.onSave} onLongPress={p.savedCount > 0 || canSave ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
+        {/* hidden on ads, like the other post actions */}
+        {interactive && (
+          <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave && !post.saved} onPress={p.onSave} onLongPress={p.savedCount > 0 || canSave ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
+        )}
         <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>

@@ -31,6 +31,14 @@ const settle = () =>
   });
 
 describe('NightScreen interactions', () => {
+  it('ads: no like, share, report or save buttons, and no "can\'t be liked" line', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined, share: undefined }), savesLeft: 1 });
+    await show(save, store);
+    for (const id of ['like-button', 'share-button', 'report-button', 'save-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
+    expect(screen.queryByText(/can't be liked/)).toBeNull();
+  });
+
   it('bookmark: tap saves, long-press opens the list, tapping a saved post shows it and pushes the current one down', async () => {
     const save = makeSave();
     const older = postOf({ id: 'older', type: 'pets', saved: true, seen: true, caption: 'an older saved pet' });
