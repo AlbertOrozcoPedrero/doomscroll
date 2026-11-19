@@ -346,7 +346,7 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
                 style={[styles.takeBtn, (taken || done) && styles.takeBtnOff]}
                 testID={`pick-${c.key}`}
               >
-                <IconText style={styles.takeText}>{taken ? '✓ Taken' : done ? '—' : 'Take'}</IconText>
+                <IconText style={styles.takeText}>{c.kind === 'friends' ? (taken ? '✓ Request sent' : done ? '—' : 'Send request') : taken ? '✓ Taken' : done ? '—' : 'Take'}</IconText>
               </Pressable>
             </Animated.View>
           );
@@ -391,7 +391,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
         </View>
         {taken && (
           <View style={styles.stamp} pointerEvents="none">
-            <IconText style={styles.stampText}>✓ TAKEN</IconText>
+            <IconText style={styles.stampText}>{c.kind === 'friends' ? '✓ SENT' : '✓ TAKEN'}</IconText>
           </View>
         )}
       </View>

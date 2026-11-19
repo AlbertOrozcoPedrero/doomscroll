@@ -58,7 +58,7 @@ p('| Action | Start | What it does |', '|---|---|---|');
 p(`| ❤️ Like (or double-tap) | ${b.start.likes} | Collect the like value; activates the post's 🔗 combo |`);
 p(`| 🚩 Report | ${b.start.reports} | That category ×${b.report.factor} as frequent **for tonight only** |`);
 p(`| ➕ Follow | ${b.start.follows} slot(s) | Saves the account (channel + category + tags) for the run; each post of that category has a ${b.follow.chance * 100}% chance to be from a followed account. Tap Following on one of its posts to unfollow and free the slot |`);
-p(`| 🔖 Save for later | ${b.start.saves} | Keep a post; like it from the tray later to fire its combo when you want |`);
+p(`| 🔖 Save for later | ${b.start.saves} per night (+1 per upgrade) | Tap the bookmark to save a post (tap again to unsave). Long-press it to open your saved posts (they carry over to later nights) and show one right now: it's seen fresh and the current post is pushed down |`);
 p(`| 📤 Share | — | Send the post to a friend **of the same category** (each friend takes one share per night). Every post has a share bonus, stronger than a like |`);
 p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
 p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');

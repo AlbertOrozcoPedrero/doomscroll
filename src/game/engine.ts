@@ -345,7 +345,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? 2 : 1)) * 10) / 10;
   if (post.seen) {
     // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
-    let again: NightState = checkEnd({ ...night, index: i, battery: drained(night) });
+    // linked effects still count this post (they just can't land on it)
+    const counted = night.activeCombos.filter((c) => c.remaining > 1).map((c) => ({ ...c, remaining: c.remaining - 1 }));
+    let again: NightState = checkEnd({ ...night, index: i, battery: drained(night), activeCombos: counted });
     if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, generatePost(ctx, again, i + 1)] };
     return again;
   }
@@ -490,6 +492,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
+    // saves refill every night (1 + upgrades); saved posts carry over to later nights
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
     shareCharges: b.start.shares ?? 0,
     earned: 0,
@@ -792,7 +795,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     followed: r.followedChannels,
     // Between nights: phone died → charged to 100% but you only half recover; Go sleep → +20% and fully rested; fell asleep → +10% and rested.
     batteryPct: r.reason === 'battery' ? 100 : Math.min(100, r.batteryLeft + (r.wentToSleep ? b.night.sleepRecharge : b.night.recharge)),
-    sleepPct: r.reason === 'battery' ? Math.round((r.sleepiness ?? 0) * b.night.deadSleepKeep) : 0,
+    sleepPct: r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
     saved: r.savedPosts,
     stats: {
       nights: s.nights + 1,

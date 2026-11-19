@@ -201,7 +201,7 @@ export function OfferSheet({
             change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
           />
           <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-${offer.id}`}>
-            <IconText style={styles.buyText}>{offer.sold ? 'Sold' : cost === null ? 'Friends full' : `Buy · 🧠 ${cost}`}</IconText>
+            <IconText style={styles.buyText}>{offer.kind === 'friends' ? (offer.sold ? 'Request sent' : cost === null ? 'Friends full' : `Send friend request · 🧠 ${cost}`) : offer.sold ? 'Sold' : cost === null ? 'Full' : `Buy · 🧠 ${cost}`}</IconText>
           </Pressable>
           <Pressable onPress={onClose} hitSlop={8}>
             <Text style={styles.close}>Close</Text>

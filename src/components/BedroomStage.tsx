@@ -36,6 +36,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const lock = useRef(new Animated.Value(startsInRoom ? 1 : 0)).current; // lock-screen overlay
   const eyes = useRef(new Animated.Value(1)).current; // 1 open → 0 closed
   const dead = useRef(new Animated.Value(0)).current;
+  const deadIcon = useRef(new Animated.Value(0)).current; // the empty-battery screen
   const fadeIn = useRef(new Animated.Value(startsInRoom ? 1 : 0)).current;
   const loading = useRef(new Animated.Value(0)).current; // splash loading bar 0 → 1
   const running = useRef<Animated.CompositeAnimation | null>(null);
@@ -70,7 +71,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
     let anim: Animated.CompositeAnimation | null = null;
     const ease = Easing.inOut(Easing.cubic);
     if (phase === 'intro') {
-      zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); eyes.setValue(1); dead.setValue(0); fadeIn.setValue(1); loading.setValue(0);
+      zoom.setValue(0); reach.setValue(0); screenOn.setValue(0); lock.setValue(1); eyes.setValue(1); dead.setValue(0); deadIcon.setValue(0); fadeIn.setValue(1); loading.setValue(0);
       // Timeline: room fades in → hand grabs the phone (screen still off) → the app opens:
       // the splash + loading bar run while the phone comes to your face and merges with the
       // real screen, and the bar finishes MERGE_HOLD ms after the merge. Then the splash fades.
@@ -107,8 +108,13 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
       anim.start(({ finished }) => finished && finish(onOutroDone));
     } else if (phase === 'outro-battery') {
       anim = Animated.sequence([
-        Animated.timing(dead, { toValue: 1, duration: 350, useNativeDriver: true }),
-        Animated.delay(250),
+        // the screen goes black and shows the empty battery for a moment, like a real dead phone
+        Animated.parallel([
+          Animated.timing(dead, { toValue: 1, duration: 350, useNativeDriver: true }),
+          Animated.timing(deadIcon, { toValue: 1, duration: 350, useNativeDriver: true }),
+        ]),
+        Animated.delay(1300),
+        Animated.timing(deadIcon, { toValue: 0, duration: 300, useNativeDriver: true }),
         Animated.timing(zoom, { toValue: 1, duration: 900, easing: ease, useNativeDriver: true }),
         Animated.parallel([
           Animated.timing(screenOn, { toValue: 0, duration: 300, useNativeDriver: true }),
@@ -181,6 +187,15 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           </Animated.View>
           {/* Dead battery */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: dead }]} />
+          {/* empty battery, like a real phone that just died */}
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.deadWrap, { opacity: deadIcon }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={[styles.deadBody, { width: W * 0.34, height: W * 0.17, borderRadius: W * 0.035 }]}>
+                <View style={[styles.deadFill, { width: W * 0.025, borderRadius: W * 0.015 }]} />
+              </View>
+              <View style={[styles.deadTip, { width: W * 0.025, height: W * 0.06 }]} />
+            </View>
+          </Animated.View>
         </View>
 
         {/* Fingers wrap the left edge, thumb on the right */}
@@ -214,6 +229,10 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 
 const styles = StyleSheet.create({
   abs: { position: 'absolute' },
+  deadWrap: { alignItems: 'center', justifyContent: 'center' },
+  deadBody: { borderWidth: 4, borderColor: '#5c5c66', padding: 5, justifyContent: 'center' },
+  deadFill: { height: '100%', backgroundColor: '#ff3b30' },
+  deadTip: { backgroundColor: '#5c5c66', borderTopRightRadius: 4, borderBottomRightRadius: 4, marginLeft: 3 },
   finger: { backgroundColor: SKIN, borderWidth: 2, borderColor: SKIN_DARK },
   splash: { alignItems: 'center', justifyContent: 'center', gap: 18 },
   logo: { },

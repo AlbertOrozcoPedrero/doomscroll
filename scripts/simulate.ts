@@ -120,6 +120,12 @@ import { NightState, SaveData } from '../src/game/types';
     assert.equal(shown.seenCount, seenBefore + 1, 'shown post counts as seen');
     assert.equal(shown.battery, w.battery, 'showing costs no battery');
     shown.posts.forEach((p, k) => assert.equal(p.index, k, 'indexes stay in order'));
+    {
+      // a linked effect keeps counting down when you scroll onto the pushed-down post
+      const withCombo = { ...shown, activeCombos: [{ match: { kind: 'type' as const, id: 'pets' as const }, mult: 2, window: 3, remaining: 3, sourceEmoji: '🐾', key: 'test' }] };
+      const b2 = nextPost(ctx, withCombo);
+      assert.equal(b2.activeCombos.find((c) => c.key === 'test')?.remaining, 2, 'combo counts the re-shown post');
+    }
     const back = nextPost(ctx, shown);
     assert.equal(back.posts[back.index].id, cur.id); assert.equal(back.earned, shown.earned, 'no rewards twice');
     const after = nextPost(ctx, back);
@@ -131,8 +137,13 @@ import { NightState, SaveData } from '../src/game/types';
     const mk = (reason: 'battery' | 'asleep', went: boolean, batt: number, sleep: number) =>
       applyResult(base, { ...finishNight(ctx, startNight(base)), reason, wentToSleep: went, batteryLeft: batt, sleepiness: sleep, passed: true });
     const dead = mk('battery', false, 0, 60);
-    assert.equal(dead.batteryPct, 100); assert.equal(dead.sleepPct, 30);
-    assert.ok(startNight(dead).sleepiness >= 30, "next night starts half-rested");
+    assert.equal(dead.batteryPct, 100); assert.equal(dead.sleepPct, 10, 'dead phone: recover 50 sleepiness');
+    assert.ok(startNight(dead).sleepiness >= 10, "next night starts partly rested");
+    // saves refill every night (1 + upgrade levels); saved posts carry over
+    const usedUp = applyResult(base, { ...finishNight(ctx, { ...startNight(base), savesLeft: 0, ended: 'asleep' }), passed: true });
+    assert.equal(startNight(usedUp).savesLeft, 1, 'saves refill each night');
+    const bought = buyUpgrade({ ...usedUp, dopamine: 9999 }, 'saves');
+    assert.equal(startNight(bought).savesLeft, 2, 'upgrade: 1 → 2 saves per night');
     const went = mk('asleep', true, 40, 30);
     assert.equal(went.batteryPct, 60); assert.equal(went.sleepPct, 0);
     const fell = mk('asleep', false, 40, 100);

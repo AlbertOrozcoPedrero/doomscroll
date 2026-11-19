@@ -105,7 +105,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
           />
         </View>
         <Pressable disabled={!can} onPress={() => update(buyOffer(save, o.id))} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
-          <IconText style={styles.buyText}>{o.sold ? 'SOLD' : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</IconText>
+          <IconText style={styles.buyText}>{o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</IconText>
         </Pressable>
       </View>
     );
@@ -160,7 +160,7 @@ export function HomeScreen({ save, update, onStart, onNewRun, onExit }: Props) {
                     price={o.sold ? undefined : cost === null ? 'Full' : `🧠 ${cost}`}
                     priceState={cost !== null && save.dopamine >= cost ? 'ok' : 'poor'}
                     dim={o.sold}
-                    stamp={o.sold ? 'SOLD' : undefined}
+                    stamp={o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : undefined}
                     onPress={() => setOfferOpen(o.id)}
                     onLongPress={() => setPeek(o.id)}
                     onPressOut={() => setPeek(null)}
