@@ -86,7 +86,7 @@ p(`- A run is **${b.run.weeks} weeks × ${NIGHTS_PER_WEEK} nights** (${b.run.wee
 p('- Before every night (except the very first) the **week overview** shows the week (✓ played, ⏭ skipped), every night\'s target, tonight, and this week\'s **Sunday boss**.');
 p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 Seen] perk level, or a buff for the next night ([👀 Seen] +${b.skip.buffSeenAdd[0]}–${b.skip.buffSeenAdd[1]} 🧠 on a category, +${b.skip.buffLikes} likes, +${b.skip.buffReports} report, +${b.skip.buffBatteryPct}% battery). Odds (weights): ${Object.entries(b.skip.kindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}.`);
 p(`- **Bosses** (${b.run.weeks} of these ${BOSSES.length} per run, one per Sunday, random order):`, '');
-for (const x of BOSSES) p(`  - ${x.icon} **${x.name}**: ${x.description}`);
+for (const x of BOSSES) p(`  - ${x.icon} **${x.name}**: ${plain(x.description)}`);
 p('');
 
 p('## 6. Items (consumables, max ' + b.items.slots + ')', '');
