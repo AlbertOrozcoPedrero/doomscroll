@@ -229,7 +229,7 @@ function PostCardBase(p: Props) {
     // same wording as every other linked effect: "If the next post is [X] (×N) : 🧠 Mult ×2"
     if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: post.type }, mult: post.share.amount, window: getBalance().share.comboWindow }} size={14} iconTypes /> });
   }
-  if (post.reported) statusExtras.push({ icon: 'flag', color: ICON_COLOR.flag, fill: ICON_COLOR.flag, node: line(`Reported: you'll see less ${def.label}`) });
+  // a report shows in tonight's active effects (banner), not in the effects box
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
   if (!interactive) {
     statusExtras.push({ icon: 'dot', node: line('Makes you sleepier') });
