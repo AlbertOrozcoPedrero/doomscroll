@@ -4,7 +4,7 @@ import { Brain, IconText } from './Icons';
 import { FRIEND_MAP, friendMaxLevel, friendText } from '../game/friends';
 import { useRunStore } from '../state/runStore';
 import { colors, RARITY, RarityName } from '../theme';
-import { RichText } from './Chips';
+import { AllChip, RichText, TypeChip } from './Chips';
 
 const RARITY_RING = { common: 'rgba(255,255,255,0.35)', uncommon: RARITY.uncommon.color, rare: RARITY.rare.color, legend: RARITY.legend.color } as const;
 
@@ -115,6 +115,7 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
             </Text>
           )}
         </View>
+        <FriendCategory id={id} />
         {extra}
         <RichText text={friendText(f, lvl)} size={12} color={colors.textDim} />
       </View>
@@ -122,6 +123,13 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
       {trailing}
     </View>
   );
+}
+
+/** A friend's category (who you can share with): always shown wherever a friend is. Your mum: the fake "All". */
+export function FriendCategory({ id, iconOnly }: { id: string; iconOnly?: boolean }) {
+  const f = FRIEND_MAP[id];
+  if (!f) return null;
+  return f.anyCategory ? <AllChip small iconOnly={iconOnly} /> : <TypeChip type={f.type} small iconOnly={iconOnly} />;
 }
 
 /** Blue action button used on friend rows (Add friend / Share). */

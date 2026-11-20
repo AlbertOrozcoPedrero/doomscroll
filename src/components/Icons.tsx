@@ -5,7 +5,7 @@ import { TYPES } from '../game/content';
 import Svg, { Path } from 'react-native-svg';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow'
+export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
@@ -23,6 +23,8 @@ const PATHS: Record<IconName, string> = {
   eye: 'M1.8 12S5.5 5.2 12 5.2 22.2 12 22.2 12 18.5 18.8 12 18.8 1.8 12 1.8 12zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z',
   // linked effects (combos)
   link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2',
+  // the fake "All" category (your mum takes any post)
+  star: 'M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z',
   // rare
   sparkle: 'M11 2.5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',
   // viral

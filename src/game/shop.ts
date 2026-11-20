@@ -10,7 +10,7 @@ import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
 import { pick, Rng, rngFor, weightedPick } from './rng';
-import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
+import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 export type PackKind = ShopOfferKind;
 
@@ -203,7 +203,7 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
-  if (offer.kind === 'friends') return friendsFull(save) && !save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[FRIEND_MAP[offer.key].rarity], b);
+  if (offer.kind === 'friends') return friendsFull(save) && !save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[offerRarity(offer.key)], b);
   if (offer.kind === 'items') return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
   const { type, action } = parseCategory(offer.key);
   if (categoryLevel(save, type, action) >= b.categoryPerk.maxLevel) return null;
@@ -275,7 +275,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   const rng = rngFor(save.seed, 'pack', offerId, save.shop!.rerolls);
   let keys: string[];
   if (pack.kind === 'friends') {
-    keys = sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[f.rarity]).map((f) => f.id);
+    keys = sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[offerRarity(f.id)]).map((f) => f.id);
   } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
   else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
   // the Item pack offers the same items, with the same odds, as single item offers
@@ -381,6 +381,8 @@ export function reorderApps(save: SaveData, order: string[]): SaveData {
 }
 
 // ---------- friends ----------
+/** A friend's rarity for prices / odds / refunds. Legend friends (your mum) are never offered or sold, so they never get here. */
+const offerRarity = (id: string) => FRIEND_MAP[id].rarity as AppRarity;
 export const friendsFull = (save: SaveData) => save.friends.length >= getBalance(save.difficulty).friends.slots;
 export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
 /** Friends that can be offered: ones you don't have, and ones you have that can still level up. */
@@ -409,7 +411,7 @@ const withoutLevel = (levels: Record<string, number> | undefined, id: string) =>
 };
 
 /** Removing a friend gives back 🧠: the rarity's value × the friend's level. */
-export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.starter ? 0 : getBalance(save.difficulty).friends.unfriendValue[FRIEND_MAP[id].rarity] * friendLevel(save, id);
+export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.starter ? 0 : getBalance(save.difficulty).friends.unfriendValue[offerRarity(id)] * friendLevel(save, id);
 
 export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;

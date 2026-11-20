@@ -28,6 +28,24 @@ export function TypeChip({ type, small, large, center, iconOnly }: { type: TypeI
   );
 }
 
+/** The fake "All" category: same look as a category chip, with a star. (Your mum takes a share of any post.) */
+export function AllChip({ small, iconOnly }: { small?: boolean; iconOnly?: boolean }) {
+  if (iconOnly)
+    return (
+      <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip]} accessibilityLabel="All">
+        <Icon name="star" size={14} color="#fff" shadow={false} />
+      </View>
+    );
+  return (
+    <View style={[styles.chip, styles.typeChip, small && styles.small]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Icon name="star" size={small ? 12 : 14} color="#fff" shadow={false} />
+        <Text style={[styles.text, small && styles.smallText]}>All</Text>
+      </View>
+    </View>
+  );
+}
+
 /** Black or white, whichever reads better on a solid background colour (#rrggbb). */
 export function contrastOn(hex: string): string {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);

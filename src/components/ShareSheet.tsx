@@ -1,9 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
 import { FriendRow } from './Friends';
-import { TypeChip } from './Chips';
 import { Icon } from './Icons';
-import { FRIEND_MAP } from '../game/friends';
 import { Post } from '../game/types';
 import { colors } from '../theme';
 import { tourRef } from '../tour/tour';
@@ -30,7 +28,6 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
         </View>
         <View style={{ gap: 8 }}>
           {friends.map((id) => {
-            const f = FRIEND_MAP[id];
             const done = sharedTo.includes(id);
             const ok = !!post && targets.includes(id);
             return (
@@ -38,8 +35,6 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
                 key={id}
                 id={id}
                 dim={!ok && !done}
-                // the friend's category decides who can take this post
-                extra={f.anyCategory ? <Text style={styles.any}>Any post</Text> : <TypeChip type={f.type} small />}
                 action={
                   done ? (
                     <Icon name="check" size={20} color={colors.textDim} shadow={false} />
@@ -71,5 +66,4 @@ const styles = StyleSheet.create({
   storyAvatar: { width: 42, height: 42, marginHorizontal: 5, borderRadius: 21, backgroundColor: '#3b82f6', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#3b82f6', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 14 },
-  any: { alignSelf: 'flex-start', color: '#fff', fontWeight: '800', fontSize: 11, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
 });

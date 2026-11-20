@@ -12,7 +12,8 @@ export interface FriendDef {
   avatar: string;
   color: string;
   title: string;
-  rarity: AppRarity;
+  /** 'legend' is only for starter friends (never offered) */
+  rarity: AppRarity | 'legend';
   /** Their category: you can share one post of it with them per night */
   type: TypeId;
   /** Effect at level 1 (see `at` for other levels) */
@@ -67,9 +68,9 @@ const def = (id: FriendId, type: TypeId, avatar: string, color: string, title: s
 
 /** Your mum: every run starts with her. She takes a share of any post, and does nothing else. */
 export const MUM_ID = 'mum';
-const MUM_EFFECT = { description: 'You can share any post with her. She gives nothing herself.', hooks: {} as AppHooks };
+const MUM_EFFECT = { description: 'You can share any post with her.', hooks: {} as AppHooks };
 const mum: FriendDef = {
-  id: MUM_ID, type: 'friends', avatar: '👩🏼‍🦳', color: '#ff9ec4', title: 'Your mum', rarity: 'common',
+  id: MUM_ID, type: 'friends', avatar: '👩🏼‍🦳', color: '#ff9ec4', title: 'Your mum', rarity: 'legend',
   anyCategory: true, starter: true, at: () => MUM_EFFECT, description: MUM_EFFECT.description, hooks: MUM_EFFECT.hooks,
 };
 /** Friends every run starts with */

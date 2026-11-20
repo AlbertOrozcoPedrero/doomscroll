@@ -9,7 +9,7 @@ import { Choice, describeChange, friendLevel, PackDef, parseCategory } from '../
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
-import { FriendAvatar, FriendButton, FriendRow } from './Friends';
+import { FriendAvatar, FriendButton, FriendCategory, FriendRow } from './Friends';
 import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
@@ -486,7 +486,12 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
       <View style={[styles.card, dim && { opacity: 0.45 }]}>
         {/* name, then rarity (small) */}
         <View style={styles.cardHead}>
-          {c.kind === 'friends' ? <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text> : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} level={c.kind === 'category' ? categoryLevel(save, parseCategory(c.key).type, parseCategory(c.key).action) + 1 : undefined} />}
+          {c.kind === 'friends' ? (
+            <View style={{ alignItems: 'center', gap: 4 }}>
+              <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text>
+              <FriendCategory id={c.key} />
+            </View>
+          ) : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} level={c.kind === 'category' ? categoryLevel(save, parseCategory(c.key).type, parseCategory(c.key).action) + 1 : undefined} />}
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>

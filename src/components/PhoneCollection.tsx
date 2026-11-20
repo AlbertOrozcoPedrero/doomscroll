@@ -24,7 +24,7 @@ import { FriendRow, RemoveFriendButton } from './Friends';
 
 const RARITY_COLOR = { common: RARITY.common.color, uncommon: RARITY.uncommon.color, rare: RARITY.rare.color } as const;
 const ROW_H = 84;
-const FRIEND_ROW_H = 104;
+const FRIEND_ROW_H = 112;
 
 function Header({ title, count, slots }: { title: string; count: number; slots: number }) {
   return (
