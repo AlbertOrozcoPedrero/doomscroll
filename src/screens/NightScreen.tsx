@@ -258,6 +258,8 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
   const total = projectedTotal(ctx, night);
+  // 🧠 you'd get for going to sleep right now (shown on the Sleep buttons)
+  const sleepGain = Math.round(Math.max(0, night.earned) * goSleepBonusPct(ctx.b, night.sleepiness));
   // Missed the target: no "Wake up" card, straight to Game over once the outro has played.
   const result = useMemo(() => (phase === 'end' ? A().finish() : null), [phase, night]); // eslint-disable-line react-hooks/exhaustive-deps
   const runOver = !!result && !result.passed;
@@ -368,7 +370,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}
             onSleep={() => A().open('sleepAsk')}
-            sleepBonus={goSleepBonusPct(ctx.b, night.sleepiness)}
+            sleepBonus={sleepGain}
             canSleep={night.earned >= night.target}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}
@@ -407,7 +409,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         title="Go to sleep?"
         message="Please don't go… just one more post?"
         cancelLabel="Stay"
-        confirmLabel={`Sleep · +${Math.round(Math.max(0, night.earned) * goSleepBonusPct(ctx.b, night.sleepiness))} 🧠`}
+        confirmLabel={`Sleep: +${sleepGain} 🧠`}
         onCancel={() => A().close()}
         onConfirm={() => A().confirmSleep()}
       >

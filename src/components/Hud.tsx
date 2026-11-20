@@ -52,7 +52,7 @@ interface Props {
   friendsCount: number;
   followingCount: number;
   onSleep: () => void;
-  /** Bonus for going to sleep right now (0.15 = +15%) */
+  /** 🧠 you'd get for going to sleep right now */
   sleepBonus?: number;
   /** tonight's target is met: going to sleep is allowed */
   canSleep?: boolean;
@@ -108,7 +108,7 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         {/* Go to sleep (asks first) */}
         {/* only once tonight's target is met (before that, sleeping would just end the run) */}
         <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
-          <IconText style={styles.sleepBtnText}>{`Sleep: +${Math.round(sleepBonus * 100)}% 🧠`}</IconText>
+          <IconText style={styles.sleepBtnText}>{`Sleep: +${sleepBonus} 🧠`}</IconText>
         </Pressable>
       </View>
 
