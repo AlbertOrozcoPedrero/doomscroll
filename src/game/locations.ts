@@ -16,7 +16,7 @@ import type { AppHooks } from './apps';
 import { Balance, getBalance } from './balance';
 import type { SaveData } from './types';
 
-export type LocationId = 'bed' | 'bathroom' | 'bus';
+export type LocationId = 'bed' | 'bathroom' | 'bus' | 'couch' | 'office';
 
 export interface Mutation {
   id: string;
@@ -71,6 +71,28 @@ export const LOCATIONS: LocationDef[] = [
     quips: {
       asleep: ['You fell asleep on the bus. We hope your phone doesn’t get stolen.', 'Missed your stop. And the next five.', 'You woke up at the depot. The driver is not amused.'],
       battery: ['Phone died on the night bus. Good luck spotting your stop now.', '0%. Time to stare out of the window like it’s 1995.', 'No battery, no map, no idea where this bus is going.'],
+    },
+    mutations: [],
+  },
+  {
+    id: 'couch',
+    name: 'Couch',
+    blurb: 'Under a blanket with the dog and the cat. The TV asks if you’re still watching.',
+    goLabel: 'Claim the couch',
+    quips: {
+      asleep: ['You fell asleep on the couch. The dog took the blanket. The cat took your spot.', 'Out cold on the sofa. The TV is still asking if you’re watching.', 'You woke up with a cat on your chest and a dog on your feet. Can’t move. Won’t move.'],
+      battery: ['Phone died on the couch. The charger is under the dog.', '0%. The cat watched it happen and did nothing.', 'Dead phone. The TV’s still on, though. Small mercies.'],
+    },
+    mutations: [],
+  },
+  {
+    id: 'office',
+    name: 'Office',
+    blurb: 'Working late (scrolling). Everyone else went home hours ago.',
+    goLabel: 'Stay late at the office',
+    quips: {
+      asleep: ['You fell asleep at your desk. The cleaner put a blanket on you.', 'Asleep on the keyboard: 4,000 pages of “jjjjjjj” in the report.', 'Face down on the desk. Security has you on camera. Twice.'],
+      battery: ['Phone died at the office. You could charge it… or just do some work. No.', '0%. The screensaver keeps bouncing. It never hits the corner.', 'Dead phone, empty office, motion-sensor lights going off. Cozy.'],
     },
     mutations: [],
   },

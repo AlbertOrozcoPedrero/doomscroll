@@ -17,7 +17,7 @@ import type { MinigameProps } from './registry';
 
 export type LikeRushConfig = Balance['playables']['likeRush'];
 
-interface Item {
+export interface RushItem {
   id: number;
   type: TypeId;
   bomb: boolean;
@@ -35,7 +35,7 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
   const cfg = config ?? b.playables.likeRush;
   const { width: W, height: H } = useWindowDimensions();
   const baseW = Math.min(124, W * 0.27);
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItems] = useState<RushItem[]>([]);
   const [likes, setLikes] = useState(0);
   const [bombs, setBombs] = useState(0);
   const [flash] = useState(() => new Animated.Value(0));
@@ -94,7 +94,7 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
     return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tap = (it: Item) => {
+  const tap = (it: RushItem) => {
     if (done.current || hitIds.current.has(it.id)) return;
     hitIds.current.add(it.id);
     if (it.bomb) {
@@ -112,7 +112,7 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
     }
   };
   // reached the top: a good post nobody liked got away
-  const gone = (it: Item) => {
+  const gone = (it: RushItem) => {
     if (!it.bomb && !hitIds.current.has(it.id) && !done.current) {
       escaped.current = it.id;
       finish(false);
@@ -148,7 +148,7 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
   );
 }
 
-const Flyer = memo(function Flyer({ item, h, from, to, onPress, onGone }: { item: Item; h: number; from: number; to: number; onPress: (it: Item) => void; onGone: (it: Item) => void }) {
+const Flyer = memo(function Flyer({ item, h, from, to, onPress, onGone }: { item: RushItem; h: number; from: number; to: number; onPress: (it: RushItem) => void; onGone: (it: RushItem) => void }) {
   const [y] = useState(() => new Animated.Value(from));
   const [pop] = useState(() => new Animated.Value(0));
   const w = item.w;
@@ -166,34 +166,39 @@ const Flyer = memo(function Flyer({ item, h, from, to, onPress, onGone }: { item
     if (item.state === 'up') return;
     Animated.spring(pop, { toValue: 1, friction: 4, useNativeDriver: NATIVE }).start();
   }, [item.state, pop]);
-  const hit = item.state !== 'up';
   return (
-    <Animated.View style={[styles.card, { width: w, height: h, left: item.x, transform: [{ translateY: y }] }, hit && { opacity: 0.55 }]}>
+    <Animated.View style={[styles.card, { width: w, height: h, left: item.x, transform: [{ translateY: y }] }, item.state !== 'up' && { opacity: 0.55 }]}>
       {/* a touch counts the moment it lands (no press delay: the card keeps moving) */}
       <View onStartShouldSetResponder={() => true} onResponderGrant={() => onPress(item)} style={StyleSheet.absoluteFill} testID={`rush-${item.bomb ? 'bomb' : 'post'}-${item.id}`}>
-        <LinearGradient
-          colors={item.colors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[StyleSheet.absoluteFill, styles.cardBg, item.bomb && styles.bombBg]}
-        />
-        <View style={styles.cardIcon}>
-          <TypeIcon type={item.type} size={w * 0.5} strokeWidth={item.bomb ? 2.2 : 1.8} color={item.bomb ? BOMB_ICON : 'rgba(255,255,255,0.95)'} />
-        </View>
-        {item.bomb && (
-          <View style={styles.badge}>
-            <SkullBadge size={Math.max(22, w * 0.26)} />
-          </View>
-        )}
-        {hit && (
-          <Animated.View style={[styles.cardIcon, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.1] }) }] }]} pointerEvents="none">
-            <Icon name={item.state === 'liked' ? 'heart' : 'skull'} size={w * 0.55} fill={item.state === 'liked' ? '#ff3b5c' : colors.danger} color="#fff" />
-          </Animated.View>
-        )}
+        <RushCardBody item={item} pop={pop} />
       </View>
     </Animated.View>
   );
 });
+
+/** What a flying post looks like (also drawn still, for the minigames screen's preview) */
+export function RushCardBody({ item, pop }: { item: RushItem; pop?: Animated.Value }) {
+  const w = item.w;
+  const hit = item.state !== 'up';
+  return (
+    <>
+      <LinearGradient colors={item.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.cardBg, item.bomb && styles.bombBg]} />
+      <View style={styles.cardIcon}>
+        <TypeIcon type={item.type} size={w * 0.5} strokeWidth={item.bomb ? 2.2 : 1.8} color={item.bomb ? BOMB_ICON : 'rgba(255,255,255,0.95)'} />
+      </View>
+      {item.bomb && (
+        <View style={styles.badge}>
+          <SkullBadge size={Math.max(22, w * 0.26)} />
+        </View>
+      )}
+      {hit && (
+        <Animated.View style={[styles.cardIcon, pop ? { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.1] }) }] } : null]} pointerEvents="none">
+          <Icon name={item.state === 'liked' ? 'heart' : 'skull'} size={w * 0.55} fill={item.state === 'liked' ? '#ff3b5c' : colors.danger} color="#fff" />
+        </Animated.View>
+      )}
+    </>
+  );
+}
 
 const styles = StyleSheet.create({
   card: { position: 'absolute', top: 0 },

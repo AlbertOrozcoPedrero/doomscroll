@@ -111,12 +111,12 @@ export function FeedNinja({ b, onEnd, config, rng = Math.random }: MinigameProps
 }
 
 /** A ball where it is now; once sliced, two halves drifting apart across the cut and fading. */
-function BallView({ ball }: { ball: Ball }) {
+export function BallView({ ball, still }: { ball: Ball; still?: boolean }) {
   const d = ball.r * 2;
   const pos = { left: ball.x - ball.r, top: ball.y - ball.r, width: d, height: d };
   if (ball.state === 'flying') {
     return (
-      <View style={[styles.ball, pos, { transform: [{ rotate: `${ball.angle}rad` }] }]} pointerEvents="none" testID={`ninja-${ball.bomb ? 'bomb' : 'ball'}-${ball.id}`}>
+      <View style={[styles.ball, pos, { transform: [{ rotate: `${ball.angle}rad` }] }]} pointerEvents="none" testID={still ? undefined : `ninja-${ball.bomb ? 'bomb' : 'ball'}-${ball.id}`}>
         <BallBody ball={ball} />
       </View>
     );

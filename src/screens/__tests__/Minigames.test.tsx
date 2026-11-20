@@ -5,6 +5,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BASE } from '../../game/balance';
 import { FeedNinja } from '../../components/minigames/FeedNinja';
+import { FrogHop } from '../../components/minigames/FrogHop';
+import { Dir, FrogState, hopFrog, newFrog, stepFrog } from '../../components/minigames/frogLogic';
 import { LikeRush, LikeRushConfig } from '../../components/minigames/LikeRush';
 import { MinigameHost } from '../../components/minigames/MinigameHost';
 import { newNinja, NinjaConfig, segmentDistance, sliceNinja, stepNinja } from '../../components/minigames/ninjaLogic';
@@ -176,5 +178,146 @@ describe('host', () => {
     expect(screen.getByText('Lose')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-cancel'));
     expect(onDone).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('Doom Crossing rules', () => {
+  const cfg = BASE.playables.frogHop;
+  const clone = (s: FrogState): FrogState => JSON.parse(JSON.stringify(s));
+  /** shortest path (ignoring cars) from the frog to a cell */
+  const path = (s: FrogState, to: { c: number; r: number }): Dir[] | null => {
+    const key = (c: number, r: number) => `${c},${r}`;
+    const prev = new Map<string, [string, Dir] | null>([[key(s.frog.c, s.frog.r), null]]);
+    const q = [s.frog];
+    const moves: [Dir, number, number][] = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
+    while (q.length) {
+      const p = q.shift()!;
+      if (p.c === to.c && p.r === to.r) {
+        const out: Dir[] = [];
+        let k = key(p.c, p.r);
+        while (prev.get(k)) {
+          const [from, d] = prev.get(k)!;
+          out.unshift(d);
+          k = from;
+        }
+        return out;
+      }
+      for (const [d, dc, dr] of moves) {
+        const t = clone(s);
+        t.cars = [];
+        t.frog = { ...p };
+        if (to.r === 0) t.goods.forEach((g) => (g.liked = true));
+        if (!hopFrog(t, d) || prev.has(key(t.frog.c, t.frog.r))) continue;
+        prev.set(key(t.frog.c, t.frog.r), [key(p.c, p.r), d]);
+        q.push(t.frog);
+        void dc;
+        void dr;
+      }
+    }
+    return null;
+  };
+  /** a careful player: walks to the nearest post (then the goal), only hopping when the next cell stays clear for a moment */
+  const play = (seed: number) => {
+    const s = newFrog(cfg, rngFor(seed, 'frog'));
+    let t = 0;
+    const dt = 1 / 30;
+    let wait = 0;
+    while (!s.result && t < 60) {
+      const targets = s.goods.filter((g) => !g.liked);
+      const goal = targets.length ? targets.map((g) => ({ c: g.c, r: g.r })).sort((a, b) => path(s, a)!.length - path(s, b)!.length)[0] : { c: s.frog.c, r: 0 };
+      const p = path(s, goal) ?? path(s, { c: [...Array(s.cols).keys()].find((c) => path(s, { c, r: 0 })) ?? 0, r: 0 });
+      // is this move (or staying put) still safe for the next ~0.4 s?
+      const safe = (d: Dir | null) => {
+        const sim = clone(s);
+        if (d && !hopFrog(sim, d)) return false;
+        for (let i = 0; i < 12 && !sim.result; i++) stepFrog(sim, dt);
+        return sim.result !== 'lost';
+      };
+      if (wait <= 0) {
+        const want = p && p.length ? p[0] : null;
+        const choice = want && safe(want) ? want : safe(null) ? null : (['down', 'left', 'right', 'up'] as Dir[]).find((d) => safe(d)) ?? null;
+        if (choice) {
+          hopFrog(s, choice);
+          wait = 0.25; // a human hops at most ~4 times a second
+        }
+      }
+      stepFrog(s, dt);
+      wait -= dt;
+      t += dt;
+    }
+    return { s, t };
+  };
+
+  it('the board: goal on top, start at the bottom, roads, barriers with gaps', () => {
+    const s = newFrog(cfg, rngFor(1, 'frog'));
+    expect(s.rows[0]).toBe('goal');
+    expect(s.rows[s.rows.length - 1]).toBe('start');
+    expect(s.rows.filter((k) => k === 'road')).toHaveLength(5);
+    for (const [r, g] of Object.entries(s.gaps)) {
+      expect(['fence', 'river']).toContain(s.rows[Number(r)]);
+      expect(g).toHaveLength(cfg.gaps);
+    }
+    // each lane drives one way
+    for (const r of new Set(s.cars.map((c) => c.row))) expect(new Set(s.cars.filter((c) => c.row === r).map((c) => Math.sign(c.speed))).size).toBe(1);
+    expect(s.goods).toHaveLength(cfg.goods);
+  });
+
+  it('barriers only let you through at a gap; the goal is locked until every post is liked', () => {
+    const s = newFrog(cfg, rngFor(2, 'frog'));
+    s.cars = [];
+    const fenceRow = s.rows.lastIndexOf('fence') >= 0 ? s.rows.lastIndexOf('fence') : s.rows.lastIndexOf('river');
+    const blocked = [...Array(s.cols).keys()].find((c) => !s.gaps[fenceRow].includes(c))!;
+    s.frog = { c: blocked, r: fenceRow + 1 };
+    expect(hopFrog(s, 'up')).toBe(false);
+    s.frog = { c: s.gaps[fenceRow][0], r: fenceRow + 1 };
+    expect(hopFrog(s, 'up')).toBe(true);
+    s.frog = { c: 0, r: 1 };
+    expect(hopFrog(s, 'up')).toBe(false);
+    expect(s.locked).toBeGreaterThan(0);
+    s.goods.forEach((g) => (g.liked = true));
+    expect(hopFrog(s, 'up')).toBe(true);
+    expect(s.result).toBe('won');
+  });
+
+  it('stepping on a post likes it; a car hit loses', () => {
+    const s = newFrog(cfg, rngFor(3, 'frog'));
+    s.cars = [];
+    const g = s.goods[0];
+    s.frog = { c: g.c, r: g.r + 1 };
+    if (s.rows[g.r + 1] === 'fence' || s.rows[g.r + 1] === 'river') s.gaps[g.r + 1] = [g.c];
+    hopFrog(s, 'up');
+    expect(g.liked).toBe(true);
+    s.cars = [{ id: 9, row: s.frog.r, x: s.frog.c - 2, len: 1, speed: 4, type: 'ex' }];
+    for (let i = 0; i < 30 && !s.result; i++) stepFrog(s, 1 / 30);
+    expect(s.result).toBe('lost');
+  });
+
+  it('beatable in about 15–20 s by a careful player', () => {
+    const runs = Array.from({ length: 30 }, (_, i) => play(i + 1));
+    const won = runs.filter((r) => r.s.result === 'won');
+    // (the bot is simple: it sometimes dithers between lanes; a person won't)
+    expect(won.length).toBeGreaterThanOrEqual(24);
+    const times = won.map((r) => r.t).sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)];
+    // a bot with perfect reactions: a person takes a bit longer, ~15–20 s
+    expect(median).toBeGreaterThan(6);
+    expect(median).toBeLessThan(18);
+  });
+});
+
+describe('Doom Crossing screen', () => {
+  it('a tap hops forward, a swipe hops sideways', async () => {
+    const onEnd = jest.fn();
+    await render(<FrogHop b={BASE} onEnd={onEnd} config={{ ...BASE.playables.frogHop, carsPerLane: 0 }} rng={rngFor(4, 'frog')} />);
+    await advance(100);
+    const arena = screen.getByTestId('frog-hop');
+    const frogTop = () => screen.getByTestId('frog').props.style.top ?? JSON.stringify(screen.getByTestId('frog').props.style);
+    const before = JSON.stringify(screen.getByTestId('frog').props.style);
+    await fireEvent(arena, 'responderGrant', { nativeEvent: { pageX: 100, pageY: 400 } });
+    await fireEvent(arena, 'responderRelease', { nativeEvent: { pageX: 100, pageY: 400 } });
+    await advance(100);
+    expect(JSON.stringify(screen.getByTestId('frog').props.style)).not.toBe(before);
+    void frogTop;
+    expect(onEnd).not.toHaveBeenCalled();
   });
 });

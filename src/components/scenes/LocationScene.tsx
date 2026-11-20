@@ -1,5 +1,5 @@
 /**
- * The scene for a run's location (bed, bathroom, bus), night or morning, with its animations.
+ * The scene for a run's location (bed, bathroom, bus, couch, office), night or morning, with its animations.
  * All scenes share the same design space (SCENE_W × SCENE_H, drawn "slice" to fill the screen), so the
  * phone stage only needs to know where the phone rests in each one.
  */
@@ -9,15 +9,19 @@ import type { IconName } from '../Icons';
 import { BedroomScene, PHONE_REST, TimeOfDay, Weather, WeatherLayer } from '../BedroomScene';
 import { BATHROOM_PHONE_REST, BathroomScene } from './BathroomScene';
 import { BUS_PHONE_REST, BusScene } from './BusScene';
+import { COUCH_PHONE_REST, CouchScene } from './CouchScene';
+import { OFFICE_PHONE_REST, OfficeScene } from './OfficeScene';
 
 /** Line icon per location (New run screen, week screen button). */
-export const LOCATION_ICON: Record<LocationId, IconName> = { bed: 'bed', bathroom: 'bath', bus: 'bus' };
+export const LOCATION_ICON: Record<LocationId, IconName> = { bed: 'bed', bathroom: 'bath', bus: 'bus', couch: 'couch', office: 'monitor' };
 
 /** Where the phone lies before the hand picks it up, per location (scene coordinates). */
 export const PHONE_RESTS: Record<LocationId, { x: number; y: number }> = {
   bed: PHONE_REST,
   bathroom: BATHROOM_PHONE_REST,
   bus: BUS_PHONE_REST,
+  couch: COUCH_PHONE_REST,
+  office: OFFICE_PHONE_REST,
 };
 
 interface Props {
@@ -37,6 +41,10 @@ export function LocationScene({ location, width, height, weather = 'clear', time
         <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} />
       ) : location === 'bus' ? (
         <BusScene width={width} height={height} weather={weather} time={time} animate={animate} />
+      ) : location === 'couch' ? (
+        <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} />
+      ) : location === 'office' ? (
+        <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} />
       ) : (
         <>
           <BedroomScene width={width} height={height} weather={weather} time={time} />

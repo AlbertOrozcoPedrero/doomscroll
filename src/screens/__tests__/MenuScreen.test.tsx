@@ -79,18 +79,26 @@ describe('main menu wall', () => {
 });
 
 describe('practice minigames', () => {
-  it('Play a minigame → pick one → it runs with the same rules, nothing at stake', async () => {
+  it('Play a minigame → a New-run-like screen: pick a game (its frame behind), Play runs it with the same rules', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(menu());
     await flush();
     await fireEvent.press(screen.getByTestId('menu-minigames'));
-    await fireEvent.press(screen.getByTestId('minigame-likeRush'));
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 600)); // the list closes, then the game opens
-    });
+    expect(screen.getByTestId('minigames-screen')).toBeTruthy();
+    expect(screen.getByTestId('preview-likeRush')).toBeTruthy();
+    for (const id of ['feedNinja', 'frogHop']) {
+      await fireEvent.press(screen.getByTestId(`minigame-${id}`));
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 450)); // fade to black, swap, fade in
+      });
+      expect(screen.getByTestId(`preview-${id}`)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByTestId('play-minigame'));
     expect(screen.getByTestId('minigame')).toBeTruthy();
     expect(screen.getByText(/nothing at stake/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-cancel'));
     expect(screen.queryByTestId('minigame')).toBeNull();
+    await fireEvent.press(screen.getByTestId('minigames-back'));
+    expect(screen.queryByTestId('minigames-screen')).toBeNull();
   });
 });

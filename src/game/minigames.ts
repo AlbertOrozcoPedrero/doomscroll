@@ -36,6 +36,14 @@ export const MINIGAMES: MinigameDef[] = [
     rules: (b) =>
       `Posts get thrown up: swipe through every one before it falls (drop one and you lose). Slice all ${b.playables.feedNinja.good} to win. [type:ex], [type:ads] and [type:news] are bombs: ${b.playables.feedNinja.maxBombs} and you lose.`,
   },
+  {
+    id: 'frogHop',
+    name: 'Doom Crossing',
+    icon: '🚦',
+    colors: ['#141a2c', '#2f6a4a'],
+    rules: (b) =>
+      `You're a like: cross to the top. Swipe to hop (tap = forward). Step on all ${b.playables.frogHop.goods} posts to like them first, the top is locked until you do. Cars are [type:ex], [type:ads] and [type:news]: get hit and you lose. Fences and rivers only let you through at the gaps.`,
+  },
 ];
 
 export const MINIGAME_MAP: Record<string, MinigameDef> = Object.fromEntries(MINIGAMES.map((g) => [g.id, g]));

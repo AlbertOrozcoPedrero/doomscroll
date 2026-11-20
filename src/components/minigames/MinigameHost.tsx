@@ -11,6 +11,7 @@ import { colors } from '../../theme';
 import { RichText } from '../Chips';
 import { Icon, IconName } from '../Icons';
 import { FeedNinja } from './FeedNinja';
+import { FrogHop } from './FrogHop';
 import { LikeRush } from './LikeRush';
 import type { MinigameProps } from './registry';
 
@@ -18,6 +19,7 @@ import type { MinigameProps } from './registry';
 export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = {
   likeRush: LikeRush,
   feedNinja: FeedNinja,
+  frogHop: FrogHop,
 };
 
 /** What a playable ad gives / costs, as chip text */

@@ -1,9 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
-import { MinigameHost } from '../components/minigames/MinigameHost';
-import { MINIGAMES } from '../game/minigames';
+import { MinigamesScreen } from './MinigamesScreen';
 import { runBalance } from '../game/locations';
-import { RichText } from '../components/Chips';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,17 +37,15 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [confirm, setConfirm] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
   const [pickDifficulty, setPickDifficulty] = useState(false);
-  // practice minigames: the list, then the game (opened once the list has closed)
-  const [gamesList, setGamesList] = useState(false);
-  const [nextGame, setNextGame] = useState<string | null>(null);
-  const [game, setGame] = useState<string | null>(null);
+  // practice minigames: a full screen like New run
+  const [games, setGames] = useState(false);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
   const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall paused={pickDifficulty} />
+      <MenuWall paused={pickDifficulty || games} />
       <View style={styles.logoWrap}>
         <IconText style={styles.logoIcon}>📱</IconText>
         <Text style={styles.logo}>
@@ -74,7 +70,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
           <IconText style={styles.btnText}>❓ How to play</IconText>
         </Pressable>
-        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setGamesList(true)} testID="menu-minigames">
+        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setGames(true)} testID="menu-minigames">
           <Icon name="gamepad" size={24} />
           <Text style={styles.btnText}>Play a minigame</Text>
         </Pressable>
@@ -131,43 +127,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           </View>
       </BottomSheet>
 
-      <BottomSheet
-        visible={gamesList}
-        onClose={() => setGamesList(false)}
-        onClosed={() => {
-          if (nextGame) setGame(nextGame);
-          setNextGame(null);
-        }}
-        testID="minigames"
-      >
-        <View style={{ gap: 12, paddingBottom: 12 }}>
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Minigames</Text>
-            <Pressable onPress={() => setGamesList(false)} hitSlop={10} testID="minigames-close">
-              <IconText style={styles.close}>✕</IconText>
-            </Pressable>
-          </View>
-          <Text style={styles.diffDesc}>The games you find in playable ads, with the same rules ({DIFFICULTIES[save.difficulty].label} · {locationOf(save).name}). Nothing at stake here.</Text>
-          {MINIGAMES.map((g) => (
-            <Pressable
-              key={g.id}
-              style={styles.diff}
-              onPress={() => {
-                setNextGame(g.id);
-                setGamesList(false);
-              }}
-              testID={`minigame-${g.id}`}
-            >
-              <Text style={styles.diffName}>
-                {g.icon} {g.name}
-              </Text>
-              <RichText text={g.rules(runBalance(save))} size={13} color={colors.textDim} iconTypes />
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
-
-      <MinigameHost visible={!!game} gameId={game ?? ''} b={runBalance(save)} onDone={() => setGame(null)} />
 
       <ConfirmModal
         visible={confirm}
@@ -181,6 +140,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           setPickDifficulty(true);
         }}
       />
+
+      {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}
       {pickDifficulty && (

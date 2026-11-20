@@ -26,7 +26,7 @@ describe('engine', () => {
       for (const s of n.playableSlots ?? []) {
         expect(n.appAdSlots).not.toContain(s);
         const p = generatePost(ctxFromSave(makeSave()), n, s);
-        expect(['likeRush', 'feedNinja']).toContain(p.playable?.game);
+        expect(['likeRush', 'feedNinja', 'frogHop']).toContain(p.playable?.game);
         found++;
       }
     }

@@ -7,8 +7,8 @@ import { migrateSave } from '../storage';
 import { nightTarget } from '../engine';
 
 describe('locations', () => {
-  it('bed, bathroom and bus exist; none has rules yet (skins only)', () => {
-    expect(LOCATIONS.map((l) => l.id)).toEqual(['bed', 'bathroom', 'bus']);
+  it('bed, bathroom, bus, couch and office exist; none has rules yet (skins only)', () => {
+    expect(LOCATIONS.map((l) => l.id)).toEqual(['bed', 'bathroom', 'bus', 'couch', 'office']);
     for (const l of LOCATIONS) expect(l.mutations).toEqual([]);
     for (const l of LOCATIONS) expect(runBalance({ difficulty: 'normal', location: l.id })).toBe(getBalance('normal'));
   });

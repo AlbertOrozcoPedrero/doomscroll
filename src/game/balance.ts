@@ -258,6 +258,17 @@ export interface Balance {
       /** ball radius, as a share of the screen width */
       radius: number;
     };
+    /** Doom Crossing (Frogger): like every post on the board, then reach the top; a car hit = lost */
+    frogHop: {
+      cols: number;
+      goods: number;
+      /** passable spots in each fence / river */
+      gaps: number;
+      carsPerLane: number;
+      /** car speed range, cells per second */
+      speedMin: number;
+      speedMax: number;
+    };
   };
 
   /** Real (monetization) ads. See src/ads */
@@ -512,6 +523,8 @@ export const BASE: Balance = {
     // not timed: like all 30 good posts (miss one = lost); posts come faster, rise faster and are more often bombs as you go
     likeRush: { good: 30, maxBombs: 3, gapStart: 0.5, gapEnd: 0.24, gapJitter: 0.7, burstChance: 0.3, riseStart: 2.3, riseEnd: 1.3, riseJitter: 0.25, bombStart: 0.3, bombEnd: 0.42 },
     feedNinja: { good: 30, maxBombs: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
+    // a small board (7 × 9): about 15–20 s to beat
+    frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
   },
 
   // revivesPerNight 0: running out of sleep or battery never offers an ad to keep going (the revive code stays, off)
