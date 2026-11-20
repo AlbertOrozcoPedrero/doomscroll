@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { runBalance } from '../game/locations';
 import { setTourScene } from '../tour/tour';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, IconText } from '../components/Icons';
@@ -56,7 +57,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
     setTourScene('week');
     return () => setTourScene('other');
   }, []);
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const day = save.day;
   const week = weekOf(day);
   const weekStart = weekStartDay(week);

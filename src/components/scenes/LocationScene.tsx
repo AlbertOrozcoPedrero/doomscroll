@@ -1,0 +1,38 @@
+/**
+ * The scene for a run's location (bed, bathroom, bus), night or morning, with its animations.
+ * All scenes share the same design space (SCENE_W × SCENE_H, drawn "slice" to fill the screen), so the
+ * phone stage only needs to know where the phone rests in each one.
+ */
+import { View } from 'react-native';
+import type { LocationId } from '../../game/locations';
+import { BedroomScene, PHONE_REST, TimeOfDay, Weather, WeatherLayer } from '../BedroomScene';
+import { BATHROOM_PHONE_REST, BathroomScene } from './BathroomScene';
+import { BUS_PHONE_REST, BusScene } from './BusScene';
+
+/** Where the phone lies before the hand picks it up, per location (scene coordinates). */
+export const PHONE_RESTS: Record<LocationId, { x: number; y: number }> = {
+  bed: PHONE_REST,
+  bathroom: BATHROOM_PHONE_REST,
+  bus: BUS_PHONE_REST,
+};
+
+interface Props {
+  location: LocationId;
+  width: number;
+  height: number;
+  weather?: Weather;
+  time?: TimeOfDay;
+  /** Run the scene's animations (weather, drips, the street going by…). Off while you're scrolling. */
+  animate?: boolean;
+}
+
+export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false }: Props) {
+  if (location === 'bathroom') return <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} />;
+  if (location === 'bus') return <BusScene width={width} height={height} weather={weather} time={time} animate={animate} />;
+  return (
+    <View style={{ width, height }}>
+      <BedroomScene width={width} height={height} weather={weather} time={time} />
+      {time !== 'morning' && <WeatherLayer width={width} height={height} weather={weather} animate={animate} />}
+    </View>
+  );
+}

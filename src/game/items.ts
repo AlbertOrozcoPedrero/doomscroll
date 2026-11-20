@@ -14,6 +14,7 @@
  * Keys with a parameter: `hype:pets`, `spotlight:food`, `mute:news`, `levelup:travel`.
  */
 import { Balance, BASE, getBalance } from './balance';
+import { runBalance } from './locations';
 import { TYPE_MAP, TYPES } from './content';
 import type { Action } from './events';
 import { AppRarity, NightBuff, SaveData, TypeId } from './types';
@@ -120,7 +121,7 @@ export function allItemKeys(): string[] {
 
 /** Items that would do something for this save (no Level Up for a maxed category). */
 export function itemKeysFor(save: Pick<SaveData, 'difficulty' | 'catSeen'>): string[] {
-  const max = getBalance(save.difficulty).categoryPerk.maxLevel;
+  const max = runBalance(save).categoryPerk.maxLevel;
   return allItemKeys().filter((k) => {
     const [id, t] = k.split(':');
     return id !== 'levelup' || (save.catSeen?.[t as TypeId] ?? 0) < max;
@@ -139,12 +140,12 @@ export function itemWeight(key: string, b: Balance = BASE): number {
 /** Items grouped by family (for docs / the inventory). */
 export const itemsByFamily = () => ITEM_FAMILIES.map((f) => ({ ...f, defs: DEFS.filter((d) => d.family === f.id) }));
 
-export const itemsFull = (save: SaveData) => save.items.length >= getBalance(save.difficulty).items.slots;
+export const itemsFull = (save: SaveData) => save.items.length >= runBalance(save).items.slots;
 
 /** Adds an item; when the bag is full the oldest one is dropped. */
 export function addItem(save: SaveData, key: string): SaveData {
   if (!isItemKey(key)) return save;
-  const slots = getBalance(save.difficulty).items.slots;
+  const slots = runBalance(save).items.slots;
   const items = [...save.items, key];
   return { ...save, items: items.slice(Math.max(0, items.length - slots)) };
 }

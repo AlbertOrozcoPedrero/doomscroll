@@ -1,0 +1,46 @@
+/** Locations: skins for now, but the run is wired for mutations (balance changes + always-on effects). */
+import { getBalance } from '../balance';
+import { ctxFromSave, startNight } from '../engine';
+import { newRun, newSave } from '../economy';
+import { DEFAULT_LOCATION, LOCATION_MAP, LOCATIONS, locationOf, runBalance } from '../locations';
+import { migrateSave } from '../storage';
+import { nightTarget } from '../engine';
+
+describe('locations', () => {
+  it('bed, bathroom and bus exist; none has rules yet (skins only)', () => {
+    expect(LOCATIONS.map((l) => l.id)).toEqual(['bed', 'bathroom', 'bus']);
+    for (const l of LOCATIONS) expect(l.mutations).toEqual([]);
+    for (const l of LOCATIONS) expect(runBalance({ difficulty: 'normal', location: l.id })).toBe(getBalance('normal'));
+  });
+
+  it('new saves start in bed, old saves get the bed, and a new run keeps the location', () => {
+    expect(newSave(1).location).toBe('bed');
+    const old = { ...newSave(1) } as Partial<ReturnType<typeof newSave>>;
+    delete old.location;
+    expect(migrateSave(old as never).location).toBe(DEFAULT_LOCATION);
+    expect(migrateSave({ ...newSave(1), location: 'moon' } as never).location).toBe('bed');
+    expect(newRun({ ...newSave(1), location: 'bus' }).location).toBe('bus');
+    expect(locationOf({}).id).toBe('bed');
+  });
+
+  it('mutations reach the run: balance (targets, charges) and always-on effects', () => {
+    const bus = LOCATION_MAP.bus;
+    const keep = bus.mutations;
+    bus.mutations = [
+      { id: 'test-likes', description: '+1 like, harder targets', balance: (b) => ({ ...b, start: { ...b.start, likes: b.start.likes + 1 }, target: { ...b.target, mult: b.target.mult * 2 } }) },
+      { id: 'test-hook', description: 'sleepier', hooks: { sleepMult: 1.5 } },
+    ];
+    try {
+      const save = { ...newSave(7), location: 'bus' as const };
+      const b = runBalance(save);
+      expect(b.start.likes).toBe(getBalance('normal').start.likes + 1);
+      expect(nightTarget(save, 3)).toBeGreaterThan(nightTarget({ ...save, location: 'bed' }, 3));
+      const ctx = ctxFromSave(save);
+      expect(ctx.b).toBe(b);
+      expect(ctx.apps[0]).toMatchObject({ sleepMult: 1.5, label: 'Bus' });
+      expect(startNight(save).likesLeft).toBe(startNight({ ...save, location: 'bed' }).likesLeft + 1);
+    } finally {
+      bus.mutations = keep;
+    }
+  });
+});

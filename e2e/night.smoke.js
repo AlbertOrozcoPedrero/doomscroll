@@ -14,10 +14,18 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  const night = async () => page.evaluate(()=>0);
  await page.goto('http://localhost:8790/'); await page.waitForTimeout(1500);
  await page.locator('[data-testid="menu-new-run"]').click(); await page.waitForTimeout(800);
- check('new run asks for the difficulty (Test included)', (await page.locator('[data-testid="new-run-test"]').count()) > 0);
- await page.locator('[data-testid="new-run-test"]').click(); await page.waitForTimeout(800);
+ check('new run screen: difficulty (Test included) and locations', (await page.locator('[data-testid="new-run-test"]').count()) > 0 && (await page.locator('[data-testid="location-bus"]').count()) > 0);
+ await page.locator('[data-testid="new-run-test"]').click(); await page.waitForTimeout(300);
+ await page.locator('[data-testid="location-bus"]').click(); await page.waitForTimeout(700);
+ check('start button shows the picks', (await page.locator('[data-testid="start-run"]').innerText()).includes('Bus'));
+ await page.locator('[data-testid="start-run"]').click(); await page.waitForTimeout(800);
  for (let k=0;k<4;k++){ const s=page.locator('[data-testid="stage-skip"]'); if (await s.count()) await s.first().click().catch(()=>{}); await page.waitForTimeout(900);} await page.waitForTimeout(1500);
  check('feed visible', !!(await vis(page,'[data-testid="feed"]')));
+ // swipe sideways: the phone drops to a corner and you look around the bus; back to the phone
+ { const fb=await page.locator('[data-testid="feed"]').boundingBox(); const y=fb.y+fb.height*0.55; await page.mouse.move(fb.x+fb.width*0.8,y); await page.mouse.down(); for(let k=1;k<=8;k++){ await page.mouse.move(fb.x+fb.width*(0.8-k*0.07),y+k); await page.waitForTimeout(16);} await page.mouse.up(); await page.waitForTimeout(800);
+   check('swipe left → look around (bus, no effects yet)', (await page.locator('[data-testid="look-around"]').count())>0 && (await page.locator('[data-testid="look-around"]').innerText()).includes('Bus'));
+   await page.locator('[data-testid="look-back"]').click(); await page.waitForTimeout(700);
+   check('Back to DoomScroll → the phone is back', (await page.locator('[data-testid="look-around"]').count())===0); }
  // find an interactive post
  for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  // save this post, then like the next one

@@ -4,6 +4,7 @@
  * Packs: open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
 import { APP_MAP, appLevel, appMaxLevel, resolveApps, sum } from './apps';
+import { runBalance } from './locations';
 import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
@@ -84,11 +85,11 @@ function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = (
 const NEGATIVE: TypeId[] = TYPES.filter((t) => !t.positive && t.id !== 'ads').map((t) => t.id);
 
 function phoneKeys(save: SaveData): UpgradeId[] {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   return UPGRADES.filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b)).map((u) => u.id);
 }
 function feedKeys(save: SaveData): string[] {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const out: string[] = [];
   for (const t of TYPES) {
     if (t.id === 'ads') continue;
@@ -110,7 +111,7 @@ export function parseCategory(key: string): { type: TypeId; action: PerkAction }
   return { type: type as TypeId, action: action === 'like' ? 'like' : 'see' };
 }
 function categoryKeys(save: SaveData): string[] {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const out: string[] = [];
   for (const t of GOOD_TYPES) {
     if (categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel) out.push(`${t}:see`);
@@ -121,7 +122,7 @@ function categoryKeys(save: SaveData): string[] {
 const perkAmount = (b: ReturnType<typeof getBalance>, a: PerkAction) => (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel);
 
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   if (kind === 'items') {
     const it = itemInfo(key);
     return { kind, key, icon: it.icon, title: it.name, description: it.description, rarity: it.rarity };
@@ -156,7 +157,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
 
 // ---------- offers ----------
 export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[]): ShopState {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const rng = rngFor(save.seed, 'shop', save.day, rerolls);
   // N random single offers of any kind (no duplicates).
   const pools: Record<ShopOfferKind, string[]> = {
@@ -197,7 +198,7 @@ export function ensureShop(save: SaveData): SaveData {
 }
 
 export function offerCost(save: SaveData, offer: ShopOffer): number | null {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   if (offer.kind === 'phone') return upgradeCost(offer.key as UpgradeId, save.upgrades[offer.key as UpgradeId], b);
   if (offer.kind === 'feed') {
     const [type, dir] = offer.key.split(':');
@@ -237,7 +238,7 @@ export const freeRefreshes = (save: SaveData) => sum([...resolveApps(save.apps, 
 
 /** Each refresh costs +step more than the last; the first `freeRefreshes` of the morning cost nothing. */
 export const rerollCost = (save: SaveData) => {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const n = save.shop?.rerolls ?? 0;
   const free = freeRefreshes(save);
   if (b.shop.free || n < free) return 0;
@@ -246,7 +247,7 @@ export const rerollCost = (save: SaveData) => {
 
 /** Refreshes allowed per morning (unlimited by default: they just get pricier). */
 export function maxRefreshes(save: SaveData): number {
-  return getBalance(save.difficulty).shop.maxRefreshes;
+  return runBalance(save).shop.maxRefreshes;
 }
 export const refreshesLeft = (save: SaveData) => Math.max(0, maxRefreshes(save) - (save.shop?.rerolls ?? 0));
 
@@ -260,7 +261,7 @@ export function reroll(save: SaveData): SaveData {
 
 // ---------- packs ----------
 export function packCost(save: SaveData, packId: string): number {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   return b.shop.free ? 0 : roundPrice(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)), b);
 }
 
@@ -271,7 +272,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   const pack = PACK_MAP[offer.packId];
   const cost = packCost(save, pack.id);
   if (save.dopamine < cost) return null;
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const rng = rngFor(save.seed, 'pack', offerId, save.shop!.rerolls);
   let keys: string[];
   if (pack.kind === 'friends') {
@@ -349,7 +350,7 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
 export const closePack = (save: SaveData): SaveData => (save.openPack ? { ...save, openPack: null } : save);
 
 // ---------- apps ----------
-export const appsFull = (save: SaveData) => save.apps.length >= getBalance(save.difficulty).apps.slots;
+export const appsFull = (save: SaveData) => save.apps.length >= runBalance(save).apps.slots;
 
 /** Installs an app; an app you already have levels up instead (no slot needed). */
 export function installApp(save: SaveData, appId: string, replaceIndex?: number): SaveData {
@@ -368,7 +369,7 @@ export function installApp(save: SaveData, appId: string, replaceIndex?: number)
 }
 
 /** Uninstalling gives back 🧠: the rarity's value × the app's level. */
-export const sellValue = (save: SaveData, appId: string) => getBalance(save.difficulty).apps.sellValue[APP_MAP[appId].rarity] * appLevel(save.appLevels, appId);
+export const sellValue = (save: SaveData, appId: string) => runBalance(save).apps.sellValue[APP_MAP[appId].rarity] * appLevel(save.appLevels, appId);
 
 export function uninstallApp(save: SaveData, appId: string): SaveData {
   if (!save.apps.includes(appId)) return save;
@@ -383,7 +384,7 @@ export function reorderApps(save: SaveData, order: string[]): SaveData {
 // ---------- friends ----------
 /** A friend's rarity for prices / odds / refunds. Legend friends (your mum) are never offered or sold, so they never get here. */
 const offerRarity = (id: string) => FRIEND_MAP[id].rarity as AppRarity;
-export const friendsFull = (save: SaveData) => save.friends.length >= getBalance(save.difficulty).friends.slots;
+export const friendsFull = (save: SaveData) => save.friends.length >= runBalance(save).friends.slots;
 export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
 /** Friends that can be offered: ones you don't have, and ones you have that can still level up. */
 export const friendCandidates = (save: SaveData) =>
@@ -411,7 +412,7 @@ const withoutLevel = (levels: Record<string, number> | undefined, id: string) =>
 };
 
 /** Removing a friend gives back 🧠: the rarity's value × the friend's level. */
-export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.starter ? 0 : getBalance(save.difficulty).friends.unfriendValue[offerRarity(id)] * friendLevel(save, id);
+export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.starter ? 0 : runBalance(save).friends.unfriendValue[offerRarity(id)] * friendLevel(save, id);
 
 export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;
@@ -425,7 +426,7 @@ export function reorderFriends(save: SaveData, order: string[]): SaveData {
 
 /** What changes if you take this offer/card: "now → after". */
 export function describeChange(save: SaveData, kind: PackKind, key: string): { from: string; to: string } | null {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key);
     if (!u) return null;

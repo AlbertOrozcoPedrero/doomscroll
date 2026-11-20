@@ -5,7 +5,9 @@ import { RichText } from './Chips';
 import { Glyph } from './Icons';
 import { BOSS_TIER_COLOR } from '../game/bosses';
 import type { BossDef } from '../game/bosses';
-import { BedroomScene, PHONE_REST, sceneToScreen, TimeOfDay, Weather, WeatherLayer } from './BedroomScene';
+import { sceneToScreen, TimeOfDay, Weather } from './BedroomScene';
+import { LocationScene, PHONE_RESTS } from './scenes/LocationScene';
+import type { LocationId } from '../game/locations';
 import { Eyelids } from './SleepEffects';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep' | 'outro-battery';
@@ -25,6 +27,10 @@ interface Props {
   time?: TimeOfDay;
   /** Boss night: the app splash becomes the boss reveal (same timing, skippable, holds a bit longer) */
   boss?: BossDef | null;
+  /** Where the run happens (the scene around the phone). Default: the bed */
+  location?: LocationId;
+  /** Looking around mid-night: the phone drops to a bottom corner (the side you swiped to) and you see the place */
+  peek?: 'left' | 'right' | null;
 }
 
 /** Extra time the boss reveal gets (it stays up after the phone fills the screen, so it can be read) */
@@ -39,7 +45,7 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night', boss }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night', boss, location = 'bed', peek = null }: Props) {
   const morning = time === 'morning';
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
@@ -54,6 +60,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const running = useRef<Animated.CompositeAnimation | null>(null);
   const doneRef = useRef(false);
 
+  const PHONE_REST = PHONE_RESTS[location];
   const rest = sceneToScreen(W, H, PHONE_REST.x, PHONE_REST.y);
   const s0 = (50 * rest.s) / W;
   const x1 = W * 0.5;
@@ -66,10 +73,26 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const handX = reach.interpolate({ inputRange: [0, 1], outputRange: [W * 1.4, 0] });
   const handY = reach.interpolate({ inputRange: [0, 1], outputRange: [H * 1.1, 0] });
   // Hand shows while reaching/holding, and slips out of view as the phone fills the screen.
-  const handOpacity = Animated.multiply(
-    reach.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 1, 1] }),
-    zoom.interpolate({ inputRange: [0, 1.3, 1.8, 2], outputRange: [1, 1, 0, 0] }),
-  );
+  // Looking around: the phone (still in your hand) drops to the bottom corner on the side you swiped to.
+  const look = useRef(new Animated.Value(0)).current; // 0 phone fills the screen · 1 lowered
+  const lookSide = useRef(1); // -1 left · 1 right
+  if (peek) lookSide.current = peek === 'left' ? -1 : 1;
+  useEffect(() => {
+    Animated.timing(look, { toValue: peek ? 1 : 0, duration: peek ? 420 : 340, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+  }, [peek, look]);
+  const LOOK_SCALE = 0.42;
+  const lookX = look.interpolate({ inputRange: [0, 1], outputRange: [0, lookSide.current * W * 0.3] });
+  const lookY = look.interpolate({ inputRange: [0, 1], outputRange: [0, H * 0.37] });
+  const lookScale = look.interpolate({ inputRange: [0, 1], outputRange: [1, LOOK_SCALE] });
+  const lookRot = look.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${lookSide.current * 9}deg`] });
+
+  const handOpacity = Animated.add(
+    Animated.multiply(
+      reach.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 1, 1] }),
+      zoom.interpolate({ inputRange: [0, 1.3, 1.8, 2], outputRange: [1, 1, 0, 0] }),
+    ),
+    look,
+  ).interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
 
   const finish = (cb: () => void) => {
     if (doneRef.current) return;
@@ -168,11 +191,11 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
-      <BedroomScene width={W} height={H} weather={weather} time={time} />
-      {/* animated only while the room is visible (not while you're scrolling) */}
-      {!morning && <WeatherLayer width={W} height={H} weather={weather ?? 'clear'} animate={phase !== 'playing'} />}
+      {/* animated only while the place is visible (not while you're scrolling) */}
+      <LocationScene location={location} width={W} height={H} weather={weather ?? 'clear'} time={time} animate={phase !== 'playing' || !!peek} />
 
-      {/* The phone (and the hand holding it) */}
+      {/* The phone (and the hand holding it); lowered to a corner while looking around */}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, transform: [{ translateX: lookX }, { translateY: lookY }, { rotate: lookRot }, { scale: lookScale }] }}>
       <Animated.View
         style={[
           { position: 'absolute', left: 0, top: 0, width: W, height: H },
@@ -192,8 +215,10 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         <View style={[styles.abs, { left: -bezel, top: -bezel, width: W + bezel * 2, height: H + bezel * 2, borderRadius: radius + bezel, backgroundColor: '#0d0d12', borderWidth: 2, borderColor: '#2b2b38' }]} />
 
         {/* Screen = the actual game */}
-        <View style={{ width: W, height: H, borderRadius: phase === 'playing' ? 0 : radius * 0.75, overflow: 'hidden', backgroundColor: '#000' }}>
-          {children}
+        <View style={{ width: W, height: H, borderRadius: phase === 'playing' && !peek ? 0 : radius * 0.75, overflow: 'hidden', backgroundColor: '#000' }}>
+          <View style={StyleSheet.absoluteFill} pointerEvents={peek ? 'none' : 'auto'}>
+            {children}
+          </View>
           {/* Lock screen shown while the phone is being picked up */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: lock }]}>
             <LinearGradient colors={['#1a1030', '#0b0b12']} style={StyleSheet.absoluteFill} />
@@ -235,6 +260,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           ))}
           <View style={[styles.abs, styles.finger, { left: W * 0.88, top: H * 0.66, width: W * 0.17, height: H * 0.3, borderRadius: W * 0.09, transform: [{ rotate: '-14deg' }] }]} />
         </Animated.View>
+      </Animated.View>
       </Animated.View>
 
       {/* Eye-shaped eyelids */}

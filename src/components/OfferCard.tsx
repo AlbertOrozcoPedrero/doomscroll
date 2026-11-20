@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { runBalance } from '../game/locations';
 import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon } from './Icons';
 import { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -155,7 +156,7 @@ export function CardRow({ count, max = 5, children }: { count: number; max?: num
  * Peek bubble shown while an offer / item is held down (placed by the screen, away from the thumb).
  */
 export function CardTooltip({ offer, save }: { offer: ShopOffer; save: SaveData }) {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const c = describeChoice(offer.kind, offer.key, save);
   return (
     <View style={styles.tip} testID="offer-tooltip">
@@ -188,7 +189,7 @@ export function OfferSheet({
   onClose: () => void;
 }) {
   if (!offer) return null;
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const c = describeChoice(offer.kind, offer.key, save);
   const can = !offer.sold && cost !== null && save.dopamine >= cost;
   const perkLvl = offer.kind === 'category' ? categoryLevel(save, parseCategory(offer.key).type, parseCategory(offer.key).action) + 1 : undefined;

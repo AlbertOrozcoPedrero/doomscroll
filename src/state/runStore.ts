@@ -4,6 +4,7 @@
  * (never a stale prop), and the save is written to storage by a single subscription.
  */
 import { create } from 'zustand';
+import type { LocationId } from '../game/locations';
 import { newRun } from '../game/economy';
 import { applyResult } from '../game/engine';
 import { skipNight } from '../game/run';
@@ -57,7 +58,8 @@ export interface RunState {
   toHome(): void;
   playNight(): void;
   /** Start a fresh run (optionally on another difficulty) */
-  newRun(difficulty?: Difficulty): void;
+  /** Start a new run (keeps the last difficulty / location when not given) */
+  newRun(difficulty?: Difficulty, location?: LocationId): void;
   abandon(): void;
   skipNight(): void;
   /** "Wake up": bank the night and go to the shop (or the summary when the run is over) */
@@ -135,10 +137,10 @@ export const useRunStore = create<RunState>()((set, get) => {
     toWeek: () => set({ screen: { name: 'week' } }),
     toHome: () => set({ screen: { name: 'home' } }),
     playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
-    newRun: (difficulty) => {
+    newRun: (difficulty, location) => {
       const s = get().save;
       if (!s) return;
-      set({ save: ensureShop(newRun(difficulty ? { ...s, difficulty } : s)), screen: { name: 'night', key: Date.now() } });
+      set({ save: ensureShop(newRun({ ...s, ...(difficulty ? { difficulty } : {}), ...(location ? { location } : {}) })), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
     skipNight: () => edit((s) => skipNight(s)),

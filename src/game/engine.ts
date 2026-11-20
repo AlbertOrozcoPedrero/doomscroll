@@ -1,4 +1,5 @@
 import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
+import { locationHooks, runBalance } from './locations';
 import { FRIEND_MAP, takesShareOf, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
 import { Balance, getBalance } from './balance';
@@ -51,12 +52,13 @@ export interface Ctx {
 }
 
 export const ctxFromSave = (save: SaveData): Ctx => ({
-  b: getBalance(save.difficulty),
+  b: runBalance(save),
   upgrades: save.upgrades,
   typeBias: save.typeBias,
   catSeen: save.catSeen,
   catLike: save.catLike,
-  apps: [...resolveApps(save.apps, save.appLevels), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
+  // the location's always-on effects (none yet) run first, then apps in dock order, then friends
+  apps: [...locationHooks(save), ...resolveApps(save.apps, save.appLevels), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
   installedApps: save.apps,
   appLevels: save.appLevels ?? {},
   boss: bossFor(save, save.day),
@@ -75,7 +77,7 @@ export function targetFor(b: Balance, day: number): number {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Tonight's target for a save (the demo can override it). */
-export const nightTarget = (save: Pick<SaveData, 'demo' | 'difficulty'>, day: number) => save.demo?.targets[day] ?? targetFor(getBalance(save.difficulty), day);
+export const nightTarget = (save: Pick<SaveData, 'demo' | 'difficulty' | 'location'>, day: number) => save.demo?.targets[day] ?? targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Pick<NightState, 'reportWeights'> & Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -900,7 +902,7 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
 }
 
 export function applyResult(save: SaveData, r: NightResult): SaveData {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const s = save.stats;
   const gained = Math.max(0, r.total);
   return {

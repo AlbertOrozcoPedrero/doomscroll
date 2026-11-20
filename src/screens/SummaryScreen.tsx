@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { runBalance } from '../game/locations';
 import { ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -61,7 +62,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
     <View style={styles.root}>
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140 }]}>
       <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
-      <Text style={styles.title}>{won ? `You survived ${getBalance(save.difficulty).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</Text>
+      <Text style={styles.title}>{won ? `You survived ${runBalance(save).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</Text>
       <Text style={styles.subtitle}>
         Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'your phone died'}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}

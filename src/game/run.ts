@@ -3,6 +3,7 @@
  * for a reward (that also skips that night's shop).
  */
 import { getBalance } from './balance';
+import { runBalance } from './locations';
 import { GOOD_TYPES, addItem, describeBuff, itemInfo, itemKeysFor, itemWeight } from './items';
 import { TYPE_MAP } from './content';
 import { buyCategoryPerk, categoryLevel } from './economy';
@@ -20,7 +21,7 @@ export const NIGHTS_PER_WEEK = WEEKDAYS.length;
 export const BOSS_WEEKDAY = NIGHTS_PER_WEEK - 1;
 export const MINOR_BOSS_WEEKDAY = NIGHTS_PER_WEEK - 2;
 
-export const totalNights = (save: Pick<SaveData, 'difficulty'>) => getBalance(save.difficulty).run.weeks * NIGHTS_PER_WEEK;
+export const totalNights = (save: Pick<SaveData, 'difficulty' | 'location'>) => runBalance(save).run.weeks * NIGHTS_PER_WEEK;
 export const weekOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_WEEK) + 1;
 export const weekdayOf = (day: number) => (day - 1) % NIGHTS_PER_WEEK; // 0 = Monday … 6 = Sunday
 export const isBossNight = (day: number) => weekdayOf(day) >= MINOR_BOSS_WEEKDAY;
@@ -46,7 +47,7 @@ export type SkipReward =
   | { kind: 'buff'; buff: NightBuff };
 
 export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const rng = rngFor(save.seed, 'skip', day);
   const w = b.skip.kindWeights;
   const roll = rng() * (w.dopamine + w.item + w.category + w.buff);
@@ -100,7 +101,7 @@ export function skipNight(save: SaveData): SaveData {
     ...next,
     day: next.day + 1,
     // a night without the phone still only charges a bit
-    batteryPct: Math.min(100, (next.batteryPct ?? 100) + getBalance(next.difficulty).night.recharge),
+    batteryPct: Math.min(100, (next.batteryPct ?? 100) + runBalance(next).night.recharge),
     sleepPct: 0,
     history: [...next.history, 'skipped'],
     shop: null,

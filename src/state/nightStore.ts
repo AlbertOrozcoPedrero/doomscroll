@@ -35,7 +35,7 @@ import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad';
+export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look';
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 export type Fx = { type: 'float'; amount: number; label?: string } | { type: 'haptic'; kind: HapticKind };
 
@@ -56,6 +56,8 @@ export interface NightStoreState {
   tab: NightTab;
   /** app waiting to replace one in a full dock */
   replaceApp: string | null;
+  /** Looking around (overlay 'look'): the side the phone was moved to */
+  lookDir: 'left' | 'right';
 
   /** swiping and idle drowsiness are frozen */
   isPaused(): boolean;
@@ -80,6 +82,8 @@ export interface NightStoreState {
   close(): void;
   setTab(t: NightTab): void;
   askReplace(appId: string): void;
+  /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
+  look(dir: 'left' | 'right'): void;
   /** result of the "stay awake" rewarded ad */
   stayAwake(watched: boolean): void;
   giveUp(): void;
@@ -137,6 +141,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       overlay: init?.overlay ?? null,
       tab: init?.tab ?? 'foryou',
       replaceApp: null,
+      lookDir: 'right',
 
       isPaused: () => {
         const s = get();
@@ -267,6 +272,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         notify(`tab:${t}`);
       },
       askReplace: (appId) => set({ overlay: 'replaceApp', replaceApp: appId }),
+      look: (dir) => {
+        const s = get();
+        if (s.phase !== 'playing' || s.night.ended || s.overlay || !allows('open:look')) return;
+        set({ overlay: 'look', lookDir: dir });
+        notify('open:look');
+      },
 
       stayAwake: (watched) => {
         const s = get();

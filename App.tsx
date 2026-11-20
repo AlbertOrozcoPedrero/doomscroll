@@ -1,6 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { LocationScene } from './src/components/scenes/LocationScene';
+import { isLocationId } from './src/game/locations';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdHost } from './src/ads/AdHost';
 import { loadSave, writeSave } from './src/game/storage';
@@ -15,7 +17,30 @@ import { colors } from './src/theme';
 import { onTourFinish } from './src/tour/tour';
 import { TourOverlay } from './src/tour/TourOverlay';
 
+// Web testing only: ?scene=bus&time=morning&weather=rainy shows a location scene on its own (animated).
+const SCENE_PREVIEW = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+
 export default function App() {
+  if (SCENE_PREVIEW?.get('scene')) return <ScenePreview q={SCENE_PREVIEW} />;
+  return <Game />;
+}
+
+function ScenePreview({ q }: { q: URLSearchParams }) {
+  const { width, height } = useWindowDimensions();
+  const loc = q.get('scene');
+  return (
+    <LocationScene
+      location={isLocationId(loc) ? loc : 'bed'}
+      width={width}
+      height={height}
+      time={q.get('time') === 'morning' ? 'morning' : 'night'}
+      weather={(['clear', 'cloudy', 'rainy', 'stormy'] as const).find((w) => w === q.get('weather')) ?? 'clear'}
+      animate={q.get('still') !== '1'}
+    />
+  );
+}
+
+function Game() {
   const save = useRunStore((s) => s.save);
   const screen = useRunStore((s) => s.screen);
   const run = useRunStore.getState;
@@ -53,7 +78,7 @@ export default function App() {
       <StatusBar style="light" />
       <View style={styles.root}>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d) => run().newRun(d)} onAbandon={() => run().abandon()} onDemo={() => run().startDemo()} />
+          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d, l) => run().newRun(d, l)} onAbandon={() => run().abandon()} onDemo={() => run().startDemo()} />
         )}
         {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
         {screen.name === 'home' && screen.morning && <MorningScreen save={save} onStart={() => run().toWeek()} />}

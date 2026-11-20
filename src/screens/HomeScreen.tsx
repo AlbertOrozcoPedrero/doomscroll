@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { runBalance } from '../game/locations';
 import { Glyph, ICON_COLOR, IconLabel, IconText } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,7 +70,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   const [itemPeek, setItemPeek] = useState<number | null>(null);
   const [headerH, setHeaderH] = useState(140);
   const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const shop = save.shop;
 
   const buyPack = (offerId: string) => run().openPack(offerId);

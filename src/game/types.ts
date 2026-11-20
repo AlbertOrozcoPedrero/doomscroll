@@ -249,6 +249,8 @@ export interface SaveData {
   seed: number;
   day: number;
   difficulty: Difficulty;
+  /** Where this run happens (bed, bathroom, bus…); missing on old saves = bed. See locations.ts */
+  location?: import('./locations').LocationId;
   dopamine: number;
   lifetimeDopamine: number;
   upgrades: Upgrades;

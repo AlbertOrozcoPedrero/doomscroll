@@ -237,4 +237,21 @@ describe('end of the night', () => {
     st.getState().open('saved');
     expect(st.getState().overlay).toBe(null);
   });
+
+  it('swipe sideways to look around: the night pauses, back to the phone resumes; not while something else is open', () => {
+    const st = makeNightStore(makeSave(), { current: postOf({ type: 'pets' }) });
+    st.getState().look('left');
+    expect(st.getState().overlay).toBe('look');
+    expect(st.getState().lookDir).toBe('left');
+    expect(st.getState().isPaused()).toBe(true);
+    st.getState().look('right'); // already looking: ignored
+    expect(st.getState().lookDir).toBe('left');
+    st.getState().close();
+    expect(st.getState().overlay).toBe(null);
+    expect(st.getState().isPaused()).toBe(false);
+    st.getState().open('options');
+    st.getState().look('right');
+    expect(st.getState().overlay).toBe('options');
+  });
 });
+

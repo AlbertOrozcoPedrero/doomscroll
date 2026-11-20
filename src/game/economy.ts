@@ -1,4 +1,5 @@
 import { Balance, getBalance, roundPrice } from './balance';
+import { DEFAULT_LOCATION, locationOf, runBalance } from './locations';
 import { TAG_IDS, TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { STARTER_FRIENDS } from './friends';
@@ -66,7 +67,7 @@ export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.cate
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
 
 export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const level = save.upgrades[id];
   const c = upgradeCost(id, level, b);
   if (level >= upgradeMaxLevel(id, b) || save.dopamine < c) return save;
@@ -75,7 +76,7 @@ export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
 
 /** dir = +1 "show more", −1 "show less". Moving back toward 0 is free. */
 export function typeBiasStepCost(save: SaveData, type: TypeId, dir: 1 | -1): number | null {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const level = save.typeBias[type];
   const next = level + dir;
   if (Math.abs(next) > b.typeBias.maxLevel) return null;
@@ -94,7 +95,7 @@ const perkField = (a: PerkAction) => (a === 'see' ? 'catSeen' : 'catLike') as 'c
 export const categoryLevel = (save: Pick<SaveData, 'catSeen' | 'catLike'>, type: TypeId, a: PerkAction) => save[perkField(a)][type] ?? 0;
 
 export function buyCategoryPerk(save: SaveData, type: TypeId, action: PerkAction = 'see'): SaveData {
-  const b = getBalance(save.difficulty);
+  const b = runBalance(save);
   const field = perkField(action);
   const level = categoryLevel(save, type, action);
   const c = categoryPerkCost(level, b);
@@ -117,6 +118,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
   return {
     version: 3,
     seed,
+    location: DEFAULT_LOCATION,
     day: 1,
     difficulty: 'normal',
     dopamine: 0,
@@ -162,5 +164,5 @@ export function newSave(seed = newPlayerSeed()): SaveData {
 
 /** Start a fresh run after a game over. Keeps meta stats and difficulty. */
 export function newRun(save: SaveData): SaveData {
-  return { ...newSave(), difficulty: save.difficulty, meta: save.meta, firstNightDone: true };
+  return { ...newSave(), difficulty: save.difficulty, location: locationOf(save).id, meta: save.meta, firstNightDone: true };
 }

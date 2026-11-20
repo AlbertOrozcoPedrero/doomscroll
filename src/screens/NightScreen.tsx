@@ -36,6 +36,8 @@ import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
+import { LookAround } from '../components/LookAround';
+import { locationOf } from '../game/locations';
 
 interface Props {
   save: SaveData;
@@ -103,6 +105,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   const overlay = useStore(store, (s) => s.overlay);
   const tab = useStore(store, (s) => s.tab);
   const replaceApp = useStore(store, (s) => s.replaceApp);
+  const lookDir = useStore(store, (s) => s.lookDir);
   const run = useRunStore.getState;
 
   // the run's save can change mid-night (install / uninstall / unfriend / reorder)
@@ -161,19 +164,41 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     for (const k of cardY.keys()) if (k < night.index - 1) cardY.delete(k);
   }, [night.index, cardY]);
 
+  // vertical drag = next post (captured, so it wins over anything inside); horizontal swipe = look around
+  // (not captured: a row's own swipe, like swipe-to-uninstall in the Apps tab, still wins)
+  const sideways = useRef(false);
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, g) => canSwipe() && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
-        onPanResponderMove: (_, g) => scroll.setValue(base() + Math.min(0, g.dy)),
+        onMoveShouldSetPanResponderCapture: (_, g) => {
+          const v = canSwipe() && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
+          if (v) sideways.current = false;
+          return v;
+        },
+        onMoveShouldSetPanResponder: (_, g) => {
+          const h = !A().isPaused() && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
+          if (h) sideways.current = true;
+          return h;
+        },
+        onPanResponderMove: (_, g) => {
+          if (!sideways.current) scroll.setValue(base() + Math.min(0, g.dy));
+        },
         onPanResponderRelease: (_, g) => {
+          if (sideways.current) {
+            sideways.current = false;
+            if (Math.abs(g.dx) > W * 0.18 || Math.abs(g.vx) > 0.5) A().look(g.dx < 0 ? 'left' : 'right');
+            return;
+          }
           if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
           else Animated.spring(scroll, { toValue: base(), useNativeDriver: true, friction: 7 }).start();
         },
-        onPanResponderTerminate: () => Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start(),
+        onPanResponderTerminate: () => {
+          sideways.current = false;
+          Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start();
+        },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [H, goNext],
+    [H, W, goNext],
   );
 
   // Keyboard / wheel for quick web testing.
@@ -181,6 +206,9 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === ' ') goNext();
+      // web testing: ← / → look around, Esc goes back to the phone
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A().overlay === 'look' ? A().close() : A().look(e.key === 'ArrowLeft' ? 'left' : 'right');
+      else if (e.key === 'Escape' && A().overlay === 'look') A().close();
     };
     let lastWheel = 0;
     const onWheel = (e: WheelEvent) => {
@@ -327,7 +355,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   return (
     <View style={styles.root}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={locationOf(save).id} peek={overlay === 'look' ? lookDir : null} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -380,6 +408,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
+      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} onBack={() => A().close()} />}
 
       <ShareSheet
         visible={overlay === 'share'}

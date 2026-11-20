@@ -5,6 +5,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
+import { NewRunScreen } from './NewRunScreen';
+import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { HowToPlay } from '../components/HowToPlay';
@@ -18,7 +20,7 @@ interface Props {
   /** A run is in progress (you've played or skipped at least one night) */
   canContinue: boolean;
   onContinue: () => void;
-  onNewRun: (difficulty: Difficulty) => void;
+  onNewRun: (difficulty: Difficulty, location: LocationId) => void;
   /** End the current run without starting a new night */
   onAbandon: () => void;
   /** Start the guided demo (How to Play) */
@@ -39,7 +41,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall />
+      <MenuWall paused={pickDifficulty} />
       <View style={styles.logoWrap}>
         <IconText style={styles.logoIcon}>📱</IconText>
         <Text style={styles.logo}>
@@ -59,7 +61,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         )}
         <Pressable style={[styles.btn, canContinue ? styles.secondary : styles.primary]} onPress={newRun} testID="menu-new-run">
           <Text style={styles.btnText}>New run</Text>
-          <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label}</Text>
+          <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label} · {locationOf(save).name}</Text>
         </Pressable>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
           <IconText style={styles.btnText}>❓ How to play</IconText>
@@ -130,25 +132,18 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         }}
       />
 
-      <BottomSheet visible={pickDifficulty} onClose={() => setPickDifficulty(false)} testID="difficulty-picker">
-        <View style={{ gap: 10, paddingBottom: 12 }}>
-          <Text style={styles.sheetTitle}>Choose difficulty</Text>
-          {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-            <Pressable
-              key={d}
-              style={[styles.diff, d === save.difficulty && styles.diffSelected, d === 'test' && styles.diffTest]}
-              onPress={() => {
-                setPickDifficulty(false);
-                onNewRun(d);
-              }}
-              testID={`new-run-${d}`}
-            >
-              <Text style={styles.diffName}>{DIFFICULTIES[d].label}</Text>
-              <Text style={styles.diffDesc}>{DIFFICULTIES[d].description}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </BottomSheet>
+      {/* New run: difficulty + location, full screen (not a drawer) */}
+      {pickDifficulty && (
+        <NewRunScreen
+          difficulty={save.difficulty}
+          location={locationOf(save).id}
+          onBack={() => setPickDifficulty(false)}
+          onStart={(d, l) => {
+            setPickDifficulty(false);
+            onNewRun(d, l);
+          }}
+        />
+      )}
     </LinearGradient>
   );
 }

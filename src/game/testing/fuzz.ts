@@ -6,6 +6,7 @@
  * Used by src/game/__tests__/fuzz.test.ts (a few seeds) and `npm run fuzz` (many seeds).
  */
 import { AppHooks } from '../apps';
+import { runBalance } from '../locations';
 import { Difficulty, getBalance } from '../balance';
 import { TYPES } from '../content';
 import { buyUpgrade, newSave, rarityOdds } from '../economy';
@@ -130,7 +131,7 @@ export function deepFreeze<T>(v: T, seen = new Set<unknown>()): T {
 }
 
 export function checkSave(s: SaveData, where: string) {
-  const b = getBalance(s.difficulty);
+  const b = runBalance(s);
   allFinite(s, 'save', where);
   if (s.dopamine < 0) fail(`dopamine ${s.dopamine}`, where);
   for (const u of UPGRADES) if (s.upgrades[u.id] < 0 || s.upgrades[u.id] > upgradeMaxLevel(u.id, b)) fail(`upgrade ${u.id} ${s.upgrades[u.id]}`, where);
@@ -229,7 +230,7 @@ function loadUp(save: SaveData, r: Rng): SaveData {
   for (const a of APPS) if (r() < 0.3) s = installApp(s, a.id);
   for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id], friendLevels: { ...s.friendLevels, [f.id]: 1 + Math.floor(r() * friendMaxLevel(f.id)) } };
   for (let i = 0; i < 15; i++) s = buyUpgrade(s, pick(r, UPGRADES).id);
-  const b = getBalance(s.difficulty);
+  const b = runBalance(s);
   const lvl = () => Math.floor(r() * (b.categoryPerk.maxLevel + 1));
   s = { ...s, catSeen: Object.fromEntries(TYPES.map((t) => [t.id, lvl()])) as SaveData['catSeen'], catLike: Object.fromEntries(TYPES.map((t) => [t.id, lvl()])) as SaveData['catLike'] };
   s = { ...s, items: Array.from({ length: b.items.slots }, () => pick(r, allItemKeys())) };
