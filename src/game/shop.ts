@@ -5,7 +5,7 @@
  */
 import { APP_MAP, resolveApps, sum } from './apps';
 import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './friends';
-import { addItem, allItemKeys, GOOD_TYPES, itemInfo, itemWeight } from './items';
+import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
@@ -164,7 +164,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
     feed: feedKeys(save),
     category: categoryKeys(save),
     friends: friendCandidates(save).map((f) => f.id),
-    items: allItemKeys(),
+    items: itemKeysFor(save),
   };
   const kinds = Object.keys(pools) as ShopOfferKind[];
   const offers: ShopOffer[] = [];
@@ -272,7 +272,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
   else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
   // the Item pack offers the same items, with the same odds, as single item offers
-  else if (pack.kind === 'items') keys = sample(rng, allItemKeys(), pack.size, (k) => itemWeight(k, b));
+  else if (pack.kind === 'items') keys = sample(rng, itemKeysFor(save), pack.size, (k) => itemWeight(k, b));
   else keys = sample(rng, categoryKeys(save), pack.size);
   const paid: SaveData = {
     ...save,

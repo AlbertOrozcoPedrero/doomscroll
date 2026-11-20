@@ -23,7 +23,7 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
   const tonight: ActiveEffect[] = [];
   if (night.boss) {
     const b = BOSS_MAP[night.boss];
-    tonight.push({ source: `${b.icon} ${b.name} · boss`, text: b.description, short: `${b.icon} ${b.name}` });
+    tonight.push({ source: `${b.icon} ${b.name} · ${b.tier === 'minor' ? 'Saturday boss' : 'boss'}`, text: b.description, short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
   // reported categories show up less for the rest of tonight
@@ -56,7 +56,7 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
  */
 export function ActiveBanner({ night, open, onToggle }: { night: NightState; open: boolean; onToggle: () => void }) {
   const { week, tonight, run, log } = activeEffects(night);
-  if (!week.length && !tonight.length && !run.length) return null;
+  if (!week.length && !tonight.length && !run.length && !log.length) return null;
   const summary = [
     run.length ? `RUN: ${run.map((e) => e.short).join(' · ')}` : '',
     week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '',
@@ -64,7 +64,7 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
   ]
     .filter(Boolean)
     .join('  //  ');
-  const color = night.boss ? BOSS_COLOR : BANNER_COLOR;
+  const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
   return (
     <View style={styles.wrap} pointerEvents="box-none">
       <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} testID="active-banner">
@@ -107,6 +107,7 @@ function Section({ title, items, prefix }: { title: string; items: ActiveEffect[
 
 const BANNER_COLOR = 'rgb(98,72,214)';
 const BOSS_COLOR = 'rgb(190,48,45)';
+const MINOR_BOSS_COLOR = 'rgb(196,110,24)';
 
 const styles = StyleSheet.create({
   wrap: { zIndex: 20 },

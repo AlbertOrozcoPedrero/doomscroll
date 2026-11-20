@@ -5,7 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { Choice, describeChange, friendLevel, PackDef } from '../game/shop';
+import { Choice, describeChange, friendLevel, PackDef, parseCategory } from '../game/shop';
+import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { FriendAvatar, FriendButton, FriendRow } from './Friends';
@@ -485,7 +486,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
       <View style={[styles.card, dim && { opacity: 0.45 }]}>
         {/* name, then rarity (small) */}
         <View style={styles.cardHead}>
-          {c.kind === 'friends' ? <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text> : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} />}
+          {c.kind === 'friends' ? <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text> : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} level={c.kind === 'category' ? categoryLevel(save, parseCategory(c.key).type, parseCategory(c.key).action) + 1 : undefined} />}
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>

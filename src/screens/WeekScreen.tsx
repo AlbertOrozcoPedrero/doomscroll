@@ -5,8 +5,8 @@ import { RichText } from '../components/Chips';
 import { getBalance } from '../game/balance';
 import { describeBuff } from '../game/items';
 import { targetFor } from '../game/engine';
-import { BOSS_MAP, bossFor, describeSkipReward, isBossNight, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
-import { SaveData } from '../game/types';
+import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
+import { BossId, SaveData } from '../game/types';
 import { colors } from '../theme';
 
 interface Props {
@@ -31,34 +31,57 @@ function WeekMemory({ save, liked }: { save: SaveData; liked: boolean }) {
   );
 }
 
-/** Before each night: where you are in the run, tonight's target, Sunday's boss, Play or Skip. */
+/** One weekend boss: Saturday (minor, orange) or Sunday (red). */
+function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; label: string; tonight: boolean }) {
+  const boss = BOSS_MAP[id];
+  const color = BOSS_TIER_COLOR[boss.tier];
+  return (
+    <View style={[styles.bossBlock, { borderColor: color }, tonight && { backgroundColor: `${color}22` }]} testID={`boss-${boss.tier}`}>
+      <Text style={[styles.bossKicker, { color }]}>{tonight ? `Tonight · ${label}` : label}</Text>
+      <IconText style={styles.bossName}>
+        {boss.icon} {boss.name}
+      </IconText>
+      <RichText text={boss.description} size={13} />
+      {(id === 'fatigue' || id === 'overexposed') && <WeekMemory save={save} liked={id === 'overexposed'} />}
+    </View>
+  );
+}
+
+/** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then Go to bed. */
 export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const insets = useSafeAreaInsets();
   const b = getBalance(save.difficulty);
   const day = save.day;
   const week = weekOf(day);
   const weekStart = weekStartDay(week);
-  const sundayBoss = bossFor(save, weekStart + NIGHTS_PER_WEEK - 1)!;
-  const boss = BOSS_MAP[sundayBoss];
-  const tonightIsBoss = isBossNight(day);
+  const satDay = weekStart + NIGHTS_PER_WEEK - 2;
+  const sunDay = weekStart + NIGHTS_PER_WEEK - 1;
+  const saturdayBoss = bossFor(save, satDay)!;
+  const sundayBoss = bossFor(save, sunDay)!;
+  const tonightTier = bossTier(day);
+  const tonightBoss = bossFor(save, day);
   const reward = describeSkipReward(skipRewardFor(save));
+  const target = targetFor(b, day);
 
   return (
-    // Fits one screen when it can (the Tonight card stretches); scrolls when there's more (buffs, long boss text)
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { flexGrow: 1, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
-
       <Text style={styles.weekLabel}>Week {week}</Text>
-      {/* The week at a glance */}
+      {/* The week at a glance: played = green, tonight = purple, Saturday orange / Sunday red */}
       <View style={styles.days} testID="week-days">
         {WEEKDAYS.map((label, i) => {
           const d = weekStart + i;
           const rec = save.history[d - 1];
           const isToday = d === day;
-          const isSun = isBossNight(d);
+          const tier = bossTier(d);
+          const boss = bossFor(save, d);
           return (
-            <View key={label} style={[styles.day, isToday && styles.dayToday, isSun && styles.daySun]}>
-              <Text style={[styles.dayLabel, isToday && { color: '#fff' }]}>{label}</Text>
-              <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : isSun ? boss.icon : isToday ? '●' : '·'}</IconText>
+            <View
+              key={label}
+              style={[styles.day, tier && { borderWidth: 1.5, borderColor: BOSS_TIER_COLOR[tier] }, rec === 'played' && styles.dayPlayed, rec === 'skipped' && styles.daySkipped, isToday && styles.dayToday]}
+              testID={`day-${d}`}
+            >
+              <Text style={[styles.dayLabel, (isToday || rec) && { color: '#fff' }]}>{label}</Text>
+              <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : boss ? BOSS_MAP[boss].icon : isToday ? '●' : '·'}</IconText>
               <View style={styles.dayTargetRow}>
                 <Brain size={11} />
                 <Text style={styles.dayTarget}>{targetFor(b, d)}</Text>
@@ -68,39 +91,41 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
         })}
       </View>
 
-      {/* Tonight */}
-      <View style={[styles.card, styles.tonight, tonightIsBoss && styles.bossCard]} testID="tonight-card">
-        <IconText style={styles.cardKicker}>{tonightIsBoss ? '⚠️ BOSS NIGHT' : 'DoomScroll Tonight'}</IconText>
-        <IconText style={styles.target}>🧠 {targetFor(b, day)}</IconText>
-        <Text style={styles.cardText}>Reach this before you fall asleep or your phone dies.</Text>
-        {tonightIsBoss && (
-          <View style={{ gap: 4 }}>
-            <IconText style={styles.bossLine}>
-              {boss.icon} {boss.name}
-            </IconText>
-            <RichText text={boss.description} size={13} />
-          </View>
-        )}
-        {tonightIsBoss && (sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
-        {save.nextNightBuffs.length > 0 && (
-          <View style={{ marginTop: 6, gap: 4 }}>
-            {save.nextNightBuffs.map((bf, i) => (
-              <View key={i} style={styles.buffRow}>
-                <IconText style={styles.cardText}>✨</IconText>
-                <RichText text={describeBuff(bf)} size={13} />
-              </View>
-            ))}
-          </View>
-        )}
-        {/* fills the free space so the screen is used top to bottom */}
-        <View style={{ flex: 1 }} />
-        <Pressable style={styles.play} onPress={onPlay} testID="play-night">
-          <IconText style={styles.playText}>🛏️ Go to bed</IconText>
-        </Pressable>
+      {/* Your dopamine and tonight's target */}
+      <View style={styles.statsRow}>
+        <View style={styles.stat} testID="week-dopamine">
+          <Text style={styles.statLabel}>You have</Text>
+          <IconText style={styles.statValue}>🧠 {save.dopamine}</IconText>
+        </View>
+        <View style={[styles.stat, tonightTier && { borderWidth: 2, borderColor: BOSS_TIER_COLOR[tonightTier] }]} testID="tonight-card">
+          <IconText style={styles.statLabel}>{tonightTier === 'major' ? '⚠️ Boss night' : tonightTier === 'minor' ? '⚠️ Saturday boss' : 'Tonight’s target'}</IconText>
+          <IconText style={[styles.statValue, { color: colors.dopamine }]} testID="tonight-target">🧠 {target}</IconText>
+        </View>
+      </View>
+      <Text style={styles.help}>Reach tonight’s target before you fall asleep or your phone dies.</Text>
+
+      {save.nextNightBuffs.length > 0 && (
+        <View style={[styles.card, { gap: 4 }]}>
+          <Text style={styles.cardKicker}>Tonight’s bonus</Text>
+          {save.nextNightBuffs.map((bf, i) => (
+            <View key={i} style={styles.buffRow}>
+              <IconText style={styles.cardText}>✨</IconText>
+              <RichText text={describeBuff(bf)} size={13} />
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* This weekend's bosses (tonight's is highlighted) */}
+      <View style={[styles.card, { gap: 8 }]} testID="boss-card">
+        <Text style={styles.cardKicker}>This weekend</Text>
+        <BossBlock save={save} id={saturdayBoss} label="Saturday" tonight={tonightBoss === saturdayBoss && day === satDay} />
+        <BossBlock save={save} id={sundayBoss} label="Sunday boss" tonight={day === sunDay} />
+        <Text style={styles.help}>Boss nights can’t be skipped.</Text>
       </View>
 
       {/* Skip */}
-      {!tonightIsBoss && (
+      {!tonightTier && (
         <View style={styles.card} testID="skip-card">
           <Text style={styles.cardKicker}>Or skip tonight</Text>
           <View style={styles.rewardRow}>
@@ -113,18 +138,11 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
         </View>
       )}
 
-      {/* This week's boss */}
-      {!tonightIsBoss && (
-        <View style={[styles.card, styles.bossPreview]} testID="boss-card">
-          <Text style={styles.cardKicker}>Sunday boss</Text>
-          <IconText style={styles.bossName}>
-            {boss.icon} {boss.name}
-          </IconText>
-          <RichText text={boss.description} size={13} />
-          <Text style={styles.cardText}>Boss nights can’t be skipped.</Text>
-          {(sundayBoss === 'fatigue' || sundayBoss === 'overexposed') && <WeekMemory save={save} liked={sundayBoss === 'overexposed'} />}
-        </View>
-      )}
+      {/* the last action on the screen, at the bottom */}
+      <View style={{ flex: 1 }} />
+      <Pressable style={styles.play} onPress={onPlay} testID="play-night">
+        <IconText style={styles.playText}>🛏️ Go to bed</IconText>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -137,7 +155,14 @@ const styles = StyleSheet.create({
   days: { flexDirection: 'row', gap: 5, marginTop: 6 },
   day: { flex: 1, alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 8, gap: 2 },
   dayToday: { backgroundColor: colors.accent2 },
-  daySun: { borderWidth: 1.5, borderColor: '#e53935' },
+  dayPlayed: { backgroundColor: 'rgba(61,220,132,0.28)' },
+  daySkipped: { backgroundColor: 'rgba(61,220,132,0.14)' },
+  statsRow: { flexDirection: 'row', gap: 8 },
+  stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 2 },
+  statLabel: { color: colors.textDim, fontWeight: '900', fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
+  statValue: { color: colors.text, fontSize: 26, fontWeight: '900' },
+  bossBlock: { borderWidth: 1.5, borderRadius: 12, padding: 10, gap: 3 },
+  bossKicker: { fontWeight: '900', fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
   dayLabel: { color: colors.textDim, fontWeight: '800', fontSize: 11 },
   dayIcon: { color: colors.text, fontSize: 16, fontWeight: '900' },
   weekLabel: { color: colors.textDim, fontWeight: '800', fontSize: 13, letterSpacing: 0.5, marginBottom: -4 },

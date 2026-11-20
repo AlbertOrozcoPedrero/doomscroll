@@ -114,6 +114,15 @@ export function allItemKeys(): string[] {
   return DEFS.flatMap((d) => (d.types ? d.types.map((t) => `${d.id}:${t}`) : [d.id]));
 }
 
+/** Items that would do something for this save (no Level Up for a maxed category). */
+export function itemKeysFor(save: Pick<SaveData, 'difficulty' | 'catSeen'>): string[] {
+  const max = getBalance(save.difficulty).categoryPerk.maxLevel;
+  return allItemKeys().filter((k) => {
+    const [id, t] = k.split(':');
+    return id !== 'levelup' || (save.catSeen?.[t as TypeId] ?? 0) < max;
+  });
+}
+
 /** Offer weight: each family gets its balance weight, split evenly over its keys. */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);

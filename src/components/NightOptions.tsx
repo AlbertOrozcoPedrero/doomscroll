@@ -30,6 +30,7 @@ function Row({ label, value, icon }: { label: string; value: string | number; ic
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
   const week = weekOf(save.day);
   const sunday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 1);
+  const saturday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 2);
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} testID="night-options">
           <View style={{ gap: 14 }}>
@@ -51,6 +52,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
               <Row icon="eye" label="Posts seen" value={save.stats.postsSeen} />
               <Row label="Combos" value={save.stats.combos} />
               <Row label="Friends · Apps" value={`${save.friends.length} · ${save.apps.length}`} />
+              {saturday && <Row label="This Saturday" value={`${BOSS_MAP[saturday].icon} ${BOSS_MAP[saturday].name}`} />}
               {sunday && <Row label="This Sunday" value={`${BOSS_MAP[sunday].icon} ${BOSS_MAP[sunday].name}`} />}
             </View>
             <Pressable style={styles.menuBtn} onPress={onMainMenu} testID="exit-run">

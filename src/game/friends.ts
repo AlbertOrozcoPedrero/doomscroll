@@ -1,6 +1,6 @@
 /**
  * Friends: the second "joker" set. You get them from Friend Request packs in the shop
- * (no limit by default: balance friends.slots). Their perks are always on.
+ * (no limit by default: balance friends.slots). Their effects are always on.
  * Descriptions use tokens rendered as chips: [type:x] [kind:x] [mult:x] [see] [like] [+N].
  */
 import type { AppHooks } from './apps';

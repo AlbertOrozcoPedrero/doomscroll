@@ -1,34 +1,38 @@
 /**
- * Run structure: 3 weeks × 7 nights. Sundays are boss nights. Non-boss nights can be skipped
+ * Run structure: 3 weeks × 7 nights. Saturdays (minor boss) and Sundays (boss) are boss nights. Non-boss nights can be skipped
  * for a reward (that also skips that night's shop).
  */
 import { getBalance } from './balance';
-import { GOOD_TYPES, addItem, allItemKeys, describeBuff, itemInfo, itemWeight } from './items';
+import { GOOD_TYPES, addItem, describeBuff, itemInfo, itemKeysFor, itemWeight } from './items';
 import { TYPE_MAP } from './content';
-import { buyCategoryPerk } from './economy';
+import { buyCategoryPerk, categoryLevel } from './economy';
 import { pick, randInt, rngFor, weightedPick } from './rng';
-import { BOSS_MAP, BOSSES, bossOrderFor } from './bosses';
-import { BossId, NightBuff, SaveData, TypeId } from './types';
+import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
+import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
 
-export { BOSS_MAP, BOSSES, bossOrderFor };
+export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-/** A week is a calendar week (Mon–Sun); the last night of each week is the boss night. */
+/** A week is a calendar week (Mon–Sun); Saturday is a minor boss night, Sunday the boss night. */
 export const NIGHTS_PER_WEEK = WEEKDAYS.length;
 export const BOSS_WEEKDAY = NIGHTS_PER_WEEK - 1;
+export const MINOR_BOSS_WEEKDAY = NIGHTS_PER_WEEK - 2;
 
 export const totalNights = (save: Pick<SaveData, 'difficulty'>) => getBalance(save.difficulty).run.weeks * NIGHTS_PER_WEEK;
 export const weekOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_WEEK) + 1;
 export const weekdayOf = (day: number) => (day - 1) % NIGHTS_PER_WEEK; // 0 = Monday … 6 = Sunday
-export const isBossNight = (day: number) => weekdayOf(day) === BOSS_WEEKDAY;
+export const isBossNight = (day: number) => weekdayOf(day) >= MINOR_BOSS_WEEKDAY;
+/** 'minor' on Saturdays, 'major' on Sundays, null otherwise */
+export const bossTier = (day: number): BossTier | null => (weekdayOf(day) === BOSS_WEEKDAY ? 'major' : weekdayOf(day) === MINOR_BOSS_WEEKDAY ? 'minor' : null);
 /** First night of a week (1-based week number) */
 export const weekStartDay = (week: number) => (week - 1) * NIGHTS_PER_WEEK + 1;
 
 export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number): BossId | null {
-  if (!isBossNight(day)) return null;
-  const order = save.bossOrder?.length ? save.bossOrder : bossOrderFor(save.seed);
+  const tier = bossTier(day);
+  if (!tier) return null;
+  const order = tier === 'minor' ? bossOrderFor(save.seed, undefined, 'minor') : save.bossOrder?.length ? save.bossOrder : bossOrderFor(save.seed);
   return order[(weekOf(day) - 1) % order.length];
 }
 
@@ -46,10 +50,15 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const roll = rng() * (w.dopamine + w.item + w.category + w.buff);
   if (roll < w.dopamine) return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
   if (roll < w.dopamine + w.item) {
-    const keys = allItemKeys();
+    const keys = itemKeysFor(save);
     return { kind: 'item', key: weightedPick(rng, keys, keys.map((k) => itemWeight(k, b))) };
   }
-  if (roll < w.dopamine + w.item + w.category) return { kind: 'category', type: pick(rng, GOOD_TYPES) };
+  if (roll < w.dopamine + w.item + w.category) {
+    // only categories that can still level up (all maxed: 🧠 instead)
+    const open = GOOD_TYPES.filter((t) => categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel);
+    if (open.length) return { kind: 'category', type: pick(rng, open) };
+    return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
+  }
   const buffs: NightBuff[] = [
     { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
     { source: '⏭ Skip bonus', likes: b.skip.buffLikes },

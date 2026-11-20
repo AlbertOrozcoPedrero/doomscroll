@@ -95,7 +95,11 @@ export interface NightBuff {
   batteryPct?: number;
 }
 
-export type BossId = 'muted' | 'lowpower' | 'burnout' | 'fatigue' | 'overexposed';
+/** Sunday (major) bosses, then Saturday (minor, easier) bosses */
+export type MajorBossId = 'muted' | 'lowpower' | 'burnout' | 'fatigue' | 'overexposed';
+export type MinorBossId = 'adbreak' | 'lateshift' | 'slump' | 'dimscreen' | 'quietchat';
+export type BossId = MajorBossId | MinorBossId;
+export type BossTier = 'minor' | 'major';
 export type DayRecord = 'played' | 'skipped';
 
 export interface Channel {
@@ -127,6 +131,8 @@ export interface Post {
   viewSteps: Step[];
   likeSteps: Step[];
   sleepDelta: number;
+  /** Sleepiness this post added when it was seen (all modifiers included) */
+  sleepGain?: number;
   combo: Combo | null;
   /** Active combos that landed on this post when it was seen */
   hitCombos?: Combo[];
@@ -307,6 +313,8 @@ export interface NightState {
   eventActions: number;
   /** Events dispatched tonight (seeds each event's dice) */
   eventSeq: number;
+  /** Combos started by event actions tonight (unique keys) */
+  comboSeq?: number;
 }
 
 /** Permanent changes earned during a night (from items or event actions). */

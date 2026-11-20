@@ -44,6 +44,8 @@ export interface Balance {
     coffeeMinMult: number;
     /** Sleepiness a post adds never goes below this (so calming posts don't lower it) */
     minPerPost: number;
+    /** A post shows its sleepiness effect when its category adds/removes at least this much */
+    showEffectAt: number;
     /** Drowsy pulse thresholds (sleepiness %) */
     drowsyAt: number;
     veryDrowsyAt: number;
@@ -90,7 +92,7 @@ export interface Balance {
     buffBatteryPct: number;
   };
 
-  /** Sunday bosses */
+  /** Weekend bosses (Saturday minor, Sunday major) */
   bosses: {
     /** Low Power Mode: battery per swipe × this */
     lowPowerBatteryMult: number;
@@ -102,6 +104,11 @@ export interface Balance {
     /** Overexposed: −x per post of that category liked this week, down to floor */
     overexposedPerLike: number;
     overexposedFloor: number;
+    /** Saturday (minor) bosses */
+    adBreakMult: number;
+    lateShiftSleep: number;
+    slumpMult: number;
+    dimBatteryMult: number;
   };
 
   /**
@@ -301,7 +308,7 @@ export const BASE: Balance = {
 
   rewards: { positiveMult: 1, negativeMult: 1, minPositive: 1 },
 
-  sleep: { basePerPost: 2.2, idlePerSec: 0, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, coffeeMinMult: 0.2, minPerPost: 0, timeRampPerMinute: 0, drowsyAt: 90, veryDrowsyAt: 95 },
+  sleep: { basePerPost: 2.2, idlePerSec: 0, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, coffeeMinMult: 0.2, minPerPost: 0, timeRampPerMinute: 0, showEffectAt: 3, drowsyAt: 90, veryDrowsyAt: 95 },
 
   run: { weeks: 3 },
 
@@ -332,7 +339,7 @@ export const BASE: Balance = {
     buffBatteryPct: 20,
   },
 
-  bosses: { lowPowerBatteryMult: 2, burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.15, overexposedFloor: 0.25 },
+  bosses: { lowPowerBatteryMult: 2, burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.15, overexposedFloor: 0.25, adBreakMult: 2, lateShiftSleep: 1, slumpMult: 0.75, dimBatteryMult: 1.5 },
 
   packs: {
     kinds: {

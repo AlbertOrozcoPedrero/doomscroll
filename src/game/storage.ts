@@ -9,11 +9,14 @@ import { SaveData, ShopState } from './types';
 const KEY = 'doomscroll/save/v3';
 
 export async function loadSave(): Promise<SaveData> {
+  let raw: string | null = null;
   try {
-    const raw = await AsyncStorage.getItem(KEY);
+    raw = await AsyncStorage.getItem(KEY);
     if (!raw) return newSave();
     return migrateSave(JSON.parse(raw) as Partial<SaveData>);
   } catch {
+    // never lose a save silently: keep the unreadable one aside before starting fresh
+    if (raw) await AsyncStorage.setItem(`${KEY}/broken`, raw).catch(() => {});
     return newSave();
   }
 }
@@ -39,8 +42,8 @@ function migrateOpenPack(op: SaveData['openPack']): SaveData['openPack'] {
   if (!op?.pack) return null;
   const pack = PACK_MAP[packIdNow(op.pack.id)];
   if (!pack || pack.kind !== op.pack.kind) return null; // e.g. an old tag perk pack
-  const choices = op.choices.filter((c) => c.kind !== 'items' || isItemKey(c.key));
-  return choices.length ? { ...op, pack, choices } : null;
+  const choices = (op.choices ?? []).filter((c) => c && (c.kind !== 'items' || isItemKey(c.key)));
+  return choices.length ? { ...op, pack, choices, taken: op.taken ?? [], picksLeft: Math.min(op.picksLeft ?? 1, pack.picks) } : null;
 }
 
 /** Brings any older save up to date (fields added later get defaults; tag stuff is dropped). */

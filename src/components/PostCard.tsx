@@ -231,8 +231,12 @@ function PostCardBase(p: Props) {
   }
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
-  if (!interactive) {
-    statusExtras.push({ icon: 'dot', node: line('Makes you sleepier') });
+  // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
+  const sleepFx = def.sleep;
+  if (!post.appAd && Math.abs(sleepFx) >= getBalance().sleep.showEffectAt) {
+    const gain = post.sleepGain;
+    const text = sleepFx > 0 ? `Sleepiness +${gain ?? sleepFx}%` : gain !== undefined ? `Keeps you awake: sleepiness +${gain}%` : 'Keeps you awake';
+    seenExtras.push({ icon: sleepFx > 0 ? 'zzz' : 'faceAwake', node: line(text) });
   }
   const Extras = ({ list, sub }: { list: Extra[]; sub?: boolean }) =>
     list.length ? (

@@ -126,6 +126,7 @@ const EMOJI_ICON: Record<string, IconName> = {
   '🎯': 'target', '🏷️': 'tag', '#️⃣': 'hash', '📱': 'phone', '📲': 'phone', '➕': 'plus', '🔋': 'battery', '🪫': 'batteryLow', '⏭': 'skip',
   '🛏️': 'bed', '⚠️': 'warning', '✨': 'sparkle', '⚡': 'bolt', '🔥': 'flame', '🏆': 'trophy', '💀': 'skull', '📺': 'tv', '😴': 'zzz',
   '🔁': 'repeat', '🛍️': 'bag', '🏳️': 'flag', '🔇': 'mute', '📵': 'noPhone', '😵': 'dizzy', '🥱': 'yawn', '🛡️': 'shield',
+  '⬆️': 'chart', '👤': 'people', '🔌': 'battery', '🥤': 'bolt', '🔦': 'sparkle', '🔅': 'sun', '💤': 'zzz',
   '📈': 'chart', '🫂': 'people', '🏃': 'repeat', '😑': 'faceTired', '😪': 'faceSleepy', '🔘': 'radioOn', '⚪': 'radioOff', '🔗': 'link',
 };
 /** Same emoji with or without the variation selector (U+FE0F). */

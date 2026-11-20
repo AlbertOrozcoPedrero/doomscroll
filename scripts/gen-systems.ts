@@ -10,7 +10,8 @@ import { TAGS, tagScope, TYPES, UNIVERSAL_TAGS } from '../src/game/content';
 import { UPGRADES } from '../src/game/economy';
 import { friendMaxLevel, FRIENDS, friendText } from '../src/game/friends';
 import { PACKS } from '../src/game/shop';
-import { allItemKeys, itemInfo } from '../src/game/items';
+import { allItemKeys, itemInfo, itemsByFamily } from '../src/game/items';
+import { ACTION_KINDS, EVENT_TYPES } from '../src/game/events';
 import { BOSSES } from '../src/game/bosses';
 
 const TYPE_LABEL = Object.fromEntries(TYPES.map((t) => [t.id, `${t.icon} ${t.label}`]));
@@ -46,10 +47,10 @@ p('- **Seen value:** 🧠 you get (or lose) the moment the post appears.');
 p('- **Like value:** 🧠 you get when you like it (costs 1 like).');
 p(`- **Rarity:** Rare ×${b.rarity.rareMult} (${b.rarity.rare * 100}%), Viral ×${b.rarity.viralMult} (${b.rarity.viral * 100}%). Only good categories can be rare.`);
 p(b.tolerance.decay === 1 ? '- **Tolerance:** off by default (repeat categories are not penalised). The Variety Seeker friend rewards new categories instead.' : `- **Tolerance:** ×${b.tolerance.decay} per repeat (floor ×${b.tolerance.floor}).`);
-p('- **Breakdown:** each post shows *base → actual* and, on tap, every step that changed it (rarity, tolerance, perks, combo, apps, friends).', '');
+p('- **Breakdown:** each post shows *base → actual* and, on tap, every step that changed it (rarity, buffs, category upgrades, combo, apps, friends, bosses).', '');
 p('| Category | Seen | Like | Sleepiness | Good? | Exclusive tag | Shared tags |', '|---|---|---|---|---|---|---|');
 for (const t of TYPES) p(`| ${t.icon} ${t.label} | ${range(t.view)} | ${range(t.like)} | ${t.sleep >= 0 ? '+' : ''}${t.sleep} | ${t.positive ? 'yes' : 'no'} | ${TAG_LABEL[t.ownTag]} | ${t.sharedTags.map((x) => TAG_LABEL[x]).join(' ')} |`);
-p('', '### Tags', '');
+p('', '### Tags (flavour only)', '', '**Tags have no gameplay effect for now:** nothing (apps, friends, items, combos, upgrades) reads them.', '');
 p(`A post carries ${b.tags.min}–${b.tags.max} tags, only from its category's pool: its **exclusive** tag (only ever on that category), its **2 shared** tags (each shared by a few categories), and the **universal** tags (any post). Pick weights: exclusive ${b.tags.weights.own}, shared ${b.tags.weights.shared}, universal ${b.tags.weights.universal} (+${b.tags.signatureBonus} for the channel's signature tags). So themes like Food + #yummy + #aesthetic are buildable, and #floof never shows on Food. **Ads never have tags.**`, '');
 p(`Universal: ${UNIVERSAL_TAGS.map((t) => TAG_LABEL[t]).join(' · ')}`, '');
 p('| Shared tag | Shows on |', '|---|---|');
@@ -70,10 +71,10 @@ p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.co
 p(`| 🔋 Battery | ${b.share.weights.battery} | +${b.share.battery}% battery |`);
 p(`| 😴 Wake up | ${b.share.weights.sleep} | −${b.share.sleep} sleepiness |`);
 p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |`);
-p('', 'No sharing on the Group Chat Muted boss night.', '');
+p('', 'No sharing on the Group Chat Muted (Sunday) or Friends Busy (Saturday) boss nights.', '');
 
 p('## 3. Combos', '');
-p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: [👀 Seen] **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%; flat combos only add to Seen) or "[👀 Seen / ❤️ Like] **Mult ×N**" with N = ${b.combo.mults.join('/')} (Mult combos multiply both values) (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else one of its tags or another category. Combos stack and show in the pile at the top of the screen.`, '');
+p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still waits for, counting down ×3 → ×2 → (none). ${b.combo.chance * 100}% of good posts carry one: "If the next post is [X]: [👀 Seen] **+${b.combo.adds.join('/+')} 🧠**" (${b.combo.addChance * 100}%; flat combos only add to Seen) or "[👀 Seen / ❤️ Like] **Mult ×N**" with N = ${b.combo.mults.join('/')} (Mult combos multiply both values) (or within the next ${Math.max(...b.combo.windows)} posts). Like the post to activate it. X is the post's own category ${b.combo.sameTypeChance * 100}% of the time, else another good category. Combos stack and show in the pile at the top of the screen.`, '');
 
 p('## 4. Night end, battery, sleep, target', '');
 p(`- 🔋 Battery: −${b.battery.perSwipe}% per swipe (nothing else uses battery). Max ${b.start.battery}% (+${b.perLevel.battery}% per Bigger Battery level).`);
@@ -82,38 +83,45 @@ p(`- Falling asleep: +${b.night.asleepBonus * 100}% bonus. Dead phone: no bonus.
 p(`- 🎯 Target: ${b.target.base} + ${b.target.perNight}·n + ${b.target.accel}·n² (n = night − 1). Missing it ends the run.`);
 p(`- 📺 Stay awake (rewarded ad, ${b.monetization.revivesPerNight}× per night, only if below target): −${b.monetization.reviveSleep}% sleep or +${b.monetization.reviveBatteryPct}% battery.`, '');
 
-p(`## 5. Run structure: ${b.run.weeks} weeks, Sunday bosses, skipping`, '');
+p(`## 5. Run structure: ${b.run.weeks} weeks, weekend bosses, skipping`, '');
 p(`- A run is **${b.run.weeks} weeks × ${NIGHTS_PER_WEEK} nights** (${b.run.weeks * NIGHTS_PER_WEEK}). Survive the last night to **win**. Miss a target and the run ends.`);
-p('- Before every night (except the very first) the **week overview** shows the week (✓ played, ⏭ skipped), every night\'s target, tonight, and this week\'s **Sunday boss**.');
-p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 Seen] perk level, or a buff for the next night ([👀 Seen] +${b.skip.buffSeenAdd[0]}–${b.skip.buffSeenAdd[1]} 🧠 on a category, +${b.skip.buffLikes} likes, +${b.skip.buffReports} report, +${b.skip.buffBatteryPct}% battery). Odds (weights): ${Object.entries(b.skip.kindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}.`);
-p(`- **Bosses** (${b.run.weeks} of these ${BOSSES.length} per run, one per Sunday, random order):`, '');
-for (const x of BOSSES) p(`  - ${x.icon} **${x.name}**: ${plain(x.description)}`);
+p('- Before every night (except the very first) the **week overview** shows the week (✓ played, ⏭ skipped), every night\'s target, how much 🧠 you have, tonight\'s target, and this weekend\'s bosses (**Saturday** minor boss in orange, **Sunday** boss in red). Go to bed is the last button.');
+p(`- **Skip** any non-boss night: no night and no shop, but you get a reward: 🧠 (${b.skip.dopamineBase} + ${b.skip.dopaminePerNight}×night), a random item, a free [👀 Seen] category upgrade level (a category that isn't maxed), or a buff for the next night ([👀 Seen] +${b.skip.buffSeenAdd[0]}–${b.skip.buffSeenAdd[1]} 🧠 on a category, +${b.skip.buffLikes} likes, +${b.skip.buffReports} report, +${b.skip.buffBatteryPct}% battery). Odds (weights): ${Object.entries(b.skip.kindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}.`);
+p(`- **Boss nights** can't be skipped. Each week draws one Saturday (minor) and one Sunday boss, no repeats in a run:`, '');
+p('  - Saturday (easier):');
+for (const x of BOSSES.filter((x) => x.tier === 'minor')) p(`    - ${x.icon} **${x.name}**: ${plain(x.description)}`);
+p('  - Sunday:');
+for (const x of BOSSES.filter((x) => x.tier === 'major')) p(`    - ${x.icon} **${x.name}**: ${plain(x.description)}`);
 p('');
 
 p('## 6. Items (consumables, max ' + b.items.slots + ')', '');
-p('From Item packs or skip rewards; use them during a night from 🎒 (one use each).', '');
-const seen = new Set<string>();
-for (const k of allItemKeys()) {
-  const it = itemInfo(k);
-  const fam = k.split(':')[0];
-  if (seen.has(fam)) continue;
-  seen.add(fam);
-  p(`- ${it.icon} **${fam === 'hype' ? '[Category] Hype' : fam === 'tagboost' ? '[#tag] Boost' : it.name}**: ${plain(fam === 'hype' ? `[see] that category [+${b.items.hypeSeenAdd}] tonight` : fam === 'tagboost' ? `[see] that tag [+${b.items.tagBoostSeenAdd}] tonight` : it.description)}`);
+p('From item offers, Item packs or skip rewards (all three use the same pool and odds); use them during a night from 🎒 (one use each). Every item runs as event actions. Odds: each family gets its weight, split evenly over its items.', '');
+for (const fam of itemsByFamily()) {
+  p(`- **${fam.label}** (weight ${b.items.familyWeights[fam.id]}):`);
+  const shown = new Set<string>();
+  for (const k of allItemKeys()) {
+    const it = itemInfo(k, b);
+    const [id, t] = k.split(':');
+    if (it.family !== fam.id || shown.has(id)) continue;
+    shown.add(id);
+    const lbl = t ? TYPE_LABEL[t as keyof typeof TYPE_LABEL] : '';
+    p(`  - ${it.icon} **${t ? it.name.replace(TYPES.find((x) => x.id === t)!.label, '[Category]') : it.name}** (${it.rarity}): ${t ? plain(it.description).replace(`[${lbl}]`, 'that category') : plain(it.description)}`);
+  }
 }
-p('');
+p('', 'Level Up is never offered for a category that is already maxed.', '');
 
 p('## 7. Shop', '');
-p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of phone, feed, perk, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): ${b.shop.maxRefreshes} per morning (more from friends/apps), costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each).`, '');
-p('### Phone upgrades', '', '| Upgrade | Lv 0 → Lv 1 | Base cost |', '|---|---|---|');
+p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of account, feed, category, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): ${b.shop.maxRefreshes} per morning (more from friends/apps), costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each).`, '');
+p('### Account upgrades', '', '| Upgrade | Lv 0 → Lv 1 | Base cost |', '|---|---|---|');
 for (const u of UPGRADES) p(`| ${u.emoji} ${u.name} | ${plain(u.describe(0, b))} → ${plain(u.describe(1, b))} | ${b.costs[u.id]} |`);
 p('', `Costs grow ×${b.costs.growth} per level (max ${b.maxUpgradeLevel}; Ad Blocker max ${b.ads.maxBlockLevel}).`, '');
 p('### Feed tweaks', '', `**+ / − [category]**: frequency ±${b.typeBias.stepPct * 100}% per level (−${b.typeBias.maxLevel} … +${b.typeBias.maxLevel}). Cost ${b.costs.typeBias} × ${b.costs.typeBiasGrowth}^|level|; moving back toward 0 is free. (Ads aren't tunable: use Ad Blocker.)`, '');
-p('### Perks (per tag)', '', `- **[👀 Seen] [#tag]**: +${b.tagPerk.flatPerLevel} 🧠 per level on posts with that tag.`, `- **[❤️ Like] [#tag]**: +${b.tagPerk.likeFlatPerLevel} 🧠 per level on posts with that tag.`, `- Max ${b.tagPerk.maxLevel} levels each. Cost ${b.costs.tagPerk} × ${b.costs.growth}^level.`, '');
-p('### Packs (pick from cards; tier is random)', '', '| Pack | Cards | Keep | Base price |', '|---|---|---|---|');
-for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${roundPrice(pk.baseCost, b)} |`);
+p('### Category upgrades (good categories only)', '', `- **[👀 Seen] [category]**: +${b.categoryPerk.seenPerLevel} 🧠 per level on posts of that category.`, `- **[❤️ Like] [category]**: +${b.categoryPerk.likePerLevel} 🧠 per level when you like one.`, `- Max ${b.categoryPerk.maxLevel} levels each. Cost ${b.costs.categoryPerk} × ${b.costs.growth}^level. Levels also come from Level Up items, skip rewards and (later) event triggers.`, '');
+p('### Packs (pick from cards; tier is random)', '', 'Tiers: basic, **Trending** (more cards), **Viral** (keep 2).', '', '| Pack | Cards | Keep | Base price | Weight |', '|---|---|---|---|---|');
+for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${roundPrice(pk.baseCost, b)} | ${pk.weight || 'hidden'} |`);
 p('', `Pack prices +${b.shop.packPriceGrowthPerNight * 100}% per night.`, '');
 
-p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', `Anonymous for now (no names; random generation planned). Perks are always on. Applied after apps. Silenced by the Group Chat Muted boss. **Levels:** getting a friend you already have (shop offer or Friend Requests pack) levels it up, up to Lv ${b.friends.maxLevel}; each level makes its effect stronger, and removing it gives back the rarity value × its level (${Object.entries(b.friends.unfriendValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠 per level).`, '', `| Friend | Category (shares) | Rarity | Lv 1 | Lv ${b.friends.maxLevel} |`, '|---|---|---|---|---|');
+p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', `Anonymous for now (no names; random generation planned). Effects are always on. Applied after apps. Silenced by the Group Chat Muted boss. **Levels:** getting a friend you already have (shop offer or Friend Requests pack) levels it up, up to Lv ${b.friends.maxLevel}; each level makes its effect stronger, and removing it gives back the rarity value × its level (${Object.entries(b.friends.unfriendValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠 per level).`, '', `| Friend | Category (shares) | Rarity | Lv 1 | Lv ${b.friends.maxLevel} |`, '|---|---|---|---|---|');
 for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(friendText(f, 1))} | ${friendMaxLevel(f.id) > 1 ? plain(friendText(f, b.friends.maxLevel)) : "doesn't level"} |`);
 p('');
 
@@ -135,6 +143,12 @@ p('| `extraRefreshes` | more shop refreshes per morning | The Bargain Hunter |')
 p('| `seen` + `firstOfType` | bonus the first time a category appears tonight | The Variety Seeker |');
 p('| `mirror` (apps only) | copy the app below | Mirror |', '');
 
+p('## Event triggers (engine ready, no content uses them yet)', '');
+p('Apps and friends can also react to events through `on` handlers (`src/game/events.ts`). Items already run through the same actions.', '');
+p(`- **Events:** ${EVENT_TYPES.join(', ')}.`);
+p(`- **Actions (closed list):** ${ACTION_KINDS.join(', ')}. Tonight-only except feedLevel / categoryLevel (kept for the run, banked when the night ends; clamped when written).`);
+p(`- **Safety:** apps (dock order) then friends; each listener has its own seeded dice; actions never fire new events (no chaining); max ${b.events.maxActionsPerEvent} actions per event and ${b.events.maxActionsPerNight} per night; malformed actions are ignored; handlers get a read-only night.`);
+p('- **Timing:** post values are computed when a post is SEEN, so value / feed actions affect the following posts, never the one on screen. Feed changes re-roll the pre-generated next post.', '');
 p('## 11. Difficulty presets', '');
 for (const [id, d] of Object.entries(DIFFICULTIES)) p(`- **${d.label}** (\`${id}\`): ${d.description}`);
 p('');

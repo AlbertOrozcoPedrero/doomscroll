@@ -32,7 +32,7 @@ import {
   unfollowCurrent,
   useItem,
 } from '../engine';
-import { Action, ACTION_KINDS, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
+import { Action, ACTION_KINDS, catLevel, biasLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
 import { FRIENDS, friendMaxLevel } from '../friends';
 import { allItemKeys, isItemKey } from '../items';
 import { APPS } from '../apps';
@@ -109,7 +109,24 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   for (const c of n.activeCombos) if (c.remaining < 1 || c.mult < 1) fail(`combo ${c.key} remaining ${c.remaining} mult ${c.mult}`, where);
   for (const bf of n.buffs) if (bf.weightMult !== undefined && bf.weightMult < 0) fail('negative weight buff', where);
   const keys = new Set(n.activeCombos.map((c) => c.key));
-  if (keys.size !== n.activeCombos.length) fail('duplicate combo keys', where);
+  if (keys.size !== n.activeCombos.length) fail(`duplicate combo keys ${n.activeCombos.map((c) => c.key).join(',')}`, where);
+  // effective run levels (save + tonight) stay in range, and so does the stored delta
+  for (const t of TYPES) {
+    for (const w of ['see', 'like'] as const) {
+      const raw = (w === 'see' ? ctx.catSeen : ctx.catLike)[t.id] + ((w === 'see' ? n.runDelta.catSeen : n.runDelta.catLike)?.[t.id] ?? 0);
+      if (raw < 0 || raw > b.categoryPerk.maxLevel || raw !== catLevel(ctx, n.runDelta, w, t.id)) fail(`run level ${w} ${t.id} = ${raw}`, where);
+    }
+    const bias = ctx.typeBias[t.id] + (n.runDelta.typeBias?.[t.id] ?? 0);
+    if (Math.abs(bias) > b.typeBias.maxLevel || bias !== biasLevel(ctx, n.runDelta, t.id)) fail(`run bias ${t.id} = ${bias}`, where);
+  }
+}
+
+/** Freezes a night so any mutation (engine or handler) throws. */
+export function deepFreeze<T>(v: T, seen = new Set<unknown>()): T {
+  if (!v || typeof v !== 'object' || seen.has(v)) return v;
+  seen.add(v);
+  for (const x of Object.values(v as object)) deepFreeze(x, seen);
+  return Object.freeze(v);
 }
 
 export function checkSave(s: SaveData, where: string) {
@@ -154,9 +171,9 @@ function randomAction(r: Rng): Action {
     case 'dopamine':
       return { kind, amount: amt };
     case 'battery':
-      return { kind, pct: amt };
+      return { kind, pct: r() < 0.2 ? amt + r() : amt };
     case 'sleep':
-      return { kind, amount: amt };
+      return { kind, amount: r() < 0.2 ? amt + r() : amt };
     case 'charges':
       return { kind, charge: pick(r, CHARGES), amount: Math.round((r() - 0.3) * 4) };
     case 'combo':
@@ -183,8 +200,20 @@ export function chaosListeners(count = 2): AppHooks[] {
         const n = Math.floor(s.rng() * 5);
         const out: Action[] = Array.from({ length: n }, () => randomAction(s.rng));
         // malformed actions must be ignored, never crash or corrupt the night
-        if (s.rng() < 0.05) out.push({ kind: 'dopamine', amount: NaN } as Action, { kind: 'buff', type: 'nope' as TypeId, seenAdd: 3 }, null as unknown as Action);
+        if (s.rng() < 0.05)
+          out.push(
+            { kind: 'dopamine', amount: NaN } as Action,
+            { kind: 'battery', pct: Infinity },
+            { kind: 'combo', type: 'pets', mult: 1e9, window: -4 },
+            { kind: 'feedTonight', type: 'food', mult: 1e9 },
+            { kind: 'charges', charge: 'likes' } as unknown as Action,
+            { kind: 'item', key: 'tagboost:cute' },
+            { kind: 'buff', type: 'nope' as TypeId, seenAdd: 3 },
+            null as unknown as Action,
+          );
         if (s.rng() < 0.01) throw new Error('handler blew up');
+        // handlers get a frozen night: trying to mutate it throws (and is ignored), never corrupts state
+        if (s.rng() < 0.02) (s as unknown as { night: NightState }).night.items.push('powerbank');
         return out;
       };
     }
@@ -209,7 +238,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
   const ctx = ctxFromSave(save);
   if (o.chaos) ctx.apps = [...ctx.apps, ...chaosListeners()];
   const maxSteps = o.maxSteps ?? 250;
-  let n = startNight(save);
+  let n = deepFreeze(startNight(save, undefined, ctx));
   checkNight(n, ctx, `night ${save.day} start`);
   for (let step = 0; step < maxSteps; step++) {
     if (n.ended) {
@@ -233,6 +262,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     else if (roll < 0.97) n = tick(ctx, n, r() * 5);
     else if (roll < 0.975) n = goToSleep(n);
     else n = nextPost(ctx, n);
+    n = deepFreeze(n);
     stats.steps++;
     stats.events += (n.eventSeq ?? 0) - (before.eventSeq ?? 0);
     stats.actions += n.eventActions - before.eventActions;

@@ -1,6 +1,6 @@
 import { getBalance } from '../balance';
 import { newSave } from '../economy';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, typeWeight, useItem } from '../engine';
+import { applyResult, ctxFromSave, finishNight, likeCurrent, likeSaved, nextPost, startNight, toggleSave, typeWeight, useItem } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
 import { allItemKeys, itemActions, itemInfo, itemWeight } from '../items';
 import { NightState } from '../types';
@@ -143,5 +143,21 @@ describe('items', () => {
     const n = useItem(ctx, { ...startNight(save), items: ['levelup:travel'] }, 0);
     const after = applyResult(save, finishNight(ctx, { ...n, ended: 'asleep' }));
     expect(after.catSeen.travel).toBe(save.catSeen.travel + ctx.b.items.levelUpLevels);
+  });
+});
+
+describe('saved posts', () => {
+  it('liking a saved post that is still on screen can’t be repeated (no unsave refund / double like)', () => {
+    const ctx = ctxFromSave(save);
+    let n = startNight(save);
+    for (let i = 0; i < 30 && n.posts[n.index].type === 'ads'; i++) n = nextPost(ctx, n);
+    n = { ...n, savesLeft: 2, likesLeft: 5 };
+    const saved = toggleSave(n, ctx);
+    const id = saved.posts[saved.index].id;
+    const liked = likeSaved(saved, id, ctx);
+    expect(liked.posts[liked.index].liked).toBe(true);
+    expect(liked.posts[liked.index].saved).toBe(false);
+    // tapping the bookmark again now does nothing (it's liked): no refund, no second save
+    expect(toggleSave(liked, ctx)).toBe(liked);
   });
 });

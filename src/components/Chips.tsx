@@ -259,14 +259,13 @@ export function ChoiceDetail({
     const toColor = kind === 'phone' ? '#fff' : good ? '#3ddc84' : '#ff5c5c';
     const lead = kind === 'feed' ? 'Frequency ' : '';
     const tail = kind === 'category' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
-    // category upgrades say which value they change first: [Seen] +2 → +4 🧠
+    // category upgrades: "+2 → +4 🧠 per view" (the title already says Seen / Like and the category)
     if (kind === 'category')
       return (
         <View style={styles.inline}>
-          <ActionChip action={keyId.endsWith(':like') ? 'like' : 'see'} small />
           <Text style={styles.from}>{change.from}</Text>
           <Text style={styles.arrow}> → </Text>
-          <IconText style={[styles.to, { color: toColor }]}>{`${change.to} 🧠`}</IconText>
+          <IconText style={[styles.to, { color: toColor }]}>{`${change.to}${tail}`}</IconText>
         </View>
       );
     // account upgrades carry action icons ([icon:heart] …), so they go through RichText

@@ -4,7 +4,7 @@
  *      npx tsx scripts/simulate.ts hard
  */
 import { Difficulty, getBalance } from '../src/game/balance';
-import { tagScope, tagsForType, TYPES } from '../src/game/content';
+import { TYPES } from '../src/game/content';
 import { FRIEND_MAP } from '../src/game/friends';
 import { breakdownLines } from '../src/game/breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';

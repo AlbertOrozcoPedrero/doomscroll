@@ -34,7 +34,7 @@ import {
   unfriendValue,
   uninstallApp,
 } from '../game/shop';
-import { SaveData, ShopOffer, TagId } from '../game/types';
+import { SaveData, ShopOffer } from '../game/types';
 import { colors } from '../theme';
 import { useRunStore } from '../state/runStore';
 

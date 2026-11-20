@@ -21,18 +21,23 @@ import {
   followCurrent,
   goToSleep,
   unfollowCurrent,
-  likeCurrent,
+  likeCurrent as likeC,
   showSaved,
   nextPost,
   projectedTotal,
   reportCurrent,
   revive,
-  saveCurrent,
+  saveCurrent as saveC,
   startNight,
   tick,
   useItem,
 } from '../engine';
 import { NightState, SaveData } from '../types';
+
+// a plain ctx (no apps / friends): these checks are about the rules, not about event listeners
+const plainCtx = () => ctxFromSave(newSave(1));
+const likeCurrent = (n: NightState) => likeC(n, plainCtx());
+const saveCurrent = (n: NightState) => saveC(n, plainCtx());
 
 
 

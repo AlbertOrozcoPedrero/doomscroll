@@ -57,7 +57,7 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   boss: bossFor(save, save.day),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
-  shareFriends: bossFor(save, save.day) === 'muted' ? [] : save.friends.filter((id) => FRIEND_MAP[id]),
+  shareFriends: bossFor(save, save.day) === 'muted' || bossFor(save, save.day) === 'quietchat' ? [] : save.friends.filter((id) => FRIEND_MAP[id]),
 });
 
 /** Dopamine needed to survive night `day`. */
@@ -73,7 +73,7 @@ export type FeedState = Pick<NightState, 'reportWeights'> & Partial<Pick<NightSt
 
 export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
   const apps = typeWeightMult(ctx.apps, type);
-  if (type === 'ads') return apps * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
+  if (type === 'ads') return apps * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock) * (ctx.boss === 'adbreak' ? ctx.b.bosses.adBreakMult : 1);
   // tonight's Spotlight / Mute (items or event actions)
   const tonight = (feed.buffs ?? []).reduce((acc, bf) => (bf.type === type && bf.weightMult !== undefined ? acc * Math.max(0, bf.weightMult) : acc), 1);
   return apps * tonight * TYPE_MAP[type].baseWeight * feed.reportWeights[type] * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
@@ -366,6 +366,7 @@ function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
   };
 }
 
+// (tag combos are no longer created; old saved posts may still carry one)
 export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'>) =>
   match.kind === 'type' ? post.type === match.id : post.tags.includes(match.id);
 
@@ -390,7 +391,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const post = night.posts[i];
   if (!post) return night;
   const drained = (n: NightState) =>
-    i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : 1)) * 10) / 10;
+    i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
   if (post.seen) {
     // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
     // linked effects still count this post (they just can't land on it)
@@ -483,12 +484,14 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = multStep(likeReward, m, '📵 Overexposed', likeSteps);
   }
 
-  // Boss: Sunday Burnout halves everything you gain (rounded down).
-  if (ctx.boss === 'burnout') {
+  // Boss: Sunday Burnout halves everything you gain, Saturday Slump takes a quarter (rounded down).
+  if (ctx.boss === 'burnout' || ctx.boss === 'slump') {
+    const m = ctx.boss === 'burnout' ? ctx.b.bosses.burnoutMult : ctx.b.bosses.slumpMult;
+    const label = ctx.boss === 'burnout' ? '😵 Sunday Burnout' : '😑 Saturday Slump';
     const half = (v: number, steps: Step[]) => {
       if (v <= 0) return v;
-      const next = Math.floor(v * ctx.b.bosses.burnoutMult);
-      steps.push({ source: '😵 Sunday Burnout', delta: next - v, mult: ctx.b.bosses.burnoutMult });
+      const next = Math.floor(v * m);
+      steps.push({ source: label, delta: next - v, mult: m });
       return next;
     };
     viewReward = half(viewReward, viewSteps);
@@ -499,9 +502,11 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = post.appAd
     ? 0
-    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post)) *
+    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post) + (ctx.boss === 'lateshift' ? b.bosses.lateShiftSleep : 0)) *
       sleepMultiplier(ctx.upgrades.coffee, b) *
       product(ctx.apps, 'sleepMult');
+  // shown on the post ("Sleepiness +5.7%") for categories that change it a lot
+  seen.sleepGain = Math.round(sleepGain * 10) / 10;
 
   // keep anything queued after it (posts pushed down by a saved post)
   const posts = night.posts.slice();
@@ -522,16 +527,19 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   };
   // Events (before the next post is generated, so feed changes already apply to it).
   if (!post.appAd) {
+    const before = next;
     if (hits > 0) next = dispatch(ctx, ctx.apps, next, { type: 'combo', post: seen, hits }, OPTS);
     next = dispatch(ctx, ctx.apps, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
+    // an upcoming post that already exists (after a saved post was shown) follows the new feed rules
+    next = settle(ctx, before, next);
   }
   next = checkEnd(next);
   if (!next.ended && !next.posts[i + 1]) next = { ...next, posts: [...next.posts, generatePost(ctx, next, i + 1)] };
   return next;
 }
 
-export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)): NightState {
-  const ctx = ctxFromSave(save);
+/** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
+export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day), ctx: Ctx = ctxFromSave(save)): NightState {
   const { b } = ctx;
   const max = batteryMax(save.upgrades.battery, b);
   const forgot = save.day > 1 && rngFor(seed, 'charge')() < b.night.forgotChargeChance;
@@ -655,8 +663,8 @@ function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: 
 
 const current = (n: NightState) => n.posts[n.index];
 
-/** Like the post on screen. Pass `ctx` to let apps / friends react (the store always does). */
-export function likeCurrent(night: NightState, ctx?: Ctx): NightState {
+/** Like the post on screen (apps / friends can react to it through events). */
+export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
   if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.likesLeft <= 0) return night;
   const posts = night.posts.slice();
@@ -671,7 +679,7 @@ export function likeCurrent(night: NightState, ctx?: Ctx): NightState {
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
-  return ctx ? fire(ctx, n, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] }) : n;
+  return fire(ctx, n, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
 }
 
 export function reportCurrent(ctx: Ctx, night: NightState): NightState {
@@ -732,7 +740,7 @@ export function followCurrent(ctx: Ctx, night: NightState): NightState {
   return fire(ctx, n, { type: 'follow', post: posts[night.index] });
 }
 
-export function saveCurrent(night: NightState, ctx?: Ctx): NightState {
+export function saveCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
   if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.savesLeft <= 0) return night;
   const saved: Post = { ...post, saved: true };
@@ -745,7 +753,7 @@ export function saveCurrent(night: NightState, ctx?: Ctx): NightState {
     savesLeft: night.savesLeft - 1,
     savedCount: night.savedCount + 1,
   };
-  return ctx ? fire(ctx, n, { type: 'save', post: saved }) : n;
+  return fire(ctx, n, { type: 'save', post: saved });
 }
 
 /** Tap the bookmark again on the same post: unsave it and get the save back. */
@@ -764,7 +772,7 @@ export function unsaveCurrent(night: NightState): NightState {
 }
 
 /** Bookmark tap: save the post on screen, or unsave it if it's already saved. */
-export function toggleSave(night: NightState, ctx?: Ctx): NightState {
+export function toggleSave(night: NightState, ctx: Ctx): NightState {
   return current(night)?.saved ? unsaveCurrent(night) : saveCurrent(night, ctx);
 }
 
@@ -778,11 +786,14 @@ export function endOutcome(ctx: Ctx, night: NightState, adReady: boolean): EndOu
 }
 
 /** Like a post from the saved tray: collects its like reward and fires its combo now. */
-export function likeSaved(night: NightState, postId: string, ctx?: Ctx): NightState {
+export function likeSaved(night: NightState, postId: string, ctx: Ctx): NightState {
   const post = night.saved.find((p) => p.id === postId);
   if (night.ended || !post || night.likesLeft <= 0) return night;
   const n: NightState = {
     ...night,
+    // the same post may still be in the feed (e.g. on screen): it's liked now, and no longer saved
+    // (otherwise unsaving it would refund the save and it could be saved and liked again)
+    posts: night.posts.some((p) => p.id === postId) ? night.posts.map((p) => (p.id === postId ? { ...p, saved: false, liked: true } : p)) : night.posts,
     saved: night.saved.filter((p) => p.id !== postId),
     likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
@@ -791,7 +802,7 @@ export function likeSaved(night: NightState, postId: string, ctx?: Ctx): NightSt
     activeCombos: activate(night, post.combo, post.emoji, `${post.id}-saved`),
     bestPost: trackBest(night, post, post.likeReward),
   };
-  return ctx ? fire(ctx, n, { type: 'like', post: { ...post, liked: true }, firstOfType: !night.typeLiked[post.type] }) : n;
+  return fire(ctx, n, { type: 'like', post: { ...post, liked: true }, firstOfType: !night.typeLiked[post.type] });
 }
 
 /** Idle drowsiness while the app is open. */

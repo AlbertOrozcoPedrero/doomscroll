@@ -15,6 +15,7 @@
  */
 import type { Balance } from './balance';
 import { TYPE_MAP } from './content';
+import { isItemKey } from './items';
 import { rngFor, Rng } from './rng';
 import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
 
@@ -79,6 +80,10 @@ export interface ActionCtx {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const validType = (t: unknown): t is TypeId => typeof t === 'string' && t in TYPE_MAP;
+/** Category actions never target ads (they'd cancel the ad penalty; ads have the Ad Blocker) */
+const feedType = (t: unknown): t is TypeId => validType(t) && t !== 'ads';
+/** A usable, non-zero amount */
+const amt = (v: unknown): v is number => ok(v) && Math.round(v) !== 0;
 
 /** Actions that change which posts show up (the pre-generated next post must be re-rolled). */
 export const affectsFeed = (a: Action) => a.kind === 'feedTonight' || a.kind === 'feedLevel';
@@ -144,7 +149,15 @@ export interface ApplyOpts {
   itemName?: (key: string) => string;
 }
 
-const addDelta = (rec: Partial<Record<TypeId, number>> | undefined, t: TypeId, v: number) => ({ ...rec, [t]: (rec?.[t] ?? 0) + v });
+/**
+ * Adds to a run delta, clamped when written (so +1 at max is refused and a later −1 still counts):
+ * the stored delta always keeps base + delta inside [lo, hi].
+ */
+const addDelta = (rec: Partial<Record<TypeId, number>> | undefined, t: TypeId, base: number, v: number, lo: number, hi: number) => {
+  const cur = rec?.[t] ?? 0;
+  const next = clamp(base + cur + v, lo, hi) - base;
+  return next === cur ? null : { ...rec, [t]: next };
+};
 
 /**
  * Applies one action. Invalid actions (unknown category, NaN…) do nothing.
@@ -155,16 +168,16 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
   let n: NightState | null = null;
   switch (a.kind) {
     case 'dopamine':
-      if (ok(a.amount)) n = { ...night, earned: night.earned + Math.round(a.amount) };
+      if (amt(a.amount)) n = { ...night, earned: night.earned + Math.round(a.amount) };
       break;
     case 'battery':
-      if (ok(a.pct)) n = { ...night, battery: clamp(Math.round(night.battery + (night.batteryMax * a.pct) / 100), 0, night.batteryMax) };
+      if (amt(a.pct)) n = { ...night, battery: clamp(Math.round(night.battery + (night.batteryMax * a.pct) / 100), 0, night.batteryMax) };
       break;
     case 'sleep':
-      if (ok(a.amount)) n = { ...night, sleepiness: clamp(night.sleepiness + a.amount, 0, 100) };
+      if (amt(a.amount)) n = { ...night, sleepiness: clamp(night.sleepiness + Math.round(a.amount), 0, 100) };
       break;
     case 'charges': {
-      if (!ok(a.amount)) break;
+      if (!amt(a.amount)) break;
       const v = Math.round(a.amount);
       if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v) };
       else if (a.charge === 'reports') n = { ...night, reportsLeft: Math.max(0, night.reportsLeft + v) };
@@ -174,46 +187,60 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       break;
     }
     case 'combo': {
-      if (!validType(a.type) || !ok(a.window)) break;
-      const window = Math.max(1, Math.round(a.window));
+      if (!feedType(a.type) || !ok(a.window)) break;
+      const window = clamp(Math.round(a.window), 1, 10);
       const add = ok(a.add) && a.add > 0 ? Math.round(a.add) : undefined;
-      const mult = add ? 1 : ok(a.mult) ? Math.max(1, a.mult) : 1;
+      const mult = add ? 1 : ok(a.mult) ? clamp(a.mult, 1, 10) : 1;
       if (!add && mult === 1) break;
-      const combo: ActiveCombo = { match: { kind: 'type', id: a.type }, mult, ...(add ? { add } : {}), window, remaining: window, sourceEmoji: a.emoji ?? '⚡', key: `ev-${night.eventSeq}-${night.eventActions}-${night.eventLog.length}-${night.activeCombos.length}` };
-      n = { ...night, activeCombos: [...night.activeCombos, combo] };
+      const combo: ActiveCombo = { match: { kind: 'type', id: a.type }, mult, ...(add ? { add } : {}), window, remaining: window, sourceEmoji: a.emoji ?? '⚡', key: `ev-${night.eventSeq}-${(night.comboSeq ?? 0)}` };
+      n = { ...night, activeCombos: [...night.activeCombos, combo], comboSeq: (night.comboSeq ?? 0) + 1 };
       break;
     }
     case 'buff':
-      if (validType(a.type) && ok(a.seenAdd) && a.seenAdd !== 0) n = { ...night, buffs: [...night.buffs, { source, type: a.type, seenAdd: Math.round(a.seenAdd) } as NightBuff] };
+      if (feedType(a.type) && amt(a.seenAdd)) n = { ...night, buffs: [...night.buffs, { source, type: a.type, seenAdd: Math.round(a.seenAdd) } as NightBuff] };
       break;
     case 'feedTonight':
-      if (validType(a.type) && ok(a.mult) && a.mult >= 0 && a.mult !== 1) n = { ...night, buffs: [...night.buffs, { source, type: a.type, weightMult: a.mult }] };
+      if (feedType(a.type) && ok(a.mult) && a.mult >= 0 && a.mult !== 1) n = { ...night, buffs: [...night.buffs, { source, type: a.type, weightMult: Math.min(a.mult, 10) }] };
       break;
     case 'feedLevel':
-      if (validType(a.type) && a.type !== 'ads' && ok(a.amount) && Math.round(a.amount) !== 0)
-        n = { ...night, runDelta: { ...night.runDelta, typeBias: addDelta(night.runDelta.typeBias, a.type, Math.round(a.amount)) } };
+      if (feedType(a.type) && amt(a.amount)) {
+        const m = b.typeBias.maxLevel;
+        const d = addDelta(night.runDelta.typeBias, a.type, actx.typeBias[a.type], Math.round(a.amount), -m, m);
+        if (d) n = { ...night, runDelta: { ...night.runDelta, typeBias: d } };
+      }
       break;
     case 'categoryLevel': {
-      if (!validType(a.type) || !ok(a.amount) || Math.round(a.amount) === 0) break;
+      if (!feedType(a.type) || !amt(a.amount)) break;
       const key = a.action === 'like' ? 'catLike' : 'catSeen';
-      n = { ...night, runDelta: { ...night.runDelta, [key]: addDelta(night.runDelta[key], a.type, Math.round(a.amount)) } };
+      const d = addDelta(night.runDelta[key], a.type, actx[key][a.type], Math.round(a.amount), 0, b.categoryPerk.maxLevel);
+      if (d) n = { ...night, runDelta: { ...night.runDelta, [key]: d } };
       break;
     }
     case 'item': {
-      if (typeof a.key !== 'string' || !a.key) break;
+      if (typeof a.key !== 'string' || !isItemKey(a.key)) break;
       const items = [...night.items, a.key];
       n = { ...night, items: items.slice(Math.max(0, items.length - b.items.slots)) };
       break;
     }
   }
   if (!n) return night;
-  const log = [...n.eventLog, { source, text: describeAction(a, opts.itemName), at: night.seenCount }];
+  const log = [...(n.eventLog ?? []), { source, text: describeAction(a, opts.itemName), at: night.seenCount }];
   return { ...n, eventLog: log.slice(Math.max(0, log.length - b.events.logSize)), eventActions: night.eventActions + (opts.counted ? 1 : 0) };
 }
 
 /** Applies a list of actions from one source (an item, a share…). */
 export function applyActions(actx: ActionCtx, night: NightState, actions: Action[], source: string, opts: ApplyOpts = {}): NightState {
   return actions.reduce((n, a) => applyAction(actx, n, a, source, opts), night);
+}
+
+/**
+ * Handlers get the night read-only: the state and its lists are frozen (the engine never mutates
+ * state, so freezing is safe), so a buggy handler can't change it behind the engine's back.
+ */
+function readOnly(n: NightState): NightState {
+  if (Object.isFrozen(n)) return n;
+  for (const v of Object.values(n)) if (v && typeof v === 'object') Object.freeze(v);
+  return Object.freeze(n);
 }
 
 /** Anything that can react to events: apps (in dock order) and friends. */
@@ -231,14 +258,15 @@ export function dispatch(actx: ActionCtx, listeners: EventListener[], night: Nig
   let n: NightState = { ...night, eventSeq: seq + 1 };
   if (!listeners.some((l) => l.on?.[event.type])) return n;
   const { maxActionsPerEvent, maxActionsPerNight } = actx.b.events;
-  const rng = rngFor(night.seed, 'event', seq, event.type);
   let used = 0;
-  for (const l of listeners) {
+  for (const [li, l] of listeners.entries()) {
     const h = l.on?.[event.type] as ((e: GameEvent, s: EventState) => Action[] | void) | undefined;
     if (!h) continue;
     let actions: Action[] | void;
     try {
-      actions = h(event, { night: n, rng });
+      // each listener gets its own dice, so adding / moving an app never changes another one's rolls
+      const rng = rngFor(night.seed, 'event', seq, event.type, l.label ?? li);
+      actions = h(event, { night: readOnly(n), rng });
     } catch {
       continue; // a broken handler never breaks the night
     }
