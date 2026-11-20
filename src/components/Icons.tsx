@@ -59,7 +59,7 @@ export function IconLabel({ icon, text, color = '#fff', size = 15, weight = '800
 /** Emojis that stand for an action are drawn with the matching icon instead. */
 const EMOJI_ICON: Record<string, IconName> = {
   '❤️': 'heart', '🚩': 'flag', '🔖': 'bookmark', '🎒': 'bag', '👀': 'eye', '📤': 'share',
-  '✓': 'check', '✕': 'close', '☰': 'menu', '⚙️': 'gear', '🌙': 'moon', '☀️': 'sun', '🛒': 'cart', '📦': 'box', '🔄': 'refresh',
+  '✓': 'check', '✕': 'close', '☰': 'menu', '⚙️': 'gear', '🌙': 'moon', '☀️': 'sun', '🛒': 'cart', '📦': 'pack', '🔄': 'refresh',
   '🎯': 'target', '🏷️': 'tag', '#️⃣': 'hash', '📱': 'phone', '📲': 'phone', '➕': 'plus', '🔋': 'battery', '🪫': 'batteryLow', '⏭': 'skip',
   '🛏️': 'bed', '⚠️': 'warning', '✨': 'sparkle', '⚡': 'bolt', '🔥': 'flame', '🏆': 'trophy', '💀': 'skull', '📺': 'tv', '😴': 'zzz',
   '🔁': 'repeat', '🛍️': 'bag', '🏳️': 'flag', '🔇': 'mute', '📵': 'noPhone', '😵': 'dizzy', '🥱': 'yawn', '🛡️': 'shield',

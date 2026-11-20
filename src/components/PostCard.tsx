@@ -173,7 +173,7 @@ export function shareValue(e: ShareEffect): string {
       case 'item':
         return '[icon:bag] Item';
       case 'pack':
-        return '[icon:box] Pack';
+        return '[icon:pack] Pack';
       case 'battery':
         return `+${x.amount}% 🔋`;
       case 'likes':
@@ -208,6 +208,9 @@ function GiftChip({ icon, name, testID, onTap }: { icon: IconName; name: string;
   );
 }
 
+/** What a pack's cards are, for "5 items, pick 1" */
+const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', phone: 'account upgrades', feed: 'feed tweaks', category: 'category upgrades' };
+
 type BonusLine = { icon: IconName; color?: string; node: React.ReactNode };
 /** The details of a bonus, one line each: the next-post effect, the item, the pack, the sleepiness (likes) */
 /** `onTip`: a gift chip was tapped (the post card shows / hides its tooltip) */
@@ -223,8 +226,8 @@ function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; 
     }
     if (x.kind === 'pack' && x.pack) {
       const pk = PACK_MAP[x.pack];
-      const tip = pk ? `${pk.size} cards, keep ${pk.picks}. Opens right away, like a pack from the shop.` : 'Opens right away, like a pack from the shop.';
-      out.push({ icon: 'plus', node: <GiftChip icon="box" name={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} testID={`gift-pack-${x.pack}`} onTap={(r) => opts.onTip({ key: k, icon: 'box', name: `Free ${PACK_NAMES[x.pack!] ?? 'pack'}`, text: tip }, r)} /> });
+      const tip = pk ? `${pk.size} ${PACK_NOUN[pk.kind]}, pick ${pk.picks}` : 'A free pack';
+      out.push({ icon: 'plus', node: <GiftChip icon="pack" name={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} testID={`gift-pack-${x.pack}`} onTap={(r) => opts.onTip({ key: k, icon: 'pack', name: `Free ${PACK_NAMES[x.pack!] ?? 'pack'}`, text: tip }, r)} /> });
     }
     if (opts.sleep && x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
   });
