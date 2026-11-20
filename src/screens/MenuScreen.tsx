@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { MenuWall } from '../components/MenuWall';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { HowToPlay } from '../components/HowToPlay';
@@ -38,6 +39,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
+      <MenuWall />
       <View style={styles.logoWrap}>
         <IconText style={styles.logoIcon}>📱</IconText>
         <Text style={styles.logo}>
@@ -151,19 +153,22 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   );
 }
 
+// text that sits on the moving wall (logo, tagline, best run) gets a soft shadow so it reads on any card
+const readable = { textShadowColor: 'rgba(10,6,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
+
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
   logoWrap: { alignItems: 'center', marginTop: 40, gap: 6 },
   logoIcon: { fontSize: 64 },
-  logo: { color: colors.text, fontSize: 46, fontWeight: '900', letterSpacing: -1 },
-  tagline: { color: colors.textDim, fontWeight: '700', letterSpacing: 2, fontSize: 13 },
+  logo: { color: colors.text, fontSize: 46, fontWeight: '900', letterSpacing: -1, ...readable },
+  tagline: { color: '#cfc8ee', fontWeight: '700', letterSpacing: 2, fontSize: 13, ...readable },
   buttons: { gap: 12 },
   btn: { borderRadius: 20, paddingVertical: 16, alignItems: 'center', gap: 2 },
   primary: { backgroundColor: colors.accent },
   secondary: { backgroundColor: colors.surface2 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 19 },
   btnSub: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', fontSize: 12 },
-  best: { color: colors.textDim, textAlign: 'center', fontSize: 12 },
+  best: { color: '#cfc8ee', textAlign: 'center', fontSize: 12, ...readable },
   sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: '88%' },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
