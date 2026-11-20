@@ -1,7 +1,7 @@
 /**
  * Feed Ninja (Fruit Ninja with posts): balls with post icons are thrown up from below and fall back
- * down. Swipe through them to slice them; let a good one fall and you lose. Your ex, Ads and Doom news
- * balls are bombs (dark, red rim, skull): slice `maxBombs` and you lose. Not timed: slice all `good`.
+ * down. Swipe through them to slice them. Your ex, Ads and Doom news balls are bombs (dark, red rim,
+ * skull). Slicing a bomb or dropping a good ball is a strike: `maxStrikes` and you lose. Not timed: slice `good`.
  * The rules live in ninjaLogic.ts; this runs them every frame and draws.
  */
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,7 +12,7 @@ import { colors } from '../../theme';
 import { Icon, TypeIcon } from '../Icons';
 import { NATIVE } from '../scenes/forever';
 import { BOMB_ICON, BOMB_RIM, SkullBadge } from './look';
-import { Ball, newNinja, NinjaConfig, sliceNinja, stepNinja } from './ninjaLogic';
+import { Ball, newNinja, NinjaConfig, ninjaStrikes, sliceNinja, stepNinja } from './ninjaLogic';
 import type { MinigameProps } from './registry';
 
 /** how long a swipe's trail stays visible (s) */
@@ -27,6 +27,11 @@ export function FeedNinja({ b, onEnd, config, rng = Math.random }: MinigameProps
   const trail = useRef<{ x: number; y: number; t: number }[]>([]);
   const last = useRef<{ x: number; y: number } | null>(null);
   const ended = useRef(false);
+  const missedSeen = useRef(0);
+  const strikeFlash = () => {
+    flash.setValue(1);
+    Animated.timing(flash, { toValue: 0, duration: 380, useNativeDriver: NATIVE }).start();
+  };
 
   useEffect(() => {
     let raf = 0;
@@ -36,6 +41,11 @@ export function FeedNinja({ b, onEnd, config, rng = Math.random }: MinigameProps
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
       const s = stepNinja(game.current, dt, cfg, rng, W, H);
+      // a good ball fell: a strike (red flash, like a bomb)
+      if (s.missed > missedSeen.current) {
+        missedSeen.current = s.missed;
+        strikeFlash();
+      }
       setFrame((f) => f + 1);
       if (s.result && !ended.current) {
         ended.current = true;
@@ -55,10 +65,7 @@ export function FeedNinja({ b, onEnd, config, rng = Math.random }: MinigameProps
     last.current = to;
     trail.current = [...trail.current, { ...to, t: game.current.t }].filter((p) => game.current.t - p.t < TRAIL);
     const hit = sliceNinja(game.current, cfg, from.x, from.y, to.x, to.y);
-    if (hit.bombs) {
-      flash.setValue(1);
-      Animated.timing(flash, { toValue: 0, duration: 380, useNativeDriver: NATIVE }).start();
-    }
+    if (hit.bombs) strikeFlash();
   };
 
   const s = game.current;
@@ -99,9 +106,10 @@ export function FeedNinja({ b, onEnd, config, rng = Math.random }: MinigameProps
               {s.sliced}/{cfg.good}
             </Text>
           </View>
-          <View style={styles.stat}>
-            {Array.from({ length: cfg.maxBombs }, (_, i) => (
-              <Icon key={i} name="skull" size={22} color={i < s.bombs ? colors.danger : 'rgba(255,255,255,0.35)'} />
+          <View style={styles.stat} testID="ninja-strikes">
+            {/* strikes: bombs sliced + posts dropped */}
+            {Array.from({ length: cfg.maxStrikes }, (_, i) => (
+              <Icon key={i} name="skull" size={22} color={i < ninjaStrikes(s) ? colors.danger : 'rgba(255,255,255,0.35)'} />
             ))}
           </View>
         </View>

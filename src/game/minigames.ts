@@ -26,7 +26,7 @@ export const MINIGAMES: MinigameDef[] = [
     icon: '💘',
     colors: ['#2b0f3a', '#ff3b5c'],
     rules: (b) =>
-      `Tap every post that flies up to like it: let one get away and you lose. Like all ${b.playables.likeRush.good} to win. Don't touch [type:ex], [type:ads] or [type:news]: ${b.playables.likeRush.maxBombs} and you lose.`,
+      `Tap the posts that fly up to like them. Like ${b.playables.likeRush.good} to win. Touching [type:ex], [type:ads] or [type:news], or letting a post get away, is a strike: ${b.playables.likeRush.maxStrikes} and you lose.`,
   },
   {
     id: 'feedNinja',
@@ -34,7 +34,7 @@ export const MINIGAMES: MinigameDef[] = [
     icon: '🥷',
     colors: ['#0b1a2e', '#1f9d57'],
     rules: (b) =>
-      `Posts get thrown up: swipe through every one before it falls (drop one and you lose). Slice all ${b.playables.feedNinja.good} to win. [type:ex], [type:ads] and [type:news] are bombs: ${b.playables.feedNinja.maxBombs} and you lose.`,
+      `Posts get thrown up: swipe through them before they fall. Slice ${b.playables.feedNinja.good} to win. Slicing a bomb ([type:ex], [type:ads], [type:news]) or dropping a post is a strike: ${b.playables.feedNinja.maxStrikes} and you lose.`,
   },
   {
     id: 'frogHop',

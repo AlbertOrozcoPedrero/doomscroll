@@ -225,10 +225,10 @@ export interface Balance {
     lose: PlayableEffect[];
     winOffers: number;
     winPicks: number;
-    /** Like Rush: like every good post that flies up (one escapes = lost); `good` of them, then you've won */
+    /** Like Rush: like `good` posts to win; touching a bomb or letting a good post get away is a strike, `maxStrikes` = lost */
     likeRush: {
       good: number;
-      maxBombs: number;
+      maxStrikes: number;
       /** seconds between posts, start → end of the round; each gap is ±`gapJitter` random */
       gapStart: number;
       gapEnd: number;
@@ -242,10 +242,10 @@ export interface Balance {
       bombStart: number;
       bombEnd: number;
     };
-    /** Feed Ninja: balls are thrown up and fall; slice every good one (one drops = lost), avoid the bombs */
+    /** Feed Ninja: slice `good` balls to win; slicing a bomb or dropping a good ball is a strike, `maxStrikes` = lost */
     feedNinja: {
       good: number;
-      maxBombs: number;
+      maxStrikes: number;
       /** seconds between throws, start → end */
       waveStart: number;
       waveEnd: number;
@@ -559,9 +559,9 @@ export const BASE: Balance = {
     lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'battery', pct: -12 }, { kind: 'sleep', amount: 12 }],
     winOffers: 5,
     winPicks: 2,
-    // not timed: like all 30 good posts (miss one = lost); posts come faster, rise faster and are more often bombs as you go
-    likeRush: { good: 30, maxBombs: 3, gapStart: 0.5, gapEnd: 0.24, gapJitter: 0.7, burstChance: 0.3, riseStart: 2.3, riseEnd: 1.3, riseJitter: 0.25, bombStart: 0.3, bombEnd: 0.42 },
-    feedNinja: { good: 30, maxBombs: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
+    // not timed: like 25 good posts; a bomb or a post that gets away is a strike (3 = lost); it speeds up as you go
+    likeRush: { good: 25, maxStrikes: 3, gapStart: 0.62, gapEnd: 0.34, gapJitter: 0.6, burstChance: 0.25, riseStart: 2.9, riseEnd: 1.8, riseJitter: 0.2, bombStart: 0.3, bombEnd: 0.42 },
+    feedNinja: { good: 30, maxStrikes: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
     // a small board (7 × 9): about 15–20 s to beat
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
   },

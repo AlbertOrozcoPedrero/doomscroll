@@ -21,7 +21,7 @@ export interface Ball {
   r: number;
   spin: number;
   angle: number;
-  state: 'flying' | 'sliced' | 'boom';
+  state: 'flying' | 'sliced' | 'boom' | 'dropped';
   /** seconds since it was sliced / blew up (pieces fade out) */
   since: number;
   /** the slice's direction (radians): the halves fly apart across it */
@@ -37,11 +37,15 @@ export interface NinjaState {
   bombs: number;
   nextId: number;
   result: null | 'won' | 'lost';
-  /** a good ball fell without being sliced (what lost the game) */
+  /** the last good ball that fell without being sliced */
   dropped: number | null;
+  /** good balls dropped (each is a strike, like a bomb) */
+  missed: number;
 }
 
-export const newNinja = (): NinjaState => ({ t: 0, nextWave: 0.4, balls: [], spawnedGood: 0, sliced: 0, bombs: 0, nextId: 0, result: null, dropped: null });
+export const newNinja = (): NinjaState => ({ t: 0, nextWave: 0.4, balls: [], spawnedGood: 0, sliced: 0, bombs: 0, nextId: 0, result: null, dropped: null, missed: 0 });
+/** Strikes so far: bombs sliced + good balls dropped */
+export const ninjaStrikes = (s: NinjaState) => s.bombs + s.missed;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t));
 /** how far into the round (0 → 1): drives speed, wave size and bombs */
@@ -92,23 +96,26 @@ export function stepNinja(s: NinjaState, dt: number, cfg: NinjaConfig, rng: () =
     b.angle += b.spin * dt;
     if (b.state !== 'flying') b.since += dt;
   }
-  // a good ball that falls off the bottom unsliced loses the game
-  const fell = s.balls.find((b) => b.state === 'flying' && !b.bomb && b.vy > 0 && b.y - b.r > H);
-  if (fell) {
+  // a good ball that falls off the bottom unsliced is a strike
+  for (const fell of s.balls.filter((b) => b.state === 'flying' && !b.bomb && b.vy > 0 && b.y - b.r > H)) {
+    fell.state = 'dropped';
     s.dropped = fell.id;
+    s.missed++;
+  }
+  if (ninjaStrikes(s) >= cfg.maxStrikes) {
     s.result = 'lost';
     return s;
   }
   s.balls = s.balls.filter((b) => !(b.vy > 0 && b.y - b.r * 2 > H) && b.since < 1.2);
   // throw the next wave
-  if (s.t >= s.nextWave && s.spawnedGood < cfg.good) {
+  if (s.t >= s.nextWave && s.spawnedGood - s.missed < cfg.good) {
     const p = progress(s, cfg);
     const n = 1 + Math.floor(rng() * lerp(cfg.perWaveStart, cfg.perWaveEnd, p));
     let goods = 0;
     for (let i = 0; i < n; i++) {
       // never a wave of only bombs; never more good balls than are left
       const bomb = (goods > 0 || i < n - 1) && rng() < lerp(cfg.bombStart, cfg.bombEnd, p);
-      if (!bomb && s.spawnedGood >= cfg.good) continue;
+      if (!bomb && s.spawnedGood - s.missed >= cfg.good) continue;
       if (!bomb) {
         s.spawnedGood++;
         goods++;
@@ -147,7 +154,7 @@ export function sliceNinja(s: NinjaState, cfg: NinjaConfig, ax: number, ay: numb
       hit.good++;
     }
   }
-  if (s.bombs >= cfg.maxBombs) s.result = 'lost';
+  if (ninjaStrikes(s) >= cfg.maxStrikes) s.result = 'lost';
   else if (s.sliced >= cfg.good) s.result = 'won';
   return hit;
 }

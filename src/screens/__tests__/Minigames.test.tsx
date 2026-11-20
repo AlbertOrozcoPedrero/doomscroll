@@ -1,6 +1,6 @@
 /**
- * Minigames: Like Rush (tap the rising posts, avoid bombs, don't let one escape), Feed Ninja
- * (slice the thrown balls, avoid bombs, don't drop one) and the host around them (intro → game → result).
+ * Minigames: Like Rush (tap the rising posts; bombs and posts that get away are strikes), Feed Ninja
+ * (slice the thrown balls; bombs and dropped balls are strikes) and the host around them (intro → game → result).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BASE } from '../../game/balance';
@@ -39,7 +39,7 @@ describe('Like Rush', () => {
     expect(onEnd).toHaveBeenCalledWith(true);
   });
 
-  it('touching 3 bombs loses', async () => {
+  it('touching 3 bombs loses (3 strikes)', async () => {
     const onEnd = jest.fn();
     await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, bombStart: 1, bombEnd: 1 })} />);
     await advance(700);
@@ -50,12 +50,25 @@ describe('Like Rush', () => {
     expect(onEnd).toHaveBeenCalledWith(false);
   });
 
-  it('a good post that gets away loses', async () => {
+  it('a good post that gets away is a strike, not the end; three strikes lose', async () => {
     const onEnd = jest.fn();
-    await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, riseStart: 0.5, riseEnd: 0.5, bombStart: 0, bombEnd: 0 })} />);
-    await advance(1500);
+    await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, gapStart: 0.4, gapEnd: 0.4, good: 5, riseStart: 0.5, riseEnd: 0.5, bombStart: 0, bombEnd: 0 })} />);
+    await advance(800); // the first one got away
+    expect(onEnd).not.toHaveBeenCalled();
+    await advance(3000); // nobody taps: more get away
     expect(onEnd).toHaveBeenCalledWith(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('a post that got away is replaced: you can still like enough to win', async () => {
+    const onEnd = jest.fn();
+    await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, gapStart: 0.4, gapEnd: 0.4, good: 2, riseStart: 0.5, riseEnd: 0.5, bombStart: 0, bombEnd: 0 })} />);
+    await advance(800); // the first got away (strike 1)
+    for (let i = 0; i < 20 && !onEnd.mock.calls.length; i++) {
+      for (const p of screen.queryAllByTestId(/^rush-post-/)) await fireEvent(p, 'responderGrant');
+      await advance(150);
+    }
+    expect(onEnd).toHaveBeenCalledWith(true);
   });
 });
 
@@ -88,8 +101,9 @@ describe('Feed Ninja rules', () => {
     expect(id).toBeGreaterThanOrEqual(0);
     expect(minY).toBeLessThan(H * 0.6); // peaked in the top part of the screen
     expect(minY).toBeGreaterThan(0);
-    expect(s.result).toBe('lost'); // nobody sliced them: a good ball fell
+    expect(s.result).toBe('lost'); // nobody sliced them: good balls fell (3 strikes)
     expect(s.dropped).not.toBeNull();
+    expect(s.missed).toBe(3);
   });
 
   it('a swipe through a ball slices it; all good balls sliced = won', () => {
@@ -105,8 +119,17 @@ describe('Feed Ninja rules', () => {
     expect(s.sliced).toBe(3);
   });
 
+  it('one dropped ball is only a strike', () => {
+    const cfg = ninja({ bombStart: 0, bombEnd: 0 });
+    const s = newNinja();
+    const rng = rngFor(3, 'ninja');
+    for (let i = 0; i < 2000 && s.missed < 1; i++) stepNinja(s, 1 / 60, cfg, rng, W, H);
+    expect(s.missed).toBe(1);
+    expect(s.result).toBeNull();
+  });
+
   it('slicing 3 bombs loses; a swipe that misses does nothing', () => {
-    const cfg = ninja({ maxBombs: 3 });
+    const cfg = ninja({ maxStrikes: 3 });
     const { s } = run(cfg, 0.5);
     s.balls = [0, 1, 2].map((i) => ({ ...s.balls[0], id: 100 + i, bomb: true, state: 'flying' as const, x: 100 + i * 100, y: 300 }));
     expect(sliceNinja(s, cfg, 0, 700, 400, 700)).toEqual({ good: 0, bombs: 0 });
@@ -115,23 +138,18 @@ describe('Feed Ninja rules', () => {
   });
 
   it('never throws more good balls than the round has, never a wave of only bombs', () => {
-    const cfg = ninja({ good: 10, bombStart: 0.9, bombEnd: 0.9 });
+    const cfg = ninja({ good: 10, bombStart: 0.9, bombEnd: 0.9, maxStrikes: 999 });
     const s = newNinja();
     const rng = rngFor(8, 'ninja');
     let lastGood = 0;
     for (let i = 0; i < 4000; i++) {
       const before = s.balls.length;
       stepNinja(s, 1 / 60, cfg, rng, W, H);
-      if (s.result) {
-        // keep it running: forget the dropped ball
-        s.balls = s.balls.filter((b) => b.id !== s.dropped);
-        s.result = null;
-      }
       const added = s.balls.slice(before);
       if (added.length) expect(added.some((b) => !b.bomb) || s.spawnedGood >= cfg.good).toBe(true);
-      lastGood = s.spawnedGood;
+      lastGood = s.spawnedGood - s.missed;
+      expect(lastGood).toBeLessThanOrEqual(10);
     }
-    expect(lastGood).toBe(10);
   });
 
   it('segment distance', () => {
@@ -161,11 +179,11 @@ describe('host', () => {
     expect(screen.getByText(/nothing at stake/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-start'));
     expect(screen.getByTestId('like-rush')).toBeTruthy();
-    await advance(1500); // a post gets away
+    await advance(4000); // posts get away: 3 strikes
     expect(screen.getByTestId('game-result')).toHaveTextContent('You lost');
     await fireEvent.press(screen.getByTestId('game-again'));
     expect(screen.getByTestId('like-rush')).toBeTruthy();
-    await advance(1500);
+    await advance(4000);
     await fireEvent.press(screen.getByTestId('game-done'));
     expect(onDone).toHaveBeenCalledWith(false);
   });

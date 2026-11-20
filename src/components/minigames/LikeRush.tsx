@@ -1,6 +1,7 @@
 /**
  * Like Rush: posts fly up the screen, tap every good one to like it. Let one get away and you lose.
- * Your ex, Ads and Doom news are bombs (dark, red rim, skull): touch `maxBombs` and you lose.
+ * Your ex, Ads and Doom news are bombs (dark, red rim, skull). Touching a bomb or letting a good post
+ * get away is a strike: `maxStrikes` and you lose. Like `good` posts to win.
  * Not timed: like all `good` posts to win. As you go, posts come faster and less evenly (random gaps,
  * sometimes two at once), rise faster (each at its own speed) and are more often bombs.
  */
@@ -37,11 +38,13 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
   const baseW = Math.min(124, W * 0.27);
   const [items, setItems] = useState<RushItem[]>([]);
   const [likes, setLikes] = useState(0);
-  const [bombs, setBombs] = useState(0);
+  // strikes: bombs touched + good posts that got away
+  const [strikes, setStrikes] = useState(0);
   const [flash] = useState(() => new Animated.Value(0));
   const done = useRef(false);
   const likesRef = useRef(0);
-  const bombsRef = useRef(0);
+  const strikesRef = useRef(0);
+  const missed = useRef(0);
   const spawnedGood = useRef(0);
   const nextId = useRef(0);
   const recentX = useRef<number[]>([]);
@@ -66,10 +69,20 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
     return x;
   };
 
+  /** good posts still to come: one for every like still needed (posts that got away are replaced) */
+  const goodLeft = () => cfg.good - (spawnedGood.current - missed.current);
+  const strike = () => {
+    strikesRef.current += 1;
+    setStrikes(strikesRef.current);
+    flash.setValue(1);
+    Animated.timing(flash, { toValue: 0, duration: 350, useNativeDriver: NATIVE }).start();
+    if (strikesRef.current >= cfg.maxStrikes) finish(false);
+  };
+
   const spawn = (p: number) => {
     const bomb = rng() < lerp(cfg.bombStart, cfg.bombEnd, p);
     if (!bomb) {
-      if (spawnedGood.current >= cfg.good) return;
+      if (goodLeft() <= 0) return;
       spawnedGood.current += 1;
     }
     const type = rollType(rng, bomb);
@@ -85,8 +98,8 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
     const id = setInterval(() => {
       if (done.current) return clearInterval(id);
       const t = (Date.now() - start) / 1000;
-      const p = spawnedGood.current / cfg.good;
-      if (t < next || spawnedGood.current >= cfg.good) return;
+      const p = Math.min(1, likesRef.current / cfg.good);
+      if (t < next || goodLeft() <= 0) return;
       spawn(p);
       if (rng() < cfg.burstChance) spawn(p);
       next = t + lerp(cfg.gapStart, cfg.gapEnd, p) * (1 + (rng() * 2 - 1) * cfg.gapJitter);
@@ -98,12 +111,8 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
     if (done.current || hitIds.current.has(it.id)) return;
     hitIds.current.add(it.id);
     if (it.bomb) {
-      bombsRef.current += 1;
-      setBombs(bombsRef.current);
-      flash.setValue(1);
-      Animated.timing(flash, { toValue: 0, duration: 350, useNativeDriver: NATIVE }).start();
       setItems((list) => list.map((x) => (x.id === it.id ? { ...x, state: 'boom' } : x)));
-      if (bombsRef.current >= cfg.maxBombs) finish(false);
+      strike();
     } else {
       likesRef.current += 1;
       setLikes(likesRef.current);
@@ -111,11 +120,12 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
       if (likesRef.current >= cfg.good) finish(true);
     }
   };
-  // reached the top: a good post nobody liked got away
+  // reached the top: a good post nobody liked got away (a strike; another one comes to replace it)
   const gone = (it: RushItem) => {
     if (!it.bomb && !hitIds.current.has(it.id) && !done.current) {
       escaped.current = it.id;
-      finish(false);
+      missed.current += 1;
+      strike();
     }
     setItems((list) => list.filter((x) => x.id !== it.id));
   };
@@ -137,9 +147,9 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
               {likes}/{cfg.good}
             </Text>
           </View>
-          <View style={styles.stat}>
-            {Array.from({ length: cfg.maxBombs }, (_, i) => (
-              <Icon key={i} name="skull" size={22} color={i < bombs ? colors.danger : 'rgba(255,255,255,0.35)'} />
+          <View style={styles.stat} testID="rush-strikes">
+            {Array.from({ length: cfg.maxStrikes }, (_, i) => (
+              <Icon key={i} name="skull" size={22} color={i < strikes ? colors.danger : 'rgba(255,255,255,0.35)'} />
             ))}
           </View>
         </View>
