@@ -558,7 +558,7 @@ function PostCardBase(p: Props) {
                 <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
               </View>
             )}
-            <TypeChip type={post.type} large center />
+            <TypeChip type={post.type} large center iconOnly={false} />
             {post.tags.map((t) => (
               <TagChip key={t} tag={t} small center />
             ))}

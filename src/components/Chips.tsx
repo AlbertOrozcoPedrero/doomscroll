@@ -8,13 +8,14 @@ import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
  * post's category, its tags, and anything that refers to them (combos, shop, saved…).
  */
 
-export function TypeChip({ type, small, large, center, iconOnly }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean }) {
+/** Category chips are icon-only everywhere; only the post's own category (on the post) shows its name (iconOnly={false}). */
+export function TypeChip({ type, small, large, center, iconOnly = true }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean }) {
   const t = TYPE_MAP[type];
   if (iconOnly) {
     // compact form for dense places (the effects box): just the category icon in the chip
     return (
       <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip, center && { alignSelf: 'center' }]} accessibilityLabel={t.label}>
-        <TypeIcon type={type} size={14} strokeWidth={2.2} />
+        <TypeIcon type={type} size={13} strokeWidth={2.2} />
       </View>
     );
   }
@@ -29,11 +30,11 @@ export function TypeChip({ type, small, large, center, iconOnly }: { type: TypeI
 }
 
 /** The fake "All" category: same look as a category chip, with a star. (Your mum takes a share of any post.) */
-export function AllChip({ small, iconOnly }: { small?: boolean; iconOnly?: boolean }) {
+export function AllChip({ small, iconOnly = true }: { small?: boolean; iconOnly?: boolean }) {
   if (iconOnly)
     return (
       <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip]} accessibilityLabel="All">
-        <Icon name="star" size={14} color="#fff" shadow={false} />
+        <Icon name="star" size={13} color="#fff" shadow={false} />
       </View>
     );
   return (
@@ -176,15 +177,20 @@ export function ComboText({ combo, color = '#fff', size, iconTypes = true }: { c
   );
 }
 
+/** height of every small chip */
+const CHIP_H = 20;
+
 const styles = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, alignSelf: 'flex-start' },
   kindChip: { borderColor: 'rgba(214,214,230,0.6)', backgroundColor: 'rgba(0,0,0,0.3)' },
   multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
-  iconChip: { paddingHorizontal: 4, paddingVertical: 2 },
+  // icon-only chips (Seen / Like / Share, categories): all the same box, icon centred
+  iconChip: { paddingHorizontal: 0, paddingVertical: 0, width: CHIP_H + 2, alignItems: 'center', justifyContent: 'center' },
   text: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  small: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 6, borderWidth: 1.2 },
-  smallText: { fontSize: 12 },
+  // every small chip (text or icon) is exactly CHIP_H tall, content centred, so a row of them lines up
+  small: { paddingHorizontal: 5, paddingVertical: 0, height: CHIP_H, justifyContent: 'center', borderRadius: 6, borderWidth: 1.2 },
+  smallText: { fontSize: 12, lineHeight: 15 },
   large: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, borderWidth: 2 },
   largeText: { fontSize: 15, fontWeight: '900' },
   tries: { color: 'rgba(255,255,255,0.6)', fontWeight: '800' },
@@ -218,8 +224,8 @@ export function ActionChip({ action, small }: { action: 'see' | 'like' | 'share'
     );
   const look = ACTION_LOOK[action];
   return (
-    <View style={[styles.chip, styles.iconChip, { borderColor: look.border, backgroundColor: `${look.border}22` }, small && styles.small]} accessibilityLabel={look.label}>
-      <Icon name={look.icon} size={small ? 13 : 15} color={look.color} fill={look.fill} strokeWidth={2.4} shadow={false} />
+    <View style={[styles.chip, styles.small, styles.iconChip, { borderColor: look.border, backgroundColor: `${look.border}22` }]} accessibilityLabel={look.label}>
+      <Icon name={look.icon} size={13} color={look.color} fill={look.fill} strokeWidth={2.4} shadow={false} />
     </View>
   );
 }
