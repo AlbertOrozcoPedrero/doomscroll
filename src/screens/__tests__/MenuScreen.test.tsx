@@ -77,3 +77,20 @@ describe('main menu wall', () => {
     expect(screen.getAllByTestId('wall-heart').length).toBeGreaterThan(0);
   });
 });
+
+describe('practice minigames', () => {
+  it('Play a minigame → pick one → it runs with the same rules, nothing at stake', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(menu());
+    await flush();
+    await fireEvent.press(screen.getByTestId('menu-minigames'));
+    await fireEvent.press(screen.getByTestId('minigame-likeRush'));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 600)); // the list closes, then the game opens
+    });
+    expect(screen.getByTestId('minigame')).toBeTruthy();
+    expect(screen.getByText(/nothing at stake/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('game-cancel'));
+    expect(screen.queryByTestId('minigame')).toBeNull();
+  });
+});

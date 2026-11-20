@@ -16,7 +16,8 @@ export const HOW_TO_PLAY: { icon: string; title: string; text: string }[] = [
   { icon: '❤️', title: 'Actions', text: 'Like · Share with a friend of that category (your mum takes any post, 🧠 only) · Report (less of it tonight) · Save (show it later) · Follow (its posts come back).' },
   { icon: '🔗', title: 'Combos and rarity', text: `Some likes start a combo on the next posts of a category. Rare ×${b.rarity.rareMult}, Viral ×${b.rarity.viralMult}.` },
   { icon: '🫂', title: 'Friends, apps, items', text: 'Friends and apps are always on (apps apply top to bottom). Items are one-use, during a night.' },
-  { icon: '🛒', title: 'The shop', text: 'Every morning: Account upgrades, Feed tweaks, Category upgrades, Friends, Items, and packs.' },
+  { icon: '🛒', title: 'The shop', text: 'Every morning: Account upgrades, Feed tweaks, Category upgrades, Friends, Items, and packs. The 🧠 you earn is banked for the shop only: every night starts again from 0.' },
+  { icon: '🎮', title: 'Playable ads', text: `Some ads are minigames. Playing gives a small reward; win to pick ${b.playables.winPicks} of ${b.playables.winOffers} free offers, lose and you pay a penalty. Practice them from the main menu.` },
   { icon: '⚠️', title: 'Weeks and bosses', text: 'Saturday has a minor boss, Sunday a real one. Normal nights can be skipped for a reward.' },
 ];
 

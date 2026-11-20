@@ -30,13 +30,19 @@ import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
-import { canFollow, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
+import { MinigameHost } from '../components/minigames/MinigameHost';
+import { PackModal } from '../components/PackModal';
+import { PackDef } from '../game/shop';
+import { canFollow, describePlayable, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
 import { locationOf, WENT_TO_SLEEP_QUIPS } from '../game/locations';
+
+/** A won playable ad's offers are shown like a free pack */
+const PRIZE_PACK: PackDef = { id: 'prize', name: 'You won! Free offers', icon: '🎁', kind: 'items', size: 5, picks: 2, baseCost: 0, weight: 0 };
 
 interface Props {
   save: SaveData;
@@ -95,7 +101,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   const onFx = useRef<(e: Fx) => void>(() => {});
   onFx.current = (e) => (e.type === 'float' ? pushFloat(e.amount, e.label) : haptic(HAPTIC[e.kind]));
 
-  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p) }));
+  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }));
   const A = store.getState; // actions always see the latest state
   const night = useStore(store, (s) => s.night);
   const ctx = useStore(store, (s) => s.ctx);
@@ -273,6 +279,19 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     else doInstall(appId, postId);
   };
 
+  // ---- playable ads ----
+  const prize = useStore(store, (s) => s.prize);
+  // the game's modal closes before the prize opens (iOS can't present a modal while one is dismissing)
+  const [gameHidden, setGameHidden] = useState(false);
+  const onGameDone = (won: boolean | null) => {
+    if (won === null) return A().close();
+    setGameHidden(true);
+    setTimeout(() => {
+      A().endGame(won);
+      setGameHidden(false);
+    }, Platform.OS === 'ios' ? 450 : 0);
+  };
+
   // ---- stay awake (rewarded ad) when the night ends below the target ----
   const watchToStayAwake = async () => {
     const ok = await ads.showRewarded('stay_awake');
@@ -351,6 +370,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             appInstalled={!!p.appAd && claimedPromos.includes(p.id)}
             appLevel={p.appAd && save.apps.includes(p.appAd) ? appLevel(save.appLevels, p.appAd) : 0}
             onInstall={p.appAd ? () => onInstall(p.appAd!, p.id) : undefined}
+            onPlay={p.playable ? () => A().play() : undefined}
           />
         )}
       </Animated.View>
@@ -478,6 +498,23 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
           A().close();
           onExit();
         }}
+      />
+
+      {/* Playable ad: the minigame, then (won) its free offers, opened like a pack */}
+      <MinigameHost
+        visible={overlay === 'game' && !gameHidden && !!current?.playable}
+        gameId={current?.playable?.game ?? ''}
+        b={ctx.b}
+        stakes={current?.playable ? { play: describePlayable(current.playable.play), lose: describePlayable(current.playable.lose) } : undefined}
+        onDone={onGameDone}
+      />
+      <PackModal
+        open={prize ? { id: `prize-${current?.id}`, pack: PRIZE_PACK, choices: prize.choices, picksLeft: prize.picksLeft, taken: prize.taken } : null}
+        save={save}
+        installed={save.friends}
+        slots={ctx.b.friends.slots}
+        onPick={(c) => A().pickPrize(c.key)}
+        onDone={() => A().closePrize()}
       />
 
       <Modal visible={overlay === 'replaceApp' && !!replaceApp} transparent animationType="fade" onRequestClose={() => A().close()}>

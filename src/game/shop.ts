@@ -191,6 +191,40 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   return { day: save.day, rerolls, offers, packs };
 }
 
+/**
+ * A playable ad's prize: `n` different free offers like the shop's singles (no packs).
+ * Friends only when there's room for them (or as a level up), so any card can be taken as is.
+ */
+export function prizeChoices(save: SaveData, key: string, n = runBalance(save).playables.winOffers): Choice[] {
+  const b = runBalance(save);
+  const rng = rngFor(save.seed, 'prize', save.day, key);
+  const pools: Record<ShopOfferKind, string[]> = {
+    phone: phoneKeys(save),
+    feed: feedKeys(save),
+    category: categoryKeys(save),
+    friends: friendCandidates(save)
+      .filter((f) => save.friends.includes(f.id) || !friendsFull(save))
+      .map((f) => f.id),
+    items: itemKeysFor(save),
+  };
+  const kinds = Object.keys(pools) as ShopOfferKind[];
+  const out: Choice[] = [];
+  while (out.length < n) {
+    const avail = kinds.filter((k) => pools[k].length > 0 && b.shop.offerKindWeights[k] > 0);
+    if (!avail.length) break;
+    const kind = weightedPick(rng, avail, avail.map((k) => b.shop.offerKindWeights[k]));
+    const key =
+      kind === 'feed'
+        ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight))
+        : kind === 'items'
+          ? weightedPick(rng, pools.items, pools.items.map((k) => itemWeight(k, b)))
+          : pick(rng, pools[kind]);
+    pools[kind] = pools[kind].filter((k) => k !== key);
+    out.push(describeChoice(kind, key, save));
+  }
+  return out;
+}
+
 export function ensureShop(save: SaveData): SaveData {
   if (save.shop && save.shop.day === save.day) return save;
   if (save.demo?.shop && save.demo.shop.day === save.day) return { ...save, shop: save.demo.shop };

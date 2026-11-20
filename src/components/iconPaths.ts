@@ -5,7 +5,7 @@
 import type { TypeId } from '../game/types';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap'
+export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
@@ -29,6 +29,8 @@ export const PATHS: Record<IconName, string> = {
   back: 'M15 5l-7 7 7 7',
   // a finger tapping (with a little ripple above)
   tap: 'M10 13V6.5a1.5 1.5 0 0 1 3 0V12M13 11.2a1.5 1.5 0 0 1 3 0V12.5M16 12a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4-2l-2.6-3.6a1.5 1.5 0 0 1 2.4-1.8L10 16M7.2 6.5a4.3 4.3 0 0 1 8.6 0',
+  // playable ads / minigames
+  gamepad: 'M7.5 7.5h9a5 5 0 0 1 4.8 6.3l-.8 3a2.4 2.4 0 0 1-4 1L14.4 16H9.6l-2.1 1.8a2.4 2.4 0 0 1-4-1l-.8-3A5 5 0 0 1 7.5 7.5zM8 10.5v3.5M6.25 12.25h3.5M15.5 11.5h.01M17.5 13.5h.01',
   // the fake "All" category (your mum takes any post)
   star: 'M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z',
   // rare

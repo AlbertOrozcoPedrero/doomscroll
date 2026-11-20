@@ -5,7 +5,8 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 
 import { lockPagerScroll } from './scrollLock';
 import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
-import { isInteractive } from '../game/engine';
+import { describePlayable, isInteractive } from '../game/engine';
+import { MINIGAME_MAP } from '../game/minigames';
 import { FRIEND_MAP } from '../game/friends';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt, RARITY } from '../theme';
@@ -44,6 +45,8 @@ interface Props {
   onOpenSaved: () => void;
   savedCount: number;
   onInstall?: () => void;
+  /** Playable ad: open its minigame */
+  onPlay?: () => void;
   /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
   canShare: boolean;
   /** Shares left tonight (one per friend) */
@@ -177,6 +180,9 @@ function PostCardBase(p: Props) {
   const def = TYPE_MAP[post.type];
   const interactive = isInteractive(post);
   const app = post.appAd ? APP_MAP[post.appAd] : null;
+  const game = post.playable ? MINIGAME_MAP[post.playable.game] : null;
+  // app promos and playable ads have their own body (no art, no effects box)
+  const promo = !!app || !!game;
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
@@ -238,7 +244,7 @@ function PostCardBase(p: Props) {
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)
   const gain = post.sleepGain ?? def.sleep;
-  if (!post.appAd && Math.abs(def.sleep) >= getBalance().sleep.showEffectAt && Math.abs(gain) >= 1) {
+  if (!promo && Math.abs(def.sleep) >= getBalance().sleep.showEffectAt && Math.abs(gain) >= 1) {
     seenExtras.push({ icon: 'zzz', node: line(`Sleepiness ${gain > 0 ? '+' : '−'}${Math.abs(gain)}%`) });
   }
   const Extras = ({ list, sub }: { list: Extra[]; sub?: boolean }) =>
@@ -285,7 +291,7 @@ function PostCardBase(p: Props) {
       </View>
 
       {/* The post's icon is the background art; the effects sit in front of it */}
-      {!app && (
+      {!promo && (
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
           <View style={styles.bigIcon}>
             <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
@@ -294,7 +300,7 @@ function PostCardBase(p: Props) {
       )}
 
       {/* Effects, in front of the art */}
-      <View style={[styles.center, app ? { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 } : { justifyContent: 'flex-start', paddingTop: topOffset + 14, paddingHorizontal: 12 }]} pointerEvents="box-none">
+      <View style={[styles.center, promo ? { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 } : { justifyContent: 'flex-start', paddingTop: topOffset + 14, paddingHorizontal: 12 }]} pointerEvents="box-none">
 
         {app ? (
           <View style={styles.appAd} testID="app-ad">
@@ -316,7 +322,36 @@ function PostCardBase(p: Props) {
           </View>
         ) : null}
 
-        {!app && (
+        {game && post.playable ? (
+          <View style={styles.appAd} testID="playable-ad">
+            <Text style={styles.gameIcon}>{game.icon}</Text>
+            <Text style={styles.appName}>{game.name}</Text>
+            <RichText text={game.rules(getBalance())} size={15} iconTypes center />
+            <View style={styles.stakes}>
+              <View style={styles.stakeRow}>
+                <Icon name="tap" size={18} />
+                <Text style={styles.stakeLabel}>Play</Text>
+                <RichText text={describePlayable(post.playable.play)} size={14} iconTypes />
+              </View>
+              <View style={styles.stakeRow}>
+                <Icon name="trophy" size={18} color={colors.gold} />
+                <Text style={styles.stakeLabel}>Win</Text>
+                <Text style={styles.stakeText}>Pick {getBalance().playables.winPicks} of {getBalance().playables.winOffers} free offers</Text>
+              </View>
+              <View style={styles.stakeRow}>
+                <Icon name="skull" size={18} color={colors.danger} />
+                <Text style={styles.stakeLabel}>Lose</Text>
+                <RichText text={describePlayable(post.playable.lose)} size={14} iconTypes />
+              </View>
+            </View>
+            <Pressable onPress={p.onPlay} disabled={!!post.playable.result} style={[styles.getBtn, styles.playBtn, !!post.playable.result && styles.getBtnDone]} testID="play-ad">
+              <Text style={styles.getText}>{post.playable.result === 'won' ? '✓ Won' : post.playable.result === 'lost' ? 'Lost' : 'PLAY'}</Text>
+            </Pressable>
+            <Text style={styles.appNote}>{post.playable.result ? 'One play per ad' : 'No ad to watch: the game is the ad'}</Text>
+          </View>
+        ) : null}
+
+        {!promo && (
           // The box never grows past the right-column buttons: past that its content scrolls
           // (a drag that starts on it then scrolls it instead of swiping to the next post).
           <View style={[styles.effects, { width: width - 24, maxHeight: boxMax }]}>
@@ -380,7 +415,7 @@ function PostCardBase(p: Props) {
           </View>
         )}
         {/* active linked effects (combo pile) right under the box */}
-        {!app && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
+        {!promo && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
       </View>
 
 
@@ -408,7 +443,7 @@ function PostCardBase(p: Props) {
             <Text style={styles.avatarText}>{post.avatar}</Text>
           </View>
           <Text style={styles.handle} numberOfLines={1}>
-            {interactive ? post.user : post.appAd ? 'Sponsored · App' : 'Sponsored'}
+            {interactive ? post.user : post.appAd ? 'Sponsored · App' : post.playable ? 'Sponsored · Game' : 'Sponsored'}
           </Text>
           {interactive &&
             (p.isFollowing ? (
@@ -513,6 +548,12 @@ const styles = StyleSheet.create({
   hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  gameIcon: { fontSize: 88 },
+  stakes: { alignSelf: 'stretch', gap: 8, marginTop: 6, backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 16, padding: 12 },
+  stakeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stakeLabel: { color: '#fff', fontWeight: '800', fontSize: 14, width: 38 },
+  stakeText: { color: '#fff', fontSize: 14, flexShrink: 1 },
+  playBtn: { backgroundColor: colors.accent },
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },

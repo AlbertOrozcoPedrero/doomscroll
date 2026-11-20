@@ -103,7 +103,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       {/* Your dopamine and tonight's target */}
       <View style={styles.statsRow}>
         <View style={styles.stat} testID="week-dopamine">
-          <Text style={styles.statLabel}>You have</Text>
+          <Text style={styles.statLabel}>Banked · shop only</Text>
           <IconText style={styles.statValue}>🧠 {save.dopamine}</IconText>
         </View>
         <View style={[styles.stat, tonightTier && { borderWidth: 2, borderColor: BOSS_TIER_COLOR[tonightTier] }]} testID="tonight-card">

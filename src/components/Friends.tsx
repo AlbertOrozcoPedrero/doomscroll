@@ -103,7 +103,11 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
   const lvl = level ?? owned;
   return (
     <View style={[styles.fRow, style, dim && { opacity: 0.4 }]} testID={testID}>
-      <FriendAvatar id={id} size={44} showName={false} badge />
+      {/* categories sit under the avatar, one per line, so the text column stays wide */}
+      <View style={styles.fLeft}>
+        <FriendAvatar id={id} size={44} showName={false} badge />
+        <FriendCategory id={id} />
+      </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.fNameRow}>
           <Text style={[styles.fName, { flexShrink: 1 }]} numberOfLines={1}>
@@ -115,7 +119,6 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
             </Text>
           )}
         </View>
-        <FriendCategory id={id} />
         {extra}
         <RichText text={friendText(f, lvl)} size={12} color={colors.textDim} />
       </View>
@@ -170,6 +173,7 @@ export function RemoveFriendButton({ value, onRemove, testID }: { value: number;
 }
 
 const styles = StyleSheet.create({
+  fLeft: { alignItems: 'center', gap: 5, minWidth: 48 },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
   fNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   fLevel: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },

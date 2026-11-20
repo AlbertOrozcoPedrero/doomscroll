@@ -2,12 +2,13 @@ import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, 
 import { locationHooks, runBalance } from './locations';
 import { FRIEND_MAP, takesShareOf, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
-import { Balance, getBalance } from './balance';
+import { Balance, getBalance, PlayableEffect } from './balance';
+import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
-import { Action, applyActions, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
+import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemInfo } from './items';
-import { nightSeed, pick, randInt, rngFor, weightedPick } from './rng';
+import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
   Combo,
@@ -18,6 +19,7 @@ import {
   NightState,
   Post,
   PostSpec,
+  PlayableRoll,
   BossId,
   Rarity,
   SaveData,
@@ -92,6 +94,8 @@ export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
 
 /** Ads can't be liked, reported, saved or followed. */
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
+/** App promos and playable ads: no Seen value, no sleepiness, nothing reacts to them */
+export const isSponsored = (post: Pick<Post, 'appAd' | 'playable'>) => !!post.appAd || !!post.playable;
 
 /** How many accounts you can follow at once (follows are slots: unfollowing frees one). */
 export function followSlots(ctx: Ctx): number {
@@ -106,7 +110,7 @@ const sameTags = (a: TagId[], b: TagId[]) => a.length === b.length && a.every((t
  */
 export function generatePost(
   ctx: Ctx,
-  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed' | 'appAdSlots'> & FeedState,
+  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed' | 'appAdSlots'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
   index: number,
 ): Post {
   const { b } = ctx;
@@ -121,6 +125,9 @@ export function generatePost(
   if (!spec && index > 0 && feed.appAdSlots.includes(index)) {
     const ad = appAdPost(ctx, feed.seed, index);
     if (ad) return ad;
+  }
+  if (spec?.playable || (!spec && index > 0 && feed.playableSlots?.includes(index))) {
+    return playablePost(ctx, feed.seed, index, feed.target ?? 100, spec?.playable);
   }
 
   // 1. Which channel?
@@ -402,6 +409,88 @@ function appAdPost(ctx: Ctx, seed: number, index: number, forced?: string): Post
   };
 }
 
+/** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
+function rollPlayable(rng: Rng, list: PlayableEffect[], target: number): PlayableRoll {
+  const e = pick(rng, list);
+  if (e.kind === 'dopamine') return { kind: 'dopamine', amount: -Math.max(1, Math.round(target * e.targetPct)) };
+  if (e.kind === 'battery') return { kind: 'battery', amount: e.pct };
+  return { kind: e.kind, amount: e.amount };
+}
+
+/** The action a Play / Lose roll applies. */
+export function playableAction(r: PlayableRoll): Action {
+  if (r.kind === 'dopamine') return { kind: 'dopamine', amount: r.amount };
+  if (r.kind === 'battery') return { kind: 'battery', pct: r.amount };
+  if (r.kind === 'sleep') return { kind: 'sleep', amount: r.amount };
+  return { kind: 'charges', charge: 'likes', amount: r.amount };
+}
+
+/** Chip text for a Play / Lose roll ("+6% battery", "[-12] …"). */
+export function describePlayable(r: PlayableRoll): string {
+  if (r.kind === 'dopamine') return `[${r.amount >= 0 ? '+' : ''}${r.amount}]`;
+  if (r.kind === 'likes') return `${r.amount >= 0 ? '+' : '−'}${Math.abs(r.amount)} [icon:heart] tonight`;
+  return describeAction(playableAction(r));
+}
+
+/** A playable ad: a minigame. Play gives a small reward, winning a free pick of offers, losing a penalty. */
+function playablePost(ctx: Ctx, seed: number, index: number, target: number, forced?: string): Post {
+  const rng = rngFor(seed, 'playable', index);
+  const game = (forced && MINIGAME_MAP[forced]) || pickMinigame(rng);
+  const pb = ctx.b.playables;
+  return {
+    id: `n${seed}-p${index}`,
+    index,
+    channelId: 'playable-ad',
+    user: 'Sponsored · Game',
+    avatar: '🎮',
+    type: 'ads',
+    kind: 'photo',
+    tags: [],
+    share: null,
+    shared: false,
+    caption: `Play ${game.name}`,
+    emoji: game.icon,
+    colors: game.colors,
+    rarity: 'common',
+    viewReward: 0,
+    likeReward: 0,
+    baseView: 0,
+    baseLike: 0,
+    viewSteps: [],
+    likeSteps: [],
+    sleepDelta: 0,
+    combo: null,
+    boost: 1,
+    fromFollowed: null,
+    playable: { game: game.id, play: rollPlayable(rng, pb.play, target), lose: rollPlayable(rng, pb.lose, target) },
+    seen: false,
+    liked: false,
+    reported: false,
+    saved: false,
+  };
+}
+
+/** Can the post on screen be played (a playable ad not played yet)? */
+export function canPlay(night: NightState): boolean {
+  const post = night.posts[night.index];
+  return !!post?.playable && !post.playable.result && !night.ended;
+}
+
+/**
+ * The minigame of the post on screen ended: Play's reward always applies, Lose's penalty too when lost
+ * (that can end the night). Winning's prize (free offers) is handed out by the caller.
+ */
+export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): NightState {
+  if (!canPlay(night)) return night;
+  const post = night.posts[night.index];
+  const pa = post.playable!;
+  const posts = night.posts.slice();
+  posts[night.index] = { ...post, playable: { ...pa, result: won ? 'won' : 'lost' } };
+  const actions = won ? [playableAction(pa.play)] : [playableAction(pa.play), playableAction(pa.lose)];
+  const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? 'Playable ad'}`, { ...OPTS, log: false });
+  return checkEnd(n);
+}
+
 // (tag combos are no longer created; old saved posts may still carry one)
 export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'>) =>
   match.kind === 'type' ? post.type === match.id : post.tags.includes(match.id);
@@ -461,13 +550,13 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Tolerance: repeated types lose punch (positive values only). Off by default (decay 1).
   const seenBefore = night.typeSeen[post.type] ?? 0;
-  const tol = post.appAd ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
+  const tol = isSponsored(post) ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
   const tolLabel = `😑 ${TYPE_MAP[post.type].label} seen ${seenBefore}× tonight`;
   viewReward = multStep(viewReward, tol, tolLabel, viewSteps);
   likeReward = multStep(likeReward, tol, tolLabel, likeSteps);
 
   // Category upgrades (incl. levels earned tonight).
-  if (!post.appAd) {
+  if (!isSponsored(post)) {
     const label = TYPE_MAP[post.type].label;
     viewReward = addStep(viewReward, catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, `[icon:eye] ${label} upgrade`, viewSteps);
     if (isInteractive(post)) likeReward = addStep(likeReward, catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel, `[icon:heart] ${label} upgrade`, likeSteps);
@@ -498,7 +587,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   }
 
   // Apps (in dock order), then friends.
-  if (!post.appAd) {
+  if (!isSponsored(post)) {
     const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0 };
     const tv = applyTraced(ctx.apps, 'seen', viewReward, post, st);
     const tl = applyTraced(ctx.apps, 'like', likeReward, post, st);
@@ -536,7 +625,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   const seen: Post = { ...post, seen: true, viewReward, likeReward, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
-  const sleepGain = post.appAd
+  const sleepGain = isSponsored(post)
     ? 0
     : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post) + (ctx.boss === 'lateshift' ? b.bosses.lateShiftSleep : 0)) *
       sleepMultiplier(ctx.upgrades.coffee, b) *
@@ -557,12 +646,12 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     earned: night.earned + viewReward,
     seenCount: night.seenCount + 1,
     comboHits: night.comboHits + hits,
-    typeSeen: post.appAd ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
+    typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
     activeCombos: post.seenCombo ? [...stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : stillActive,
     bestPost: trackBest(night, seen, viewReward),
   };
   // Events (before the next post is generated, so feed changes already apply to it).
-  if (!post.appAd) {
+  if (!isSponsored(post)) {
     const before = next;
     if (hits > 0) next = dispatch(ctx, ctx.apps, next, { type: 'combo', post: seen, hits }, OPTS);
     next = dispatch(ctx, ctx.apps, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
@@ -623,6 +712,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
       }
       return slots;
     })(),
+    playableSlots: [],
     elapsed: 0,
     items: [...save.items],
     buffs: [...save.nextNightBuffs],
@@ -642,6 +732,16 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
       const extra = Math.round((base.batteryMax * bf.batteryPct) / 100);
       base.batteryMax += extra;
       base.battery += extra;
+    }
+  }
+  // Playable ads: their own slots, never on an app promo's
+  {
+    const r = rngFor(seed, 'playables');
+    const { chances, slotMin, slotMax } = b.playables;
+    for (const c of chances) {
+      if (r() >= c) break;
+      const at = randInt(r, slotMin, slotMax);
+      if (!base.playableSlots!.includes(at) && !base.appAdSlots.includes(at)) base.playableSlots!.push(at);
     }
   }
   // nightStart can't end the night before it begins: the first post's checks do that

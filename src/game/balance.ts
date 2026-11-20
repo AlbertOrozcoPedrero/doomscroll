@@ -3,6 +3,13 @@
  * Difficulty presets are partial overrides that get deep-merged onto BASE.
  */
 
+/** One possible Play / Lose effect of a playable ad */
+export type PlayableEffect =
+  | { kind: 'dopamine'; targetPct: number }
+  | { kind: 'battery'; pct: number }
+  | { kind: 'sleep'; amount: number }
+  | { kind: 'likes'; amount: number };
+
 export interface Balance {
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number };
   /** Gained per upgrade level */
@@ -202,6 +209,22 @@ export interface Balance {
    * lands in your dock. `chances[i]` is the chance of an (i+1)-th app ad that night.
    */
   appAds: { chances: number[]; slotMin: number; slotMax: number };
+
+  /**
+   * Playable ads: a minigame post (no Seen value). Playing it gives `play` (one rolled at random),
+   * winning lets you pick `winPicks` of `winOffers` free shop offers, losing costs one rolled `lose`.
+   * Dopamine amounts are a share of tonight's target (`targetPct`).
+   */
+  playables: {
+    chances: number[];
+    slotMin: number;
+    slotMax: number;
+    play: PlayableEffect[];
+    lose: PlayableEffect[];
+    winOffers: number;
+    winPicks: number;
+    likeRush: { seconds: number; target: number; maxBombs: number; spawnStart: number; spawnEnd: number; riseStart: number; riseEnd: number; bombStart: number; bombEnd: number };
+  };
 
   /** Real (monetization) ads. See src/ads */
   monetization: {
@@ -443,6 +466,18 @@ export const BASE: Balance = {
   friends: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
+
+  playables: {
+    chances: [0.55, 0.2],
+    slotMin: 4,
+    slotMax: 28,
+    play: [{ kind: 'sleep', amount: -6 }, { kind: 'battery', pct: 6 }, { kind: 'likes', amount: 1 }],
+    lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'battery', pct: -12 }, { kind: 'sleep', amount: 12 }],
+    winOffers: 5,
+    winPicks: 2,
+    // like 16 posts in 20 s; spawns get faster and bombs more common as the clock runs down
+    likeRush: { seconds: 20, target: 16, maxBombs: 3, spawnStart: 0.62, spawnEnd: 0.3, riseStart: 3.0, riseEnd: 1.8, bombStart: 0.28, bombEnd: 0.42 },
+  },
 
   // revivesPerNight 0: running out of sleep or battery never offers an ad to keep going (the revive code stays, off)
   monetization: { revivesPerNight: 0, reviveSleep: 10, reviveBatteryPct: 10 },

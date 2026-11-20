@@ -272,3 +272,34 @@ describe('NightScreen interactions', () => {
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ passed: false }));
   });
 });
+
+describe('playable ads', () => {
+  it('PLAY opens the game; a loss takes the penalty and the ad is spent', async () => {
+    const save = makeSave();
+    const pa = postOf({ id: 'pa', type: 'ads', playable: { game: 'likeRush', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 } } });
+    const store = makeNightStore(save, { current: pa, earned: 50 });
+    await show(save, store);
+    await fireEvent.press(rail('play-ad'));
+    expect(store.getState().overlay).toBe('game');
+    await fireEvent.press(screen.getByTestId('game-start'));
+    await act(async () => {
+      jest.advanceTimersByTime(21_000); // the clock runs out
+    });
+    await fireEvent.press(screen.getByTestId('game-done'));
+    await settle();
+    expect(store.getState().overlay).toBe(null);
+    expect(store.getState().night.earned).toBe(40);
+    expect(store.getState().night.posts[store.getState().night.index].playable?.result).toBe('lost');
+  });
+
+  it('a win opens the free offers like a pack', async () => {
+    const save = makeSave();
+    const pa = postOf({ id: 'pa', type: 'ads', playable: { game: 'likeRush', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 } } });
+    const store = makeNightStore(save, { current: pa }, { overlay: 'game' });
+    await show(save, store);
+    await act(async () => store.getState().endGame(true));
+    await settle();
+    expect(store.getState().overlay).toBe('prize');
+    expect(screen.getByTestId('pack-modal')).toBeTruthy();
+  });
+});

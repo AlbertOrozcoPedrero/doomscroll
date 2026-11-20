@@ -10,6 +10,8 @@
 import { createStore, StoreApi } from 'zustand/vanilla';
 import {
   canFollow,
+  canPlay,
+  finishMinigame,
   Ctx,
   ctxFromSave,
   endOutcome,
@@ -29,13 +31,16 @@ import {
   unfollowCurrent,
   useItem,
 } from '../game/engine';
+import { applyActions } from '../game/events';
+import { itemInfo } from '../game/items';
+import { applyChoice, Choice, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look';
+export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look' | 'game' | 'prize';
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 export type Fx = { type: 'float'; amount: number; label?: string } | { type: 'haptic'; kind: HapticKind };
 
@@ -43,6 +48,15 @@ export interface NightDeps {
   fx?: (e: Fx) => void;
   /** Is a rewarded ad ready for this placement? (stay awake offer) */
   adReady?: (placement: 'stay_awake') => boolean;
+  /** Change the run's save mid-night (a playable ad's prize). Default: only this store's copy. */
+  editSave?: (fn: (s: SaveData) => SaveData) => void;
+}
+
+/** A won playable ad: free offers to pick from */
+export interface Prize {
+  choices: Choice[];
+  picksLeft: number;
+  taken: string[];
 }
 
 export interface NightStoreState {
@@ -58,6 +72,8 @@ export interface NightStoreState {
   replaceApp: string | null;
   /** Looking around (overlay 'look'): the side the phone was moved to */
   lookDir: 'left' | 'right';
+  /** A won playable ad's offers (overlay 'prize') */
+  prize: Prize | null;
 
   /** swiping and idle drowsiness are frozen */
   isPaused(): boolean;
@@ -84,6 +100,14 @@ export interface NightStoreState {
   askReplace(appId: string): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
   look(dir: 'left' | 'right'): void;
+  /** Playable ad on screen: open its minigame */
+  play(): void;
+  /** The minigame ended: Play's reward (and Lose's penalty); a win opens the prize */
+  endGame(won: boolean): void;
+  /** Take one of the prize's free offers */
+  pickPrize(key: string): void;
+  /** Done with the prize (unpicked offers are lost) */
+  closePrize(): void;
   /** result of the "stay awake" rewarded ad */
   stayAwake(watched: boolean): void;
   giveUp(): void;
@@ -102,6 +126,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
   const adReady = deps.adReady ?? (() => false);
 
   return createStore<NightStoreState>()((set, get) => {
+    const editSave = deps.editSave ?? ((fn: (s: SaveData) => SaveData) => get().setSave(fn(get().save)));
     /** Apply a new night state + everything that follows from it (end of night, emptied tab). */
     const commit = (night: NightState) => {
       const s = get();
@@ -142,6 +167,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       tab: init?.tab ?? 'foryou',
       replaceApp: null,
       lookDir: 'right',
+      prize: null,
 
       isPaused: () => {
         const s = get();
@@ -277,6 +303,46 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (s.phase !== 'playing' || s.night.ended || s.overlay || !allows('open:look')) return;
         set({ overlay: 'look', lookDir: dir });
         notify('open:look');
+      },
+
+      play: () => {
+        const s = get();
+        if (s.phase !== 'playing' || s.overlay || !canPlay(s.night) || !allows('play')) return;
+        set({ overlay: 'game' });
+        notify('play');
+      },
+      endGame: (won) => {
+        const s = get();
+        if (s.overlay !== 'game') return;
+        set({ overlay: null });
+        const post = s.night.posts[s.night.index];
+        const r = act((n, ctx) => finishMinigame(ctx, n, won));
+        if (!r) return;
+        const gained = r[1].earned - r[0].earned;
+        if (gained) fx({ type: 'float', amount: gained });
+        fx({ type: 'haptic', kind: won ? 'success' : 'error' });
+        if (won && !r[1].ended) {
+          const choices = prizeChoices(get().save, post.id);
+          if (choices.length) set({ overlay: 'prize', prize: { choices, picksLeft: Math.min(get().ctx.b.playables.winPicks, choices.length), taken: [] } });
+        }
+      },
+      pickPrize: (key) => {
+        const s = get();
+        const pz = s.prize;
+        if (s.overlay !== 'prize' || !pz || pz.picksLeft <= 0 || pz.taken.includes(key)) return;
+        const choice = pz.choices.find((c) => c.key === key);
+        if (!choice) return;
+        // items go to tonight's bag (the save's items are tonight's when the night is banked)
+        if (choice.kind === 'items') act((n, ctx) => applyActions(ctx, n, [{ kind: 'item', key }], `🎁 ${itemInfo(key).name}`, { log: false }));
+        else editSave((sv) => applyChoice(sv, choice));
+        fx({ type: 'haptic', kind: 'success' });
+        const left = pz.picksLeft - 1;
+        if (left <= 0) set({ overlay: null, prize: null });
+        else set({ prize: { ...pz, picksLeft: left, taken: [...pz.taken, key] } });
+      },
+      closePrize: () => {
+        if (get().overlay !== 'prize') return;
+        set({ overlay: null, prize: null });
       },
 
       stayAwake: (watched) => {

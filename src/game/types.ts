@@ -146,6 +146,8 @@ export interface Post {
   fromFollowed: string | null;
   /** Promoted app: installing it plays a real rewarded ad */
   appAd?: string;
+  /** Playable ad: a minigame instead of a Seen value */
+  playable?: PlayableAd;
   /** Bonus for sharing this post with a friend of its category */
   share: ShareEffect | null;
   shared: boolean;
@@ -220,6 +222,8 @@ export interface PostSpec {
   share?: ShareKind | null;
   /** A promoted-app post for this app */
   appAd?: string;
+  /** A playable ad with this minigame */
+  playable?: string;
   /** From one of your followed accounts of this category */
   followed?: boolean;
   /** Base values (before rarity) */
@@ -335,6 +339,8 @@ export interface NightState {
   revivesLeft: number;
   /** Feed indices of tonight's promoted-app posts */
   appAdSlots: number[];
+  /** Feed indices of tonight's playable ads (older saved nights have none) */
+  playableSlots?: number[];
   /** Seconds the night has been running (for the time ramp) */
   elapsed: number;
   items: string[];
@@ -410,4 +416,18 @@ export interface FollowedAccount {
   avatar: string;
   type: TypeId;
   tags: TagId[];
+}
+
+/** A rolled Play / Lose effect: what it does and how it reads */
+export type PlayableRoll = { kind: 'dopamine' | 'battery' | 'sleep' | 'likes'; amount: number };
+
+export interface PlayableAd {
+  /** minigame id (see minigames.ts) */
+  game: string;
+  /** what playing gives (win or lose) */
+  play: PlayableRoll;
+  /** what losing costs */
+  lose: PlayableRoll;
+  /** set once played */
+  result?: 'won' | 'lost';
 }

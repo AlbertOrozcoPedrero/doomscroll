@@ -1,5 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { IconText } from '../components/Icons';
+import { Icon, IconText } from '../components/Icons';
+import { MinigameHost } from '../components/minigames/MinigameHost';
+import { MINIGAMES } from '../game/minigames';
+import { runBalance } from '../game/locations';
+import { RichText } from '../components/Chips';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +39,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [confirm, setConfirm] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
   const [pickDifficulty, setPickDifficulty] = useState(false);
+  // practice minigames: the list, then the game (opened once the list has closed)
+  const [gamesList, setGamesList] = useState(false);
+  const [nextGame, setNextGame] = useState<string | null>(null);
+  const [game, setGame] = useState<string | null>(null);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
   const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
@@ -65,6 +73,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         </Pressable>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
           <IconText style={styles.btnText}>❓ How to play</IconText>
+        </Pressable>
+        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setGamesList(true)} testID="menu-minigames">
+          <Icon name="gamepad" size={24} />
+          <Text style={styles.btnText}>Play a minigame</Text>
         </Pressable>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setSettings(true)} testID="menu-settings">
           <IconText style={styles.btnText}>⚙️ Settings</IconText>
@@ -119,6 +131,44 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           </View>
       </BottomSheet>
 
+      <BottomSheet
+        visible={gamesList}
+        onClose={() => setGamesList(false)}
+        onClosed={() => {
+          if (nextGame) setGame(nextGame);
+          setNextGame(null);
+        }}
+        testID="minigames"
+      >
+        <View style={{ gap: 12, paddingBottom: 12 }}>
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>Minigames</Text>
+            <Pressable onPress={() => setGamesList(false)} hitSlop={10} testID="minigames-close">
+              <IconText style={styles.close}>✕</IconText>
+            </Pressable>
+          </View>
+          <Text style={styles.diffDesc}>The games you find in playable ads, with the same rules ({DIFFICULTIES[save.difficulty].label} · {locationOf(save).name}). Nothing at stake here.</Text>
+          {MINIGAMES.map((g) => (
+            <Pressable
+              key={g.id}
+              style={styles.diff}
+              onPress={() => {
+                setNextGame(g.id);
+                setGamesList(false);
+              }}
+              testID={`minigame-${g.id}`}
+            >
+              <Text style={styles.diffName}>
+                {g.icon} {g.name}
+              </Text>
+              <RichText text={g.rules(runBalance(save))} size={13} color={colors.textDim} iconTypes />
+            </Pressable>
+          ))}
+        </View>
+      </BottomSheet>
+
+      <MinigameHost visible={!!game} gameId={game ?? ''} b={runBalance(save)} onDone={() => setGame(null)} />
+
       <ConfirmModal
         visible={confirm}
         title="Start a new run?"
@@ -162,6 +212,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.accent },
   secondary: { backgroundColor: colors.surface2 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 19 },
+  btnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   btnSub: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', fontSize: 12 },
   best: { color: '#cfc8ee', textAlign: 'center', fontSize: 12, ...readable },
   sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
