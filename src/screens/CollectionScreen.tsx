@@ -17,7 +17,7 @@ import { FriendAvatar, FriendRow, RarityBadge } from '../components/Friends';
 import { AppGlyph, Glyph, Icon, TypeIcon } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
-import { TYPES } from '../game/content';
+import { TYPES_DISPLAY } from '../game/content';
 import { ITEM_ICON } from '../game/items';
 import { TypeId } from '../game/types';
 import { colors } from '../theme';
@@ -51,7 +51,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   const counts = groupCounts(all, tab);
   const inTab = all.filter((e) => e.tab === tab);
   // only the filters that can narrow this tab down
-  const tabTypes = TYPES.filter((t) => inTab.some((e) => e.types.includes(t.id)));
+  const tabTypes = TYPES_DISPLAY.filter((t) => inTab.some((e) => e.types.includes(t.id)));
   const tabValues = VALUES.filter((v) => inTab.some((e) => e.values.includes(v)));
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const switchTab = (t: CollectionTab) => {

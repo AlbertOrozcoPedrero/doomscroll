@@ -481,7 +481,8 @@ export const BASE: Balance = {
     news: { view: [-6, -2], like: [0, 2], sleep: -4, weight: 0.9 },
     ads: { view: [-4, -2], like: [0, 0], sleep: 3.5, weight: 1 },
     crypto: { view: [-2, 6], like: [-5, 15], sleep: -1, weight: 0.6 },
-    asmr: { view: [1, 2], like: [3, 6], sleep: 6, weight: 0.7 },
+    // a good category that pays more than most, but puts you to sleep fast
+    asmr: { view: [4, 7], like: [8, 13], sleep: 7, weight: 0.7 },
     ex: { view: [-8, -4], like: [-10, -6], sleep: -5, weight: 0.35 },
   },
 

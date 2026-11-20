@@ -366,6 +366,16 @@ export const TYPES: TypeDef[] = RAW_TYPES.map((t) => {
   return { ...t, view: c.view, like: c.like, sleep: c.sleep, baseWeight: c.weight };
 });
 
+/**
+ * Display order for lists and filters: the good categories, then ASMR (good, but it makes you sleepy),
+ * then the bad ones. (TYPES keeps its own order: the seeded feed rolls over it.)
+ */
+export const TYPES_DISPLAY: TypeDef[] = [
+  ...TYPES.filter((t) => t.positive && t.id !== 'asmr'),
+  ...TYPES.filter((t) => t.id === 'asmr'),
+  ...TYPES.filter((t) => !t.positive),
+];
+
 export const TYPE_MAP = Object.fromEntries(TYPES.map((t) => [t.id, t])) as Record<TypeId, TypeDef>;
 export const TYPE_IDS = TYPES.map((t) => t.id);
 export const TAG_IDS = TAGS.map((t) => t.id);
