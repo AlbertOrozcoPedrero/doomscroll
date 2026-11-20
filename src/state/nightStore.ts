@@ -236,6 +236,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       tick: (seconds) => {
         if (get().isPaused()) return;
         act((n, ctx) => tick(ctx, n, seconds));
+        // (belt and braces: an event whose post has come starts at the latest on the next second)
+        get().maybeStartEvent();
       },
 
       swipe: () => {

@@ -3,6 +3,8 @@ import { makeNightStore, makeSave } from '../../../test/fixtures';
 import { ensureShop } from '../../game/shop';
 import { SaveData } from '../../game/types';
 import { persistRun, useRunStore } from '../runStore';
+import { createNightStore } from '../nightStore';
+import { isBossNight, weekdayOf } from '../../game/run';
 
 const run = () => useRunStore.getState();
 const reset = (save: SaveData | null) => useRunStore.setState({ save, screen: { name: 'menu' } });
@@ -135,6 +137,13 @@ describe('practice events', () => {
     expect(s.screen.name).toBe('night');
     expect(s.save?.location).toBe('bathroom');
     expect(s.save?.practiceEvent).toBe('bathroom.knock');
+    expect(isBossNight(s.save!.day)).toBe(true); // a Saturday
+    expect(weekdayOf(s.save!.day)).toBe(5);
+    // the night it starts has the event on the first post, and it starts once the intro is done
+    const night = createNightStore(s.save!);
+    expect(night.getState().night.locEvent).toEqual({ id: 'bathroom.knock', at: 0 });
+    night.getState().introDone();
+    expect(night.getState().event?.id).toBe('bathroom.knock');
     expect(writes).toHaveLength(0); // never saved
     s.toMenu();
     expect(useRunStore.getState().save).toBe(real);

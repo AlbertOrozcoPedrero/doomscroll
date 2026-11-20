@@ -80,7 +80,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
             <Text style={styles.btnTextSm}>Minigames</Text>
           </Pressable>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setEvents(true)} testID="menu-events">
-            <Icon name="ear" size={22} />
+            <Icon name="burst" size={24} />
             <Text style={styles.btnTextSm}>Events</Text>
           </Pressable>
         </View>

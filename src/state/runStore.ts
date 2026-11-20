@@ -24,6 +24,10 @@ import {
 import { Difficulty } from '../game/balance';
 import { makeDemoSave } from '../game/demo';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
+import { MINOR_BOSS_WEEKDAY } from '../game/run';
+
+/** Practice events happen on Saturday of week 1 (weekdays count from 0 = Monday) */
+const PRACTICE_DAY = MINOR_BOSS_WEEKDAY + 1;
 import { startTour, stopTour, TourEnd } from '../tour/tour';
 import { NightResult, SaveData } from '../game/types';
 
@@ -106,7 +110,8 @@ export const useRunStore = create<RunState>()((set, get) => {
       const real = get().realSave ?? get().save;
       const ev = LOCATION_EVENT_MAP[id];
       if (!real || !ev) return;
-      const practice: SaveData = { ...newRun({ ...real, location: ev.location }), practiceEvent: id };
+      // a Saturday (events only happen on boss nights), week 1
+      const practice: SaveData = { ...newRun({ ...real, location: ev.location }), day: PRACTICE_DAY, practiceEvent: id };
       set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
     },
     endDemo: (choice) => {
