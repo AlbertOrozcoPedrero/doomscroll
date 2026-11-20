@@ -11,7 +11,8 @@
  * The tile (assets/menu/wall-*.png) is made by `npx tsx scripts/menu-tiles.ts` from the game's own icons,
  * category gradients and friends. It repeats seamlessly in both directions.
  *
- * Tap a post card on the wall and a heart pops on it and rides up with it (friend / brain cards don't react).
+ * `interactive` (off on the menu; kept for an ads minigame idea): tap a post card on the wall and a heart pops
+ * on it and rides up with it (friend / brain cards don't react).
  * The tap is mapped back to the card with math (tilt, scroll position from the clock, card rects in
  * assets/menu/wall.json), so nothing is read from the animation per frame.
  *
@@ -78,8 +79,11 @@ export function wallCardAt(x: number, y: number, W: number, H: number, progress:
 
 const useNative = Platform.OS !== 'web';
 
-/** Full-screen. Render it first inside the menu so everything else sits on top; taps that reach it like posts. */
-export function MenuWall({ paused = false }: { paused?: boolean }) {
+/**
+ * Full-screen. Render it first inside the menu so everything else sits on top.
+ * Not interactive by default (pointerEvents none). `interactive`: taps on post cards pop a like heart on them.
+ */
+export function MenuWall({ paused = false, interactive = false }: { paused?: boolean; interactive?: boolean }) {
   const { width: W, height: H } = useWindowDimensions();
   const tileW = W;
   const tileH = Math.round(W * TILE_ASPECT);
@@ -172,7 +176,7 @@ export function MenuWall({ paused = false }: { paused?: boolean }) {
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -tileH] });
 
   return (
-    <Pressable style={StyleSheet.absoluteFill} onPress={onTap} accessible={false} testID="menu-wall">
+    <Pressable style={StyleSheet.absoluteFill} onPress={interactive ? onTap : undefined} disabled={!interactive} pointerEvents={interactive ? 'auto' : 'none'} accessible={false} testID="menu-wall">
       {/* the cards */}
       <WallLayer side={grid.side} W={W} H={H} translateY={translateY}>
         {grid.out.map((t) => (

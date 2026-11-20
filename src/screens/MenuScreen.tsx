@@ -40,8 +40,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
       <MenuWall />
-      {/* taps on the logo and between the buttons reach the wall behind (tap a post to like it) */}
-      <View style={styles.logoWrap} pointerEvents="none">
+      <View style={styles.logoWrap}>
         <IconText style={styles.logoIcon}>📱</IconText>
         <Text style={styles.logo}>
           Doom<Text style={{ color: colors.accent }}>Scroll</Text>
@@ -49,7 +48,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
       </View>
 
-      <View style={styles.buttons} pointerEvents="box-none">
+      <View style={styles.buttons}>
         {canContinue && (
           <Pressable style={[styles.btn, styles.primary]} onPress={onContinue} testID="menu-continue">
             <Text style={styles.btnText}>Continue</Text>

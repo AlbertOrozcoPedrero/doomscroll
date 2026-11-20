@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { makeSave } from '../../../test/fixtures';
 import { MenuScreen } from '../MenuScreen';
-import { TILT_DEG, wallCardAt } from '../../components/MenuWall';
+import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
 import WALL from '../../../assets/menu/wall.json';
 
 const menu = () => <MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} />;
@@ -17,7 +17,7 @@ describe('main menu wall', () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     await render(menu());
     await flush();
-    expect(screen.getByTestId('menu-wall')).toBeTruthy();
+    expect(screen.getByTestId('menu-wall').props.pointerEvents).toBe('none'); // not interactive on the menu
     expect(screen.getByTestId('menu-scrim').props.pointerEvents).toBe('none');
     // first child: everything else is drawn on top of it
     expect(screen.getByTestId('menu-continue')).toBeTruthy();
@@ -64,9 +64,9 @@ describe('main menu wall', () => {
     expect(wallCardAt(W / 2 + Math.cos(a) * ux - Math.sin(a) * uy, H / 2 + Math.sin(a) * ux + Math.cos(a) * uy, W, H, 0)).toBeNull();
   });
 
-  it('tapping a post on the wall pops a heart on it', async () => {
+  it('interactive wall (kept for the ads minigame idea): tapping a post pops a heart on it', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true); // still wall: position is known
-    await render(menu());
+    await render(<MenuWall interactive />);
     await flush();
     const { width: W, height: H } = require('react-native').Dimensions.get('window');
     let pt: [number, number] | null = null;
