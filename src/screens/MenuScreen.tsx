@@ -10,6 +10,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
+import { CollectionScreen } from './CollectionScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
@@ -46,6 +47,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [pickDifficulty, setPickDifficulty] = useState(false);
   // practice minigames: a full screen like New run
   const [games, setGames] = useState(false);
+  // every friend, app, item, upgrade and boss, with filters
+  const [collection, setCollection] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
@@ -53,7 +56,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall paused={pickDifficulty || games || events} />
+      <MenuWall paused={pickDifficulty || games || events || collection} />
       <View style={styles.logoWrap}>
         <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
@@ -72,9 +75,16 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <Text style={styles.btnText}>New run</Text>
           <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label} · {locationOf(save).name}</Text>
         </Pressable>
-        <Pressable style={[styles.btn, styles.secondary]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
-          <IconText style={styles.btnText}>❓ How to play</IconText>
-        </Pressable>
+        <View style={styles.pair}>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
+            <Icon name="question" size={22} />
+            <Text style={styles.btnTextSm}>How to play</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setCollection(true)} testID="menu-collection">
+            <Icon name="grid" size={22} />
+            <Text style={styles.btnTextSm}>Collection</Text>
+          </Pressable>
+        </View>
         {/* testing corner: minigames and location events on their own */}
         <View style={styles.pair}>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setGames(true)} testID="menu-minigames">
@@ -165,6 +175,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           }}
         />
       )}
+      {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}

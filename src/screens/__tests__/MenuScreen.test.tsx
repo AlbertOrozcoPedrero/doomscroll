@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { makeSave } from '../../../test/fixtures';
 import { MenuScreen } from '../MenuScreen';
+import { CollectionScreen } from '../CollectionScreen';
+import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
 import WALL from '../../../assets/menu/wall.json';
 
@@ -125,5 +127,27 @@ describe('back from a practice night', () => {
     await flush();
     expect(screen.getByTestId('events-screen')).toBeTruthy();
     expect(screen.getByTestId('play-event')).toHaveTextContent(/Numb legs/);
+  });
+});
+
+describe('Collection screen', () => {
+  it('opens from the menu, filters by group and category, and folds sections', async () => {
+    const onBack = jest.fn();
+    await render(<CollectionScreen b={BASE} onBack={onBack} />);
+    const count = () => Number(String(screen.getByTestId('col-shown').children.join('')).split(' ')[0]);
+    const all = count();
+    expect(all).toBeGreaterThan(10);
+    await fireEvent.press(screen.getByTestId('col-group-sleep'));
+    expect(count()).toBeLessThan(all);
+    await fireEvent.press(screen.getByTestId('col-clear'));
+    expect(count()).toBe(all);
+    await fireEvent.press(screen.getByTestId('col-tab-items'));
+    await fireEvent.press(screen.getByTestId('col-type-pets'));
+    expect(screen.getByTestId('col-entry-viralpost:pets')).toBeTruthy();
+    expect(screen.queryByTestId('col-entry-viralpost:food')).toBeNull();
+    await fireEvent.press(screen.getByTestId('col-section-post'));
+    expect(screen.queryByTestId('col-entry-viralpost:pets')).toBeNull();
+    await fireEvent.press(screen.getByTestId('collection-back'));
+    expect(onBack).toHaveBeenCalled();
   });
 });
