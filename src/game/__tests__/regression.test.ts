@@ -430,12 +430,12 @@ describe('engine regression checks', () => {
         if (brains <= 0) {
           assert.deepEqual(shareTargets(cm, z), [], 'mum only takes shares that give 🧠');
           seenNoBrains = true;
-        } else if (p.share.kind === 'combo' && !seenCombo) {
+        } else if (p.share.kind === 'next' && !p.share.also && !seenCombo) {
           assert.deepEqual(shareTargets(cm, z), ['mum'], 'mum takes any category');
           const after = shareCurrent(cm, z);
           assert.ok(after.posts[after.index].shared && after.sharedTo.includes('mum'));
           assert.equal(after.earned, z.earned + brains, 'just the 🧠');
-          assert.equal(after.activeCombos.length, z.activeCombos.length, 'no combo from a share with mum');
+          assert.equal(after.activeCombos.length, z.activeCombos.length, 'no next-post effect from a share with mum');
           assert.equal((after.eventLog ?? []).length, (z.eventLog ?? []).length, 'a share is not listed as "Triggered"');
           seenCombo = true;
         }

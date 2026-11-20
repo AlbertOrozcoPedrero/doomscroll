@@ -13,7 +13,7 @@ import { Icon } from '../components/Icons';
 import { LocationScene } from '../components/scenes/LocationScene';
 import { NATIVE } from '../components/scenes/forever';
 import type { Balance } from '../game/balance';
-import { describePlayable, eventRoll } from '../game/engine';
+import { describeEventReward, describePlayable, eventRoll } from '../game/engine';
 import { LOCATION_EVENT_MAP, LOCATION_EVENTS } from '../game/locationEvents';
 import { LOCATION_MAP, LOCATIONS, LocationId } from '../game/locations';
 import { colors } from '../theme';
@@ -114,7 +114,7 @@ export function EventsScreen({ b, target, onPlay, onBack, initial }: Props) {
               <View style={styles.row}>
                 <Icon name="trophy" size={16} color={colors.gold} shadow={false} />
                 <Text style={styles.rowLabel}>Win</Text>
-                <RichText text={describePlayable(eventRoll(t.reward, target))} size={14} iconTypes />
+                <RichText text={describeEventReward(b, id, target)} size={14} iconTypes />
               </View>
               <View style={styles.row}>
                 <Icon name="skull" size={16} color={colors.danger} shadow={false} />

@@ -142,11 +142,13 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
 /** "If the next post is [🐾 Pets]: 🧠 [Mult ×2]" with the reference boxed. */
 export function ComboText({ combo, color = '#fff', size, iconTypes }: { combo: Combo; color?: string; size?: number; iconTypes?: boolean }) {
   // "If the next post is [X] (×3)": the (×N) is how many posts it still waits; it counts down ×3 → ×2 → gone
+  // "Next [X] post": waits (tonight) until a post of that category comes, however long it takes
   return (
     <View style={styles.inline}>
-      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>If the next post is</Text>
+      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>{combo.untilHit ? 'Next' : 'If the next post is'}</Text>
       <MatchChip match={combo.match} small iconOnly={iconTypes} />
-      {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
+      {combo.untilHit && <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>post</Text>}
+      {!combo.untilHit && combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
       <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>:</Text>
       {combo.add ? (
         // a flat combo only adds to the post's Seen value

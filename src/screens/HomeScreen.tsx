@@ -14,7 +14,7 @@ import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
 import { categoryLevel, UPGRADES } from '../game/economy';
 import { FollowingList } from '../components/Following';
 import { ctxFromSave, followSlots, nightTarget } from '../game/engine';
-import { itemInfo } from '../game/items';
+import { itemInfo, itemStacks } from '../game/items';
 import {
   applyChoice,
   buyOffer,
@@ -49,7 +49,7 @@ interface Props {
   tourReady?: boolean;
 }
 
-type Tab = 'shop' | 'friends' | 'apps' | 'algorithm';
+type Tab = 'shop' | 'friends' | 'apps' | 'items' | 'algorithm';
 
 
 export function HomeScreen({ save, onStart, tourReady = true }: Props) {
@@ -67,7 +67,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
     return () => setTourScene('other');
   }, [tourReady]);
   const [peek, setPeek] = useState<string | null>(null);
-  const [itemPeek, setItemPeek] = useState<number | null>(null);
   const [headerH, setHeaderH] = useState(140);
   const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
   const b = runBalance(save);
@@ -130,6 +129,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               ['shop', 'Shop'],
               ['friends', `Friends ${save.friends.length}`],
               ['apps', `Apps ${save.apps.length}`],
+              ['items', `Items ${save.items.length}`],
               ['algorithm', 'My algorithm'],
             ] as [Tab, string][]
           ).map(([id, label]) => (
@@ -196,33 +196,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               })}
             </CardRow>
 
-            {/* Items you carry, as cards */}
-            <View style={[styles.sectionRow]} testID="shop-bag">
-              <IconLabel icon="bag" text="Items" size={18} weight="900" iconColor={ICON_COLOR.bag} />
-              <Text style={styles.sectionCount}>
-                {save.items.length}/{b.items.slots}
-              </Text>
-            </View>
-            <View style={{ zIndex: 10 }}>
-              <CardRow count={b.items.slots}>
-                {Array.from({ length: b.items.slots }, (_, i) =>
-                  save.items[i] ? (
-                    <MiniCard
-                      key={`${save.items[i]}-${i}`}
-                      kind="items"
-                      keyId={save.items[i]}
-                      width={cardW}
-                      onLongPress={() => setItemPeek(i)}
-                      onPressOut={() => setItemPeek(null)}
-                      testID={`bag-item-${i}`}
-                    />
-                  ) : (
-                    <EmptyCard key={`empty-${i}`} width={cardW} label="empty" />
-                  ),
-                )}
-              </CardRow>
-            </View>
-            <RichText color={colors.textDim} size={12} text="Use items during the night from [icon:bag] on the post. Item packs and skipped nights fill these slots." />
           </>
         )}
 
@@ -246,6 +219,28 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             onUninstall={(id) => run().uninstallApp(id)}
             onDragStateChange={setDragging}
           />
+        )}
+
+        {tab === 'items' && (
+          <View style={{ gap: 8 }} testID="shop-bag">
+            <RichText color={colors.textDim} size={13} text="Use items during the night from [icon:bag] on the post. You get them from item offers and packs, shares, likes, location events and skipped nights." />
+            {save.items.length === 0 && <Text style={styles.help}>Your bag is empty.</Text>}
+            {itemStacks(save.items).map(({ key, count, index }) => {
+              const it = itemInfo(key);
+              return (
+                <View key={key} style={styles.row} testID={`bag-item-${index}`}>
+                  <Glyph emoji={it.icon} size={30} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={styles.itemName}>
+                      {it.name}
+                      {count > 1 && <Text style={styles.itemCount}> ×{count}</Text>}
+                    </Text>
+                    <RichText text={it.description} size={13} />
+                  </View>
+                </View>
+              );
+            })}
+          </View>
         )}
 
         {tab === 'algorithm' && (
@@ -312,8 +307,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
       {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
       {(() => {
         const o = peek && shop ? shop.offers.find((x) => x.id === peek) : null;
-        const it = itemPeek !== null ? save.items[itemPeek] : null;
-        const offer = o ?? (it ? { id: `bag-${itemPeek}`, kind: 'items' as const, key: it, sold: false } : null);
+        const offer = o ?? null;
         if (!offer) return null;
         return (
           <View style={[styles.peek, { top: headerH + 8 }]} pointerEvents="none">
@@ -356,6 +350,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  itemName: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  itemCount: { color: colors.dopamine, fontWeight: '900' },
   top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   morning: { color: colors.textDim, fontWeight: '700' },

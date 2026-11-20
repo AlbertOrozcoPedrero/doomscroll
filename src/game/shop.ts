@@ -11,6 +11,7 @@ import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
 import { pick, Rng, rngFor, weightedPick } from './rng';
+import { PACK_KIND_INFO } from './packNames';
 import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 export type PackKind = ShopOfferKind;
@@ -39,14 +40,7 @@ const tiers = (kind: PackKind, name: string, icon: string): PackDef[] => {
   return [tier(kind, name, T.basic), tier(`${kind}-trending`, `Trending ${name}`, T.trending), tier(`${kind}-viral`, `Viral ${name}`, T.viral)];
 };
 
-export const PACKS: PackDef[] = [
-  ...tiers('friends', 'Friend Requests', '🫂'),
-  ...tiers('phone', 'Account Pack', '❤️'),
-  ...tiers('feed', 'Feed Pack', '🎯'),
-  // hidden for now (weight 0 in balance): never offered
-  ...tiers('category', 'Category Pack', '⬆️'),
-  ...tiers('items', 'Item Pack', '🎒'),
-];
+export const PACKS: PackDef[] = PACK_KIND_INFO.flatMap((k) => tiers(k.kind, k.name, k.icon));
 export type PackTier = 'basic' | 'trending' | 'viral';
 /** Tier of a pack, for its look (silver = Trending: more cards, gold = Viral: keep more) */
 export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
@@ -299,6 +293,38 @@ export function packCost(save: SaveData, packId: string): number {
   return b.shop.free ? 0 : roundPrice(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)), b);
 }
 
+/** The cards inside a pack (keys of its kind), rolled with `rng`. */
+export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
+  const b = runBalance(save);
+  if (pack.kind === 'friends') return sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[offerRarity(f.id)]).map((f) => f.id);
+  if (pack.kind === 'phone') return sample(rng, phoneKeys(save), pack.size);
+  if (pack.kind === 'feed') return sample(rng, feedKeys(save), pack.size, feedWeight);
+  // the Item pack offers the same items, with the same odds, as single item offers
+  if (pack.kind === 'items') return sample(rng, itemKeysFor(save), pack.size, (k) => itemWeight(k, b));
+  return sample(rng, categoryKeys(save), pack.size);
+}
+
+/** A free pack (won at night: shares, likes, events): its cards, ready to open. Same contents and odds as the shop's. */
+export function giftPack(save: SaveData, packId: string, key: string): OpenPack | null {
+  const pack = PACK_MAP[packId];
+  if (!pack) return null;
+  const choices = packKeys(save, pack, rngFor(save.seed, 'giftpack', save.day, key)).map((k) => describeChoice(pack.kind, k, save));
+  if (!choices.length) return null;
+  return { id: key, pack: { ...pack, name: `Free ${pack.name}` }, choices, picksLeft: Math.min(pack.picks, choices.length), taken: [] };
+}
+
+/** Which free pack: kinds as often as in the shop, tiers by `giftPacks.tierWeights` (mostly basic). */
+export function rollGiftPack(b: ReturnType<typeof getBalance>, rng: Rng): string {
+  const kinds = PACK_KIND_INFO.map((k) => k.kind).filter((k) => b.packs.kinds[k].weight > 0);
+  const kind = weightedPick(rng, kinds, kinds.map((k) => b.packs.kinds[k].weight));
+  const tw = b.giftPacks.tierWeights;
+  const tier = weightedPick(rng, ['basic', 'trending', 'viral'] as const, [tw.basic, tw.trending, tw.viral]);
+  return tier === 'basic' ? kind : `${kind}-${tier}`;
+}
+
+/** A won playable ad's prize, shown with the pack flow */
+export const PRIZE_PACK: PackDef = { id: 'prize', name: 'You won! Free offers', icon: '📦', kind: 'items', size: 5, picks: 2, baseCost: 0, weight: 0 };
+
 /** Pays for a pack and returns the cards inside. */
 export function openPack(save: SaveData, offerId: string): { save: SaveData; choices: Choice[]; picks: number } | null {
   const offer = save.shop?.packs.find((p) => p.id === offerId);
@@ -306,16 +332,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   const pack = PACK_MAP[offer.packId];
   const cost = packCost(save, pack.id);
   if (save.dopamine < cost) return null;
-  const b = runBalance(save);
-  const rng = rngFor(save.seed, 'pack', offerId, save.shop!.rerolls);
-  let keys: string[];
-  if (pack.kind === 'friends') {
-    keys = sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[offerRarity(f.id)]).map((f) => f.id);
-  } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
-  else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
-  // the Item pack offers the same items, with the same odds, as single item offers
-  else if (pack.kind === 'items') keys = sample(rng, itemKeysFor(save), pack.size, (k) => itemWeight(k, b));
-  else keys = sample(rng, categoryKeys(save), pack.size);
+  const keys = packKeys(save, pack, rngFor(save.seed, 'pack', offerId, save.shop!.rerolls));
   const paid: SaveData = {
     ...save,
     dopamine: save.dopamine - cost,

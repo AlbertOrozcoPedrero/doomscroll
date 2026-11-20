@@ -7,6 +7,8 @@ export interface FloatItem {
   key: number;
   amount: number;
   label?: string;
+  /** shown instead of the number (a gift: "🔋 Power Bank") */
+  text?: string;
 }
 
 function Floater({ item, onDone }: { item: FloatItem; onDone: (key: number) => void }) {
@@ -28,7 +30,7 @@ function Floater({ item, onDone }: { item: FloatItem; onDone: (key: number) => v
         ) : item.label ? (
           <Text style={[styles.text, { color }]}>{item.label}</Text>
         ) : null}
-        <IconText style={[styles.text, { color }]}>{fmt(item.amount)} 🧠</IconText>
+        {item.text ? <IconText style={[styles.text, styles.gift]}>{item.text}</IconText> : <IconText style={[styles.text, { color }]}>{fmt(item.amount)} 🧠</IconText>}
       </View>
     </Animated.View>
   );
@@ -45,6 +47,7 @@ export function FloatingRewards({ items, onDone }: { items: FloatItem[]; onDone:
 }
 
 const styles = StyleSheet.create({
+  gift: { color: '#fff', fontSize: 24 },
   floater: { position: 'absolute', alignSelf: 'center', top: '55%' },
   text: {
     fontSize: 36,

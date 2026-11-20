@@ -37,7 +37,8 @@ import {
 import { applyActions } from '../game/events';
 import { itemInfo } from '../game/items';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
-import { applyChoice, Choice, prizeChoices } from '../game/shop';
+import { PACK_NAMES } from '../game/packNames';
+import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 
@@ -46,7 +47,8 @@ export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outr
 /** Only one thing can be open over the feed at a time. */
 export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look' | 'game' | 'prize';
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
-export type Fx = { type: 'float'; amount: number; label?: string } | { type: 'haptic'; kind: HapticKind };
+/** float: "+N 🧠" (with an icon label), or `text` instead of the number (a gift: "🔋 Power Bank") */
+export type Fx = { type: 'float'; amount: number; label?: string; text?: string } | { type: 'haptic'; kind: HapticKind };
 
 export interface NightDeps {
   fx?: (e: Fx) => void;
@@ -73,11 +75,13 @@ export interface EventToast {
   effect: string;
 }
 
-/** A won playable ad: free offers to pick from */
-export interface Prize {
-  choices: Choice[];
-  picksLeft: number;
-  taken: string[];
+/**
+ * Something to pick from, shown with the pack-opening flow: a won playable ad's free offers, or a free
+ * pack (shares, likes, events). Free packs queue up in `night.pendingPacks` and open one after another.
+ */
+export interface Prize extends OpenPack {
+  /** free packs still waiting after this one */
+  queued: number;
 }
 
 export interface NightStoreState {
@@ -93,7 +97,7 @@ export interface NightStoreState {
   replaceApp: string | null;
   /** Looking around (overlay 'look'): the side the phone was moved to */
   lookDir: 'left' | 'right';
-  /** A won playable ad's offers (overlay 'prize') */
+  /** A won playable ad's offers or a free pack (overlay 'prize') */
   prize: Prize | null;
   /** Tonight's location event, while it runs */
   event: ActiveEvent | null;
@@ -139,8 +143,10 @@ export interface NightStoreState {
   endGame(won: boolean): void;
   /** Take one of the prize's free offers */
   pickPrize(key: string): void;
-  /** Done with the prize (unpicked offers are lost) */
+  /** Done with the prize (unpicked offers are lost); the next free pack, if any, opens */
   closePrize(): void;
+  /** Open the next free pack waiting in `night.pendingPacks` (only when nothing else is on screen) */
+  openNextPack(): void;
   /** result of the "stay awake" rewarded ad */
   stayAwake(watched: boolean): void;
   giveUp(): void;
@@ -179,6 +185,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       set(patch);
       const t = get();
       if (tabCount(t) === 0) set({ tab: 'foryou' });
+      if (night.pendingPacks?.length) get().openNextPack();
     };
     /** Run an engine action on the current night; returns [before, after] or null if nothing changed. */
     const act = (fn: (n: NightState, ctx: Ctx) => NightState): [NightState, NightState] | null => {
@@ -187,7 +194,19 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       const next = fn(night, ctx);
       if (next === night) return null;
       commit(next);
+      // gifts: a float for each item that landed in the bag
+      if (next.items.length > night.items.length) {
+        const added = next.items.slice();
+        for (const k of night.items) added.splice(added.indexOf(k), 1);
+        for (const k of added) fx({ type: 'float', amount: 0, text: `${itemInfo(k).icon} ${itemInfo(k).name}` });
+      }
       return [night, next];
+    };
+
+    /** Something closed: open the next free pack, else start a location event that was waiting */
+    const afterOverlay = () => {
+      get().openNextPack();
+      get().maybeStartEvent();
     };
 
     /** The event is over: reward or penalty, and a toast saying how it went */
@@ -196,9 +215,13 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       if (!s.event) return;
       const def = LOCATION_EVENT_MAP[s.event.id];
       const t = s.ctx.b.locationEvents.events[s.event.id];
-      const effect = t ? describePlayable(eventRoll(won ? t.reward : t.penalty, s.night.target)) : '';
-      set({ event: null, eventToast: { won, text: won ? def?.wonText ?? 'Done!' : def?.lostText ?? 'Too late!', effect } });
+      set({ event: null });
       const r = act((n, ctx) => resolveLocationEvent(ctx, n, won));
+      const gift = r?.[1].locEvent?.gift;
+      const giftText = gift?.item ? `${itemInfo(gift.item).icon} ${itemInfo(gift.item).name}` : gift?.pack ? `📦 a free ${PACK_NAMES[gift.pack] ?? 'pack'}` : '';
+      const effect = !t ? '' : won ? [...t.reward.map((e) => describePlayable(eventRoll(e, s.night.target))), giftText].filter(Boolean).join(' + ') : describePlayable(eventRoll(t.penalty, s.night.target));
+      set({ eventToast: { won, text: won ? def?.wonText ?? 'Done!' : def?.lostText ?? 'Too late!', effect } });
+      get().openNextPack();
       if (r && r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
       fx({ type: 'haptic', kind: won ? 'success' : 'error' });
     };
@@ -341,6 +364,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const was = get().overlay;
         set({ overlay: null, replaceApp: null });
         if (was) notify('close');
+        afterOverlay();
       },
       setTab: (t) => {
         const s = get();
@@ -348,6 +372,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (!allows(`tab:${t}`)) return;
         set({ tab: t });
         notify(`tab:${t}`);
+        if (t === 'foryou') afterOverlay();
       },
       askReplace: (appId) => set({ overlay: 'replaceApp', replaceApp: appId }),
       look: (dir) => {
@@ -360,7 +385,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       maybeStartEvent: () => {
         const s = get();
         const ev = s.night.locEvent;
-        if (s.event || s.phase !== 'playing' || s.night.ended || !ev || ev.result || s.night.index < ev.at) return;
+        // never while something else is on screen (a pack opening, a playable ad, a sheet, another tab): it waits until it's closed
+        if (s.event || s.phase !== 'playing' || s.night.ended || s.overlay !== null || s.tab !== 'foryou' || !ev || ev.result || s.night.index < ev.at) return;
         const t = s.ctx.b.locationEvents.events[ev.id];
         if (!t) return;
         const now = Date.now();
@@ -392,7 +418,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
 
       play: () => {
         const s = get();
-        if (s.phase !== 'playing' || s.overlay || !canPlay(s.night) || !allows('play')) return;
+        // not while a location event's timer runs
+        if (s.phase !== 'playing' || s.overlay || s.event || !canPlay(s.night) || !allows('play')) return;
         set({ overlay: 'game' });
         notify('play');
       },
@@ -408,8 +435,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         fx({ type: 'haptic', kind: won ? 'success' : 'error' });
         if (won && !r[1].ended) {
           const choices = prizeChoices(get().save, post.id);
-          if (choices.length) set({ overlay: 'prize', prize: { choices, picksLeft: Math.min(get().ctx.b.playables.winPicks, choices.length), taken: [] } });
+          if (choices.length) set({ overlay: 'prize', prize: { id: `prize-${post.id}`, pack: PRIZE_PACK, choices, picksLeft: Math.min(get().ctx.b.playables.winPicks, choices.length), taken: [], queued: 0 } });
         }
+        if (get().overlay === null) afterOverlay();
       },
       pickPrize: (key) => {
         const s = get();
@@ -418,16 +446,31 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const choice = pz.choices.find((c) => c.key === key);
         if (!choice) return;
         // items go to tonight's bag (the save's items are tonight's when the night is banked)
-        if (choice.kind === 'items') act((n, ctx) => applyActions(ctx, n, [{ kind: 'item', key }], `🎁 ${itemInfo(key).name}`, { log: false }));
+        if (choice.kind === 'items') act((n, ctx) => applyActions(ctx, n, [{ kind: 'item', key }], `🎒 ${itemInfo(key).name}`, { log: false }));
         else editSave((sv) => applyChoice(sv, choice));
         fx({ type: 'haptic', kind: 'success' });
         const left = pz.picksLeft - 1;
-        if (left <= 0) set({ overlay: null, prize: null });
-        else set({ prize: { ...pz, picksLeft: left, taken: [...pz.taken, key] } });
+        if (left <= 0) {
+          set({ overlay: null, prize: null });
+          afterOverlay();
+        } else set({ prize: { ...pz, picksLeft: left, taken: [...pz.taken, key] } });
       },
       closePrize: () => {
         if (get().overlay !== 'prize') return;
         set({ overlay: null, prize: null });
+        afterOverlay();
+      },
+      openNextPack: () => {
+        const s = get();
+        const queue = s.night.pendingPacks ?? [];
+        // not during a location event either (its timer is running): it opens once the event is over
+        if (!queue.length || s.overlay !== null || s.event || s.phase !== 'playing' || s.night.ended) return;
+        const [first, ...rest] = queue;
+        set({ night: { ...s.night, pendingPacks: rest } });
+        const open = giftPack(s.save, first.packId, first.id);
+        if (!open) return get().openNextPack();
+        fx({ type: 'haptic', kind: 'success' });
+        set({ overlay: 'prize', prize: { ...open, queued: rest.length } });
       },
 
       stayAwake: (watched) => {

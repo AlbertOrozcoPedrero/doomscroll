@@ -2,7 +2,7 @@ import { getBalance } from '../balance';
 import { newSave } from '../economy';
 import { applyResult, ctxFromSave, finishNight, likeCurrent, likeSaved, nextPost, startNight, toggleSave, typeWeight, useItem } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
-import { allItemKeys, itemActions, itemInfo, itemWeight } from '../items';
+import { allItemKeys, itemActions, itemInfo, itemPost, itemWeight } from '../items';
 import { NightState } from '../types';
 
 const save = newSave(21);
@@ -116,7 +116,8 @@ describe('items', () => {
   it('every item has actions, a name and a positive weight', () => {
     const b = getBalance('normal');
     for (const k of allItemKeys()) {
-      expect(itemActions(k, b).length).toBeGreaterThan(0);
+      // post makers have no actions: the engine makes the post
+      expect(itemActions(k, b).length > 0 || !!itemPost(k)).toBe(true);
       expect(itemInfo(k).name).not.toBe(k);
       expect(itemWeight(k, b)).toBeGreaterThan(0);
     }

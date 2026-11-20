@@ -73,7 +73,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
 
   return (
     <View style={styles.root}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 16 }]}>
+      {/* fixed header: the week, your banked 🧠 and tonight's target never scroll away */}
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]} testID="week-header">
       <Text style={styles.weekLabel}>Week {week}</Text>
       {/* The week at a glance: played = green, tonight = purple, Saturday orange / Sunday red */}
       <View style={styles.days} testID="week-days">
@@ -111,6 +112,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           <IconText style={[styles.statValue, { color: colors.dopamine }]} testID="tonight-target">🧠 {target}</IconText>
         </View>
       </View>
+      </View>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: 10, paddingBottom: 16 }]}>
       <Text style={styles.help}>Reach tonight’s target before you fall asleep or your phone dies.</Text>
 
       {save.nextNightBuffs.length > 0 && (
@@ -125,14 +128,6 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
         </View>
       )}
 
-      {/* This weekend's bosses (tonight's is highlighted) */}
-      <View style={[styles.card, { gap: 8 }]} testID="boss-card">
-        <Text style={styles.cardKicker}>This weekend</Text>
-        <BossBlock save={save} id={saturdayBoss} label="Saturday" tonight={tonightBoss === saturdayBoss && day === satDay} />
-        <BossBlock save={save} id={sundayBoss} label="Sunday boss" tonight={day === sunDay} />
-        <Text style={styles.help}>Boss nights can’t be skipped.</Text>
-      </View>
-
       {/* Skip */}
       {!tonightTier && (
         <View style={styles.card} testID="skip-card">
@@ -146,6 +141,15 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           </Pressable>
         </View>
       )}
+
+
+      {/* This weekend's bosses (tonight's is highlighted) */}
+      <View style={[styles.card, { gap: 8 }]} testID="boss-card">
+        <Text style={styles.cardKicker}>This weekend</Text>
+        <BossBlock save={save} id={saturdayBoss} label="Saturday" tonight={tonightBoss === saturdayBoss && day === satDay} />
+        <BossBlock save={save} id={sundayBoss} label="Sunday boss" tonight={day === sunDay} />
+        <Text style={styles.help}>Boss nights can’t be skipped.</Text>
+      </View>
 
     </ScrollView>
       {/* the last action, pinned to the bottom so it's never pushed off screen */}
@@ -164,6 +168,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 18, gap: 10 },
+  header: { paddingHorizontal: 18, paddingBottom: 10, gap: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   kicker: { color: colors.textDim, fontWeight: '800' },
   title: { color: colors.text, fontSize: 30, fontWeight: '900' },
   days: { flexDirection: 'row', gap: 5, marginTop: 6 },

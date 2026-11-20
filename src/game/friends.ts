@@ -6,6 +6,7 @@
 import type { AppHooks } from './apps';
 import { BASE } from './balance';
 import { AppRarity, TypeId } from './types';
+import { randomItemKey } from './items';
 
 export interface FriendDef {
   id: string;
@@ -59,6 +60,13 @@ const EFFECTS: Record<FriendId, Effect> = {
   bea: (v) => ({ description: `[see] first post of each category tonight [+${v}]`, hooks: { seen: (x, _p, s) => (s.firstOfType ? x + v : x) } }),
   zoe: (v) => ({ description: `Good posts have a ${pct(v)} chance of a linked effect on [see]`, hooks: { seenComboChance: v } }),
   iker: (v) => ({ description: `Mult combos get [mult:+${v}]`, hooks: { comboBonus: v } }),
+  max: (v) => ({ description: `Every share [+${v}]`, hooks: { on: { share: () => [{ kind: 'dopamine', amount: v }] } } }),
+  eva: (v) => ({ description: `Every item you use [+${v}]`, hooks: { on: { item: () => [{ kind: 'dopamine', amount: v }] } } }),
+  leo: (v) => ({ description: `Likes carry an extra ${pct(v)} more often (less sleepiness, next post, item, pack)`, hooks: { likeBonusChance: v } }),
+  ana: (v) => ({
+    description: `Every ${v} posts you see: a random item`,
+    hooks: { on: { seen: (_e, s) => (s.night.seenCount > 0 && s.night.seenCount % v === 0 ? [{ kind: 'item', key: randomItemKey(s.rng) }] : []) } },
+  }),
 };
 
 const def = (id: FriendId, type: TypeId, avatar: string, color: string, title: string, rarity: AppRarity): FriendDef => {
@@ -95,6 +103,10 @@ export const FRIENDS: FriendDef[] = [
   def('bea', 'travel', '🧑🏽‍🎨', '#00c2a8', 'The Variety Seeker', 'common'),
   def('zoe', 'friends', '🧑🏻‍🎤', '#00c2ff', 'The Trendsetter', 'rare'),
   def('iker', 'memes', '🧒🏻', '#ff7a3d', 'The Combo Kid', 'rare'),
+  def('max', 'drama', '🤳🏼', '#ff4dd2', 'The Influencer', 'uncommon'),
+  def('eva', 'food', '🧑🏼‍🔧', '#f7971e', 'The Hoarder', 'common'),
+  def('leo', 'pets', '🧑🏾‍🎄', '#3ddc84', 'The Gift Giver', 'uncommon'),
+  def('ana', 'travel', '🧑🏻‍🎒', '#4facfe', 'The Collector', 'rare'),
 ];
 
 /** What the friend does at a level. (Their category, which decides what you can share with them, is implicit.) */

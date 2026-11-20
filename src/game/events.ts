@@ -16,6 +16,7 @@
 import type { Balance } from './balance';
 import { TYPE_MAP } from './content';
 import { isItemKey } from './items';
+import { PACK_NAMES } from './packNames';
 import { rngFor, Rng } from './rng';
 import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
 
@@ -46,8 +47,8 @@ export type Action =
   /** ± sleepiness points */
   | { kind: 'sleep'; amount: number }
   | { kind: 'charges'; charge: Charge; amount: number }
-  /** Starts a combo on the next `window` posts of that category */
-  | { kind: 'combo'; type: TypeId; mult?: number; add?: number; window: number; emoji?: string }
+  /** Starts a combo on the next `window` posts of that category (`untilHit`: on the next post of that category, whenever it comes) */
+  | { kind: 'combo'; type: TypeId; mult?: number; add?: number; window: number; emoji?: string; untilHit?: boolean }
   /** + base Seen 🧠 on that category tonight */
   | { kind: 'buff'; type: TypeId; seenAdd: number }
   /** That category shows up × mult as often tonight */
@@ -58,10 +59,12 @@ export type Action =
   | { kind: 'categoryLevel'; type: TypeId; action: 'see' | 'like'; amount: number }
   /** An item goes into your bag */
   | { kind: 'item'; key: string }
+  /** A free pack: it opens as soon as nothing else is on screen */
+  | { kind: 'pack'; packId: string }
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
   | { kind: 'doubleEarned'; max: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'doubleEarned'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -130,6 +133,7 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
     case 'charges':
       return `${signed(a.amount)} [icon:${CHARGE_ICON[a.charge]}] tonight`;
     case 'combo':
+      if (a.untilHit) return `next [type:${a.type}] post ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
       return `next ${a.window === 1 ? '' : `${a.window} `}[type:${a.type}] ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`.replace('  ', ' ');
     case 'buff':
       return `[see] [type:${a.type}] [+${a.seenAdd}] tonight`;
@@ -141,6 +145,8 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
     case 'item':
       return `Got ${itemName ? itemName(a.key) : a.key}`;
+    case 'pack':
+      return `Got a free ${PACK_NAMES[a.packId] ?? 'pack'}`;
     case 'doubleEarned':
       return `Tonight's 🧠 doubled (max [+${a.max}])`;
   }
@@ -198,7 +204,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       const add = ok(a.add) && a.add > 0 ? Math.round(a.add) : undefined;
       const mult = add ? 1 : ok(a.mult) ? clamp(a.mult, 1, 10) : 1;
       if (!add && mult === 1) break;
-      const combo: ActiveCombo = { match: { kind: 'type', id: a.type }, mult, ...(add ? { add } : {}), window, remaining: window, sourceEmoji: a.emoji ?? '⚡', key: `ev-${night.eventSeq}-${(night.comboSeq ?? 0)}` };
+      const combo: ActiveCombo = { match: { kind: 'type', id: a.type }, mult, ...(add ? { add } : {}), window: a.untilHit ? 1 : window, remaining: a.untilHit ? 1 : window, ...(a.untilHit ? { untilHit: true } : {}), sourceEmoji: a.emoji ?? '⚡', key: `ev-${night.eventSeq}-${(night.comboSeq ?? 0)}` };
       n = { ...night, activeCombos: [...night.activeCombos, combo], comboSeq: (night.comboSeq ?? 0) + 1 };
       break;
     }
@@ -232,6 +238,12 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (typeof a.key !== 'string' || !isItemKey(a.key)) break;
       const items = [...night.items, a.key];
       n = { ...night, items: items.slice(Math.max(0, items.length - b.items.slots)) };
+      break;
+    }
+    case 'pack': {
+      if (typeof a.packId !== 'string' || !(a.packId in PACK_NAMES)) break;
+      const queue = night.pendingPacks ?? [];
+      n = { ...night, pendingPacks: [...queue, { id: `gift-${night.seed}-${night.packSeq ?? 0}`, packId: a.packId }], packSeq: (night.packSeq ?? 0) + 1 };
       break;
     }
   }

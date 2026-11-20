@@ -67,10 +67,12 @@ p(`| 📤 Share | — | Send the post to a friend **of the same category** (each
 p('', 'Ads can never be liked, reported, saved, shared or followed.', '');
 p('### Share bonuses (rolled per post)', '', '| Bonus | Weight | Effect |', '|---|---|---|');
 p(`| 🧠 Dopamine | ${b.share.weights.dopamine} | +base like ×${b.share.dopamineMult} (min ${b.share.dopamineMin}) |`);
-p(`| Combo | ${b.share.weights.combo} | small 🧠 now (base like ×${b.share.comboBrainsMult}, min ${b.share.comboBrainsMin}) + a combo on your next post of that category (within ${b.share.comboWindow}): [👀 Seen / ❤️ Like] **Mult ×${b.share.comboMult}** |`);
-p(`| 🔋 Battery | ${b.share.weights.battery} | +${b.share.battery}% battery |`);
 p(`| 😴 Wake up | ${b.share.weights.sleep} | −${b.share.sleep} sleepiness |`);
-p(`| ❤️ Likes | ${b.share.weights.likes} | +${b.share.likes} likes tonight |`);
+p(`| ⏭ Next post | ${b.share.weights.next} | a little 🧠 now (base like ×${b.share.nextBrainsMult}, min ${b.share.nextBrainsMin}) + "Next [X] post": **Mult ×${b.next.mults.join('/')}** or **+${b.next.adds.join('/')} 🧠** (${b.next.addChance * 100}% flat) on the next post of X tonight, however long it takes; X = the post's category ${b.next.sameTypeChance * 100}% of the time, else another good one |`);
+p(`| 🎁 Item | ${b.share.weights.item} | a random item (shop odds) |`);
+p(`| 📦 Pack | ${b.share.weights.pack} | a free pack, opened right away (kinds as in the shop; tiers ${Object.entries(b.giftPacks.tierWeights).map(([k, w]) => `${k} ${w}`).join(' / ')}) |`);
+p('', `**Like extras:** ${b.likeBonus.chance * 100}% of good posts without a combo also give an extra when liked (weights: ${Object.entries(b.likeBonus.weights).map(([k, w]) => `${k} ${w}`).join(', ')}; sleep = −${b.likeBonus.sleep}). A like with a next / item / pack extra gives ×${b.combo.likeFactor} of its 🧠.`);
+p('', `**Rare / viral posts** give better bonuses: next / item / pack weigh ×${b.rareBonus.goodMult.rare} (rare) / ×${b.rareBonus.goodMult.viral} (viral), their like has an extra ${b.rareBonus.likeChance.rare * 100}% / ${b.rareBonus.likeChance.viral * 100}% of the time, and ${b.rareBonus.double.rare * 100}% / ${b.rareBonus.double.viral * 100}% of their bonuses come with a second one. Free packs queue up and open one after another (never during a location event).`);
 p('', 'No sharing on the Group Chat Muted (Sunday) or Friends Busy (Saturday) boss nights.', '');
 
 p('## 3. Combos', '');
@@ -94,8 +96,8 @@ p('  - Sunday:');
 for (const x of BOSSES.filter((x) => x.tier === 'major')) p(`    - ${x.icon} **${x.name}**: ${plain(x.description)}`);
 p('');
 
-p('## 6. Items (consumables, max ' + b.items.slots + ')', '');
-p('From item offers, Item packs or skip rewards (all three use the same pool and odds); use them during a night from 🎒 (one use each). Every item runs as event actions. Odds: each family gets its weight, split evenly over its items.', '');
+p('## 6. Items (consumables, ' + (b.items.slots >= UNLIMITED_SLOTS ? 'no limit' : 'max ' + b.items.slots) + ')', '');
+p('From item offers, Item packs, skip rewards, shares, likes and location events (same pool and odds); use them during a night from 🎒 (one use each). Every item runs as event actions. Odds: each family gets its weight, split evenly over its items.', '');
 for (const fam of itemsByFamily()) {
   p(`- **${fam.label}** (weight ${b.items.familyWeights[fam.id]}):`);
   const shown = new Set<string>();

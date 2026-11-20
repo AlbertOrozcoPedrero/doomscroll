@@ -65,7 +65,7 @@ export interface Balance {
   items: {
     slots: number;
     /** How often each family shows up in item offers / packs / skip rewards (split evenly inside a family) */
-    familyWeights: { battery: number; sleep: number; charges: number; dopamine: number; value: number; frequency: number; upgrade: number };
+    familyWeights: { battery: number; sleep: number; charges: number; dopamine: number; value: number; frequency: number; upgrade: number; post: number; gift: number };
     /** Battery: Power Bank / Fast Charger, +% of max battery */
     powerBankBatteryPct: number;
     fastChargerBatteryPct: number;
@@ -86,6 +86,8 @@ export interface Balance {
     muteMult: number;
     /** [Category] Level Up: + Seen upgrade levels for the rest of the run */
     levelUpLevels: number;
+    /** [Category] Teaser: the next post of that category gets this Mult */
+    teaserMult: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -153,7 +155,7 @@ export interface Balance {
    * base + perLevel × (L − 1). perLevel 0 = the friend can't level up. Fractions: −10% = 0.1.
    */
   friendFx: Record<
-    'marta' | 'laia' | 'nuria' | 'ona' | 'carla' | 'jordi' | 'pablo' | 'alex' | 'sergi' | 'lucia' | 'marc' | 'nil' | 'bea' | 'zoe' | 'iker',
+    'marta' | 'laia' | 'nuria' | 'ona' | 'carla' | 'jordi' | 'pablo' | 'alex' | 'sergi' | 'lucia' | 'marc' | 'nil' | 'bea' | 'zoe' | 'iker' | 'max' | 'eva' | 'leo' | 'ana',
     { base: number; perLevel: number }
   >;
 
@@ -164,7 +166,7 @@ export interface Balance {
    */
   appFx: Record<
     | 'snappy' | 'loopz' | 'threadly' | 'memedex' | 'pawprint' | 'doomshield' | 'foodiecam' | 'nightmode' | 'batterysaver'
-    | 'raredar' | 'streaks' | 'likefarm' | 'hypehouse' | 'hodl' | 'snitch' | 'combocoach' | 'doubletap',
+    | 'raredar' | 'streaks' | 'likefarm' | 'hypehouse' | 'hodl' | 'snitch' | 'combocoach' | 'doubletap' | 'repost' | 'wishlist',
     { base: number; perLevel: number }
   >;
   /** Streaks: +1 more every this many posts tonight */
@@ -282,7 +284,8 @@ export interface Balance {
     bossNightsOnly: boolean;
     slotMin: number;
     slotMax: number;
-    events: Record<string, { seconds: number; taps: number; reward: PlayableEffect; penalty: PlayableEffect }>;
+    /** reward: every effect applies; gift: chance of a random item, else (chance) a free pack */
+    events: Record<string, { seconds: number; taps: number; reward: PlayableEffect[]; gift: { item: number; pack: number }; penalty: PlayableEffect }>;
   };
 
   /** Real (monetization) ads. See src/ads */
@@ -344,21 +347,35 @@ export interface Balance {
 
   /** Followed accounts: chance that a post of their category comes from one of them */
   follow: { chance: number };
-  /** Sharing a post with a friend of its category (one share per friend per night) */
+  /**
+   * Sharing a post with a friend of its category (one share per friend per night). Every post has one
+   * share bonus, rolled with `weights`: 🧠, less sleepiness, "the next [X] post", a free item or a free pack.
+   */
   share: {
-    weights: Record<'dopamine' | 'combo' | 'battery' | 'sleep' | 'likes', number>;
+    weights: Record<'dopamine' | 'sleep' | 'next' | 'item' | 'pack', number>;
     /** 🧠 = post's base like × this (at least `dopamineMin`) */
     dopamineMult: number;
     dopamineMin: number;
-    /** The combo share: a small 🧠 now plus a Mult on your next post of that category */
-    comboMult: number;
-    comboBrainsMult: number;
-    comboBrainsMin: number;
-    comboWindow: number;
-    battery: number;
+    /** The "next" share also gives a little 🧠 now: base like × this (at least `nextBrainsMin`) */
+    nextBrainsMult: number;
+    nextBrainsMin: number;
+    /** Sleepiness removed */
     sleep: number;
-    likes: number;
   };
+  /**
+   * Likes can carry an extra too (same kinds as shares, the good ones rarer): `chance` of a good post
+   * (never one with a combo). A like with an item / pack / next extra gives `combo.likeFactor` of its 🧠.
+   */
+  likeBonus: { chance: number; weights: Record<'sleep' | 'next' | 'item' | 'pack', number>; sleep: number };
+  /**
+   * Rare / viral posts give better bonuses: next / item / pack weigh × `goodMult` on their share and like
+   * extra, their like carries an extra more often (`likeChance`), and `double` is the chance of a second bonus.
+   */
+  rareBonus: { goodMult: { rare: number; viral: number }; likeChance: { rare: number; viral: number }; double: { rare: number; viral: number } };
+  /** "The next [X] post" effects (shares, likes): a Mult or a flat 🧠, on the post's own category or another good one */
+  next: { mults: number[]; adds: number[]; addChance: number; sameTypeChance: number };
+  /** Free packs (shares, likes, events): how likely each tier is (kinds use packs.kinds weights) */
+  giftPacks: { tierWeights: { basic: number; trending: number; viral: number } };
 
   /** Reports only last for the current night */
   report: { factor: number; min: number };
@@ -405,8 +422,9 @@ export const BASE: Balance = {
   run: { weeks: 3 },
 
   items: {
-    slots: 3,
-    familyWeights: { battery: 2, sleep: 2, charges: 3, dopamine: 1.2, value: 2, frequency: 2, upgrade: 0.6 },
+    // no limit: the bag holds as many as you get
+    slots: UNLIMITED_SLOTS,
+    familyWeights: { battery: 2, sleep: 2, charges: 3, dopamine: 1.2, value: 2.5, frequency: 2, upgrade: 0.6, post: 2, gift: 0.5 },
     doubleDownMax: 50,
     powerBankBatteryPct: 10,
     fastChargerBatteryPct: 25,
@@ -420,6 +438,7 @@ export const BASE: Balance = {
     spotlightMult: 1.5,
     muteMult: 0.5,
     levelUpLevels: 1,
+    teaserMult: 3,
   },
 
   skip: {
@@ -482,6 +501,10 @@ export const BASE: Balance = {
     bea: { base: 4, perLevel: 2 }, // +🧠 first of each category
     zoe: { base: 0.01, perLevel: 0.01 }, // seen-combo chance
     iker: { base: 1, perLevel: 1 }, // +combo Mult
+    max: { base: 6, perLevel: 3 }, // +🧠 per share
+    eva: { base: 4, perLevel: 2 }, // +🧠 per item used
+    leo: { base: 0.1, perLevel: 0.05 }, // + chance a like carries an extra
+    ana: { base: 15, perLevel: -2 }, // a random item every N posts seen
   },
 
   appFx: {
@@ -502,6 +525,8 @@ export const BASE: Balance = {
     snitch: { base: 1, perLevel: 1 }, // +reports per night
     combocoach: { base: 1, perLevel: 1 }, // +combo Mult
     doubletap: { base: 1.25, perLevel: 0.1 }, // Seen Mult on good posts
+    repost: { base: 1.5, perLevel: 0.25 }, // Seen Mult on posts you make with items
+    wishlist: { base: 0.25, perLevel: 0.1 }, // chance a share also gives a random item
   },
   streaksEvery: 10,
 
@@ -548,8 +573,8 @@ export const BASE: Balance = {
     slotMin: 5,
     slotMax: 14,
     events: {
-      'bathroom.knock': { seconds: 7, taps: 1, reward: { kind: 'dopamine', targetPct: 0.08 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
-      'bathroom.legs': { seconds: 6, taps: 12, reward: { kind: 'sleep', amount: -10 }, penalty: { kind: 'battery', pct: -15 } },
+      'bathroom.knock': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
+      'bathroom.legs': { seconds: 6, taps: 12, reward: [{ kind: 'sleep', amount: -12 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'battery', pct: -15 } },
     },
   },
 
@@ -571,7 +596,12 @@ export const BASE: Balance = {
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   follow: { chance: 0.08 },
-  share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 2, dopamineMin: 10, comboMult: 2, comboBrainsMult: 0.5, comboBrainsMin: 2, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
+  share: { weights: { dopamine: 4, sleep: 1.5, next: 2.5, item: 1.5, pack: 0.6 }, dopamineMult: 2, dopamineMin: 10, nextBrainsMult: 0.5, nextBrainsMin: 2, sleep: 15 },
+  // about 1 like in 4 on a good post carries an extra (items and packs much rarer than on shares)
+  likeBonus: { chance: 0.25, weights: { sleep: 3, next: 2.5, item: 1, pack: 0.2 }, sleep: 8 },
+  rareBonus: { goodMult: { rare: 2, viral: 4 }, likeChance: { rare: 0.5, viral: 0.85 }, double: { rare: 0.2, viral: 0.5 } },
+  next: { mults: [2, 2, 3], adds: [8, 10, 12, 15], addChance: 0.5, sameTypeChance: 0.6 },
+  giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
   report: { factor: 0.5, min: 0.1 },
 

@@ -55,6 +55,8 @@ export interface Combo {
   add?: number;
   /** How many upcoming posts it waits for (1 = strictly the next one) */
   window: number;
+  /** "The next [X] post": waits (tonight) until a post of that category shows up, however long that takes, then it's used up */
+  untilHit?: boolean;
 }
 
 export interface ActiveCombo extends Combo {
@@ -63,14 +65,31 @@ export interface ActiveCombo extends Combo {
   sourceEmoji: string;
 }
 
-/** What happens when you share a post with a friend of the same category. */
-export type ShareKind = 'dopamine' | 'combo' | 'battery' | 'sleep' | 'likes';
+/**
+ * A post's bonus: what sharing it gives (every post), or the extra a like gives (some posts).
+ *   dopamine  +🧠
+ *   sleep     −sleepiness
+ *   next      "The next [X] post: Mult ×2 / +10 🧠" (waits until a post of that category shows up tonight); shares also give a little 🧠
+ *   item      a free item (goes to your bag)
+ *   pack      a free pack (opens right away, like in the shop)
+ * 'combo' / 'battery' / 'likes' are retired: only old saved posts still carry them.
+ */
+export type BonusKind = 'dopamine' | 'sleep' | 'next' | 'item' | 'pack';
+export type ShareKind = BonusKind | 'combo' | 'battery' | 'likes';
 export interface ShareEffect {
   kind: ShareKind;
-  /** 🧠 you get right away (dopamine and combo shares) */
+  /** 🧠 you get right away (dopamine and next shares; old combo shares) */
   brains?: number;
-  /** 🧠 for dopamine, % for battery, sleepiness removed for sleep, likes for likes, the Mult for combo */
+  /** 🧠 for dopamine, sleepiness removed for sleep; (old: % battery, likes, the combo's Mult) */
   amount: number;
+  /** next: the category, and its Mult or flat 🧠 */
+  next?: { type: TypeId; mult?: number; add?: number };
+  /** item: the item key */
+  item?: string;
+  /** pack: the pack id (shop.ts PACKS) */
+  pack?: string;
+  /** A second bonus on top (rare / viral posts, sometimes) */
+  also?: ShareEffect;
 }
 
 /** One line of a post's value breakdown: "+2 · 📸 Snappy", "×2 · Rare"… */
@@ -150,6 +169,8 @@ export interface Post {
   playable?: PlayableAd;
   /** Bonus for sharing this post with a friend of its category */
   share: ShareEffect | null;
+  /** Extra a like gives on top of its 🧠 (some posts; never with a combo) */
+  likeBonus?: ShareEffect | null;
   shared: boolean;
   seen: boolean;
   liked: boolean;
@@ -219,7 +240,9 @@ export interface PostSpec {
   /** null = no combo; leave out to roll */
   combo?: Combo | null;
   /** null = no share bonus; leave out to roll */
-  share?: ShareKind | null;
+  share?: BonusKind | null;
+  /** null = no like extra; leave out to roll */
+  likeBonus?: BonusKind | null;
   /** A promoted-app post for this app */
   appAd?: string;
   /** A playable ad with this minigame */
@@ -286,7 +309,7 @@ export interface SaveData {
   shop: ShopState | null;
   /** a bought pack whose cards you haven't finished picking */
   openPack?: import('./shop').OpenPack | null;
-  /** Consumables (max items.slots) */
+  /** Consumables (no limit by default: items.slots) */
   items: string[];
   /** Buffs waiting for the next night you play */
   nextNightBuffs: NightBuff[];
@@ -341,8 +364,12 @@ export interface NightState {
   revivesLeft: number;
   /** Feed indices of tonight's promoted-app posts */
   appAdSlots: number[];
-  /** Tonight's location event (boss nights): which one, the post it starts on, and how it went */
-  locEvent?: { id: string; at: number; result?: 'won' | 'lost' };
+  /** Tonight's location event: which one, the post it starts on, how it went, and the gift it gave (won) */
+  locEvent?: { id: string; at: number; result?: 'won' | 'lost'; gift?: { item?: string; pack?: string } };
+  /** Free packs won tonight that haven't been opened yet (they open as soon as nothing else is on screen) */
+  pendingPacks?: { id: string; packId: string }[];
+  /** Free packs won tonight (gives each one its own id) */
+  packSeq?: number;
   /** Feed indices of tonight's playable ads (older saved nights have none) */
   playableSlots?: number[];
   /** Seconds the night has been running (for the time ramp) */

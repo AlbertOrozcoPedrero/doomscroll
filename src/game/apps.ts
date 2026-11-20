@@ -7,6 +7,7 @@
  */
 import { BASE } from './balance';
 import type { EventHandlers } from './events';
+import { randomItemKey } from './items';
 import { AppRarity, ActiveCombo, Post, TypeId } from './types';
 
 export interface AppState {
@@ -38,6 +39,8 @@ export interface AppHooks {
   comboBonus?: number;
   /** Chance (0–1) that a good post carries a combo that starts as soon as it is SEEN */
   seenComboChance?: number;
+  /** Added to the chance that a like on a good post carries an extra (sleep / next post / item / pack) */
+  likeBonusChance?: number;
   /** Extra charges per night */
   extraLikes?: number;
   extraReports?: number;
@@ -93,6 +96,11 @@ const EFFECTS: Record<FxId, Effect> = {
   snitch: (v) => ({ description: `+${v} [icon:flag] every night`, hooks: { extraReports: v } }),
   combocoach: (v) => ({ description: `Mult combos get [mult:+${v}] (×${minCombo} → ×${minCombo + v})`, hooks: { comboBonus: v } }),
   doubletap: (v) => ({ description: `[see] good posts [mult:${v}]. Put it last!`, hooks: { seen: (x) => pos(x, (y) => Math.round(y * v)) } }),
+  repost: (v) => ({ description: `[see] posts you make with items [mult:${v}]`, hooks: { seen: (x, p) => (p.id.endsWith('-made') ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  wishlist: (v) => ({
+    description: `Shares have a ${pct(v)} chance to also give a random item`,
+    hooks: { on: { share: (_e, s) => (s.rng() < v ? [{ kind: 'item', key: randomItemKey(s.rng) }] : []) } },
+  }),
 };
 
 /** An app whose effect scales with its level (from balance.ts → appFx) */
@@ -126,6 +134,8 @@ export const APPS: AppDef[] = [
   lv('combocoach', 'Combo Coach', '🔗', '#ffd23f', 'rare'),
   lv('doubletap', 'Double Tap', '💯', '#ff3d7f', 'rare'),
   fixed('mirror', 'Mirror', '🪞', '#c6a7ff', 'rare', 'Copies the app below it', {}, true),
+  lv('repost', 'Repost', '🔁', '#00c2a8', 'uncommon'),
+  lv('wishlist', 'Wishlist', '🎁', '#ff9ec4', 'rare'),
 ];
 
 export const APP_MAP = Object.fromEntries(APPS.map((a) => [a.id, a])) as Record<string, AppDef>;
@@ -147,7 +157,7 @@ export function resolveApps(ids: string[], levels: Record<string, number> = {}):
 export const applySeen = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: AppHooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'freeRefreshes' | 'seenComboChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: AppHooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: AppHooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

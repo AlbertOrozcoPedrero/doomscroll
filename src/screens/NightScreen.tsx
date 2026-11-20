@@ -43,8 +43,6 @@ import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
 import { locationOf, WENT_TO_SLEEP_QUIPS } from '../game/locations';
 
-/** A won playable ad's offers are shown like a free pack */
-const PRIZE_PACK: PackDef = { id: 'prize', name: 'You won! Free offers', icon: '🎁', kind: 'items', size: 5, picks: 2, baseCost: 0, weight: 0 };
 
 interface Props {
   save: SaveData;
@@ -97,14 +95,14 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // ---- floating rewards + haptics, fed by the store's fx events ----
   const [floats, setFloats] = useState<FloatItem[]>([]);
   const floatKey = useRef(0);
-  const pushFloat = useCallback((amount: number, label?: string) => {
-    if (!amount) return;
+  const pushFloat = useCallback((amount: number, label?: string, text?: string) => {
+    if (!amount && !text) return;
     const key = ++floatKey.current;
-    setFloats((f) => [...f.slice(-3), { key, amount, label }]);
+    setFloats((f) => [...f.slice(-3), { key, amount, label, text }]);
   }, []);
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
   const onFx = useRef<(e: Fx) => void>(() => {});
-  onFx.current = (e) => (e.type === 'float' ? pushFloat(e.amount, e.label) : haptic(HAPTIC[e.kind]));
+  onFx.current = (e) => (e.type === 'float' ? pushFloat(e.amount, e.label, e.text) : haptic(HAPTIC[e.kind]));
 
   const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }));
   const A = store.getState; // actions always see the latest state
@@ -311,6 +309,16 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
   // ---- playable ads ----
   const prize = useStore(store, (s) => s.prize);
+  // a free pack right after a sheet closed (share, items): iOS can't present a modal while another is
+  // dismissing, so the pack opens a moment later (one pack after another stays on screen: no wait)
+  const [shownPrize, setShownPrize] = useState<typeof prize>(null);
+  useEffect(() => {
+    if (!prize) return setShownPrize(null);
+    if (shownPrize || Platform.OS !== 'ios') return setShownPrize(prize);
+    const t = setTimeout(() => setShownPrize(prize), 450);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prize]);
   // the game's modal closes before the prize opens (iOS can't present a modal while one is dismissing)
   const [gameHidden, setGameHidden] = useState(false);
   const onGameDone = (won: boolean | null) => {
@@ -561,7 +569,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         onDone={onGameDone}
       />
       <PackModal
-        open={prize ? { id: `prize-${current?.id}`, pack: PRIZE_PACK, choices: prize.choices, picksLeft: prize.picksLeft, taken: prize.taken } : null}
+        open={shownPrize ? { ...shownPrize, pack: shownPrize.queued ? { ...shownPrize.pack, name: `${shownPrize.pack.name} · ${shownPrize.queued} more after this` } : shownPrize.pack } : null}
         save={save}
         installed={save.friends}
         slots={ctx.b.friends.slots}

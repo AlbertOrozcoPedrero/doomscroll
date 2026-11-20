@@ -10,6 +10,7 @@ import { breakdownLines } from '../src/game/breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';
 import { applySeen, resolveApps } from '../src/game/apps';
 import { itemInfo } from '../src/game/items';
+import { giftPack } from '../src/game/shop';
 import { skipNight, totalNights } from '../src/game/run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../src/game/economy';
 import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../src/game/shop';
@@ -40,7 +41,8 @@ for (const d of ['easy', 'normal', 'hard'] as const) getBalance(d).shop.free = f
 // ---------- Balance simulation ----------
 type Policy = 'passive' | 'smart';
 
-function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finishNight>; installs: string[] } {
+const gifts = { packs: 0, items: 0, nights: 0 };
+function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finishNight>; installs: string[]; save: SaveData } {
   const ctx = ctxFromSave(save);
   const installs: string[] = [];
   let n = startNight(save);
@@ -64,6 +66,19 @@ function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finis
     }
     if (policy === 'smart' && p.appAd && save.apps.length + installs.length < getBalance(save.difficulty).apps.slots) installs.push(p.appAd);
     if (policy === 'smart') {
+      // share whenever a friend can take it
+      if (shareTargets(ctx, n).length) n = shareCurrent(ctx, n);
+      // free packs (shares, likes, events): take the first card(s); items go to tonight's bag, the rest to the run
+      while (n.pendingPacks?.length) {
+        const [pk, ...rest] = n.pendingPacks;
+        n = { ...n, pendingPacks: rest };
+        const open = giftPack(save, pk.packId, pk.id);
+        gifts.packs++;
+        for (const c of open?.choices.slice(0, open.picksLeft) ?? []) {
+          if (c.kind === 'items') n = { ...n, items: [...n.items, c.key] };
+          else save = applyChoice(save, c);
+        }
+      }
       const comboValue = p.combo ? 6 : 0;
       if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n, ctx);
       else if (!TYPES.find((t) => t.id === p.type)!.positive && n.reportsLeft > 0) n = reportCurrent(ctx, n);
@@ -76,7 +91,8 @@ function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finis
     if (policy === 'smart' && n.earned >= n.target * 1.15) { n = goToSleep(n); continue; }
     n = nextPost(ctx, n);
   }
-  return { r: finishNight(ctx, n), installs };
+  gifts.nights++;
+  return { r: finishNight(ctx, n), installs, save };
 }
 
 function shopBot(save: SaveData): SaveData {
@@ -106,7 +122,9 @@ function campaign(policy: Policy, maxNights: number, difficulty: Difficulty) {
   const rows: string[] = [];
   let posts = 0, combos = 0, nights = 0;
   for (let d = 0; d < maxNights; d++) {
-    const { r, installs } = playNight(save, policy);
+    const played = playNight(save, policy);
+    const { r, installs } = played;
+    save = played.save;
     nights++;
     for (const a of installs) save = installApp(save, a);
     save = applyResult(save, r);
@@ -119,6 +137,8 @@ function campaign(policy: Policy, maxNights: number, difficulty: Difficulty) {
   }
   console.log(`\n[${difficulty}/${policy}] ${save.runWon ? '🏆 WON' : ''} survived ${save.runOver ? nights - 1 : nights} nights · avg posts ${(posts / nights).toFixed(1)} · combos ${combos} · apps ${save.apps.join(',')} · friends ${save.friends.join(',')}`);
   rows.forEach((r) => console.log(r));
+  if (gifts.nights) console.log(`  free packs opened: ${(gifts.packs / gifts.nights).toFixed(2)} per night`);
+  gifts.packs = gifts.nights = 0;
 }
 
 const diff = (process.argv[2] as Difficulty) || 'normal';

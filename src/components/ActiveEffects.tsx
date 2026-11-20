@@ -64,7 +64,7 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
     tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '',
   ]
     .filter(Boolean)
-    .join('  //  ');
+    .join('  //  ') || (log.length ? `TRIGGERED: ${log[0].source} · ${log[0].short}` : '');
   const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
   return (
     <View style={styles.wrap} pointerEvents="box-none">

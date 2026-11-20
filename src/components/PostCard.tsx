@@ -6,6 +6,9 @@ import { lockPagerScroll } from './scrollLock';
 import { APP_MAP } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
+import { itemInfo } from '../game/items';
+import { PACK_NAMES } from '../game/packNames';
+import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
 import { FRIEND_MAP } from '../game/friends';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
@@ -148,20 +151,76 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
   );
 }
 
-/** What sharing does, as a short value: "+30 🧠", "Mult ×3", "+15% 🔋"… */
+/** A bonus as a short value for the row: "+30 🧠", "−15 😴", "[bag] Item", "[box] Pack" (two joined with " + ") */
 export function shareValue(e: ShareEffect): string {
-  switch (e.kind) {
-    case 'dopamine':
-      return `+${e.amount} 🧠`;
-    case 'combo':
-      return `+${e.brains ?? 0} 🧠`;
-    case 'battery':
-      return `+${e.amount}% 🔋`;
-    case 'sleep':
-      return `−${e.amount} 😴`;
-    case 'likes':
-      return `+${e.amount} [icon:heart]`;
-  }
+  const one = (x: ShareEffect): string => {
+    switch (x.kind) {
+      case 'dopamine':
+        return `+${x.amount} 🧠`;
+      case 'next':
+      case 'combo':
+        return x.brains ? `+${x.brains} 🧠` : '[icon:bolt] Next';
+      case 'sleep':
+        return `−${x.amount} 😴`;
+      case 'item':
+        return '[icon:bag] Item';
+      case 'pack':
+        return '[icon:box] Pack';
+      case 'battery':
+        return `+${x.amount}% 🔋`;
+      case 'likes':
+        return `+${x.amount} [icon:heart]`;
+    }
+  };
+  return e.also ? `${one(e)} + ${one(e.also)}` : one(e);
+}
+
+/** Where a gift chip is (relative to the post card) and what its tooltip says */
+type GiftTip = { key: string; icon: IconName; name: string; text: string; x: number; y: number; w: number; h: number };
+
+/**
+ * A gift as a chip: [icon] Espresso Shot. Tap it for what it does: a tooltip pops over the post (like the
+ * shop's hold-to-peek tooltip). A plain responder (not Pressable) so it wins the touch over the box, on web too.
+ */
+function GiftChip({ icon, name, testID, onTap }: { icon: IconName; name: string; testID?: string; onTap: (rect: { x: number; y: number; w: number; h: number }) => void }) {
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  return (
+    <View
+      ref={ref}
+      onStartShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => false}
+      onResponderRelease={() => ref.current?.measureInWindow((x, y, w, h) => onTap({ x, y, w, h }))}
+      style={styles.giftChip}
+      testID={testID}
+      accessibilityRole="button"
+    >
+      <Icon name={icon} size={14} color="#fff" shadow={false} />
+      <Text style={styles.giftChipText}>{name}</Text>
+    </View>
+  );
+}
+
+type BonusLine = { icon: IconName; color?: string; node: React.ReactNode };
+/** The details of a bonus, one line each: the next-post effect, the item, the pack, the sleepiness (likes) */
+/** `onTip`: a gift chip was tapped (the post card shows / hides its tooltip) */
+function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; where: string; onTip: (t: Omit<GiftTip, 'x' | 'y' | 'w' | 'h'>, rect: { x: number; y: number; w: number; h: number }) => void }): BonusLine[] {
+  if (!e) return [];
+  const out: BonusLine[] = [];
+  (e.also ? [e, e.also] : [e]).forEach((x, i) => {
+    const k = `${opts.where}-${i}`;
+    if (x.kind === 'next' && x.next) out.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: x.next.type }, mult: x.next.mult ?? 1, add: x.next.add, window: 1, untilHit: true }} size={14} iconTypes /> });
+    if (x.kind === 'item' && x.item) {
+      const it = itemInfo(x.item);
+      out.push({ icon: 'plus', node: <GiftChip icon="bag" name={it.name} testID={`gift-item-${x.item}`} onTap={(r) => opts.onTip({ key: k, icon: 'bag', name: it.name, text: it.description }, r)} /> });
+    }
+    if (x.kind === 'pack' && x.pack) {
+      const pk = PACK_MAP[x.pack];
+      const tip = pk ? `${pk.size} cards, keep ${pk.picks}. Opens right away, like a pack from the shop.` : 'Opens right away, like a pack from the shop.';
+      out.push({ icon: 'plus', node: <GiftChip icon="box" name={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} testID={`gift-pack-${x.pack}`} onTap={(r) => opts.onTip({ key: k, icon: 'box', name: `Free ${PACK_NAMES[x.pack!] ?? 'pack'}`, text: tip }, r)} /> });
+    }
+    if (opts.sleep && x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount} sleepiness`} iconTypes /> });
+  });
+  return out;
 }
 
 /** Indented bullet under a row */
@@ -187,6 +246,14 @@ function PostCardBase(p: Props) {
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
   const [breakdown, setBreakdown] = useState(false);
+  const [tip, setTip] = useState<GiftTip | null>(null);
+  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
+  // a gift chip was tapped: show its tooltip over the post (tap it again, or anywhere else, to hide it)
+  const onTip = (t: Omit<GiftTip, 'x' | 'y' | 'w' | 'h'>, r: { x: number; y: number; w: number; h: number }) => {
+    if (tip?.key === t.key) return setTip(null);
+    if (!rootRef.current) return;
+    rootRef.current.measureInWindow((rx, ry) => setTip({ ...t, x: r.x - rx, y: r.y - ry, w: r.w, h: r.h }));
+  };
   // keep the effects box (and the combo pile under it) above the right-column buttons
   const [railTop, setRailTop] = useState(height);
   const [footerH, setFooterH] = useState(0);
@@ -212,6 +279,7 @@ function PostCardBase(p: Props) {
   useEffect(() => () => heart.stopAnimation(), [heart]);
 
   const onTap = () => {
+    if (tip) return setTip(null);
     const now = Date.now();
     if (now - lastTap.current < 300) {
       like();
@@ -235,10 +303,9 @@ function PostCardBase(p: Props) {
   const statusExtras: Extra[] = [];
   if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
   if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
-  if (interactive && post.share) {
-    // same wording as every other linked effect: "If the next post is [X] (×N) : 🧠 Mult ×2"
-    if (post.share.kind === 'combo') shareExtras.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: post.type }, mult: post.share.amount, window: getBalance().share.comboWindow }} size={14} iconTypes /> });
-  }
+  // a like's extra (sleepiness, the next [X] post, an item, a pack) and the share's details
+  if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like', onTip }));
+  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', onTip }));
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
@@ -263,6 +330,7 @@ function PostCardBase(p: Props) {
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
+      <View ref={rootRef} style={StyleSheet.absoluteFill} pointerEvents="none" collapsable={false} />
       {/* Rare / viral posts float as a rounded card with a coloured glow */}
       <View style={[StyleSheet.absoluteFill, special && styles.specialBg]} pointerEvents="none">
         <View style={[StyleSheet.absoluteFill, special && styles.specialCard]}>
@@ -487,6 +555,20 @@ function PostCardBase(p: Props) {
           <Icon name="heart" size={120} fill={ICON_COLOR.heart} strokeWidth={1.2} />
         </Animated.View>
       )}
+
+      {/* a gift's tooltip, popping over the post right under its chip (same look as the shop's) */}
+      {tip && (
+        <View style={[styles.tipWrap, { top: tip.y + tip.h + 10 }]} pointerEvents="none" testID="gift-tip">
+          <View style={[styles.tipArrow, { left: Math.max(14, Math.min(width - 60, tip.x + tip.w / 2 - 16 - 7)) }]} />
+          <View style={styles.tipBox}>
+            <View style={styles.tipTitleRow}>
+              <Icon name={tip.icon} size={16} color="#fff" shadow={false} />
+              <Text style={styles.tipTitle}>{tip.name}</Text>
+            </View>
+            <RichText text={tip.text} size={14} iconTypes />
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -496,6 +578,13 @@ export const PostCard = memo(PostCardBase);
 const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
+  giftChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.2, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 },
+  giftChipText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  tipWrap: { position: 'absolute', left: 16, right: 16, zIndex: 50 },
+  tipBox: { backgroundColor: '#24203a', borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  tipArrow: { position: 'absolute', top: -7, width: 14, height: 14, backgroundColor: '#24203a', borderLeftWidth: 1, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.15)', transform: [{ rotate: '45deg' }], zIndex: 1 },
+  tipTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tipTitle: { color: '#fff', fontWeight: '900', fontSize: 15 },
   shade: { position: 'absolute', left: 0, right: 0 },
   specialBg: { backgroundColor: '#07070c' },
   specialCard: { position: 'absolute', top: CARD_INSET, left: CARD_INSET, right: CARD_INSET, bottom: CARD_INSET, borderRadius: CARD_R, overflow: 'hidden' },
