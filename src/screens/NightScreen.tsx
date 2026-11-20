@@ -289,6 +289,13 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     const id = setInterval(() => A().eventCheck(), 100);
     return () => clearInterval(id);
   }, [event?.id, A]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Practice (main menu → Events): the event starts right after the first post shows, no matter what
+  const practice = save.practiceEvent;
+  useEffect(() => {
+    if (!practice || phase !== 'playing') return;
+    const t = setTimeout(() => A().forceEvent(practice), 700);
+    return () => clearTimeout(t);
+  }, [practice, phase, A]);
   useEffect(() => {
     if (!eventToast) return;
     const id = setTimeout(() => A().clearEventToast(), 2800);
@@ -457,6 +464,12 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
+      {/* practice night: say so (and which event is coming) until it starts */}
+      {practice && !event && !night.locEvent?.result && phase === 'playing' && overlay !== 'look' && (
+        <View pointerEvents="none" style={[styles.practicePill, { top: topOffset + 6 }]} testID="practice-pill">
+          <Text style={styles.practiceText}>PRACTICE · {LOCATION_EVENT_MAP[practice]?.name ?? practice} · starting…</Text>
+        </View>
+      )}
       {/* location event: the warning while you're on the phone, and how it went */}
       {event && overlay !== 'look' && phase === 'playing' && LOCATION_EVENT_MAP[event.id] && <EventCue key={event.id} def={LOCATION_EVENT_MAP[event.id]} event={event} top={topOffset + 6} />}
       {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} event={event && LOCATION_EVENT_MAP[event.id] ? { def: LOCATION_EVENT_MAP[event.id], state: event, onTap: () => A().eventTap() } : null} onBack={() => A().close()} onMainMenu={() => {
@@ -602,6 +615,8 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
 }
 
 const styles = StyleSheet.create({
+  practicePill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111', borderRadius: 12, borderWidth: 1.5, borderColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 5 },
+  practiceText: { color: colors.dopamine, fontWeight: '900', fontSize: 12, letterSpacing: 1 },
   root: { flex: 1, backgroundColor: '#000', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   endEmoji: { fontSize: 88 },

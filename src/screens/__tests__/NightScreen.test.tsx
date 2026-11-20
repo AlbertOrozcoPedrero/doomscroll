@@ -334,3 +334,18 @@ describe('location events', () => {
     expect(store.getState().night.locEvent?.result).toBe('lost');
   });
 });
+
+describe('practice events', () => {
+  it('the event is forced right after the first post shows, even if tonight had none scheduled', async () => {
+    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.legs' });
+    const store = makeNightStore(save, { locEvent: undefined });
+    expect(store.getState().night.locEvent).toBeUndefined();
+    await show(save, store);
+    await act(async () => {
+      jest.advanceTimersByTime(800);
+    });
+    expect(store.getState().event?.id).toBe('bathroom.legs');
+    expect(screen.getByTestId('event-cue-world')).toBeTruthy();
+    expect(screen.getByText('PINS & NEEDLES!')).toBeTruthy();
+  });
+});

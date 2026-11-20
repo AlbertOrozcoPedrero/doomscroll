@@ -126,6 +126,8 @@ export interface NightStoreState {
   look(dir: 'left' | 'right'): void;
   /** Start tonight's location event if its post has come (called after the intro and each swipe) */
   maybeStartEvent(): void;
+  /** Practice: start this event now, on the post on screen, whatever tonight's schedule says */
+  forceEvent(id: string): void;
   /** Touch the event's spot in the room (only while looking around) */
   eventTap(): void;
   /** Called often by the screen: ends the event when its time is up */
@@ -364,6 +366,13 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const now = Date.now();
         set({ event: { id: ev.id, startedAt: now, endsAt: now + t.seconds * 1000, taps: 0, need: t.taps } });
         fx({ type: 'haptic', kind: 'warning' });
+      },
+      forceEvent: (id) => {
+        const s = get();
+        if (s.event || s.phase !== 'playing' || s.night.ended || s.night.locEvent?.result) return;
+        if (!s.ctx.b.locationEvents.events[id]) return;
+        if (s.night.locEvent?.id !== id || s.night.locEvent.at > s.night.index) set({ night: { ...s.night, locEvent: { id, at: s.night.index } } });
+        get().maybeStartEvent();
       },
       eventTap: () => {
         const s = get();
