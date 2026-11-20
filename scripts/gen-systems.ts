@@ -111,7 +111,7 @@ for (const fam of itemsByFamily()) {
 p('', 'Level Up is never offered for a category that is already maxed.', '');
 
 p('## 7. Shop', '');
-p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of account, feed, category, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): ${b.shop.maxRefreshes} per morning (more from friends/apps), costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each).`, '');
+p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of account, feed, category, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): unlimited, costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each; the Bargain Hunter makes the first ones each morning free).`, '');
 p('### Account upgrades', '', '| Upgrade | Lv 0 → Lv 1 | Base cost |', '|---|---|---|');
 for (const u of UPGRADES) p(`| ${u.emoji} ${u.name} | ${plain(u.describe(0, b))} → ${plain(u.describe(1, b))} | ${b.costs[u.id]} |`);
 p('', `Costs grow ×${b.costs.growth} per level (max ${b.maxUpgradeLevel}; Ad Blocker max ${b.ads.maxBlockLevel}).`, '');
