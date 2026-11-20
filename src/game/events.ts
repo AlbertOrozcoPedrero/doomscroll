@@ -129,7 +129,7 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
     case 'battery':
       return `${signed(a.pct)}% battery`;
     case 'sleep':
-      return `${signed(a.amount)} sleepiness`;
+      return `${signed(a.amount)}% sleepiness`;
     case 'charges':
       return `${signed(a.amount)} [icon:${CHARGE_ICON[a.charge]}] tonight`;
     case 'combo':

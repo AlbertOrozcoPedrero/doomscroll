@@ -300,7 +300,22 @@ function rollBonus(ctx: Ctx, rng: Rng, baseLike: number, own: TypeId, forWhat: '
   const weight = (k: BonusKind) => (forWhat === 'share' ? b.share.weights[k] : b.likeBonus.weights[k as (typeof LIKE_KINDS)[number]]) * (k === 'next' || k === 'item' || k === 'pack' ? boost : 1);
   const one = () => bonusOf(ctx, weightedPick(rng, kinds as BonusKind[], kinds.map(weight)), baseLike, rng, own, forWhat);
   const first = one();
-  return rarity !== 'common' && rng() < b.rareBonus.double[rarity] ? { ...first, also: one() } : first;
+  if (rarity === 'common' || rng() >= b.rareBonus.double[rarity]) return first;
+  // the second one is never the same thing again (two "−8% sleepiness" would just be one bigger one)
+  for (let i = 0; i < 8; i++) {
+    const second = one();
+    if (!sameBonus(first, second)) return { ...first, also: second };
+  }
+  return first;
+}
+
+/** Same reward? 🧠 / sleepiness: same kind; next post: same category; item / pack: the same one */
+function sameBonus(a: ShareEffect, b: ShareEffect): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === 'next') return a.next?.type === b.next?.type;
+  if (a.kind === 'item') return a.item === b.item;
+  if (a.kind === 'pack') return a.pack === b.pack;
+  return true;
 }
 
 /** A random item that would do something now (same odds as the shop's item offers) */
@@ -374,7 +389,7 @@ function describeOneBonus(e: ShareEffect): string {
     case 'dopamine':
       return `+${e.amount} 🧠`;
     case 'sleep':
-      return `−${e.amount} 😴`;
+      return `−${e.amount}% 😴`;
     case 'next':
       return e.brains ? `+${e.brains} 🧠` : 'Next post bonus';
     case 'item':

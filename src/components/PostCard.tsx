@@ -161,7 +161,7 @@ export function shareValue(e: ShareEffect): string {
       case 'combo':
         return x.brains ? `+${x.brains} 🧠` : '[icon:bolt] Next';
       case 'sleep':
-        return `−${x.amount} 😴`;
+        return `−${x.amount}% 😴`;
       case 'item':
         return '[icon:bag] Item';
       case 'pack':
@@ -218,7 +218,7 @@ function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; 
       const tip = pk ? `${pk.size} cards, keep ${pk.picks}. Opens right away, like a pack from the shop.` : 'Opens right away, like a pack from the shop.';
       out.push({ icon: 'plus', node: <GiftChip icon="box" name={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} testID={`gift-pack-${x.pack}`} onTap={(r) => opts.onTip({ key: k, icon: 'box', name: `Free ${PACK_NAMES[x.pack!] ?? 'pack'}`, text: tip }, r)} /> });
     }
-    if (opts.sleep && x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount} sleepiness`} iconTypes /> });
+    if (opts.sleep && x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
   });
   return out;
 }

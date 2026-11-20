@@ -28,7 +28,7 @@ export const BOSSES: BossDef[] = [
   { id: 'overexposed', tier: 'major', name: 'Overexposed', icon: '📵', description: `[both] −${pct(X.overexposedPerLike)} per post of that category you liked this week (min ${pct(X.overexposedFloor)})` },
   // Saturday
   { id: 'adbreak', tier: 'minor', name: 'Ad Break', icon: '📺', description: `[type:ads] show up ×${X.adBreakMult} as often` },
-  { id: 'lateshift', tier: 'minor', name: 'Late Shift', icon: '🥱', description: `Every post: +${X.lateShiftSleep} sleepiness` },
+  { id: 'lateshift', tier: 'minor', name: 'Late Shift', icon: '🥱', description: `Every post: +${X.lateShiftSleep}% sleepiness` },
   { id: 'slump', tier: 'minor', name: 'Saturday Slump', icon: '😑', description: `Every post: [both] [mult:${X.slumpMult}] (rounded down)` },
   { id: 'dimscreen', tier: 'minor', name: 'Dim Screen', icon: '🔅', description: `Battery drains ×${X.dimBatteryMult} as fast` },
   { id: 'quietchat', tier: 'minor', name: 'Friends Busy', icon: '💤', description: "No sharing tonight (your friends' effects still work)" },

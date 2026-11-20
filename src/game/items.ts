@@ -71,8 +71,8 @@ const DEFS: ItemDef[] = [
   { id: 'powerbank', family: 'battery', rarity: 'common', icon: '🔋', name: () => 'Power Bank', description: (b) => `+${b.items.powerBankBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.powerBankBatteryPct }] },
   { id: 'charger', family: 'battery', rarity: 'uncommon', icon: '🔌', name: () => 'Fast Charger', description: (b) => `+${b.items.fastChargerBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.fastChargerBatteryPct }] },
   // sleepiness
-  { id: 'espresso', family: 'sleep', rarity: 'common', icon: '☕', name: () => 'Espresso Shot', description: (b) => `−${b.items.espressoSleep} sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
-  { id: 'energydrink', family: 'sleep', rarity: 'uncommon', icon: '🥤', name: () => 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep} sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
+  { id: 'espresso', family: 'sleep', rarity: 'common', icon: '☕', name: () => 'Espresso Shot', description: (b) => `−${b.items.espressoSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
+  { id: 'energydrink', family: 'sleep', rarity: 'uncommon', icon: '🥤', name: () => 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
   // charges
   { id: 'likecoupon', family: 'charges', rarity: 'common', icon: '❤️', name: () => 'Like Coupon', description: (b) => `+${b.items.likeCouponLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeCouponLikes }] },
   { id: 'reportpass', family: 'charges', rarity: 'common', icon: '🚩', name: () => 'Report Pass', description: (b) => `+${b.items.reportPassReports} [icon:flag] tonight`, actions: (b) => [{ kind: 'charges', charge: 'reports', amount: b.items.reportPassReports }] },

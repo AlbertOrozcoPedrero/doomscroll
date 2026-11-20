@@ -4,7 +4,7 @@
  */
 import { combo, makeNight, makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { BASE } from '../../game/balance';
-import { ctxFromSave, likeCurrent, makePost, nextPost, useItem } from '../../game/engine';
+import { ctxFromSave, generatePost, likeCurrent, makePost, nextPost, useItem } from '../../game/engine';
 import { allItemKeys, itemInfo, itemPost, itemStacks } from '../../game/items';
 import { giftPack } from '../../game/shop';
 
@@ -130,5 +130,24 @@ describe('the bag', () => {
     const st = itemStacks(['espresso', 'powerbank', 'espresso']);
     expect(st.find((x) => x.key === 'espresso')).toEqual({ key: 'espresso', count: 2, index: 0 });
     expect(st[0].key).toBe('powerbank'); // battery family first
+  });
+});
+
+describe('two rewards', () => {
+  it('a like or a share never gives the same thing twice', () => {
+    const ctx = ctxFromSave(save);
+    const n = makeNight(save);
+    let doubles = 0;
+    for (let i = 0; i < 600; i++) {
+      const p = generatePost(ctx, n, 5000 + i, { type: 'pets', rarity: 'viral' });
+      for (const e of [p.share, p.likeBonus]) {
+        if (!e?.also) continue;
+        doubles++;
+        const a = e, b = e.also;
+        const same = a.kind === b.kind && (a.kind === 'dopamine' || a.kind === 'sleep' || (a.kind === 'next' && a.next?.type === b.next?.type) || (a.kind === 'item' && a.item === b.item) || (a.kind === 'pack' && a.pack === b.pack));
+        expect(same).toBe(false);
+      }
+    }
+    expect(doubles).toBeGreaterThan(50);
   });
 });
