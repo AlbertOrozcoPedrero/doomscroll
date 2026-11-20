@@ -48,7 +48,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'seen', scene: 'night', target: ['effects'], title: 'Seen', text: 'The 🧠 you get just by seeing a post. Swipe up for the next one.', wait: 'swipe' },
   { id: 'like', scene: 'night', target: ['like-button'], title: 'Like', text: 'Costs 1 ❤️ and gives the Like value. This one also starts a combo. (Double-tap works too.)', wait: 'like' },
   swipe('combo', 'Your combo is waiting: if the next post is Memes, it’s worth ×2. Swipe up!'),
-  { id: 'why', scene: 'night', target: ['effects'], title: 'Combo!', text: 'Tap the box to see why this post is worth so much.', wait: 'effects' },
+  { id: 'why', scene: 'night', target: ['effects-why'], title: 'Combo!', text: 'Tap “tap to see why” to see why this post is worth so much.', wait: 'effects' },
   { id: 'why-read', scene: 'night', target: ['effects'], text: 'Every step: base, your upgrades, the combo, your apps in order, then the Saturday boss.', wait: 'tap' },
   swipe('to-share', 'Swipe up.'),
   { id: 'share', scene: 'night', target: ['share-button'], title: 'Share', text: 'Send a post to a friend of the same category (your mum takes any post, but only its 🧠) for a bonus.', wait: 'open:share' },

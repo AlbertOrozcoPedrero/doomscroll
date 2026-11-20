@@ -56,6 +56,17 @@ describe('NightScreen interactions', () => {
     expect(screen.getByText('Reported')).toBeTruthy();
   });
 
+  it('share button says "Mum" when only your mum can take the share', async () => {
+    const save = makeSave({ friends: ['mum', 'laia'] });
+    const store = makeNightStore(save, { current: postOf({ id: 'm', type: 'pets', share }), buffs: [], boss: undefined, shareCharges: 1 });
+    await show(save, store);
+    expect(screen.queryAllByTestId('share-button-tag').length).toBeGreaterThan(0);
+    // a food post: The Foodie can take it too → no tag
+    const store2 = makeNightStore(save, { current: postOf({ id: 'f', type: 'food', share }), buffs: [], boss: undefined, shareCharges: 1 });
+    await show(save, store2);
+    expect(screen.queryAllByTestId('share-button-tag')).toHaveLength(0);
+  });
+
   it('active banner: hidden when nothing is active', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [], boss: undefined });

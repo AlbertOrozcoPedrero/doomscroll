@@ -52,6 +52,8 @@ interface Props {
   onPlay?: () => void;
   /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
   canShare: boolean;
+  /** only your mum can take this share (she passes on just its 🧠): the button says so */
+  shareOnlyMum?: boolean;
   /** Shares left tonight (one per friend) */
   sharesLeft: number;
   onShare: () => void;
@@ -71,8 +73,8 @@ const CARD_R = 40;
 /** How far the rare/viral glow fades in from the edge */
 const GLOW = 18; // how far the rare/viral edge colour fades inwards
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; label: string; testID: string }) {
-  const { icon, activeFill, count, active, disabled, onPress, onLongPress, badge, label, testID } = props;
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; tag?: string; label: string; testID: string }) {
+  const { icon, activeFill, count, active, disabled, onPress, onLongPress, badge, tag, label, testID } = props;
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -91,6 +93,12 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       {!!badge && (
         <View style={styles.railBadge} pointerEvents="none">
           <Text style={styles.railBadgeText}>{badge}</Text>
+        </View>
+      )}
+      {/* a word on the button: e.g. "Mum" when only your mum can take this share */}
+      {!!tag && !disabled && (
+        <View style={styles.railTag} pointerEvents="none" testID={`${testID}-tag`}>
+          <Text style={styles.railTagText}>{tag}</Text>
         </View>
       )}
     </Pressable>
@@ -114,7 +122,7 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
 }
 
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
-function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], showHitMark = false }: { hits?: Combo[]; showHitMark?: boolean; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
+function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], showHitMark = false, markTestID = 'combo-hit' }: { hits?: Combo[]; showHitMark?: boolean; markTestID?: string; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
     <View>
       <View style={styles.valueRow}>
@@ -124,7 +132,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
         <Text style={styles.effectLabel}>{label}</Text>
         {/* combos that landed on this post: one bolt, or "N ⚡" — at least one dot after the label */}
         {showHitMark && hits.length > 0 && (
-          <View style={styles.hitMark} testID="combo-hit">
+          <View style={styles.hitMark} testID={markTestID}>
             <Text style={styles.hitDot}>·</Text>
             {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
             <Icon name="bolt" size={16} color={colors.dopamine} fill={colors.dopamine} />
@@ -434,15 +442,8 @@ function PostCardBase(p: Props) {
             onTouchCancel={() => lockPagerScroll(false)}
             onScrollEndDrag={() => lockPagerScroll(false)}
           >
-          <Pressable
-            onPress={() => {
-              if (!hasSteps) return;
-              setBreakdown(!breakdown);
-              tourNotify('effects');
-            }}
-            style={styles.effectsInner}
-            ref={tourRef("effects")} testID="effects"
-          >
+          {/* only "tap to see why" opens the breakdown (the rest of the box doesn't react) */}
+          <View style={styles.effectsInner} ref={tourRef("effects")} testID="effects">
             <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             <Extras list={seenExtras} sub />
             {interactive ? (
@@ -451,7 +452,10 @@ function PostCardBase(p: Props) {
                   icon="heart"
                   fill={post.liked ? ICON_COLOR.heart : undefined}
                   label="Like"
-                  hits={post.hitCombos ?? []}
+                  hits={(post.hitCombos ?? []).filter((c) => !c.add)}
+                  // the bolt also shows on Like when a Mult combo landed (flat combos only add to Seen)
+                  showHitMark={(post.hitCombos ?? []).some((c) => !c.add)}
+                  markTestID="combo-hit-like"
                   value={post.likeReward}
                   base={post.baseLike ?? post.likeReward}
                   steps={likeSteps}
@@ -477,8 +481,21 @@ function PostCardBase(p: Props) {
             ) : null}
 
             <Extras list={statusExtras} />
-            {hasSteps && <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>}
-          </Pressable>
+            {hasSteps && (
+              <Pressable
+                onPress={() => {
+                  setBreakdown(!breakdown);
+                  tourNotify('effects');
+                }}
+                hitSlop={8}
+                style={{ alignSelf: 'center' }}
+                ref={tourRef('effects-why')}
+                testID="effects-why"
+              >
+                <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>
+              </Pressable>
+            )}
+          </View>
           </ScrollView>
           </View>
         )}
@@ -492,7 +509,7 @@ function PostCardBase(p: Props) {
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
-            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} label="Share" testID="share-button" />
+            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? 'Mum' : undefined} label="Share" testID="share-button" />
             <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           </>
         )}
@@ -578,6 +595,8 @@ export const PostCard = memo(PostCardBase);
 const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
+  railTag: { position: 'absolute', top: -6, right: -12, backgroundColor: '#ff9ec4', borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1, borderWidth: 1.5, borderColor: '#1a1426' },
+  railTagText: { color: '#1a1426', fontWeight: '900', fontSize: 10 },
   giftChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.2, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 },
   giftChipText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   tipWrap: { position: 'absolute', left: 16, right: 16, zIndex: 50 },

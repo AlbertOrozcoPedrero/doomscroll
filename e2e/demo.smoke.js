@@ -38,7 +38,7 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
     swipe: async () => { await page.keyboard.press('ArrowDown'); },
     'open:active': async () => T('active-banner').click(),
     close: async () => T('active-banner').click(),
-    effects: async () => T('effects').click(),
+    effects: async () => T('effects-why').click(),
     like: async () => T('like-button').click(),
     'open:share': async () => T('share-button').click(),
     share: async () => T('share-to-laia').click(),

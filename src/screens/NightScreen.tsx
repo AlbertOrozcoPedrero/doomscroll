@@ -35,6 +35,7 @@ import { EventCue, EventToastView, PracticeDone } from '../components/LocationEv
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
+import { FRIEND_MAP } from '../game/friends';
 import { canFollow, describePlayable, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
@@ -399,6 +400,10 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onOpenSaved={() => A().open('saved')}
             savedCount={night.saved.length}
             canShare={shareTargets(ctx, night, p).length > 0}
+            shareOnlyMum={(() => {
+              const t = shareTargets(ctx, night, p);
+              return t.length > 0 && t.every((id) => FRIEND_MAP[id]?.anyCategory);
+            })()}
             sharesLeft={sharesLeft(ctx, night)}
             onShare={() => A().open('share')}
             itemsCount={night.items.length}

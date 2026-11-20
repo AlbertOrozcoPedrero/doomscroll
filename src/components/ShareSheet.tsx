@@ -34,7 +34,7 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
               <FriendRow
                 key={id}
                 id={id}
-                dim={!ok && !done}
+                dim={!ok || done}
                 action={
                   done ? (
                     // one share per friend per night: grey, disabled "Shared"
