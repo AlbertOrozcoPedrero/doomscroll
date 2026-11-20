@@ -8,18 +8,31 @@ import { eventsFor, LOCATION_EVENTS, rollLocationEvent } from '../../game/locati
 import { isBossNight } from '../../game/run';
 
 describe('when events happen', () => {
-  it('only on boss nights (Saturday / Sunday), only in places that have events', () => {
-    for (let day = 1; day <= 14; day++) {
+  it('any night can have one (about every other night), only in places that have events', () => {
+    let weekday = 0;
+    let weekend = 0;
+    let none = 0;
+    for (let day = 1; day <= 42; day++) {
       const n = startNight(makeSave({ day, location: 'bathroom' }));
-      if (isBossNight(day)) {
-        expect(n.locEvent).toBeDefined();
-        expect(eventsFor('bathroom').map((e) => e.id)).toContain(n.locEvent!.id);
-        expect(n.locEvent!.at).toBeGreaterThanOrEqual(BASE.locationEvents.slotMin);
-        expect(n.locEvent!.at).toBeLessThanOrEqual(BASE.locationEvents.slotMax);
-      } else expect(n.locEvent).toBeUndefined();
+      if (n.locEvent) {
+        expect(eventsFor('bathroom').map((e) => e.id)).toContain(n.locEvent.id);
+        expect(n.locEvent.at).toBeGreaterThanOrEqual(BASE.locationEvents.slotMin);
+        expect(n.locEvent.at).toBeLessThanOrEqual(BASE.locationEvents.slotMax);
+        if (isBossNight(day)) weekend++;
+        else weekday++;
+      } else none++;
       expect(startNight(makeSave({ day, location: 'bed' })).locEvent).toBeUndefined();
     }
+    expect(weekday).toBeGreaterThan(0);
+    expect(weekend).toBeGreaterThan(0);
+    expect(none).toBeGreaterThan(0); // not every night
     expect(rollLocationEvent(BASE, 1, 'bus', true)).toBeNull();
+  });
+
+  it('bossNightsOnly keeps them to Saturday / Sunday', () => {
+    const b = { ...BASE, locationEvents: { ...BASE.locationEvents, chance: 1, bossNightsOnly: true } };
+    expect(rollLocationEvent(b, 3, 'bathroom', false)).toBeNull();
+    expect(rollLocationEvent(b, 3, 'bathroom', true)).not.toBeNull();
   });
 
   it('practice: the event is on the very first post, any night', () => {

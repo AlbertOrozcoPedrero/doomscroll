@@ -123,7 +123,7 @@ export function EventsScreen({ b, target, onPlay, onBack, initial }: Props) {
               </View>
             </>
           )}
-          <Text style={styles.note}>In a run: Saturday and Sunday nights only. Practice: a throwaway Saturday night where it happens on the first post; your run is kept aside.</Text>
+          <Text style={styles.note}>{b.locationEvents.bossNightsOnly ? 'In a run: Saturday and Sunday nights only.' : `In a run: any night can have one (${Math.round(b.locationEvents.chance * 100)}% of nights).`} Practice: a throwaway Saturday night where it happens on the first post; your run is kept aside.</Text>
         </View>
       </ScrollView>
 

@@ -272,12 +272,14 @@ export interface Balance {
   };
 
   /**
-   * Location events (boss nights only): something happens where you are; look up and act before the timer ends.
-   * `chance` per boss night; it starts on a post between slotMin and slotMax. Per event: seconds to act,
+   * Location events: something happens where you are; look up and act before the timer ends.
+   * `chance` per night (any night, or only Saturday / Sunday with `bossNightsOnly`); it starts on a post
+   * between slotMin and slotMax. Per event: seconds to act,
    * taps needed, and one reward / penalty (dopamine as a share of tonight's target: + gives, − takes).
    */
   locationEvents: {
     chance: number;
+    bossNightsOnly: boolean;
     slotMin: number;
     slotMax: number;
     events: Record<string, { seconds: number; taps: number; reward: PlayableEffect; penalty: PlayableEffect }>;
@@ -539,8 +541,10 @@ export const BASE: Balance = {
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
   },
 
+  // any night can have one (about every other night); set bossNightsOnly to keep them to Saturday / Sunday
   locationEvents: {
-    chance: 1,
+    chance: 0.5,
+    bossNightsOnly: false,
     slotMin: 5,
     slotMax: 14,
     events: {

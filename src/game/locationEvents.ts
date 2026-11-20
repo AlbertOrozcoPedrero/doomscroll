@@ -1,5 +1,5 @@
 /**
- * Location events: on boss nights (Saturday and Sunday) something happens where you are and you have to
+ * Location events: on some nights (any day; `bossNightsOnly` keeps them to Saturday / Sunday) something happens where you are and you have to
  * look up from the phone (swipe ← / →) and deal with it in the room before the timer runs out.
  *
  * Two kinds of cue:
@@ -75,10 +75,10 @@ export const eventsFor = (location: LocationId) => LOCATION_EVENTS.filter((e) =>
 /** The numbers for one event (time, taps, reward, penalty) */
 export const eventTuning = (b: Balance, id: string): Balance['locationEvents']['events'][string] => b.locationEvents.events[id];
 
-/** Tonight's event (boss nights only, if the place has any): which one and on which post it starts. */
+/** Tonight's event, if the place has any (any night, or only boss nights if `bossNightsOnly`): which one and on which post it starts. */
 export function rollLocationEvent(b: Balance, seed: number, location: LocationId, bossNight: boolean): { id: string; at: number } | null {
   const list = eventsFor(location).filter((e) => b.locationEvents.events[e.id]);
-  if (!bossNight || !list.length) return null;
+  if (!list.length || (b.locationEvents.bossNightsOnly && !bossNight)) return null;
   const rng = rngFor(seed, 'locevent');
   if (rng() >= b.locationEvents.chance) return null;
   return { id: pick(rng, list).id, at: randInt(rng, b.locationEvents.slotMin, b.locationEvents.slotMax) };
