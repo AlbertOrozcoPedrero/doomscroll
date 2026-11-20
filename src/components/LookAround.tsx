@@ -1,7 +1,7 @@
 /**
  * Looking around mid-night (swipe left / right on the feed): the phone drops to a bottom corner and you see
  * where you are. Shows the location and its effects. Tapping the phone (its screen says "Tap to continue") or
- * swiping sideways again brings the phone back up; "Main menu" leaves the night (with the usual confirm).
+ * swiping back the opposite way (phone on the right → swipe left) brings the phone back up; "Main menu" leaves the night (with the usual confirm).
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -27,16 +27,17 @@ export function LookAround({ location, side, width: W, height: H, onBack, onMain
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 320, delay: 150, useNativeDriver: true }).start();
   }, [fade]);
-  // any sideways swipe brings the phone back
+  // swiping back the other way (toward the middle) brings the phone back: phone on the right → swipe left
+  const back = side === 'right' ? -1 : 1;
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
         onPanResponderRelease: (_, g) => {
-          if (Math.abs(g.dx) > W * 0.15 || Math.abs(g.vx) > 0.5) onBack();
+          if (Math.sign(g.dx) === back && (Math.abs(g.dx) > W * 0.15 || Math.abs(g.vx) > 0.5)) onBack();
         },
       }),
-    [W, onBack],
+    [W, onBack, back],
   );
   // where the lowered phone sits (BedroomStage: scale 0.42, centre moved 0.3·W sideways and 0.37·H down)
   const phoneW = W * 0.42;

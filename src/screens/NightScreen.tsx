@@ -207,7 +207,13 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowDown' || e.key === ' ') goNext();
       // web testing: ← / → look around, Esc goes back to the phone
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') A().overlay === 'look' ? A().close() : A().look(e.key === 'ArrowLeft' ? 'left' : 'right');
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const dir = e.key === 'ArrowLeft' ? 'left' : 'right';
+        // looking: only the opposite way brings the phone back (phone on the right → ←)
+        if (A().overlay === 'look') {
+          if (dir !== A().lookDir) A().close();
+        } else A().look(dir);
+      }
       else if (e.key === 'Escape' && A().overlay === 'look') A().close();
     };
     let lastWheel = 0;

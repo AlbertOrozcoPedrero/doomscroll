@@ -25,8 +25,11 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  { const fb=await page.locator('[data-testid="feed"]').boundingBox(); const y=fb.y+fb.height*0.55; await page.mouse.move(fb.x+fb.width*0.8,y); await page.mouse.down(); for(let k=1;k<=8;k++){ await page.mouse.move(fb.x+fb.width*(0.8-k*0.07),y+k); await page.waitForTimeout(16);} await page.mouse.up(); await page.waitForTimeout(800);
    check('swipe left → look around (bus, no effects yet)', (await page.locator('[data-testid="look-around"]').count())>0 && (await page.locator('[data-testid="look-around"]').innerText()).includes('Bus'));
    check('Main menu button + "Tap to continue" on the phone', (await page.locator('[data-testid="look-menu"]').count())>0 && (await page.locator('[data-testid="look-continue"]').count())>0);
-   await page.locator('[data-testid="look-phone"]').click(); await page.waitForTimeout(700);
-   check('tap the phone → back to the game', (await page.locator('[data-testid="look-around"]').count())===0); }
+   const drag = async (from, to) => { await page.mouse.move(fb.x+fb.width*from,y); await page.mouse.down(); for(let k=1;k<=8;k++){ await page.mouse.move(fb.x+fb.width*(from+(to-from)*k/8),y+k); await page.waitForTimeout(16);} await page.mouse.up(); await page.waitForTimeout(700); };
+   await drag(0.5, 0.15); // the phone is on the left: swiping left again does nothing
+   check('swiping the same way keeps you looking around', (await page.locator('[data-testid="look-around"]').count())>0);
+   await drag(0.35, 0.8); // the opposite way brings it back
+   check('swiping back the other way → back to the game', (await page.locator('[data-testid="look-around"]').count())===0); }
  // find an interactive post
  for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  // save this post, then like the next one
