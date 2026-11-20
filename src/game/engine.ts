@@ -306,7 +306,8 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
   const f = FRIEND_MAP[to];
   // any-category friends (your mum) only pass on the 🧠: no combo / chain, battery, sleep or likes
   const actions = shareActions(ctx, post, f.avatar).filter((a) => !f.anyCategory || a.kind === 'dopamine');
-  const shared = applyActions(ctx, n, actions, `${f.avatar} ${f.title}`, OPTS);
+  // the share's own bonus: shown on the post, not in the "Triggered" list (that's for event triggers)
+  const shared = applyActions(ctx, n, actions, `${f.avatar} ${f.title}`, { ...OPTS, log: false });
   return fire(ctx, shared, { type: 'share', post: shared.posts[shared.index], friend: to });
 }
 

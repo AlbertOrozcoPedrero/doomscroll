@@ -435,6 +435,7 @@ describe('engine regression checks', () => {
           assert.ok(after.posts[after.index].shared && after.sharedTo.includes('mum'));
           assert.equal(after.earned, z.earned + brains, 'just the 🧠');
           assert.equal(after.activeCombos.length, z.activeCombos.length, 'no combo from a share with mum');
+          assert.equal((after.eventLog ?? []).length, (z.eventLog ?? []).length, 'a share is not listed as "Triggered"');
           seenCombo = true;
         }
       }

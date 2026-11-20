@@ -151,6 +151,8 @@ export interface ApplyOpts {
   /** Counts toward the night's event cap (events do; items you use don't) */
   counted?: boolean;
   itemName?: (key: string) => string;
+  /** Write it to the night's "Triggered" log (default yes). A share's own bonus isn't a trigger, so it isn't logged. */
+  log?: boolean;
 }
 
 /**
@@ -234,6 +236,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     }
   }
   if (!n) return night;
+  if (opts.log === false) return { ...n, eventActions: night.eventActions + (opts.counted ? 1 : 0) };
   const log = [...(n.eventLog ?? []), { source, text: describeAction(a, opts.itemName), at: night.seenCount }];
   return { ...n, eventLog: log.slice(Math.max(0, log.length - b.events.logSize)), eventActions: night.eventActions + (opts.counted ? 1 : 0) };
 }
