@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
-import { FriendAvatar, RarityBadge } from '../components/Friends';
+import { FriendAvatar, FriendRow, RarityBadge } from '../components/Friends';
 import { AppGlyph, Glyph, Icon, TypeIcon } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
@@ -173,13 +173,15 @@ function EntryLook({ e }: { e: CollectionEntry }) {
 }
 
 function EntryRow({ e }: { e: CollectionEntry }) {
+  // friends look exactly like everywhere else (the one shared friend row: avatar, category under it, effect)
+  if (e.look.kind === 'friend') return <FriendRow id={e.id} level={1} testID={`col-entry-${e.id}`} />;
   return (
     <View style={styles.entry} testID={`col-entry-${e.id}`}>
       <EntryLook e={e} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={styles.nameRow}>
           <Text style={styles.name}>{e.name}</Text>
-          {e.rarity && e.look.kind !== 'friend' && (
+          {e.rarity && (
             <View style={styles.rarity}>
               <RarityBadge rarity={e.rarity} size={16} />
               <Text style={styles.rarityText}>{RARITY_LABEL[e.rarity]}</Text>
