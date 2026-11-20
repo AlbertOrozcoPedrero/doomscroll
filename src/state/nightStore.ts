@@ -11,7 +11,10 @@ import { createStore, StoreApi } from 'zustand/vanilla';
 import {
   canFollow,
   canPlay,
+  describePlayable,
+  eventRoll,
   finishMinigame,
+  resolveLocationEvent,
   Ctx,
   ctxFromSave,
   endOutcome,
@@ -33,6 +36,7 @@ import {
 } from '../game/engine';
 import { applyActions } from '../game/events';
 import { itemInfo } from '../game/items';
+import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { applyChoice, Choice, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
@@ -50,6 +54,23 @@ export interface NightDeps {
   adReady?: (placement: 'stay_awake') => boolean;
   /** Change the run's save mid-night (a playable ad's prize). Default: only this store's copy. */
   editSave?: (fn: (s: SaveData) => SaveData) => void;
+}
+
+/** The location event in progress (from its cue until it's won or the timer runs out) */
+export interface ActiveEvent {
+  id: string;
+  /** Date.now() when it started / when time is up */
+  startedAt: number;
+  endsAt: number;
+  taps: number;
+  need: number;
+}
+/** How the event went (shown for a moment) */
+export interface EventToast {
+  won: boolean;
+  text: string;
+  /** chip text of what it gave / took */
+  effect: string;
 }
 
 /** A won playable ad: free offers to pick from */
@@ -74,6 +95,9 @@ export interface NightStoreState {
   lookDir: 'left' | 'right';
   /** A won playable ad's offers (overlay 'prize') */
   prize: Prize | null;
+  /** Tonight's location event, while it runs */
+  event: ActiveEvent | null;
+  eventToast: EventToast | null;
 
   /** swiping and idle drowsiness are frozen */
   isPaused(): boolean;
@@ -100,6 +124,13 @@ export interface NightStoreState {
   askReplace(appId: string): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
   look(dir: 'left' | 'right'): void;
+  /** Start tonight's location event if its post has come (called after the intro and each swipe) */
+  maybeStartEvent(): void;
+  /** Touch the event's spot in the room (only while looking around) */
+  eventTap(): void;
+  /** Called often by the screen: ends the event when its time is up */
+  eventCheck(): void;
+  clearEventToast(): void;
   /** Playable ad on screen: open its minigame */
   play(): void;
   /** The minigame ended: Play's reward (and Lose's penalty); a win opens the prize */
@@ -157,6 +188,19 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       return [night, next];
     };
 
+    /** The event is over: reward or penalty, and a toast saying how it went */
+    const endEvent = (won: boolean) => {
+      const s = get();
+      if (!s.event) return;
+      const def = LOCATION_EVENT_MAP[s.event.id];
+      const t = s.ctx.b.locationEvents.events[s.event.id];
+      const effect = t ? describePlayable(eventRoll(won ? t.reward : t.penalty, s.night.target)) : '';
+      set({ event: null, eventToast: { won, text: won ? def?.wonText ?? 'Done!' : def?.lostText ?? 'Too late!', effect } });
+      const r = act((n, ctx) => resolveLocationEvent(ctx, n, won));
+      if (r && r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
+      fx({ type: 'haptic', kind: won ? 'success' : 'error' });
+    };
+
     return {
       save,
       ctx: ctxFromSave(save),
@@ -168,6 +212,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       replaceApp: null,
       lookDir: 'right',
       prize: null,
+      event: null,
+      eventToast: null,
 
       isPaused: () => {
         const s = get();
@@ -184,6 +230,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         set({ phase: 'playing' });
         const first = get().night.posts[get().night.index];
         if (first) fx({ type: 'float', amount: first.viewReward });
+        get().maybeStartEvent();
       },
 
       tick: (seconds) => {
@@ -198,6 +245,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const r = act((n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;
         notify('swipe');
+        get().maybeStartEvent();
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
           const hit = !!seen.hitCombos?.length;
@@ -304,6 +352,32 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         set({ overlay: 'look', lookDir: dir });
         notify('open:look');
       },
+
+      maybeStartEvent: () => {
+        const s = get();
+        const ev = s.night.locEvent;
+        if (s.event || s.phase !== 'playing' || s.night.ended || !ev || ev.result || s.night.index < ev.at) return;
+        const t = s.ctx.b.locationEvents.events[ev.id];
+        if (!t) return;
+        const now = Date.now();
+        set({ event: { id: ev.id, startedAt: now, endsAt: now + t.seconds * 1000, taps: 0, need: t.taps } });
+        fx({ type: 'haptic', kind: 'warning' });
+      },
+      eventTap: () => {
+        const s = get();
+        if (!s.event || s.overlay !== 'look') return;
+        const taps = s.event.taps + 1;
+        fx({ type: 'haptic', kind: 'light' });
+        if (taps >= s.event.need) endEvent(true);
+        else set({ event: { ...s.event, taps } });
+      },
+      eventCheck: () => {
+        const s = get();
+        if (!s.event) return;
+        if (s.night.ended) return set({ event: null });
+        if (Date.now() >= s.event.endsAt) endEvent(false);
+      },
+      clearEventToast: () => set({ eventToast: null }),
 
       play: () => {
         const s = get();

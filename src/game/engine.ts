@@ -1,9 +1,10 @@
 import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
-import { locationHooks, runBalance } from './locations';
+import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, takesShareOf, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
 import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
+import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
@@ -470,6 +471,24 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
   };
 }
 
+/** A reward / penalty as a roll (dopamine: a share of tonight's target, keeping its sign: + gives, − takes) */
+export function eventRoll(e: PlayableEffect, target: number): PlayableRoll {
+  if (e.kind === 'dopamine') return { kind: 'dopamine', amount: Math.sign(e.targetPct) * Math.max(1, Math.round(target * Math.abs(e.targetPct))) };
+  if (e.kind === 'battery') return { kind: 'battery', amount: e.pct };
+  return { kind: e.kind, amount: e.amount };
+}
+
+/** Tonight's location event ended: apply its reward (won) or penalty (lost). Once. Can end the night. */
+export function resolveLocationEvent(ctx: Ctx, night: NightState, won: boolean): NightState {
+  const ev = night.locEvent;
+  if (!ev || ev.result || night.ended) return night;
+  const t = ctx.b.locationEvents.events[ev.id];
+  const n: NightState = { ...night, locEvent: { ...ev, result: won ? 'won' : 'lost' } };
+  if (!t) return n;
+  const roll = eventRoll(won ? t.reward : t.penalty, night.target);
+  return checkEnd(applyActions(ctx, n, [playableAction(roll)], LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { ...OPTS, log: false }));
+}
+
 /** Can the post on screen be played (a playable ad not played yet)? */
 export function canPlay(night: NightState): boolean {
   const post = night.posts[night.index];
@@ -734,6 +753,9 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
       base.battery += extra;
     }
   }
+  // Boss nights: something happens where you are (practice: on the very first post)
+  const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : save.demo ? null : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
+  if (ev) base.locEvent = ev;
   // Playable ads: their own slots, never on an app promo's
   {
     const r = rngFor(seed, 'playables');

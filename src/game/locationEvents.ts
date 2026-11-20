@@ -1,0 +1,87 @@
+/**
+ * Location events: on boss nights (Saturday and Sunday) something happens where you are and you have to
+ * look up from the phone (swipe ← / →) and deal with it in the room before the timer runs out.
+ *
+ * Two kinds of cue:
+ *   - 'phone': a notification on the phone (a coworker warning you…), shown like a real notification.
+ *   - 'world': something happening around you (a knock, your legs…), shown as a comic-style "in the room"
+ *     sticker, clearly not part of the phone.
+ * Once you look up, the scene shows where to act (a pulsing ring with "Tap!" / "Tap fast!").
+ *
+ * Numbers (time, taps, reward, penalty) live in balance.ts → locationEvents. Each place has its own events.
+ */
+import type { Balance, PlayableEffect } from './balance';
+import type { LocationId } from './locations';
+import { pick, randInt, rngFor } from './rng';
+
+export interface LocationEventDef {
+  id: string;
+  location: LocationId;
+  /** short name (practice screen tiles) */
+  name: string;
+  /** emoji for the practice screen tile */
+  icon: string;
+  source: 'phone' | 'world';
+  /** the cue: for 'world' a big sound-effect title ("KNOCK KNOCK!"), for 'phone' the sender ("Coworker") */
+  title: string;
+  /** one line under the title: what's going on */
+  text: string;
+  /** what to do once you've looked up (shown on the look-around card) */
+  task: string;
+  /** label on the spot to touch */
+  spotLabel: string;
+  /** where to touch, in scene coordinates; the first one not hidden by the lowered phone is used */
+  spots: { x: number; y: number }[];
+  /** shown after: won / lost */
+  wonText: string;
+  lostText: string;
+}
+
+export const LOCATION_EVENTS: LocationEventDef[] = [
+  {
+    id: 'bathroom.knock',
+    location: 'bathroom',
+    name: 'Knock knock',
+    icon: '🚪',
+    source: 'world',
+    title: 'KNOCK KNOCK!',
+    text: 'Someone’s at the bathroom door. “You OK in there?”',
+    task: 'Tap the door to shout “Almost done!”',
+    spotLabel: 'Tap!',
+    spots: [{ x: 72, y: 340 }],
+    wonText: '“Almost done!” They leave you alone.',
+    lostText: 'No answer. They’re telling everyone you live in there now.',
+  },
+  {
+    id: 'bathroom.legs',
+    location: 'bathroom',
+    name: 'Numb legs',
+    icon: '🦵',
+    source: 'world',
+    title: 'PINS & NEEDLES!',
+    text: 'You’ve been sitting too long. Your legs are going numb.',
+    task: 'Tap your knee fast to wake your legs up',
+    spotLabel: 'Tap fast!',
+    // left knee, right knee (whichever the lowered phone isn't covering)
+    spots: [{ x: 104, y: 664 }, { x: 288, y: 664 }],
+    wonText: 'Blood’s back. The tingling woke you up a bit.',
+    lostText: 'Your legs gave out. The phone hit the floor.',
+  },
+];
+
+export const LOCATION_EVENT_MAP: Record<string, LocationEventDef> = Object.fromEntries(LOCATION_EVENTS.map((e) => [e.id, e]));
+export const eventsFor = (location: LocationId) => LOCATION_EVENTS.filter((e) => e.location === location);
+
+/** The numbers for one event (time, taps, reward, penalty) */
+export const eventTuning = (b: Balance, id: string): Balance['locationEvents']['events'][string] => b.locationEvents.events[id];
+
+/** Tonight's event (boss nights only, if the place has any): which one and on which post it starts. */
+export function rollLocationEvent(b: Balance, seed: number, location: LocationId, bossNight: boolean): { id: string; at: number } | null {
+  const list = eventsFor(location).filter((e) => b.locationEvents.events[e.id]);
+  if (!bossNight || !list.length) return null;
+  const rng = rngFor(seed, 'locevent');
+  if (rng() >= b.locationEvents.chance) return null;
+  return { id: pick(rng, list).id, at: randInt(rng, b.locationEvents.slotMin, b.locationEvents.slotMax) };
+}
+
+export type { PlayableEffect };

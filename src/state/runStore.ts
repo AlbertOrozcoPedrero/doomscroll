@@ -23,6 +23,7 @@ import {
 } from '../game/shop';
 import { Difficulty } from '../game/balance';
 import { makeDemoSave } from '../game/demo';
+import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { startTour, stopTour, TourEnd } from '../tour/tour';
 import { NightResult, SaveData } from '../game/types';
 
@@ -42,6 +43,8 @@ export interface RunState {
   inDemo(): boolean;
   /** How to Play → guided demo (starts the tour) */
   startDemo(): void;
+  /** Practice a location event: a throwaway night at its place where it happens on the first post (your run is kept aside, like the demo) */
+  practiceEvent(id: string): void;
   /** Tour's final card / skip / leaving the demo */
   endDemo(choice: TourEnd): void;
 
@@ -98,6 +101,13 @@ export const useRunStore = create<RunState>()((set, get) => {
       if (!real) return;
       set({ realSave: real, save: makeDemoSave(), screen: { name: 'night', key: Date.now() } });
       startTour(0);
+    },
+    practiceEvent: (id) => {
+      const real = get().realSave ?? get().save;
+      const ev = LOCATION_EVENT_MAP[id];
+      if (!real || !ev) return;
+      const practice: SaveData = { ...newRun({ ...real, location: ev.location }), practiceEvent: id };
+      set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
     },
     endDemo: (choice) => {
       // 'keep': the tour is over but you keep playing the demo save

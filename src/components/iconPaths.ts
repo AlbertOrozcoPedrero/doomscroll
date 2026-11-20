@@ -5,7 +5,7 @@
 import type { TypeId } from '../game/types';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor'
+export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
@@ -27,6 +27,8 @@ export const PATHS: Record<IconName, string> = {
   bath: 'M3 12h18v2.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 14.5zM5.5 12V5.5a2 2 0 0 1 3.8-.9M8 20l-1 2M16 20l1 2',
   bus: 'M6 3h12a2 2 0 0 1 2 2v12H4V5a2 2 0 0 1 2-2zM4 11h16M8 17v3M16 17v3M7.5 14h.01M16.5 14h.01M9 6h6',
   back: 'M15 5l-7 7 7 7',
+  // something you hear in the room (location events)
+  ear: 'M7 9.5a5 5 0 0 1 10 0c0 2.6-1.8 3.7-2.8 5-.9 1.2-.6 3-1.6 4.3-1.2 1.6-3.8 1.4-4.6-.4M10 9.6a2 2 0 0 1 4 0c0 1.2-1.2 1.6-1.6 2.6M19.5 7.5c.9 1.4.9 3.6 0 5M21.5 5.5c1.6 2.6 1.6 6.4 0 9',
   couch: 'M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3.5 11a1.5 1.5 0 0 1 1.5 1.5V14h14v-1.5a1.5 1.5 0 0 1 3 0V17a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4.5A1.5 1.5 0 0 1 3.5 11zM5 18v2M19 18v2',
   monitor: 'M3.5 4h17a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-17a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 16v4M8 20h8',
   // a finger tapping (with a little ripple above)

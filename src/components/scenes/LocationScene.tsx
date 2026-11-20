@@ -32,13 +32,15 @@ interface Props {
   time?: TimeOfDay;
   /** Run the scene's animations (weather, drips, the street going by…). Off while you're scrolling. */
   animate?: boolean;
+  /** A location event running here (e.g. the door shakes with the knocks) */
+  event?: string | null;
 }
 
-export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false }: Props) {
+export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false, event = null }: Props) {
   return (
     <View style={{ width, height }} testID={`scene-${location}`}>
       {location === 'bathroom' ? (
-        <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} />
+        <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
       ) : location === 'bus' ? (
         <BusScene width={width} height={height} weather={weather} time={time} animate={animate} />
       ) : location === 'couch' ? (

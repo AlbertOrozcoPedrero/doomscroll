@@ -305,3 +305,32 @@ describe('playable ads', () => {
     expect(screen.getByTestId('pack-modal')).toBeTruthy();
   });
 });
+
+describe('location events', () => {
+  it('a world cue on the feed; look up, the spot shows; tap it → handled', async () => {
+    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.knock' });
+    const store = makeNightStore(save, {});
+    await show(save, store);
+    await act(async () => store.getState().maybeStartEvent());
+    expect(screen.getByTestId('event-cue-world')).toBeTruthy();
+    expect(screen.getByText('KNOCK KNOCK!')).toBeTruthy();
+    await act(async () => store.getState().look('right'));
+    expect(screen.queryByTestId('event-cue-world')).toBeNull();
+    expect(screen.getByTestId('event-card')).toBeTruthy();
+    await fireEvent(screen.getByTestId('event-spot-button'), 'responderGrant');
+    expect(screen.getByTestId('event-won')).toBeTruthy();
+    expect(store.getState().night.locEvent?.result).toBe('won');
+  });
+
+  it('ignored: the timer runs out → lost', async () => {
+    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.knock' });
+    const store = makeNightStore(save, {});
+    await show(save, store);
+    await act(async () => store.getState().maybeStartEvent());
+    for (let i = 0; i < 80; i++)
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
+    expect(store.getState().night.locEvent?.result).toBe('lost');
+  });
+});

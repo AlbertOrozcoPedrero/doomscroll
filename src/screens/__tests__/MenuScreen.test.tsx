@@ -102,3 +102,18 @@ describe('practice minigames', () => {
     expect(screen.queryByTestId('minigames-screen')).toBeNull();
   });
 });
+
+describe('practice events', () => {
+  it('Events → pick one (its place behind) → Play starts the practice night', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const onPracticeEvent = jest.fn();
+    await render(<MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} onPracticeEvent={onPracticeEvent} />);
+    await flush();
+    await fireEvent.press(screen.getByTestId('menu-events'));
+    expect(screen.getByTestId('events-screen')).toBeTruthy();
+    expect(screen.getByTestId('scene-bathroom')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('event-bathroom.legs'));
+    await fireEvent.press(screen.getByTestId('play-event'));
+    expect(onPracticeEvent).toHaveBeenCalledWith('bathroom.legs');
+  });
+});

@@ -123,3 +123,21 @@ describe('persistence', () => {
     expect(writes.map((w) => w.difficulty)).toEqual(['normal', 'hard']);
   });
 });
+
+describe('practice events', () => {
+  it('a throwaway night at the event’s place; Main menu puts your run back untouched', () => {
+    const real = makeSave({ day: 3, dopamine: 77, location: 'bed' });
+    useRunStore.setState({ save: real, realSave: null, screen: { name: 'menu' } });
+    const writes: SaveData[] = [];
+    const stop = persistRun((s) => writes.push(s));
+    useRunStore.getState().practiceEvent('bathroom.knock');
+    const s = useRunStore.getState();
+    expect(s.screen.name).toBe('night');
+    expect(s.save?.location).toBe('bathroom');
+    expect(s.save?.practiceEvent).toBe('bathroom.knock');
+    expect(writes).toHaveLength(0); // never saved
+    s.toMenu();
+    expect(useRunStore.getState().save).toBe(real);
+    stop();
+  });
+});

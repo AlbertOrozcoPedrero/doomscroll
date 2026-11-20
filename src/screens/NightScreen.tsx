@@ -31,6 +31,8 @@ import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
+import { EventCue, EventToastView } from '../components/LocationEventUI';
+import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
 import { canFollow, describePlayable, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
@@ -279,6 +281,20 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     else doInstall(appId, postId);
   };
 
+  // ---- location events (boss nights) ----
+  const event = useStore(store, (s) => s.event);
+  const eventToast = useStore(store, (s) => s.eventToast);
+  useEffect(() => {
+    if (!event) return;
+    const id = setInterval(() => A().eventCheck(), 100);
+    return () => clearInterval(id);
+  }, [event?.id, A]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!eventToast) return;
+    const id = setTimeout(() => A().clearEventToast(), 2800);
+    return () => clearTimeout(id);
+  }, [eventToast, A]);
+
   // ---- playable ads ----
   const prize = useStore(store, (s) => s.prize);
   // the game's modal closes before the prize opens (iOS can't present a modal while one is dismissing)
@@ -388,7 +404,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   return (
     <View style={styles.root}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -441,11 +457,15 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
-      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} onBack={() => A().close()} onMainMenu={() => {
+      {/* location event: the warning while you're on the phone, and how it went */}
+      {event && overlay !== 'look' && phase === 'playing' && LOCATION_EVENT_MAP[event.id] && <EventCue key={event.id} def={LOCATION_EVENT_MAP[event.id]} event={event} top={topOffset + 6} />}
+      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} event={event && LOCATION_EVENT_MAP[event.id] ? { def: LOCATION_EVENT_MAP[event.id], state: event, onTap: () => A().eventTap() } : null} onBack={() => A().close()} onMainMenu={() => {
         setMenuFromLook(lookDir);
         A().close();
         A().open('exitAsk');
       }} />}
+      {/* how the event went: over everything (when looking around, under the place's card) */}
+      {eventToast && <EventToastView key={`${eventToast.won}${eventToast.text}`} toast={eventToast} top={overlay === 'look' ? insets.top + 200 : topOffset + 6} />}
 
       <ShareSheet
         visible={overlay === 'share'}

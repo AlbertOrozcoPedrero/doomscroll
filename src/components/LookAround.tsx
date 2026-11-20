@@ -10,6 +10,10 @@ import type { LocationDef } from '../game/locations';
 import { colors } from '../theme';
 import { RichText } from './Chips';
 import { Icon } from './Icons';
+import { sceneToScreen } from './BedroomScene';
+import { EventCard, EventSpot } from './LocationEventUI';
+import type { LocationEventDef } from '../game/locationEvents';
+import type { ActiveEvent } from '../state/nightStore';
 
 interface Props {
   location: LocationDef;
@@ -19,9 +23,11 @@ interface Props {
   height: number;
   onBack: () => void;
   onMainMenu: () => void;
+  /** A location event running: its card replaces the place's, and its spot shows in the room */
+  event?: { def: LocationEventDef; state: ActiveEvent; onTap: () => void } | null;
 }
 
-export function LookAround({ location, side, width: W, height: H, onBack, onMainMenu }: Props) {
+export function LookAround({ location, side, width: W, height: H, onBack, onMainMenu, event }: Props) {
   const insets = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -45,9 +51,19 @@ export function LookAround({ location, side, width: W, height: H, onBack, onMain
   const phoneCx = W / 2 + (side === 'left' ? -1 : 1) * W * 0.3;
   const phoneCy = H / 2 + H * 0.37;
   const effects = location.mutations;
+  // the event's spot: the first one the lowered phone isn't covering
+  const spot = event
+    ? event.def.spots.map((p) => sceneToScreen(W, H, p.x, p.y)).find((p) => Math.abs(p.x - phoneCx) > phoneW / 2 + 30 || Math.abs(p.y - phoneCy) > phoneH / 2 + 30) ??
+      sceneToScreen(W, H, event.def.spots[0].x, event.def.spots[0].y)
+    : null;
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]} {...pan.panHandlers} testID="look-around">
+      {event ? (
+        <View style={{ marginTop: insets.top + 18 }}>
+          <EventCard def={event.def} event={event.state} />
+        </View>
+      ) : (
       <View style={[styles.card, { marginTop: insets.top + 18 }]}>
         <Text style={styles.kicker}>YOU ARE IN</Text>
         <Text style={styles.name}>{location.name}</Text>
@@ -66,6 +82,8 @@ export function LookAround({ location, side, width: W, height: H, onBack, onMain
           </Text>
         )}
       </View>
+      )}
+      {event && spot && <EventSpot x={spot.x} y={spot.y} label={event.def.spotLabel} event={event.state} onTap={event.onTap} />}
       {/* tap the phone to pick it back up */}
       <Pressable onPress={onBack} style={{ position: 'absolute', left: phoneCx - phoneW / 2, top: phoneCy - phoneH / 2, width: phoneW, height: phoneH }} testID="look-phone" />
       <Pressable

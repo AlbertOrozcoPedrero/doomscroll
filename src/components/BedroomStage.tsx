@@ -32,6 +32,8 @@ interface Props {
   location?: LocationId;
   /** Looking around mid-night: the phone drops to a bottom corner (the side you swiped to) and you see the place */
   peek?: 'left' | 'right' | null;
+  /** A location event running (its animation plays in the scene) */
+  event?: string | null;
 }
 
 /** Extra time the boss reveal gets (it stays up after the phone fills the screen, so it can be read) */
@@ -46,7 +48,7 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night', boss, location = 'bed', peek = null }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night', boss, location = 'bed', peek = null, event = null }: Props) {
   const morning = time === 'morning';
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
@@ -201,7 +203,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
       {/* animated only while the place is visible (not while you're scrolling) */}
-      <LocationScene location={location} width={W} height={H} weather={weather ?? 'clear'} time={time} animate={phase !== 'playing' || !!peek} />
+      <LocationScene location={location} width={W} height={H} weather={weather ?? 'clear'} time={time} animate={phase !== 'playing' || !!peek} event={event} />
 
       {/* The phone (and the hand holding it); lowered to a corner while looking around */}
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, transform: [{ translateX: lookX }, { translateY: lookY }, { rotate: lookRot }, { scale: lookScale }] }}>

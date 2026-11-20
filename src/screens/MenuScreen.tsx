@@ -2,6 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
 import { MinigamesScreen } from './MinigamesScreen';
 import { GameLogo } from '../components/GameLogo';
+import { EventsScreen } from './EventsScreen';
+import { nightTarget } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,10 +30,12 @@ interface Props {
   onAbandon: () => void;
   /** Start the guided demo (How to Play) */
   onDemo?: () => void;
+  /** Practice a location event (a throwaway night where it happens right away) */
+  onPracticeEvent?: (id: string) => void;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onDemo }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onDemo, onPracticeEvent }: Props) {
   const [howTo, setHowTo] = useState(false);
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
@@ -40,13 +44,14 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [pickDifficulty, setPickDifficulty] = useState(false);
   // practice minigames: a full screen like New run
   const [games, setGames] = useState(false);
+  const [events, setEvents] = useState(false);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
   const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall paused={pickDifficulty || games} />
+      <MenuWall paused={pickDifficulty || games || events} />
       <View style={styles.logoWrap}>
         <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
@@ -68,10 +73,17 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
           <IconText style={styles.btnText}>❓ How to play</IconText>
         </Pressable>
-        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setGames(true)} testID="menu-minigames">
-          <Icon name="gamepad" size={24} />
-          <Text style={styles.btnText}>Play a minigame</Text>
-        </Pressable>
+        {/* testing corner: minigames and location events on their own */}
+        <View style={styles.pair}>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setGames(true)} testID="menu-minigames">
+            <Icon name="gamepad" size={22} />
+            <Text style={styles.btnTextSm}>Minigames</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setEvents(true)} testID="menu-events">
+            <Icon name="ear" size={22} />
+            <Text style={styles.btnTextSm}>Events</Text>
+          </Pressable>
+        </View>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setSettings(true)} testID="menu-settings">
           <IconText style={styles.btnText}>⚙️ Settings</IconText>
         </Pressable>
@@ -139,6 +151,17 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         }}
       />
 
+      {events && (
+        <EventsScreen
+          b={runBalance(save)}
+          target={nightTarget(save, save.day)}
+          onBack={() => setEvents(false)}
+          onPlay={(id) => {
+            setEvents(false);
+            onPracticeEvent?.(id);
+          }}
+        />
+      )}
       {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}
@@ -171,6 +194,8 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.surface2 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 19 },
   btnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  pair: { flexDirection: 'row', gap: 12 },
+  btnTextSm: { color: '#fff', fontWeight: '900', fontSize: 17 },
   btnSub: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', fontSize: 12 },
   best: { color: '#cfc8ee', textAlign: 'center', fontSize: 12, ...readable },
   sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },

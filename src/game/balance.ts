@@ -271,6 +271,18 @@ export interface Balance {
     };
   };
 
+  /**
+   * Location events (boss nights only): something happens where you are; look up and act before the timer ends.
+   * `chance` per boss night; it starts on a post between slotMin and slotMax. Per event: seconds to act,
+   * taps needed, and one reward / penalty (dopamine as a share of tonight's target: + gives, − takes).
+   */
+  locationEvents: {
+    chance: number;
+    slotMin: number;
+    slotMax: number;
+    events: Record<string, { seconds: number; taps: number; reward: PlayableEffect; penalty: PlayableEffect }>;
+  };
+
   /** Real (monetization) ads. See src/ads */
   monetization: {
     /** Rewarded "stay awake" per night (offered only if the target isn't met) */
@@ -525,6 +537,16 @@ export const BASE: Balance = {
     feedNinja: { good: 30, maxBombs: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
     // a small board (7 × 9): about 15–20 s to beat
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
+  },
+
+  locationEvents: {
+    chance: 1,
+    slotMin: 5,
+    slotMax: 14,
+    events: {
+      'bathroom.knock': { seconds: 7, taps: 1, reward: { kind: 'dopamine', targetPct: 0.08 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
+      'bathroom.legs': { seconds: 6, taps: 12, reward: { kind: 'sleep', amount: -10 }, penalty: { kind: 'battery', pct: -15 } },
+    },
   },
 
   // revivesPerNight 0: running out of sleep or battery never offers an ad to keep going (the revive code stays, off)

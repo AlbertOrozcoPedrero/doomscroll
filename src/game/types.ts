@@ -250,6 +250,8 @@ export interface SaveData {
   version: 3;
   /** Set only in the guided demo */
   demo?: DemoConfig;
+  /** Practice (main menu → Try an event): this location event happens on the first post */
+  practiceEvent?: string;
   seed: number;
   day: number;
   difficulty: Difficulty;
@@ -339,6 +341,8 @@ export interface NightState {
   revivesLeft: number;
   /** Feed indices of tonight's promoted-app posts */
   appAdSlots: number[];
+  /** Tonight's location event (boss nights): which one, the post it starts on, and how it went */
+  locEvent?: { id: string; at: number; result?: 'won' | 'lost' };
   /** Feed indices of tonight's playable ads (older saved nights have none) */
   playableSlots?: number[];
   /** Seconds the night has been running (for the time ramp) */

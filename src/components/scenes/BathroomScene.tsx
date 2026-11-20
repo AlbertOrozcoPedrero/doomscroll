@@ -1,6 +1,6 @@
 /**
- * Bathroom: first-person, sitting on the toilet and looking down past your knees. Tiled walls, a tub with
- * its shower curtain on the left, the sink and mirror on the right, a small frosted window up high.
+ * Bathroom: first-person, sitting on the toilet and looking down past your knees. Tiled walls, the door
+ * on the left (hallway light under it), a towel ring, the sink and mirror on the right, a small frosted window up high.
  * Night: dark, cold blue tiles, a warm night-light by the floor. Morning: bright mint tiles, sun through the glass.
  * Animated (only while the room is visible): the tap drips, and the weather shows through the frosted glass
  * (blurry clouds drifting, rain running down it, lightning lighting up the room).
@@ -8,7 +8,8 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { forever, NATIVE } from './forever';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import { Piece } from './piece';
 import { SCENE_H, SCENE_W, sceneToScreen, TimeOfDay, Weather } from '../BedroomScene';
 import { TYPE_PATHS } from '../iconPaths';
 
@@ -18,11 +19,14 @@ export const BATHROOM_PHONE_REST = { x: 292, y: 756 };
 const WIN = { x: 158, y: 76, w: 100, h: 112 };
 const TAP = { x: 322, y: 318 }; // spout tip
 const BASIN_Y = 344;
+/** The door, on the left wall (where the shower used to be); knocks shake it */
+const DOOR = { x: 18, y: 196, w: 108, h: 294 };
+const KNEES = [{ x: 104, y: 650 }, { x: 288, y: 650 }];
 
 const NIGHT = { wall: ['#1e2a40', '#121a2b'], grout: '#0d1422', floor: '#151c2c', floorTile: '#1b2437', curtain: ['#4a3d7a', '#2c2450'], tub: '#b9c2d6', porcelain: '#c9d0e0', counter: '#3a4258', cabinet: '#262d40', mirror: ['#33405e', '#1f283c'], glass: ['#3a4a7a', '#22305a'], towel: '#7c5cff', mat: '#3c4a8f' };
 const DAY = { wall: ['#e4f4ef', '#cfe8e1'], grout: '#b9d6ce', floor: '#cfc6b8', floorTile: '#e2dacd', curtain: ['#8fd3d0', '#5fb3b0'], tub: '#ffffff', porcelain: '#ffffff', counter: '#d9d2c6', cabinet: '#f2ece2', mirror: ['#dff1ff', '#b9d9f2'], glass: ['#f4fbff', '#d6ecfa'], towel: '#ff7eb6', mat: '#5a64b8' };
 
-export function BathroomScene({ width, height, weather = 'clear', time = 'night', animate = false }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean }) {
+export function BathroomScene({ width, height, weather = 'clear', time = 'night', animate = false, event = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null }) {
   const day = time === 'morning';
   const c = day ? DAY : NIGHT;
   if (day) weather = 'clear';
@@ -73,15 +77,6 @@ export function BathroomScene({ width, height, weather = 'clear', time = 'night'
         <Rect x={WIN.x + WIN.w / 2 - 1.5} y={WIN.y} width="3" height={WIN.h} fill={day ? '#ffffff' : '#2b3550'} />
         <Path d={`M${WIN.x} ${WIN.y + WIN.h} L${WIN.x + WIN.w} ${WIN.y + WIN.h} L${WIN.x + WIN.w + 90} 560 L${WIN.x - 60} 560 Z`} fill="url(#bBeam)" />
 
-        {/* Tub + shower curtain (left) */}
-        <Rect x="-20" y="372" width="170" height="130" rx="18" fill={c.tub} />
-        <Rect x="-20" y="372" width="170" height="16" rx="8" fill={day ? '#eef2f8' : '#9aa4bc'} />
-        <Rect x="-20" y="34" width="168" height="7" rx="3" fill={day ? '#c3ccd8' : '#4a5470'} />
-        <Path d="M-20 40 L118 40 Q104 140 124 230 Q106 320 128 400 L-20 400 Z" fill="url(#bCurtain)" />
-        {[18, 52, 86].map((x) => (
-          <Path key={x} d={`M${x} 42 Q${x + 10} 200 ${x - 2} 398`} stroke={day ? '#ffffff' : '#1d1838'} strokeWidth="5" opacity={day ? 0.35 : 0.4} fill="none" strokeLinecap="round" />
-        ))}
-
         {/* Towel on a ring */}
         <Circle cx="214" cy="232" r="12" stroke={day ? '#b8a68a' : '#6a5a48'} strokeWidth="3" fill="none" />
         <Path d="M196 240 Q214 236 232 240 L236 318 Q214 326 192 318 Z" fill={c.towel} opacity={day ? 0.9 : 0.75} />
@@ -124,11 +119,13 @@ export function BathroomScene({ width, height, weather = 'clear', time = 'night'
             return <Path key={`${r}-${k}`} d={`M${x0} ${y0} L${x0 + w0} ${y0} L${x1 + w1} ${y1} L${x1} ${y1} Z`} fill={c.floorTile} />;
           }),
         )}
-        {/* night-light by the floor */}
+        {/* night-light by the floor, and the hallway light leaking under the door */}
         {!day && (
           <G>
             <Circle cx="232" cy="482" r="60" fill="url(#bNight)" />
             <Rect x="226" y="474" width="12" height="14" rx="3" fill="#ffd9a0" />
+            <Ellipse cx={DOOR.x + DOOR.w / 2} cy={DOOR.y + DOOR.h + 4} rx="80" ry="22" fill="url(#bNight)" />
+            <Rect x={DOOR.x + 4} y={DOOR.y + DOOR.h - 3} width={DOOR.w - 8} height="4" fill="#ffd9a0" opacity={0.9} />
           </G>
         )}
         {/* bath mat */}
@@ -157,18 +154,36 @@ export function BathroomScene({ width, height, weather = 'clear', time = 'night'
         <Ellipse cx="100" cy="656" rx="9" ry="15" fill="#e1a27c" />
         </G>
       </Svg>
-      <BathroomLayer width={width} height={height} weather={weather} day={day} animate={animate} />
+      <BathroomLayer width={width} height={height} weather={weather} day={day} animate={animate} event={event} c={c} />
     </View>
   );
 }
 
 /** Drip from the tap + weather on the frosted glass (blurry, soft) + lightning. */
-function BathroomLayer({ width, height, weather, day, animate }: { width: number; height: number; weather: Weather; day: boolean; animate: boolean }) {
+function BathroomLayer({ width, height, weather, day, animate, event, c }: { width: number; height: number; weather: Weather; day: boolean; animate: boolean; event: string | null; c: typeof NIGHT }) {
   const drip = useRef(new Animated.Value(0)).current;
   const drift = useRef(new Animated.Value(0.5)).current;
   const rain = useRef(new Animated.Value(0)).current;
   const flash = useRef(new Animated.Value(0)).current;
+  const knock = useRef(new Animated.Value(0)).current;
+  const tingle = useRef(new Animated.Value(0)).current;
   const wet = weather === 'rainy' || weather === 'stormy';
+
+  // location events: the door shakes with each knock / your knees tingle
+  useEffect(() => {
+    if (!animate || !event) return;
+    knock.setValue(0);
+    tingle.setValue(0);
+    const t = (v: Animated.Value, toValue: number, duration: number) => Animated.timing(v, { toValue, duration, easing: Easing.linear, useNativeDriver: NATIVE });
+    const l =
+      event === 'bathroom.knock'
+        ? forever(Animated.sequence([t(knock, 1, 50), t(knock, 0, 90), Animated.delay(110), t(knock, 1, 50), t(knock, 0, 90), Animated.delay(900)]))
+        : event === 'bathroom.legs'
+          ? forever(Animated.sequence([t(tingle, 1, 140), t(tingle, 0.2, 160), t(tingle, 0.8, 120), t(tingle, 0, 200)]))
+          : null;
+    l?.start();
+    return () => l?.stop();
+  }, [animate, event, knock, tingle]);
 
   useEffect(() => {
     if (!animate) return;
@@ -204,8 +219,51 @@ function BathroomLayer({ width, height, weather, day, animate }: { width: number
   const wh = WIN.h * win.s;
   const cloud = weather === 'cloudy' ? '#6a78a8' : '#4a5585';
 
+  const knocking = event === 'bathroom.knock';
+  const numb = event === 'bathroom.legs';
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {/* the door: jolts on each knock */}
+      <Piece W={width} H={height} box={{ x: DOOR.x - 8, y: DOOR.y - 8, w: DOOR.w + 16, h: DOOR.h + 8 }} shift={{ x: knock.interpolate({ inputRange: [0, 1], outputRange: [0, 2.5] }) }}>
+        <Rect x={DOOR.x - 8} y={DOOR.y - 8} width={DOOR.w + 16} height={DOOR.h + 8} rx="3" fill={day ? '#d8cfc0' : '#2b3550'} />
+        <Rect x={DOOR.x} y={DOOR.y} width={DOOR.w} height={DOOR.h - 4} fill={day ? '#f4efe6' : '#3a4462'} />
+        <Rect x={DOOR.x + 12} y={DOOR.y + 16} width={DOOR.w - 24} height="100" rx="3" fill="none" stroke={day ? '#ddd3c2' : '#2e3752'} strokeWidth="3" />
+        <Rect x={DOOR.x + 12} y={DOOR.y + 136} width={DOOR.w - 24} height="130" rx="3" fill="none" stroke={day ? '#ddd3c2' : '#2e3752'} strokeWidth="3" />
+        {/* handle + lock */}
+        <Circle cx={DOOR.x + DOOR.w - 14} cy={DOOR.y + 150} r="5" fill={day ? '#b8a68a' : '#8a93a8'} />
+        <Rect x={DOOR.x + DOOR.w - 26} y={DOOR.y + 146} width="14" height="5" rx="2.5" fill={day ? '#b8a68a' : '#8a93a8'} />
+        <Circle cx={DOOR.x + DOOR.w - 14} cy={DOOR.y + 166} r="2.5" fill={day ? '#c96a3a' : '#ff5c5c'} />
+        {/* a "do not disturb" sign that swings with the knocks */}
+        <Rect x={DOOR.x + 30} y={DOOR.y + 40} width="48" height="30" rx="4" fill={day ? '#ffd23f' : '#c9a33a'} />
+        <Path d={`M${DOOR.x + 40} ${DOOR.y + 52} l28 0 M${DOOR.x + 40} ${DOOR.y + 60} l20 0`} stroke="#5a4510" strokeWidth="3" strokeLinecap="round" />
+      </Piece>
+      {knocking && (
+        <>
+          {/* "KNOCK" pops beside the door with each knock */}
+          {[{ x: DOOR.x + 6, y: DOOR.y - 34, r: -10 }, { x: DOOR.x + DOOR.w - 6, y: DOOR.y + 120, r: 10 }].map((p, i) => (
+            <Piece key={i} W={width} H={height} box={{ x: p.x, y: p.y, w: 100, h: 38 }} opacity={knock} transform={[{ scale: knock.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.15] }) }, { rotate: `${p.r}deg` }]}>
+              <Rect x={p.x + 2} y={p.y + 2} width="96" height="34" rx="8" fill="#ffd23f" stroke="#111" strokeWidth="3" />
+              <SvgText x={p.x + 50} y={p.y + 26} fontSize="20" fontWeight="bold" fill="#111" textAnchor="middle">
+                KNOCK!
+              </SvgText>
+            </Piece>
+          ))}
+          {/* two feet blocking the light under the door */}
+          <Piece W={width} H={height} box={{ x: DOOR.x + 20, y: DOOR.y + DOOR.h - 6, w: 56, h: 8 }}>
+            <Rect x={DOOR.x + 24} y={DOOR.y + DOOR.h - 4} width="16" height="5" fill="#1a1428" />
+            <Rect x={DOOR.x + 54} y={DOOR.y + DOOR.h - 4} width="16" height="5" fill="#1a1428" />
+          </Piece>
+        </>
+      )}
+      {/* numb legs: pins and needles on both knees */}
+      {numb &&
+        KNEES.map((k, i) => (
+          <Piece key={i} W={width} H={height} box={{ x: k.x - 46, y: k.y - 40, w: 92, h: 70 }} opacity={tingle} shift={{ y: tingle.interpolate({ inputRange: [0, 1], outputRange: [2, -2] }) }}>
+            {[[-34, -22], [-6, -34], [24, -26], [36, 0], [-38, 8]].map(([dx, dy], j) => (
+              <Path key={j} d={`M${k.x + dx - 6} ${k.y + dy} l4 -5 l4 5 l4 -5`} stroke="#ffd23f" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            ))}
+          </Piece>
+        ))}
       {weather === 'stormy' && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#dfe8ff', opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.14] }) }]} />}
       {/* the drop */}
       <Animated.View

@@ -1,0 +1,202 @@
+/**
+ * Location event UI:
+ *   - EventCue: the warning while you're on the phone. A 'phone' event looks like a real notification
+ *     (dark glass banner, app icon, sender, "now"). A 'world' event is a yellow comic sticker with a big
+ *     sound effect and an "IN THE ROOM" tag (ear icon), tilted and shaking: clearly something outside the phone.
+ *     Both say how to look up (swipe ← or →) and show the time left.
+ *   - EventSpot: once you've looked up, a pulsing ring on the spot to touch, with "Tap!" / "Tap fast! 3/12".
+ *   - EventCard: replaces the "You are in…" card while an event runs (what to do + time left).
+ *   - EventToastView: how it went (won / lost and what it gave or took).
+ */
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import type { LocationEventDef } from '../game/locationEvents';
+import type { ActiveEvent, EventToast } from '../state/nightStore';
+import { colors } from '../theme';
+import { RichText } from './Chips';
+import { Icon } from './Icons';
+import { NATIVE } from './scenes/forever';
+
+const LOOK_HINT = Platform.OS === 'web' ? 'Look up from your phone: swipe ← or → (or press ← / →)' : 'Look up from your phone: swipe ← or →';
+
+/** Time left, as a bar that empties (updates itself 10×/s) */
+export function TimerBar({ event, color, track }: { event: Pick<ActiveEvent, 'startedAt' | 'endsAt'>; color: string; track: string }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 100);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, Math.min(1, (event.endsAt - now) / (event.endsAt - event.startedAt)));
+  return (
+    <View style={[styles.bar, { backgroundColor: track }]} testID="event-timer">
+      <View style={[styles.barFill, { width: `${left * 100}%`, backgroundColor: left < 0.3 ? colors.danger : color }]} />
+    </View>
+  );
+}
+
+export function EventCue({ def, event, top }: { def: LocationEventDef; event: ActiveEvent; top: number }) {
+  const drop = useRef(new Animated.Value(0)).current;
+  const shake = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(drop, { toValue: 1, friction: 7, tension: 70, useNativeDriver: NATIVE }).start();
+    if (def.source !== 'world') return;
+    // the sticker jolts like the thing it's about (two knocks, a pause…)
+    const jolt = Animated.sequence([
+      Animated.timing(shake, { toValue: 1, duration: 60, useNativeDriver: NATIVE }),
+      Animated.timing(shake, { toValue: -1, duration: 60, useNativeDriver: NATIVE }),
+      Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: NATIVE }),
+    ]);
+    const loop = Animated.loop(Animated.sequence([jolt, Animated.delay(120), jolt, Animated.delay(900)]));
+    loop.start();
+    return () => loop.stop();
+  }, [def.source, drop, shake]);
+  const enter = { opacity: drop, transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }] };
+
+  if (def.source === 'phone') {
+    return (
+      <Animated.View style={[styles.phoneCue, { top }, enter]} testID="event-cue-phone" pointerEvents="none">
+        <View style={styles.phoneRow}>
+          <View style={styles.appIcon}>
+            <Icon name="people" size={18} color="#fff" shadow={false} />
+          </View>
+          <Text style={styles.phoneApp}>WORK CHAT</Text>
+          <Text style={styles.phoneNow}>now</Text>
+        </View>
+        <Text style={styles.phoneFrom}>{def.title}</Text>
+        <Text style={styles.phoneText}>{def.text}</Text>
+        <Text style={styles.phoneHint}>{LOOK_HINT}</Text>
+        <TimerBar event={event} color="#5ec8ff" track="rgba(255,255,255,0.15)" />
+      </Animated.View>
+    );
+  }
+  return (
+    <Animated.View
+      style={[styles.worldCue, { top }, enter, { transform: [...enter.transform, { rotate: '-2deg' }, { translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-5, 5] }) }] }]}
+      testID="event-cue-world"
+      pointerEvents="none"
+    >
+      <View style={styles.irl}>
+        <Icon name="ear" size={14} color="#ffd23f" shadow={false} />
+        <Text style={styles.irlText}>IN THE ROOM</Text>
+      </View>
+      <Text style={styles.worldTitle}>{def.title}</Text>
+      <Text style={styles.worldText}>{def.text}</Text>
+      <View style={styles.worldHintRow}>
+        <Text style={styles.worldHint}>{LOOK_HINT}</Text>
+      </View>
+      <TimerBar event={event} color="#111" track="rgba(0,0,0,0.15)" />
+    </Animated.View>
+  );
+}
+
+/** The look-around card while an event runs */
+export function EventCard({ def, event }: { def: LocationEventDef; event: ActiveEvent }) {
+  return (
+    <View style={styles.card} testID="event-card">
+      <Text style={styles.kicker}>{def.source === 'phone' ? 'FROM YOUR PHONE' : 'IN THE ROOM'}</Text>
+      <Text style={styles.task}>{def.task}</Text>
+      {event.need > 1 && (
+        <Text style={styles.count} testID="event-count">
+          {event.taps}/{event.need}
+        </Text>
+      )}
+      <TimerBar event={event} color={colors.dopamine} track="rgba(255,255,255,0.15)" />
+    </View>
+  );
+}
+
+/** The spot to touch in the room: a pulsing ring with a tap icon and a label */
+export function EventSpot({ x, y, label, event, onTap }: { x: number; y: number; label: string; event: ActiveEvent; onTap: () => void }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  const hit = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const l = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }));
+    l.start();
+    return () => l.stop();
+  }, [pulse]);
+  const R = 46;
+  return (
+    <View style={[styles.spot, { left: x - R, top: y - R, width: R * 2, height: R * 2 }]} testID="event-spot">
+      <Animated.View pointerEvents="none" style={[styles.ring, { width: R * 2, height: R * 2, borderRadius: R, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }]} />
+      {/* a touch counts the moment it lands (fast tapping must never be swallowed by a press delay) */}
+      <View
+        onStartShouldSetResponder={() => true}
+        onResponderGrant={() => {
+          hit.setValue(1);
+          Animated.timing(hit, { toValue: 0, duration: 160, useNativeDriver: NATIVE }).start();
+          onTap();
+        }}
+        hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+        style={styles.spotBtn}
+        testID="event-spot-button"
+      >
+        <Animated.View style={[styles.core, { transform: [{ scale: hit.interpolate({ inputRange: [0, 1], outputRange: [1, 0.82] }) }] }]}>
+          <Icon name="tap" size={30} color="#111" shadow={false} />
+        </Animated.View>
+      </View>
+      <View style={styles.label} pointerEvents="none">
+        <Text style={styles.labelText}>
+          {label}
+          {event.need > 1 ? ` ${event.taps}/${event.need}` : ''}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function EventToastView({ toast, top }: { toast: EventToast; top: number }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(a, { toValue: 1, friction: 6, useNativeDriver: NATIVE }).start();
+  }, [a]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.toast, { top, borderColor: toast.won ? colors.battery : colors.danger, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
+      testID={toast.won ? 'event-won' : 'event-lost'}
+    >
+      <View style={styles.toastRow}>
+        <Icon name={toast.won ? 'check' : 'close'} size={20} color={toast.won ? colors.battery : colors.danger} shadow={false} />
+        <Text style={[styles.toastTitle, { color: toast.won ? colors.battery : colors.danger }]}>{toast.won ? 'Handled it!' : 'Too late!'}</Text>
+        {!!toast.effect && <RichText text={toast.effect} size={14} iconTypes />}
+      </View>
+      <Text style={styles.toastText}>{toast.text}</Text>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 8 },
+  barFill: { height: 6, borderRadius: 3 },
+  // phone notification: dark glass banner, like the OS's
+  phoneCue: { position: 'absolute', left: 10, right: 10, backgroundColor: 'rgba(28,28,36,0.94)', borderRadius: 22, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  appIcon: { width: 26, height: 26, borderRadius: 7, backgroundColor: '#3ddc84', alignItems: 'center', justifyContent: 'center' },
+  phoneApp: { color: 'rgba(255,255,255,0.6)', fontWeight: '800', fontSize: 12, letterSpacing: 0.5, flex: 1 },
+  phoneNow: { color: 'rgba(255,255,255,0.5)', fontSize: 12 },
+  phoneFrom: { color: '#fff', fontWeight: '900', fontSize: 15, marginTop: 6 },
+  phoneText: { color: '#e6e6ee', fontSize: 14, marginTop: 2 },
+  phoneHint: { color: '#5ec8ff', fontWeight: '800', fontSize: 13, marginTop: 8 },
+  // something in the room: a comic sticker
+  worldCue: { position: 'absolute', left: 16, right: 16, backgroundColor: '#ffd23f', borderRadius: 18, padding: 14, borderWidth: 3, borderColor: '#111', shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 0, shadowOffset: { width: 5, height: 6 } },
+  irl: { position: 'absolute', top: -14, left: 14, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#111', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  irlText: { color: '#ffd23f', fontWeight: '900', fontSize: 11, letterSpacing: 1.5 },
+  worldTitle: { color: '#111', fontWeight: '900', fontSize: 30, letterSpacing: -0.5, marginTop: 4 },
+  worldText: { color: '#111', fontSize: 15, fontWeight: '600', marginTop: 2 },
+  worldHintRow: { marginTop: 8, backgroundColor: '#111', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, alignSelf: 'flex-start' },
+  worldHint: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },
+  card: { marginHorizontal: 20, backgroundColor: 'rgba(14,12,24,0.8)', borderRadius: 20, padding: 16, borderWidth: 2, borderColor: colors.dopamine, gap: 4 },
+  kicker: { color: colors.dopamine, fontWeight: '900', fontSize: 11, letterSpacing: 2 },
+  task: { color: colors.text, fontWeight: '900', fontSize: 20 },
+  count: { color: colors.dopamine, fontWeight: '900', fontSize: 16 },
+  spot: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', borderWidth: 4, borderColor: colors.dopamine },
+  spotBtn: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  core: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.dopamine, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff' },
+  label: { position: 'absolute', bottom: -18, backgroundColor: '#111', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1.5, borderColor: colors.dopamine },
+  labelText: { color: colors.dopamine, fontWeight: '900', fontSize: 13 },
+  toast: { position: 'absolute', left: 20, right: 20, backgroundColor: 'rgba(14,12,24,0.94)', borderRadius: 18, padding: 14, borderWidth: 2, gap: 4 },
+  toastRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  toastTitle: { fontWeight: '900', fontSize: 17 },
+  toastText: { color: '#e4e0f6', fontSize: 14 },
+});

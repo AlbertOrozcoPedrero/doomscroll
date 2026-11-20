@@ -1,0 +1,35 @@
+// Main menu → Events → practice each bathroom event: the cue shows on the feed, ← / → looks up,
+// the spot shows in the room, tapping it (enough times) handles the event.
+const { chromium } = require('playwright');
+const { emojiGuard } = require('./emojiGuard');
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = process.env.WEB_DIR || '/tmp/export-web';
+const server = http.createServer((req, res) => { let p = path.join(root, req.url.split('?')[0]); if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) p = path.join(root, 'index.html'); res.writeHead(200, { 'Content-Type': p.endsWith('.js') ? 'application/javascript' : 'text/html' }); fs.createReadStream(p).pipe(res); }).listen(8800);
+let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if (!ok) failed = true; };
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); const rawEmoji = await emojiGuard(ctx);
+  const SAVE = fs.readFileSync(process.env.E2E_SAVE, 'utf8').trim(); await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('doomscroll/save/v3', v); sessionStorage.setItem('seeded', '1'); } }, SAVE);
+  const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  const before = await (async () => { await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500); return page.evaluate(() => localStorage.getItem('doomscroll/save/v3')); })();
+  for (const id of ['bathroom.knock', 'bathroom.legs']) {
+    await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900);
+    await page.locator(`[data-testid="event-${id}"]`).click(); await page.waitForTimeout(300);
+    await page.locator('[data-testid="play-event"]').click(); await page.waitForTimeout(500);
+    await page.mouse.click(195, 400); await page.waitForTimeout(1500); // skip the intro
+    check(`${id}: the cue shows on the feed`, (await page.locator('[data-testid="event-cue-world"]').count()) > 0);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-cue.png`) });
+    await page.keyboard.press('ArrowRight'); await page.waitForTimeout(900);
+    check(`${id}: looking up shows the spot`, (await page.locator('[data-testid="event-spot-button"]').count()) > 0);
+    const btn = page.locator('[data-testid="event-spot-button"]');
+    for (let i = 0; i < 16 && (await btn.count()); i++) { const bb = await btn.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(50); }
+    await page.waitForTimeout(200);
+    check(`${id}: tapping handles it`, (await page.locator('[data-testid="event-won"]').count()) > 0);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-done.png`) });
+    await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(500);
+    await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500);
+  }
+  check('your run is untouched', (await page.evaluate(() => localStorage.getItem('doomscroll/save/v3'))) === before);
+  check('no page errors', errors.length === 0); if (errors.length) console.log(errors);
+  check('no raw 🧠 emoji in the UI', rawEmoji.size === 0); if (rawEmoji.size) console.log([...rawEmoji]);
+  await b.close(); server.close(); process.exit(failed ? 1 : 0);
+})();
