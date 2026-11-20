@@ -5,9 +5,13 @@
  */
 import { View } from 'react-native';
 import type { LocationId } from '../../game/locations';
+import type { IconName } from '../Icons';
 import { BedroomScene, PHONE_REST, TimeOfDay, Weather, WeatherLayer } from '../BedroomScene';
 import { BATHROOM_PHONE_REST, BathroomScene } from './BathroomScene';
 import { BUS_PHONE_REST, BusScene } from './BusScene';
+
+/** Line icon per location (New run screen, week screen button). */
+export const LOCATION_ICON: Record<LocationId, IconName> = { bed: 'bed', bathroom: 'bath', bus: 'bus' };
 
 /** Where the phone lies before the hand picks it up, per location (scene coordinates). */
 export const PHONE_RESTS: Record<LocationId, { x: number; y: number }> = {

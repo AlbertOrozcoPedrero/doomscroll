@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { runBalance } from '../game/locations';
+import { locationOf, runBalance } from '../game/locations';
+import { LOCATION_ICON } from '../components/scenes/LocationScene';
 import { setTourScene } from '../tour/tour';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Brain, IconText } from '../components/Icons';
+import { Brain, Icon, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
 import { getBalance } from '../game/balance';
@@ -50,7 +51,7 @@ function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; l
   );
 }
 
-/** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then Go to bed. */
+/** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then the location's start button ("Go to bed", "Catch the night bus"…). */
 export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const insets = useSafeAreaInsets();
   useEffect(() => {
@@ -150,7 +151,10 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       {/* the last action, pinned to the bottom so it's never pushed off screen */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Pressable style={styles.play} onPress={onPlay} testID="play-night">
-          <IconText style={styles.playText}>🛏️ Go to bed</IconText>
+          <View style={styles.playRow}>
+            <Icon name={LOCATION_ICON[locationOf(save).id]} size={22} color="#fff" shadow={false} />
+            <Text style={styles.playText}>{locationOf(save).goLabel}</Text>
+          </View>
         </Pressable>
       </View>
     </View>
@@ -194,6 +198,7 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 18, paddingTop: 10, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
   play: { backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, alignItems: 'center' },
   playText: { color: '#fff', fontWeight: '900', fontSize: 17 },
+  playRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   skip: { backgroundColor: 'rgba(124,92,255,0.22)', borderRadius: 26, paddingVertical: 12, alignItems: 'center', marginTop: 6, borderWidth: 2, borderColor: colors.accent2 },
   skipText: { color: '#fff', fontWeight: '900', fontSize: 15 },
 });

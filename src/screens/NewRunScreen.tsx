@@ -9,12 +9,11 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
 import { Icon, IconName } from '../components/Icons';
-import { LocationScene } from '../components/scenes/LocationScene';
+import { LOCATION_ICON, LocationScene } from '../components/scenes/LocationScene';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { LOCATION_MAP, LOCATIONS, LocationId } from '../game/locations';
 import { colors } from '../theme';
 
-const LOCATION_ICON: Record<LocationId, IconName> = { bed: 'bed', bathroom: 'bath', bus: 'bus' };
 // same violet as the main menu, lighter in the middle so the place shows through
 const SCRIM = ['rgba(58,34,168,0.62)', 'rgba(58,34,168,0.30)', 'rgba(58,34,168,0.12)', 'rgba(26,16,72,0.88)'] as const;
 const SCRIM_AT = [0, 0.35, 0.62, 0.9] as const;

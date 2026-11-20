@@ -33,13 +33,15 @@ export interface LocationDef {
   name: string;
   /** One line on the New run screen */
   blurb: string;
+  /** The week screen's start-the-night button ("Go to bed" in the bed) */
+  goLabel: string;
   mutations: Mutation[];
 }
 
 export const LOCATIONS: LocationDef[] = [
-  { id: 'bed', name: 'Bed', blurb: 'Lying in bed, phone in hand. The classic.', mutations: [] },
-  { id: 'bathroom', name: 'Bathroom', blurb: 'Five more minutes on the toilet. Legs going numb.', mutations: [] },
-  { id: 'bus', name: 'Bus', blurb: 'Window seat on the night bus. Don’t miss your stop.', mutations: [] },
+  { id: 'bed', name: 'Bed', blurb: 'Lying in bed, phone in hand. The classic.', goLabel: 'Go to bed', mutations: [] },
+  { id: 'bathroom', name: 'Bathroom', blurb: 'Five more minutes on the toilet. Legs going numb.', goLabel: 'Lock the bathroom door', mutations: [] },
+  { id: 'bus', name: 'Bus', blurb: 'Window seat on the night bus. Don’t miss your stop.', goLabel: 'Catch the night bus', mutations: [] },
 ];
 
 export const LOCATION_MAP = Object.fromEntries(LOCATIONS.map((l) => [l.id, l])) as Record<LocationId, LocationDef>;
