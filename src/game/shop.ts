@@ -192,6 +192,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
 
 export function ensureShop(save: SaveData): SaveData {
   if (save.shop && save.shop.day === save.day) return save;
+  if (save.demo?.shop && save.demo.shop.day === save.day) return { ...save, shop: save.demo.shop };
   return { ...save, shop: generateShop(save) };
 }
 

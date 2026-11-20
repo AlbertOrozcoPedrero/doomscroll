@@ -255,54 +255,31 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 }
 
 /**
- * The boss reveal, driven by the loading progress (0 → 1) so it plays while the phone comes to your
- * face: a "?" card shakes harder and harder, flips to the boss, then its name and rule rise in.
- * The loading bar fills in the boss colour (orange Saturday, red Sunday).
+ * Boss nights' loading screen, driven by the loading progress (0 → 1) so it plays while the phone
+ * comes to your face: the boss icon pops in, then its name, then its rule. The bar fills in the
+ * boss colour (orange Saturday, red Sunday). Not a secret (the week screen shows it), just a heads-up.
  */
 function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number; progress: Animated.Value }) {
   const color = BOSS_TIER_COLOR[boss.tier];
   const size = W * 0.36;
-  // shake builds up to the flip at 0.5
-  const pts = Array.from({ length: 21 }, (_, i) => (i / 20) * 0.5);
-  const shake = progress.interpolate({
-    inputRange: [...pts, 0.52, 1],
-    outputRange: [...pts.map((p, i) => (i % 2 ? 1 : -1) * Math.pow(p / 0.5, 2) * 7), 0, 0],
-  });
-  // flip: the "?" side shrinks to a line, the boss side grows back
-  const flip = progress.interpolate({ inputRange: [0, 0.44, 0.5, 0.56, 1], outputRange: [1, 1, 0.02, 1, 1] });
-  const showQ = progress.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: [1, 1, 0, 0] });
-  const showBoss = progress.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: [0, 0, 1, 1] });
-  const pop = progress.interpolate({ inputRange: [0, 0.5, 0.6, 0.68, 1], outputRange: [1, 1, 1.18, 1, 1] });
-  const glow = progress.interpolate({ inputRange: [0, 0.5, 0.6, 1], outputRange: [0.06, 0.18, 0.5, 0.22] });
-  const ring = progress.interpolate({ inputRange: [0, 0.5, 0.75, 1], outputRange: [0.6, 0.6, 1.25, 1.25] });
-  const ringFade = progress.interpolate({ inputRange: [0, 0.5, 0.52, 0.75, 1], outputRange: [0, 0, 0.8, 0, 0] });
+  const iconIn = progress.interpolate({ inputRange: [0, 0.2, 0.32, 0.4, 1], outputRange: [0.6, 0.6, 1.12, 1, 1] });
+  const iconOp = progress.interpolate({ inputRange: [0, 0.2, 0.3, 1], outputRange: [0, 0, 1, 1] });
+  const glow = progress.interpolate({ inputRange: [0, 0.25, 0.4, 1], outputRange: [0, 0, 0.32, 0.2] });
   const rise = (from: number) => ({
-    opacity: progress.interpolate({ inputRange: [0, from, from + 0.12, 1], outputRange: [0, 0, 1, 1] }),
-    transform: [{ translateY: progress.interpolate({ inputRange: [0, from, from + 0.12, 1], outputRange: [14, 14, 0, 0] }) }],
+    opacity: progress.interpolate({ inputRange: [0, from, from + 0.1, 1], outputRange: [0, 0, 1, 1] }),
+    transform: [{ translateY: progress.interpolate({ inputRange: [0, from, from + 0.1, 1], outputRange: [14, 14, 0, 0] }) }],
   });
   return (
     <View style={{ alignItems: 'center', gap: 14, paddingHorizontal: 28 }} testID="boss-reveal">
-      <Animated.Text style={[styles.bossKicker, { color }, rise(0.02)]}>
-        {boss.tier === 'major' ? 'Sunday boss' : 'Saturday boss'}
-      </Animated.Text>
+      <Animated.Text style={[styles.bossKicker, { color }, rise(0.02)]}>{boss.tier === 'major' ? 'Sunday boss' : 'Saturday boss'}</Animated.Text>
       <View style={{ width: size * 1.5, height: size * 1.5, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size, backgroundColor: color, opacity: glow, transform: [{ scale: 0.85 }] }]} />
-        {/* a shock ring bursts out at the flip */}
-        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size, borderWidth: 3, borderColor: color, opacity: ringFade, transform: [{ scale: ring }] }]} />
-        <Animated.View
-          style={[
-            styles.bossCard,
-            { width: size, height: size, borderRadius: size * 0.24, borderColor: color, transform: [{ translateX: shake }, { scaleX: flip }, { scale: pop }] },
-          ]}
-        >
-          <Animated.Text style={[styles.bossQ, { color, fontSize: size * 0.55, opacity: showQ }]}>?</Animated.Text>
-          <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: showBoss }]}>
-            <Glyph emoji={boss.icon} size={size * 0.5} mono />
-          </Animated.View>
+        <Animated.View style={[styles.bossCard, { width: size, height: size, borderRadius: size * 0.24, borderColor: color, opacity: iconOp, transform: [{ scale: iconIn }] }]}>
+          <Glyph emoji={boss.icon} size={size * 0.5} mono />
         </Animated.View>
       </View>
-      <Animated.Text style={[styles.bossName, rise(0.58)]}>{boss.name}</Animated.Text>
-      <Animated.View style={rise(0.7)}>
+      <Animated.Text style={[styles.bossName, rise(0.45)]}>{boss.name}</Animated.Text>
+      <Animated.View style={rise(0.6)}>
         <RichText text={boss.description} size={15} />
       </Animated.View>
       <View style={[styles.barTrack, { width: W * 0.5 }]}>
@@ -315,7 +292,6 @@ function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number
 const styles = StyleSheet.create({
   bossKicker: { fontSize: 14, fontWeight: '900', letterSpacing: 2, textTransform: 'uppercase' },
   bossCard: { backgroundColor: '#14101f', borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  bossQ: { fontWeight: '900' },
   bossName: { color: '#fff', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },
   abs: { position: 'absolute' },
   deadWrap: { alignItems: 'center', justifyContent: 'center' },

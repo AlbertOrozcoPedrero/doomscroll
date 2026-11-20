@@ -12,6 +12,8 @@ import { SummaryScreen } from './src/screens/SummaryScreen';
 import { WeekScreen } from './src/screens/WeekScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { colors } from './src/theme';
+import { onTourFinish } from './src/tour/tour';
+import { TourOverlay } from './src/tour/TourOverlay';
 
 export default function App() {
   const save = useRunStore((s) => s.save);
@@ -31,7 +33,11 @@ export default function App() {
   useEffect(() => {
     const stop = persistRun(writeSave);
     loadSave().then((s) => run().hydrate(s));
-    return stop;
+    onTourFinish((choice) => run().endDemo(choice));
+    return () => {
+      stop();
+      onTourFinish(null);
+    };
   }, [run]);
 
   if (!save) {
@@ -47,7 +53,7 @@ export default function App() {
       <StatusBar style="light" />
       <View style={styles.root}>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d) => run().newRun(d)} onAbandon={() => run().abandon()} />
+          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d) => run().newRun(d)} onAbandon={() => run().abandon()} onDemo={() => run().startDemo()} />
         )}
         {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
         {screen.name === 'home' && screen.morning && <MorningScreen save={save} onStart={() => run().toWeek()} />}
@@ -63,6 +69,7 @@ export default function App() {
             onNewRun={() => run().newRun()}
           />
         )}
+        <TourOverlay layer="root" />
       </View>
       <AdHost />
     </SafeAreaProvider>

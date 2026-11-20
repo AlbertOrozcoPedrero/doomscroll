@@ -6,6 +6,7 @@ import { Icon } from './Icons';
 import { FRIEND_MAP } from '../game/friends';
 import { Post } from '../game/types';
 import { colors } from '../theme';
+import { tourRef } from '../tour/tour';
 
 interface Props {
   visible: boolean;
@@ -43,7 +44,7 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
                   done ? (
                     <Icon name="check" size={20} color={colors.textDim} shadow={false} />
                   ) : (
-                    <Pressable disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} testID={`share-to-${id}`} hitSlop={6}>
+                    <Pressable disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} ref={tourRef(`share-to-${id}`)} testID={`share-to-${id}`} hitSlop={6}>
                       <Icon name="share" size={16} color="#fff" shadow={false} />
                       <Text style={styles.btnText}>Share</Text>
                     </Pressable>

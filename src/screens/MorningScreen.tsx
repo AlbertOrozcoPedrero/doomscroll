@@ -25,7 +25,7 @@ export function MorningScreen({ save, onStart, onAwake }: { save: SaveData; onSt
         }}
         onOutroDone={() => {}}
       >
-        <HomeScreen save={save} onStart={onStart} />
+        <HomeScreen save={save} onStart={onStart} tourReady={phase === 'playing'} />
       </BedroomStage>
     </View>
   );

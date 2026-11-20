@@ -8,6 +8,7 @@ import { colors } from '../theme';
 
 export type { NightTab } from '../state/nightStore';
 import type { NightTab } from '../state/nightStore';
+import { tourRef } from '../tour/tour';
 
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 100;
@@ -32,7 +33,7 @@ function Battery({ pct }: { pct: number }) {
   const p = Math.max(0, Math.min(100, pct));
   const fill = p <= 20 ? '#ff4d4d' : p <= 50 ? '#ffc93c' : '#3ddc84';
   return (
-    <View style={styles.batteryRow} testID="hud-battery">
+    <View style={styles.batteryRow} ref={tourRef("hud-battery")} testID="hud-battery">
       <View style={styles.batteryBody}>
         <View style={[styles.batteryFill, { width: `${p * 0.92}%`, backgroundColor: fill }]} />
         <Text style={styles.batteryPct}>{Math.round(p)}%</Text>
@@ -69,7 +70,7 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
-          <View style={styles.earnedRow} testID="hud-earned">
+          <View style={styles.earnedRow} ref={tourRef("hud-earned")} testID="hud-earned">
             <Brain size={19} />
             <Text style={styles.earned}>{night.earned}</Text>
           </View>
@@ -84,18 +85,24 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={styles.sleepRow} pointerEvents="box-none" testID="hud-sleep">
+      <View style={styles.sleepRow} pointerEvents="box-none" ref={tourRef("hud-sleep")} testID="hud-sleep">
         <View style={styles.sleepIconBox}>
-          <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
+          <Icon name="zzz" size={18} color="#fff" />
         </View>
-        <View style={styles.sleepTrack}>
-          <View style={[styles.sleepFill, { width: `${night.sleepiness}%` }]} />
-          {[25, 50, 75].map((q) => (
-            <View key={q} style={[styles.sleepTick, { left: `${q}%` }, night.sleepiness >= q && styles.sleepTickPassed]} />
-          ))}
+        {/* the face rides the end of the fill, so it shows how sleepy you are right where the bar is */}
+        <View style={styles.sleepTrackWrap}>
+          <View style={styles.sleepTrack}>
+            <View style={[styles.sleepFill, { width: `${night.sleepiness}%` }]} />
+            {[25, 50, 75].map((q) => (
+              <View key={q} style={[styles.sleepTick, { left: `${q}%` }, night.sleepiness >= q && styles.sleepTickPassed]} />
+            ))}
+          </View>
+          <View pointerEvents="none" style={[styles.sleepFace, { left: `${Math.min(100, Math.max(0, night.sleepiness))}%` }]} testID="hud-sleep-face">
+            <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
+          </View>
         </View>
         {/* Go to sleep (asks first) */}
-        <Pressable onPress={onSleep} hitSlop={8} style={styles.sleepBtn} testID="go-to-sleep">
+        <Pressable onPress={onSleep} hitSlop={8} style={styles.sleepBtn} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
           <Text style={styles.sleepBtnText}>Go sleep</Text>
         </Pressable>
       </View>
@@ -159,7 +166,9 @@ const styles = StyleSheet.create({
   sleepBtn: { marginLeft: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#7c5cff', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   sleepBtnText: { color: '#fff', fontWeight: '900', fontSize: 12 },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
-  sleepTrack: { flex: 1, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
+  sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },
+  sleepFace: { position: 'absolute', top: 0, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#2b3561', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.sleep },
+  sleepTrack: { height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sleepTickPassed: { backgroundColor: 'rgba(255,255,255,0.55)' },
   sleepFill: { height: '100%', backgroundColor: colors.sleep },

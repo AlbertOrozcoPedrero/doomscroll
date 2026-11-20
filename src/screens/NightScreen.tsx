@@ -20,6 +20,7 @@ import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
+import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
@@ -209,6 +210,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
 
   // ---- promoted apps: GET → real rewarded ad → app goes to the dock ----
   const doInstall = async (appId: string, replaceIndex?: number) => {
+    if (!tourAllows('install')) return;
     A().close();
     A().open('ad');
     const ok = await ads.showRewarded('install_app');
@@ -216,6 +218,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     if (ok) {
       run().installApp(appId, replaceIndex);
       haptic(HAPTIC.success);
+      tourNotify('install');
     }
   };
   const onInstall = (appId: string) => {
@@ -253,6 +256,11 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     handedOff.current = true;
     onFinish(result);
   }, [runOver, result, onFinish]);
+  // the guided demo shows its steps only while you're actually scrolling / on the end card
+  useEffect(() => {
+    setTourScene(phase === 'playing' ? 'night' : phase === 'end' && !runOver ? 'night-end' : 'other');
+    return () => setTourScene('other');
+  }, [phase, runOver]);
   // the bedroom animation keeps its outro pose while the end card is up
   const stagePhase: StagePhase = phase === 'end' ? (night.ended === 'battery' ? 'outro-battery' : 'outro-asleep') : phase === 'prompt' ? 'playing' : phase;
 
@@ -454,7 +462,16 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         <View style={styles.endOverlay} testID="night-end">
           <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
-          <Pressable style={styles.wakeBtn} onPress={() => onFinish(A().finish())} testID="wake-button">
+          <Pressable
+            ref={tourRef('wake-button')}
+            style={styles.wakeBtn}
+            onPress={() => {
+              if (!tourAllows('wake')) return;
+              tourNotify('wake');
+              onFinish(A().finish());
+            }}
+            testID="wake-button"
+          >
             <Text style={styles.wakeText}>Wake up</Text>
           </Pressable>
         </View>

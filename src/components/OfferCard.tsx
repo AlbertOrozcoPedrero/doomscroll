@@ -12,6 +12,8 @@ import { categoryLevel, UPGRADES } from '../game/economy';
 import { colors } from '../theme';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { FriendAvatar, FriendButton, FriendRow } from './Friends';
+import { tourRef } from '../tour/tour';
+import { TourOverlay } from '../tour/TourOverlay';
 
 /** Card colour per offer kind (matches the pack colours). */
 const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
@@ -96,7 +98,7 @@ export function MiniCard({
   const look = KIND_LOOK[kind];
   const height = width * CARD_RATIO;
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} delayLongPress={280} disabled={!onPress && !onLongPress} style={{ width, height: height + 10 }} testID={testID}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} delayLongPress={280} disabled={!onPress && !onLongPress} style={{ width, height: height + 10 }} ref={testID ? tourRef(testID) : undefined} testID={testID}>
       <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { width, height, marginTop: 10 }, dim && { opacity: 0.4 }]}>
         <Text style={[styles.kind, { fontSize: Math.max(7, width * 0.1) }]}>{look.label}</Text>
         <View style={styles.art}>
@@ -201,7 +203,8 @@ export function OfferSheet({
             </Pressable>
           </Pressable>
         </Pressable>
-      </Modal>
+        <TourOverlay layer="modal" />
+    </Modal>
     );
   }
   return (
@@ -221,7 +224,7 @@ export function OfferSheet({
             likeAmount={b.categoryPerk.likePerLevel}
             change={offer.sold ? null : describeChange(save, offer.kind, offer.key)}
           />
-          <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-${offer.id}`}>
+          <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} ref={tourRef(`buy-${offer.id}`)} testID={`buy-${offer.id}`}>
             <IconText style={styles.buyText}>{offer.sold ? 'Sold' : cost === null ? 'Full' : `Buy · 🧠 ${cost}`}</IconText>
           </Pressable>
           <Pressable onPress={onClose} hitSlop={8}>
@@ -229,6 +232,7 @@ export function OfferSheet({
           </Pressable>
         </Pressable>
       </Pressable>
+      <TourOverlay layer="modal" />
     </Modal>
   );
 }

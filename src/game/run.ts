@@ -29,8 +29,10 @@ export const bossTier = (day: number): BossTier | null => (weekdayOf(day) === BO
 /** First night of a week (1-based week number) */
 export const weekStartDay = (week: number) => (week - 1) * NIGHTS_PER_WEEK + 1;
 
-export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number): BossId | null {
+export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed' | 'demo'>, day: number): BossId | null {
   const tier = bossTier(day);
+  const forced = save.demo?.bosses[day];
+  if (tier && forced) return forced;
   if (!tier) return null;
   const order = tier === 'minor' ? bossOrderFor(save.seed, undefined, 'minor') : save.bossOrder?.length ? save.bossOrder : bossOrderFor(save.seed);
   return order[(weekOf(day) - 1) % order.length];

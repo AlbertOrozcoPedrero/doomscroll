@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Glyph, ICON_COLOR, IconLabel, IconText } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
 import { categoryLevel, UPGRADES } from '../game/economy';
 import { FollowingList } from '../components/Following';
-import { ctxFromSave, followSlots, targetFor } from '../game/engine';
+import { ctxFromSave, followSlots, nightTarget } from '../game/engine';
 import { itemInfo } from '../game/items';
 import {
   applyChoice,
@@ -37,18 +37,21 @@ import {
 import { SaveData, ShopOffer } from '../game/types';
 import { colors } from '../theme';
 import { useRunStore } from '../state/runStore';
+import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
 interface Props {
   save: SaveData;
   onStart: () => void;
+  /** false while the morning animation still plays (the demo tour waits for it) */
+  tourReady?: boolean;
 }
 
 type Tab = 'shop' | 'friends' | 'apps' | 'algorithm';
 
 
-export function HomeScreen({ save, onStart }: Props) {
+export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -57,6 +60,11 @@ export function HomeScreen({ save, onStart }: Props) {
   const pack = save.openPack ?? null;
   const [dragging, setDragging] = useState(false);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
+  // the guided demo's shop steps
+  useEffect(() => {
+    setTourScene(tourReady ? 'shop' : 'other');
+    return () => setTourScene('other');
+  }, [tourReady]);
   const [peek, setPeek] = useState<string | null>(null);
   const [itemPeek, setItemPeek] = useState<number | null>(null);
   const [headerH, setHeaderH] = useState(140);
@@ -109,7 +117,7 @@ export function HomeScreen({ save, onStart }: Props) {
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.targetLabel}>Tonight’s target</Text>
-            <IconText style={styles.target}>🧠 {targetFor(b, save.day)}</IconText>
+            <IconText style={styles.target}>🧠 {nightTarget(save, save.day)}</IconText>
           </View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>
@@ -121,7 +129,11 @@ export function HomeScreen({ save, onStart }: Props) {
               ['algorithm', 'My algorithm'],
             ] as [Tab, string][]
           ).map(([id, label]) => (
-            <Pressable key={id} onPress={() => setTab(id)} style={[styles.tab, tab === id && styles.tabActive]} testID={`tab-${id}`}>
+            <Pressable key={id} onPress={() => {
+              if (!tourAllows(`tab:${id}`)) return;
+              setTab(id);
+              tourNotify(`tab:${id}`);
+            }} style={[styles.tab, tab === id && styles.tabActive]} ref={tourRef(`tab-${id}`)} testID={`tab-${id}`}>
               <Text style={[styles.tabText, tab === id && styles.tabTextActive]}>{label}</Text>
             </Pressable>
           ))}
@@ -147,7 +159,10 @@ export function HomeScreen({ save, onStart }: Props) {
                     priceState={cost !== null && save.dopamine >= cost ? 'ok' : 'poor'}
                     dim={o.sold}
                     stamp={o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : undefined}
-                    onPress={() => setOfferOpen(o.id)}
+                    onPress={() => {
+                      setOfferOpen(o.id);
+                      tourNotify('offer');
+                    }}
                     onLongPress={() => setPeek(o.id)}
                     onPressOut={() => setPeek(null)}
                     testID={`offer-${o.id}`}
@@ -282,7 +297,10 @@ export function HomeScreen({ save, onStart }: Props) {
             <IconText style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 🧠 ${rerollCost(save)}` : '🔄 used'}</IconText>
           </Pressable>
         )}
-        <Pressable style={styles.startBtn} onPress={onStart} testID="start-night">
+        <Pressable style={styles.startBtn} onPress={() => {
+          tourNotify('startNight');
+          onStart();
+        }} ref={tourRef("start-night")} testID="start-night">
           <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
         </Pressable>
       </View>
@@ -311,8 +329,12 @@ export function HomeScreen({ save, onStart }: Props) {
           onBuy={() => {
             run().buyOffer(offerOpen!);
             setOfferOpen(null);
+            tourNotify('buy');
           }}
-          onClose={() => setOfferOpen(null)}
+          onClose={() => {
+            setOfferOpen(null);
+            tourNotify('close');
+          }}
         />
       )}
 

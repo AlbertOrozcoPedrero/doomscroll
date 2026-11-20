@@ -13,6 +13,7 @@ import { breakdownLines, lineText } from '../game/breakdown';
 import { AppIcon } from './AppsDock';
 import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ActionChip, ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
+import { tourNotify, tourRef } from '../tour/tour';
 
 export interface Counts {
   likes: number;
@@ -71,7 +72,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       disabled={disabled && !onLongPress}
       style={styles.railBtn}
       accessibilityLabel={`${label}, ${count} left`}
-      testID={testID}
+      ref={tourRef(testID)} testID={testID}
       hitSlop={6}
     >
       <View style={disabled && !active ? styles.railBtnDisabled : null}>
@@ -232,11 +233,10 @@ function PostCardBase(p: Props) {
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
-  const sleepFx = def.sleep;
-  if (!post.appAd && Math.abs(sleepFx) >= getBalance().sleep.showEffectAt) {
-    const gain = post.sleepGain;
-    const text = sleepFx > 0 ? `Sleepiness +${gain ?? sleepFx}%` : gain !== undefined ? `Keeps you awake: sleepiness +${gain}%` : 'Keeps you awake';
-    seenExtras.push({ icon: sleepFx > 0 ? 'zzz' : 'faceAwake', node: line(text) });
+  // only when it actually moves the bar by 1 or more (posts never lower it below +0)
+  const gain = post.sleepGain ?? def.sleep;
+  if (!post.appAd && Math.abs(def.sleep) >= getBalance().sleep.showEffectAt && Math.abs(gain) >= 1) {
+    seenExtras.push({ icon: 'zzz', node: line(`Sleepiness ${gain > 0 ? '+' : '−'}${Math.abs(gain)}%`) });
   }
   const Extras = ({ list, sub }: { list: Extra[]; sub?: boolean }) =>
     list.length ? (
@@ -303,7 +303,7 @@ function PostCardBase(p: Props) {
               onPress={p.onInstall}
               disabled={p.appInstalled}
               style={[styles.getBtn, p.appInstalled && styles.getBtnDone]}
-              testID="install-app"
+              ref={tourRef("install-app")} testID="install-app"
             >
               <IconText style={styles.getText}>{p.appInstalled ? '✓ Installed' : 'GET'}</IconText>
             </Pressable>
@@ -327,9 +327,13 @@ function PostCardBase(p: Props) {
             onScrollEndDrag={() => lockPagerScroll(false)}
           >
           <Pressable
-            onPress={() => hasSteps && setBreakdown(!breakdown)}
+            onPress={() => {
+              if (!hasSteps) return;
+              setBreakdown(!breakdown);
+              tourNotify('effects');
+            }}
             style={styles.effectsInner}
-            testID="effects"
+            ref={tourRef("effects")} testID="effects"
           >
             <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
             <Extras list={seenExtras} sub />
@@ -408,7 +412,7 @@ function PostCardBase(p: Props) {
                 <Text style={styles.followText}>Following</Text>
               </Pressable>
             ) : (
-              <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} testID="follow-button">
+              <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} ref={tourRef("follow-button")} testID="follow-button">
                 <Text style={styles.followText}>{`Follow (${counts.follows})`}</Text>
               </Pressable>
             ))}

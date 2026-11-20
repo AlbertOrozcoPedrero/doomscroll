@@ -30,6 +30,7 @@ import {
   useItem,
 } from '../game/engine';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
+import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
@@ -160,11 +161,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       swipe: () => {
-        if (get().isPaused()) return false;
+        if (get().isPaused() || !allows('swipe')) return false;
         const before = get().night;
         const wasSeen = !!before.posts[before.index + 1]?.seen;
         const r = act((n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;
+        notify('swipe');
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
           const hit = !!seen.hitCombos?.length;
@@ -175,36 +177,55 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       like: () => {
+        if (!allows('like')) return;
         const r = act((n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
+        notify('like');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
       report: () => {
-        if (act((n, ctx) => reportCurrent(ctx, n))) fx({ type: 'haptic', kind: 'heavy' });
+        if (!allows('report')) return;
+        if (act((n, ctx) => reportCurrent(ctx, n))) {
+          fx({ type: 'haptic', kind: 'heavy' });
+          notify('report');
+        }
       },
       follow: () => {
-        if (act((n, ctx) => (canFollow(n) ? followCurrent(ctx, n) : n))) fx({ type: 'haptic', kind: 'light' });
+        if (!allows('follow')) return;
+        if (act((n, ctx) => (canFollow(n) ? followCurrent(ctx, n) : n))) {
+          fx({ type: 'haptic', kind: 'light' });
+          notify('follow');
+        }
       },
       unfollow: () => {
+        if (!allows('unfollow')) return;
         if (act((n, ctx) => unfollowCurrent(ctx, n))) fx({ type: 'haptic', kind: 'light' });
       },
       toggleSave: () => {
-        if (act((n, ctx) => toggleSave(n, ctx))) fx({ type: 'haptic', kind: 'light' });
+        if (!allows('save')) return;
+        if (act((n, ctx) => toggleSave(n, ctx))) {
+          fx({ type: 'haptic', kind: 'light' });
+          notify('save');
+        }
       },
       shareTo: (friendId) => {
         if (get().overlay !== 'share') return; // the sheet is closing (or was never open): ignore stray taps
         set({ overlay: null });
+        if (!allows('share')) return;
         const r = act((n, ctx) => (shareTargets(ctx, n).includes(friendId) ? shareCurrent(ctx, n, friendId) : n));
         if (!r) return;
+        notify('share');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
         fx({ type: 'haptic', kind: 'success' });
       },
       showSaved: (postId) => {
         if (get().overlay !== 'saved') return false; // closing sheet: a second quick tap must not use another save
+        if (!allows('showSaved')) return false;
         set({ overlay: null });
         const r = act((n, ctx) => showSaved(ctx, n, postId));
         if (!r) return false;
+        notify('showSaved');
         const gained = r[1].earned - r[0].earned;
         const p = r[1].posts[r[1].index];
         fx({ type: 'float', amount: gained, label: p?.hitCombos?.length ? '⚡' : undefined });
@@ -212,26 +233,36 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         return true;
       },
       useItem: (index) => {
-        if (get().overlay !== 'items') return;
+        if (get().overlay !== 'items' || !allows('useItem')) return;
         set({ overlay: null });
-        if (act((n, ctx) => useItem(ctx, n, index))) fx({ type: 'haptic', kind: 'success' });
+        if (act((n, ctx) => useItem(ctx, n, index))) {
+          fx({ type: 'haptic', kind: 'success' });
+          notify('useItem');
+        }
       },
       confirmSleep: () => {
-        if (get().overlay !== 'sleepAsk') return;
+        if (get().overlay !== 'sleepAsk' || !allows('sleep')) return;
         set({ overlay: null });
-        act((n) => goToSleep(n));
+        if (act((n) => goToSleep(n))) notify('sleep');
       },
 
       open: (o) => {
         const s = get();
-        if (s.phase !== 'playing' || s.night.ended) return;
+        if (s.phase !== 'playing' || s.night.ended || !allows(`open:${o}`)) return;
         set({ overlay: o });
+        notify(`open:${o}`);
       },
-      close: () => set({ overlay: null, replaceApp: null }),
+      close: () => {
+        const was = get().overlay;
+        set({ overlay: null, replaceApp: null });
+        if (was) notify('close');
+      },
       setTab: (t) => {
         const s = get();
         if (t !== 'foryou' && tabCount({ ...s, tab: t }) === 0) return;
+        if (!allows(`tab:${t}`)) return;
         set({ tab: t });
+        notify(`tab:${t}`);
       },
       askReplace: (appId) => set({ overlay: 'replaceApp', replaceApp: appId }),
 

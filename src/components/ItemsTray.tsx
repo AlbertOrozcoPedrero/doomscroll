@@ -4,6 +4,7 @@ import { Glyph, ICON_COLOR, IconLabel } from './Icons';
 import { itemInfo } from '../game/items';
 import { colors } from '../theme';
 import { RichText } from './Chips';
+import { tourRef } from '../tour/tour';
 
 interface Props {
   visible: boolean;
@@ -33,7 +34,7 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
                 <Text style={styles.name}>{it.name}</Text>
                 <RichText text={it.description} size={12} />
               </View>
-              <Pressable style={styles.use} onPress={() => onUse(i)} testID={`use-item-${i}`}>
+              <Pressable style={styles.use} onPress={() => onUse(i)} ref={tourRef(`use-item-${i}`)} testID={`use-item-${i}`}>
                 <Text style={styles.useText}>Use</Text>
               </Pressable>
             </View>

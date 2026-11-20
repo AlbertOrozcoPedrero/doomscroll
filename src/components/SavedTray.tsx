@@ -4,6 +4,7 @@ import { ICON_COLOR, IconLabel, TypeIcon } from './Icons';
 import { ComboText, TagChip, TypeChip } from './Chips';
 import { Post } from '../game/types';
 import { colors } from '../theme';
+import { tourRef } from '../tour/tour';
 
 interface Props {
   visible: boolean;
@@ -26,7 +27,7 @@ export function SavedTray({ visible, saved, onShow, onClose, currentId }: Props)
           {/* the post that's already on screen goes last: you can't show it again */}
           {[...saved].sort((a, z) => Number(a.id === currentId) - Number(z.id === currentId)).map((p) => (
             // the whole row is the button: tap it to put this post on screen now
-            <Pressable key={p.id} disabled={p.id === currentId} onPress={() => onShow(p.id)} style={({ pressed }) => [styles.item, pressed && styles.itemPressed, p.id === currentId && { opacity: 0.5 }]} testID={`saved-item-${p.id}`}>
+            <Pressable key={p.id} disabled={p.id === currentId} onPress={() => onShow(p.id)} style={({ pressed }) => [styles.item, pressed && styles.itemPressed, p.id === currentId && { opacity: 0.5 }]} ref={tourRef(`saved-item-${p.id}`)} testID={`saved-item-${p.id}`}>
               <View style={styles.art}>
                 <TypeIcon type={p.type} size={26} strokeWidth={2} />
               </View>

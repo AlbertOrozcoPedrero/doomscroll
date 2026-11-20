@@ -6,6 +6,7 @@ import { describeBuff } from '../game/items';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
+import { tourRef } from '../tour/tour';
 
 /** One active effect: who it's from, the full rule, and a short form for the banner. */
 export interface ActiveEffect {
@@ -67,7 +68,7 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
   const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} testID="active-banner">
+      <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} ref={tourRef("active-banner")} testID="active-banner">
         <View style={styles.summary}>
           <RichText text={summary} size={12} />
         </View>

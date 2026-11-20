@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
+import { HowToPlay } from '../components/HowToPlay';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
@@ -19,10 +20,13 @@ interface Props {
   onNewRun: (difficulty: Difficulty) => void;
   /** End the current run without starting a new night */
   onAbandon: () => void;
+  /** Start the guided demo (How to Play) */
+  onDemo?: () => void;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onDemo }: Props) {
+  const [howTo, setHowTo] = useState(false);
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -55,6 +59,9 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
           <Text style={styles.btnText}>New run</Text>
           <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label}</Text>
         </Pressable>
+        <Pressable style={[styles.btn, styles.secondary]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
+          <IconText style={styles.btnText}>❓ How to play</IconText>
+        </Pressable>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setSettings(true)} testID="menu-settings">
           <IconText style={styles.btnText}>⚙️ Settings</IconText>
         </Pressable>
@@ -63,6 +70,15 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
       <IconText style={styles.best}>
         Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
       </IconText>
+
+      <HowToPlay
+        visible={howTo}
+        onClose={() => setHowTo(false)}
+        onDemo={() => {
+          setHowTo(false);
+          onDemo?.();
+        }}
+      />
 
       <BottomSheet visible={settings} onClose={() => setSettings(false)} testID="settings">
           <View>

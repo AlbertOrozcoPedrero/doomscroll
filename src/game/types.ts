@@ -210,8 +210,42 @@ export interface MetaStats {
   lifetimeDopamine: number;
 }
 
+/** A scripted post (demo): anything left out is rolled as usual */
+export interface PostSpec {
+  type?: TypeId;
+  rarity?: Rarity;
+  /** null = no combo; leave out to roll */
+  combo?: Combo | null;
+  /** null = no share bonus; leave out to roll */
+  share?: ShareKind | null;
+  /** A promoted-app post for this app */
+  appAd?: string;
+  /** From one of your followed accounts of this category */
+  followed?: boolean;
+  /** Base values (before rarity) */
+  view?: number;
+  like?: number;
+}
+
+/** The guided demo's overrides (never in a real save). */
+export interface DemoConfig {
+  /** Bosses by night */
+  bosses: Partial<Record<number, BossId>>;
+  /** Targets by night */
+  targets: Partial<Record<number, number>>;
+  /** Extra share charges every night */
+  extraShares: number;
+  /** The night whose feed starts with `script` */
+  scriptDay: number;
+  script: PostSpec[];
+  /** Fixed shop for a morning */
+  shop?: ShopState;
+}
+
 export interface SaveData {
   version: 3;
+  /** Set only in the guided demo */
+  demo?: DemoConfig;
   seed: number;
   day: number;
   difficulty: Difficulty;

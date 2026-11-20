@@ -21,6 +21,8 @@ import {
   uninstallApp,
 } from '../game/shop';
 import { Difficulty } from '../game/balance';
+import { makeDemoSave } from '../game/demo';
+import { startTour, stopTour, TourEnd } from '../tour/tour';
 import { NightResult, SaveData } from '../game/types';
 
 export type Screen =
@@ -34,6 +36,13 @@ export type Screen =
 export interface RunState {
   save: SaveData | null;
   screen: Screen;
+  /** The guided demo is running: `save` is the demo's (in memory only) and this is the real one */
+  realSave: SaveData | null;
+  inDemo(): boolean;
+  /** How to Play → guided demo (starts the tour) */
+  startDemo(): void;
+  /** Tour's final card / skip / leaving the demo */
+  endDemo(choice: TourEnd): void;
 
   /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
   hydrate(loaded: SaveData): void;
@@ -80,6 +89,23 @@ export const useRunStore = create<RunState>()((set, get) => {
   return {
     save: null,
     screen: { name: 'menu' },
+    realSave: null,
+    inDemo: () => get().realSave !== null,
+    startDemo: () => {
+      const real = get().realSave ?? get().save;
+      if (!real) return;
+      set({ realSave: real, save: makeDemoSave(), screen: { name: 'night', key: Date.now() } });
+      startTour(0);
+    },
+    endDemo: (choice) => {
+      // 'keep': the tour is over but you keep playing the demo save
+      if (choice === 'keep') return stopTour();
+      stopTour();
+      const real = get().realSave;
+      if (!real) return;
+      set({ save: real, realSave: null, screen: { name: 'menu' } });
+      if (choice === 'newRun') get().newRun();
+    },
 
     hydrate: (loaded) => {
       const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
@@ -101,7 +127,11 @@ export const useRunStore = create<RunState>()((set, get) => {
       else if (s.history[s.history.length - 1] === 'skipped') set({ screen: { name: 'week' } });
       else set({ screen: { name: 'home' } });
     },
-    toMenu: () => set({ screen: { name: 'menu' } }),
+    toMenu: () => {
+      // leaving the demo puts your real run back
+      if (get().realSave) return get().endDemo('menu');
+      set({ screen: { name: 'menu' } });
+    },
     toWeek: () => set({ screen: { name: 'week' } }),
     toHome: () => set({ screen: { name: 'home' } }),
     playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
@@ -141,6 +171,8 @@ export const useRunStore = create<RunState>()((set, get) => {
 /** Write every change of the save to storage. Returns the unsubscribe function. */
 export function persistRun(write: (s: SaveData) => void): () => void {
   return useRunStore.subscribe((state, prev) => {
+    // the demo save is never written
+    if (state.realSave) return;
     if (state.save && state.save !== prev.save) write(state.save);
   });
 }

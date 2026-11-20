@@ -1,10 +1,12 @@
+import { useEffect } from 'react';
+import { setTourScene } from '../tour/tour';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
 import { getBalance } from '../game/balance';
 import { describeBuff } from '../game/items';
-import { targetFor } from '../game/engine';
+import { nightTarget } from '../game/engine';
 import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
 import { BossId, SaveData } from '../game/types';
 import { colors } from '../theme';
@@ -50,6 +52,10 @@ function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; l
 /** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then Go to bed. */
 export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const insets = useSafeAreaInsets();
+  useEffect(() => {
+    setTourScene('week');
+    return () => setTourScene('other');
+  }, []);
   const b = getBalance(save.difficulty);
   const day = save.day;
   const week = weekOf(day);
@@ -61,7 +67,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const tonightTier = bossTier(day);
   const tonightBoss = bossFor(save, day);
   const reward = describeSkipReward(skipRewardFor(save));
-  const target = targetFor(b, day);
+  const target = nightTarget(save, day);
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.content, { flexGrow: 1, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
@@ -84,7 +90,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
               <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : boss ? BOSS_MAP[boss].icon : isToday ? '●' : '·'}</IconText>
               <View style={styles.dayTargetRow}>
                 <Brain size={11} />
-                <Text style={styles.dayTarget}>{targetFor(b, d)}</Text>
+                <Text style={styles.dayTarget}>{nightTarget(save, d)}</Text>
               </View>
             </View>
           );

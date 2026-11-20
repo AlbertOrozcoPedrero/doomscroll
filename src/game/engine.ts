@@ -16,6 +16,7 @@ import {
   NightResult,
   NightState,
   Post,
+  PostSpec,
   BossId,
   Rarity,
   SaveData,
@@ -44,6 +45,8 @@ export interface Ctx {
   weekLiked: Partial<Record<TypeId, number>>;
   /** Friends you can share with tonight (none on the Muted boss) */
   shareFriends: string[];
+  /** Demo: scripted posts for the first slots of tonight's feed */
+  script?: PostSpec[];
 }
 
 export const ctxFromSave = (save: SaveData): Ctx => ({
@@ -58,6 +61,7 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
   shareFriends: bossFor(save, save.day) === 'muted' || bossFor(save, save.day) === 'quietchat' ? [] : save.friends.filter((id) => FRIEND_MAP[id]),
+  script: save.demo && save.demo.scriptDay === save.day ? save.demo.script : undefined,
 });
 
 /** Dopamine needed to survive night `day`. */
@@ -67,6 +71,9 @@ export function targetFor(b: Balance, day: number): number {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Tonight's target for a save (the demo can override it). */
+export const nightTarget = (save: Pick<SaveData, 'demo' | 'difficulty'>, day: number) => save.demo?.targets[day] ?? targetFor(getBalance(save.difficulty), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Pick<NightState, 'reportWeights'> & Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -100,8 +107,14 @@ export function generatePost(
 ): Post {
   const { b } = ctx;
   const rng = rngFor(feed.seed, 'post', index);
+  // Demo: a scripted slot forces what it says (the rest is rolled as usual)
+  const spec: PostSpec | undefined = ctx.script?.[index];
+  if (spec?.appAd) {
+    const ad = appAdPost(ctx, feed.seed, index, spec.appAd);
+    if (ad) return ad;
+  }
   // The first post of a night is never an ad (neither a regular ad nor an app promo).
-  if (index > 0 && feed.appAdSlots.includes(index)) {
+  if (!spec && index > 0 && feed.appAdSlots.includes(index)) {
     const ad = appAdPost(ctx, feed.seed, index);
     if (ad) return ad;
   }
@@ -109,16 +122,19 @@ export function generatePost(
   // 1. Which channel?
   rng(); // (two spare rolls, kept so existing feeds don't shift)
   rng();
-  const type = weightedPick(
+  const rolledType = weightedPick(
     rng,
     TYPES.map((t) => t.id),
     TYPES.map((t) => (index === 0 && t.id === 'ads' ? 0 : typeWeight(ctx, feed, t.id))),
   );
+  const type = spec?.type ?? rolledType;
   let channel = pick(rng, channelsOfType(type));
   // A followed account of this category shows up now and then (own rng stream).
   const fr = rngFor(feed.seed, 'follow', index);
   const mine = feed.followed.filter((a) => a.type === type);
-  const account = mine.length && fr() < b.follow.chance ? mine[Math.floor(fr() * mine.length)] : null;
+  const account = spec
+    ? spec.followed && mine.length ? mine[0] : null
+    : mine.length && fr() < b.follow.chance ? mine[Math.floor(fr() * mine.length)] : null;
   if (account && CHANNEL_MAP[account.channelId]) channel = CHANNEL_MAP[account.channelId];
   const def = TYPE_MAP[channel.type];
 
@@ -126,7 +142,7 @@ export function generatePost(
   const kind = weightedPick(rng, KINDS, def.kinds);
   const odds = rarityOdds(ctx.upgrades.algorithm, b);
   const rRoll = rng();
-  const rarity: Rarity = !def.positive ? 'common' : rRoll < odds.viral ? 'viral' : rRoll < odds.viral + odds.rare ? 'rare' : 'common';
+  const rarity: Rarity = spec?.rarity ?? (!def.positive ? 'common' : rRoll < odds.viral ? 'viral' : rRoll < odds.viral + odds.rare ? 'rare' : 'common');
   const rMult = rarity === 'viral' ? b.rarity.viralMult : rarity === 'rare' ? b.rarity.rareMult : 1;
 
   // 3. Tags (0..max, configurable)
@@ -151,8 +167,10 @@ export function generatePost(
   if (followedAs) tags = [...followedAs.tags];
 
   // 4. Rewards
-  const baseView = randInt(rng, def.view[0], def.view[1]);
-  const baseLike = randInt(rng, def.like[0], def.like[1]);
+  const rolledView = randInt(rng, def.view[0], def.view[1]);
+  const rolledLike = randInt(rng, def.like[0], def.like[1]);
+  const baseView = spec?.view ?? rolledView;
+  const baseLike = spec?.like ?? rolledLike;
   // Rarity and difficulty are the first steps of the breakdown.
   const scaleTraced = (v: number) => {
     const steps: Step[] = [];
@@ -187,6 +205,7 @@ export function generatePost(
   };
   let combo: Combo | null = null;
   if (def.positive && rng() < b.combo.chance) combo = rollCombo(rng);
+  if (spec && 'combo' in spec) combo = spec.combo ?? null;
   let likeBase = baseLike;
   let sl2 = sl;
   if (combo && baseLike > 0) {
@@ -196,10 +215,11 @@ export function generatePost(
   // Seen-combo: off by default; some friends give good posts a small chance of one.
   const seenChance = def.positive ? sum(ctx.apps, 'seenComboChance') : 0;
   const sr = rngFor(feed.seed, 'seencombo', index);
-  const seenCombo = seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
+  const seenCombo = !spec && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
 
   // 6. Share effect (own rng stream so it doesn't shift anything else)
-  const share = def.id === 'ads' ? null : rollShare(b, rngFor(feed.seed, 'share', index), baseLike);
+  const share =
+    def.id === 'ads' ? null : spec && 'share' in spec ? (spec.share ? shareOf(b, spec.share, baseLike) : null) : rollShare(b, rngFor(feed.seed, 'share', index), baseLike);
 
   return {
     id: `n${feed.seed}-p${index}`,
@@ -237,7 +257,10 @@ export function generatePost(
 
 function rollShare(b: Balance, rng: () => number, baseLike: number): ShareEffect {
   const kinds = Object.keys(b.share.weights) as ShareKind[];
-  const kind = weightedPick(rng, kinds, kinds.map((k) => b.share.weights[k]));
+  return shareOf(b, weightedPick(rng, kinds, kinds.map((k) => b.share.weights[k])), baseLike);
+}
+
+function shareOf(b: Balance, kind: ShareKind, baseLike: number): ShareEffect {
   if (kind === 'dopamine') {
     const brains = Math.max(b.share.dopamineMin, Math.round(baseLike * b.share.dopamineMult));
     return { kind, amount: brains, brains };
@@ -328,11 +351,11 @@ export function useItem(ctx: Ctx, night: NightState, index: number): NightState 
 }
 
 /** A promoted app. Installing it (via a real rewarded ad) adds it to your dock. */
-function appAdPost(ctx: Ctx, seed: number, index: number): Post | null {
+function appAdPost(ctx: Ctx, seed: number, index: number, forced?: string): Post | null {
   const rng = rngFor(seed, 'appad', index);
   const avail = APPS.filter((a) => !ctx.installedApps.includes(a.id));
   if (!avail.length) return null;
-  const app = weightedPick(rng, avail, avail.map((a) => ctx.b.apps.rarityWeights[a.rarity]));
+  const app = avail.find((a) => a.id === forced) ?? weightedPick(rng, avail, avail.map((a) => ctx.b.apps.rarityWeights[a.rarity]));
   return {
     id: `n${seed}-p${index}`,
     index,
@@ -556,7 +579,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); saved posts carry over to later nights
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
-    shareCharges: b.start.shares ?? 0,
+    shareCharges: (b.start.shares ?? 0) + (save.demo?.extraShares ?? 0),
     earned: 0,
     posts: [],
     index: 0,
@@ -574,7 +597,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     activeCombos: [],
     bestPost: null,
     ended: null,
-    target: targetFor(b, save.day),
+    target: nightTarget(save, save.day),
     revivesLeft: b.monetization.revivesPerNight,
     appAdSlots: (() => {
       const r = rngFor(seed, 'appads');
