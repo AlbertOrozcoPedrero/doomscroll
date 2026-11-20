@@ -13,7 +13,7 @@ export const HOW_TO_PLAY: { icon: string; title: string; text: string }[] = [
   { icon: '🎯', title: 'The goal', text: `Scroll every night until you fall asleep or your phone dies. Earn tonight's 🧠 target or the run ends. Survive ${b.run.weeks} weeks to win.` },
   { icon: '👀', title: 'Seen and Like', text: 'Every post gives 🧠 when it appears ([see]) and when you like it ([like]). Likes are limited per night.' },
   { icon: '🔋', title: 'Battery and sleep', text: `Swipes use battery; posts make you sleepy. Go to sleep on purpose for a bonus and a full battery: the sleepier you are, the bigger it gets (up to +${Math.round(b.night.goSleepBonus[b.night.goSleepBonus.length - 1].pct * 100)}%). Falling asleep or a dead phone gives no bonus.` },
-  { icon: '❤️', title: 'Actions', text: 'Like · Share with a friend of that category · Report (less of it tonight) · Save (show it later) · Follow (its posts come back).' },
+  { icon: '❤️', title: 'Actions', text: 'Like · Share with a friend of that category (your mum takes any post) · Report (less of it tonight) · Save (show it later) · Follow (its posts come back).' },
   { icon: '🔗', title: 'Combos and rarity', text: `Some likes start a combo on the next posts of a category. Rare ×${b.rarity.rareMult}, Viral ×${b.rarity.viralMult}.` },
   { icon: '🫂', title: 'Friends, apps, items', text: 'Friends and apps are always on (apps apply top to bottom). Items are one-use, during a night.' },
   { icon: '🛒', title: 'The shop', text: 'Every morning: Account upgrades, Feed tweaks, Category upgrades, Friends, Items, and packs.' },

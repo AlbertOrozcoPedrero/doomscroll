@@ -385,11 +385,11 @@ export const friendsFull = (save: SaveData) => save.friends.length >= getBalance
 export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
 /** Friends that can be offered: ones you don't have, and ones you have that can still level up. */
 export const friendCandidates = (save: SaveData) =>
-  FRIENDS.filter((f) => !save.friends.includes(f.id) || friendLevel(save, f.id) < friendMaxLevel(f.id));
+  FRIENDS.filter((f) => !f.starter && (!save.friends.includes(f.id) || friendLevel(save, f.id) < friendMaxLevel(f.id)));
 
 /** Adds a friend; a friend you already have levels up instead (no slot needed). */
 export function addFriend(save: SaveData, id: string, replaceIndex?: number): SaveData {
-  if (!FRIEND_MAP[id]) return save;
+  if (!FRIEND_MAP[id] || FRIEND_MAP[id].starter) return save;
   if (save.friends.includes(id)) {
     const lvl = friendLevel(save, id);
     if (lvl >= friendMaxLevel(id)) return save;
@@ -399,6 +399,7 @@ export function addFriend(save: SaveData, id: string, replaceIndex?: number): Sa
   if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.friends.length) return save;
   const friends = save.friends.slice();
   const out = friends[replaceIndex];
+  if (FRIEND_MAP[out]?.starter) return save;
   friends[replaceIndex] = id;
   return { ...save, friends, friendLevels: withoutLevel(save.friendLevels, out) };
 }
@@ -408,10 +409,10 @@ const withoutLevel = (levels: Record<string, number> | undefined, id: string) =>
 };
 
 /** Removing a friend gives back 🧠: the rarity's value × the friend's level. */
-export const unfriendValue = (save: SaveData, id: string) => getBalance(save.difficulty).friends.unfriendValue[FRIEND_MAP[id].rarity] * friendLevel(save, id);
+export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.starter ? 0 : getBalance(save.difficulty).friends.unfriendValue[FRIEND_MAP[id].rarity] * friendLevel(save, id);
 
 export function unfriend(save: SaveData, id: string): SaveData {
-  if (!save.friends.includes(id)) return save;
+  if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;
   return { ...save, friends: save.friends.filter((f) => f !== id), friendLevels: withoutLevel(save.friendLevels, id), dopamine: save.dopamine + unfriendValue(save, id) };
 }
 

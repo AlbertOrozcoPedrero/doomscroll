@@ -20,6 +20,10 @@ export interface FriendDef {
   hooks: AppHooks;
   /** Effect at a level */
   at: (level?: number) => { description: string; hooks: AppHooks };
+  /** Takes a share of any category (not just `type`) */
+  anyCategory?: boolean;
+  /** Every run starts with them; never offered, can't be removed, doesn't level */
+  starter?: boolean;
 }
 
 const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
@@ -61,7 +65,20 @@ const def = (id: FriendId, type: TypeId, avatar: string, color: string, title: s
   return { id, type, avatar, color, title, rarity, at, description: at(1).description, hooks: at(1).hooks };
 };
 
+/** Your mum: every run starts with her. She takes a share of any post, and does nothing else. */
+export const MUM_ID = 'mum';
+const MUM_EFFECT = { description: 'You can share any post with her. She gives nothing herself.', hooks: {} as AppHooks };
+const mum: FriendDef = {
+  id: MUM_ID, type: 'friends', avatar: '👩🏼‍🦳', color: '#ff9ec4', title: 'Your mum', rarity: 'common',
+  anyCategory: true, starter: true, at: () => MUM_EFFECT, description: MUM_EFFECT.description, hooks: MUM_EFFECT.hooks,
+};
+/** Friends every run starts with */
+export const STARTER_FRIENDS = [MUM_ID];
+/** Can this friend take a share of a post of this category? */
+export const takesShareOf = (id: string, type: TypeId) => !!FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].type === type);
+
 export const FRIENDS: FriendDef[] = [
+  mum,
   def('marta', 'friends', '👩🏻', '#ff7eb6', 'The Hype Friend', 'common'),
   def('laia', 'food', '👩🏽‍🍳', '#f9d423', 'The Foodie', 'common'),
   def('nuria', 'memes', '👩🏼‍🎤', '#a18cd1', 'The Meme Dealer', 'common'),

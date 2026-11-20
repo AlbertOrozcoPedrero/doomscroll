@@ -56,6 +56,12 @@ describe('save migration', () => {
     expect(() => migrateSave({ shop: { day: 1 } } as never)).not.toThrow();
   });
 
+  it('gives old saves your mum (once, first)', () => {
+    const m = migrateSave({ ...old(), friends: ['marta'] } as never);
+    expect(m.friends).toEqual(['mum', 'marta']);
+    expect(migrateSave(m).friends).toEqual(['mum', 'marta']);
+  });
+
   it('is idempotent', () => {
     const once = migrateSave(old() as never);
     expect(migrateSave(JSON.parse(JSON.stringify(once)))).toEqual(once);

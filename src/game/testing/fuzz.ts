@@ -227,7 +227,7 @@ export function chaosListeners(count = 2): AppHooks[] {
 function loadUp(save: SaveData, r: Rng): SaveData {
   let s = { ...save, dopamine: 100000 };
   for (const a of APPS) if (r() < 0.3) s = installApp(s, a.id);
-  for (const f of FRIENDS) if (r() < 0.3) s = { ...s, friends: [...s.friends, f.id], friendLevels: { ...s.friendLevels, [f.id]: 1 + Math.floor(r() * friendMaxLevel(f.id)) } };
+  for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id], friendLevels: { ...s.friendLevels, [f.id]: 1 + Math.floor(r() * friendMaxLevel(f.id)) } };
   for (let i = 0; i < 15; i++) s = buyUpgrade(s, pick(r, UPGRADES).id);
   const b = getBalance(s.difficulty);
   const lvl = () => Math.floor(r() * (b.categoryPerk.maxLevel + 1));

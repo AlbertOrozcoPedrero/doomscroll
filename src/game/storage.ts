@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bossOrderFor } from './bosses';
 import { BASE } from './balance';
 import { defaultTypeRecord, newSave } from './economy';
+import { STARTER_FRIENDS } from './friends';
 import { isItemKey } from './items';
 import { PACK_MAP } from './shop';
 import { SaveData, ShopState } from './types';
@@ -75,7 +76,8 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       dopamine: (p.dopamine ?? 0) + refund,
       shop: migrateShop(p.shop),
       openPack,
-      friends: p.friends ?? [],
+      // every run has its starter friends (your mum), old saves included
+      friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? [])],
       friendLevels: p.friendLevels ?? {},
       items: (p.items ?? []).filter(isItemKey),
       // tag buffs are gone

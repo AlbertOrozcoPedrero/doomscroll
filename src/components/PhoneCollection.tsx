@@ -133,7 +133,7 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
               id={id}
               style={[styles.friendRow, dragging && styles.rowDragging]}
               testID={`friend-row-${id}`}
-              action={onUnfriend && unfriendValue ? <RemoveFriendButton value={unfriendValue(id)} onRemove={() => onUnfriend(id)} testID={`unfriend-${id}`} /> : undefined}
+              action={onUnfriend && unfriendValue && !FRIEND_MAP[id]?.starter ? <RemoveFriendButton value={unfriendValue(id)} onRemove={() => onUnfriend(id)} testID={`unfriend-${id}`} /> : undefined}
               trailing={onReorder ? handle : null}
             />
           )}

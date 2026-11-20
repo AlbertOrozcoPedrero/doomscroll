@@ -1,6 +1,7 @@
 import { Balance, getBalance, roundPrice } from './balance';
 import { TAG_IDS, TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
+import { STARTER_FRIENDS } from './friends';
 import { newPlayerSeed } from './rng';
 import { SaveData, TagId, TypeId, UpgradeId } from './types';
 
@@ -143,7 +144,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     },
     apps: [],
     appLevels: {},
-    friends: [],
+    friends: [...STARTER_FRIENDS],
     friendLevels: {},
     shop: null,
     items: [],

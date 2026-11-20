@@ -51,7 +51,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'why', scene: 'night', target: ['effects'], title: 'Combo!', text: 'Tap the box to see why this post is worth so much.', wait: 'effects' },
   { id: 'why-read', scene: 'night', target: ['effects'], text: 'Every step: base, your upgrades, the combo, your apps in order, then the Saturday boss.', wait: 'tap' },
   swipe('to-share', 'Swipe up.'),
-  { id: 'share', scene: 'night', target: ['share-button'], title: 'Share', text: 'Send a post to a friend of the same category for a bonus.', wait: 'open:share' },
+  { id: 'share', scene: 'night', target: ['share-button'], title: 'Share', text: 'Send a post to a friend of the same category (or your mum: she takes anything) for a bonus.', wait: 'open:share' },
   { id: 'share-pick', scene: 'night', layer: 'modal', target: ['share-to-laia'], text: 'The Foodie likes Food. Share it with her.', wait: 'share', backOn: 'close' },
   swipe('to-report', 'Swipe up.'),
   { id: 'report', scene: 'night', target: ['report-button'], title: 'Report', text: 'Doom news hurts. Report it: you’ll see less of it tonight.', wait: 'report' },

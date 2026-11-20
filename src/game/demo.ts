@@ -76,7 +76,7 @@ export function makeDemoSave(): SaveData {
     history: ['played', 'played', 'played', 'played', 'played'],
     dopamine: 300,
     upgrades: { ...s.upgrades, likes: 3, reports: 1, saves: 2, follows: 2, battery: 1 },
-    friends: ['marta', 'laia', 'ona', 'carla'],
+    friends: ['mum', 'marta', 'laia', 'ona', 'carla'],
     friendLevels: { marta: 2 },
     apps: ['snappy', 'memedex', 'combocoach', 'doubletap'],
     followed: [followed],

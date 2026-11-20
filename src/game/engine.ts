@@ -1,5 +1,5 @@
 import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
-import { FRIEND_MAP, friendHooks } from './friends';
+import { FRIEND_MAP, takesShareOf, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
 import { Balance, getBalance } from './balance';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
@@ -279,10 +279,11 @@ function shareOf(b: Balance, kind: ShareKind, baseLike: number): ShareEffect {
   return { kind, amount };
 }
 
-/** Friends who'd take this post: same category, not shared with yet tonight. */
+/** Friends who'd take this post: same category (your mum takes any), not shared with yet tonight. Any-category friends come last. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
   if (!post || !post.share || post.shared || sharesLeft(ctx, night) <= 0) return [];
-  return ctx.shareFriends.filter((id) => FRIEND_MAP[id].type === post.type && !night.sharedTo.includes(id));
+  const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id));
+  return [...ok.filter((id) => !FRIEND_MAP[id].anyCategory), ...ok.filter((id) => FRIEND_MAP[id].anyCategory)];
 }
 
 /** Share charges left tonight (1 by default). Each share also needs a friend of the post's category, one per friend per night. */

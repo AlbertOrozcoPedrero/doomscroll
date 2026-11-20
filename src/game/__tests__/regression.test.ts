@@ -6,13 +6,13 @@
 import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../balance';
 import { tagScope, tagsForType, TYPES } from '../content';
-import { FRIEND_MAP } from '../friends';
+import { FRIEND_MAP, FRIENDS } from '../friends';
 import { breakdownLines } from '../breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../engine';
 import { applySeen, resolveApps } from '../apps';
 import { skipNight } from '../run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
-import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../shop';
+import { addFriend, applyChoice, friendCandidates, unfriend, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../shop';
 import {
   applyResult,
   canFollow,
@@ -261,9 +261,13 @@ describe('engine regression checks', () => {
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
-  assert.equal(w.friends.length, 1, 'friend added');
+  assert.equal(w.friends.length, 2, 'friend added (next to your mum)');
   for (const id of ['marta', 'laia', 'nuria', 'ona', 'carla']) w = addFriend(w, id);
-  assert.equal(w.friends.length, 6, 'no max friends by default');
+  assert.equal(w.friends.length, 7, 'no max friends by default');
+  // your mum: never offered, can't be removed or replaced, doesn't level
+  assert.ok(!friendCandidates(w).some((f) => f.id === 'mum'));
+  assert.equal(unfriend(w, 'mum'), w);
+  assert.equal(addFriend(w, 'mum'), w);
   // friend perks apply: Marta +3 on likes
   const fctx = ctxFromSave({ ...newSave(1), friends: ['marta'] });
   let fn = startNight({ ...newSave(1), friends: ['marta'] });
@@ -412,7 +416,19 @@ describe('engine regression checks', () => {
     let q = sN(newSave(5));
     assert.equal(sharesLeft(ctxFS(newSave(5)), q), 1);
     while (!q.posts[q.index].share) q = nP(ctxFS(newSave(5)), { ...q, battery: 100, sleepiness: 0 });
-    assert.deepEqual(shareTargets(ctxFS(newSave(5)), q), [], 'no friends → no share');
+    assert.deepEqual(shareTargets(ctxFS({ ...newSave(5), friends: [] }), q), [], 'no friends → no share');
+    // every run starts with your mum: she takes any post, and the share gives the post's own bonus
+    assert.deepEqual(newSave(5).friends, ['mum']);
+    const cm = ctxFS(newSave(5));
+    assert.deepEqual(shareTargets(cm, q), ['mum'], 'mum takes any category');
+    const before = q.earned;
+    const after = shareCurrent(cm, q);
+    assert.ok(after.posts[after.index].shared && after.sharedTo.includes('mum'));
+    if (q.posts[q.index].share!.brains) assert.equal(after.earned, before + q.posts[q.index].share!.brains!);
+    assert.deepEqual(shareTargets(cm, nP(cm, { ...after, battery: 100, sleepiness: 0 })), [], 'one share per night');
+    // a same-category friend comes before mum
+    const both = ctxFS({ ...newSave(5), friends: ['mum', FRIENDS.find((f) => !f.starter && f.type === q.posts[q.index].type)?.id ?? 'mum'] });
+    assert.equal(shareTargets(both, q).slice(-1)[0], 'mum');
   }
   let m = { ...sN(withLaia), shareCharges: 5 };
   let shared = 0, blocked = 0;

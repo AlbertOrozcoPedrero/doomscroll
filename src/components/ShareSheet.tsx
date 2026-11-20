@@ -19,7 +19,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** "Share with…": every friend is listed; only the ones of the post's category (not shared with tonight) can be tapped. */
+/** "Share with…": every friend is listed; only the ones of the post's category (your mum: any post) not shared with tonight can be tapped. */
 export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, onClose }: Props) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="share-sheet">
@@ -39,7 +39,7 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
                 id={id}
                 dim={!ok && !done}
                 // the friend's category decides who can take this post
-                extra={<TypeChip type={f.type} small />}
+                extra={f.anyCategory ? <Text style={styles.any}>Any post</Text> : <TypeChip type={f.type} small />}
                 action={
                   done ? (
                     <Icon name="check" size={20} color={colors.textDim} shadow={false} />
@@ -71,4 +71,5 @@ const styles = StyleSheet.create({
   storyAvatar: { width: 42, height: 42, marginHorizontal: 5, borderRadius: 21, backgroundColor: '#3b82f6', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#3b82f6', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  any: { alignSelf: 'flex-start', color: '#fff', fontWeight: '800', fontSize: 11, borderWidth: 1, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1, overflow: 'hidden' },
 });
