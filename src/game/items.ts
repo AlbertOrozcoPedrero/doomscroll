@@ -6,6 +6,7 @@
  *   battery   Power Bank, Fast Charger
  *   sleep     Espresso Shot, Energy Drink
  *   charges   Like Coupon, Report Pass, Bookmark, Share Pass          (tonight)
+ *   dopamine  Double Down: doubles tonight's 🧠 so far (capped)
  *   value     [Category] Hype: + Seen 🧠 on that category              (tonight)
  *   frequency [Category] Spotlight / Mute: shows up more / less        (tonight)
  *   upgrade   [Category] Level Up: + Seen upgrade level                (rest of the run)
@@ -17,11 +18,12 @@ import { TYPE_MAP, TYPES } from './content';
 import type { Action } from './events';
 import { AppRarity, NightBuff, SaveData, TypeId } from './types';
 
-export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'value' | 'frequency' | 'upgrade';
+export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'value' | 'frequency' | 'upgrade';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'battery', label: 'Battery' },
   { id: 'sleep', label: 'Sleepiness' },
   { id: 'charges', label: 'Charges (tonight)' },
+  { id: 'dopamine', label: 'Dopamine' },
   { id: 'value', label: 'Category value (tonight)' },
   { id: 'frequency', label: 'Category frequency (tonight)' },
   { id: 'upgrade', label: 'Category upgrade (rest of the run)' },
@@ -68,6 +70,8 @@ const DEFS: ItemDef[] = [
   { id: 'reportpass', family: 'charges', rarity: 'common', icon: '🚩', name: () => 'Report Pass', description: (b) => `+${b.items.reportPassReports} [icon:flag] tonight`, actions: (b) => [{ kind: 'charges', charge: 'reports', amount: b.items.reportPassReports }] },
   { id: 'bookmark', family: 'charges', rarity: 'uncommon', icon: '🔖', name: () => 'Bookmark', description: (b) => `+${b.items.bookmarkSaves} [icon:bookmark] tonight`, actions: (b) => [{ kind: 'charges', charge: 'saves', amount: b.items.bookmarkSaves }] },
   { id: 'sharepass', family: 'charges', rarity: 'uncommon', icon: '📤', name: () => 'Share Pass', description: (b) => `+${b.items.sharePassShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.sharePassShares }] },
+  // dopamine
+  { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', icon: '🎰', name: () => 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
   // category value (tonight)
   { id: 'hype', family: 'value', rarity: 'uncommon', types: GOOD_TYPES, icon: (t) => TYPE_MAP[t].icon, name: (t) => `${label(t)} Hype`, description: (b, t) => `[see] [type:${t}] [+${b.items.hypeSeenAdd}] tonight`, actions: (b, t) => [{ kind: 'buff', type: t!, seenAdd: b.items.hypeSeenAdd }] },
   // category frequency (tonight)

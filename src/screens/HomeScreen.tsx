@@ -294,7 +294,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
             testID="reroll"
           >
-            <IconText style={styles.refreshText}>{refreshesLeft(save) > 0 ? `🔄 🧠 ${rerollCost(save)}` : '🔄 used'}</IconText>
+            <IconText style={styles.refreshText}>{refreshesLeft(save) <= 0 ? '🔄 used' : rerollCost(save) === 0 ? '🔄 free' : `🔄 🧠 ${rerollCost(save)}`}</IconText>
           </Pressable>
         )}
         <Pressable style={styles.startBtn} onPress={() => {

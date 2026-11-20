@@ -3,10 +3,12 @@ import { Animated, Easing, PanResponder, PanResponderInstance, Platform, Pressab
 import * as Haptics from 'expo-haptics';
 import { APP_MAP } from '../game/apps';
 import { colors } from '../theme';
+import { RarityBadge } from './Friends';
 
 const RARITY_RING = { common: 'rgba(255,255,255,0.25)', uncommon: '#3ddc84', rare: '#4f8cff' } as const;
 
-export function AppIcon({ id, size, showName = true }: { id: string; size: number; showName?: boolean }) {
+/** An app's icon. `badge`: the rarity letter badge in the corner (same as friends). */
+export function AppIcon({ id, size, showName = true, badge = false }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
   const a = APP_MAP[id];
   if (!a) return null;
   return (
@@ -18,6 +20,11 @@ export function AppIcon({ id, size, showName = true }: { id: string; size: numbe
         ]}
       >
         <Text style={{ fontSize: size * 0.55 }}>{a.icon}</Text>
+        {badge && (
+          <View style={{ position: 'absolute', right: -6, bottom: -6 }}>
+            <RarityBadge rarity={a.rarity} size={Math.max(16, Math.round(size * 0.36))} />
+          </View>
+        )}
       </View>
       {showName && (
         <Text style={styles.name} numberOfLines={1}>

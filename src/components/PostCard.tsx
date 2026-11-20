@@ -31,7 +31,10 @@ interface Props {
   counts: Counts;
   canFollow: boolean;
   isFollowing: boolean;
+  /** this promo was already claimed (installed / levelled up) */
   appInstalled?: boolean;
+  /** your level of the promoted app (0 = you don't have it): a promo for an app you have levels it up */
+  appLevel?: number;
   onLike: () => void;
   onReport: () => void;
   onFollow: () => void;
@@ -295,19 +298,21 @@ function PostCardBase(p: Props) {
 
         {app ? (
           <View style={styles.appAd} testID="app-ad">
-            <AppIcon id={app.id} size={104} showName={false} />
+            <AppIcon id={app.id} size={104} showName={false} badge />
             <Text style={styles.appName}>{app.name}</Text>
-            <Text style={[styles.appRarity, { color: APP_RARITY[app.rarity] }]}>{app.rarity.toUpperCase()} APP</Text>
-            <RichText text={app.description} size={15} />
+            {(p.appLevel ?? 0) > 0 && (
+              <Text style={styles.appLevelUp}>{p.appInstalled ? `Lv ${p.appLevel}` : `LEVEL UP · Lv ${p.appLevel} → ${(p.appLevel ?? 0) + 1}`}</Text>
+            )}
+            <RichText text={app.at(p.appInstalled ? p.appLevel || 1 : (p.appLevel ?? 0) + 1).description} size={15} />
             <Pressable
               onPress={p.onInstall}
               disabled={p.appInstalled}
               style={[styles.getBtn, p.appInstalled && styles.getBtnDone]}
               ref={tourRef("install-app")} testID="install-app"
             >
-              <IconText style={styles.getText}>{p.appInstalled ? '✓ Installed' : 'GET'}</IconText>
+              <IconText style={styles.getText}>{p.appInstalled ? (p.appLevel && p.appLevel > 1 ? '✓ Levelled up' : '✓ Installed') : (p.appLevel ?? 0) > 0 ? 'LEVEL UP' : 'GET'}</IconText>
             </Pressable>
-            <Text style={styles.appNote}>{p.appInstalled ? 'Installed: see it in the Apps tab' : 'Installing plays a short ad'}</Text>
+            <Text style={styles.appNote}>{p.appInstalled ? 'See it in the Apps tab' : (p.appLevel ?? 0) > 0 ? 'You have it: getting it again makes it stronger (plays a short ad)' : 'Installing plays a short ad'}</Text>
           </View>
         ) : null}
 
@@ -511,6 +516,7 @@ const styles = StyleSheet.create({
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
+  appLevelUp: { color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   appDesc: { color: '#fff', fontSize: 15, textAlign: 'center' },
   getBtn: { marginTop: 8, backgroundColor: '#0a84ff', paddingHorizontal: 34, paddingVertical: 10, borderRadius: 20 },
   getBtnDone: { backgroundColor: 'rgba(255,255,255,0.25)' },

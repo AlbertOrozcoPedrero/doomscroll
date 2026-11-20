@@ -155,7 +155,7 @@ describe('engine regression checks', () => {
     const bought = buyUpgrade({ ...usedUp, dopamine: 9999 }, 'saves');
     assert.equal(startNight(bought).savesLeft, st0 + perLvl, 'upgrade: +1 save per night');
     const went = mk('asleep', true, 40, 30);
-    assert.equal(went.batteryPct, 60); assert.equal(went.sleepPct, 0);
+    assert.equal(went.batteryPct, 100, 'go sleep: phone charges to 100%'); assert.equal(went.sleepPct, 0);
     const fell = mk('asleep', false, 40, 100);
     assert.equal(fell.batteryPct, 50); assert.equal(fell.sleepPct, 0);
   }
@@ -254,9 +254,10 @@ describe('engine regression checks', () => {
   const rr = reroll(s);
   assert.notEqual(JSON.stringify(rr.shop!.offers.map((o) => o.key)), before, 'reroll changes offers');
   assert.equal(rr.dopamine, s.dopamine - getBalance('normal').shop.rerollBase);
-  assert.equal(reroll(rr), rr, 'only 1 refresh per morning');
+  const rr2 = reroll(rr);
+  assert.equal(rr2.dopamine, rr.dopamine - getBalance('normal').shop.rerollBase - getBalance('normal').shop.rerollStep, 'refreshes are unlimited, each +5 more');
   const withNil = ensureShop({ ...s, friends: ['nil'] });
-  assert.notEqual(reroll(reroll(withNil)), reroll(withNil), 'Nil gives a 2nd refresh');
+  assert.equal(reroll(withNil).dopamine, withNil.dopamine, "Nil: the morning's first refresh is free");
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
@@ -458,5 +459,19 @@ describe('engine regression checks', () => {
     }
     assert.ok(found, 'seen combos appear with the friend');
   }
+  });
+});
+
+describe('go to sleep bonus', () => {
+  it('is bigger the sleepier you are, and only when you go on purpose', () => {
+    const save = newSave(12);
+    const ctx = ctxFromSave(save);
+    const n = { ...startNight(save), earned: 100 };
+    const at = (sleepiness: number, on: boolean) => projectedTotal(ctx, on ? goToSleep({ ...n, sleepiness }) : { ...n, sleepiness: 100, ended: 'asleep' as const });
+    expect(at(10, true)).toBe(105);
+    expect(at(30, true)).toBe(110);
+    expect(at(60, true)).toBe(115);
+    expect(at(90, true)).toBe(120);
+    expect(at(100, false)).toBe(100); // fell asleep: no bonus
   });
 });

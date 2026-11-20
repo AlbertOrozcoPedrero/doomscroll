@@ -57,9 +57,11 @@ export type Action =
   /** run: category upgrade levels */
   | { kind: 'categoryLevel'; type: TypeId; action: 'see' | 'like'; amount: number }
   /** An item goes into your bag */
-  | { kind: 'item'; key: string };
+  | { kind: 'item'; key: string }
+  /** Doubles the 🧠 earned tonight so far, adding at most `max` */
+  | { kind: 'doubleEarned'; max: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'doubleEarned'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -139,6 +141,8 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
     case 'item':
       return `Got ${itemName ? itemName(a.key) : a.key}`;
+    case 'doubleEarned':
+      return `Tonight's 🧠 doubled (max [+${a.max}])`;
   }
 }
 
@@ -214,6 +218,12 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       const key = a.action === 'like' ? 'catLike' : 'catSeen';
       const d = addDelta(night.runDelta[key], a.type, actx[key][a.type], Math.round(a.amount), 0, b.categoryPerk.maxLevel);
       if (d) n = { ...night, runDelta: { ...night.runDelta, [key]: d } };
+      break;
+    }
+    case 'doubleEarned': {
+      if (!ok(a.max) || a.max <= 0) break;
+      const add = Math.min(Math.round(a.max), Math.max(0, night.earned));
+      n = { ...night, earned: night.earned + add };
       break;
     }
     case 'item': {

@@ -70,7 +70,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const target = nightTarget(save, day);
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { flexGrow: 1, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
+    <View style={styles.root}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: 16 }]}>
       <Text style={styles.weekLabel}>Week {week}</Text>
       {/* The week at a glance: played = green, tonight = purple, Saturday orange / Sunday red */}
       <View style={styles.days} testID="week-days">
@@ -144,12 +145,14 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
         </View>
       )}
 
-      {/* the last action on the screen, at the bottom */}
-      <View style={{ flex: 1 }} />
-      <Pressable style={styles.play} onPress={onPlay} testID="play-night">
-        <IconText style={styles.playText}>🛏️ Go to bed</IconText>
-      </Pressable>
     </ScrollView>
+      {/* the last action, pinned to the bottom so it's never pushed off screen */}
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <Pressable style={styles.play} onPress={onPlay} testID="play-night">
+          <IconText style={styles.playText}>🛏️ Go to bed</IconText>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -187,7 +190,8 @@ const styles = StyleSheet.create({
   buffRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface2, borderRadius: 12, padding: 10, marginTop: 4 },
   rewardIcon: { fontSize: 26 },
-  play: { backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, alignItems: 'center', marginTop: 10 },
+  footer: { paddingHorizontal: 18, paddingTop: 10, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
+  play: { backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, alignItems: 'center' },
   playText: { color: '#fff', fontWeight: '900', fontSize: 17 },
   skip: { backgroundColor: 'rgba(124,92,255,0.22)', borderRadius: 26, paddingVertical: 12, alignItems: 'center', marginTop: 6, borderWidth: 2, borderColor: colors.accent2 },
   skipText: { color: '#fff', fontWeight: '900', fontSize: 15 },

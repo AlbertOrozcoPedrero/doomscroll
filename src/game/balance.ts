@@ -58,13 +58,15 @@ export interface Balance {
   items: {
     slots: number;
     /** How often each family shows up in item offers / packs / skip rewards (split evenly inside a family) */
-    familyWeights: { battery: number; sleep: number; charges: number; value: number; frequency: number; upgrade: number };
+    familyWeights: { battery: number; sleep: number; charges: number; dopamine: number; value: number; frequency: number; upgrade: number };
     /** Battery: Power Bank / Fast Charger, +% of max battery */
     powerBankBatteryPct: number;
     fastChargerBatteryPct: number;
     /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
     espressoSleep: number;
     energyDrinkSleep: number;
+    /** Double Down: doubles tonight's 🧠 so far, adding at most this */
+    doubleDownMax: number;
     /** Charges, tonight */
     likeCouponLikes: number;
     reportPassReports: number;
@@ -148,17 +150,18 @@ export interface Balance {
     { base: number; perLevel: number }
   >;
 
-  /** App effects, by app id (see apps.ts for what each one does) */
-  appFx: {
-    snappy: number; loopz: number; threadly: number; memedex: number; pawprint: number; doomshield: number;
-    foodiecam: number;
-    /** fractions: −15% sleep = 0.15 */
-    nightmode: number; batterysaver: number;
-    raredar: number;
-    /** +base per post, +1 more every `streaksEvery` posts */
-    streaksBase: number; streaksEvery: number;
-    likefarm: number; hypehouse: number; hodl: number; snitch: number; combocoach: number; doubletap: number;
-  };
+  /**
+   * App effects, by app id (see apps.ts for what each one does), like friends: value at level L is
+   * base + perLevel × (L − 1); the same app from another promoted post levels it up (to apps.maxLevel).
+   * Apps not listed here (Ex-Blocker, Lofi Radio, Mirror) don't level. Fractions: −15% = 0.15.
+   */
+  appFx: Record<
+    | 'snappy' | 'loopz' | 'threadly' | 'memedex' | 'pawprint' | 'doomshield' | 'foodiecam' | 'nightmode' | 'batterysaver'
+    | 'raredar' | 'streaks' | 'likefarm' | 'hypehouse' | 'hodl' | 'snitch' | 'combocoach' | 'doubletap',
+    { base: number; perLevel: number }
+  >;
+  /** Streaks: +1 more every this many posts tonight */
+  streaksEvery: number;
 
   /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
   target: { base: number; perNight: number; accel: number; mult: number };
@@ -188,7 +191,8 @@ export interface Balance {
     packPriceGrowthPerNight: number;
   };
 
-  apps: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
+  /** sellValue is per level (like unfriending). maxLevel: the same app again levels it up to this. */
+  apps: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
 
   /** unfriendValue is per level: removing a Lv 3 friend gives 3× it. Another copy of a friend you have levels it up (to maxLevel). */
   friends: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
@@ -226,9 +230,15 @@ export interface Balance {
   };
 
   /** recharge: % of battery the phone gains between nights (battery carries over) */
-  /** Between nights: recharge = battery % after falling asleep, sleepRecharge = after Go sleep, deadSleepRecover = sleepiness points you recover when the phone died (it charges to 100%) */
+  /**
+   * Between nights: recharge = battery % gained after falling asleep (the phone wasn't on the charger),
+   * sleepRecharge = battery % after Go sleep (you put it on the charger), deadSleepRecover = sleepiness
+   * points you recover when the phone died (it charges to deadRecharge but you slept badly).
+   * goSleepBonus: going to sleep on purpose gives +pct of tonight's 🧠, MORE the sleepier you are
+   * (sleepiness below `below`): push your luck. Falling asleep or a dead phone gives no bonus.
+   */
   night: {
-    asleepBonus: number; forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number;
+    goSleepBonus: { below: number; pct: number }[]; forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number;
     /** Battery % after the phone died (it charged all night) */
     deadRecharge: number;
     /** Sleepiness carried into a night is capped here */
@@ -314,7 +324,8 @@ export const BASE: Balance = {
 
   items: {
     slots: 3,
-    familyWeights: { battery: 2, sleep: 2, charges: 3, value: 2, frequency: 2, upgrade: 0.6 },
+    familyWeights: { battery: 2, sleep: 2, charges: 3, dopamine: 1.2, value: 2, frequency: 2, upgrade: 0.6 },
+    doubleDownMax: 50,
     powerBankBatteryPct: 10,
     fastChargerBatteryPct: 25,
     espressoSleep: 15,
@@ -343,11 +354,11 @@ export const BASE: Balance = {
 
   packs: {
     kinds: {
-      friends: { price: 55, weight: 2 },
-      phone: { price: 45, weight: 1 },
-      feed: { price: 45, weight: 1 },
+      friends: { price: 45, weight: 2 },
+      phone: { price: 40, weight: 1 },
+      feed: { price: 35, weight: 1 },
       category: { price: 45, weight: 0 }, // hidden for now
-      items: { price: 35, weight: 1 },
+      items: { price: 30, weight: 1 },
     },
     tiers: {
       basic: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
@@ -392,10 +403,25 @@ export const BASE: Balance = {
   },
 
   appFx: {
-    snappy: 3, loopz: 3, threadly: 3, memedex: 1.5, pawprint: 4, doomshield: 3, foodiecam: 2,
-    nightmode: 0.15, batterysaver: 0.25, raredar: 1.5, streaksBase: 1, streaksEvery: 10,
-    likefarm: 2, hypehouse: 4, hodl: 1.5, snitch: 1, combocoach: 1, doubletap: 1.25,
+    snappy: { base: 3, perLevel: 2 }, // +🧠 Seen on travel
+    loopz: { base: 3, perLevel: 2 }, // +🧠 Seen on fitness
+    threadly: { base: 3, perLevel: 2 }, // +🧠 Seen on drama
+    memedex: { base: 1.5, perLevel: 0.25 }, // Seen Mult on memes
+    pawprint: { base: 4, perLevel: 2 }, // +🧠 Seen on pets
+    doomshield: { base: 3, perLevel: 1 }, // + on bad posts (never above 0)
+    foodiecam: { base: 2, perLevel: 0.5 }, // Like Mult on food
+    nightmode: { base: 0.15, perLevel: 0.05 }, // −sleepiness per post
+    batterysaver: { base: 0.25, perLevel: 0.05 }, // −battery per swipe
+    raredar: { base: 1.5, perLevel: 0.25 }, // Mult on rare/viral
+    streaks: { base: 1, perLevel: 1 }, // +🧠 per post (+1 every streaksEvery)
+    likefarm: { base: 2, perLevel: 1 }, // +likes per night
+    hypehouse: { base: 4, perLevel: 2 }, // +🧠 per like
+    hodl: { base: 1.5, perLevel: 0.25 }, // crypto like Mult
+    snitch: { base: 1, perLevel: 1 }, // +reports per night
+    combocoach: { base: 1, perLevel: 1 }, // +combo Mult
+    doubletap: { base: 1.25, perLevel: 0.1 }, // Seen Mult on good posts
   },
+  streaksEvery: 10,
 
   target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
 
@@ -404,14 +430,15 @@ export const BASE: Balance = {
     priceStep: 5,
     feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
-    offerKindWeights: { phone: 3, feed: 3, category: 3, friends: 1.2, items: 1.8 },
+    offerKindWeights: { phone: 2, feed: 2, category: 2.5, friends: 3, items: 2.5 },
     packOffers: 3,
-    friendPrice: { common: 45, uncommon: 70, rare: 110 },
-    itemPrice: { common: 20, uncommon: 30, rare: 45 },
-    rerollBase: 5, rerollStep: 5, maxRefreshes: 1, packPriceGrowthPerNight: 0.03 },
+    friendPrice: { common: 35, uncommon: 55, rare: 80 },
+    itemPrice: { common: 15, uncommon: 20, rare: 30 },
+    // unlimited refreshes, each one +5 more (friends can make the first ones free)
+    rerollBase: 5, rerollStep: 5, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
 
   // no max apps/friends by default (99 = unlimited; the UI hides the limit)
-  apps: { slots: UNLIMITED_SLOTS, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
+  apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
   friends: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
@@ -427,7 +454,9 @@ export const BASE: Balance = {
 
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
-  night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 20, deadSleepRecover: 50, deadRecharge: 100, maxCarrySleep: 95 },
+  night: {
+    goSleepBonus: [{ below: 25, pct: 0.05 }, { below: 50, pct: 0.1 }, { below: 75, pct: 0.15 }, { below: 101, pct: 0.2 }],
+    forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 100, deadSleepRecover: 50, deadRecharge: 100, maxCarrySleep: 95 },
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
@@ -442,17 +471,17 @@ export const BASE: Balance = {
 
   costs: {
     growth: 1.5,
-    battery: 45,
-    likes: 55,
-    reports: 45,
-    follows: 95,
-    saves: 120,
-    coffee: 80,
-    algorithm: 120,
-    adblock: 65,
-    typeBias: 25,
+    battery: 35,
+    likes: 45,
+    reports: 35,
+    follows: 75,
+    saves: 90,
+    coffee: 60,
+    algorithm: 90,
+    adblock: 50,
+    typeBias: 20,
     typeBiasGrowth: 1.25,
-    categoryPerk: 70,
+    categoryPerk: 50,
   },
 };
 

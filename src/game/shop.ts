@@ -3,7 +3,7 @@
  * Kinds: Account upgrades (id 'phone'), feed tweaks, category upgrades, friends, items.
  * Packs: open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
-import { APP_MAP, resolveApps, sum } from './apps';
+import { APP_MAP, appLevel, appMaxLevel, resolveApps, sum } from './apps';
 import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
@@ -232,15 +232,21 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
   return { ...next, shop: { ...next.shop!, offers: next.shop!.offers.map((o) => (o.id === offerId ? { ...o, sold: true } : o)) } };
 }
 
+/** Free refreshes every morning (from friends / apps that say so) */
+export const freeRefreshes = (save: SaveData) => sum([...resolveApps(save.apps, save.appLevels), ...friendHooks(save.friends, save.friendLevels)], 'freeRefreshes');
+
+/** Each refresh costs +step more than the last; the first `freeRefreshes` of the morning cost nothing. */
 export const rerollCost = (save: SaveData) => {
   const b = getBalance(save.difficulty);
-  return b.shop.free ? 0 : roundPrice(b.shop.rerollBase + b.shop.rerollStep * (save.shop?.rerolls ?? 0), b);
+  const n = save.shop?.rerolls ?? 0;
+  const free = freeRefreshes(save);
+  if (b.shop.free || n < free) return 0;
+  return roundPrice(b.shop.rerollBase + b.shop.rerollStep * (n - free), b);
 };
 
-/** Refreshes allowed per morning: 1 by default, more from friends/apps that say so. */
+/** Refreshes allowed per morning (unlimited by default: they just get pricier). */
 export function maxRefreshes(save: SaveData): number {
-  const hooks = [...resolveApps(save.apps), ...friendHooks(save.friends, save.friendLevels)];
-  return getBalance(save.difficulty).shop.maxRefreshes + sum(hooks, 'extraRefreshes');
+  return getBalance(save.difficulty).shop.maxRefreshes;
 }
 export const refreshesLeft = (save: SaveData) => Math.max(0, maxRefreshes(save) - (save.shop?.rerolls ?? 0));
 
@@ -345,20 +351,28 @@ export const closePack = (save: SaveData): SaveData => (save.openPack ? { ...sav
 // ---------- apps ----------
 export const appsFull = (save: SaveData) => save.apps.length >= getBalance(save.difficulty).apps.slots;
 
+/** Installs an app; an app you already have levels up instead (no slot needed). */
 export function installApp(save: SaveData, appId: string, replaceIndex?: number): SaveData {
-  if (save.apps.includes(appId) || !APP_MAP[appId]) return save;
+  if (!APP_MAP[appId]) return save;
+  if (save.apps.includes(appId)) {
+    const lvl = appLevel(save.appLevels, appId);
+    if (lvl >= appMaxLevel(appId)) return save;
+    return { ...save, appLevels: { ...save.appLevels, [appId]: lvl + 1 } };
+  }
   if (!appsFull(save)) return { ...save, apps: [...save.apps, appId] };
   if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.apps.length) return save;
   const apps = save.apps.slice();
+  const out = apps[replaceIndex];
   apps[replaceIndex] = appId;
-  return { ...save, apps };
+  return { ...save, apps, appLevels: withoutLevel(save.appLevels, out) };
 }
 
-export const sellValue = (save: SaveData, appId: string) => getBalance(save.difficulty).apps.sellValue[APP_MAP[appId].rarity];
+/** Uninstalling gives back 🧠: the rarity's value × the app's level. */
+export const sellValue = (save: SaveData, appId: string) => getBalance(save.difficulty).apps.sellValue[APP_MAP[appId].rarity] * appLevel(save.appLevels, appId);
 
 export function uninstallApp(save: SaveData, appId: string): SaveData {
   if (!save.apps.includes(appId)) return save;
-  return { ...save, apps: save.apps.filter((a) => a !== appId), dopamine: save.dopamine + sellValue(save, appId) };
+  return { ...save, apps: save.apps.filter((a) => a !== appId), appLevels: withoutLevel(save.appLevels, appId), dopamine: save.dopamine + sellValue(save, appId) };
 }
 
 export function reorderApps(save: SaveData, order: string[]): SaveData {

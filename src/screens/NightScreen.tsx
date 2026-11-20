@@ -20,6 +20,7 @@ import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
+import { appLevel, appMaxLevel } from '../game/apps';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
@@ -28,7 +29,7 @@ import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
-import { canFollow, followSlots, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
+import { canFollow, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -209,7 +210,10 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   }, [A]);
 
   // ---- promoted apps: GET → real rewarded ad → app goes to the dock ----
-  const doInstall = async (appId: string, replaceIndex?: number) => {
+  // promos you already claimed tonight (the app is installed / levelled up)
+  const [claimedPromos, setClaimed] = useState<string[]>([]);
+  const replacePost = useRef('');
+  const doInstall = async (appId: string, postId: string, replaceIndex?: number) => {
     if (!tourAllows('install')) return;
     A().close();
     A().open('ad');
@@ -217,14 +221,20 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
     A().close();
     if (ok) {
       run().installApp(appId, replaceIndex);
+      setClaimed((c) => [...c, postId]);
       haptic(HAPTIC.success);
       tourNotify('install');
     }
   };
-  const onInstall = (appId: string) => {
-    if (save.apps.includes(appId)) return;
-    if (appsFull(save)) A().askReplace(appId);
-    else doInstall(appId);
+  const onInstall = (appId: string, postId: string) => {
+    if (claimedPromos.includes(postId)) return;
+    const owned = save.apps.includes(appId);
+    if (owned && appLevel(save.appLevels, appId) >= appMaxLevel(appId)) return;
+    if (!owned && appsFull(save)) {
+      replacePost.current = postId;
+      A().askReplace(appId);
+    }
+    else doInstall(appId, postId);
   };
 
   // ---- stay awake (rewarded ad) when the night ends below the target ----
@@ -300,8 +310,9 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             footer={<ComboStack combos={night.activeCombos} maxWidth={W - 84} />}
             onOpenItems={() => A().open('items')}
             onOptions={() => A().open('options')}
-            appInstalled={!!p.appAd && save.apps.includes(p.appAd)}
-            onInstall={p.appAd ? () => onInstall(p.appAd!) : undefined}
+            appInstalled={!!p.appAd && claimedPromos.includes(p.id)}
+            appLevel={p.appAd && save.apps.includes(p.appAd) ? appLevel(save.appLevels, p.appAd) : 0}
+            onInstall={p.appAd ? () => onInstall(p.appAd!, p.id) : undefined}
           />
         )}
       </Animated.View>
@@ -356,6 +367,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}
             onSleep={() => A().open('sleepAsk')}
+            sleepBonus={goSleepBonusPct(ctx.b, night.sleepiness)}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}
             onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
@@ -391,11 +403,17 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
       <ConfirmModal
         visible={overlay === 'sleepAsk'}
         title="Go to sleep?"
-        message={
-          total < night.target
-            ? "Please don't go… just one more post?\nYou haven't reached tonight's target: sleeping now ends the run."
-            : "Please don't go… just one more post?"
-        }
+        message={(() => {
+          const pct = goSleepBonusPct(ctx.b, night.sleepiness);
+          const bonus = Math.round(Math.max(0, night.earned) * pct);
+          const lines = [
+            "Please don't go… just one more post?",
+            `Sleeping now: +${Math.round(pct * 100)}% dopamine (+${bonus}) and your phone charges to ${ctx.b.night.sleepRecharge}%.`,
+            'The sleepier you are, the bigger the bonus… but fall asleep and you get none.',
+          ];
+          if (total + bonus < night.target) lines.push("You haven't reached tonight's target: sleeping now ends the run.");
+          return lines.join('\n\n');
+        })()}
         cancelLabel="Stay"
         confirmLabel="Go to sleep"
         onCancel={() => A().close()}
@@ -421,7 +439,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             <Text style={styles.replaceText}>Which app should {replaceApp ? APP_MAP[replaceApp]?.name : ''} replace?</Text>
             <View style={styles.replaceRow}>
               {save.apps.map((id, i) => (
-                <Pressable key={id} onPress={() => replaceApp && doInstall(replaceApp, i)} testID={`replace-app-${id}`}>
+                <Pressable key={id} onPress={() => replaceApp && doInstall(replaceApp, replacePost.current, i)} testID={`replace-app-${id}`}>
                   <AppIcon id={id} size={46} />
                 </Pressable>
               ))}

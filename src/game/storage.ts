@@ -71,6 +71,7 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       batteryPct: p.batteryPct ?? 100,
       sleepPct: p.sleepPct ?? 0,
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
+      appLevels: p.appLevels ?? {},
       dopamine: (p.dopamine ?? 0) + refund,
       shop: migrateShop(p.shop),
       openPack,

@@ -77,7 +77,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'like-viral', scene: 'night', target: ['like-button'], text: 'Like it!', wait: 'like' },
   { id: 'active', scene: 'night', target: ['active-banner'], text: 'Everything active tonight: the boss, your items, your report. Tap to look.', wait: 'open:active' },
   { id: 'active-close', scene: 'night', target: ['active-banner'], text: 'Close it.', wait: 'close' },
-  { id: 'go-sleep', scene: 'night', target: ['go-to-sleep'], title: 'Go to sleep', text: 'You’ve hit the target. Going to sleep on purpose gives +15%.', wait: 'open:sleepAsk' },
+  { id: 'go-sleep', scene: 'night', target: ['go-to-sleep'], title: 'Go to sleep', text: 'You’ve hit the target. Going to sleep on purpose gives a bonus: the sleepier you are, the bigger it is (fall asleep and you get none).', wait: 'open:sleepAsk' },
   { id: 'go-sleep-ok', scene: 'night', layer: 'modal', target: ['confirm-ok'], text: 'Good night.', wait: 'sleep', backOn: 'close' },
   // ---- the morning (short) ----
   { id: 'wake', scene: 'night-end', target: ['wake-button'], text: 'You made it. Wake up to spend your 🧠.', wait: 'wake' },

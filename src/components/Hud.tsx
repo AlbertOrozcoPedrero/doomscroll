@@ -52,6 +52,8 @@ interface Props {
   friendsCount: number;
   followingCount: number;
   onSleep: () => void;
+  /** Bonus for going to sleep right now (0.15 = +15%) */
+  sleepBonus?: number;
   /** opens / closes the active-effects dropdown */
   onActive: () => void;
   activeOpen?: boolean;
@@ -61,7 +63,7 @@ interface Props {
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0 }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -103,7 +105,7 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         </View>
         {/* Go to sleep (asks first) */}
         <Pressable onPress={onSleep} hitSlop={8} style={styles.sleepBtn} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
-          <Text style={styles.sleepBtnText}>Go sleep</Text>
+          <Text style={styles.sleepBtnText}>{sleepBonus > 0 ? `Sleep +${Math.round(sleepBonus * 100)}%` : 'Go sleep'}</Text>
         </Pressable>
       </View>
 

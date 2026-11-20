@@ -50,7 +50,7 @@ const EFFECTS: Record<FriendId, Effect> = {
   sergi: (v) => ({ description: `[see] [type:drama] [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'drama' ? pos(x, (y) => Math.round(y * v)) : x) } }),
   lucia: (v) => ({ description: `+${v} [icon:heart] every night`, hooks: { extraLikes: v } }),
   marc: () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } }),
-  nil: (v) => ({ description: `+${v} shop refresh${v === 1 ? '' : 'es'} every morning`, hooks: { extraRefreshes: v } }),
+  nil: (v) => ({ description: v === 1 ? 'Your first shop refresh every morning is free' : `Your first ${v} shop refreshes every morning are free`, hooks: { freeRefreshes: v } }),
   bea: (v) => ({ description: `[see] first post of each category tonight [+${v}]`, hooks: { seen: (x, _p, s) => (s.firstOfType ? x + v : x) } }),
   zoe: (v) => ({ description: `Good posts have a ${pct(v)} chance of a linked effect on [see]`, hooks: { seenComboChance: v } }),
   iker: (v) => ({ description: `Mult combos get [mult:+${v}]`, hooks: { comboBonus: v } }),

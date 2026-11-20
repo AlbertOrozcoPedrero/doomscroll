@@ -1,4 +1,4 @@
-import { APPS, AppHooks, AppState, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
+import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
 import { Balance, getBalance } from './balance';
@@ -39,6 +39,7 @@ export interface Ctx {
   /** Apps (in dock order) followed by friends. They also listen to events (`on`). */
   apps: AppHooks[];
   installedApps: string[];
+  appLevels: Record<string, number>;
   /** Tonight's Sunday boss, if any */
   boss: BossId | null;
   weekSeen: Partial<Record<TypeId, number>>;
@@ -55,8 +56,9 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   typeBias: save.typeBias,
   catSeen: save.catSeen,
   catLike: save.catLike,
-  apps: [...resolveApps(save.apps), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
+  apps: [...resolveApps(save.apps, save.appLevels), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
   installedApps: save.apps,
+  appLevels: save.appLevels ?? {},
   boss: bossFor(save, save.day),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
@@ -353,7 +355,8 @@ export function useItem(ctx: Ctx, night: NightState, index: number): NightState 
 /** A promoted app. Installing it (via a real rewarded ad) adds it to your dock. */
 function appAdPost(ctx: Ctx, seed: number, index: number, forced?: string): Post | null {
   const rng = rngFor(seed, 'appad', index);
-  const avail = APPS.filter((a) => !ctx.installedApps.includes(a.id));
+  // apps you don't have, and ones you have that can still level up
+  const avail = APPS.filter((a) => !ctx.installedApps.includes(a.id) || appLevel(ctx.appLevels, a.id) < appMaxLevel(a.id));
   if (!avail.length) return null;
   const app = avail.find((a) => a.id === forced) ?? weightedPick(rng, avail, avail.map((a) => ctx.b.apps.rarityWeights[a.rarity]));
   return {
@@ -722,7 +725,12 @@ export function reportCurrent(ctx: Ctx, night: NightState): NightState {
   return fire(ctx, n, { type: 'report', post: posts[night.index] });
 }
 
-/** You choose to go to sleep: the night ends now (asleep bonus applies, no "stay awake" offer). */
+/** Bonus % for going to sleep on purpose at this sleepiness (more the sleepier you are: push your luck). */
+export const goSleepBonusPct = (b: Balance, sleepiness: number) => b.night.goSleepBonus.find((t) => sleepiness < t.below)?.pct ?? 0;
+/** The bonus a night gets: only when you went to sleep on purpose. */
+const nightBonus = (b: Balance, night: NightState) => (night.wentToSleep && night.earned > 0 ? Math.round(night.earned * goSleepBonusPct(b, night.sleepiness)) : 0);
+
+/** You choose to go to sleep: the night ends now (sleep bonus applies, no "stay awake" offer). */
 export function goToSleep(night: NightState): NightState {
   if (night.ended) return night;
   return { ...night, ended: 'asleep', wentToSleep: true };
@@ -837,9 +845,9 @@ export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
   return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
 }
 
-/** Total the night would score right now (incl. sleep bonus if it ended asleep). */
+/** Total the night would score right now (incl. the bonus if you went to sleep on purpose). */
 export function projectedTotal(ctx: Ctx, night: NightState): number {
-  const bonus = night.ended === 'asleep' && night.earned > 0 ? Math.round(night.earned * ctx.b.night.asleepBonus) : 0;
+  const bonus = nightBonus(ctx.b, night);
   return night.earned + bonus;
 }
 
@@ -853,7 +861,7 @@ export function revive(ctx: Ctx, night: NightState): NightState {
 
 export function finishNight(ctx: Ctx, night: NightState): NightResult {
   const reason = night.ended ?? 'asleep';
-  const bonus = reason === 'asleep' && night.earned > 0 ? Math.round(night.earned * ctx.b.night.asleepBonus) : 0;
+  const bonus = nightBonus(ctx.b, night);
   return {
     day: night.day,
     reason,
@@ -913,8 +921,8 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
     followed: r.followedChannels,
-    // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → +sleepRecharge and rested; fell asleep → +recharge and rested.
-    batteryPct: r.reason === 'battery' ? b.night.deadRecharge : Math.min(100, r.batteryLeft + (r.wentToSleep ? b.night.sleepRecharge : b.night.recharge)),
+    // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → charged to sleepRecharge and rested; fell asleep → +recharge and rested.
+    batteryPct: r.reason === 'battery' ? b.night.deadRecharge : r.wentToSleep ? Math.max(r.batteryLeft, b.night.sleepRecharge) : Math.min(100, r.batteryLeft + b.night.recharge),
     sleepPct: r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
     saved: r.savedPosts,
     stats: {

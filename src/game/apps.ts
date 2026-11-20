@@ -20,8 +20,8 @@ export interface AppState {
 export interface AppHooks {
   /** Display name used in breakdowns (set by resolveApps / friendHooks) */
   label?: string;
-  /** Extra shop refreshes per morning */
-  extraRefreshes?: number;
+  /** Free shop refreshes every morning */
+  freeRefreshes?: number;
   /** Transform the dopamine a post gives when seen (applied in dock order) */
   seen?: (v: number, post: Post, s: AppState) => number;
   /** Transform the dopamine a like gives (applied in dock order) */
@@ -51,57 +51,103 @@ export interface AppDef {
   icon: string;
   color: string;
   rarity: AppRarity;
+  /** Effect at level 1 (see `at` for other levels) */
   description: string;
   hooks: AppHooks;
-  /** Special: copies the app to its right */
+  /** Effect at a level */
+  at: (level?: number) => { description: string; hooks: AppHooks };
+  /** Special: copies the app below it */
   mirror?: boolean;
 }
 
 const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
-// Effect sizes live in balance.ts → appFx (descriptions are built from them).
-const A = BASE.appFx;
+// Effect sizes live in balance.ts → appFx: { base, perLevel } (descriptions are built from them).
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+const r2 = (v: number) => Math.round(v * 100) / 100;
 const minCombo = Math.min(...BASE.combo.mults);
+type FxId = keyof typeof BASE.appFx;
+/** The app's value at a level */
+export const appValue = (id: FxId, level = 1) => {
+  const fx = BASE.appFx[id];
+  return r2(fx.base + fx.perLevel * (Math.max(1, level) - 1));
+};
+/** Highest level this app can reach (1 if it doesn't scale) */
+export const appMaxLevel = (id: string) => (BASE.appFx[id as FxId]?.perLevel ? BASE.apps.maxLevel : 1);
+
+type Effect = (v: number) => { description: string; hooks: AppHooks };
+const EFFECTS: Record<FxId, Effect> = {
+  snappy: (v) => ({ description: `[see] [type:travel] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'travel' ? x + v : x) } }),
+  loopz: (v) => ({ description: `[see] [type:fitness] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'fitness' ? x + v : x) } }),
+  threadly: (v) => ({ description: `[see] [type:drama] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'drama' ? x + v : x) } }),
+  memedex: (v) => ({ description: `[see] [type:memes] [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'memes' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  pawprint: (v) => ({ description: `[see] [type:pets] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'pets' ? x + v : x) } }),
+  doomshield: (v) => ({ description: `[see] bad posts [+${v}] (never above 0)`, hooks: { seen: (x) => (x < 0 ? Math.min(0, x + v) : x) } }),
+  foodiecam: (v) => ({ description: `[like] [type:food] [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'food' ? pos(x, (y) => y * v) : x) } }),
+  nightmode: (v) => ({ description: `Sleepiness per post −${pct(v)}`, hooks: { sleepMult: 1 - v } }),
+  batterysaver: (v) => ({ description: `Swipes use ${pct(v)} less battery`, hooks: { batteryMult: 1 - v } }),
+  raredar: (v) => ({ description: `[see] rare & viral posts [mult:${v}]`, hooks: { seen: (x, p) => (p.rarity !== 'common' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  streaks: (v) => ({ description: `[see] [+${v}], +1 more every ${BASE.streaksEvery} posts tonight`, hooks: { seen: (x, _p, s) => x + v + Math.floor(s.seenCount / BASE.streaksEvery) } }),
+  likefarm: (v) => ({ description: `+${v} [icon:heart] every night`, hooks: { extraLikes: v } }),
+  hypehouse: (v) => ({ description: `[like] [+${v}]`, hooks: { like: (x) => x + v } }),
+  hodl: (v) => ({ description: `[like] [type:crypto] never negative, then [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'crypto' ? Math.round(Math.abs(x) * v) : x) } }),
+  snitch: (v) => ({ description: `+${v} [icon:flag] every night`, hooks: { extraReports: v } }),
+  combocoach: (v) => ({ description: `Mult combos get [mult:+${v}] (×${minCombo} → ×${minCombo + v})`, hooks: { comboBonus: v } }),
+  doubletap: (v) => ({ description: `[see] good posts [mult:${v}]. Put it last!`, hooks: { seen: (x) => pos(x, (y) => Math.round(y * v)) } }),
+};
+
+/** An app whose effect scales with its level (from balance.ts → appFx) */
+const lv = (id: FxId, name: string, icon: string, color: string, rarity: AppRarity): AppDef => {
+  const at = (level = 1) => EFFECTS[id](appValue(id, level));
+  return { id, name, icon, color, rarity, at, description: at(1).description, hooks: at(1).hooks };
+};
+/** An app that doesn't level */
+const fixed = (id: string, name: string, icon: string, color: string, rarity: AppRarity, description: string, hooks: AppHooks, mirror?: boolean): AppDef => ({
+  id, name, icon, color, rarity, description, hooks, at: () => ({ description, hooks }), ...(mirror ? { mirror } : {}),
+});
 
 export const APPS: AppDef[] = [
-  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: `[see] [type:travel] [+${A.snappy}]`, hooks: { seen: (v, p) => (p.type === 'travel' ? v + A.snappy : v) } },
-  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: `[see] [type:fitness] [+${A.loopz}]`, hooks: { seen: (v, p) => (p.type === 'fitness' ? v + A.loopz : v) } },
-  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: `[see] [type:drama] [+${A.threadly}]`, hooks: { seen: (v, p) => (p.type === 'drama' ? v + A.threadly : v) } },
-  { id: 'memedex', name: 'MemeDex', icon: '🤣', color: '#a18cd1', rarity: 'common', description: `[see] [type:memes] [mult:${A.memedex}]`, hooks: { seen: (v, p) => (p.type === 'memes' ? pos(v, (x) => Math.round(x * A.memedex)) : v) } },
-  { id: 'pawprint', name: 'PawPrint', icon: '🐾', color: '#ff9a5a', rarity: 'common', description: `[see] [type:pets] [+${A.pawprint}]`, hooks: { seen: (v, p) => (p.type === 'pets' ? v + A.pawprint : v) } },
-  { id: 'doomshield', name: 'Doom Shield', icon: '🛡️', color: '#5ec8ff', rarity: 'common', description: `[see] bad posts [+${A.doomshield}] (never above 0)`, hooks: { seen: (v) => (v < 0 ? Math.min(0, v + A.doomshield) : v) } },
-  { id: 'exblocker', name: 'Ex-Blocker', icon: '🚫', color: '#ff5252', rarity: 'common', description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } },
-  { id: 'lofi', name: 'Lofi Radio', icon: '🎧', color: '#8ab4ff', rarity: 'common', description: '[type:asmr] no longer makes you sleepier', hooks: { sleepFlat: (p) => (p.type === 'asmr' ? -BASE.categories.asmr.sleep : 0) } },
-  { id: 'foodiecam', name: 'FoodieCam', icon: '🍜', color: '#f9d423', rarity: 'uncommon', description: `[like] [type:food] [mult:${A.foodiecam}]`, hooks: { like: (v, p) => (p.type === 'food' ? pos(v, (x) => x * A.foodiecam) : v) } },
-  { id: 'nightmode', name: 'Night Mode', icon: '🌙', color: '#3a3f8f', rarity: 'uncommon', description: `Sleepiness per post −${pct(A.nightmode)}`, hooks: { sleepMult: 1 - A.nightmode } },
-  { id: 'batterysaver', name: 'Battery Saver', icon: '🔋', color: '#3ddc84', rarity: 'uncommon', description: `Swipes use ${pct(A.batterysaver)} less battery`, hooks: { batteryMult: 1 - A.batterysaver } },
-  { id: 'raredar', name: 'Rarity Radar', icon: '📡', color: '#ffcc33', rarity: 'uncommon', description: `[see] rare & viral posts [mult:${A.raredar}]`, hooks: { seen: (v, p) => (p.rarity !== 'common' ? pos(v, (x) => Math.round(x * A.raredar)) : v) } },
-  { id: 'streaks', name: 'Streaks', icon: '🔥', color: '#ff7a3d', rarity: 'uncommon', description: `[see] [+${A.streaksBase}], +1 more every ${A.streaksEvery} posts tonight`, hooks: { seen: (v, _p, s) => v + A.streaksBase + Math.floor(s.seenCount / A.streaksEvery) } },
-  { id: 'likefarm', name: 'Like Farm', icon: '👍', color: '#ffd23f', rarity: 'uncommon', description: `+${A.likefarm} [icon:heart] every night`, hooks: { extraLikes: A.likefarm } },
-  { id: 'hypehouse', name: 'Hype House', icon: '📣', color: '#ff4dd2', rarity: 'uncommon', description: `[like] [+${A.hypehouse}]`, hooks: { like: (v) => v + A.hypehouse } },
-  { id: 'hodl', name: 'HODL Wallet', icon: '🪙', color: '#f7971e', rarity: 'uncommon', description: `[like] [type:crypto] never negative, then [mult:${A.hodl}]`, hooks: { like: (v, p) => (p.type === 'crypto' ? Math.round(Math.abs(v) * A.hodl) : v) } },
-  { id: 'snitch', name: 'Snitch', icon: '👮', color: '#5f72bd', rarity: 'uncommon', description: `+${A.snitch} [icon:flag] every night`, hooks: { extraReports: A.snitch } },
-  { id: 'combocoach', name: 'Combo Coach', icon: '🔗', color: '#ffd23f', rarity: 'rare', description: `Mult combos get [mult:+${A.combocoach}] (×${minCombo} → ×${minCombo + A.combocoach})`, hooks: { comboBonus: A.combocoach } },
-  { id: 'doubletap', name: 'Double Tap', icon: '💯', color: '#ff3d7f', rarity: 'rare', description: `[see] good posts [mult:${A.doubletap}]. Put it last!`, hooks: { seen: (v) => pos(v, (x) => Math.round(x * A.doubletap)) } },
-  { id: 'mirror', name: 'Mirror', icon: '🪞', color: '#c6a7ff', rarity: 'rare', description: 'Copies the app below it', hooks: {}, mirror: true },
+  lv('snappy', 'Snappy', '📸', '#ffcc00', 'common'),
+  lv('loopz', 'Loopz', '🎞️', '#ff3d7f', 'common'),
+  lv('threadly', 'Threadly', '🧵', '#cccccc', 'common'),
+  lv('memedex', 'MemeDex', '🤣', '#a18cd1', 'common'),
+  lv('pawprint', 'PawPrint', '🐾', '#ff9a5a', 'common'),
+  lv('doomshield', 'Doom Shield', '🛡️', '#5ec8ff', 'common'),
+  fixed('exblocker', 'Ex-Blocker', '🚫', '#ff5252', 'common', '[type:ex] never shows up again', { typeWeight: (t) => (t === 'ex' ? 0 : 1) }),
+  fixed('lofi', 'Lofi Radio', '🎧', '#8ab4ff', 'common', '[type:asmr] no longer makes you sleepier', { sleepFlat: (p) => (p.type === 'asmr' ? -BASE.categories.asmr.sleep : 0) }),
+  lv('foodiecam', 'FoodieCam', '🍜', '#f9d423', 'uncommon'),
+  lv('nightmode', 'Night Mode', '🌙', '#3a3f8f', 'uncommon'),
+  lv('batterysaver', 'Battery Saver', '🔋', '#3ddc84', 'uncommon'),
+  lv('raredar', 'Rarity Radar', '📡', '#ffcc33', 'uncommon'),
+  lv('streaks', 'Streaks', '🔥', '#ff7a3d', 'uncommon'),
+  lv('likefarm', 'Like Farm', '👍', '#ffd23f', 'uncommon'),
+  lv('hypehouse', 'Hype House', '📣', '#ff4dd2', 'uncommon'),
+  lv('hodl', 'HODL Wallet', '🪙', '#f7971e', 'uncommon'),
+  lv('snitch', 'Snitch', '👮', '#5f72bd', 'uncommon'),
+  lv('combocoach', 'Combo Coach', '🔗', '#ffd23f', 'rare'),
+  lv('doubletap', 'Double Tap', '💯', '#ff3d7f', 'rare'),
+  fixed('mirror', 'Mirror', '🪞', '#c6a7ff', 'rare', 'Copies the app below it', {}, true),
 ];
 
 export const APP_MAP = Object.fromEntries(APPS.map((a) => [a.id, a])) as Record<string, AppDef>;
 
-/** Resolves the dock into the effective, ordered list of hook sets (Mirror copies its right neighbour). */
-export function resolveApps(ids: string[]): AppHooks[] {
+/** An app's level (missing = 1) */
+export const appLevel = (levels: Record<string, number> | undefined, id: string) => levels?.[id] ?? 1;
+
+/** Resolves the dock into the effective, ordered list of hook sets at each app's level (Mirror copies the app below it, at its level). */
+export function resolveApps(ids: string[], levels: Record<string, number> = {}): AppHooks[] {
   const defs = ids.map((id) => APP_MAP[id]).filter(Boolean);
+  const lvTag = (id: string) => (appLevel(levels, id) > 1 ? ` Lv ${appLevel(levels, id)}` : '');
   return defs.map((d, i) => {
-    if (!d.mirror) return { ...d.hooks, label: `${d.icon} ${d.name}` };
+    if (!d.mirror) return { ...d.at(appLevel(levels, d.id)).hooks, label: `${d.icon} ${d.name}${lvTag(d.id)}` };
     const right = defs.slice(i + 1).find((x) => !x.mirror);
-    return right ? { ...right.hooks, label: `${d.icon} Mirror (${right.name})` } : { label: `${d.icon} Mirror` };
+    return right ? { ...right.at(appLevel(levels, right.id)).hooks, label: `${d.icon} Mirror (${right.name}${lvTag(right.id)})` } : { label: `${d.icon} Mirror` };
   });
 }
 
 export const applySeen = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: AppHooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'extraRefreshes' | 'seenComboChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'freeRefreshes' | 'seenComboChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: AppHooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: AppHooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

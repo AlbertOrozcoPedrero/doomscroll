@@ -2,7 +2,8 @@ import { UNLIMITED_SLOTS } from '../game/balance';
 import { ReactNode } from 'react';
 import { IconText } from './Icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { APP_MAP } from '../game/apps';
+import { APP_MAP, appLevel } from '../game/apps';
+import { useRunStore } from '../state/runStore';
 import { FRIEND_MAP, friendText } from '../game/friends';
 import { colors, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
@@ -56,6 +57,7 @@ interface AppsProps {
 }
 
 export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, onDragStateChange, help }: AppsProps) {
+  const levels = useRunStore((s) => s.save?.appLevels);
   return (
     <View style={styles.section} testID="apps-section">
       <Header title="📲 Apps" count={apps.length} slots={slots} />
@@ -74,12 +76,19 @@ export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, on
             return (
               <Removable enabled={!!(onUninstall && sellValue)} label="Uninstall" sub={sellValue ? `+${sellValue(id)} 🧠` : ''} onRemove={() => onUninstall?.(id)} testID={`uninstall-${id}`}>
               <View style={[styles.row, dragging && styles.rowDragging]} testID={`app-row-${id}`}>
-                <AppIcon id={id} size={46} showName={false} />
+                <AppIcon id={id} size={46} showName={false} badge />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {a.name} <Text style={[styles.rarity, { color: RARITY_COLOR[a.rarity] }]}>{a.rarity.toUpperCase()}</Text>
-                  </Text>
-                  <RichText text={a.description} size={12} />
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>
+                      {a.name}
+                    </Text>
+                    {appLevel(levels, id) > 1 && (
+                      <Text style={styles.level} testID={`app-level-${id}`}>
+                        Lv {appLevel(levels, id)}
+                      </Text>
+                    )}
+                  </View>
+                  <RichText text={a.at(appLevel(levels, id)).description} size={12} />
                 </View>
                 {handle}
               </View>
@@ -145,6 +154,8 @@ const styles = StyleSheet.create({
   slot: { color: colors.textDim, fontWeight: '900', width: 12, textAlign: 'center' },
   name: { color: colors.text, fontWeight: '900', fontSize: 15 },
   rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  level: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
   sub: { color: colors.textDim, fontWeight: '600', fontSize: 12 },
   desc: { color: colors.text, fontSize: 13, marginTop: 1 },
   remove: { color: colors.danger, fontSize: 11, fontWeight: '800', marginTop: 3 },

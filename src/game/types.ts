@@ -269,6 +269,8 @@ export interface SaveData {
   saved: Post[];
   /** Installed apps, in order (left → right = order of effect) */
   apps: string[];
+  /** App levels (missing = 1). The same app again (from a promoted post) levels it up. */
+  appLevels?: Record<string, number>;
   /** Friends (max 5), order doesn't matter */
   friends: string[];
   /** Friend levels (missing = 1). Another copy of a friend you have levels it up. */

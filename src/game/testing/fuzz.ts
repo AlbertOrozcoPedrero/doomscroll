@@ -188,6 +188,8 @@ function randomAction(r: Rng): Action {
       return { kind, type: t, action: r() < 0.5 ? 'see' : 'like', amount: Math.round((r() - 0.4) * 4) };
     case 'item':
       return { kind, key: pick(r, allItemKeys()) };
+    case 'doubleEarned':
+      return { kind, max: Math.floor(r() * 100) };
   }
 }
 

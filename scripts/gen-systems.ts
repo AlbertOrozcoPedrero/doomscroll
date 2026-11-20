@@ -3,7 +3,7 @@
  * Run: npm run systems
  */
 import { writeFileSync } from 'node:fs';
-import { APPS } from '../src/game/apps';
+import { appMaxLevel, APPS } from '../src/game/apps';
 import { BASE, DIFFICULTIES, roundPrice, UNLIMITED_SLOTS } from '../src/game/balance';
 import { NIGHTS_PER_WEEK } from '../src/game/run';
 import { TAGS, tagScope, TYPES, UNIVERSAL_TAGS } from '../src/game/content';
@@ -79,7 +79,7 @@ p(`Written "If the next post is [X] (×N)": (×N) = how many posts it still wait
 p('## 4. Night end, battery, sleep, target', '');
 p(`- 🔋 Battery: −${b.battery.perSwipe}% per swipe (nothing else uses battery). Max ${b.start.battery}% (+${b.perLevel.battery}% per Bigger Battery level).`);
 p(`- 😴 Sleepiness: +${b.sleep.basePerPost} per post + the category's value, +${b.sleep.lateExtra} after ${b.sleep.lateAfterPosts} posts, idle +${b.sleep.idlePerSec}/s. Drowsy effect at ${b.sleep.drowsyAt}% / ${b.sleep.veryDrowsyAt}%.`);
-p(`- Falling asleep: +${b.night.asleepBonus * 100}% bonus. Dead phone: no bonus. ${b.night.forgotChargeChance * 100}% of nights you forgot to charge (${b.night.forgotChargeLevel * 100}%).`);
+p(`- **Go to sleep** on purpose: +${b.night.goSleepBonus.map((t, i) => `${Math.round(t.pct * 100)}% (sleepiness ${i ? b.night.goSleepBonus[i - 1].below : 0}–${Math.min(100, t.below)})`).join(', ')} of tonight's 🧠, and the phone charges to ${b.night.sleepRecharge}%. Falling asleep: no bonus, +${b.night.recharge}% battery. Dead phone: no bonus, ${b.night.deadRecharge}% battery but −${b.night.deadSleepRecover} sleepiness only. ${b.night.forgotChargeChance * 100}% of nights you forgot to charge (${b.night.forgotChargeLevel * 100}%).`);
 p(`- 🎯 Target: ${b.target.base} + ${b.target.perNight}·n + ${b.target.accel}·n² (n = night − 1). Missing it ends the run.`);
 p(`- 📺 Stay awake (rewarded ad, ${b.monetization.revivesPerNight}× per night, only if below target): −${b.monetization.reviveSleep}% sleep or +${b.monetization.reviveBatteryPct}% battery.`, '');
 
@@ -125,8 +125,8 @@ p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.f
 for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(friendText(f, 1))} | ${friendMaxLevel(f.id) > 1 ? plain(friendText(f, b.friends.maxLevel)) : "doesn't level"} |`);
 p('');
 
-p(`## 9. Apps (${b.apps.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.apps.slots}`}, from promoted posts in the feed → real rewarded ad)`, '', `Applied **in list order, top → bottom**, before friends. 0–${b.appAds.chances.length} promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}).`, '', '| App | Rarity | Effect |', '|---|---|---|');
-for (const a of APPS) p(`| ${a.icon} ${a.name} | ${a.rarity} | ${plain(a.description)} |`);
+p(`## 9. Apps (${b.apps.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.apps.slots}`}, from promoted posts in the feed → real rewarded ad)`, '', `Applied **in list order, top → bottom**, before friends. 0–${b.appAds.chances.length} promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}). **Levels:** a promoted post for an app you already have levels it up (up to Lv ${b.apps.maxLevel}), like friends; uninstalling gives back the rarity value × its level (${Object.entries(b.apps.sellValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠 per level). Rarity shows as the same C / U / R badge as friends.`, '', `| App | Rarity | Lv 1 | Lv ${b.apps.maxLevel} |`, '|---|---|---|---|');
+for (const a of APPS) p(`| ${a.icon} ${a.name} | ${a.rarity} | ${plain(a.at(1).description)} | ${appMaxLevel(a.id) > 1 ? plain(a.at(b.apps.maxLevel).description) : "doesn't level"} |`);
 p('');
 
 p('## 10. How effects can work (hook types)', '');
@@ -139,7 +139,7 @@ p('| `batteryMult` | change battery per swipe | Battery Saver, The Tech Guy |');
 p('| `typeWeight` | change how often a category appears (0 = never) | Ex-Blocker, The Zen One |');
 p('| `comboBonus` | add to every combo multiplier | Combo Coach, The Combo Kid |');
 p('| `extraLikes` / `extraReports` | more charges per night | Like Farm, The Plug, Snitch |');
-p('| `extraRefreshes` | more shop refreshes per morning | The Bargain Hunter |');
+p('| `freeRefreshes` | free shop refreshes every morning | The Bargain Hunter |');
 p('| `seen` + `firstOfType` | bonus the first time a category appears tonight | The Variety Seeker |');
 p('| `mirror` (apps only) | copy the app below | Mirror |', '');
 
