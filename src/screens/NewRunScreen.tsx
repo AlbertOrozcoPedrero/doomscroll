@@ -1,5 +1,6 @@
 /**
- * New run: pick the difficulty (a horizontal row of cards), then where you scroll (bed, bathroom, bus).
+ * New run: pick the difficulty, then where you scroll (bed, bathroom, bus): both as small icon tiles, at most
+ * 3 per row, with the selected one's text in a box below.
  * The background is the chosen place, live (night, animated), under a violet gradient like the main menu,
  * so the options stay readable. A full screen, not a drawer.
  */
@@ -10,9 +11,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
 import { Icon, IconName } from '../components/Icons';
 import { LOCATION_ICON, LocationScene } from '../components/scenes/LocationScene';
+import { NATIVE } from '../components/scenes/forever';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { LOCATION_MAP, LOCATIONS, LocationId } from '../game/locations';
 import { colors } from '../theme';
+
+const DIFFICULTY_ICON: Record<Difficulty, IconName> = { easy: 'moon', normal: 'phone', hard: 'flame', test: 'gear' };
 
 // same violet as the main menu, lighter in the middle so the place shows through
 const SCRIM = ['rgba(58,34,168,0.62)', 'rgba(58,34,168,0.30)', 'rgba(58,34,168,0.12)', 'rgba(26,16,72,0.88)'] as const;
@@ -33,21 +37,25 @@ export function NewRunScreen({ difficulty: d0, location: l0, onStart, onBack }: 
   // cross-fade the background when the place changes: the old one stays underneath while the new one fades in
   const [under, setUnder] = useState<LocationId>(l0);
   const fade = useRef(new Animated.Value(1)).current;
+  // the new place must be invisible on its very first frame, so the fade is reset *before* it renders
+  // (resetting it in an effect showed one full frame of the new place before the fade started)
+  const pickLocation = (l: LocationId) => {
+    if (l === location) return;
+    fade.stopAnimation();
+    fade.setValue(0);
+    setLocation(l);
+  };
   useEffect(() => {
     if (location === under) return;
-    fade.setValue(0);
-    Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: true }).start(({ finished }) => finished && setUnder(location));
+    const a = Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: NATIVE });
+    a.start(({ finished }) => finished && setUnder(location));
+    return () => a.stop();
   }, [location, under, fade]);
 
   const loc = LOCATION_MAP[location];
-  const cardW = Math.min(230, W * 0.58);
-  // start with the current difficulty in view
-  const diffScroll = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
-  useEffect(() => {
-    const i = (Object.keys(DIFFICULTIES) as Difficulty[]).indexOf(d0);
-    const t = setTimeout(() => diffScroll.current?.scrollTo({ x: Math.max(0, i * (cardW + 10) - 20), animated: false }), 0);
-    return () => clearTimeout(t);
-  }, [d0, cardW]);
+  // bento: at most 3 tiles per row (difficulty and location alike), text in a box below
+  const COLS = 3;
+  const tileW = Math.floor((W - 40 - (COLS - 1) * 10) / COLS);
 
   return (
     <View style={StyleSheet.absoluteFill} testID="new-run-screen">
@@ -70,33 +78,37 @@ export function NewRunScreen({ difficulty: d0, location: l0, onStart, onBack }: 
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
         <Text style={styles.section}>Difficulty</Text>
-        <ScrollView ref={diffScroll as never} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.diffRow} snapToInterval={cardW + 10} decelerationRate="fast" testID="difficulty-picker">
+        <View style={styles.grid} testID="difficulty-picker">
           {(Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => (
-            <Pressable key={d} onPress={() => setDifficulty(d)} style={[styles.diff, { width: cardW }, d === difficulty && styles.selected, d === 'test' && styles.diffTest]} testID={`new-run-${d}`}>
-              <View style={styles.diffHead}>
-                <Text style={styles.diffName}>{DIFFICULTIES[d].label}</Text>
-                {d === difficulty && <Icon name="check" size={18} color={colors.accent} shadow={false} />}
-              </View>
-              <Text style={styles.diffDesc}>{DIFFICULTIES[d].description}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-
-        <Text style={styles.section}>Where are you scrolling?</Text>
-        <View style={styles.locRow}>
-          {LOCATIONS.map((l) => (
-            <Pressable key={l.id} onPress={() => setLocation(l.id)} style={[styles.loc, l.id === location && styles.selected]} testID={`location-${l.id}`}>
-              <Icon name={LOCATION_ICON[l.id]} size={30} color="#fff" shadow={false} />
-              <Text style={styles.locName}>{l.name}</Text>
+            <Pressable key={d} onPress={() => setDifficulty(d)} style={[styles.tile, { width: tileW }, d === difficulty && styles.selected, d === 'test' && styles.diffTest]} testID={`new-run-${d}`}>
+              <Icon name={DIFFICULTY_ICON[d]} size={28} color="#fff" shadow={false} />
+              <Text style={[styles.tileName, tileW < 115 && { fontSize: 13 }]} numberOfLines={1} adjustsFontSizeToFit>
+                {DIFFICULTIES[d].label}
+              </Text>
             </Pressable>
           ))}
         </View>
-        <View style={styles.locInfo} testID="location-info">
-          <Text style={styles.locBlurb}>{loc.blurb}</Text>
+        <View style={styles.info} testID="difficulty-info">
+          <Text style={styles.infoText}>{DIFFICULTIES[difficulty].description}</Text>
+        </View>
+
+        <Text style={styles.section}>Where are you scrolling?</Text>
+        <View style={styles.grid}>
+          {LOCATIONS.map((l) => (
+            <Pressable key={l.id} onPress={() => pickLocation(l.id)} style={[styles.tile, { width: tileW }, l.id === location && styles.selected]} testID={`location-${l.id}`}>
+              <Icon name={LOCATION_ICON[l.id]} size={28} color="#fff" shadow={false} />
+              <Text style={[styles.tileName, tileW < 115 && { fontSize: 13 }]} numberOfLines={1} adjustsFontSizeToFit>
+                {l.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.info} testID="location-info">
+          <Text style={styles.infoText}>{loc.blurb}</Text>
           {loc.mutations.length ? (
             loc.mutations.map((m) => (
               <View key={m.id} style={{ flexDirection: 'row', gap: 6 }}>
-                <Text style={styles.locBlurb}>•</Text>
+                <Text style={styles.infoText}>•</Text>
                 <RichText text={m.description} size={13} />
               </View>
             ))
@@ -125,18 +137,13 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.text, fontWeight: '900', fontSize: 26, ...shadow },
   section: { color: '#e4e0f6', fontWeight: '900', fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', marginTop: 18, marginBottom: 10, marginHorizontal: 20, ...shadow },
-  diffRow: { paddingHorizontal: 20, gap: 10 },
-  diff: { backgroundColor: 'rgba(16,14,28,0.86)', borderRadius: 18, padding: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.08)', gap: 4, minHeight: 112 },
-  diffHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 },
+  tile: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,14,28,0.86)', borderRadius: 18, paddingVertical: 16, paddingHorizontal: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.08)' },
+  tileName: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  info: { marginHorizontal: 20, marginTop: 10, backgroundColor: 'rgba(16,14,28,0.7)', borderRadius: 14, padding: 12, gap: 4 },
+  infoText: { color: '#e4e0f6', fontSize: 14, lineHeight: 19 },
   selected: { borderColor: colors.accent, backgroundColor: 'rgba(32,18,48,0.92)' },
   diffTest: { borderStyle: 'dashed' },
-  diffName: { color: colors.text, fontWeight: '900', fontSize: 18 },
-  diffDesc: { color: '#c9c5dc', fontSize: 13, lineHeight: 18 },
-  locRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20 },
-  loc: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,14,28,0.86)', borderRadius: 18, paddingVertical: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.08)' },
-  locName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  locInfo: { marginHorizontal: 20, marginTop: 10, backgroundColor: 'rgba(16,14,28,0.7)', borderRadius: 14, padding: 12, gap: 4 },
-  locBlurb: { color: '#e4e0f6', fontSize: 14 },
   noRules: { color: '#b7b2cc', fontSize: 13, fontStyle: 'italic' },
   footer: { paddingHorizontal: 20, paddingTop: 10 },
   start: { backgroundColor: colors.accent, borderRadius: 20, paddingVertical: 16, alignItems: 'center', gap: 2 },
