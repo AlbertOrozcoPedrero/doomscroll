@@ -1,8 +1,10 @@
 /** Main menu: the animated card wall sits behind the menu, and stays still with Reduce Motion on. */
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { makeSave } from '../../../test/fixtures';
 import { MenuScreen } from '../MenuScreen';
+import { TILT_DEG, wallCardAt } from '../../components/MenuWall';
+import WALL from '../../../assets/menu/wall.json';
 
 const menu = () => <MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} />;
 // let the Reduce Motion lookup (a promise) settle
@@ -11,13 +13,12 @@ const flush = () => act(async () => {});
 afterEach(() => jest.restoreAllMocks());
 
 describe('main menu wall', () => {
-  it('renders the wall behind the menu, without touches, and the menu still works', async () => {
+  it('renders the wall behind the menu, and the menu still works', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     await render(menu());
     await flush();
-    const wall = screen.getByTestId('menu-wall');
-    expect(wall.props.pointerEvents).toBe('none');
-    expect(screen.getByTestId('menu-scrim')).toBeTruthy();
+    expect(screen.getByTestId('menu-wall')).toBeTruthy();
+    expect(screen.getByTestId('menu-scrim').props.pointerEvents).toBe('none');
     // first child: everything else is drawn on top of it
     expect(screen.getByTestId('menu-continue')).toBeTruthy();
     expect(screen.getByTestId('menu-new-run')).toBeTruthy();
@@ -40,5 +41,39 @@ describe('main menu wall', () => {
     expect(screen.getByTestId('menu-wall')).toBeTruthy();
     expect(timing).not.toHaveBeenCalled();
     expect(loop).not.toHaveBeenCalled();
+  });
+
+  it('maps a screen point back to the card under it (tilt + scroll), for every post card', () => {
+    const W = 393, H = 852, tileW = W, tileH = Math.round((W * WALL.height) / WALL.width), k = WALL.width / tileW;
+    const side = Math.ceil(Math.hypot(W, H)) + tileW, a = (TILT_DEG * Math.PI) / 180;
+    for (const progress of [0, 0.37]) {
+      for (const card of WALL.cards.filter((c) => c.kind === 'post' && c.y > 0 && c.y + c.h < WALL.height)) {
+        // card centre in the layer (tile column 1, the tile whose top is at 0), then forward: scroll, rotate
+        const lx = tileW * 2 + (card.x + card.w / 2) / k, ly = (card.y + card.h / 2) / k - progress * tileH;
+        const ux = lx - side / 2, uy = ly - side / 2;
+        const x = W / 2 + Math.cos(a) * ux - Math.sin(a) * uy, y = H / 2 + Math.sin(a) * ux + Math.cos(a) * uy;
+        const hit = wallCardAt(x, y, W, H, progress);
+        expect(hit).not.toBeNull();
+        expect(Math.abs(hit!.left - lx)).toBeLessThan(1);
+      }
+    }
+    // a friend card doesn't react
+    const friend = WALL.cards.find((c) => c.kind === 'friend' && c.y > 0)!;
+    const lx = tileW * 2 + (friend.x + friend.w / 2) / k, ly = (friend.y + friend.h / 2) / k;
+    const ux = lx - side / 2, uy = ly - side / 2;
+    expect(wallCardAt(W / 2 + Math.cos(a) * ux - Math.sin(a) * uy, H / 2 + Math.sin(a) * ux + Math.cos(a) * uy, W, H, 0)).toBeNull();
+  });
+
+  it('tapping a post on the wall pops a heart on it', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true); // still wall: position is known
+    await render(menu());
+    await flush();
+    const { width: W, height: H } = require('react-native').Dimensions.get('window');
+    let pt: [number, number] | null = null;
+    for (let y = 40; y < H && !pt; y += 23) for (let x = 20; x < W && !pt; x += 23) if (wallCardAt(x, y, W, H, 0)) pt = [x, y];
+    expect(pt).not.toBeNull();
+    expect(screen.queryAllByTestId('wall-heart')).toHaveLength(0);
+    await fireEvent.press(screen.getByTestId('menu-wall'), { nativeEvent: { pageX: pt![0], pageY: pt![1] } });
+    expect(screen.getAllByTestId('wall-heart').length).toBeGreaterThan(0);
   });
 });

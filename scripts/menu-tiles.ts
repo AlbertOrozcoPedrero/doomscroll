@@ -147,6 +147,8 @@ for (let c = 0; c < COLS; c++) {
 }
 
 let body = '';
+/** Where each card sits in the tile (1x), so the menu can tell which card a tap landed on. */
+const cards: { x: number; y: number; w: number; h: number; kind: Slot['kind'] }[] = [];
 columns.forEach((col, c) => {
   const x = c * PITCH_X + GAP / 2;
   const phase = PHASE[c] * PITCH_Y;
@@ -155,6 +157,7 @@ columns.forEach((col, c) => {
     const y = phase + k * PITCH_Y + GAP / 2;
     if (y + CARD_H <= 0 || y >= TILE_H) continue;
     const s = col[(k + ROWS) % ROWS];
+    cards.push({ x, y: Math.round(y * 10) / 10, w: CARD_W, h: CARD_H, kind: s.kind });
     body += s.kind === 'post' ? postCard(x, y, s.type, s.special) : s.kind === 'friend' ? friendCard(x, y, s.id) : brainCard(x, y);
   }
 });
@@ -178,6 +181,6 @@ async function main() {
   }
   await browser.close();
   // keep the tile size in one place for the component
-  fs.writeFileSync(path.join(out, 'wall.json'), JSON.stringify({ width: TILE_W, height: TILE_H }) + '\n');
+  fs.writeFileSync(path.join(out, 'wall.json'), JSON.stringify({ width: TILE_W, height: TILE_H, cards }) + '\n');
 }
 main();
