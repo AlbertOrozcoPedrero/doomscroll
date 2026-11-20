@@ -80,12 +80,18 @@ export function KindChip({ kind, small }: { kind: PostKind; small?: boolean }) {
   );
 }
 
-/** Red "Mult ×2" box (Balatro-style). Accepts "1.5" (→ ×1.5) or "+1" (→ +1). */
+/**
+ * A multiplier on 🧠: a red [×2] box followed by the brain icon (like "+4 🧠" for flat bonuses).
+ * Accepts "1.5" (→ ×1.5) or "+1" (→ ×+1: adds 1 to a multiplier).
+ */
 export function MultChip({ value, small }: { value: string; small?: boolean }) {
-  const label = value.startsWith('+') ? `Mult ${value}` : `Mult ×${value}`;
+  const label = `×${value}`;
   return (
-    <View style={[styles.chip, styles.multChip, small && styles.small]}>
-      <Text style={[styles.text, { color: '#fff' }, small && styles.smallText]}>{label}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <View style={[styles.chip, styles.multChip, small && styles.small]}>
+        <Text style={[styles.text, { color: '#fff' }, small && styles.smallText]}>{label}</Text>
+      </View>
+      <Brain size={small ? 16 : 19} />
     </View>
   );
 }
