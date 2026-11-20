@@ -207,8 +207,15 @@ describe('end of the night', () => {
     expect(st.getState().finish()).toMatchObject({ reason: 'asleep', wentToSleep: true });
   });
 
-  it('battery dies below the target: stay-awake offer → watch the ad → keep playing', () => {
+  it('no stay-awake ad: running out of battery / sleep below the target goes straight to the outro', () => {
     const st = makeNightStore(makeSave(), { battery: 1, earned: 0 }, { adReady: true });
+    st.getState().swipe();
+    expect(st.getState().phase).toBe('outro-battery');
+    expect(st.getState().prompt).toBe(null);
+  });
+
+  it('(revive kept in code, off by default) with a revive left: stay-awake offer → watch the ad → keep playing', () => {
+    const st = makeNightStore(makeSave(), { battery: 1, earned: 0, revivesLeft: 1 }, { adReady: true });
     st.getState().swipe();
     expect(st.getState().phase).toBe('prompt');
     expect(st.getState().prompt).toBe('battery');

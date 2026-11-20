@@ -444,7 +444,8 @@ export const BASE: Balance = {
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
-  monetization: { revivesPerNight: 1, reviveSleep: 10, reviveBatteryPct: 10 },
+  // revivesPerNight 0: running out of sleep or battery never offers an ad to keep going (the revive code stays, off)
+  monetization: { revivesPerNight: 0, reviveSleep: 10, reviveBatteryPct: 10 },
 
   battery: { perSwipe: 2.2 },
 

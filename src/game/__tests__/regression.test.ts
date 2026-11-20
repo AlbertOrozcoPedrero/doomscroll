@@ -294,7 +294,8 @@ describe('engine regression checks', () => {
   const ctx = ctxFromSave(newSave(3));
   let n = startNight(newSave(3));
   while (!n.ended) n = nextPost(ctx, { ...n, battery: 100 });
-  const rv = revive(ctx, n);
+  assert.equal(n.revivesLeft, 0, 'no stay-awake ad by default (monetization.revivesPerNight = 0)');
+  const rv = revive(ctx, { ...n, revivesLeft: 1 });
   assert.equal(rv.ended, null); assert.equal(rv.revivesLeft, 0); assert.ok(rv.sleepiness <= 90);
   assert.equal(revive(ctx, { ...rv, ended: 'asleep' }).ended, 'asleep', 'only one revive');
   // hard: time ramp
