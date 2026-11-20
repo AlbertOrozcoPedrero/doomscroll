@@ -7,6 +7,7 @@
  *   TILT_DEG          tilt of the wall (negative = counter-clockwise)
  *   SCRIM             the gradient over the wall: colours top → bottom and where they sit (0 = top, 1 = bottom)
  *   TILE              which tile image is shown (1x or 2x, see below)
+ *   FADE_MS           how long the wall fades in (it waits until every tile image has loaded)
  *
  * The tile (assets/menu/wall-*.png) is made by `npx tsx scripts/menu-tiles.ts` from the game's own icons,
  * category gradients and friends. It repeats seamlessly in both directions.
@@ -78,6 +79,9 @@ export function wallCardAt(x: number, y: number, W: number, H: number, progress:
 }
 
 const useNative = Platform.OS !== 'web';
+/** Wall fade-in length, and how long to wait for the tile images before showing it anyway. */
+export const FADE_MS = 800;
+const FADE_FALLBACK_MS = 1600;
 
 /**
  * Full-screen. Render it first inside the menu so everything else sits on top.
@@ -175,31 +179,39 @@ export function MenuWall({ paused = false, interactive = false }: { paused?: boo
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -tileH] });
 
-  // The cards fade in once the tile image has loaded (no pop-in on a slow first frame); a fallback timer
-  // makes sure they show even if the load event never comes.
+  // The whole wall (cards + scrim) fades in from the menu's dark background only once EVERY tile image has
+  // loaded, so no tile pops in late. A fallback timer shows it anyway if a load event never comes.
   const [shown] = useState(() => new Animated.Value(0));
   const revealed = useRef(false);
   const reveal = useCallback(() => {
     if (revealed.current) return;
     revealed.current = true;
-    Animated.timing(shown, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
+    Animated.timing(shown, { toValue: 1, duration: FADE_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: useNative }).start();
   }, [shown]);
+  const loaded = useRef(new Set<string>());
+  const onTileLoad = useCallback(
+    (key: string) => {
+      loaded.current.add(key);
+      if (loaded.current.size >= grid.out.length) reveal();
+    },
+    [grid.out.length, reveal],
+  );
   useEffect(() => {
-    const t = setTimeout(reveal, 900);
+    const t = setTimeout(reveal, FADE_FALLBACK_MS);
     return () => clearTimeout(t);
   }, [reveal]);
 
   return (
     <Pressable style={StyleSheet.absoluteFill} onPress={interactive ? onTap : undefined} disabled={!interactive} pointerEvents={interactive ? 'auto' : 'none'} accessible={false} testID="menu-wall">
-      {/* the cards (fading in once loaded) */}
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} testID="menu-wall-cards">
+      {/* cards + scrim fade in together, once every tile has loaded */}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} testID="menu-wall-cards" pointerEvents="none">
         <WallLayer side={grid.side} W={W} H={H} translateY={translateY}>
-          {grid.out.map((t, i) => (
-            <Image key={t.key} source={TILE} style={{ position: 'absolute', left: t.left, top: t.top, width: tileW + 0.5, height: tileH + 0.5 }} resizeMode="stretch" fadeDuration={0} onLoad={i === 0 ? reveal : undefined} />
+          {grid.out.map((t) => (
+            <Image key={t.key} source={TILE} style={{ position: 'absolute', left: t.left, top: t.top, width: tileW + 0.5, height: tileH + 0.5 }} resizeMode="stretch" fadeDuration={0} onLoad={() => onTileLoad(t.key)} onError={() => onTileLoad(t.key)} />
           ))}
         </WallLayer>
+        <LinearGradient colors={SCRIM.colors} locations={SCRIM.locations} style={StyleSheet.absoluteFill} pointerEvents="none" testID="menu-scrim" />
       </Animated.View>
-      <LinearGradient colors={SCRIM.colors} locations={SCRIM.locations} style={StyleSheet.absoluteFill} pointerEvents="none" testID="menu-scrim" />
       {/* hearts, above the scrim so they pop, in a layer that moves exactly like the cards (same value).
           A heart rides with its card; a copy one tile up takes over when the loop wraps. */}
       {hearts.length > 0 && (
