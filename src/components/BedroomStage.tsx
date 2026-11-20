@@ -2,11 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
-import { Glyph } from './Icons';
+import { Glyph, Icon } from './Icons';
 import { BOSS_TIER_COLOR } from '../game/bosses';
 import type { BossDef } from '../game/bosses';
 import { sceneToScreen, TimeOfDay, Weather } from './BedroomScene';
 import { LocationScene, PHONE_RESTS } from './scenes/LocationScene';
+import { forever, NATIVE } from './scenes/forever';
 import type { LocationId } from '../game/locations';
 import { Eyelids } from './SleepEffects';
 
@@ -80,6 +81,14 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   useEffect(() => {
     Animated.timing(look, { toValue: peek ? 1 : 0, duration: peek ? 420 : 340, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
   }, [peek, look]);
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!peek) return;
+    pulse.setValue(0);
+    const l = forever(Animated.sequence([Animated.timing(pulse, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }), Animated.timing(pulse, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })]));
+    l.start();
+    return () => l.stop();
+  }, [peek, pulse]);
   const LOOK_SCALE = 0.42;
   const lookX = look.interpolate({ inputRange: [0, 1], outputRange: [0, lookSide.current * W * 0.3] });
   const lookY = look.interpolate({ inputRange: [0, 1], outputRange: [0, H * 0.37] });
@@ -237,6 +246,17 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
               )}
             </Animated.View>
           </Animated.View>
+          {/* Looking around: the phone's screen says how to get back */}
+          {peek && (
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.continue, { opacity: look }]} testID="look-continue">
+              <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
+                <View style={[styles.continueRing, { width: W * 0.42, height: W * 0.42, borderRadius: W * 0.21 }]}>
+                  <Icon name="tap" size={W * 0.24} color="#fff" strokeWidth={1.6} shadow={false} />
+                </View>
+              </Animated.View>
+              <Text style={[styles.continueText, { fontSize: W * 0.1 }]}>Tap to continue</Text>
+            </Animated.View>
+          )}
           {/* Dead battery */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: dead }]} />
           {/* empty battery, like a real phone that just died */}
@@ -316,6 +336,9 @@ function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number
 }
 
 const styles = StyleSheet.create({
+  continue: { backgroundColor: 'rgba(10,8,22,0.78)', alignItems: 'center', justifyContent: 'center', gap: 18 },
+  continueRing: { borderWidth: 4, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,61,127,0.35)' },
+  continueText: { color: '#fff', fontWeight: '900', textAlign: 'center' },
   bossKicker: { fontSize: 14, fontWeight: '900', letterSpacing: 2, textTransform: 'uppercase' },
   bossCard: { backgroundColor: '#14101f', borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   bossName: { color: '#fff', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },

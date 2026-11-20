@@ -408,7 +408,10 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
-      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} onBack={() => A().close()} />}
+      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} onBack={() => A().close()} onMainMenu={() => {
+        A().close();
+        A().open('exitAsk');
+      }} />}
 
       <ShareSheet
         visible={overlay === 'share'}

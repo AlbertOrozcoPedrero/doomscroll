@@ -24,8 +24,9 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  // swipe sideways: the phone drops to a corner and you look around the bus; back to the phone
  { const fb=await page.locator('[data-testid="feed"]').boundingBox(); const y=fb.y+fb.height*0.55; await page.mouse.move(fb.x+fb.width*0.8,y); await page.mouse.down(); for(let k=1;k<=8;k++){ await page.mouse.move(fb.x+fb.width*(0.8-k*0.07),y+k); await page.waitForTimeout(16);} await page.mouse.up(); await page.waitForTimeout(800);
    check('swipe left → look around (bus, no effects yet)', (await page.locator('[data-testid="look-around"]').count())>0 && (await page.locator('[data-testid="look-around"]').innerText()).includes('Bus'));
-   await page.locator('[data-testid="look-back"]').click(); await page.waitForTimeout(700);
-   check('Back to DoomScroll → the phone is back', (await page.locator('[data-testid="look-around"]').count())===0); }
+   check('Main menu button + "Tap to continue" on the phone', (await page.locator('[data-testid="look-menu"]').count())>0 && (await page.locator('[data-testid="look-continue"]').count())>0);
+   await page.locator('[data-testid="look-phone"]').click(); await page.waitForTimeout(700);
+   check('tap the phone → back to the game', (await page.locator('[data-testid="look-around"]').count())===0); }
  // find an interactive post
  for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  // save this post, then like the next one

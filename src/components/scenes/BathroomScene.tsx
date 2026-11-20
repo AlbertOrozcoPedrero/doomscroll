@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { forever, NATIVE } from './forever';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SCENE_H, SCENE_W, sceneToScreen, TimeOfDay, Weather } from '../BedroomScene';
 
@@ -170,21 +171,23 @@ function BathroomLayer({ width, height, weather, day, animate }: { width: number
 
   useEffect(() => {
     if (!animate) return;
-    const loops: Animated.CompositeAnimation[] = [
-      Animated.loop(Animated.sequence([Animated.delay(1800), Animated.timing(drip, { toValue: 1, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: true }), Animated.timing(drip, { toValue: 0, duration: 0, useNativeDriver: true })])),
+    // Animated.loop restarts each round from the value it started at: always start from 0
+    [drip, drift, rain, flash].forEach((v) => v.setValue(0));
+    const loops: { start: () => void; stop: () => void }[] = [
+      forever(Animated.sequence([Animated.delay(1800), Animated.timing(drip, { toValue: 1, duration: 520, easing: Easing.in(Easing.quad), useNativeDriver: NATIVE }), Animated.timing(drip, { toValue: 0, duration: 0, useNativeDriver: NATIVE })])),
     ];
     if (weather !== 'clear')
-      loops.push(Animated.loop(Animated.sequence([Animated.timing(drift, { toValue: 1, duration: 7000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }), Animated.timing(drift, { toValue: 0, duration: 7000, easing: Easing.inOut(Easing.sin), useNativeDriver: true })])));
-    if (wet) loops.push(Animated.loop(Animated.timing(rain, { toValue: 1, duration: weather === 'stormy' ? 1100 : 1600, easing: Easing.linear, useNativeDriver: true })));
+      loops.push(forever(Animated.sequence([Animated.timing(drift, { toValue: 1, duration: 7000, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }), Animated.timing(drift, { toValue: 0, duration: 7000, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE })])));
+    if (wet) loops.push(forever(Animated.timing(rain, { toValue: 1, duration: weather === 'stormy' ? 1100 : 1600, easing: Easing.linear, useNativeDriver: NATIVE }), () => rain.setValue(0)));
     if (weather === 'stormy')
       loops.push(
-        Animated.loop(
+        forever(
           Animated.sequence([
             Animated.delay(1800),
-            Animated.timing(flash, { toValue: 1, duration: 60, useNativeDriver: true }),
-            Animated.timing(flash, { toValue: 0.2, duration: 90, useNativeDriver: true }),
-            Animated.timing(flash, { toValue: 0.9, duration: 50, useNativeDriver: true }),
-            Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: true }),
+            Animated.timing(flash, { toValue: 1, duration: 60, useNativeDriver: NATIVE }),
+            Animated.timing(flash, { toValue: 0.2, duration: 90, useNativeDriver: NATIVE }),
+            Animated.timing(flash, { toValue: 0.9, duration: 50, useNativeDriver: NATIVE }),
+            Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: NATIVE }),
             Animated.delay(2600),
           ]),
         ),

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { forever, NATIVE } from './scenes/forever';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 export type Weather = 'clear' | 'cloudy' | 'rainy' | 'stormy';
@@ -196,24 +197,26 @@ export function WeatherLayer({ width, height, weather, animate }: { width: numbe
 
   useEffect(() => {
     if (!animate || weather === 'clear') return;
-    const loops: Animated.CompositeAnimation[] = [
-      Animated.loop(
+    // Animated.loop restarts each round from the value it started at: always start from 0
+    [drift, rain, flash].forEach((v) => v.setValue(0));
+    const loops: { start: () => void; stop: () => void }[] = [
+      forever(
         Animated.sequence([
-          Animated.timing(drift, { toValue: 1, duration: weather === 'stormy' ? 4000 : 8000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(drift, { toValue: 0, duration: weather === 'stormy' ? 4000 : 8000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(drift, { toValue: 1, duration: weather === 'stormy' ? 4000 : 8000, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
+          Animated.timing(drift, { toValue: 0, duration: weather === 'stormy' ? 4000 : 8000, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE }),
         ]),
       ),
     ];
-    if (wet) loops.push(Animated.loop(Animated.timing(rain, { toValue: 1, duration: weather === 'stormy' ? 450 : 650, easing: Easing.linear, useNativeDriver: true })));
+    if (wet) loops.push(forever(Animated.timing(rain, { toValue: 1, duration: weather === 'stormy' ? 450 : 650, easing: Easing.linear, useNativeDriver: NATIVE }), () => rain.setValue(0)));
     if (weather === 'stormy')
       loops.push(
-        Animated.loop(
+        forever(
           Animated.sequence([
             Animated.delay(1600),
-            Animated.timing(flash, { toValue: 1, duration: 60, useNativeDriver: true }),
-            Animated.timing(flash, { toValue: 0.15, duration: 90, useNativeDriver: true }),
-            Animated.timing(flash, { toValue: 0.9, duration: 50, useNativeDriver: true }),
-            Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: true }),
+            Animated.timing(flash, { toValue: 1, duration: 60, useNativeDriver: NATIVE }),
+            Animated.timing(flash, { toValue: 0.15, duration: 90, useNativeDriver: NATIVE }),
+            Animated.timing(flash, { toValue: 0.9, duration: 50, useNativeDriver: NATIVE }),
+            Animated.timing(flash, { toValue: 0, duration: 450, useNativeDriver: NATIVE }),
             Animated.delay(2400),
           ]),
         ),
