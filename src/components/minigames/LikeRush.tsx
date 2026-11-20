@@ -1,54 +1,53 @@
 /**
- * Like Rush: posts fly up the screen, tap them to like them. Your ex, ads and doom news are bombs:
- * touch `maxBombs` of them and you lose. Like `target` posts before the clock runs out to win.
- * Posts come faster, rise faster and are more often bombs as time runs down.
+ * Like Rush: posts fly up the screen, tap every good one to like it. Let one get away and you lose.
+ * Your ex, Ads and Doom news are bombs (dark, red rim, skull): touch `maxBombs` and you lose.
+ * Not timed: like all `good` posts to win. As you go, posts come faster and less evenly (random gaps,
+ * sometimes two at once), rise faster (each at its own speed) and are more often bombs.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { Balance } from '../../game/balance';
-import { TYPE_MAP, TYPES } from '../../game/content';
 import { TypeId } from '../../game/types';
 import { colors } from '../../theme';
 import { Icon, TypeIcon } from '../Icons';
 import { NATIVE } from '../scenes/forever';
+import { BOMB_ICON, BOMB_RIM, paletteFor, rollType, SkullBadge } from './look';
 import type { MinigameProps } from './registry';
 
 export type LikeRushConfig = Balance['playables']['likeRush'];
-
-export const BOMB_TYPES: TypeId[] = ['ex', 'ads', 'news'];
-const GOOD_TYPES: TypeId[] = TYPES.filter((t) => t.positive).map((t) => t.id);
 
 interface Item {
   id: number;
   type: TypeId;
   bomb: boolean;
   x: number;
+  w: number;
   rise: number;
   colors: [string, string];
   state: 'up' | 'liked' | 'boom';
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(1, Math.max(0, t));
-const TICK_MS = 50;
+const TICK_MS = 40;
 
 export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps & { config?: LikeRushConfig; rng?: () => number }) {
   const cfg = config ?? b.playables.likeRush;
   const { width: W, height: H } = useWindowDimensions();
-  const cardW = Math.min(130, W * 0.28);
-  const cardH = cardW * 1.3;
+  const baseW = Math.min(124, W * 0.27);
   const [items, setItems] = useState<Item[]>([]);
   const [likes, setLikes] = useState(0);
   const [bombs, setBombs] = useState(0);
-  const [left, setLeft] = useState(cfg.seconds);
   const [flash] = useState(() => new Animated.Value(0));
   const done = useRef(false);
   const likesRef = useRef(0);
   const bombsRef = useRef(0);
+  const spawnedGood = useRef(0);
   const nextId = useRef(0);
-  const lastX = useRef(-1);
+  const recentX = useRef<number[]>([]);
   // ids already tapped (a fast double tap arrives before the re-render)
   const hitIds = useRef(new Set<number>());
+  const escaped = useRef<number | null>(null);
 
   const finish = (won: boolean) => {
     if (done.current) return;
@@ -56,31 +55,41 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
     onEnd(won);
   };
 
-  // the clock + spawner (one timer: spawns are decided from elapsed time, so a slow frame never bunches them)
+  /** A free spot: not on top of the last couple of posts */
+  const spotX = (w: number) => {
+    let x = 0;
+    for (let tries = 0; tries < 6; tries++) {
+      x = 6 + rng() * (W - w - 12);
+      if (recentX.current.every((r) => Math.abs(r - x) > w * 0.8)) break;
+    }
+    recentX.current = [x, ...recentX.current].slice(0, 2);
+    return x;
+  };
+
+  const spawn = (p: number) => {
+    const bomb = rng() < lerp(cfg.bombStart, cfg.bombEnd, p);
+    if (!bomb) {
+      if (spawnedGood.current >= cfg.good) return;
+      spawnedGood.current += 1;
+    }
+    const type = rollType(rng, bomb);
+    const w = baseW * (0.85 + rng() * 0.3);
+    const rise = lerp(cfg.riseStart, cfg.riseEnd, p) * (1 + (rng() * 2 - 1) * cfg.riseJitter);
+    setItems((list) => [...list, { id: nextId.current++, type, bomb, x: spotX(w), w, rise, colors: paletteFor(rng, type, bomb), state: 'up' }]);
+  };
+
+  // one timer: gaps are decided in seconds of play, so a slow frame never bunches posts up
   useEffect(() => {
     const start = Date.now();
-    let nextSpawn = 0;
+    let next = 0.3;
     const id = setInterval(() => {
-      if (done.current) return;
+      if (done.current) return clearInterval(id);
       const t = (Date.now() - start) / 1000;
-      const p = t / cfg.seconds;
-      setLeft(Math.max(0, cfg.seconds - t));
-      if (t >= cfg.seconds) {
-        clearInterval(id);
-        finish(likesRef.current >= cfg.target);
-        return;
-      }
-      if (t >= nextSpawn) {
-        nextSpawn = t + lerp(cfg.spawnStart, cfg.spawnEnd, p);
-        const bomb = rng() < lerp(cfg.bombStart, cfg.bombEnd, p);
-        const type = bomb ? BOMB_TYPES[Math.floor(rng() * BOMB_TYPES.length)] : GOOD_TYPES[Math.floor(rng() * GOOD_TYPES.length)];
-        // never right on top of the last one
-        let x = rng() * (W - cardW - 16) + 8;
-        if (lastX.current >= 0 && Math.abs(x - lastX.current) < cardW * 0.7) x = (x + W / 2) % (W - cardW - 16) + 8;
-        lastX.current = x;
-        const pal = TYPE_MAP[type].colors;
-        setItems((list) => [...list, { id: nextId.current++, type, bomb, x, rise: lerp(cfg.riseStart, cfg.riseEnd, p), colors: pal[Math.floor(rng() * pal.length)], state: 'up' }]);
-      }
+      const p = spawnedGood.current / cfg.good;
+      if (t < next || spawnedGood.current >= cfg.good) return;
+      spawn(p);
+      if (rng() < cfg.burstChance) spawn(p);
+      next = t + lerp(cfg.gapStart, cfg.gapEnd, p) * (1 + (rng() * 2 - 1) * cfg.gapJitter);
     }, TICK_MS);
     return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -99,32 +108,35 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
       likesRef.current += 1;
       setLikes(likesRef.current);
       setItems((list) => list.map((x) => (x.id === it.id ? { ...x, state: 'liked' } : x)));
-      if (likesRef.current >= cfg.target) finish(true);
+      if (likesRef.current >= cfg.good) finish(true);
     }
   };
-  const gone = (id: number) => setItems((list) => list.filter((x) => x.id !== id));
+  // reached the top: a good post nobody liked got away
+  const gone = (it: Item) => {
+    if (!it.bomb && !hitIds.current.has(it.id) && !done.current) {
+      escaped.current = it.id;
+      finish(false);
+    }
+    setItems((list) => list.filter((x) => x.id !== it.id));
+  };
 
   return (
     <View style={StyleSheet.absoluteFill} testID="like-rush">
       {items.map((it) => (
-        <Flyer key={it.id} item={it} w={cardW} h={cardH} from={H} to={-cardH - 20} onPress={tap} onGone={gone} />
+        <Flyer key={it.id} item={it} h={it.w * 1.3} from={H} to={-it.w * 1.3 - 20} onPress={tap} onGone={gone} />
       ))}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,40,60,0.35)', opacity: flash }]} />
-      {/* HUD */}
       <View style={styles.hud} pointerEvents="none">
         <View style={styles.bar}>
-          <View style={[styles.barFill, { width: `${(left / cfg.seconds) * 100}%`, backgroundColor: left < 5 ? colors.danger : colors.accent }]} />
+          <View style={[styles.barFill, { width: `${(likes / cfg.good) * 100}%` }]} />
         </View>
         <View style={styles.hudRow}>
           <View style={styles.stat}>
             <Icon name="heart" size={22} fill="#ff3b5c" color="#ff3b5c" />
             <Text style={styles.statText} testID="rush-likes">
-              {likes}/{cfg.target}
+              {likes}/{cfg.good}
             </Text>
           </View>
-          <Text style={styles.clock} testID="rush-clock">
-            {left.toFixed(1)}s
-          </Text>
           <View style={styles.stat}>
             {Array.from({ length: cfg.maxBombs }, (_, i) => (
               <Icon key={i} name="skull" size={22} color={i < bombs ? colors.danger : 'rgba(255,255,255,0.35)'} />
@@ -136,13 +148,19 @@ export function LikeRush({ b, onEnd, config, rng = Math.random }: MinigameProps 
   );
 }
 
-const Flyer = memo(function Flyer({ item, w, h, from, to, onPress, onGone }: { item: Item; w: number; h: number; from: number; to: number; onPress: (it: Item) => void; onGone: (id: number) => void }) {
+const Flyer = memo(function Flyer({ item, h, from, to, onPress, onGone }: { item: Item; h: number; from: number; to: number; onPress: (it: Item) => void; onGone: (it: Item) => void }) {
   const [y] = useState(() => new Animated.Value(from));
   const [pop] = useState(() => new Animated.Value(0));
+  const w = item.w;
   useEffect(() => {
     const a = Animated.timing(y, { toValue: to, duration: item.rise * 1000, easing: Easing.linear, useNativeDriver: NATIVE });
-    a.start(({ finished }) => finished && onGone(item.id));
-    return () => a.stop();
+    a.start();
+    // off the top: decided by the clock, not the animation's callback (same moment, and it never gets lost)
+    const t = setTimeout(() => onGone(item), item.rise * 1000);
+    return () => {
+      a.stop();
+      clearTimeout(t);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (item.state === 'up') return;
@@ -150,18 +168,23 @@ const Flyer = memo(function Flyer({ item, w, h, from, to, onPress, onGone }: { i
   }, [item.state, pop]);
   const hit = item.state !== 'up';
   return (
-    <Animated.View style={[styles.card, { width: w, height: h, left: item.x, transform: [{ translateY: y }] }, hit && { opacity: 0.6 }]}>
+    <Animated.View style={[styles.card, { width: w, height: h, left: item.x, transform: [{ translateY: y }] }, hit && { opacity: 0.55 }]}>
       {/* a touch counts the moment it lands (no press delay: the card keeps moving) */}
-      <View
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={() => onPress(item)}
-        style={StyleSheet.absoluteFill}
-        testID={`rush-${item.bomb ? 'bomb' : 'post'}-${item.id}`}
-      >
-        <LinearGradient colors={item.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.cardBg]} />
+      <View onStartShouldSetResponder={() => true} onResponderGrant={() => onPress(item)} style={StyleSheet.absoluteFill} testID={`rush-${item.bomb ? 'bomb' : 'post'}-${item.id}`}>
+        <LinearGradient
+          colors={item.colors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[StyleSheet.absoluteFill, styles.cardBg, item.bomb && styles.bombBg]}
+        />
         <View style={styles.cardIcon}>
-          <TypeIcon type={item.type} size={w * 0.5} strokeWidth={1.8} color="rgba(255,255,255,0.95)" />
+          <TypeIcon type={item.type} size={w * 0.5} strokeWidth={item.bomb ? 2.2 : 1.8} color={item.bomb ? BOMB_ICON : 'rgba(255,255,255,0.95)'} />
         </View>
+        {item.bomb && (
+          <View style={styles.badge}>
+            <SkullBadge size={Math.max(22, w * 0.26)} />
+          </View>
+        )}
         {hit && (
           <Animated.View style={[styles.cardIcon, { transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.1] }) }] }]} pointerEvents="none">
             <Icon name={item.state === 'liked' ? 'heart' : 'skull'} size={w * 0.55} fill={item.state === 'liked' ? '#ff3b5c' : colors.danger} color="#fff" />
@@ -174,13 +197,14 @@ const Flyer = memo(function Flyer({ item, w, h, from, to, onPress, onGone }: { i
 
 const styles = StyleSheet.create({
   card: { position: 'absolute', top: 0 },
-  cardBg: { borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)' },
+  cardBg: { borderRadius: 16, borderWidth: 2, borderColor: 'rgba(255,255,255,0.55)' },
+  bombBg: { borderWidth: 3, borderColor: BOMB_RIM },
+  badge: { position: 'absolute', top: -8, right: -8 },
   cardIcon: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   hud: { position: 'absolute', top: 54, left: 16, right: 16, gap: 8 },
   bar: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
-  barFill: { height: 8, borderRadius: 4 },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: '#ff3b5c' },
   hudRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statText: { color: '#fff', fontSize: 20, fontWeight: '900' },
-  clock: { color: '#fff', fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

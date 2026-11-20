@@ -223,7 +223,41 @@ export interface Balance {
     lose: PlayableEffect[];
     winOffers: number;
     winPicks: number;
-    likeRush: { seconds: number; target: number; maxBombs: number; spawnStart: number; spawnEnd: number; riseStart: number; riseEnd: number; bombStart: number; bombEnd: number };
+    /** Like Rush: like every good post that flies up (one escapes = lost); `good` of them, then you've won */
+    likeRush: {
+      good: number;
+      maxBombs: number;
+      /** seconds between posts, start → end of the round; each gap is ±`gapJitter` random */
+      gapStart: number;
+      gapEnd: number;
+      gapJitter: number;
+      /** chance a post comes with a second one at once */
+      burstChance: number;
+      /** seconds to cross the screen, start → end (±`riseJitter`) */
+      riseStart: number;
+      riseEnd: number;
+      riseJitter: number;
+      bombStart: number;
+      bombEnd: number;
+    };
+    /** Feed Ninja: balls are thrown up and fall; slice every good one (one drops = lost), avoid the bombs */
+    feedNinja: {
+      good: number;
+      maxBombs: number;
+      /** seconds between throws, start → end */
+      waveStart: number;
+      waveEnd: number;
+      /** balls per throw, start → end (random up to this) */
+      perWaveStart: number;
+      perWaveEnd: number;
+      bombStart: number;
+      bombEnd: number;
+      /** gravity in screen heights per s² (at the start; it speeds up to ×`speedEnd`) */
+      gravity: number;
+      speedEnd: number;
+      /** ball radius, as a share of the screen width */
+      radius: number;
+    };
   };
 
   /** Real (monetization) ads. See src/ads */
@@ -475,8 +509,9 @@ export const BASE: Balance = {
     lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'battery', pct: -12 }, { kind: 'sleep', amount: 12 }],
     winOffers: 5,
     winPicks: 2,
-    // like 16 posts in 20 s; spawns get faster and bombs more common as the clock runs down
-    likeRush: { seconds: 20, target: 16, maxBombs: 3, spawnStart: 0.62, spawnEnd: 0.3, riseStart: 3.0, riseEnd: 1.8, bombStart: 0.28, bombEnd: 0.42 },
+    // not timed: like all 30 good posts (miss one = lost); posts come faster, rise faster and are more often bombs as you go
+    likeRush: { good: 30, maxBombs: 3, gapStart: 0.5, gapEnd: 0.24, gapJitter: 0.7, burstChance: 0.3, riseStart: 2.3, riseEnd: 1.3, riseJitter: 0.25, bombStart: 0.3, bombEnd: 0.42 },
+    feedNinja: { good: 30, maxBombs: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
   },
 
   // revivesPerNight 0: running out of sleep or battery never offers an ad to keep going (the revive code stays, off)

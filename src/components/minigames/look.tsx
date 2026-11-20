@@ -1,0 +1,43 @@
+/**
+ * How good posts and bombs look in every minigame: good posts keep their bright category
+ * colours; bombs (Your ex, Ads, Doom news) are near-black with a red rim, a red icon and a skull badge,
+ * so they read as "don't" at a glance.
+ */
+import { StyleSheet, View } from 'react-native';
+import { TYPE_MAP, TYPES } from '../../game/content';
+import { BOMB_TYPES } from '../../game/minigames';
+import { TypeId } from '../../game/types';
+import { colors } from '../../theme';
+import { Icon } from '../Icons';
+
+export const GOOD_TYPES: TypeId[] = TYPES.filter((t) => t.positive).map((t) => t.id);
+export const BAD_TYPES: TypeId[] = [...BOMB_TYPES];
+
+export const BOMB_COLORS: [string, string] = ['#2a0508', '#0a0a0a'];
+export const BOMB_RIM = colors.danger;
+export const BOMB_ICON = '#ff6b6b';
+
+/** A random type: a bomb type or a good one */
+export const rollType = (rng: () => number, bomb: boolean): TypeId => {
+  const list = bomb ? BAD_TYPES : GOOD_TYPES;
+  return list[Math.floor(rng() * list.length)];
+};
+/** One of the type's palettes (good posts) or the bomb colours */
+export const paletteFor = (rng: () => number, type: TypeId, bomb: boolean): [string, string] => {
+  if (bomb) return BOMB_COLORS;
+  const pal = TYPE_MAP[type].colors;
+  return pal[Math.floor(rng() * pal.length)];
+};
+
+/** Red skull badge for a bomb's corner */
+export function SkullBadge({ size }: { size: number }) {
+  return (
+    <View style={[styles.badge, { width: size, height: size, borderRadius: size / 2 }]} pointerEvents="none">
+      <Icon name="skull" size={size * 0.7} color="#fff" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  badge: { backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#fff' },
+});

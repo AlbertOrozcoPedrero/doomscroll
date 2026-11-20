@@ -1,23 +1,35 @@
-/** Like Rush (tap posts, avoid bombs, beat the clock) and the host around it (intro → game → result). */
+/**
+ * Minigames: Like Rush (tap the rising posts, avoid bombs, don't let one escape), Feed Ninja
+ * (slice the thrown balls, avoid bombs, don't drop one) and the host around them (intro → game → result).
+ */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BASE } from '../../game/balance';
+import { FeedNinja } from '../../components/minigames/FeedNinja';
 import { LikeRush, LikeRushConfig } from '../../components/minigames/LikeRush';
 import { MinigameHost } from '../../components/minigames/MinigameHost';
+import { newNinja, NinjaConfig, segmentDistance, sliceNinja, stepNinja } from '../../components/minigames/ninjaLogic';
+import { rngFor } from '../../game/rng';
 
-const cfg = (o: Partial<LikeRushConfig> = {}): LikeRushConfig => ({ ...BASE.playables.likeRush, ...o });
+const rush = (o: Partial<LikeRushConfig> = {}): LikeRushConfig => ({ ...BASE.playables.likeRush, ...o });
+const ninja = (o: Partial<NinjaConfig> = {}): NinjaConfig => ({ ...BASE.playables.feedNinja, ...o });
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-const advance = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+/** in small steps, so effects (and the timers they start) run between them like in the app */
+const advance = async (ms: number) => {
+  for (let t = 0; t < ms; t += 100) await act(() => jest.advanceTimersByTime(Math.min(100, ms - t)));
+};
 
 describe('Like Rush', () => {
-  it('liking the target number of posts wins', async () => {
+  const fast = { gapStart: 0.1, gapEnd: 0.1, gapJitter: 0, burstChance: 0, riseStart: 5, riseEnd: 5, riseJitter: 0 };
+
+  it('liking every good post wins (no clock)', async () => {
     const onEnd = jest.fn();
-    await render(<LikeRush b={BASE} onEnd={onEnd} config={cfg({ target: 2, bombStart: 0, bombEnd: 0, spawnStart: 0.2, spawnEnd: 0.2 })} />);
-    await advance(500);
+    await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, good: 2, bombStart: 0, bombEnd: 0 })} />);
+    await advance(600);
     const posts = screen.getAllByTestId(/^rush-post-/);
-    expect(posts.length).toBeGreaterThanOrEqual(2);
+    expect(posts).toHaveLength(2); // exactly `good` good posts, then no more
     await fireEvent(posts[0], 'responderGrant');
     await fireEvent(posts[0], 'responderGrant'); // the same post twice counts once
     expect(onEnd).not.toHaveBeenCalled();
@@ -27,8 +39,8 @@ describe('Like Rush', () => {
 
   it('touching 3 bombs loses', async () => {
     const onEnd = jest.fn();
-    await render(<LikeRush b={BASE} onEnd={onEnd} config={cfg({ bombStart: 1, bombEnd: 1, spawnStart: 0.2, spawnEnd: 0.2 })} />);
-    await advance(800);
+    await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, bombStart: 1, bombEnd: 1 })} />);
+    await advance(700);
     const bombs = screen.getAllByTestId(/^rush-bomb-/);
     for (const b of bombs.slice(0, 2)) await fireEvent(b, 'responderGrant');
     expect(onEnd).not.toHaveBeenCalled();
@@ -36,34 +48,130 @@ describe('Like Rush', () => {
     expect(onEnd).toHaveBeenCalledWith(false);
   });
 
-  it('running out of time without enough likes loses', async () => {
+  it('a good post that gets away loses', async () => {
     const onEnd = jest.fn();
-    await render(<LikeRush b={BASE} onEnd={onEnd} config={cfg({ seconds: 2 })} />);
-    await advance(2200);
+    await render(<LikeRush b={BASE} onEnd={onEnd} config={rush({ ...fast, riseStart: 0.5, riseEnd: 0.5, bombStart: 0, bombEnd: 0 })} />);
+    await advance(1500);
     expect(onEnd).toHaveBeenCalledWith(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 });
 
+describe('Feed Ninja rules', () => {
+  const W = 400;
+  const H = 800;
+  const run = (cfg: NinjaConfig, seconds: number, seed = 1) => {
+    const s = newNinja();
+    const rng = rngFor(seed, 'ninja');
+    for (let t = 0; t < seconds && !s.result; t += 1 / 60) stepNinja(s, 1 / 60, cfg, rng, W, H);
+    return { s, rng };
+  };
+
+  it('balls are thrown from below, peak on screen and fall back', () => {
+    const cfg = ninja({ bombStart: 0, bombEnd: 0 });
+    const s = newNinja();
+    const rng = rngFor(3, 'ninja');
+    let minY = Infinity;
+    let id = -1;
+    for (let i = 0; i < 400 && !s.result; i++) {
+      stepNinja(s, 1 / 60, cfg, rng, W, H);
+      const b = s.balls[0];
+      if (b) {
+        id = b.id;
+        minY = Math.min(minY, b.y);
+        expect(b.x).toBeGreaterThan(-b.r);
+        expect(b.x).toBeLessThan(W + b.r);
+      }
+    }
+    expect(id).toBeGreaterThanOrEqual(0);
+    expect(minY).toBeLessThan(H * 0.6); // peaked in the top part of the screen
+    expect(minY).toBeGreaterThan(0);
+    expect(s.result).toBe('lost'); // nobody sliced them: a good ball fell
+    expect(s.dropped).not.toBeNull();
+  });
+
+  it('a swipe through a ball slices it; all good balls sliced = won', () => {
+    const cfg = ninja({ good: 3, bombStart: 0, bombEnd: 0, waveStart: 0.2, waveEnd: 0.2 });
+    const s = newNinja();
+    const rng = rngFor(5, 'ninja');
+    for (let i = 0; i < 2000 && !s.result; i++) {
+      stepNinja(s, 1 / 60, cfg, rng, W, H);
+      // slice anything that's well on screen, straight through its centre
+      for (const b of s.balls) if (b.state === 'flying' && b.y < H * 0.8) sliceNinja(s, cfg, b.x - 50, b.y, b.x + 50, b.y);
+    }
+    expect(s.result).toBe('won');
+    expect(s.sliced).toBe(3);
+  });
+
+  it('slicing 3 bombs loses; a swipe that misses does nothing', () => {
+    const cfg = ninja({ maxBombs: 3 });
+    const { s } = run(cfg, 0.5);
+    s.balls = [0, 1, 2].map((i) => ({ ...s.balls[0], id: 100 + i, bomb: true, state: 'flying' as const, x: 100 + i * 100, y: 300 }));
+    expect(sliceNinja(s, cfg, 0, 700, 400, 700)).toEqual({ good: 0, bombs: 0 });
+    expect(sliceNinja(s, cfg, 0, 300, 400, 300)).toEqual({ good: 0, bombs: 3 });
+    expect(s.result).toBe('lost');
+  });
+
+  it('never throws more good balls than the round has, never a wave of only bombs', () => {
+    const cfg = ninja({ good: 10, bombStart: 0.9, bombEnd: 0.9 });
+    const s = newNinja();
+    const rng = rngFor(8, 'ninja');
+    let lastGood = 0;
+    for (let i = 0; i < 4000; i++) {
+      const before = s.balls.length;
+      stepNinja(s, 1 / 60, cfg, rng, W, H);
+      if (s.result) {
+        // keep it running: forget the dropped ball
+        s.balls = s.balls.filter((b) => b.id !== s.dropped);
+        s.result = null;
+      }
+      const added = s.balls.slice(before);
+      if (added.length) expect(added.some((b) => !b.bomb) || s.spawnedGood >= cfg.good).toBe(true);
+      lastGood = s.spawnedGood;
+    }
+    expect(lastGood).toBe(10);
+  });
+
+  it('segment distance', () => {
+    expect(segmentDistance(0, 0, 10, 0, 5, 3)).toBe(3);
+    expect(segmentDistance(0, 0, 10, 0, 13, 4)).toBe(5);
+    expect(segmentDistance(2, 2, 2, 2, 5, 6)).toBe(5);
+  });
+});
+
+describe('Feed Ninja screen', () => {
+  it('runs: balls fly, the score shows, a dropped ball ends the round', async () => {
+    const onEnd = jest.fn();
+    await render(<FeedNinja b={BASE} onEnd={onEnd} config={ninja({ bombStart: 0, bombEnd: 0 })} />);
+    await advance(700);
+    expect(screen.getAllByTestId(/^ninja-ball-/).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('ninja-sliced')).toHaveTextContent('0/30');
+    await advance(4000);
+    expect(onEnd).toHaveBeenCalledWith(false);
+  });
+});
+
 describe('host', () => {
-  it('practice: intro → play → result, Back closes', async () => {
+  it('practice: intro → play → result, Play again, Back closes', async () => {
     const onDone = jest.fn();
-    await render(<MinigameHost visible gameId="likeRush" b={{ ...BASE, playables: { ...BASE.playables, likeRush: cfg({ seconds: 1 }) } }} onDone={onDone} />);
+    const b = { ...BASE, playables: { ...BASE.playables, likeRush: rush({ riseStart: 0.4, riseEnd: 0.4, riseJitter: 0, bombStart: 0, bombEnd: 0 }) } };
+    await render(<MinigameHost visible gameId="likeRush" b={b} onDone={onDone} />);
     expect(screen.getByText(/nothing at stake/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-start'));
     expect(screen.getByTestId('like-rush')).toBeTruthy();
-    await advance(1200);
+    await advance(1500); // a post gets away
     expect(screen.getByTestId('game-result')).toHaveTextContent('You lost');
     await fireEvent.press(screen.getByTestId('game-again'));
     expect(screen.getByTestId('like-rush')).toBeTruthy();
-    await advance(1200);
+    await advance(1500);
     await fireEvent.press(screen.getByTestId('game-done'));
     expect(onDone).toHaveBeenCalledWith(false);
   });
 
   it('a playable ad shows what is at stake; Not now leaves without playing', async () => {
     const onDone = jest.fn();
-    await render(<MinigameHost visible gameId="likeRush" b={BASE} stakes={{ play: '+6% battery', lose: '+12 sleepiness' }} onDone={onDone} />);
+    await render(<MinigameHost visible gameId="feedNinja" b={BASE} stakes={{ play: '+6% battery', lose: '+12 sleepiness' }} onDone={onDone} />);
+    expect(screen.getByText('Feed Ninja')).toBeTruthy();
     expect(screen.getByText('Win')).toBeTruthy();
     expect(screen.getByText('Lose')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-cancel'));

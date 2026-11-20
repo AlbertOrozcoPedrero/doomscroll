@@ -10,12 +10,14 @@ import { MINIGAME_MAP } from '../../game/minigames';
 import { colors } from '../../theme';
 import { RichText } from '../Chips';
 import { Icon, IconName } from '../Icons';
+import { FeedNinja } from './FeedNinja';
 import { LikeRush } from './LikeRush';
 import type { MinigameProps } from './registry';
 
 /** Every game's component, by id (add a new game here and in src/game/minigames.ts) */
 export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = {
   likeRush: LikeRush,
+  feedNinja: FeedNinja,
 };
 
 /** What a playable ad gives / costs, as chip text */

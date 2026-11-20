@@ -282,9 +282,11 @@ describe('playable ads', () => {
     await fireEvent.press(rail('play-ad'));
     expect(store.getState().overlay).toBe('game');
     await fireEvent.press(screen.getByTestId('game-start'));
-    await act(async () => {
-      jest.advanceTimersByTime(21_000); // the clock runs out
-    });
+    // nobody taps: a post gets away
+    for (let i = 0; i < 40; i++)
+      await act(async () => {
+        jest.advanceTimersByTime(100);
+      });
     await fireEvent.press(screen.getByTestId('game-done'));
     await settle();
     expect(store.getState().overlay).toBe(null);
