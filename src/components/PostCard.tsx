@@ -8,9 +8,9 @@ import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { itemInfo } from '../game/items';
 import { PACK_NAMES } from '../game/packNames';
+import { FRIEND_MAP, MUM_ID } from '../game/friends';
 import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
-import { FRIEND_MAP } from '../game/friends';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt, RARITY } from '../theme';
 import { breakdownLines, lineText } from '../game/breakdown';
@@ -97,6 +97,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       )}
       {/* a word on the button: e.g. "Mum" when only your mum can take this share */}
       {!!tag && !disabled && (
+        // a small avatar on the button (your mum's face when only she can take this share)
         <View style={styles.railTag} pointerEvents="none" testID={`${testID}-tag`}>
           <Text style={styles.railTagText}>{tag}</Text>
         </View>
@@ -514,7 +515,7 @@ function PostCardBase(p: Props) {
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
-            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? 'Mum' : undefined} label="Share" testID="share-button" />
+            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? FRIEND_MAP[MUM_ID].avatar : undefined} label="Share" testID="share-button" />
             <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
           </>
         )}
@@ -600,8 +601,8 @@ export const PostCard = memo(PostCardBase);
 const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
-  railTag: { position: 'absolute', top: -6, right: -12, backgroundColor: '#ff9ec4', borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1, borderWidth: 1.5, borderColor: '#1a1426' },
-  railTagText: { color: '#1a1426', fontWeight: '900', fontSize: 10 },
+  railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
+  railTagText: { fontSize: 14, lineHeight: 18 },
   giftChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.2, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 },
   giftChipText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   tipWrap: { position: 'absolute', left: 16, right: 16, zIndex: 50 },
