@@ -69,8 +69,8 @@ describe('engine regression checks', () => {
         n = nextPost(cx, { ...n, battery: 100, sleepiness: 0 });
         const q = n.posts[n.index];
         if (!q.hitCombos?.length) continue;
-        const seenLines = breakdownLines(q.viewSteps, q.hitCombos).filter((l) => l.source.includes('If the next post is'));
-        const likeLines = breakdownLines(q.likeSteps, q.hitCombos).filter((l) => l.source.includes('If the next post is'));
+        const seenLines = breakdownLines(q.viewSteps, q.hitCombos).filter((l) => l.source.includes('If next is'));
+        const likeLines = breakdownLines(q.likeSteps, q.hitCombos).filter((l) => l.source.includes('If next is'));
         for (const c of q.hitCombos) {
           if (c.add) {
             adds++;

@@ -5,7 +5,7 @@ const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 /**
  * "Tap to see why": every line has the same 3 parts —
  *   [who did it]: [what it does] ([what it changed])  — one flowing line
- * e.g.  🤣 MemeDex: Mult ×1.5 (+3)   |   ⚡ If the next post is [Memes]: +10 🧠
+ * e.g.  🤣 MemeDex: Mult ×1.5 (+3)   |   ⚡ If next is [Memes]: +10 🧠
  * Combo steps are replaced by one line per combo that landed.
  */
 export type BLine = { rule: { add?: number; mult?: number }; source: string; delta?: number };
@@ -30,7 +30,7 @@ export function breakdownLines(steps: Step[], hits: Combo[]): BLine[] {
         const isLastMult = !c.add && c === mults[mults.length - 1];
         out.push({
           rule: c.add ? { add: c.add } : { mult: c.mult },
-          source: `[icon:bolt] If the next post is [${c.match.kind}:${c.match.id}]`,
+          source: c.untilHit ? `[icon:bolt] Next [${c.match.kind}:${c.match.id}] post` : `[icon:bolt] If next is [${c.match.kind}:${c.match.id}]`,
           delta: c.add ? c.add : isLastMult ? multStep?.delta : undefined,
         });
       });

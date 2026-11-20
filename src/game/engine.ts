@@ -741,7 +741,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     }
     if (comboMatches(c.match, post)) {
       // record the multiplier actually applied (Combo Coach / Combo Kid add +1), so "tap to see why" matches
-      hitCombos.push({ match: c.match, mult: c.add ? c.mult : c.mult + comboBonus, add: c.add, window: c.window });
+      hitCombos.push({ match: c.match, mult: c.add ? c.mult : c.mult + comboBonus, add: c.add, window: c.window, ...(c.untilHit ? { untilHit: true } : {}) });
       if (c.add) comboAdd += c.add;
       else boost *= c.mult + comboBonus;
       hits++;

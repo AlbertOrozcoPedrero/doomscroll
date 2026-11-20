@@ -118,7 +118,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
-        if (k === 'see' || k === 'like') return <ActionChip key={i} action={k} small />;
+        if (k === 'see' || k === 'like' || k === 'share') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) {
@@ -139,30 +139,38 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
   );
 }
 
-/** "If the next post is [🐾 Pets]: 🧠 [Mult ×2]" with the reference boxed. */
-export function ComboText({ combo, color = '#fff', size, iconTypes }: { combo: Combo; color?: string; size?: number; iconTypes?: boolean }) {
-  // "If the next post is [X] (×3)": the (×N) is how many posts it still waits; it counts down ×3 → ×2 → gone
-  // "Next [X] post": waits (tonight) until a post of that category comes, however long it takes
+/**
+ * A linked effect, short, with icon-only chips:
+ *   "the next [X] post" (waits however long it takes):  Next [eye]/[heart] [X] post: [Mult ×2]
+ *   a combo on the next N posts (×N counts down):       If next is [X] (×3): [eye] +10 🧠
+ * Flat 🧠 only adds to Seen; a Mult multiplies Seen and Like.
+ */
+export function ComboText({ combo, color = '#fff', size, iconTypes = true }: { combo: Combo; color?: string; size?: number; iconTypes?: boolean }) {
+  const t = [styles.line, { color }, size ? { fontSize: size } : null];
+  const acts = combo.add ? <ActionChip action="see" small /> : <ActionChip action="both" small />;
+  const value = combo.add ? (
+    <IconText style={[styles.line, styles.gain, size ? { fontSize: size } : null]}>+{combo.add} 🧠</IconText>
+  ) : (
+    <MultChip value={String(combo.mult)} small />
+  );
+  if (combo.untilHit)
+    return (
+      <View style={styles.inline}>
+        <Text style={t}>Next</Text>
+        {acts}
+        <MatchChip match={combo.match} small iconOnly={iconTypes} />
+        <Text style={t}>post:</Text>
+        {value}
+      </View>
+    );
   return (
     <View style={styles.inline}>
-      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>{combo.untilHit ? 'Next' : 'If the next post is'}</Text>
+      <Text style={t}>If next is</Text>
       <MatchChip match={combo.match} small iconOnly={iconTypes} />
-      {combo.untilHit && <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>post</Text>}
-      {!combo.untilHit && combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
-      <Text style={[styles.line, { color }, size ? { fontSize: size } : null]}>:</Text>
-      {combo.add ? (
-        // a flat combo only adds to the post's Seen value
-        <>
-          <ActionChip action="see" small />
-          <IconText style={[styles.line, styles.gain, size ? { fontSize: size } : null]}>+{combo.add} 🧠</IconText>
-        </>
-      ) : (
-        // a Mult combo multiplies both values
-        <>
-          <ActionChip action="both" small />
-          <MultChip value={String(combo.mult)} small />
-        </>
-      )}
+      {combo.window > 1 && <Text style={[styles.line, styles.tries, size ? { fontSize: size } : null]}>(×{combo.window})</Text>}
+      <Text style={t}>:</Text>
+      {acts}
+      {value}
     </View>
   );
 }
@@ -194,31 +202,31 @@ const styles = StyleSheet.create({
 });
 
 /** 👀 Seen / ❤️ Like, boxed like categories and tags: which of the post's two values an effect changes. */
-export function ActionChip({ action, small }: { action: 'see' | 'like' | 'both'; small?: boolean }) {
-  if (action === 'both') {
-    // one chip for effects that change both values: 👁 Seen / ❤ Like
+/**
+ * Which value an effect changes, as icon-only chips: [eye] Seen, [heart] Like, [share] Share.
+ * "both" is two chips with a "/" between them.
+ */
+export function ActionChip({ action, small }: { action: 'see' | 'like' | 'share' | 'both'; small?: boolean }) {
+  if (action === 'both')
     return (
-      <View style={[styles.chip, { borderColor: '#c9b8ff', backgroundColor: '#c9b8ff22' }, small && styles.small]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-          <Icon name="eye" size={small ? 12 : 14} color="#8ab4ff" strokeWidth={2.4} shadow={false} />
-          <Text style={[styles.text, { color: '#8ab4ff' }, small && styles.smallText]}>Seen</Text>
-          <Text style={[styles.text, { color: '#c9b8ff' }, small && styles.smallText]}>/</Text>
-          <Icon name="heart" size={small ? 12 : 14} color="#ff8fb1" fill="#ff8fb1" strokeWidth={2.4} shadow={false} />
-          <Text style={[styles.text, { color: '#ff8fb1' }, small && styles.smallText]}>Like</Text>
-        </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+        <ActionChip action="see" small={small} />
+        <Text style={[styles.text, { color: '#c9b8ff' }, small && styles.smallText]}>/</Text>
+        <ActionChip action="like" small={small} />
       </View>
     );
-  }
-  const see = action === 'see';
+  const look = ACTION_LOOK[action];
   return (
-    <View style={[styles.chip, { borderColor: see ? '#8ab4ff' : '#ff6b9a', backgroundColor: see ? '#8ab4ff22' : '#ff6b9a22' }, small && styles.small]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-        <Icon name={see ? 'eye' : 'heart'} size={small ? 12 : 14} color={see ? '#8ab4ff' : '#ff8fb1'} fill={see ? undefined : '#ff8fb1'} strokeWidth={2.4} shadow={false} />
-        <Text style={[styles.text, { color: see ? '#8ab4ff' : '#ff8fb1' }, small && styles.smallText]}>{see ? 'Seen' : 'Like'}</Text>
-      </View>
+    <View style={[styles.chip, styles.iconChip, { borderColor: look.border, backgroundColor: `${look.border}22` }, small && styles.small]} accessibilityLabel={look.label}>
+      <Icon name={look.icon} size={small ? 13 : 15} color={look.color} fill={look.fill} strokeWidth={2.4} shadow={false} />
     </View>
   );
 }
+const ACTION_LOOK = {
+  see: { icon: 'eye', border: '#8ab4ff', color: '#8ab4ff', fill: undefined, label: 'Seen' },
+  like: { icon: 'heart', border: '#ff6b9a', color: '#ff8fb1', fill: '#ff8fb1', label: 'Like' },
+  share: { icon: 'share', border: '#5ec8ff', color: '#5ec8ff', fill: undefined, label: 'Share' },
+} as const;
 
 /** Green + / red − badge for "show more / less". */
 export function SignBadge({ dir }: { dir: 1 | -1 }) {

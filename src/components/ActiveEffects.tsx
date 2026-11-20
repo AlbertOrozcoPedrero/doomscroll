@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
 import { Icon, IconText } from './Icons';
@@ -65,12 +66,21 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
   ]
     .filter(Boolean)
     .join('  //  ') || (log.length ? `TRIGGERED: ${log[0].source} · ${log[0].short}` : '');
+  const [cut, setCut] = useState(false);
   const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
   return (
     <View style={styles.wrap} pointerEvents="box-none">
       <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} ref={tourRef("active-banner")} testID="active-banner">
+        {/* one line only: what doesn't fit is cut at a whole line and ends in "…" */}
         <View style={styles.summary}>
-          <RichText text={summary} size={12} />
+          <View onLayout={(e) => setCut(e.nativeEvent.layout.height > SUMMARY_H + 2)}>
+            <RichText text={summary} size={12} iconTypes />
+          </View>
+          {cut && (
+            <View style={[styles.more, { backgroundColor: color }]} pointerEvents="none">
+              <Text style={styles.moreText}>…</Text>
+            </View>
+          )}
         </View>
         <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
           <Icon name="arrow" size={14} color="#fff" shadow={false} />
@@ -99,13 +109,21 @@ function Section({ title, items, prefix }: { title: string; items: ActiveEffect[
       {items.map((e, i) => (
         <View key={i} style={styles.item} testID={`active-${prefix}-${i}`}>
           {e.source.includes('[') ? <RichText text={e.source} size={14} /> : <IconText style={styles.itemSource}>{e.source}</IconText>}
-          <RichText text={e.text} size={13} />
+          {/* what it does, indented under its name */}
+          <View style={styles.itemText}>
+            <Text style={styles.dot}>•</Text>
+            <View style={{ flexShrink: 1 }}>
+              <RichText text={e.text} size={13} />
+            </View>
+          </View>
         </View>
       ))}
     </View>
   );
 }
 
+/** the banner's one line of chips */
+const SUMMARY_H = 20;
 const BANNER_COLOR = 'rgb(98,72,214)';
 const BOSS_COLOR = 'rgb(190,48,45)';
 const MINOR_BOSS_COLOR = 'rgb(196,110,24)';
@@ -114,7 +132,11 @@ const styles = StyleSheet.create({
   wrap: { zIndex: 20 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 10 },
   bannerOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  summary: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
+  summary: { flex: 1, height: SUMMARY_H, overflow: 'hidden', justifyContent: 'flex-start' },
+  more: { position: 'absolute', right: 0, top: 0, bottom: 0, paddingLeft: 6, justifyContent: 'center' },
+  moreText: { color: '#fff', fontWeight: '900', fontSize: 13 },
+  itemText: { flexDirection: 'row', gap: 6, paddingLeft: 12 },
+  dot: { color: 'rgba(255,255,255,0.8)', fontSize: 13, lineHeight: 18 },
   drop: { position: 'absolute', top: 28, left: 0, right: 0, borderBottomLeftRadius: 10, borderBottomRightRadius: 10, padding: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.35)', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
   section: { color: 'rgba(255,255,255,0.75)', fontWeight: '900', fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
   item: { gap: 4 },

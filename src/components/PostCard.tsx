@@ -180,7 +180,7 @@ export function shareValue(e: ShareEffect): string {
         return `+${x.amount} [icon:heart]`;
     }
   };
-  return e.also ? `${one(e)} + ${one(e.also)}` : one(e);
+  return e.also ? `${one(e)} · ${one(e.also)}` : one(e);
 }
 
 /** Where a gift chip is (relative to the post card) and what its tooltip says */
