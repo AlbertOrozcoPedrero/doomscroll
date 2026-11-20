@@ -89,6 +89,14 @@ describe('two free packs', () => {
 });
 
 describe('free packs', () => {
+  it('a Free Item Pack won at night (like, share, event, pack card) is opened, not put in the bag', () => {
+    const st = makeNightStore(save, { current: postOf({ type: 'pets', likeBonus: { kind: 'item', amount: 0, item: 'itempack' } }), items: [] });
+    st.getState().like();
+    expect(st.getState().night.items).toEqual([]);
+    expect(st.getState().overlay).toBe('prize');
+    expect(st.getState().prize?.pack.kind).toBe('items');
+  });
+
   it('have the same kind of cards as the shop pack', () => {
     for (const id of ['items', 'feed', 'phone', 'friends', 'friends-viral', 'items-trending']) {
       const open = giftPack(save, id, `t-${id}`)!;

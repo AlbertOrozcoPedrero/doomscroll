@@ -15,7 +15,7 @@
  */
 import type { Balance } from './balance';
 import { TYPE_MAP } from './content';
-import { isItemKey } from './items';
+import { isItemKey, itemActions } from './items';
 import { PACK_NAMES } from './packNames';
 import { rngFor, Rng } from './rng';
 import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
@@ -133,8 +133,8 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
     case 'charges':
       return `${signed(a.amount)} [icon:${CHARGE_ICON[a.charge]}] tonight`;
     case 'combo':
-      if (a.untilHit) return `next [type:${a.type}] post ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
-      return `next ${a.window === 1 ? '' : `${a.window} `}[type:${a.type}] ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`.replace('  ', ' ');
+      if (a.untilHit) return `Next ${a.add ? '[see]' : '[both]'} [type:${a.type}] post: ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
+      return `If next is [type:${a.type}]${a.window === 1 ? '' : ` (×${a.window})`}: ${a.add ? `[see] [+${a.add}]` : `[both] [mult:${a.mult ?? 1}]`}`;
     case 'buff':
       return `[see] [type:${a.type}] [+${a.seenAdd}] tonight`;
     case 'feedTonight':
@@ -236,6 +236,9 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     }
     case 'item': {
       if (typeof a.key !== 'string' || !isItemKey(a.key)) break;
+      // a "Free … Pack" item won at night isn't put in the bag: the pack opens right away instead
+      const gift = itemActions(a.key, b).find((x) => x.kind === 'pack');
+      if (gift && gift.kind === 'pack') return applyAction(actx, night, gift, source, opts);
       const items = [...night.items, a.key];
       n = { ...night, items: items.slice(Math.max(0, items.length - b.items.slots)) };
       break;
