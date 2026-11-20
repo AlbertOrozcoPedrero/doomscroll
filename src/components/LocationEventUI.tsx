@@ -9,7 +9,8 @@
  *   - EventToastView: how it went (won / lost and what it gave or took).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LocationEventDef } from '../game/locationEvents';
 import type { ActiveEvent, EventToast } from '../state/nightStore';
 import { colors } from '../theme';
@@ -199,4 +200,54 @@ const styles = StyleSheet.create({
   toastRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   toastTitle: { fontWeight: '900', fontSize: 17 },
   toastText: { color: '#e4e0f6', fontSize: 14 },
+  doneBg: { backgroundColor: 'rgba(8,6,18,0.72)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  doneCard: { alignSelf: 'stretch', backgroundColor: 'rgba(16,14,28,0.96)', borderRadius: 22, padding: 18, borderWidth: 2, gap: 8 },
+  doneTitle: { fontWeight: '900', fontSize: 26 },
+  doneBtn: { marginTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.accent, borderRadius: 16, paddingVertical: 14 },
+  doneBtn2: { backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 0 },
+  doneBtnText: { color: '#fff', fontWeight: '900', fontSize: 17 },
+  doneMenu: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(14,12,24,0.8)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 12 },
+  doneMenuText: { color: colors.danger, fontWeight: '900', fontSize: 15 },
 });
+
+/**
+ * Practice only (main menu → Events): the event is over. Says how it went and offers Play again /
+ * Back to events, with the usual red Main menu button in its usual spot (bottom corner).
+ */
+export function PracticeDone({ won, name, toast, menuSide, onAgain, onEvents, onMenu }: { won: boolean; name: string; toast: EventToast | null; menuSide: 'left' | 'right'; onAgain: () => void; onEvents: () => void; onMenu: () => void }) {
+  const insets = useSafeAreaInsets();
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(a, { toValue: 1, duration: 260, useNativeDriver: NATIVE }).start();
+  }, [a]);
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, styles.doneBg, { opacity: a }]} testID="practice-done">
+      <View style={[styles.doneCard, { borderColor: won ? colors.battery : colors.danger }]}>
+        <Text style={styles.kicker}>PRACTICE · {name.toUpperCase()}</Text>
+        <View style={styles.toastRow}>
+          <Icon name={won ? 'check' : 'close'} size={26} color={won ? colors.battery : colors.danger} shadow={false} />
+          <Text style={[styles.doneTitle, { color: won ? colors.battery : colors.danger }]}>{won ? 'Handled it!' : 'Too late!'}</Text>
+        </View>
+        {toast ? (
+          <>
+            {!!toast.effect && <RichText text={toast.effect} size={16} iconTypes />}
+            <Text style={styles.toastText}>{toast.text}</Text>
+          </>
+        ) : null}
+        <Pressable style={({ pressed }) => [styles.doneBtn, pressed && { opacity: 0.85 }]} onPress={onAgain} testID="practice-again">
+          <Icon name="repeat" size={20} color="#fff" shadow={false} />
+          <Text style={styles.doneBtnText}>Play again</Text>
+        </Pressable>
+        <Pressable style={({ pressed }) => [styles.doneBtn, styles.doneBtn2, pressed && { opacity: 0.85 }]} onPress={onEvents} testID="practice-events">
+          <Icon name="burst" size={20} color="#fff" shadow={false} />
+          <Text style={styles.doneBtnText}>Back to events</Text>
+        </Pressable>
+      </View>
+      <Pressable style={({ pressed }) => [styles.doneMenu, { [menuSide]: 20, bottom: insets.bottom + 22 }, pressed && { opacity: 0.8 }]} onPress={onMenu} testID="practice-menu">
+        <Icon name="exit" size={18} color={colors.danger} shadow={false} />
+        <Text style={styles.doneMenuText}>Main menu</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+

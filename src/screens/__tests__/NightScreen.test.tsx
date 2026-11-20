@@ -308,8 +308,8 @@ describe('playable ads', () => {
 
 describe('location events', () => {
   it('a world cue on the feed; look up, the spot shows; tap it → handled', async () => {
-    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.knock' });
-    const store = makeNightStore(save, {});
+    const save = makeSave({ location: 'bathroom', day: 6 });
+    const store = makeNightStore(save, { locEvent: { id: 'bathroom.knock', at: 0 } });
     await show(save, store);
     await act(async () => store.getState().maybeStartEvent());
     expect(screen.getByTestId('event-cue-world')).toBeTruthy();
@@ -320,11 +320,12 @@ describe('location events', () => {
     await fireEvent(screen.getByTestId('event-spot-button'), 'responderGrant');
     expect(screen.getByTestId('event-won')).toBeTruthy();
     expect(store.getState().night.locEvent?.result).toBe('won');
+    expect(screen.queryByTestId('practice-done')).toBeNull(); // a real run just goes on
   });
 
   it('ignored: the timer runs out → lost', async () => {
-    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.knock' });
-    const store = makeNightStore(save, {});
+    const save = makeSave({ location: 'bathroom', day: 6 });
+    const store = makeNightStore(save, { locEvent: { id: 'bathroom.knock', at: 0 } });
     await show(save, store);
     await act(async () => store.getState().maybeStartEvent());
     for (let i = 0; i < 80; i++)
@@ -347,5 +348,30 @@ describe('practice events', () => {
     expect(store.getState().event?.id).toBe('bathroom.legs');
     expect(screen.getByTestId('event-cue-world')).toBeTruthy();
     expect(screen.getByText('PINS & NEEDLES!')).toBeTruthy();
+  });
+});
+
+describe('practice: when the event is over', () => {
+  it('an overlay offers Play again / Back to events / Main menu', async () => {
+    const save = makeSave({ location: 'bathroom', practiceEvent: 'bathroom.knock' });
+    const store = makeNightStore(save, {});
+    const again = jest.fn();
+    const events = jest.fn();
+    const onExit = jest.fn();
+    useRunStore.setState({ save, screen: { name: 'night', key: 1 } });
+    await render(<NightScreen save={save} store={store} onFinish={jest.fn()} onExit={onExit} onPracticeAgain={again} onBackToEvents={events} />);
+    await act(async () => {
+      jest.advanceTimersByTime(800);
+    });
+    await act(async () => store.getState().look('right'));
+    await fireEvent(screen.getByTestId('event-spot-button'), 'responderGrant');
+    expect(screen.getByTestId('practice-done')).toBeTruthy();
+    expect(screen.getByText('Handled it!')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('practice-again'));
+    expect(again).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('practice-events'));
+    expect(events).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('practice-menu'));
+    expect(onExit).toHaveBeenCalled();
   });
 });

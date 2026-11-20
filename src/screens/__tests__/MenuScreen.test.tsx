@@ -117,3 +117,13 @@ describe('practice events', () => {
     expect(onPracticeEvent).toHaveBeenCalledWith('bathroom.legs');
   });
 });
+
+describe('back from a practice night', () => {
+  it('opens straight on the Events screen, on that event', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(<MenuScreen save={makeSave()} canContinue={false} onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} openEvents="bathroom.legs" />);
+    await flush();
+    expect(screen.getByTestId('events-screen')).toBeTruthy();
+    expect(screen.getByTestId('play-event')).toHaveTextContent(/Numb legs/);
+  });
+});

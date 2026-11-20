@@ -145,8 +145,14 @@ describe('practice events', () => {
     night.getState().introDone();
     expect(night.getState().event?.id).toBe('bathroom.knock');
     expect(writes).toHaveLength(0); // never saved
-    s.toMenu();
+    // Play again: a fresh practice night, your run still kept aside
+    s.practiceEvent('bathroom.knock');
+    expect(useRunStore.getState().realSave).toBe(real);
+    // Back to events: your run is back, and the menu opens the Events screen on that event
+    useRunStore.getState().backToEvents();
     expect(useRunStore.getState().save).toBe(real);
+    expect(useRunStore.getState().screen).toEqual({ name: 'menu', events: 'bathroom.knock' });
+    expect(writes.every((w) => w === real)).toBe(true); // only your own run is ever written (unchanged)
     stop();
   });
 });

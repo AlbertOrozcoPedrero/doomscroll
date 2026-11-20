@@ -31,7 +31,7 @@ import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
-import { EventCue, EventToastView } from '../components/LocationEventUI';
+import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
@@ -52,6 +52,9 @@ interface Props {
   onFinish: (result: NightResult) => void;
   /** Leave to the main menu (tonight restarts on Continue) */
   onExit: () => void;
+  /** Practice nights (main menu → Events): play the same event again / go back to the Events screen */
+  onPracticeAgain?: () => void;
+  onBackToEvents?: () => void;
   /** tests: drive a pre-seeded night store */
   store?: NightStore;
 }
@@ -87,7 +90,7 @@ const HAPTIC: Record<HapticKind, () => Promise<void>> = {
  * and the engine; this file only owns layout, the swipe pager (native-driven animation) and side
  * effects (ads, haptics, floating rewards).
  */
-export function NightScreen({ save, onFinish, onExit, store: injected }: Props) {
+export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToEvents, store: injected }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
 
@@ -291,6 +294,10 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   }, [event?.id, A]); // eslint-disable-line react-hooks/exhaustive-deps
   // Practice (main menu → Events): the event starts right after the first post shows, no matter what
   const practice = save.practiceEvent;
+  // practice: when it's over, an overlay offers Play again / Back to events / Main menu (real runs just go on)
+  const practiceDone = !!practice && !!night.locEvent?.result;
+  const lastToast = useRef(eventToast);
+  if (eventToast) lastToast.current = eventToast;
   useEffect(() => {
     if (!practice || phase !== 'playing') return;
     const t = setTimeout(() => A().forceEvent(practice), 700);
@@ -478,7 +485,19 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         A().open('exitAsk');
       }} />}
       {/* how the event went: over everything (when looking around, under the place's card) */}
-      {eventToast && <EventToastView key={`${eventToast.won}${eventToast.text}`} toast={eventToast} top={overlay === 'look' ? insets.top + 200 : topOffset + 6} />}
+      {eventToast && !practiceDone && <EventToastView key={`${eventToast.won}${eventToast.text}`} toast={eventToast} top={overlay === 'look' ? insets.top + 200 : topOffset + 6} />}
+      {/* practice only: once the event is over, play it again, go back to the Events screen or to the main menu */}
+      {practiceDone && (
+        <PracticeDone
+          won={night.locEvent?.result === 'won'}
+          name={LOCATION_EVENT_MAP[practice!]?.name ?? ''}
+          toast={eventToast ?? lastToast.current}
+          menuSide={lookDir === 'left' ? 'right' : 'left'}
+          onAgain={() => onPracticeAgain?.()}
+          onEvents={() => onBackToEvents?.()}
+          onMenu={onExit}
+        />
+      )}
 
       <ShareSheet
         visible={overlay === 'share'}

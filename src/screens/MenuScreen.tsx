@@ -32,10 +32,12 @@ interface Props {
   onDemo?: () => void;
   /** Practice a location event (a throwaway night where it happens right away) */
   onPracticeEvent?: (id: string) => void;
+  /** Coming back from a practice night: open the Events screen on this event ('' = the first) */
+  openEvents?: string;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onDemo, onPracticeEvent }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onDemo, onPracticeEvent, openEvents }: Props) {
   const [howTo, setHowTo] = useState(false);
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
@@ -44,7 +46,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [pickDifficulty, setPickDifficulty] = useState(false);
   // practice minigames: a full screen like New run
   const [games, setGames] = useState(false);
-  const [events, setEvents] = useState(false);
+  const [events, setEvents] = useState(openEvents !== undefined);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
   const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
@@ -155,6 +157,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <EventsScreen
           b={runBalance(save)}
           target={nightTarget(save, save.day)}
+          initial={openEvents || undefined}
           onBack={() => setEvents(false)}
           onPlay={(id) => {
             setEvents(false);

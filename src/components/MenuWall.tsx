@@ -175,14 +175,30 @@ export function MenuWall({ paused = false, interactive = false }: { paused?: boo
 
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -tileH] });
 
+  // The cards fade in once the tile image has loaded (no pop-in on a slow first frame); a fallback timer
+  // makes sure they show even if the load event never comes.
+  const [shown] = useState(() => new Animated.Value(0));
+  const revealed = useRef(false);
+  const reveal = useCallback(() => {
+    if (revealed.current) return;
+    revealed.current = true;
+    Animated.timing(shown, { toValue: 1, duration: 450, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [shown]);
+  useEffect(() => {
+    const t = setTimeout(reveal, 900);
+    return () => clearTimeout(t);
+  }, [reveal]);
+
   return (
     <Pressable style={StyleSheet.absoluteFill} onPress={interactive ? onTap : undefined} disabled={!interactive} pointerEvents={interactive ? 'auto' : 'none'} accessible={false} testID="menu-wall">
-      {/* the cards */}
-      <WallLayer side={grid.side} W={W} H={H} translateY={translateY}>
-        {grid.out.map((t) => (
-          <Image key={t.key} source={TILE} style={{ position: 'absolute', left: t.left, top: t.top, width: tileW + 0.5, height: tileH + 0.5 }} resizeMode="stretch" fadeDuration={0} />
-        ))}
-      </WallLayer>
+      {/* the cards (fading in once loaded) */}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} testID="menu-wall-cards">
+        <WallLayer side={grid.side} W={W} H={H} translateY={translateY}>
+          {grid.out.map((t, i) => (
+            <Image key={t.key} source={TILE} style={{ position: 'absolute', left: t.left, top: t.top, width: tileW + 0.5, height: tileH + 0.5 }} resizeMode="stretch" fadeDuration={0} onLoad={i === 0 ? reveal : undefined} />
+          ))}
+        </WallLayer>
+      </Animated.View>
       <LinearGradient colors={SCRIM.colors} locations={SCRIM.locations} style={StyleSheet.absoluteFill} pointerEvents="none" testID="menu-scrim" />
       {/* hearts, above the scrim so they pop, in a layer that moves exactly like the cards (same value).
           A heart rides with its card; a copy one tile up takes over when the loop wraps. */}

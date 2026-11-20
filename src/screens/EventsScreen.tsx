@@ -27,13 +27,16 @@ interface Props {
   target: number;
   onPlay: (id: string) => void;
   onBack: () => void;
+  /** event to start on (coming back from its practice night) */
+  initial?: string;
 }
 
-export function EventsScreen({ b, target, onPlay, onBack }: Props) {
+export function EventsScreen({ b, target, onPlay, onBack, initial }: Props) {
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [id, setId] = useState(LOCATION_EVENTS[0].id);
-  const [shown, setShown] = useState<LocationId>(LOCATION_EVENTS[0].location);
+  const first = (initial && LOCATION_EVENT_MAP[initial]) || LOCATION_EVENTS[0];
+  const [id, setId] = useState(first.id);
+  const [shown, setShown] = useState<LocationId>(first.location);
   const dark = useRef(new Animated.Value(0)).current;
   const want = useRef<LocationId>(shown);
   const anim = useRef<Animated.CompositeAnimation | null>(null);

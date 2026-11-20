@@ -12,7 +12,7 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const before = await (async () => { await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500); return page.evaluate(() => localStorage.getItem('doomscroll/save/v3')); })();
   for (const id of ['bathroom.knock', 'bathroom.legs']) {
-    await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900);
+    if (!(await page.locator('[data-testid="events-screen"]').count())) { await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900); }
     await page.locator(`[data-testid="event-${id}"]`).click(); await page.waitForTimeout(300);
     await page.locator('[data-testid="play-event"]').click(); await page.waitForTimeout(500);
     await page.mouse.click(195, 400); await page.waitForTimeout(1500); // skip the intro
@@ -23,10 +23,19 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
     const btn = page.locator('[data-testid="event-spot-button"]');
     for (let i = 0; i < 16 && (await btn.count()); i++) { const bb = await btn.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(50); }
     await page.waitForTimeout(200);
-    check(`${id}: tapping handles it`, (await page.locator('[data-testid="event-won"]').count()) > 0);
+    check(`${id}: tapping handles it, then the practice overlay shows`, (await page.locator('[data-testid="practice-done"]').count()) > 0 && (await page.getByText('Handled it!').count()) > 0);
     if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-done.png`) });
-    await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(500);
-    await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500);
+    if (id === 'bathroom.knock') {
+      await page.locator('[data-testid="practice-again"]').click(); await page.waitForTimeout(500);
+      await page.mouse.click(195, 400); await page.waitForTimeout(1500);
+      check(`${id}: Play again replays it`, (await page.locator('[data-testid="event-cue-world"]').count()) > 0);
+      await page.keyboard.press('ArrowRight'); await page.waitForTimeout(900);
+      for (let i = 0; i < 3 && (await btn.count()); i++) { const bb = await btn.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(50); }
+      await page.waitForTimeout(300);
+    }
+    await page.locator('[data-testid="practice-events"]').click(); await page.waitForTimeout(900);
+    check(`${id}: Back to events opens the Events screen`, (await page.locator('[data-testid="events-screen"]').count()) > 0);
+    await page.locator('[data-testid="events-back"]').click(); await page.waitForTimeout(600);
   }
   check('your run is untouched', (await page.evaluate(() => localStorage.getItem('doomscroll/save/v3'))) === before);
   check('no page errors', errors.length === 0); if (errors.length) console.log(errors);

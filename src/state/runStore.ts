@@ -32,7 +32,8 @@ import { startTour, stopTour, TourEnd } from '../tour/tour';
 import { NightResult, SaveData } from '../game/types';
 
 export type Screen =
-  | { name: 'menu' }
+  /** `events`: open the Events screen on this event (coming back from a practice night) */
+  | { name: 'menu'; events?: string }
   /** `morning`: play the wake-up animation (grab the phone) before the shop */
   | { name: 'home'; morning?: boolean }
   | { name: 'week' }
@@ -61,6 +62,8 @@ export interface RunState {
   canContinue(): boolean;
   resume(): void;
   toMenu(): void;
+  /** Leave a practice night back to the main menu's Events screen (on that event) */
+  backToEvents(): void;
   toWeek(): void;
   toHome(): void;
   playNight(): void;
@@ -148,6 +151,11 @@ export const useRunStore = create<RunState>()((set, get) => {
       // leaving the demo puts your real run back
       if (get().realSave) return get().endDemo('menu');
       set({ screen: { name: 'menu' } });
+    },
+    backToEvents: () => {
+      const id = get().save?.practiceEvent;
+      get().toMenu();
+      set({ screen: { name: 'menu', events: id ?? '' } });
     },
     toWeek: () => set({ screen: { name: 'week' } }),
     toHome: () => set({ screen: { name: 'home' } }),
