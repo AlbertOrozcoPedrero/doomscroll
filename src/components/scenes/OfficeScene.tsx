@@ -9,7 +9,8 @@
  * cooler, and rain / lightning on the windows.
  */
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { GameLogo } from '../GameLogo';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SCENE_H, SCENE_W, sceneToScreen, TimeOfDay, Weather } from '../BedroomScene';
 import { forever, NATIVE } from './forever';
@@ -23,7 +24,7 @@ const SCREEN = { x: 40, y: 432, w: 200, h: 132 };
 const MUG = { x: 340, y: 640 };
 const COOLER = { x: 352, y: 352 };
 
-const NIGHT = { ceiling: '#141a2c', wall: '#1d2438', mullion: '#0c101c', sky: ['#070b1c', '#1b2550'], city: '#0b1022', cityFar: '#121a36', lit: '#ffd27a', floor: ['#1b2234', '#121726'], desk: '#2a3146', deskTop: '#3a4360', chair: '#151a28', monitor: '#0b0d14', screen: '#1d3f8a', myDesk: ['#4a3a30', '#3a2c24'], panel: '#2a3350', panelOn: '#cfe0ff', plant: '#2f6a4a' };
+const NIGHT = { ceiling: '#141a2c', wall: '#1d2438', mullion: '#0c101c', sky: ['#070b1c', '#1b2550'], city: '#0b1022', cityFar: '#121a36', lit: '#ffd27a', floor: ['#1b2234', '#121726'], desk: '#2a3146', deskTop: '#3a4360', chair: '#30384f', monitor: '#0b0d14', screen: '#1d3f8a', myDesk: ['#4a3a30', '#3a2c24'], panel: '#2a3350', panelOn: '#cfe0ff', plant: '#2f6a4a' };
 const DAY = { ceiling: '#e8ecf2', wall: '#dfe4ec', mullion: '#9aa4b4', sky: ['#7cc7ff', '#d6f0ff'], city: '#8fa6c0', cityFar: '#b4c6da', lit: '#e8f4ff', floor: ['#9aa6b8', '#8592a6'], desk: '#c9ced8', deskTop: '#e6e9ef', chair: '#3a4256', monitor: '#1a1d26', screen: '#2a3550', myDesk: ['#c8a47e', '#b08a64'], panel: '#ffffff', panelOn: '#ffffff', plant: '#3f9a62' };
 
 /** Skyline buildings across the street: [x, width, top] (the far row is drawn lighter) */
@@ -83,8 +84,8 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
   const scr = sceneToScreen(W, H, SCREEN.x, SCREEN.y);
   const sw = SCREEN.w * k;
   const sh = SCREEN.h * k;
-  const logoW = 62 * k;
-  const logoH = 26 * k;
+  const logoW = 84 * k;
+  const logoH = 16 * k;
   const win = sceneToScreen(W, H, 0, WINDOWS.y);
 
   return (
@@ -129,11 +130,12 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
             </G>
           ))}
           <Rect x="10" y="394" width="370" height="20" fill={c.desk} />
-          {/* plant (left) and the water cooler (right) */}
-          <Rect x="6" y="376" width="34" height="40" rx="4" fill={day ? '#c96a3a' : '#5a3020'} />
-          {[[-16, -60], [-2, -76], [12, -66], [22, -52], [-12, -40]].map(([dx, dy], i) => (
-            <Ellipse key={i} cx={23 + dx} cy={376 + dy / 1.4} rx="10" ry="22" fill={c.plant} transform={`rotate(${dx * 1.6} ${23 + dx} ${376 + dy / 1.4})`} />
+          {/* a potted plant on the far desk, between two monitors; the water cooler (right) */}
+          {[[-9, -22], [-2, -30], [6, -26], [11, -18], [-6, -14]].map(([dx, dy], i) => (
+            <Ellipse key={i} cx={274 + dx} cy={366 + dy * 0.8} rx="5" ry="12" fill={c.plant} transform={`rotate(${dx * 2.4} ${274 + dx} ${366 + dy * 0.8})`} />
           ))}
+          <Path d="M262 364 L286 364 L282 384 L266 384 Z" fill={day ? '#c96a3a' : '#7a4028'} />
+          <Rect x="260" y="362" width="28" height="4" rx="2" fill={day ? '#d98050' : '#8a4a30'} />
           <Rect x={COOLER.x - 16} y={COOLER.y + 40} width="32" height="64" rx="4" fill={day ? '#f0f2f6' : '#8a93a8'} />
           <Rect x={COOLER.x - 13} y={COOLER.y} width="26" height="42" rx="10" fill="#7cc7ff" opacity={0.65} />
           <Rect x={COOLER.x - 6} y={COOLER.y + 56} width="12" height="5" rx="2" fill="#5ec8ff" />
@@ -150,10 +152,26 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
             );
           })}
           <Rect x="-10" y="486" width="410" height="34" fill={c.desk} />
+          {/* office chairs, seen from behind: mesh back on a frame, seat, armrests, gas lift, five-star base on casters */}
           {[60, 196, 330].map((x, i) => (
-            <G key={`ch${i}`}>
-              <Rect x={x - 26} y="500" width="52" height="58" rx="12" fill={c.chair} />
-              <Rect x={x - 3} y="556" width="6" height="22" fill={c.chair} />
+            <G key={`ch${i}`} transform={`rotate(${[-6, 4, -3][i]} ${x} 560)`}>
+              <Rect x={x - 3} y="548" width="6" height="22" fill={day ? '#8a92a6' : '#2a3044'} />
+              {/* base: five legs (three show) with casters */}
+              <Path d={`M${x} 570 L${x - 24} 578 M${x} 570 L${x + 24} 578 M${x} 570 L${x} 581`} stroke={c.chair} strokeWidth="4" strokeLinecap="round" />
+              {[[x - 25, 580], [x + 25, 580], [x, 583]].map(([cx, cy], j) => <Circle key={j} cx={cx} cy={cy} r="3" fill={day ? '#1a1e2a' : '#0a0c14'} />)}
+              {/* seat (the front edge peeks out on both sides of the back) */}
+              <Ellipse cx={x} cy="546" rx="30" ry="7" fill={c.chair} />
+              {/* armrests */}
+              <Path d={`M${x - 27} 548 L${x - 27} 530 L${x - 18} 530`} stroke={c.chair} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <Path d={`M${x + 27} 548 L${x + 27} 530 L${x + 18} 530`} stroke={c.chair} strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              {/* backrest: frame + mesh + lumbar band */}
+              <Path d={`M${x - 22} 540 Q${x - 26} 512 ${x - 18} 496 Q${x} 488 ${x + 18} 496 Q${x + 26} 512 ${x + 22} 540 Z`} fill={c.chair} />
+              <Path d={`M${x - 17} 534 Q${x - 20} 512 ${x - 13} 500 Q${x} 494 ${x + 13} 500 Q${x + 20} 512 ${x + 17} 534 Z`} fill={day ? '#4a5470' : '#1c2234'} />
+              {[0, 1, 2, 3].map((j) => <Path key={j} d={`M${x - 16 + j} ${504 + j * 8} L${x + 16 - j} ${504 + j * 8}`} stroke={c.chair} strokeWidth="1" opacity={0.6} />)}
+              <Rect x={x - 17} y="524" width="34" height="5" rx="2.5" fill={c.chair} />
+              <Path d={`M${x - 10} 500 Q${x} 496 ${x + 10} 500`} stroke="#ffffff" strokeWidth="1.5" opacity={day ? 0.35 : 0.22} fill="none" strokeLinecap="round" />
+              {/* the screens' glow catching the top of the frame */}
+              {!day && <Path d={`M${x - 18} 497 Q${x} 489 ${x + 18} 497`} stroke="#5e8bff" strokeWidth="2" opacity={0.45} fill="none" strokeLinecap="round" />}
             </G>
           ))}
           {/* your desk */}
@@ -260,15 +278,14 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
             position: 'absolute',
             width: logoW,
             height: logoH,
-            borderRadius: 6 * k,
-            backgroundColor: day ? '#2a3550' : '#7c5cff',
             alignItems: 'center',
             justifyContent: 'center',
             transform: [{ translateX: bx.interpolate({ inputRange: [0, 1], outputRange: [0, sw - logoW] }) }, { translateY: by.interpolate({ inputRange: [0, 1], outputRange: [0, sh - logoH] }) }],
           }}
           testID="office-screensaver"
         >
-          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 10 * k }}>DoomOS</Text>
+          {/* the game's logo (GameLogo: it follows when the logo changes) */}
+          <GameLogo size={10 * k} />
         </Animated.View>
       </View>
 

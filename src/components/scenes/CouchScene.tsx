@@ -23,6 +23,8 @@ const TV = { x: 182, y: 352, w: 146, h: 92 };
 const MUG = { x: 252, y: 574 };
 const DOG_TAIL = { x: 16, y: 716 };
 const CAT_TAIL = { x: 384, y: 612 };
+/** how much higher than the cushion's drawing the dog sits (scene units) */
+const DOG_LIFT = 26;
 
 const NIGHT = { wall: ['#2b2244', '#1b1630'], floor: '#1a1424', rug: '#43285a', couch: ['#4b3a86', '#2f2560'], couchTop: '#5d4aa0', blanket: ['#2f7a74', '#1d4f4b'], table: '#4a3324', tableTop: '#5e4230', frame: '#120e1e', sky: ['#0d1430', '#24305e'], curtain: '#5a2f4f', dog: '#c48448', dogDark: '#8f5a2c', cat: '#3f3f4e', catLight: '#e8e4ee' };
 const DAY = { wall: ['#f6e7d2', '#ead6bc'], floor: '#c79f78', rug: '#d9845a', couch: ['#6f8fd0', '#4f6fb3'], couchTop: '#89a6e0', blanket: ['#58c4b8', '#3a9a90'], table: '#8a6040', tableTop: '#a8774f', frame: '#ffffff', sky: ['#7cc7ff', '#d6f0ff'], curtain: '#e88aa8', dog: '#d79a5c', dogDark: '#a8703c', cat: '#4a4a5a', catLight: '#ffffff' };
@@ -128,7 +130,13 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
                 Are you still watching?
               </SvgText>
               <Rect x={TV.x + 26} y={TV.y + 52} width="42" height="16" rx="3" fill="#ffffff" opacity={0.9} />
+              <SvgText x={TV.x + 47} y={TV.y + 64} fontSize="9" fontWeight="bold" fill="#1d3a7a" textAnchor="middle">
+                Yes
+              </SvgText>
               <Rect x={TV.x + 78} y={TV.y + 52} width="42" height="16" rx="3" fill="#ffffff" opacity={0.3} />
+              <SvgText x={TV.x + 99} y={TV.y + 64} fontSize="9" fontWeight="bold" fill="#ffffff" textAnchor="middle">
+                No
+              </SvgText>
             </G>
           )}
           <Path d={`M${TV.x + 10} ${TV.y + TV.h - 8} L${TV.x + 60} ${TV.y + 6}`} stroke="#ffffff" strokeWidth="3" opacity={day ? 0.18 : 0.08} />
@@ -216,6 +224,25 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Path d={`M${MUG.x + 5} ${MUG.y - 6} q-5 -9 0 -18 q5 -9 0 -18`} stroke="#ffffff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
       </Piece>
 
+      {/* You: under the blanket, knees up a bit */}
+      {svg(
+        <>
+          <Path d="M150 844 L170 700 Q190 650 250 652 Q300 654 316 700 L346 844 Z" fill="url(#cBlanket)" />
+          <Path d="M200 700 Q250 680 300 706" stroke="#ffffff" strokeWidth="3" opacity={0.15} fill="none" strokeLinecap="round" />
+          {[0, 1, 2, 3].map((i) => <Path key={i} d={`M${172 + i * 4} ${740 + i * 26} L${330 + i * 5} ${740 + i * 26}`} stroke="#ffffff" strokeWidth="2" opacity={0.1} />)}
+          {!day && <Ellipse cx={COUCH_PHONE_REST.x} cy={COUCH_PHONE_REST.y + 12} rx="40" ry="12" fill="#9fb4ff" opacity={0.14} />}
+          {/* your left hand on the blanket */}
+          <Ellipse cx="226" cy="788" rx="26" ry="16" fill="#e1a27c" />
+          <Ellipse cx="242" cy="776" rx="8" ry="12" fill="#e1a27c" />
+        </>,
+        <LinearGradient id="cBlanket" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={c.blanket[0]} />
+          <Stop offset="1" stopColor={c.blanket[1]} />
+        </LinearGradient>,
+      )}
+
+      {/* (the dog lies a bit higher on the cushion so its face shows on shorter screens too) */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: -DOG_LIFT * k }] }]}>
       {/* The dog, asleep on the cushion: tail (wags), body (breathes), head on its paws */}
       <Piece W={W} H={H} box={{ x: DOG_TAIL.x - 60, y: DOG_TAIL.y - 60, w: 120, h: 120 }} pivot={DOG_TAIL} transform={[{ rotate: wag.interpolate({ inputRange: [-1, 1], outputRange: ['-28deg', '28deg'] }) }]}>
         <Path d={`M${DOG_TAIL.x} ${DOG_TAIL.y} Q${DOG_TAIL.x - 30} ${DOG_TAIL.y - 20} ${DOG_TAIL.x - 34} ${DOG_TAIL.y - 52}`} stroke={c.dog} strokeWidth="13" fill="none" strokeLinecap="round" />
@@ -239,6 +266,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Path d="M162 708 q7 5 14 0" stroke="#2a1a10" strokeWidth="2.6" fill="none" strokeLinecap="round" />
       </Piece>
 
+      </View>
       {/* The cat, curled up on the armrest: body (breathes), tail tip (swishes), eyes (open now and then) */}
       <Piece W={W} H={H} box={{ x: CAT_TAIL.x - 34, y: CAT_TAIL.y - 34, w: 68, h: 68 }} pivot={CAT_TAIL} transform={[{ rotate: swish.interpolate({ inputRange: [-1, 1], outputRange: ['-35deg', '35deg'] }) }]}>
         <Path d={`M${CAT_TAIL.x} ${CAT_TAIL.y} Q${CAT_TAIL.x + 4} ${CAT_TAIL.y + 22} ${CAT_TAIL.x - 14} ${CAT_TAIL.y + 26}`} stroke={c.cat} strokeWidth="9" fill="none" strokeLinecap="round" />
@@ -261,23 +289,6 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Ellipse cx="343" cy="582" rx="1.4" ry="3.6" fill="#111" />
       </Piece>
 
-      {/* You: under the blanket, knees up a bit */}
-      {svg(
-        <>
-          <Path d="M150 844 L170 700 Q190 650 250 652 Q300 654 316 700 L346 844 Z" fill="url(#cBlanket)" />
-          <Path d="M200 700 Q250 680 300 706" stroke="#ffffff" strokeWidth="3" opacity={0.15} fill="none" strokeLinecap="round" />
-          {[0, 1, 2, 3].map((i) => <Path key={i} d={`M${172 + i * 4} ${740 + i * 26} L${330 + i * 5} ${740 + i * 26}`} stroke="#ffffff" strokeWidth="2" opacity={0.1} />)}
-          {!day && <Ellipse cx={COUCH_PHONE_REST.x} cy={COUCH_PHONE_REST.y + 12} rx="40" ry="12" fill="#9fb4ff" opacity={0.14} />}
-          {/* your left hand on the blanket */}
-          <Ellipse cx="196" cy="720" rx="26" ry="16" fill="#e1a27c" />
-          <Ellipse cx="212" cy="708" rx="8" ry="12" fill="#e1a27c" />
-        </>,
-        <LinearGradient id="cBlanket" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={c.blanket[0]} />
-          <Stop offset="1" stopColor={c.blanket[1]} />
-        </LinearGradient>,
-      )}
-
       {/* the dog's z's (night) */}
       {!day && (
         <Animated.View
@@ -285,7 +296,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
           style={{
             position: 'absolute',
             ...(() => {
-              const p = sceneToScreen(W, H, 168, 676);
+              const p = sceneToScreen(W, H, 168, 676 - DOG_LIFT);
               return { left: p.x, top: p.y };
             })(),
             opacity: zz.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 0.9, 0.6, 0] }),

@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
 import { MinigamesScreen } from './MinigamesScreen';
+import { GameLogo } from '../components/GameLogo';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -47,10 +48,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
       <MenuWall paused={pickDifficulty || games} />
       <View style={styles.logoWrap}>
-        <IconText style={styles.logoIcon}>📱</IconText>
-        <Text style={styles.logo}>
-          Doom<Text style={{ color: colors.accent }}>Scroll</Text>
-        </Text>
+        <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
       </View>
 
@@ -165,7 +163,6 @@ const readable = { textShadowColor: 'rgba(10,6,30,0.75)', textShadowOffset: { wi
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
   logoWrap: { alignItems: 'center', marginTop: 40, gap: 6 },
-  logoIcon: { fontSize: 64 },
   logo: { color: colors.text, fontSize: 46, fontWeight: '900', letterSpacing: -1, ...readable },
   tagline: { color: '#cfc8ee', fontWeight: '700', letterSpacing: 2, fontSize: 13, ...readable },
   buttons: { gap: 12 },
