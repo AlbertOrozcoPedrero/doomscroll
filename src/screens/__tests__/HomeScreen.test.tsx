@@ -26,7 +26,7 @@ describe('shop', () => {
     useRunStore.setState({ save: { ...base, friends: ['nuria'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'marta', sold: false }, { id: 'fB', kind: 'friends', key: 'nuria', sold: false }] } } });
     await render(<App />);
     await fireEvent.press(screen.getByTestId('offer-fA'));
-    expect(screen.getByText('Add friend')).toBeTruthy();
+    expect(screen.getByText('Add')).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
     expect(useRunStore.getState().save!.friends).toEqual(['nuria', 'marta']);
@@ -113,7 +113,7 @@ describe('shop', () => {
     if (r1) await fireEvent.press(r1);
     await settle();
     expect(screen.getByTestId('friend-suggestions')).toBeTruthy();
-    expect(screen.getAllByText('Add friend').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Add').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('pack-skip'));
 
     const other = useRunStore.getState().save!.shop!.packs.findIndex((p, i) => !p.sold && kinds[i] !== 'friends');

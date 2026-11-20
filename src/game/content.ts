@@ -307,7 +307,7 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
   },
   {
     id: 'crypto',
-    label: 'Crypto bros',
+    label: 'Crypto',
     icon: '🚀',
     emojis: ['🚀', '🪙', '📈', '💎'],
     colors: [['#f7971e', '#ffd200'], ['#11998e', '#38ef7d']],

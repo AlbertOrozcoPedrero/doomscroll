@@ -469,7 +469,7 @@ function FriendSuggestions({ open, save, installed, slots, onPick, onDone }: { o
             key={c.key}
             id={c.key}
             level={installed.includes(c.key) ? friendLevel(save, c.key) + 1 : 1}
-            action={<FriendButton label={installed.includes(c.key) ? 'Level up' : 'Add friend'} onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />}
+            action={<FriendButton label={installed.includes(c.key) ? 'Level up' : 'Add'} onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />}
           />
         ))}
       </View>

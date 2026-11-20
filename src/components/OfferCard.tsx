@@ -197,7 +197,7 @@ export function OfferSheet({
   if (offer.kind === 'friends') {
     const owned = save.friends.includes(offer.key);
     // the dialog is the same either way; only the button says what taking this friend does
-    const label = offer.sold ? (owned ? 'Levelled up' : 'Added') : cost === null ? 'Friends full' : owned ? 'Level up' : 'Add friend';
+    const label = offer.sold ? (owned ? 'Levelled up' : 'Added') : cost === null ? 'Friends full' : owned ? 'Level up' : 'Add';
     return (
       <Modal visible transparent animationType="fade" onRequestClose={onClose}>
         <Pressable style={[styles.sheetBg, { padding: 8 }]} onPress={onClose}>
