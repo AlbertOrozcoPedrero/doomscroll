@@ -22,7 +22,7 @@ import { AccessibilityInfo, Animated, AppState, Easing, Image, Platform, StyleSh
 import WALL from '../../assets/menu/wall.json';
 
 export const SECONDS_PER_TILE = 45;
-export const TILT_DEG = -8;
+export const TILT_DEG = 20;
 export const SCRIM = {
   // violet #3A22A8: ~60% behind the logo, lighter in the middle (the buttons are solid), ~90% at the bottom
   colors: ['rgba(58,34,168,0.62)', 'rgba(58,34,168,0.62)', 'rgba(58,34,168,0.40)', 'rgba(58,34,168,0.90)'] as const,
