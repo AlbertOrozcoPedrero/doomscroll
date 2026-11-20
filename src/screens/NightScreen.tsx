@@ -20,6 +20,7 @@ import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
+import { SleepBonusBar } from '../components/SleepBonusBar';
 import { appLevel, appMaxLevel } from '../game/apps';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
@@ -368,6 +369,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
             onTab={(t) => A().setTab(t)}
             onSleep={() => A().open('sleepAsk')}
             sleepBonus={goSleepBonusPct(ctx.b, night.sleepiness)}
+            canSleep={night.earned >= night.target}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}
             onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
@@ -403,22 +405,14 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
       <ConfirmModal
         visible={overlay === 'sleepAsk'}
         title="Go to sleep?"
-        message={(() => {
-          const pct = goSleepBonusPct(ctx.b, night.sleepiness);
-          const bonus = Math.round(Math.max(0, night.earned) * pct);
-          const lines = [
-            "Please don't go… just one more post?",
-            `Sleeping now: +${Math.round(pct * 100)}% dopamine (+${bonus}) and your phone charges to ${ctx.b.night.sleepRecharge}%.`,
-            'The sleepier you are, the bigger the bonus… but fall asleep and you get none.',
-          ];
-          if (total + bonus < night.target) lines.push("You haven't reached tonight's target: sleeping now ends the run.");
-          return lines.join('\n\n');
-        })()}
+        message="Please don't go… just one more post?"
         cancelLabel="Stay"
-        confirmLabel="Go to sleep"
+        confirmLabel={`Sleep · +${Math.round(Math.max(0, night.earned) * goSleepBonusPct(ctx.b, night.sleepiness))} 🧠`}
         onCancel={() => A().close()}
         onConfirm={() => A().confirmSleep()}
-      />
+      >
+        <SleepBonusBar sleepiness={night.sleepiness} b={ctx.b} />
+      </ConfirmModal>
       <ConfirmModal
         visible={overlay === 'exitAsk'}
         title="Leave tonight?"

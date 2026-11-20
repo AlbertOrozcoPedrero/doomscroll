@@ -241,7 +241,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
       },
       confirmSleep: () => {
-        if (get().overlay !== 'sleepAsk' || !allows('sleep')) return;
+        if (get().overlay !== 'sleepAsk' || !allows('sleep') || get().night.earned < get().night.target) return;
         set({ overlay: null });
         if (act((n) => goToSleep(n))) notify('sleep');
       },
@@ -249,6 +249,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       open: (o) => {
         const s = get();
         if (s.phase !== 'playing' || s.night.ended || !allows(`open:${o}`)) return;
+        // going to sleep on purpose only once tonight's target is met
+        if (o === 'sleepAsk' && s.night.earned < s.night.target) return;
         set({ overlay: o });
         notify(`open:${o}`);
       },

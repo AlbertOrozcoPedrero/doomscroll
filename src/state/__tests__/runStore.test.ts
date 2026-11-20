@@ -52,9 +52,9 @@ describe('banking a night', () => {
   it('missed the target: game over summary', () => {
     const save = makeSave({ day: 1 });
     reset(save);
-    const st = makeNightStore(save, { earned: 0 });
-    st.getState().open('sleepAsk');
-    st.getState().confirmSleep();
+    // phone died below the target (going to sleep on purpose needs the target)
+    const st = makeNightStore(save, { earned: 0, battery: 1 });
+    st.getState().swipe();
     run().bankNight(st.getState().finish());
     expect(run().save!.runOver).toBe(true);
     expect(run().screen.name).toBe('summary');

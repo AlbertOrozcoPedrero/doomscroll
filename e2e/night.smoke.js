@@ -44,10 +44,21 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  const before = await (await must(page,'[data-testid="post-type"]')).innerText();
  for (let i=0;i<3;i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  check('swiping still works after the modals', before !== await (await must(page,'[data-testid="post-type"]')).innerText());
- // go sleep → confirm
- await (await must(page,'[data-testid="go-to-sleep"]')).click(); await page.waitForTimeout(500);
- await page.locator('[data-testid="confirm-ok"]').click();
- await page.waitForTimeout(500);
+ // scroll until the target is met (then go to sleep) or the night ends by itself
+ const endNight = async () => {
+   for (let i = 0; i < 120; i++) {
+     if (await page.locator('[data-testid="wake-button"], [data-testid="game-over"], [data-testid="give-up"]').count()) return;
+     const sl = page.locator('[data-testid="go-to-sleep"]');
+     if ((await sl.count()) && (await sl.getAttribute('aria-disabled')) !== 'true') {
+       await sl.click(); await page.waitForTimeout(500);
+       await page.locator('[data-testid="confirm-ok"]').click(); await page.waitForTimeout(500);
+       return;
+     }
+     await page.keyboard.press('ArrowDown'); await page.waitForTimeout(250);
+   }
+ };
+ // go to sleep (once the target is met) → Wake up
+ await endNight();
  const gu=page.locator('[data-testid="give-up"]'); if (await gu.count()) await gu.click();
  await page.waitForSelector('[data-testid="wake-button"], [data-testid="game-over"]', {timeout: 15000}); log('end card');
  if (await page.locator('[data-testid="wake-button"]').count()) { await page.locator('[data-testid="wake-button"]').click(); await page.waitForTimeout(1200); }

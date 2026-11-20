@@ -137,7 +137,7 @@ describe('NightScreen interactions', () => {
 
   it('Go sleep → Stay keeps playing', async () => {
     const save = makeSave();
-    const store = makeNightStore(save);
+    const store = makeNightStore(save, { earned: 9999 });
     await show(save, store);
     await fireEvent.press(screen.getByTestId('go-to-sleep'));
     await fireEvent.press(screen.getByTestId('confirm-cancel'));
@@ -197,12 +197,23 @@ describe('NightScreen interactions', () => {
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep', wentToSleep: true }));
   });
 
-  it('missed the target: no Wake up card, straight to game over', async () => {
+  it("can't go to sleep before the target is met", async () => {
     const save = makeSave();
     const store = makeNightStore(save, { earned: 0 });
-    const { onFinish } = await show(save, store);
+    await show(save, store);
     await fireEvent.press(screen.getByTestId('go-to-sleep'));
-    await fireEvent.press(screen.getByTestId('confirm-ok'));
+    expect(store.getState().overlay).toBe(null);
+    expect(store.getState().phase).toBe('playing');
+  });
+
+  it('missed the target: no Wake up card, straight to game over', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { earned: 0, battery: 1 });
+    const { onFinish } = await show(save, store);
+    // the next swipe kills the phone below the target
+    await act(async () => {
+      store.getState().swipe();
+    });
     await act(async () => {
       store.getState().outroDone();
     });

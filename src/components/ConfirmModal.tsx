@@ -1,5 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
+import { ReactNode } from 'react';
+import { IconText } from './Icons';
 import { tourRef } from '../tour/tour';
 import { TourOverlay } from '../tour/TourOverlay';
 
@@ -12,22 +14,25 @@ interface Props {
   destructive?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  /** Extra content under the message (e.g. a visual) */
+  children?: ReactNode;
 }
 
 /** In-app confirmation (same look on iOS and web). */
-export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive, onConfirm, onCancel }: Props) {
+export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive, onConfirm, onCancel, children }: Props) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.bg} onPress={onCancel}>
         <Pressable style={styles.box} onPress={() => {}} testID="confirm-modal">
           <Text style={styles.title}>{title}</Text>
           {message ? <Text style={styles.msg}>{message}</Text> : null}
+          {children}
           <View style={styles.row}>
             <Pressable style={[styles.btn, styles.cancel]} onPress={onCancel} testID="confirm-cancel">
               <Text style={styles.btnText}>{cancelLabel}</Text>
             </Pressable>
             <Pressable style={[styles.btn, { backgroundColor: destructive ? colors.danger : colors.accent }]} onPress={onConfirm} ref={tourRef("confirm-ok")} testID="confirm-ok">
-              <Text style={styles.btnText}>{confirmLabel}</Text>
+              <IconText style={styles.btnText}>{confirmLabel}</IconText>
             </Pressable>
           </View>
         </Pressable>

@@ -54,6 +54,8 @@ interface Props {
   onSleep: () => void;
   /** Bonus for going to sleep right now (0.15 = +15%) */
   sleepBonus?: number;
+  /** tonight's target is met: going to sleep is allowed */
+  canSleep?: boolean;
   /** opens / closes the active-effects dropdown */
   onActive: () => void;
   activeOpen?: boolean;
@@ -63,7 +65,7 @@ interface Props {
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0 }: Props) {
+export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -104,8 +106,9 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
           </View>
         </View>
         {/* Go to sleep (asks first) */}
-        <Pressable onPress={onSleep} hitSlop={8} style={styles.sleepBtn} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
-          <Text style={styles.sleepBtnText}>{sleepBonus > 0 ? `Sleep +${Math.round(sleepBonus * 100)}%` : 'Go sleep'}</Text>
+        {/* only once tonight's target is met (before that, sleeping would just end the run) */}
+        <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
+          <IconText style={styles.sleepBtnText}>{`Sleep: +${Math.round(sleepBonus * 100)}% 🧠`}</IconText>
         </Pressable>
       </View>
 
@@ -167,6 +170,7 @@ const styles = StyleSheet.create({
   sleepIconBox: { width: 20, alignItems: 'center' },
   sleepBtn: { marginLeft: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#7c5cff', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   sleepBtnText: { color: '#fff', fontWeight: '900', fontSize: 12 },
+  sleepBtnOff: { opacity: 0.4 },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },
   sleepFace: { position: 'absolute', top: 0, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#2b3561', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.sleep },
