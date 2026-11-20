@@ -360,7 +360,8 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   // purpose means you went home to bed: the outro shows the bed and has its own lines.
   const place = locationOf(save);
   const quips = night.wentToSleep ? WENT_TO_SLEEP_QUIPS : night.ended === 'battery' ? place.quips.battery : place.quips.asleep;
-  const stageLocation = phase === 'end' && night.wentToSleep ? 'bed' : place.id;
+  // (wentToSleep is set the moment you confirm, while the phone fills the screen, so the swap is never seen)
+  const stageLocation = night.wentToSleep ? 'bed' : place.id;
   // Main menu pressed while looking around: the phone stays down behind the "Leave tonight?" confirm
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 

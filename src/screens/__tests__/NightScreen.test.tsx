@@ -202,8 +202,13 @@ describe('NightScreen interactions', () => {
     const save = makeSave({ location: 'bus' });
     const store = makeNightStore(save, { earned: 9999 });
     await show(save, store);
+    expect(screen.getByTestId('scene-bus')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('go-to-sleep'));
     await fireEvent.press(screen.getByTestId('confirm-ok'));
+    // the outro (eyes closing) already plays in bed, not on the bus
+    expect(store.getState().phase).toBe('outro-asleep');
+    expect(screen.getByTestId('scene-bed')).toBeTruthy();
+    expect(screen.queryByTestId('scene-bus')).toBeNull();
     await act(async () => {
       store.getState().outroDone();
     });
@@ -223,6 +228,7 @@ describe('NightScreen interactions', () => {
       store.getState().outroDone();
     });
     expect(screen.getByText('You fell asleep')).toBeTruthy();
+    expect(screen.getByTestId('scene-bus')).toBeTruthy(); // falling asleep happens where you are
     expect(LOCATION_MAP.bus.quips.asleep.some((q) => screen.queryByText(q))).toBe(true);
   });
 

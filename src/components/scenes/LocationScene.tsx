@@ -31,12 +31,18 @@ interface Props {
 }
 
 export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false }: Props) {
-  if (location === 'bathroom') return <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} />;
-  if (location === 'bus') return <BusScene width={width} height={height} weather={weather} time={time} animate={animate} />;
   return (
-    <View style={{ width, height }}>
-      <BedroomScene width={width} height={height} weather={weather} time={time} />
-      {time !== 'morning' && <WeatherLayer width={width} height={height} weather={weather} animate={animate} />}
+    <View style={{ width, height }} testID={`scene-${location}`}>
+      {location === 'bathroom' ? (
+        <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} />
+      ) : location === 'bus' ? (
+        <BusScene width={width} height={height} weather={weather} time={time} animate={animate} />
+      ) : (
+        <>
+          <BedroomScene width={width} height={height} weather={weather} time={time} />
+          {time !== 'morning' && <WeatherLayer width={width} height={height} weather={weather} animate={animate} />}
+        </>
+      )}
     </View>
   );
 }
