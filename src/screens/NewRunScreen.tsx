@@ -1,7 +1,8 @@
 /**
  * New run: pick the difficulty, then where you scroll (bed, bathroom, bus): both as small icon tiles, at most
  * 3 per row, with the selected one's text in a box below.
- * The background is the chosen place, live (night, animated), under a violet gradient like the main menu,
+ * The background is the chosen place, live (night, animated), under a violet gradient like the main menu
+ * (changing it fades to black and back, so the new scene has time to load),
  * so the options stay readable. A full screen, not a drawer.
  */
 import { LinearGradient } from 'expo-linear-gradient';
@@ -34,23 +35,34 @@ export function NewRunScreen({ difficulty: d0, location: l0, onStart, onBack }: 
   const insets = useSafeAreaInsets();
   const [difficulty, setDifficulty] = useState<Difficulty>(d0);
   const [location, setLocation] = useState<LocationId>(l0);
-  // cross-fade the background when the place changes: the old one stays underneath while the new one fades in
-  const [under, setUnder] = useState<LocationId>(l0);
-  const fade = useRef(new Animated.Value(1)).current;
-  // the new place must be invisible on its very first frame, so the fade is reset *before* it renders
-  // (resetting it in an effect showed one full frame of the new place before the fade started)
+  // Changing the place: fade to black, swap the scene while it's dark (so it has time to load and start
+  // its animations), then fade back in. The tile highlight changes right away.
+  const [shown, setShown] = useState<LocationId>(l0);
+  const dark = useRef(new Animated.Value(0)).current;
+  const want = useRef<LocationId>(l0);
+  const anim = useRef<Animated.CompositeAnimation | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    anim.current?.stop();
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
   const pickLocation = (l: LocationId) => {
     if (l === location) return;
-    fade.stopAnimation();
-    fade.setValue(0);
     setLocation(l);
+    want.current = l;
+    anim.current?.stop();
+    if (timer.current) clearTimeout(timer.current);
+    anim.current = Animated.timing(dark, { toValue: 1, duration: 220, useNativeDriver: NATIVE });
+    anim.current.start(({ finished }) => {
+      if (!finished) return;
+      setShown(want.current);
+      // a short beat in the dark for the new scene to render, then fade back in
+      timer.current = setTimeout(() => {
+        anim.current = Animated.timing(dark, { toValue: 0, duration: 380, useNativeDriver: NATIVE });
+        anim.current.start();
+      }, 140);
+    });
   };
-  useEffect(() => {
-    if (location === under) return;
-    const a = Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: NATIVE });
-    a.start(({ finished }) => finished && setUnder(location));
-    return () => a.stop();
-  }, [location, under, fade]);
 
   const loc = LOCATION_MAP[location];
   // bento: at most 3 tiles per row (difficulty and location alike), text in a box below
@@ -60,12 +72,8 @@ export function NewRunScreen({ difficulty: d0, location: l0, onStart, onBack }: 
   return (
     <View style={StyleSheet.absoluteFill} testID="new-run-screen">
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <LocationScene location={under} width={W} height={H} weather="clear" animate={location === under} />
-        {location !== under && (
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-            <LocationScene location={location} width={W} height={H} weather="clear" animate />
-          </Animated.View>
-        )}
+        <LocationScene location={shown} width={W} height={H} weather="clear" animate />
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: dark }]} testID="new-run-fade" />
         <LinearGradient colors={SCRIM} locations={SCRIM_AT} style={StyleSheet.absoluteFill} />
       </View>
 
