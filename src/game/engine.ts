@@ -282,7 +282,8 @@ function shareOf(b: Balance, kind: ShareKind, baseLike: number): ShareEffect {
 /** Friends who'd take this post: same category (your mum takes any), not shared with yet tonight. Any-category friends come last. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
   if (!post || !post.share || post.shared || sharesLeft(ctx, night) <= 0) return [];
-  const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id));
+  // your mum (any category) only passes on the share's 🧠, so she can't take a share that has none
+  const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id) && (!FRIEND_MAP[id].anyCategory || shareBrains(post) > 0));
   return [...ok.filter((id) => !FRIEND_MAP[id].anyCategory), ...ok.filter((id) => FRIEND_MAP[id].anyCategory)];
 }
 
@@ -301,9 +302,14 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
   posts[night.index] = { ...post, shared: true };
   const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to], shareCharges: sharesLeft(ctx, night) - 1 };
   const f = FRIEND_MAP[to];
-  const shared = applyActions(ctx, n, shareActions(ctx, post, f.avatar), `${f.avatar} ${f.title}`, OPTS);
+  // any-category friends (your mum) only pass on the 🧠: no combo / chain, battery, sleep or likes
+  const actions = shareActions(ctx, post, f.avatar).filter((a) => !f.anyCategory || a.kind === 'dopamine');
+  const shared = applyActions(ctx, n, actions, `${f.avatar} ${f.title}`, OPTS);
   return fire(ctx, shared, { type: 'share', post: shared.posts[shared.index], friend: to });
 }
+
+/** The 🧠 part of a post's share (0 if it gives none). */
+export const shareBrains = (post: Post) => (post.share?.kind === 'dopamine' ? post.share.amount : post.share?.kind === 'combo' ? post.share.brains ?? 0 : 0);
 
 /** What a share does, as event actions. */
 export function shareActions(ctx: Ctx, post: Post, emoji = '⚡'): Action[] {

@@ -8,7 +8,7 @@ import { Difficulty, getBalance } from '../balance';
 import { tagScope, tagsForType, TYPES } from '../content';
 import { FRIEND_MAP, FRIENDS } from '../friends';
 import { breakdownLines } from '../breakdown';
-import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../engine';
+import { ctxFromSave as ctxFS, shareBrains, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../engine';
 import { applySeen, resolveApps } from '../apps';
 import { skipNight } from '../run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
@@ -417,16 +417,33 @@ describe('engine regression checks', () => {
     assert.equal(sharesLeft(ctxFS(newSave(5)), q), 1);
     while (!q.posts[q.index].share) q = nP(ctxFS(newSave(5)), { ...q, battery: 100, sleepiness: 0 });
     assert.deepEqual(shareTargets(ctxFS({ ...newSave(5), friends: [] }), q), [], 'no friends → no share');
-    // every run starts with your mum: she takes any post, and the share gives the post's own bonus
+    // every run starts with your mum: she takes any category, but only passes on the share's 🧠
     assert.deepEqual(newSave(5).friends, ['mum']);
     const cm = ctxFS(newSave(5));
-    assert.deepEqual(shareTargets(cm, q), ['mum'], 'mum takes any category');
-    const before = q.earned;
-    const after = shareCurrent(cm, q);
-    assert.ok(after.posts[after.index].shared && after.sharedTo.includes('mum'));
-    if (q.posts[q.index].share!.brains) assert.equal(after.earned, before + q.posts[q.index].share!.brains!);
-    assert.deepEqual(shareTargets(cm, nP(cm, { ...after, battery: 100, sleepiness: 0 })), [], 'one share per night');
+    let seenCombo = false, seenNoBrains = false;
+    let z = sN(newSave(5));
+    for (let i = 0; i < 400 && !(seenCombo && seenNoBrains); i++) {
+      const p = z.posts[z.index];
+      if (p.share && !p.shared) {
+        const brains = shareBrains(p);
+        if (brains <= 0) {
+          assert.deepEqual(shareTargets(cm, z), [], 'mum only takes shares that give 🧠');
+          seenNoBrains = true;
+        } else if (p.share.kind === 'combo' && !seenCombo) {
+          assert.deepEqual(shareTargets(cm, z), ['mum'], 'mum takes any category');
+          const after = shareCurrent(cm, z);
+          assert.ok(after.posts[after.index].shared && after.sharedTo.includes('mum'));
+          assert.equal(after.earned, z.earned + brains, 'just the 🧠');
+          assert.equal(after.activeCombos.length, z.activeCombos.length, 'no combo from a share with mum');
+          seenCombo = true;
+        }
+      }
+      z = nP(cm, { ...z, battery: 100, sleepiness: 0 });
+    }
+    assert.ok(seenCombo && seenNoBrains);
+    assert.ok(FRIENDS.every((f) => f.type !== 'ads'), 'no friend is an Ads friend (ads can\'t be liked or shared)');
     // a same-category friend comes before mum
+    while (!shareBrains(q.posts[q.index])) q = nP(ctxFS(newSave(5)), { ...q, battery: 100, sleepiness: 0 });
     const both = ctxFS({ ...newSave(5), friends: ['mum', FRIENDS.find((f) => !f.starter && f.type === q.posts[q.index].type)?.id ?? 'mum'] });
     assert.equal(shareTargets(both, q).slice(-1)[0], 'mum');
   }

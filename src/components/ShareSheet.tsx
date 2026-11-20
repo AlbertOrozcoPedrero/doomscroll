@@ -37,8 +37,13 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
                 dim={!ok && !done}
                 action={
                   done ? (
-                    <Icon name="check" size={20} color={colors.textDim} shadow={false} />
+                    // one share per friend per night: grey, disabled "Shared"
+                    <View style={[styles.btn, styles.btnShared]} testID={`shared-${id}`}>
+                      <Icon name="share" size={16} color={colors.textDim} shadow={false} />
+                      <Text style={[styles.btnText, { color: colors.textDim }]}>Shared</Text>
+                    </View>
                   ) : (
+                    // blue; disabled (the row is faded) when this friend can't take this post
                     <Pressable disabled={!ok} onPress={() => onPick(id)} style={({ pressed }) => [styles.btn, pressed && styles.pressed]} ref={tourRef(`share-to-${id}`)} testID={`share-to-${id}`} hitSlop={6}>
                       <Icon name="share" size={16} color="#fff" shadow={false} />
                       <Text style={styles.btnText}>Share</Text>
@@ -66,4 +71,5 @@ const styles = StyleSheet.create({
   storyAvatar: { width: 42, height: 42, marginHorizontal: 5, borderRadius: 21, backgroundColor: '#3b82f6', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)' },
   btn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#3b82f6', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
   btnText: { color: '#fff', fontWeight: '900', fontSize: 14 },
+  btnShared: { backgroundColor: colors.surface2 },
 });

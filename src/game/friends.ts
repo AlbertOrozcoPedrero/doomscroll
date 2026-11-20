@@ -68,7 +68,7 @@ const def = (id: FriendId, type: TypeId, avatar: string, color: string, title: s
 
 /** Your mum: every run starts with her. She takes a share of any post, and does nothing else. */
 export const MUM_ID = 'mum';
-const MUM_EFFECT = { description: 'You can share any post with her.', hooks: {} as AppHooks };
+const MUM_EFFECT = { description: 'You can share any post with her, but only its 🧠 counts: no combos or chains.', hooks: {} as AppHooks };
 const mum: FriendDef = {
   id: MUM_ID, type: 'friends', avatar: '👩🏼‍🦳', color: '#ff9ec4', title: 'Your mum', rarity: 'legend',
   anyCategory: true, starter: true, at: () => MUM_EFFECT, description: MUM_EFFECT.description, hooks: MUM_EFFECT.hooks,
@@ -91,7 +91,7 @@ export const FRIENDS: FriendDef[] = [
   def('sergi', 'drama', '🕵🏻‍♂️', '#9b23ea', 'The Gossip', 'uncommon'),
   def('lucia', 'ex', '💁🏻‍♀️', '#ffd23f', 'The Plug', 'uncommon'),
   def('marc', 'asmr', '🧘🏻‍♂️', '#5ec8ff', 'The Zen One', 'rare'),
-  def('nil', 'ads', '🧑🏻‍💼', '#7c5cff', 'The Bargain Hunter', 'uncommon'),
+  def('nil', 'crypto', '🧑🏻‍💼', '#7c5cff', 'The Bargain Hunter', 'uncommon'),
   def('bea', 'travel', '🧑🏽‍🎨', '#00c2a8', 'The Variety Seeker', 'common'),
   def('zoe', 'friends', '🧑🏻‍🎤', '#00c2ff', 'The Trendsetter', 'rare'),
   def('iker', 'memes', '🧒🏻', '#ff7a3d', 'The Combo Kid', 'rare'),
