@@ -1,6 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { RichText } from './Chips';
+import { Glyph } from './Icons';
+import { BOSS_TIER_COLOR } from '../game/bosses';
+import type { BossDef } from '../game/bosses';
 import { BedroomScene, PHONE_REST, sceneToScreen, TimeOfDay, Weather, WeatherLayer } from './BedroomScene';
 import { Eyelids } from './SleepEffects';
 
@@ -19,7 +23,12 @@ interface Props {
   weather?: Weather;
   /** 'morning': you wake up (eyes open) in a sunny room and grab the phone to go to the shop */
   time?: TimeOfDay;
+  /** Boss night: the app splash becomes the boss reveal (same timing, skippable, holds a bit longer) */
+  boss?: BossDef | null;
 }
+
+/** Extra time the boss reveal gets (it stays up after the phone fills the screen, so it can be read) */
+const BOSS_HOLD = 2000;
 
 const SKIN = '#e1a27c';
 const SKIN_DARK = '#c7865f';
@@ -30,7 +39,7 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night' }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night', boss }: Props) {
   const morning = time === 'morning';
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
@@ -94,7 +103,8 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
         Animated.timing(reach, { toValue: 1, duration: 650, easing: ease, useNativeDriver: true }),
         Animated.parallel([
           Animated.timing(screenOn, { toValue: 1, duration: 250, useNativeDriver: true }),
-          Animated.timing(loading, { toValue: 1, duration: LIFT + HOLD + MERGE + MERGE_HOLD, easing: Easing.bezier(0.3, 0.1, 0.4, 1), useNativeDriver: false }),
+          // on boss nights the bar (and the reveal it drives) runs longer, so the flip lands as the phone fills the screen
+          Animated.timing(loading, { toValue: 1, duration: LIFT + HOLD + MERGE + MERGE_HOLD + (boss ? BOSS_HOLD : 0), easing: boss ? Easing.linear : Easing.bezier(0.3, 0.1, 0.4, 1), useNativeDriver: false }),
           Animated.sequence([
             Animated.timing(zoom, { toValue: 1, duration: LIFT, easing: ease, useNativeDriver: true }),
             Animated.delay(HOLD),
@@ -187,13 +197,19 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
           {/* Lock screen shown while the phone is being picked up */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: lock }]}>
             <LinearGradient colors={['#1a1030', '#0b0b12']} style={StyleSheet.absoluteFill} />
-            {/* App launch splash: logo + loading bar */}
+            {/* App launch splash: logo + loading bar — or, on boss nights, the boss reveal */}
             <Animated.View style={[StyleSheet.absoluteFill, styles.splash, { opacity: screenOn }]}>
-              <Image source={require('../../assets/icon.png')} style={[styles.logo, { width: W * 0.34, height: W * 0.34, borderRadius: W * 0.08 }]} />
-              <Text style={styles.splashTitle}>Doom Scroll</Text>
-              <View style={[styles.barTrack, { width: W * 0.5 }]}>
-                <Animated.View style={[styles.barFill, { width: loading.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
-              </View>
+              {boss ? (
+                <BossReveal boss={boss} width={W} progress={loading} />
+              ) : (
+                <>
+                  <Image source={require('../../assets/icon.png')} style={[styles.logo, { width: W * 0.34, height: W * 0.34, borderRadius: W * 0.08 }]} />
+                  <Text style={styles.splashTitle}>Doom Scroll</Text>
+                  <View style={[styles.barTrack, { width: W * 0.5 }]}>
+                    <Animated.View style={[styles.barFill, { width: loading.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+                  </View>
+                </>
+              )}
             </Animated.View>
           </Animated.View>
           {/* Dead battery */}
@@ -238,7 +254,69 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   );
 }
 
+/**
+ * The boss reveal, driven by the loading progress (0 → 1) so it plays while the phone comes to your
+ * face: a "?" card shakes harder and harder, flips to the boss, then its name and rule rise in.
+ * The loading bar fills in the boss colour (orange Saturday, red Sunday).
+ */
+function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number; progress: Animated.Value }) {
+  const color = BOSS_TIER_COLOR[boss.tier];
+  const size = W * 0.36;
+  // shake builds up to the flip at 0.5
+  const pts = Array.from({ length: 21 }, (_, i) => (i / 20) * 0.5);
+  const shake = progress.interpolate({
+    inputRange: [...pts, 0.52, 1],
+    outputRange: [...pts.map((p, i) => (i % 2 ? 1 : -1) * Math.pow(p / 0.5, 2) * 7), 0, 0],
+  });
+  // flip: the "?" side shrinks to a line, the boss side grows back
+  const flip = progress.interpolate({ inputRange: [0, 0.44, 0.5, 0.56, 1], outputRange: [1, 1, 0.02, 1, 1] });
+  const showQ = progress.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: [1, 1, 0, 0] });
+  const showBoss = progress.interpolate({ inputRange: [0, 0.499, 0.5, 1], outputRange: [0, 0, 1, 1] });
+  const pop = progress.interpolate({ inputRange: [0, 0.5, 0.6, 0.68, 1], outputRange: [1, 1, 1.18, 1, 1] });
+  const glow = progress.interpolate({ inputRange: [0, 0.5, 0.6, 1], outputRange: [0.06, 0.18, 0.5, 0.22] });
+  const ring = progress.interpolate({ inputRange: [0, 0.5, 0.75, 1], outputRange: [0.6, 0.6, 1.25, 1.25] });
+  const ringFade = progress.interpolate({ inputRange: [0, 0.5, 0.52, 0.75, 1], outputRange: [0, 0, 0.8, 0, 0] });
+  const rise = (from: number) => ({
+    opacity: progress.interpolate({ inputRange: [0, from, from + 0.12, 1], outputRange: [0, 0, 1, 1] }),
+    transform: [{ translateY: progress.interpolate({ inputRange: [0, from, from + 0.12, 1], outputRange: [14, 14, 0, 0] }) }],
+  });
+  return (
+    <View style={{ alignItems: 'center', gap: 14, paddingHorizontal: 28 }} testID="boss-reveal">
+      <Animated.Text style={[styles.bossKicker, { color }, rise(0.02)]}>
+        {boss.tier === 'major' ? 'Sunday boss' : 'Saturday boss'}
+      </Animated.Text>
+      <View style={{ width: size * 1.5, height: size * 1.5, alignItems: 'center', justifyContent: 'center' }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size, backgroundColor: color, opacity: glow, transform: [{ scale: 0.85 }] }]} />
+        {/* a shock ring bursts out at the flip */}
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size, borderWidth: 3, borderColor: color, opacity: ringFade, transform: [{ scale: ring }] }]} />
+        <Animated.View
+          style={[
+            styles.bossCard,
+            { width: size, height: size, borderRadius: size * 0.24, borderColor: color, transform: [{ translateX: shake }, { scaleX: flip }, { scale: pop }] },
+          ]}
+        >
+          <Animated.Text style={[styles.bossQ, { color, fontSize: size * 0.55, opacity: showQ }]}>?</Animated.Text>
+          <Animated.View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', opacity: showBoss }]}>
+            <Glyph emoji={boss.icon} size={size * 0.5} mono />
+          </Animated.View>
+        </Animated.View>
+      </View>
+      <Animated.Text style={[styles.bossName, rise(0.58)]}>{boss.name}</Animated.Text>
+      <Animated.View style={rise(0.7)}>
+        <RichText text={boss.description} size={15} />
+      </Animated.View>
+      <View style={[styles.barTrack, { width: W * 0.5 }]}>
+        <Animated.View style={[styles.barFill, { backgroundColor: color, width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  bossKicker: { fontSize: 14, fontWeight: '900', letterSpacing: 2, textTransform: 'uppercase' },
+  bossCard: { backgroundColor: '#14101f', borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  bossQ: { fontWeight: '900' },
+  bossName: { color: '#fff', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },
   abs: { position: 'absolute' },
   deadWrap: { alignItems: 'center', justifyContent: 'center' },
   deadBody: { borderWidth: 4, borderColor: '#5c5c66', padding: 5, justifyContent: 'center' },
