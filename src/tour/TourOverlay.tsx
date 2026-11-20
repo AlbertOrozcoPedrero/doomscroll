@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { IconText } from '../components/Icons';
+import { RichText } from '../components/Chips';
 import { colors } from '../theme';
 import { currentStep, finishTour, measureTarget, nextStep, Rect, TourLayer, TOUR_STEPS, useTour } from './tour';
 
@@ -54,7 +55,7 @@ export function TourOverlay({ layer }: { layer: TourLayer }) {
   const bubble = (
     <View style={[styles.bubble, bubbleStyle]} pointerEvents="box-none" testID={`tour-step-${step.id}`}>
       {step.title && <Text style={styles.title}>{step.title}</Text>}
-      <IconText style={styles.text}>{step.text}</IconText>
+      {step.text.includes('🧠') ? <RichText text={step.text} size={16} /> : <IconText style={styles.text}>{step.text}</IconText>}
       {step.final ? (
         <View style={styles.finalRow}>
           <Pressable style={[styles.btn, styles.primary]} onPress={() => finishTour('newRun')} testID="tour-new-run">

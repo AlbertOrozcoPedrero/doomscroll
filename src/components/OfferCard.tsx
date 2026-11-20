@@ -111,9 +111,9 @@ export function MiniCard({
       {price !== undefined && (
         <View style={styles.priceWrap} pointerEvents="none">
           <View style={[styles.price, priceState === 'poor' && styles.pricePoor]}>
-            <Text style={styles.priceText} numberOfLines={1}>
+            <IconText style={styles.priceText} numberOfLines={1}>
               {price}
-            </Text>
+            </IconText>
           </View>
         </View>
       )}

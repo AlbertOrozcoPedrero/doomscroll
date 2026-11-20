@@ -75,10 +75,10 @@ export function MultChip({ value, small }: { value: string; small?: boolean }) {
  * Renders effect text with references boxed:
  * [type:pets] [tag:cute] [kind:video] [mult:2] [mult:+1] [see] [like] [+3] [-2]
  */
-export function RichText({ text, color = '#fff', size = 13, iconTypes }: { text: string; color?: string; size?: number; iconTypes?: boolean }) {
+export function RichText({ text, color = '#fff', size = 13, iconTypes, center }: { text: string; color?: string; size?: number; iconTypes?: boolean; center?: boolean }) {
   const parts = text.split(/(\[[^\]]+\])/g).filter(Boolean);
   return (
-    <View style={styles.inline}>
+    <View style={[styles.inline, center && { justifyContent: 'center' }]}>
       {parts.map((part, i) => {
         const m = part.match(/^\[(.+)\]$/);
         if (!m) {

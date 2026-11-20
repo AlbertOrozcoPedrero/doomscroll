@@ -118,7 +118,9 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
   return (
     <View style={styles.section} testID="friends-section">
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
-      <Text style={styles.help}>{help ?? "Their effects are always on. Remove a friend to get some 🧠 back. Make new friends with Friend Request packs."}</Text>
+      <View style={{ marginBottom: 2 }}>
+        <RichText size={12} color={colors.textDim} text={help ?? 'Their effects are always on. Remove a friend to get some 🧠 back. Make new friends with Friend Request packs.'} />
+      </View>
       {friends.length === 0 ? (
         <Empty slots={slots} text="No friends yet" />
       ) : (

@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
+import { RichText } from '../components/Chips';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
@@ -126,7 +127,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <IconText style={styles.cardTitle}>🛍️ The shop is open</IconText>
-          <IconText style={styles.best}>Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed.</IconText>
+          <RichText size={15} color={colors.text} text="Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed." />
         </View>
       )}
 

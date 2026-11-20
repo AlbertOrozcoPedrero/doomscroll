@@ -2,6 +2,7 @@ import { ComboStack } from '../components/ComboStack';
 import { appsFull, sellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
+import { RichText } from '../components/Chips';
 import { ShareSheet } from '../components/ShareSheet';
 import { isPagerScrollLocked } from '../components/scrollLock';
 import { NightOptions } from '../components/NightOptions';
@@ -457,9 +458,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
           <View style={styles.promptBox}>
             <IconText style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</IconText>
             <Text style={styles.promptTitle}>{prompt === 'asleep' ? 'You’re dozing off…' : 'Battery at 0%…'}</Text>
-            <IconText style={styles.promptText}>
-              Tonight’s target is 🧠 {night.target} and you have 🧠 {total}. Miss it and the run is over.
-            </IconText>
+            <RichText center color="#ddd" size={15} text={`Tonight’s target is 🧠 ${night.target} and you have 🧠 ${total}. Miss it and the run is over.`} />
             <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
               <IconText style={styles.watchText}>
                 📺 Watch an ad · {prompt === 'asleep' ? `stay awake (−${ctx.b.monetization.reviveSleep}% sleep)` : `quick charge (+${ctx.b.monetization.reviveBatteryPct}%)`}

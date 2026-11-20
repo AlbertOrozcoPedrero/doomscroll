@@ -1,6 +1,7 @@
 // Plays the whole guided demo (How to Play → Play the guided demo) step by step, checks that
 // actions outside the current step are blocked, and that the real run is back afterwards.
 const { chromium, devices } = require('playwright');
+const { emojiGuard } = require('./emojiGuard');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = process.env.WEB_DIR || '/tmp/export-web';
 const server = http.createServer((req, res) => { let p = path.join(root, req.url.split('?')[0]); if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) p = path.join(root, 'index.html'); res.writeHead(200, { 'Content-Type': p.endsWith('.js') ? 'application/javascript' : 'text/html' }); fs.createReadStream(p).pipe(res); }).listen(8792);
@@ -9,7 +10,7 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices['iPhone 14 Pro'], deviceScaleFactor: 1 });
+  const ctx = await b.newContext({ ...devices['iPhone 14 Pro'], deviceScaleFactor: 1 }); const rawEmoji = await emojiGuard(ctx);
   const SAVE = fs.readFileSync(process.env.E2E_SAVE, 'utf8').trim();
   await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('doomscroll/save/v3', v); sessionStorage.setItem('seeded', '1'); } }, SAVE);
   const page = await ctx.newPage();
@@ -95,6 +96,7 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
   check('back on the menu with the real run', (await page.locator('[data-testid="menu-continue"]').innerText().catch(() => '')) === before);
   check('no page errors', errors.length === 0);
   if (errors.length) console.log(errors);
+  check('no raw 🧠 emoji in the UI', rawEmoji.size === 0); if (rawEmoji.size) console.log([...rawEmoji]);
   await b.close(); server.close();
   if (failed) process.exit(1);
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

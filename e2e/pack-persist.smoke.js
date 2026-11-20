@@ -1,10 +1,11 @@
 const { chromium, devices } = require('playwright');
+const { emojiGuard } = require('./emojiGuard');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root=process.env.WEB_DIR || '/tmp/export-web';
 const server = http.createServer((req, res) => { let p = path.join(root, req.url.split('?')[0]); if (!fs.existsSync(p)||fs.statSync(p).isDirectory()) p = path.join(root,'index.html'); res.writeHead(200,{'Content-Type': p.endsWith('.js')?'application/javascript':'text/html'}); fs.createReadStream(p).pipe(res);}).listen(8792);
 let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+name); if(!ok) failed=true; };
 (async()=>{
- const b=await chromium.launch(); const ctx=await b.newContext({...devices['iPhone 14 Pro'], deviceScaleFactor:1});
+ const b=await chromium.launch(); const ctx=await b.newContext({...devices['iPhone 14 Pro'], deviceScaleFactor:1}); const rawEmoji = await emojiGuard(ctx);
  const SAVE=fs.readFileSync(process.env.E2E_SAVE,'utf8').trim(); await ctx.addInitScript((v)=>{ if(!sessionStorage.getItem('seeded')){ localStorage.setItem('doomscroll/save/v3', v); sessionStorage.setItem('seeded','1'); } }, SAVE);
  const page=await ctx.newPage();
  await page.goto('http://localhost:8792/'); await page.waitForTimeout(1500);
@@ -14,5 +15,6 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  await page.locator('[data-testid="menu-continue"]').click(); await page.waitForTimeout(2500);
  check('an open pack survives a reload', (await page.locator('[data-testid="pack-modal"]').count())>0);
  if (failed) process.exit(1);
+ check('no raw 🧠 emoji in the UI', rawEmoji.size === 0); if (rawEmoji.size) console.log([...rawEmoji]);
  await b.close(); server.close();
 })();
