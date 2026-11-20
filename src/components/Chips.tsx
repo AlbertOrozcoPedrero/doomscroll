@@ -222,12 +222,12 @@ export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; ke
       </View>
     );
   }
-  if (kind === 'perk') {
-    const [tag, act] = keyId.split(':');
+  if (kind === 'category') {
+    const [type, act] = keyId.split(':');
     return (
       <View style={styles.inline}>
         <ActionChip action={act === 'like' ? 'like' : 'see'} />
-        <TagChip tag={tag as TagId} />
+        <TypeChip type={type as TypeId} />
         {level !== undefined && <Text style={styles.title}>Lv {level}</Text>}
       </View>
     );
@@ -258,9 +258,9 @@ export function ChoiceDetail({
     const good = kind !== 'feed' || keyId.endsWith(':1');
     const toColor = kind === 'phone' ? '#fff' : good ? '#3ddc84' : '#ff5c5c';
     const lead = kind === 'feed' ? 'Frequency ' : '';
-    const tail = kind === 'perk' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
-    // perks say which value they change first: [Seen] +1 → +2 🧠
-    if (kind === 'perk')
+    const tail = kind === 'category' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
+    // category upgrades say which value they change first: [Seen] +2 → +4 🧠
+    if (kind === 'category')
       return (
         <View style={styles.inline}>
           <ActionChip action={keyId.endsWith(':like') ? 'like' : 'see'} small />
@@ -269,7 +269,7 @@ export function ChoiceDetail({
           <IconText style={[styles.to, { color: toColor }]}>{`${change.to} 🧠`}</IconText>
         </View>
       );
-    // phone upgrades carry action icons ([icon:heart] …), so they go through RichText
+    // account upgrades carry action icons ([icon:heart] …), so they go through RichText
     if (kind === 'phone')
       return (
         <View style={styles.inline}>
@@ -297,7 +297,7 @@ export function ChoiceDetail({
       </Text>
     );
   }
-  if (kind === 'perk') {
+  if (kind === 'category') {
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (
       <RichText text={`[${action}] [+${action === 'see' ? seeAmount : likeAmount}] per level`} />

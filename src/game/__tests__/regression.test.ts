@@ -10,7 +10,6 @@ import { FRIEND_MAP } from '../friends';
 import { breakdownLines } from '../breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../engine';
 import { applySeen, resolveApps } from '../apps';
-import { applyItem } from '../items';
 import { skipNight } from '../run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
 import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../shop';
@@ -31,6 +30,7 @@ import {
   saveCurrent,
   startNight,
   tick,
+  useItem,
 } from '../engine';
 import { NightState, SaveData } from '../types';
 
@@ -274,7 +274,7 @@ describe('engine regression checks', () => {
   assert.equal(installApp(w, 'doubletap').apps.length, 6, 'no max apps');
   assert.equal(installApp(w, 'doubletap', 0).apps.at(-1), 'doubletap', 'not full: it just installs');
   // order matters: +2 then x1.25 vs x1.25 then +2
-  const post = { ...startNight(newSave(1)).posts[0], viewReward: 8, tags: ['aesthetic' as const] };
+  const post = { ...startNight(newSave(1)).posts[0], viewReward: 8, type: 'travel' as const };
   const st = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };
   const a1 = applySeen(resolveApps(['snappy', 'doubletap']), 8, post, st);
   const a2 = applySeen(resolveApps(['doubletap', 'snappy']), 8, post, st);
@@ -294,19 +294,19 @@ describe('engine regression checks', () => {
   const early = tick(hctx, h0, 1).sleepiness - h0.sleepiness;
   const late = tick(hctx, { ...h0, elapsed: 300 }, 1).sleepiness - h0.sleepiness;
   assert.ok(late > early * 2, `hard ramps sleep over time (${early.toFixed(2)} → ${late.toFixed(2)}/s)`);
-  // like perks: +2 per level on liking a post with that tag
+  // category upgrades: +likePerLevel per level on liking a post of that category
   {
     const base = newSave(77);
     let n0 = startNight(base);
     const c0 = ctxFromSave(base);
-    for (let i = 0; i < 100 && !(n0.posts[n0.index].tags.length && n0.posts[n0.index].type !== 'ads'); i++) n0 = nextPost(c0, { ...n0, sleepiness: 0, battery: 100 });
-    const tag = n0.posts[n0.index].tags[0];
-    const withPerk = { ...base, likePerks: { ...base.likePerks, [tag]: 2 } };
+    for (let i = 0; i < 100 && n0.posts[n0.index].type === 'ads'; i++) n0 = nextPost(c0, { ...n0, sleepiness: 0, battery: 100 });
+    const type = n0.posts[n0.index].type;
+    const withPerk = { ...base, catLike: { ...base.catLike, [type]: 2 } };
     let n1 = startNight(withPerk);
     const c1 = ctxFromSave(withPerk);
     for (let i = 0; i < n0.index; i++) n1 = nextPost(c1, { ...n1, sleepiness: 0, battery: 100 });
     const diff = n1.posts[n1.index].likeReward - n0.posts[n0.index].likeReward;
-    assert.ok(diff >= 4, `like perk adds to like reward (+${diff})`);
+    assert.ok(diff >= 2 * getBalance('normal').categoryPerk.likePerLevel, `category upgrade adds to like reward (+${diff})`);
   }
   // reports only last the night
   {
@@ -321,7 +321,7 @@ describe('engine regression checks', () => {
   }
   // breakdown adds up: base + steps = final
   {
-    const sv = { ...newSave(8), apps: ['snappy', 'tagcloud', 'doubletap'], friends: ['marta'], tagPerks: { ...newSave(8).tagPerks, cute: 2 } };
+    const sv = { ...newSave(8), apps: ['snappy', 'raredar', 'doubletap'], friends: ['marta'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
     for (let i = 0; i < 60; i++) {
@@ -339,9 +339,9 @@ describe('engine regression checks', () => {
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
     n = { ...n, battery: 50, sleepiness: 40 };
-    n = applyItem(n, 0);
+    n = useItem(cx, n, 0);
     assert.equal(n.battery, 60, 'power bank +10%');
-    n = applyItem(n, 0); // items shift after each use: hype is now first
+    n = useItem(cx, n, 0); // items shift after each use: hype is now first
     assert.equal(n.buffs.length, 1, 'hype buff active');
     for (let i = 0; i < 80 && n.posts[n.index].type !== 'pets'; i++) n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
     assert.ok(n.posts[n.index].viewSteps.some((st) => st.source.includes('Hype') && st.delta === 10), 'hype adds +10 on pets');

@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bossOrderFor } from './bosses';
-import { defaultTagRecord, defaultTypeRecord, newSave } from './economy';
-import { SaveData } from './types';
+import { BASE } from './balance';
+import { defaultTypeRecord, newSave } from './economy';
+import { isItemKey } from './items';
+import { PACK_MAP } from './shop';
+import { SaveData, ShopState } from './types';
 
 const KEY = 'doomscroll/save/v3';
 
@@ -9,16 +12,54 @@ export async function loadSave(): Promise<SaveData> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return newSave();
-    const p = JSON.parse(raw) as Partial<SaveData>;
+    return migrateSave(JSON.parse(raw) as Partial<SaveData>);
+  } catch {
+    return newSave();
+  }
+}
+
+/** Apps that no longer exist (they read tags): removed, and you get their sell value back. */
+const RETIRED_APPS: Record<string, number> = { tagcloud: BASE.apps.sellValue.uncommon };
+
+/** Old pack tier ids (jumbo / mega) → trending / viral */
+const packIdNow = (id: string) => (id ?? '').replace(/-jumbo$/, '-trending').replace(/-mega$/, '-viral');
+
+/** Shop offers / packs from older versions (tag perks, retired items) are dropped. */
+function migrateShop(shop: ShopState | null | undefined): ShopState | null {
+  if (!shop) return null;
+  const kinds = ['phone', 'feed', 'category', 'friends', 'items'];
+  return {
+    ...shop,
+    offers: (shop.offers ?? []).filter((o) => kinds.includes(o.kind) && (o.kind !== 'items' || isItemKey(o.key))),
+    packs: (shop.packs ?? []).map((p) => ({ ...p, packId: packIdNow(p.packId) })).filter((p) => PACK_MAP[p.packId]),
+  };
+}
+
+function migrateOpenPack(op: SaveData['openPack']): SaveData['openPack'] {
+  if (!op?.pack) return null;
+  const pack = PACK_MAP[packIdNow(op.pack.id)];
+  if (!pack || pack.kind !== op.pack.kind) return null; // e.g. an old tag perk pack
+  const choices = op.choices.filter((c) => c.kind !== 'items' || isItemKey(c.key));
+  return choices.length ? { ...op, pack, choices } : null;
+}
+
+/** Brings any older save up to date (fields added later get defaults; tag stuff is dropped). */
+export function migrateSave(raw: Partial<SaveData>): SaveData {
+  {
+    // tag perks are gone (category upgrades replaced them)
+    const { tagPerks: _tp, likePerks: _lp, ...p } = raw as Partial<SaveData> & { tagPerks?: unknown; likePerks?: unknown };
     const base = newSave();
+    const oldApps = p.apps ?? [];
+    const refund = oldApps.reduce((acc, a) => acc + (RETIRED_APPS[a] ?? 0), 0);
+    const openPack = migrateOpenPack(p.openPack);
     // Merge so fields added in later versions get defaults.
     return {
       ...base,
       ...p,
       upgrades: { ...base.upgrades, ...p.upgrades },
       typeBias: { ...defaultTypeRecord(0), ...p.typeBias },
-      tagPerks: { ...defaultTagRecord(0), ...p.tagPerks },
-      likePerks: { ...defaultTagRecord(0), ...p.likePerks },
+      catSeen: { ...defaultTypeRecord(0), ...p.catSeen },
+      catLike: { ...defaultTypeRecord(0), ...p.catLike },
       reportWeights: { ...defaultTypeRecord(1), ...p.reportWeights },
       stats: { ...base.stats, ...p.stats },
       // followed accounts used to be plain channel ids: drop those
@@ -26,11 +67,15 @@ export async function loadSave(): Promise<SaveData> {
       saved: p.saved ?? [],
       batteryPct: p.batteryPct ?? 100,
       sleepPct: p.sleepPct ?? 0,
-      apps: p.apps ?? [],
+      apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
+      dopamine: (p.dopamine ?? 0) + refund,
+      shop: migrateShop(p.shop),
+      openPack,
       friends: p.friends ?? [],
       friendLevels: p.friendLevels ?? {},
-      items: p.items ?? [],
-      nextNightBuffs: p.nextNightBuffs ?? [],
+      items: (p.items ?? []).filter(isItemKey),
+      // tag buffs are gone
+      nextNightBuffs: (p.nextNightBuffs ?? []).filter((b) => !(b as { tag?: string }).tag),
       bossOrder: p.bossOrder?.length ? p.bossOrder : bossOrderFor(p.seed ?? base.seed),
       history: p.history ?? [],
       runWon: p.runWon ?? false,
@@ -39,8 +84,6 @@ export async function loadSave(): Promise<SaveData> {
       meta: { ...base.meta, ...p.meta },
       version: 3,
     };
-  } catch {
-    return newSave();
   }
 }
 

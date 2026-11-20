@@ -60,7 +60,7 @@ export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.
 export const typeBiasCost = (level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(b.costs.typeBias * Math.pow(b.costs.typeBiasGrowth, Math.abs(level)), b));
 /** Frequency multiplier for a feed level: 1 + level × stepPct (e.g. +5% per level). */
 export const typeBiasWeight = (level: number, b: Balance) => Math.max(b.typeBias.minWeight, 1 + level * b.typeBias.stepPct);
-export const tagPerkCost = (level: number, b: Balance) => cost(b.costs.tagPerk, level, b);
+export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
 
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
 
@@ -87,17 +87,18 @@ export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveDa
   return { ...save, dopamine: save.dopamine - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
 }
 
+/** Category upgrades: a level for SEEN and one for LIKED, per category */
 export type PerkAction = 'see' | 'like';
-const perkField = (a: PerkAction) => (a === 'see' ? 'tagPerks' : 'likePerks') as 'tagPerks' | 'likePerks';
-export const perkLevel = (save: SaveData, tag: TagId, a: PerkAction) => save[perkField(a)][tag];
+const perkField = (a: PerkAction) => (a === 'see' ? 'catSeen' : 'catLike') as 'catSeen' | 'catLike';
+export const categoryLevel = (save: Pick<SaveData, 'catSeen' | 'catLike'>, type: TypeId, a: PerkAction) => save[perkField(a)][type] ?? 0;
 
-export function buyTagPerk(save: SaveData, tag: TagId, action: PerkAction = 'see'): SaveData {
+export function buyCategoryPerk(save: SaveData, type: TypeId, action: PerkAction = 'see'): SaveData {
   const b = getBalance(save.difficulty);
   const field = perkField(action);
-  const level = save[field][tag];
-  const c = tagPerkCost(level, b);
-  if (level >= b.tagPerk.maxLevel || save.dopamine < c) return save;
-  return { ...save, dopamine: save.dopamine - c, [field]: { ...save[field], [tag]: level + 1 } };
+  const level = categoryLevel(save, type, action);
+  const c = categoryPerkCost(level, b);
+  if (level >= b.categoryPerk.maxLevel || save.dopamine < c) return save;
+  return { ...save, dopamine: save.dopamine - c, [field]: { ...save[field], [type]: level + 1 } };
 }
 
 export const unfollow = (save: SaveData, accountId: string): SaveData => ({
@@ -121,8 +122,8 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     lifetimeDopamine: 0,
     upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0 },
     typeBias: defaultTypeRecord(0),
-    tagPerks: defaultTagRecord(0),
-    likePerks: defaultTagRecord(0),
+    catSeen: defaultTypeRecord(0),
+    catLike: defaultTypeRecord(0),
     reportWeights: defaultTypeRecord(1),
     followed: [],
     batteryPct: 100,

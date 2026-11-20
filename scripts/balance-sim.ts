@@ -9,7 +9,7 @@ import { FRIEND_MAP } from '../src/game/friends';
 import { breakdownLines } from '../src/game/breakdown';
 import { ctxFromSave as ctxFS, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../src/game/engine';
 import { applySeen, resolveApps } from '../src/game/apps';
-import { applyItem } from '../src/game/items';
+import { itemInfo } from '../src/game/items';
 import { skipNight, totalNights } from '../src/game/run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../src/game/economy';
 import { addFriend, applyChoice, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../src/game/shop';
@@ -28,6 +28,7 @@ import {
   reportCurrent,
   revive,
   saveCurrent,
+  useItem,
   startNight,
   tick,
 } from '../src/game/engine';
@@ -51,12 +52,22 @@ function playNight(save: SaveData, policy: Policy): { r: ReturnType<typeof finis
       break;
     }
     const p = n.posts[n.index];
+    // smart bot: tonight / run items right away; battery & sleep items when they'd help
+    if (policy === 'smart') {
+      const i = n.items.findIndex((k) => {
+        const fam = itemInfo(k).family;
+        if (fam === 'battery') return n.battery < n.batteryMax * 0.3;
+        if (fam === 'sleep') return n.sleepiness > 70;
+        return true;
+      });
+      if (i >= 0) n = useItem(ctx, n, i);
+    }
     if (policy === 'smart' && p.appAd && save.apps.length + installs.length < getBalance(save.difficulty).apps.slots) installs.push(p.appAd);
     if (policy === 'smart') {
       const comboValue = p.combo ? 6 : 0;
-      if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n);
+      if (p.likeReward + comboValue >= 9 && n.likesLeft > 0) n = likeCurrent(n, ctx);
       else if (!TYPES.find((t) => t.id === p.type)!.positive && n.reportsLeft > 0) n = reportCurrent(ctx, n);
-      else if (p.combo && n.savesLeft > 0) n = saveCurrent(n);
+      else if (p.combo && n.savesLeft > 0) n = saveCurrent(n, ctx);
       if (canFollow(n) && (p.type === 'friends' || p.type === 'travel')) n = followCurrent(ctx, n);
     }
     n = tick(ctx, n, 2);

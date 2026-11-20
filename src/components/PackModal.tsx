@@ -492,7 +492,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} /> : <Glyph emoji={c.icon} size={72} />}
         </View>
         <View style={styles.cardText}>
-          <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.tagPerk.flatPerLevel} likeAmount={b.tagPerk.likeFlatPerLevel} change={change} />
+          <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={change} />
         </View>
         <View style={{ height: 14 }} />
         {taken && (

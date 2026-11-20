@@ -6,24 +6,24 @@ import { PackDef, PackKind, packTier } from '../game/shop';
 
 /**
  * A booster-pack look. Everything about the pack is implicit in the design:
- *  - colour  = what's inside (friends / phone / feed / perks)
- *  - aura = tier (none = standard, silver = Jumbo: more cards, gold = Mega: keep 2)
+ *  - colour  = what's inside (friends / account / feed / category / items)
+ *  - aura = tier (none = basic, silver = Trending: more cards, gold = Viral: keep 2)
  * The price hangs from the top on a tag.
  */
 
 export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
   friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friends' },
-  phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Likes & more' },
+  phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Account' },
   feed: { from: '#ffb03a', to: '#e8336f', label: 'Feed' },
-  perk: { from: '#4fe39a', to: '#11806a', label: 'Perks' },
+  category: { from: '#4fe39a', to: '#11806a', label: 'Category' },
   items: { from: '#c084fc', to: '#5b21b6', label: 'Items' },
 };
 
 /** Tier aura: silver for big packs, gold when you keep 2. Also tints the opening animation. */
 export function packAura(def: PackDef): { color: string; tier: 'gold' | 'silver' } | null {
   const tier = packTier(def);
-  if (tier === 'mega') return { color: '#ffcf3a', tier: 'gold' };
-  if (tier === 'jumbo') return { color: '#dfe8f5', tier: 'silver' };
+  if (tier === 'viral') return { color: '#ffcf3a', tier: 'gold' };
+  if (tier === 'trending') return { color: '#dfe8f5', tier: 'silver' };
   return null;
 }
 

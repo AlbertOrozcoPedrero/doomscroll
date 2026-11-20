@@ -19,7 +19,7 @@ export interface ActiveEffect {
  * used and skip buffs. Week = effects that last the whole week (none in the game yet: the
  * section only shows once something gives one).
  */
-export function activeEffects(night: NightState): { week: ActiveEffect[]; tonight: ActiveEffect[] } {
+export function activeEffects(night: NightState): { week: ActiveEffect[]; tonight: ActiveEffect[]; run: ActiveEffect[]; log: ActiveEffect[] } {
   const tonight: ActiveEffect[] = [];
   if (night.boss) {
     const b = BOSS_MAP[night.boss];
@@ -33,7 +33,21 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
     const pct = Math.round((1 - w) * 100);
     tonight.push({ source: `[icon:flag] Reported ${t.label}`, text: `[type:${t.id}] shows up −${pct}% tonight`, short: `[icon:flag] [type:${t.id}] −${pct}%` });
   }
-  return { week: [], tonight };
+  // levels earned tonight (items / events): already active, kept for the rest of the run
+  const run: ActiveEffect[] = [];
+  const d = night.runDelta ?? {};
+  for (const t of TYPES) {
+    const see = d.catSeen?.[t.id] ?? 0;
+    const like = d.catLike?.[t.id] ?? 0;
+    const bias = d.typeBias?.[t.id] ?? 0;
+    const sg = (v: number) => (v > 0 ? `+${v}` : `−${-v}`);
+    if (see) run.push({ source: 'Category upgrade', text: `[see] [type:${t.id}] ${sg(see)} level`, short: `[see] [type:${t.id}] ${sg(see)}` });
+    if (like) run.push({ source: 'Category upgrade', text: `[like] [type:${t.id}] ${sg(like)} level`, short: `[like] [type:${t.id}] ${sg(like)}` });
+    if (bias) run.push({ source: 'Feed', text: `[type:${t.id}] frequency ${sg(bias)} level`, short: `[type:${t.id}] ${sg(bias)}` });
+  }
+  // what triggers did tonight, newest first
+  const log = (night.eventLog ?? []).slice(-8).reverse().map((e) => ({ source: e.source, text: e.text, short: e.text }));
+  return { week: [], tonight, run, log };
 }
 
 /**
@@ -41,9 +55,13 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
  * Tap to open the dropdown with every effect listed under WEEK and TONIGHT.
  */
 export function ActiveBanner({ night, open, onToggle }: { night: NightState; open: boolean; onToggle: () => void }) {
-  const { week, tonight } = activeEffects(night);
-  if (!week.length && !tonight.length) return null;
-  const summary = [week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '', tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '']
+  const { week, tonight, run, log } = activeEffects(night);
+  if (!week.length && !tonight.length && !run.length) return null;
+  const summary = [
+    run.length ? `RUN: ${run.map((e) => e.short).join(' · ')}` : '',
+    week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '',
+    tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '',
+  ]
     .filter(Boolean)
     .join('  //  ');
   const color = night.boss ? BOSS_COLOR : BANNER_COLOR;
@@ -63,6 +81,8 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
           <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 10 }}>
             <Section title="Week" items={week} prefix="week" />
             <Section title="Tonight" items={tonight} prefix="tonight" />
+            <Section title="Earned tonight · rest of the run" items={run} prefix="run" />
+            <Section title="Triggered" items={log} prefix="log" />
           </ScrollView>
         </View>
       )}

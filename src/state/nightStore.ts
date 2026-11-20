@@ -27,8 +27,8 @@ import {
   tick,
   toggleSave,
   unfollowCurrent,
+  useItem,
 } from '../game/engine';
-import { applyItem } from '../game/items';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
@@ -175,7 +175,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       like: () => {
-        const r = act((n) => likeCurrent(n));
+        const r = act((n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
@@ -190,7 +190,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (act((n, ctx) => unfollowCurrent(ctx, n))) fx({ type: 'haptic', kind: 'light' });
       },
       toggleSave: () => {
-        if (act((n) => toggleSave(n))) fx({ type: 'haptic', kind: 'light' });
+        if (act((n, ctx) => toggleSave(n, ctx))) fx({ type: 'haptic', kind: 'light' });
       },
       shareTo: (friendId) => {
         if (get().overlay !== 'share') return; // the sheet is closing (or was never open): ignore stray taps
@@ -214,7 +214,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       useItem: (index) => {
         if (get().overlay !== 'items') return;
         set({ overlay: null });
-        if (act((n) => applyItem(n, index, get().ctx.b))) fx({ type: 'haptic', kind: 'success' });
+        if (act((n, ctx) => useItem(ctx, n, index))) fx({ type: 'haptic', kind: 'success' });
       },
       confirmSleep: () => {
         if (get().overlay !== 'sleepAsk') return;

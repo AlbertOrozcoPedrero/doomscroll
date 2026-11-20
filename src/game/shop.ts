@@ -1,17 +1,21 @@
 /**
- * Morning shop: a random selection each day (3 phone, 3 feed, 3 perk offers + packs).
- * Packs work like Balatro boosters: open, see N cards, keep 1 or 2.
+ * Morning shop: a random selection each day (single offers of any kind + packs).
+ * Kinds: Account upgrades (id 'phone'), feed tweaks, category upgrades, friends, items.
+ * Packs: open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
 import { APP_MAP, resolveApps, sum } from './apps';
 import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './friends';
-import { addItem, allItemKeys, itemInfo } from './items';
+import { addItem, allItemKeys, GOOD_TYPES, itemInfo, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
-import { TAG_MAP, TAG_IDS, TYPE_MAP, TYPES } from './content';
-import { buyTagPerk, buyUpgrade, PerkAction, perkLevel, shiftTypeBias, tagPerkCost, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
+import { TYPE_MAP, TYPES } from './content';
+import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
 import { pick, Rng, rngFor, weightedPick } from './rng';
-import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TagId, TypeId, UpgradeId } from './types';
+import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
-export type PackKind = 'friends' | 'phone' | 'feed' | 'perk' | 'items';
+export type PackKind = ShopOfferKind;
+
+/** What each kind is called in the UI ('phone' is the Account) */
+export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', feed: 'Feed', category: 'Category', friends: 'Friend', items: 'Item' };
 
 export interface PackDef {
   id: string;
@@ -28,23 +32,25 @@ export interface PackDef {
 const tiers = (kind: PackKind, name: string, icon: string): PackDef[] => {
   const k = BASE.packs.kinds[kind];
   const T = BASE.packs.tiers;
-  const tier = (id: string, title: string, t: (typeof T)['normal']): PackDef => ({
+  const tier = (id: string, title: string, t: (typeof T)['basic']): PackDef => ({
     id, name: title, icon, kind, size: t.size, picks: t.picks, baseCost: k.price * t.priceMult, weight: k.weight * t.weightMult,
   });
-  return [tier(kind, name, T.normal), tier(`${kind}-jumbo`, `Jumbo ${name}`, T.jumbo), tier(`${kind}-mega`, `Mega ${name}`, T.mega)];
+  return [tier(kind, name, T.basic), tier(`${kind}-trending`, `Trending ${name}`, T.trending), tier(`${kind}-viral`, `Viral ${name}`, T.viral)];
 };
 
 export const PACKS: PackDef[] = [
   ...tiers('friends', 'Friend Requests', '🫂'),
-  ...tiers('phone', 'Likes & More Pack', '❤️'),
+  ...tiers('phone', 'Account Pack', '❤️'),
   ...tiers('feed', 'Feed Pack', '🎯'),
-  ...tiers('perk', 'Perk Pack', '#️⃣'),
+  // hidden for now (weight 0 in balance): never offered
+  ...tiers('category', 'Category Pack', '⬆️'),
   ...tiers('items', 'Item Pack', '🎒'),
 ];
-/** Tier of a pack, for its look (silver = bigger, gold = keep more) */
-export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): 'normal' | 'jumbo' | 'mega' =>
-  p.picks > BASE.packs.tiers.normal.picks ? 'mega' : p.size > BASE.packs.tiers.normal.size ? 'jumbo' : 'normal';
-export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'perk', 'items'];
+export type PackTier = 'basic' | 'trending' | 'viral';
+/** Tier of a pack, for its look (silver = Trending: more cards, gold = Viral: keep more) */
+export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
+  p.picks > BASE.packs.tiers.basic.picks ? 'viral' : p.size > BASE.packs.tiers.basic.size ? 'trending' : 'basic';
+export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'category', 'items'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -55,6 +61,12 @@ export interface Choice {
   description: string;
   rarity?: string;
 }
+
+/** How often a pack shows up (difficulty-aware; 0 = hidden) */
+const packWeight = (p: PackDef, b: ReturnType<typeof getBalance>) => {
+  const tierId = p.id === p.kind ? 'basic' : (p.id.slice(p.kind.length + 1) as PackTier);
+  return b.packs.kinds[p.kind].weight * b.packs.tiers[tierId].weightMult;
+};
 
 // ---------- helpers ----------
 function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = () => 1): T[] {
@@ -92,20 +104,21 @@ const feedWeight = (key: string) => {
   const w = BASE.shop.feedOfferWeights;
   return dir === '1' ? w.more : neg ? w.lessBad : w.lessGood; // mostly "more good stuff" / "less bad stuff"
 };
-/** Perk keys are `${tag}:see` or `${tag}:like` (old saves: plain tag = see). */
-export function parsePerk(key: string): { tag: TagId; action: PerkAction } {
-  const [tag, action] = key.split(':');
-  return { tag: tag as TagId, action: action === 'like' ? 'like' : 'see' };
+/** Category upgrade keys are `${type}:see` or `${type}:like` (good categories only). */
+export function parseCategory(key: string): { type: TypeId; action: PerkAction } {
+  const [type, action] = key.split(':');
+  return { type: type as TypeId, action: action === 'like' ? 'like' : 'see' };
 }
-function perkKeys(save: SaveData): string[] {
+function categoryKeys(save: SaveData): string[] {
   const b = getBalance(save.difficulty);
   const out: string[] = [];
-  for (const t of TAG_IDS) {
-    if (save.tagPerks[t] < b.tagPerk.maxLevel) out.push(`${t}:see`);
-    if (save.likePerks[t] < b.tagPerk.maxLevel) out.push(`${t}:like`);
+  for (const t of GOOD_TYPES) {
+    if (categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel) out.push(`${t}:see`);
+    if (categoryLevel(save, t, 'like') < b.categoryPerk.maxLevel) out.push(`${t}:like`);
   }
   return out;
 }
+const perkAmount = (b: ReturnType<typeof getBalance>, a: PerkAction) => (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel);
 
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
   const b = getBalance(save.difficulty);
@@ -130,15 +143,14 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     const t = TYPE_MAP[type];
     return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: `Frequency ${dir === '1' ? '+' : '−'}${Math.round(b.typeBias.stepPct * 100)}%` };
   }
-  const { tag, action } = parsePerk(key);
-  const t = TAG_MAP[tag];
-  const amount = action === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel;
+  const { type, action } = parseCategory(key);
+  const t = TYPE_MAP[type];
   return {
     kind,
     key,
-    icon: action === 'see' ? '👀' : '❤️',
-    title: `${t.label} fan → Lv ${perkLevel(save, tag, action) + 1}`,
-    description: `[${action}] [tag:${tag}] [+${amount}]`,
+    icon: t.icon,
+    title: `${t.label} ${action === 'see' ? 'Seen' : 'Like'} → Lv ${categoryLevel(save, type, action) + 1}`,
+    description: `[${action}] [type:${type}] [+${perkAmount(b, action)}]`,
   };
 }
 
@@ -150,7 +162,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   const pools: Record<ShopOfferKind, string[]> = {
     phone: phoneKeys(save),
     feed: feedKeys(save),
-    perk: perkKeys(save),
+    category: categoryKeys(save),
     friends: friendCandidates(save).map((f) => f.id),
     items: allItemKeys(),
   };
@@ -160,7 +172,12 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
     const avail = kinds.filter((k) => pools[k].length > 0);
     if (!avail.length) break;
     const kind = weightedPick(rng, avail, avail.map((k) => b.shop.offerKindWeights[k]));
-    const key = kind === 'feed' ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight)) : pick(rng, pools[kind]);
+    const key =
+      kind === 'feed'
+        ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight))
+        : kind === 'items'
+          ? weightedPick(rng, pools.items, pools.items.map((k) => itemWeight(k, b)))
+          : pick(rng, pools[kind]);
     pools[kind] = pools[kind].filter((k) => k !== key);
     offers.push({ id: `of${rerolls}-${i}`, kind, key, sold: false });
   }
@@ -168,7 +185,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   if (!packs) {
     // N random packs: any kind, any tier (weighted by tier rarity).
     const prng = rngFor(save.seed, 'packs', save.day, rerolls);
-    packs = sample(prng, PACKS, b.shop.packOffers, (p) => p.weight).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
+    packs = sample(prng, PACKS.filter((p) => packWeight(p, b) > 0), b.shop.packOffers, (p) => packWeight(p, b)).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
   }
   return { day: save.day, rerolls, offers, packs };
 }
@@ -187,8 +204,9 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
   }
   if (offer.kind === 'friends') return friendsFull(save) && !save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[FRIEND_MAP[offer.key].rarity], b);
   if (offer.kind === 'items') return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
-  const { tag, action } = parsePerk(offer.key);
-  return tagPerkCost(perkLevel(save, tag, action), b);
+  const { type, action } = parseCategory(offer.key);
+  if (categoryLevel(save, type, action) >= b.categoryPerk.maxLevel) return null;
+  return categoryPerkCost(categoryLevel(save, type, action), b);
 }
 
 export function buyOffer(save: SaveData, offerId: string): SaveData {
@@ -206,8 +224,8 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
     next = offer.kind === 'friends' ? addFriend(paid, offer.key) : addItem(paid, offer.key);
     if (next === paid) return save; // couldn't add / level up: don't charge
   } else {
-    const { tag, action } = parsePerk(offer.key);
-    next = buyTagPerk(save, tag, action);
+    const { type, action } = parseCategory(offer.key);
+    next = buyCategoryPerk(save, type, action);
   }
   if (next === save) return save;
   return { ...next, shop: { ...next.shop!, offers: next.shop!.offers.map((o) => (o.id === offerId ? { ...o, sold: true } : o)) } };
@@ -253,8 +271,9 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
     keys = sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[f.rarity]).map((f) => f.id);
   } else if (pack.kind === 'phone') keys = sample(rng, phoneKeys(save), pack.size);
   else if (pack.kind === 'feed') keys = sample(rng, feedKeys(save), pack.size, feedWeight);
-  else if (pack.kind === 'items') keys = sample(rng, allItemKeys(), pack.size);
-  else keys = sample(rng, perkKeys(save), pack.size);
+  // the Item pack offers the same items, with the same odds, as single item offers
+  else if (pack.kind === 'items') keys = sample(rng, allItemKeys(), pack.size, (k) => itemWeight(k, b));
+  else keys = sample(rng, categoryKeys(save), pack.size);
   const paid: SaveData = {
     ...save,
     dopamine: save.dopamine - cost,
@@ -281,8 +300,8 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
       break;
     }
     default: {
-      const { tag, action } = parsePerk(choice.key);
-      next = buyTagPerk(free, tag, action);
+      const { type, action } = parseCategory(choice.key);
+      next = buyCategoryPerk(free, type, action);
     }
   }
   return { ...next, dopamine: save.dopamine };
@@ -387,7 +406,7 @@ export function reorderFriends(save: SaveData, order: string[]): SaveData {
 }
 
 /** What changes if you take this offer/card: "now → after". */
-export function describeChange(save: SaveData, kind: PackKind | 'perk', key: string): { from: string; to: string } | null {
+export function describeChange(save: SaveData, kind: PackKind, key: string): { from: string; to: string } | null {
   const b = getBalance(save.difficulty);
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key);
@@ -404,10 +423,10 @@ export function describeChange(save: SaveData, kind: PackKind | 'perk', key: str
     };
     return { from: pct(l), to: pct(l + Number(dir)) };
   }
-  if (kind === 'perk') {
-    const { tag, action } = parsePerk(key);
-    const l = perkLevel(save, tag, action);
-    const amt = action === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel;
+  if (kind === 'category') {
+    const { type, action } = parseCategory(key);
+    const l = categoryLevel(save, type, action);
+    const amt = perkAmount(b, action);
     return { from: `+${l * amt}`, to: `+${(l + 1) * amt}` };
   }
   return null;

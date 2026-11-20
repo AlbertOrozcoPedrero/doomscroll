@@ -82,13 +82,14 @@ export interface Step {
   mult?: number;
 }
 
-/** A temporary bonus for one night (from items or skip rewards). */
+/** A temporary bonus for one night (from items, skip rewards or event actions). */
 export interface NightBuff {
   source: string;
   type?: TypeId;
-  tag?: TagId;
   /** Added to the base Seen value of matching posts */
   seenAdd?: number;
+  /** Multiplies how often `type` shows up tonight (1.5 = +50%) */
+  weightMult?: number;
   likes?: number;
   reports?: number;
   batteryPct?: number;
@@ -175,11 +176,12 @@ export interface Stats {
 
 export type AppRarity = 'common' | 'uncommon' | 'rare';
 
-export type ShopOfferKind = 'phone' | 'feed' | 'perk' | 'friends' | 'items';
+/** 'phone' = Account upgrades (shown as "Account"); 'category' = category upgrades */
+export type ShopOfferKind = 'phone' | 'feed' | 'category' | 'friends' | 'items';
 export interface ShopOffer {
   id: string;
   kind: ShopOfferKind;
-  /** UpgradeId | `${TypeId}:${1|-1}` | TagId */
+  /** UpgradeId | `${TypeId}:${1|-1}` | `${TypeId}:see|like` | friend id | item key */
   key: string;
   sold: boolean;
 }
@@ -212,10 +214,10 @@ export interface SaveData {
   upgrades: Upgrades;
   /** Shop "show more / less": −max..+max */
   typeBias: Record<TypeId, number>;
-  /** Tag perk levels: bonus when SEEN */
-  tagPerks: Record<TagId, number>;
-  /** Tag perk levels: bonus when LIKED */
-  likePerks: Record<TagId, number>;
+  /** Category upgrade levels: bonus 🧠 when a post of that category is SEEN */
+  catSeen: Record<TypeId, number>;
+  /** Category upgrade levels: bonus 🧠 when a post of that category is LIKED */
+  catLike: Record<TypeId, number>;
   /** Report suppression, 0.1..1, recovers each morning */
   reportWeights: Record<TypeId, number>;
   /** Accounts you follow this run (exact channel + category + tags) */
@@ -297,6 +299,30 @@ export interface NightState {
   typeLiked: Partial<Record<TypeId, number>>;
   /** Friends you've already shared a post with tonight (one each) */
   sharedTo: string[];
+  /** Run changes earned tonight (category / feed levels): already active, saved when the night is banked */
+  runDelta: RunDelta;
+  /** What event triggers did tonight (newest last, capped) */
+  eventLog: EventLogEntry[];
+  /** Event actions applied tonight (safety cap) */
+  eventActions: number;
+  /** Events dispatched tonight (seeds each event's dice) */
+  eventSeq: number;
+}
+
+/** Permanent changes earned during a night (from items or event actions). */
+export interface RunDelta {
+  catSeen?: Partial<Record<TypeId, number>>;
+  catLike?: Partial<Record<TypeId, number>>;
+  typeBias?: Partial<Record<TypeId, number>>;
+}
+
+export interface EventLogEntry {
+  /** Who did it: "🔋 Power Bank", "👩🏻 The Hype Friend" */
+  source: string;
+  /** Token text of what it did */
+  text: string;
+  /** seenCount when it happened */
+  at: number;
 }
 
 export interface NightResult {
@@ -327,6 +353,7 @@ export interface NightResult {
   boss: BossId | null;
   typeSeen: Partial<Record<TypeId, number>>;
   typeLiked: Partial<Record<TypeId, number>>;
+  runDelta: RunDelta;
 }
 
 /** A followed account: saved exactly as it was when you followed it (channel, category and tags). */

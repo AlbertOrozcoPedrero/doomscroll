@@ -3,7 +3,7 @@ import { makeSave } from '../../../test/fixtures';
 import { BASE, getBalance } from '../balance';
 import { startNight } from '../engine';
 import { ensureShop, offerCost, packCost, PACKS, reroll, rerollCost } from '../shop';
-import { tagPerkCost, typeBiasCost, upgradeCost, UPGRADES } from '../economy';
+import { categoryPerkCost, typeBiasCost, upgradeCost, UPGRADES } from '../economy';
 
 const step = BASE.shop.priceStep;
 
@@ -22,7 +22,7 @@ describe('prices', () => {
     for (let lvl = 0; lvl <= 10; lvl++) {
       for (const u of UPGRADES) expect(upgradeCost(u.id, lvl, b) % step).toBe(0);
       expect(typeBiasCost(lvl, b) % step).toBe(0);
-      expect(tagPerkCost(lvl, b) % step).toBe(0);
+      expect(categoryPerkCost(lvl, b) % step).toBe(0);
     }
   });
 });

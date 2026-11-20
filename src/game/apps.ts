@@ -2,9 +2,11 @@
  * Apps are the game's "jokers". You install them on your phone (no limit by default), and they apply
  * LEFT → RIGHT, so order matters: put flat bonuses (+) before multipliers (×).
  * Add a new app by appending to APPS. The hooks are documented on AppHooks.
- * Descriptions use tokens rendered as chips: [type:x] [tag:x] [kind:x] [mult:x] [see] [like] [+N].
+ * Descriptions use tokens rendered as chips: [type:x] [kind:x] [mult:x] [see] [like] [+N].
+ * Tags on posts are flavour only for now: no app reads them.
  */
 import { BASE } from './balance';
+import type { EventHandlers } from './events';
 import { AppRarity, ActiveCombo, Post, TypeId } from './types';
 
 export interface AppState {
@@ -39,6 +41,8 @@ export interface AppHooks {
   /** Extra charges per night */
   extraLikes?: number;
   extraReports?: number;
+  /** Event triggers: react to what happens in a night with actions (see events.ts) */
+  on?: EventHandlers;
 }
 
 export interface AppDef {
@@ -60,9 +64,9 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const minCombo = Math.min(...BASE.combo.mults);
 
 export const APPS: AppDef[] = [
-  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: `[see] [tag:aesthetic] [+${A.snappy}]`, hooks: { seen: (v, p) => (p.tags.includes('aesthetic') ? v + A.snappy : v) } },
-  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: `[see] [tag:trending] [+${A.loopz}]`, hooks: { seen: (v, p) => (p.tags.includes('trending') ? v + A.loopz : v) } },
-  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: `[see] [tag:relatable] [+${A.threadly}]`, hooks: { seen: (v, p) => (p.tags.includes('relatable') ? v + A.threadly : v) } },
+  { id: 'snappy', name: 'Snappy', icon: '📸', color: '#ffcc00', rarity: 'common', description: `[see] [type:travel] [+${A.snappy}]`, hooks: { seen: (v, p) => (p.type === 'travel' ? v + A.snappy : v) } },
+  { id: 'loopz', name: 'Loopz', icon: '🎞️', color: '#ff3d7f', rarity: 'common', description: `[see] [type:fitness] [+${A.loopz}]`, hooks: { seen: (v, p) => (p.type === 'fitness' ? v + A.loopz : v) } },
+  { id: 'threadly', name: 'Threadly', icon: '🧵', color: '#cccccc', rarity: 'common', description: `[see] [type:drama] [+${A.threadly}]`, hooks: { seen: (v, p) => (p.type === 'drama' ? v + A.threadly : v) } },
   { id: 'memedex', name: 'MemeDex', icon: '🤣', color: '#a18cd1', rarity: 'common', description: `[see] [type:memes] [mult:${A.memedex}]`, hooks: { seen: (v, p) => (p.type === 'memes' ? pos(v, (x) => Math.round(x * A.memedex)) : v) } },
   { id: 'pawprint', name: 'PawPrint', icon: '🐾', color: '#ff9a5a', rarity: 'common', description: `[see] [type:pets] [+${A.pawprint}]`, hooks: { seen: (v, p) => (p.type === 'pets' ? v + A.pawprint : v) } },
   { id: 'doomshield', name: 'Doom Shield', icon: '🛡️', color: '#5ec8ff', rarity: 'common', description: `[see] bad posts [+${A.doomshield}] (never above 0)`, hooks: { seen: (v) => (v < 0 ? Math.min(0, v + A.doomshield) : v) } },
@@ -71,7 +75,6 @@ export const APPS: AppDef[] = [
   { id: 'foodiecam', name: 'FoodieCam', icon: '🍜', color: '#f9d423', rarity: 'uncommon', description: `[like] [type:food] [mult:${A.foodiecam}]`, hooks: { like: (v, p) => (p.type === 'food' ? pos(v, (x) => x * A.foodiecam) : v) } },
   { id: 'nightmode', name: 'Night Mode', icon: '🌙', color: '#3a3f8f', rarity: 'uncommon', description: `Sleepiness per post −${pct(A.nightmode)}`, hooks: { sleepMult: 1 - A.nightmode } },
   { id: 'batterysaver', name: 'Battery Saver', icon: '🔋', color: '#3ddc84', rarity: 'uncommon', description: `Swipes use ${pct(A.batterysaver)} less battery`, hooks: { batteryMult: 1 - A.batterysaver } },
-  { id: 'tagcloud', name: 'Tag Cloud', icon: '🏷️', color: '#7ee081', rarity: 'uncommon', description: `[see] [+${A.tagcloud}] per tag on the post`, hooks: { seen: (v, p) => v + p.tags.length * A.tagcloud } },
   { id: 'raredar', name: 'Rarity Radar', icon: '📡', color: '#ffcc33', rarity: 'uncommon', description: `[see] rare & viral posts [mult:${A.raredar}]`, hooks: { seen: (v, p) => (p.rarity !== 'common' ? pos(v, (x) => Math.round(x * A.raredar)) : v) } },
   { id: 'streaks', name: 'Streaks', icon: '🔥', color: '#ff7a3d', rarity: 'uncommon', description: `[see] [+${A.streaksBase}], +1 more every ${A.streaksEvery} posts tonight`, hooks: { seen: (v, _p, s) => v + A.streaksBase + Math.floor(s.seenCount / A.streaksEvery) } },
   { id: 'likefarm', name: 'Like Farm', icon: '👍', color: '#ffd23f', rarity: 'uncommon', description: `+${A.likefarm} [icon:heart] every night`, hooks: { extraLikes: A.likefarm } },

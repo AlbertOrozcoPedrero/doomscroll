@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Glyph, ICON_COLOR, IconLabel, IconText } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TagChip } from '../components/Chips';
+import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TypeChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
 import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { getBalance } from '../game/balance';
-import { CHANNEL_MAP, TAGS, TYPE_MAP, TYPES } from '../game/content';
-import { perkLevel, UPGRADES } from '../game/economy';
+import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
+import { categoryLevel, UPGRADES } from '../game/economy';
 import { FollowingList } from '../components/Following';
 import { ctxFromSave, followSlots, targetFor } from '../game/engine';
 import { itemInfo } from '../game/items';
@@ -21,7 +21,7 @@ import {
   describeChoice,
   offerCost,
   openPack,
-  parsePerk,
+  parseCategory,
   PACK_MAP,
   packCost,
   reorderApps,
@@ -79,14 +79,14 @@ export function HomeScreen({ save, onStart }: Props) {
           <Glyph emoji={c.icon} size={30} />
         ) : null}
         <View style={{ flex: 1 }}>
-          <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'perk' ? perkLevel(save, parsePerk(o.key).tag, parsePerk(o.key).action) + 1 : undefined} />
+          <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'category' ? categoryLevel(save, parseCategory(o.key).type, parseCategory(o.key).action) + 1 : undefined} />
           <ChoiceDetail
             kind={o.kind}
             keyId={o.key}
             fallback={c.description}
             stepPct={b.typeBias.stepPct}
-            seeAmount={b.tagPerk.flatPerLevel}
-            likeAmount={b.tagPerk.likeFlatPerLevel}
+            seeAmount={b.categoryPerk.seenPerLevel}
+            likeAmount={b.categoryPerk.likePerLevel}
             change={o.sold ? null : describeChange(save, o.kind, o.key)}
           />
         </View>
@@ -232,7 +232,7 @@ export function HomeScreen({ save, onStart }: Props) {
         {tab === 'algorithm' && (
           <>
             <Text style={styles.help}>Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.</Text>
-            <IconText style={styles.section}>📱 Phone</IconText>
+            <IconText style={styles.section}>👤 Account</IconText>
             <View style={styles.box}>
               {UPGRADES.map((u) => (
                 <RichText key={u.id} text={`${u.emoji} ${u.name} Lv ${save.upgrades[u.id]} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
@@ -245,22 +245,22 @@ export function HomeScreen({ save, onStart }: Props) {
               ))}
               {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
             </View>
-            <IconText style={styles.section}>🏷️ Perks</IconText>
+            <IconText style={styles.section}>⬆️ Category upgrades</IconText>
             <View style={styles.box}>
-              {TAGS.flatMap((t) =>
+              {TYPES.flatMap((t) =>
                 (['see', 'like'] as const)
-                  .filter((a) => perkLevel(save, t.id, a) > 0)
+                  .filter((a) => categoryLevel(save, t.id, a) > 0)
                   .map((a) => (
                     <View key={`${t.id}-${a}`} style={styles.perkRow}>
                       <ActionChip action={a} small />
-                      <TagChip tag={t.id} small />
+                      <TypeChip type={t.id} small />
                       <IconText style={styles.owned}>
-                        Lv {perkLevel(save, t.id, a)} · +{perkLevel(save, t.id, a) * (a === 'see' ? b.tagPerk.flatPerLevel : b.tagPerk.likeFlatPerLevel)} 🧠
+                        Lv {categoryLevel(save, t.id, a)} · +{categoryLevel(save, t.id, a) * (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel)} 🧠
                       </IconText>
                     </View>
                   )),
               )}
-              {TAGS.every((t) => save.tagPerks[t.id] === 0 && save.likePerks[t.id] === 0) && <Text style={styles.help}>No perks yet.</Text>}
+              {TYPES.every((t) => categoryLevel(save, t.id, 'see') === 0 && categoryLevel(save, t.id, 'like') === 0) && <Text style={styles.help}>No category upgrades yet.</Text>}
             </View>
             <View style={{ marginTop: 18 }}>
               <FollowingList accounts={save.followed} slots={followSlots(ctxFromSave(save))} />

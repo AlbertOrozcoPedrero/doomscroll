@@ -3,21 +3,21 @@ import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon } from './Icons';
 import { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
-import { TAG_MAP, TYPE_MAP } from '../game/content';
+import { TYPE_MAP } from '../game/content';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo } from '../game/items';
-import { describeChange, describeChoice, friendLevel, parsePerk } from '../game/shop';
+import { describeChange, describeChoice, friendLevel, parseCategory } from '../game/shop';
 import { SaveData, ShopOffer, TypeId } from '../game/types';
-import { UPGRADES } from '../game/economy';
+import { categoryLevel, UPGRADES } from '../game/economy';
 import { colors } from '../theme';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { FriendAvatar, FriendButton, FriendRow } from './Friends';
 
 /** Card colour per offer kind (matches the pack colours). */
 const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
-  phone: { from: '#3a5bd9', to: '#1d2770', label: 'PHONE' },
+  phone: { from: '#3a5bd9', to: '#1d2770', label: 'ACCOUNT' },
   feed: { from: '#e8833a', to: '#a3264f', label: 'FEED' },
-  perk: { from: '#24a878', to: '#0e5446', label: 'PERK' },
+  category: { from: '#24a878', to: '#0e5446', label: 'CATEGORY' },
   friends: { from: '#d64f8e', to: '#4b2bb0', label: 'FRIEND' },
   items: { from: '#9d5ce8', to: '#43198c', label: 'ITEM' },
 };
@@ -41,14 +41,14 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
       </View>
     );
   }
-  const { tag, action } = parsePerk(keyId);
-  const t = TAG_MAP[tag];
+  // category upgrade: the category's icon with a Seen / Like badge
+  const { type, action } = parseCategory(keyId);
   return (
-    <View style={{ alignItems: 'center', gap: 2 }}>
-      <Icon name={action === 'see' ? 'eye' : 'heart'} size={big * 0.75} fill={action === 'see' ? undefined : ICON_COLOR.heart} color={action === 'see' ? ICON_COLOR.eye : undefined} strokeWidth={2.2} />
-      <Text style={[styles.tagText, { color: t.color, fontSize: Math.max(9, width * 0.15) }]} numberOfLines={1} adjustsFontSizeToFit>
-        {t.label}
-      </Text>
+    <View>
+      <TypeIcon type={type} size={big} strokeWidth={1.8} />
+      <View style={[styles.badge, { backgroundColor: action === 'see' ? ICON_COLOR.eye : ICON_COLOR.heart }]}>
+        <Icon name={action === 'see' ? 'eye' : 'heart'} size={11} color="#fff" fill={action === 'see' ? undefined : '#fff'} strokeWidth={2.6} shadow={false} />
+      </View>
     </View>
   );
 }
@@ -62,7 +62,8 @@ function shortName(kind: ShopOffer['kind'], key: string): string {
     const [type, dir] = key.split(':') as [TypeId, string];
     return `${dir === '1' ? 'More' : 'Less'} ${TYPE_MAP[type].label}`;
   }
-  return parsePerk(key).action === 'see' ? 'See perk' : 'Like perk';
+  const { type, action } = parseCategory(key);
+  return `${TYPE_MAP[type].label} ${action === 'see' ? 'Seen' : 'Like'}`;
 }
 
 /** A card-shaped tile: kind colour, big art, short name. Used for offers and items. */
@@ -153,8 +154,8 @@ export function CardTooltip({ offer, save }: { offer: ShopOffer; save: SaveData 
         keyId={offer.key}
         fallback={c.description}
         stepPct={b.typeBias.stepPct}
-        seeAmount={b.tagPerk.flatPerLevel}
-        likeAmount={b.tagPerk.likeFlatPerLevel}
+        seeAmount={b.categoryPerk.seenPerLevel}
+        likeAmount={b.categoryPerk.likePerLevel}
         change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
       />
     </View>
@@ -179,10 +180,7 @@ export function OfferSheet({
   const b = getBalance(save.difficulty);
   const c = describeChoice(offer.kind, offer.key, save);
   const can = !offer.sold && cost !== null && save.dopamine >= cost;
-  const perkLvl = offer.kind === 'perk' ? (() => {
-    const { tag, action } = parsePerk(offer.key);
-    return (action === 'see' ? save.tagPerks[tag] : save.likePerks[tag]) + 1;
-  })() : undefined;
+  const perkLvl = offer.kind === 'category' ? categoryLevel(save, parseCategory(offer.key).type, parseCategory(offer.key).action) + 1 : undefined;
   // Friends look exactly like in a Friend Requests pack: one row with the Add friend / Level up button.
   if (offer.kind === 'friends') {
     const owned = save.friends.includes(offer.key);
@@ -219,8 +217,8 @@ export function OfferSheet({
             keyId={offer.key}
             fallback={c.description}
             stepPct={b.typeBias.stepPct}
-            seeAmount={b.tagPerk.flatPerLevel}
-            likeAmount={b.tagPerk.likeFlatPerLevel}
+            seeAmount={b.categoryPerk.seenPerLevel}
+            likeAmount={b.categoryPerk.likePerLevel}
             change={offer.sold ? null : describeChange(save, offer.kind, offer.key)}
           />
           <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-${offer.id}`}>

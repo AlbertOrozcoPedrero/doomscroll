@@ -3,12 +3,12 @@
  * for a reward (that also skips that night's shop).
  */
 import { getBalance } from './balance';
-import { GOOD_TYPES, addItem, allItemKeys, describeBuff, itemInfo } from './items';
-import { TAG_IDS, TYPE_MAP } from './content';
-import { buyTagPerk } from './economy';
-import { pick, randInt, rngFor } from './rng';
+import { GOOD_TYPES, addItem, allItemKeys, describeBuff, itemInfo, itemWeight } from './items';
+import { TYPE_MAP } from './content';
+import { buyCategoryPerk } from './economy';
+import { pick, randInt, rngFor, weightedPick } from './rng';
 import { BOSS_MAP, BOSSES, bossOrderFor } from './bosses';
-import { BossId, NightBuff, SaveData, TagId } from './types';
+import { BossId, NightBuff, SaveData, TypeId } from './types';
 
 export { BOSS_MAP, BOSSES, bossOrderFor };
 
@@ -36,17 +36,20 @@ export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number)
 export type SkipReward =
   | { kind: 'dopamine'; amount: number }
   | { kind: 'item'; key: string }
-  | { kind: 'perk'; tag: TagId }
+  | { kind: 'category'; type: TypeId }
   | { kind: 'buff'; buff: NightBuff };
 
 export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const b = getBalance(save.difficulty);
   const rng = rngFor(save.seed, 'skip', day);
   const w = b.skip.kindWeights;
-  const roll = rng() * (w.dopamine + w.item + w.perk + w.buff);
+  const roll = rng() * (w.dopamine + w.item + w.category + w.buff);
   if (roll < w.dopamine) return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
-  if (roll < w.dopamine + w.item) return { kind: 'item', key: pick(rng, allItemKeys()) };
-  if (roll < w.dopamine + w.item + w.perk) return { kind: 'perk', tag: pick(rng, TAG_IDS) };
+  if (roll < w.dopamine + w.item) {
+    const keys = allItemKeys();
+    return { kind: 'item', key: weightedPick(rng, keys, keys.map((k) => itemWeight(k, b))) };
+  }
+  if (roll < w.dopamine + w.item + w.category) return { kind: 'category', type: pick(rng, GOOD_TYPES) };
   const buffs: NightBuff[] = [
     { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
     { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
@@ -65,8 +68,8 @@ export function describeSkipReward(r: SkipReward): { icon: string; text: string 
       const i = itemInfo(r.key);
       return { icon: i.icon, text: `Item: ${i.name} (${i.description})` };
     }
-    case 'perk':
-      return { icon: '🏷️', text: `Free perk: [see] [tag:${r.tag}] +1 level` };
+    case 'category':
+      return { icon: '⬆️', text: `Free category upgrade: [see] [type:${r.type}] +1 level` };
     case 'buff':
       return { icon: '✨', text: `Next night: ${describeBuff(r.buff)}` };
   }
@@ -79,7 +82,7 @@ export function skipNight(save: SaveData): SaveData {
   let next: SaveData = { ...save };
   if (r.kind === 'dopamine') next = { ...next, dopamine: next.dopamine + r.amount };
   else if (r.kind === 'item') next = addItem(next, r.key);
-  else if (r.kind === 'perk') next = { ...buyTagPerk({ ...next, dopamine: next.dopamine + 1e9 }, r.tag, 'see'), dopamine: next.dopamine };
+  else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, dopamine: next.dopamine + 1e9 }, r.type, 'see'), dopamine: next.dopamine };
   else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
   const newWeek = weekOf(next.day + 1) !== weekOf(next.day);
   return {

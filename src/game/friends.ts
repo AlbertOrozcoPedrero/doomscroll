@@ -1,7 +1,7 @@
 /**
  * Friends: the second "joker" set. You get them from Friend Request packs in the shop
  * (no limit by default: balance friends.slots). Their perks are always on.
- * Descriptions use tokens rendered as chips: [type:x] [tag:x] [kind:x] [mult:x] [see] [like] [+N].
+ * Descriptions use tokens rendered as chips: [type:x] [kind:x] [mult:x] [see] [like] [+N].
  */
 import type { AppHooks } from './apps';
 import { BASE } from './balance';
@@ -43,7 +43,7 @@ const EFFECTS: Record<FriendId, Effect> = {
   laia: (v) => ({ description: `[see] [type:food] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'food' ? x + v : x) } }),
   nuria: (v) => ({ description: `[see] [type:memes] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'memes' ? x + v : x) } }),
   ona: (v) => ({ description: `[like] [type:travel] [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'travel' ? pos(x, (y) => Math.round(y * v)) : x) } }),
-  carla: (v) => ({ description: `[see] [tag:wholesome] or [tag:cute] [+${v}]`, hooks: { seen: (x, p) => (p.tags.includes('wholesome') || p.tags.includes('cute') ? x + v : x) } }),
+  carla: (v) => ({ description: `[see] [type:pets] or [type:friends] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'pets' || p.type === 'friends' ? x + v : x) } }),
   jordi: (v) => ({ description: `[see] [type:fitness] [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'fitness' ? pos(x, (y) => Math.round(y * v)) : x) } }),
   pablo: (v) => ({ description: `Sleepiness per post −${pct(v)}`, hooks: { sleepMult: 1 - v } }),
   alex: (v) => ({ description: `Swipes use ${pct(v)} less battery`, hooks: { batteryMult: 1 - v } }),

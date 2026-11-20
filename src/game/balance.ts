@@ -52,20 +52,29 @@ export interface Balance {
   /** A run = weeks × 7 nights (Mon–Sun); every Sunday is a boss night, one boss per week */
   run: { weeks: number };
 
-  /** Items: bag size and what each one does */
+  /** Items: bag size and what each one does (see items.ts; every item runs as event actions) */
   items: {
     slots: number;
-    /** Power Bank: +% of max battery */
+    /** How often each family shows up in item offers / packs / skip rewards (split evenly inside a family) */
+    familyWeights: { battery: number; sleep: number; charges: number; value: number; frequency: number; upgrade: number };
+    /** Battery: Power Bank / Fast Charger, +% of max battery */
     powerBankBatteryPct: number;
-    /** Espresso Shot: − sleepiness points */
+    fastChargerBatteryPct: number;
+    /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
     espressoSleep: number;
+    energyDrinkSleep: number;
+    /** Charges, tonight */
     likeCouponLikes: number;
     reportPassReports: number;
     bookmarkSaves: number;
+    sharePassShares: number;
     /** [Category] Hype: + base 🧠 on that category's posts tonight */
     hypeSeenAdd: number;
-    /** [#tag] Boost: + base 🧠 on posts with that tag tonight */
-    tagBoostSeenAdd: number;
+    /** Spotlight / Mute: that category shows up × this often tonight */
+    spotlightMult: number;
+    muteMult: number;
+    /** [Category] Level Up: + Seen upgrade levels for the rest of the run */
+    levelUpLevels: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -73,7 +82,7 @@ export interface Balance {
     dopamineBase: number;
     dopaminePerNight: number;
     /** Odds of each reward kind (relative weights) */
-    kindWeights: { dopamine: number; item: number; perk: number; buff: number };
+    kindWeights: { dopamine: number; item: number; category: number; buff: number };
     /** "Next night" buff options (one is picked at random) */
     buffSeenAdd: [number, number];
     buffLikes: number;
@@ -95,10 +104,23 @@ export interface Balance {
     overexposedFloor: number;
   };
 
-  /** Packs: base price and how often each kind shows up, and the three tiers */
+  /**
+   * Packs: base price and how often each kind shows up (weight 0 = hidden), and the three tiers:
+   * basic (no prefix), trending (more cards), viral (keep 2).
+   */
   packs: {
-    kinds: Record<'friends' | 'phone' | 'feed' | 'perk' | 'items', { price: number; weight: number }>;
-    tiers: Record<'normal' | 'jumbo' | 'mega', { size: number; picks: number; priceMult: number; weightMult: number }>;
+    kinds: Record<'friends' | 'phone' | 'feed' | 'category' | 'items', { price: number; weight: number }>;
+    tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
+  };
+
+  /** Event triggers (apps / friends / items reacting to what you do): safety caps */
+  events: {
+    /** Actions one event can cause in total (all apps + friends together) */
+    maxActionsPerEvent: number;
+    /** Actions a whole night can cause */
+    maxActionsPerNight: number;
+    /** Entries kept in the night's event log */
+    logSize: number;
   };
 
   /**
@@ -125,7 +147,7 @@ export interface Balance {
     foodiecam: number;
     /** fractions: −15% sleep = 0.15 */
     nightmode: number; batterysaver: number;
-    tagcloud: number; raredar: number;
+    raredar: number;
     /** +base per post, +1 more every `streaksEvery` posts */
     streaksBase: number; streaksEvery: number;
     likefarm: number; hypehouse: number; hodl: number; snitch: number; combocoach: number; doubletap: number;
@@ -142,10 +164,10 @@ export interface Balance {
     priceStep: number;
     /** Feed offers: weight of "Show more <good>", "Show less <bad>", "Show less <good>" */
     feedOfferWeights: { more: number; lessBad: number; lessGood: number };
-    /** Random single offers of any kind (phone / feed / perk / friend / item) */
+    /** Random single offers of any kind (account / feed / category / friend / item) */
     offers: number;
     /** How likely each kind is to fill an offer slot */
-    offerKindWeights: { phone: number; feed: number; perk: number; friends: number; items: number };
+    offerKindWeights: { phone: number; feed: number; category: number; friends: number; items: number };
     /** Random packs (any kind, any tier) */
     packOffers: number;
     /** Price of single friend / item offers by rarity */
@@ -217,10 +239,8 @@ export interface Balance {
     adds: number[];
     /** How many upcoming posts the combo waits for (1 = strictly the next post) */
     windows: number[];
-    /** Chance the combo targets the post's own type (else one of its tags / another type) */
+    /** Chance the combo targets the post's own category (else another good category) */
     sameTypeChance: number;
-    /** When not its own type: chance it targets one of the post's tags (else another type) */
-    tagChance: number;
   };
 
   /** Followed accounts: chance that a post of their category comes from one of them */
@@ -247,8 +267,8 @@ export interface Balance {
   /** "Show more / less <type>": each level is ±stepPct frequency (linear, e.g. 5% per level) */
   typeBias: { stepPct: number; maxLevel: number; /** a category is never rarer than this × normal */ minWeight: number };
 
-  /** Tag perks: flat dopamine per level on posts with that tag, when SEEN or when LIKED */
-  tagPerk: { flatPerLevel: number; likeFlatPerLevel: number; maxLevel: number };
+  /** Category upgrades: flat 🧠 per level on posts of that category, when SEEN or when LIKED (good categories only) */
+  categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number };
 
   costs: {
     growth: number;
@@ -263,7 +283,7 @@ export interface Balance {
     typeBias: number;
     /** Feed tweaks get pricier more gently than other upgrades */
     typeBiasGrowth: number;
-    tagPerk: number;
+    categoryPerk: number;
   };
 }
 
@@ -285,12 +305,27 @@ export const BASE: Balance = {
 
   run: { weeks: 3 },
 
-  items: { slots: 3, powerBankBatteryPct: 10, espressoSleep: 15, likeCouponLikes: 2, reportPassReports: 1, bookmarkSaves: 1, hypeSeenAdd: 10, tagBoostSeenAdd: 5 },
+  items: {
+    slots: 3,
+    familyWeights: { battery: 2, sleep: 2, charges: 3, value: 2, frequency: 2, upgrade: 0.6 },
+    powerBankBatteryPct: 10,
+    fastChargerBatteryPct: 25,
+    espressoSleep: 15,
+    energyDrinkSleep: 30,
+    likeCouponLikes: 2,
+    reportPassReports: 1,
+    bookmarkSaves: 1,
+    sharePassShares: 1,
+    hypeSeenAdd: 10,
+    spotlightMult: 1.5,
+    muteMult: 0.5,
+    levelUpLevels: 1,
+  },
 
   skip: {
     dopamineBase: 15,
     dopaminePerNight: 5,
-    kindWeights: { dopamine: 25, item: 25, perk: 20, buff: 30 },
+    kindWeights: { dopamine: 25, item: 25, category: 20, buff: 30 },
     buffSeenAdd: [4, 8],
     buffLikes: 2,
     buffReports: 1,
@@ -304,15 +339,17 @@ export const BASE: Balance = {
       friends: { price: 55, weight: 2 },
       phone: { price: 45, weight: 1 },
       feed: { price: 45, weight: 1 },
-      perk: { price: 45, weight: 1 },
+      category: { price: 45, weight: 0 }, // hidden for now
       items: { price: 35, weight: 1 },
     },
     tiers: {
-      normal: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
-      jumbo: { size: 5, picks: 1, priceMult: 1.7, weightMult: 1.5 },
-      mega: { size: 5, picks: 2, priceMult: 2.7, weightMult: 0.6 },
+      basic: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
+      trending: { size: 5, picks: 1, priceMult: 1.7, weightMult: 1.5 },
+      viral: { size: 5, picks: 2, priceMult: 2.7, weightMult: 0.6 },
     },
   },
+
+  events: { maxActionsPerEvent: 8, maxActionsPerNight: 400, logSize: 40 },
 
   categories: {
     pets: { view: [2, 4], like: [6, 10], sleep: 1, weight: 1.2 },
@@ -334,7 +371,7 @@ export const BASE: Balance = {
     laia: { base: 5, perLevel: 3 }, // +🧠 on food
     nuria: { base: 4, perLevel: 2 }, // +🧠 on memes
     ona: { base: 2, perLevel: 0.5 }, // like Mult on travel
-    carla: { base: 4, perLevel: 2 }, // +🧠 on #wholesome / #cute
+    carla: { base: 3, perLevel: 2 }, // +🧠 on pets / friends
     jordi: { base: 2, perLevel: 0.5 }, // Mult on fitness
     pablo: { base: 0.1, perLevel: 0.05 }, // −sleepiness per post
     alex: { base: 0.15, perLevel: 0.05 }, // −battery per swipe
@@ -349,7 +386,7 @@ export const BASE: Balance = {
 
   appFx: {
     snappy: 3, loopz: 3, threadly: 3, memedex: 1.5, pawprint: 4, doomshield: 3, foodiecam: 2,
-    nightmode: 0.15, batterysaver: 0.25, tagcloud: 2, raredar: 1.5, streaksBase: 1, streaksEvery: 10,
+    nightmode: 0.15, batterysaver: 0.25, raredar: 1.5, streaksBase: 1, streaksEvery: 10,
     likefarm: 2, hypehouse: 4, hodl: 1.5, snitch: 1, combocoach: 1, doubletap: 1.25,
   },
 
@@ -360,7 +397,7 @@ export const BASE: Balance = {
     priceStep: 5,
     feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
-    offerKindWeights: { phone: 3, feed: 3, perk: 3, friends: 1.2, items: 1.8 },
+    offerKindWeights: { phone: 3, feed: 3, category: 3, friends: 1.2, items: 1.8 },
     packOffers: 3,
     friendPrice: { common: 45, uncommon: 70, rare: 110 },
     itemPrice: { common: 20, uncommon: 30, rare: 45 },
@@ -385,7 +422,7 @@ export const BASE: Balance = {
 
   night: { asleepBonus: 0.15, forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 20, deadSleepRecover: 50, deadRecharge: 100, maxCarrySleep: 95 },
 
-  combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6, tagChance: 0.6 },
+  combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   follow: { chance: 0.08 },
   share: { weights: { dopamine: 4, combo: 2, battery: 1.5, sleep: 1.5, likes: 1 }, dopamineMult: 2, dopamineMin: 10, comboMult: 2, comboBrainsMult: 0.5, comboBrainsMin: 2, comboWindow: 4, battery: 15, sleep: 15, likes: 2 },
@@ -394,7 +431,7 @@ export const BASE: Balance = {
 
   typeBias: { stepPct: 0.05, maxLevel: 10, minWeight: 0.05 },
 
-  tagPerk: { flatPerLevel: 1, likeFlatPerLevel: 2, maxLevel: 5 },
+  categoryPerk: { seenPerLevel: 2, likePerLevel: 3, maxLevel: 5 },
 
   costs: {
     growth: 1.5,
@@ -408,7 +445,7 @@ export const BASE: Balance = {
     adblock: 65,
     typeBias: 25,
     typeBiasGrowth: 1.25,
-    tagPerk: 70,
+    categoryPerk: 70,
   },
 };
 

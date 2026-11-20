@@ -38,6 +38,7 @@
     "simulate": "tsx scripts/balance-sim.ts",
     "icons": "python3 scripts/make_icons.py",
     "systems": "tsx scripts/gen-systems.ts",
+    "fuzz": "tsx scripts/fuzz.ts",
     "test": "jest",
     "e2e": "node e2e/run.js",
     "test:all": "npm run typecheck && npm test && npm run e2e",

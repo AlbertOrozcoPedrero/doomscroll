@@ -14,8 +14,12 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  await page.locator('[data-testid^="pack-pack-"]').first().click(); await page.waitForTimeout(3500);
  const r=page.locator('[data-testid="pack-reveal"]'); if (await r.count()) await r.click(); await page.waitForTimeout(1500);
  const picks=page.locator('[data-testid^="pick-"]'); const n=await picks.count(); log('pack cards', n);
- for (let i=0;i<n;i++){ const bb=await picks.nth(i).boundingBox(); if(bb&&bb.x>20&&bb.x<300){ await page.mouse.click(bb.x+bb.width/2, bb.y+bb.height/2); break; } }
- await page.waitForTimeout(800); check('pack closes after the last pick', (await page.locator('[data-testid="pack-modal"]').count())===0);
+ // keep picking the focused card until the pack closes (Viral packs keep 2)
+ for (let round=0; round<3 && (await page.locator('[data-testid="pack-modal"]').count()); round++) {
+   const m=await picks.count();
+   for (let i=0;i<m;i++){ const bb=await picks.nth(i).boundingBox(); if(bb&&bb.x>20&&bb.x<300){ await page.mouse.click(bb.x+bb.width/2, bb.y+bb.height/2); break; } }
+   await page.waitForTimeout(1200);
+ } check('pack closes after the last pick', (await page.locator('[data-testid="pack-modal"]').count())===0);
  // reload: open pack would persist (it closed, so none)
  await page.locator('[data-testid="start-night"]').click(); await page.waitForTimeout(1000);
  check('continue → week screen', (await page.locator('[data-testid="play-night"]').count())>0);
