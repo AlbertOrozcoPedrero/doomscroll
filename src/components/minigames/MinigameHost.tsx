@@ -73,7 +73,9 @@ function Body({ gameId, b, stakes, onDone }: Omit<Props, 'visible'>) {
           <View style={styles.card}>
             {phase === 'intro' ? (
               <>
-                <Text style={styles.big}>{def.icon}</Text>
+                <View style={{ alignItems: 'center' }}>
+                  <Icon name={def.glyph} size={56} color="#fff" strokeWidth={1.8} />
+                </View>
                 <Text style={styles.title}>{def.name}</Text>
                 <RichText text={def.rules(b)} size={16} iconTypes center />
                 {stakes ? (

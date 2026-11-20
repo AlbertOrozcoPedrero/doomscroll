@@ -39,7 +39,7 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(screen.getByTestId('active-banner'));
     expect(store.getState().overlay).toBe('active');
     expect(screen.getByTestId('active-tonight-0')).toBeTruthy();
-    expect(screen.getByText('☕ Test buff')).toBeTruthy();
+    expect(screen.getByText(/Test buff/)).toBeTruthy();
     expect(screen.queryByTestId('active-tonight-1')).toBeNull(); // no boss tonight
     await fireEvent.press(screen.getByTestId('active-banner'));
     expect(store.getState().overlay).toBe(null);
@@ -293,8 +293,8 @@ describe('playable ads', () => {
     await fireEvent.press(rail('play-ad'));
     expect(store.getState().overlay).toBe('game');
     await fireEvent.press(screen.getByTestId('game-start'));
-    // nobody taps: a post gets away
-    for (let i = 0; i < 40; i++)
+    // nobody taps: posts get away (3 strikes)
+    for (let i = 0; i < 120; i++)
       await act(async () => {
         jest.advanceTimersByTime(100);
       });

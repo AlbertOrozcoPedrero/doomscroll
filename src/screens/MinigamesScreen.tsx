@@ -83,7 +83,7 @@ export function MinigamesScreen({ b, rulesLabel, onBack }: Props) {
         <View style={styles.grid}>
           {MINIGAMES.map((g) => (
             <Pressable key={g.id} onPress={() => pick(g.id)} style={[styles.tile, { width: tileW }, g.id === game && styles.selected]} testID={`minigame-${g.id}`}>
-              <Text style={styles.tileIcon}>{g.icon}</Text>
+              <Icon name={g.glyph} size={30} color="#fff" shadow={false} />
               <Text style={[styles.tileName, tileW < 115 && { fontSize: 13 }]} numberOfLines={1} adjustsFontSizeToFit>
                 {g.name}
               </Text>

@@ -91,7 +91,7 @@ export function EventsScreen({ b, target, onPlay, onBack, initial }: Props) {
             <View style={styles.grid}>
               {LOCATION_EVENTS.filter((e) => e.location === l.id).map((e) => (
                 <Pressable key={e.id} onPress={() => pick(e.id)} style={[styles.tile, { width: tileW }, e.id === id && styles.selected]} testID={`event-${e.id}`}>
-                  <Text style={styles.tileIcon}>{e.icon}</Text>
+                  <Icon name={e.glyph} size={30} color="#fff" shadow={false} />
                   <Text style={[styles.tileName, tileW < 115 && { fontSize: 13 }]} numberOfLines={1} adjustsFontSizeToFit>
                     {e.name}
                   </Text>

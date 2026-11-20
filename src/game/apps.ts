@@ -140,6 +140,17 @@ export const APPS: AppDef[] = [
 
 export const APP_MAP = Object.fromEntries(APPS.map((a) => [a.id, a])) as Record<string, AppDef>;
 
+/**
+ * Each app's line icon (drawn white on the app's colour): a UI icon name (iconPaths.ts) or a category
+ * icon (`type:x`). The emoji in `icon` is kept only for old data; the UI draws these.
+ */
+export const APP_GLYPH: Record<string, string> = {
+  snappy: 'camera', loopz: 'film', threadly: 'at', memedex: 'type:memes', pawprint: 'type:pets', doomshield: 'shield',
+  exblocker: 'ban', lofi: 'type:asmr', foodiecam: 'type:food', nightmode: 'moon', batterysaver: 'battery', raredar: 'radar',
+  streaks: 'flame', likefarm: 'thumbsUp', hypehouse: 'type:ads', hodl: 'coin', snitch: 'siren', combocoach: 'link',
+  doubletap: 'tap', mirror: 'mirror', repost: 'repeat', wishlist: 'gift',
+};
+
 /** An app's level (missing = 1) */
 export const appLevel = (levels: Record<string, number> | undefined, id: string) => levels?.[id] ?? 1;
 
@@ -148,9 +159,10 @@ export function resolveApps(ids: string[], levels: Record<string, number> = {}):
   const defs = ids.map((id) => APP_MAP[id]).filter(Boolean);
   const lvTag = (id: string) => (appLevel(levels, id) > 1 ? ` Lv ${appLevel(levels, id)}` : '');
   return defs.map((d, i) => {
-    if (!d.mirror) return { ...d.at(appLevel(levels, d.id)).hooks, label: `${d.icon} ${d.name}${lvTag(d.id)}` };
+    // labels start with the app's icon as a token ([app:id]), drawn as the app's line icon
+    if (!d.mirror) return { ...d.at(appLevel(levels, d.id)).hooks, label: `[app:${d.id}] ${d.name}${lvTag(d.id)}` };
     const right = defs.slice(i + 1).find((x) => !x.mirror);
-    return right ? { ...right.at(appLevel(levels, right.id)).hooks, label: `${d.icon} Mirror (${right.name}${lvTag(right.id)})` } : { label: `${d.icon} Mirror` };
+    return right ? { ...right.at(appLevel(levels, right.id)).hooks, label: `[app:${d.id}] Mirror (${right.name}${lvTag(right.id)})` } : { label: `[app:${d.id}] Mirror` };
   });
 }
 

@@ -6,7 +6,7 @@ import type { TypeId } from '../game/types';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
 export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
-  | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
+  | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
 
@@ -55,6 +55,22 @@ export const PATHS: Record<IconName, string> = {
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
   cart: 'M3 4h2.5l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.3M9.5 20h.01M17 20h.01',
   box: 'M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9',
+  camera: 'M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1zM12 16.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z',
+  film: 'M4.5 4h15a.5.5 0 0 1 .5.5v15a.5.5 0 0 1-.5.5h-15a.5.5 0 0 1-.5-.5v-15a.5.5 0 0 1 .5-.5zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4',
+  at: 'M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0zM15.5 12v1.3a2.4 2.4 0 0 0 4.8 0V12a8.3 8.3 0 1 0-3.4 6.7',
+  ban: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM6 6l12 12',
+  radar: 'M20.5 12A8.5 8.5 0 1 1 12 3.5M16.5 12A4.5 4.5 0 1 1 12 7.5M12 12l6-6M12 12.6a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2z',
+  thumbsUp: 'M7 10.5v9.5H4v-9.5zM7 10.5l3.6-6.8a1.8 1.8 0 0 1 3.3 1.4L13 9h5.6a2 2 0 0 1 2 2.3l-1.1 6.8a2.2 2.2 0 0 1-2.2 1.9H7',
+  coin: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 6.8v10.4M14.8 9.4c-.4-1-1.5-1.6-2.8-1.6-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 2.1 2.8.9 2.8 2.1-1.2 2-2.8 2c-1.3 0-2.4-.6-2.8-1.6',
+  siren: 'M7 18v-5.5a5 5 0 0 1 10 0V18M4.5 21h15v-3h-15zM12 2.5V4.5M4.4 5.4l1.4 1.4M19.6 5.4l-1.4 1.4M12 10.5a2 2 0 0 0-2 2',
+  mirror: 'M12 2.8c3.3 0 5.8 3.3 5.8 7.6s-2.5 7.6-5.8 7.6-5.8-3.3-5.8-7.6S8.7 2.8 12 2.8zM12 18v3.2M8.5 21.2h7M9.6 8.4l2-2.2M9.4 12l4.4-4.8',
+  gift: 'M3.8 8.5h16.4v3.8H3.8zM5.2 12.3h13.6V20H5.2zM12 8.5V20M12 8.5S10.8 4 8.4 4c-1.4 0-2.2.9-2.2 2 0 2.5 5.8 2.5 5.8 2.5zM12 8.5s1.2-4.5 3.6-4.5c1.4 0 2.2.9 2.2 2 0 2.5-5.8 2.5-5.8 2.5z',
+  cup: 'M4.5 9h11v5.2A4.8 4.8 0 0 1 10.7 19H9.3a4.8 4.8 0 0 1-4.8-4.8zM15.5 10.5h1.6a2.4 2.4 0 0 1 0 4.8h-1.8M7.5 2.8c-.8.8-.8 1.7 0 2.5s.8 1.7 0 2.5M11 2.8c-.8.8-.8 1.7 0 2.5s.8 1.7 0 2.5M4 21h12',
+  blade: 'M3.5 20.5 15 9l2.5-2.5L20.5 3.5 21 4l-3 3-2.5 2.5L4 21zM13.2 7.2l3.6 3.6M3.5 20.5l.5.5',
+  trafficLight: 'M8.5 2.5h7a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1zM12 21.5v-2M12 7.5a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM12 12.6a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM12 17.7a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2z',
+  door: 'M6 21V3.8a.8.8 0 0 1 .8-.8h10.4a.8.8 0 0 1 .8.8V21M3.5 21h17M14.6 12.2v.1',
+  question: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.4 9.4a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 3.9M12 17.2v.1',
+  knee: 'M9 3v7.5a3 3 0 0 0 3 3h0a3 3 0 0 1 3 3V21M14 3v6M6 21h9M16.5 10.5l2-1M17 13.5l2.2.3M8 14.5l-2 1',
   // a card pack: crimped (zigzag) top and bottom, a seal band under each, a sparkle in the middle
   pack: 'M5 4.5 6.75 3l1.75 1.5L10.25 3 12 4.5 13.75 3l1.75 1.5L17.25 3 19 4.5v15l-1.75 1.5-1.75-1.5-1.75 1.5L12 19.5 10.25 21 8.5 19.5 6.75 21 5 19.5zM5 7.5h14M5 16.5h14M12 9.6l.8 1.6 1.6.8-1.6.8-.8 1.6-.8-1.6-1.6-.8 1.6-.8z',
   refresh: 'M20 12a8 8 0 0 1-13.7 5.7M4 12a8 8 0 0 1 13.7-5.7M17.5 2.5v4h-4M6.5 21.5v-4h4',

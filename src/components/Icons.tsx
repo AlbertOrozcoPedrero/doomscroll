@@ -2,6 +2,7 @@ import { Fragment, isValidElement, ReactElement, ReactNode } from 'react';
 import { StyleSheet, Text, TextStyle, View } from 'react-native';
 import type { TypeId } from '../game/types';
 import { TYPES } from '../game/content';
+import { APP_GLYPH, APP_MAP } from '../game/apps';
 import Svg, { Path } from 'react-native-svg';
 import { BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from './iconPaths';
 export type { IconName } from './iconPaths';
@@ -64,6 +65,7 @@ const EMOJI_ICON: Record<string, IconName> = {
   '🛏️': 'bed', '⚠️': 'warning', '✨': 'sparkle', '⚡': 'bolt', '🔥': 'flame', '🏆': 'trophy', '💀': 'skull', '📺': 'tv', '😴': 'zzz',
   '🔁': 'repeat', '🛍️': 'bag', '🏳️': 'flag', '🔇': 'mute', '📵': 'noPhone', '😵': 'dizzy', '🥱': 'yawn', '🛡️': 'shield',
   '⬆️': 'chart', '👤': 'people', '🔌': 'battery', '🥤': 'bolt', '🔦': 'sparkle', '🔅': 'sun', '💤': 'zzz',
+  '☕': 'cup', '🎮': 'gamepad', '❓': 'question', '🎁': 'gift', '🎰': 'coin', '📸': 'camera', '🎞️': 'film', '🚪': 'door', '🦵': 'knee',
   '📈': 'chart', '🫂': 'people', '🏃': 'repeat', '😑': 'faceTired', '😪': 'faceSleepy', '🔘': 'radioOn', '⚪': 'radioOff', '🔗': 'link',
 };
 /** Same emoji with or without the variation selector (U+FE0F). */
@@ -86,6 +88,17 @@ export function Glyph({ emoji, size, style, mono }: { emoji: string; size: numbe
   const c = ICON_COLOR[name] ?? '#fff';
   const filled = name === 'heart' || name === 'bookmark' || name === 'flag';
   return <Icon name={name} size={size * 1.1} color={c} fill={filled ? c : undefined} strokeWidth={2.2} />;
+}
+
+/** An app's icon: its line icon, white, on a rounded square in the app's colour. */
+export function AppGlyph({ id, size, radius, bare }: { id: string; size: number; radius?: number; /** just the line icon (the caller draws the square) */ bare?: boolean }) {
+  const a = APP_MAP[id];
+  if (!a) return null;
+  const g = APP_GLYPH[id] ?? 'phone';
+  const inner = size * 0.62;
+  const icon = g.startsWith('type:') ? <TypeIcon type={g.slice(5) as TypeId} size={inner} strokeWidth={2.2} /> : <Icon name={g as IconName} size={inner} color="#fff" strokeWidth={2.2} shadow={false} />;
+  if (bare) return icon;
+  return <View style={{ width: size, height: size, borderRadius: radius ?? size * 0.26, backgroundColor: a.color, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>;
 }
 
 // ---------------- category icons ----------------

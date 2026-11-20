@@ -1,3 +1,4 @@
+import { AppGlyph } from './Icons';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, PanResponderInstance, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -19,7 +20,7 @@ export function AppIcon({ id, size, showName = true, badge = false }: { id: stri
           { width: size, height: size, borderRadius: size * 0.24, backgroundColor: a.color, borderColor: RARITY_RING[a.rarity] },
         ]}
       >
-        <Text style={{ fontSize: size * 0.55 }}>{a.icon}</Text>
+        <AppGlyph id={id} size={size} bare />
         {badge && (
           <View style={{ position: 'absolute', right: -6, bottom: -6 }}>
             <RarityBadge rarity={a.rarity} size={Math.max(16, Math.round(size * 0.36))} />

@@ -403,7 +403,9 @@ function PostCardBase(p: Props) {
 
         {game && post.playable ? (
           <View style={styles.appAd} testID="playable-ad">
-            <Text style={styles.gameIcon}>{game.icon}</Text>
+            <View style={{ marginBottom: 4 }}>
+              <Icon name={game.glyph} size={84} color="#fff" strokeWidth={1.8} />
+            </View>
             <Text style={styles.appName}>{game.name}</Text>
             <RichText text={game.rules(getBalance())} size={15} iconTypes center />
             <View style={styles.stakes}>

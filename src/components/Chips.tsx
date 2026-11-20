@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Brain, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
+import { AppGlyph, Brain, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 
@@ -120,6 +120,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'mult') return <MultChip key={i} value={v} small />;
         if (k === 'see' || k === 'like' || k === 'share') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
+        if (k === 'app') return <AppGlyph key={i} id={v} size={Math.round(size * 1.35)} />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) {
           return (

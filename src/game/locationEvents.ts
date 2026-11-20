@@ -21,6 +21,8 @@ export interface LocationEventDef {
   name: string;
   /** emoji for the practice screen tile */
   icon: string;
+  /** line icon drawn in the UI */
+  glyph: import('../components/iconPaths').IconName;
   source: 'phone' | 'world';
   /** the cue: for 'world' a big sound-effect title ("KNOCK KNOCK!"), for 'phone' the sender ("Coworker") */
   title: string;
@@ -43,6 +45,7 @@ export const LOCATION_EVENTS: LocationEventDef[] = [
     location: 'bathroom',
     name: 'Knock knock',
     icon: '🚪',
+    glyph: 'door',
     source: 'world',
     title: 'KNOCK KNOCK!',
     text: 'Someone’s at the bathroom door. “You OK in there?”',
@@ -57,6 +60,7 @@ export const LOCATION_EVENTS: LocationEventDef[] = [
     location: 'bathroom',
     name: 'Numb legs',
     icon: '🦵',
+    glyph: 'knee',
     source: 'world',
     title: 'PINS & NEEDLES!',
     text: 'You’ve been sitting too long. Your legs are going numb.',
