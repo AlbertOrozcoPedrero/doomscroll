@@ -35,14 +35,49 @@ export interface LocationDef {
   blurb: string;
   /** The week screen's start-the-night button ("Go to bed" in the bed) */
   goLabel: string;
+  /** End-of-night lines when you fall asleep / the phone dies HERE (going to sleep on purpose = you went home to bed: see WENT_TO_SLEEP_QUIPS) */
+  quips: { asleep: string[]; battery: string[] };
   mutations: Mutation[];
 }
 
 export const LOCATIONS: LocationDef[] = [
-  { id: 'bed', name: 'Bed', blurb: 'Lying in bed, phone in hand. The classic.', goLabel: 'Go to bed', mutations: [] },
-  { id: 'bathroom', name: 'Bathroom', blurb: 'Five more minutes on the toilet. Legs going numb.', goLabel: 'Lock the bathroom door', mutations: [] },
-  { id: 'bus', name: 'Bus', blurb: 'Window seat on the night bus. Don’t miss your stop.', goLabel: 'Catch the night bus', mutations: [] },
+  {
+    id: 'bed',
+    name: 'Bed',
+    blurb: 'Lying in bed, phone in hand. The classic.',
+    goLabel: 'Go to bed',
+    quips: {
+      asleep: ['You drifted off mid-scroll. The phone landed on your face. Worth it.', 'Out like a light. The algorithm will miss you.', 'Sleep won. For now.'],
+      battery: ['Your phone died before you did. Charger was 2 m away.', '1%… 0%. Darkness. Just you and your thoughts now. Terrifying.', 'Battery: 0%. Regret: 100%.'],
+    },
+    mutations: [],
+  },
+  {
+    id: 'bathroom',
+    name: 'Bathroom',
+    blurb: 'Five more minutes on the toilet. Legs going numb.',
+    goLabel: 'Lock the bathroom door',
+    quips: {
+      asleep: ['You fell asleep on the toilet. Your legs may never come back.', 'Someone knocked. Twice. You were asleep on the toilet.', 'You woke up with the toilet seat printed on your thighs.'],
+      battery: ['Phone died on the toilet. Now it’s just you and the shampoo bottle’s ingredients.', '0%. No charger in the bathroom. Rookie mistake.', 'Dead phone, numb legs, no way out. Classic.'],
+    },
+    mutations: [],
+  },
+  {
+    id: 'bus',
+    name: 'Bus',
+    blurb: 'Window seat on the night bus. Don’t miss your stop.',
+    goLabel: 'Catch the night bus',
+    quips: {
+      asleep: ['You fell asleep on the bus. We hope your phone doesn’t get stolen.', 'Missed your stop. And the next five.', 'You woke up at the depot. The driver is not amused.'],
+      battery: ['Phone died on the night bus. Good luck spotting your stop now.', '0%. Time to stare out of the window like it’s 1995.', 'No battery, no map, no idea where this bus is going.'],
+    },
+    mutations: [],
+  },
 ];
+
+/** Going to sleep on purpose: wherever you were, you went home to bed (the outro shows the bed). */
+export const WENT_TO_SLEEP_QUIPS = ['You put the phone down like an adult. Who even are you?', 'Charger in, lights off. Bold move.', 'You chose sleep. The feed will remember this.'];
 
 export const LOCATION_MAP = Object.fromEntries(LOCATIONS.map((l) => [l.id, l])) as Record<LocationId, LocationDef>;
 export const DEFAULT_LOCATION: LocationId = 'bed';

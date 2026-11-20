@@ -30,14 +30,13 @@ import { PostCard } from '../components/PostCard';
 import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
-import { ASLEEP_QUIPS, BATTERY_QUIPS } from '../game/content';
 import { canFollow, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
-import { locationOf } from '../game/locations';
+import { locationOf, WENT_TO_SLEEP_QUIPS } from '../game/locations';
 
 interface Props {
   save: SaveData;
@@ -106,6 +105,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
   const tab = useStore(store, (s) => s.tab);
   const replaceApp = useStore(store, (s) => s.replaceApp);
   const lookDir = useStore(store, (s) => s.lookDir);
+  const [menuFromLook, setMenuFromLook] = useState<'left' | 'right' | null>(null);
   const run = useRunStore.getState;
 
   // the run's save can change mid-night (install / uninstall / unfriend / reorder)
@@ -356,12 +356,18 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
       </Animated.View>
     );
 
-  const quips = night.ended === 'battery' ? BATTERY_QUIPS : ASLEEP_QUIPS;
+  // Falling asleep / the phone dying happens where you are (with that place's lines); going to sleep on
+  // purpose means you went home to bed: the outro shows the bed and has its own lines.
+  const place = locationOf(save);
+  const quips = night.wentToSleep ? WENT_TO_SLEEP_QUIPS : night.ended === 'battery' ? place.quips.battery : place.quips.asleep;
+  const stageLocation = phase === 'end' && night.wentToSleep ? 'bed' : place.id;
+  // Main menu pressed while looking around: the phone stays down behind the "Leave tonight?" confirm
+  const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 
   return (
     <View style={styles.root}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={locationOf(save).id} peek={overlay === 'look' ? lookDir : null} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -415,6 +421,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         </View>
       </BedroomStage>
       {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} onBack={() => A().close()} onMainMenu={() => {
+        setMenuFromLook(lookDir);
         A().close();
         A().open('exitAsk');
       }} />}
@@ -460,7 +467,12 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
         message="Tonight's progress is lost. Your run is saved: Continue from the main menu restarts this night."
         confirmLabel="Leave"
         destructive
-        onCancel={() => A().close()}
+        onCancel={() => {
+          A().close();
+          // came from looking around: go back to looking (the phone never came up)
+          if (menuFromLook) A().look(menuFromLook);
+          setMenuFromLook(null);
+        }}
         onConfirm={() => {
           A().close();
           onExit();
@@ -511,7 +523,7 @@ export function NightScreen({ save, onFinish, onExit, store: injected }: Props) 
 
       {phase === 'end' && night.ended && !runOver && (
         <View style={styles.endOverlay} testID="night-end">
-          <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
+          <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : night.wentToSleep ? 'You went to sleep' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
           <Pressable
             ref={tourRef('wake-button')}

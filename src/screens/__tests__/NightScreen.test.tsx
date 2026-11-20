@@ -8,6 +8,7 @@ import { SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
+import { LOCATION_MAP, WENT_TO_SLEEP_QUIPS } from '../../game/locations';
 
 jest.useFakeTimers();
 
@@ -195,6 +196,49 @@ describe('NightScreen interactions', () => {
     });
     await fireEvent.press(screen.getByTestId('wake-button'));
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep', wentToSleep: true }));
+  });
+
+  it('end card lines: going to sleep on purpose = "You went to sleep"; falling asleep on the bus = the bus lines', async () => {
+    const save = makeSave({ location: 'bus' });
+    const store = makeNightStore(save, { earned: 9999 });
+    await show(save, store);
+    await fireEvent.press(screen.getByTestId('go-to-sleep'));
+    await fireEvent.press(screen.getByTestId('confirm-ok'));
+    await act(async () => {
+      store.getState().outroDone();
+    });
+    expect(screen.getByText('You went to sleep')).toBeTruthy();
+    expect(WENT_TO_SLEEP_QUIPS.some((q) => screen.queryByText(q))).toBe(true);
+  });
+
+  it('falling asleep on the bus shows a bus line', async () => {
+    const save = makeSave({ location: 'bus' });
+    const store = makeNightStore(save, { earned: 9999, sleepiness: 100 });
+    await show(save, store);
+    // the sleep bar filled up: the night ends asleep (not on purpose)
+    await act(async () => {
+      store.setState({ night: { ...store.getState().night, ended: 'asleep' }, phase: 'outro-asleep' });
+    });
+    await act(async () => {
+      store.getState().outroDone();
+    });
+    expect(screen.getByText('You fell asleep')).toBeTruthy();
+    expect(LOCATION_MAP.bus.quips.asleep.some((q) => screen.queryByText(q))).toBe(true);
+  });
+
+  it('Main menu while looking around: the phone stays down; Cancel goes back to looking', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save);
+    await show(save, store);
+    await act(async () => {
+      store.getState().look('right');
+    });
+    await fireEvent.press(screen.getByTestId('look-menu'));
+    expect(store.getState().overlay).toBe('exitAsk');
+    expect(screen.getByTestId('look-continue')).toBeTruthy(); // still lowered (its screen says Tap to continue)
+    await fireEvent.press(screen.getByTestId('confirm-cancel'));
+    expect(store.getState().overlay).toBe('look');
+    expect(store.getState().lookDir).toBe('right');
   });
 
   it("can't go to sleep before the target is met", async () => {

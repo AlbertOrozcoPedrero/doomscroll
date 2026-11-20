@@ -440,14 +440,4 @@ export const CHANNELS = buildChannels();
 export const CHANNEL_MAP = Object.fromEntries(CHANNELS.map((c) => [c.id, c])) as Record<string, Channel>;
 export const channelsOfType = (type: TypeId) => CHANNELS.filter((c) => c.type === type);
 
-export const ASLEEP_QUIPS = [
-  'You drifted off mid-scroll. The phone landed on your face. Worth it.',
-  'Out like a light. The algorithm will miss you.',
-  'Sleep won. For now.',
-];
-
-export const BATTERY_QUIPS = [
-  'Your phone died before you did. Charger was 2 m away.',
-  '1%… 0%. Darkness. Just you and your thoughts now. Terrifying.',
-  'Battery: 0%. Regret: 100%.',
-];
+// End-of-night lines live with each location now (locations.ts: quips, WENT_TO_SLEEP_QUIPS).
