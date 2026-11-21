@@ -57,15 +57,16 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
  * Tap to open the dropdown with every effect listed under WEEK and TONIGHT.
  */
 export function ActiveBanner({ night, open, onToggle }: { night: NightState; open: boolean; onToggle: () => void }) {
-  const { week, tonight, run, log } = activeEffects(night);
-  if (!week.length && !tonight.length && !run.length && !log.length) return null;
+  // the "Triggered" log isn't shown here (it was noise): only what's active
+  const { week, tonight, run } = activeEffects(night);
+  if (!week.length && !tonight.length && !run.length) return null;
   const summary = [
     run.length ? `RUN: ${run.map((e) => e.short).join(' · ')}` : '',
     week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '',
     tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '',
   ]
     .filter(Boolean)
-    .join('  //  ') || (log.length ? `TRIGGERED: ${log[0].source} · ${log[0].short}` : '');
+    .join('  //  ');
   const [cut, setCut] = useState(false);
   const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
   return (
@@ -93,7 +94,6 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
             <Section title="Week" items={week} prefix="week" />
             <Section title="Tonight" items={tonight} prefix="tonight" />
             <Section title="Earned tonight · rest of the run" items={run} prefix="run" />
-            <Section title="Triggered" items={log} prefix="log" />
           </ScrollView>
         </View>
       )}
