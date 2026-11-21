@@ -13,6 +13,8 @@ import { Icon, IconName } from '../Icons';
 import { FeedNinja } from './FeedNinja';
 import { FrogHop } from './FrogHop';
 import { LikeRush } from './LikeRush';
+import { SwipeRight } from './SwipeRight';
+import { WhackPost } from './WhackPost';
 import type { MinigameProps } from './registry';
 
 /** Every game's component, by id (add a new game here and in src/game/minigames.ts) */
@@ -20,6 +22,8 @@ export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> =
   likeRush: LikeRush,
   feedNinja: FeedNinja,
   frogHop: FrogHop,
+  swipeRight: SwipeRight,
+  whackPost: WhackPost,
 };
 
 /** What a playable ad gives / costs, as chip text */

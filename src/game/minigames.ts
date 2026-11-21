@@ -49,6 +49,24 @@ export const MINIGAMES: MinigameDef[] = [
     rules: (b) =>
       `You're a like: cross to the top. Swipe to hop (tap = forward). Step on all ${b.playables.frogHop.goods} posts to like them first, the top is locked until you do. Cars are [type:ex], [type:ads] and [type:news]: get hit and you lose. Fences and rivers only let you through at the gaps.`,
   },
+  {
+    id: 'swipeRight',
+    name: 'Swipe Right',
+    icon: '💌',
+    glyph: 'cards',
+    colors: ['#2a0a24', '#ff4f7b'],
+    rules: (b) =>
+      `A dating app, but every profile is a post (still more honest than the real ones). Swipe right on the good ones, left on [type:ex], [type:ads] and [type:news], before the timer runs out. ${b.playables.swipeRight.goal} right calls to win. A wrong swipe or a timeout is a strike: ${b.playables.swipeRight.maxStrikes} and you lose.`,
+  },
+  {
+    id: 'whackPost',
+    name: 'Whack-a-Post',
+    icon: '🔨',
+    glyph: 'hammer',
+    colors: ['#1a1030', '#7a4dff'],
+    rules: (b) =>
+      `Posts pop out of the holes: whack the good ones to like them, leave [type:ex], [type:ads] and [type:news] alone. Like ${b.playables.whackPost.good} to win. Whacking a bomb or letting a good post hide again is a strike: ${b.playables.whackPost.maxStrikes} and you lose.`,
+  },
 ];
 
 export const MINIGAME_MAP: Record<string, MinigameDef> = Object.fromEntries(MINIGAMES.map((g) => [g.id, g]));

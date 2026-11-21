@@ -262,6 +262,35 @@ export interface Balance {
       /** ball radius, as a share of the screen width */
       radius: number;
     };
+    /** Swipe Right (dating-app style): one post at a time, swipe right on good ones, left on bad ones, before its timer runs out.
+     *  A wrong swipe or a timeout is a strike, `maxStrikes` = lost; `goal` right calls to win */
+    swipeRight: {
+      goal: number;
+      maxStrikes: number;
+      /** seconds to decide on a card, start → end of the round */
+      timeStart: number;
+      timeEnd: number;
+      /** share of cards that are bad posts */
+      bombChance: number;
+    };
+    /** Whack-a-Post: posts pop up from a grid of holes; tap the good ones to like them, leave the bad ones alone.
+     *  Tapping a bomb or letting a good post hide again is a strike, `maxStrikes` = lost; like `good` to win */
+    whackPost: {
+      good: number;
+      maxStrikes: number;
+      cols: number;
+      rows: number;
+      /** seconds between pop-ups, start → end */
+      gapStart: number;
+      gapEnd: number;
+      /** seconds a post stays up, start → end */
+      upStart: number;
+      upEnd: number;
+      /** most posts up at once */
+      maxUp: number;
+      bombStart: number;
+      bombEnd: number;
+    };
     /** Doom Crossing (Frogger): like every post on the board, then reach the top; a car hit = lost */
     frogHop: {
       cols: number;
@@ -555,6 +584,8 @@ export const BASE: Balance = {
     feedNinja: { good: 25, maxStrikes: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
     // a small board (7 × 9): about 15–20 s to beat
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
+    swipeRight: { goal: 20, maxStrikes: 3, timeStart: 2.4, timeEnd: 1.1, bombChance: 0.4 },
+    whackPost: { good: 20, maxStrikes: 3, cols: 3, rows: 4, gapStart: 0.85, gapEnd: 0.42, upStart: 1.5, upEnd: 0.8, maxUp: 3, bombStart: 0.25, bombEnd: 0.4 },
   },
 
   // any night can have one (about every other night); set bossNightsOnly to keep them to Saturday / Sunday

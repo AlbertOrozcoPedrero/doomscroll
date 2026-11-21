@@ -8,7 +8,7 @@ import type { TypeId } from '../game/types';
 export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
-  | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
+  | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
 
 export const PATHS: Record<IconName, string> = {
   heart:
@@ -27,6 +27,9 @@ export const PATHS: Record<IconName, string> = {
   bath: 'M3 12h18v2.5a5.5 5.5 0 0 1-5.5 5.5h-7A5.5 5.5 0 0 1 3 14.5zM5.5 12V5.5a2 2 0 0 1 3.8-.9M8 20l-1 2M16 20l1 2',
   bus: 'M6 3h12a2 2 0 0 1 2 2v12H4V5a2 2 0 0 1 2-2zM4 11h16M8 17v3M16 17v3M7.5 14h.01M16.5 14h.01M9 6h6',
   back: 'M15 5l-7 7 7 7',
+  // minigames: Swipe Right (two stacked cards) and Whack-a-Post (a mallet)
+  cards: 'M8 4.5h9.5a1.5 1.5 0 0 1 1.5 1.5v12.5M5.5 7.5h9a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 20V9a1.5 1.5 0 0 1 1.5-1.5z',
+  hammer: 'M13 3.5l7.5 7.5-2.8 2.8-7.5-7.5zM11.6 8.4 3.5 16.5a1.4 1.4 0 0 0 0 2l2 2a1.4 1.4 0 0 0 2 0l8.1-8.1',
   // location events (main menu button): a comic burst with a "!"
   burst: 'M12.0 1.5 L14.8 5.3 L19.4 4.6 L18.7 9.2 L22.5 12.0 L18.7 14.8 L19.4 19.4 L14.8 18.7 L12.0 22.5 L9.2 18.7 L4.6 19.4 L5.3 14.8 L1.5 12.0 L5.3 9.2 L4.6 4.6 L9.2 5.3Z M12 7.5v5.5M12 16.2h.01',
   // something you hear in the room (location events)

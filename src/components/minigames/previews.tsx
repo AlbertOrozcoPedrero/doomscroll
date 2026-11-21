@@ -15,6 +15,8 @@ import { FrogBoard } from './FrogHop';
 import { newFrog, stepFrog } from './frogLogic';
 import { RushCardBody, RushItem } from './LikeRush';
 import { paletteFor, rollType } from './look';
+import { newSwipeCard, ProfileCard } from './SwipeRight';
+import { Mole, WhackBoard } from './WhackPost';
 import { newNinja, sliceNinja, stepNinja } from './ninjaLogic';
 
 function RushFrame({ W, H }: { W: number; H: number }) {
@@ -96,13 +98,44 @@ function FrogFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
   return <FrogBoard still s={s} cell={cell} left={(W - cell * s.cols) / 2} top={Math.max(120, (H - cell * s.rows.length) / 2 + 20)} />;
 }
 
+function SwipeFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
+  const card = useMemo(() => {
+    const rng = rngFor(3, 'preview-swipe');
+    let c = newSwipeCard(rng, 0, 0);
+    // a good one: the cozy kind of profile
+    for (let i = 1; c.bomb || c.type === 'crypto'; i++) c = newSwipeCard(rng, i, b.playables.swipeRight.bombChance);
+    return c;
+  }, [b]);
+  const w = Math.min(340, W * 0.8);
+  const h = Math.min(w * 1.38, H * 0.56);
+  return (
+    <View style={{ position: 'absolute', top: 130, left: (W - w) / 2, transform: [{ rotate: '-4deg' }] }}>
+      <ProfileCard card={card} w={w} h={h} />
+    </View>
+  );
+}
+
+function WhackFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
+  const cfg = b.playables.whackPost;
+  const moles = useMemo(() => {
+    const rng = rngFor(8, 'preview-whack');
+    const spots: [number, boolean, Mole['state']][] = [[1, false, 'up'], [3, true, 'up'], [7, false, 'liked'], [9, false, 'up']];
+    return spots.map(([hole, bomb, state], i) => {
+      const type = rollType(rng, bomb);
+      return { id: i, hole, type, bomb, colors: paletteFor(rng, type, bomb), up: 1, state } as Mole;
+    });
+  }, []);
+  const cell = Math.floor(Math.min((W - 24) / cfg.cols, (H - 240) / cfg.rows));
+  return <WhackBoard still cfg={cfg} cell={cell} left={(W - cell * cfg.cols) / 2} top={Math.max(130, (H - cell * cfg.rows) / 2 + 30)} moles={moles} />;
+}
+
 export function MinigamePreview({ id, W, H, b }: { id: string; W: number; H: number; b: Balance }) {
   const def = MINIGAME_MAP[id];
   if (!def) return null;
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none" testID={`preview-${id}`}>
       <LinearGradient colors={def.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {id === 'likeRush' ? <RushFrame W={W} H={H} /> : id === 'feedNinja' ? <NinjaFrame W={W} H={H} b={b} /> : id === 'frogHop' ? <FrogFrame W={W} H={H} b={b} /> : null}
+      {id === 'likeRush' ? <RushFrame W={W} H={H} /> : id === 'feedNinja' ? <NinjaFrame W={W} H={H} b={b} /> : id === 'frogHop' ? <FrogFrame W={W} H={H} b={b} /> : id === 'swipeRight' ? <SwipeFrame W={W} H={H} b={b} /> : id === 'whackPost' ? <WhackFrame W={W} H={H} b={b} /> : null}
     </View>
   );
 }

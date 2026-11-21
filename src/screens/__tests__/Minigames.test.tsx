@@ -1,5 +1,5 @@
 /**
- * Minigames: Like Rush (tap the rising posts; bombs and posts that get away are strikes), Feed Ninja
+ * Minigames: Like Rush (tap the rising posts; bombs and posts that get away are strikes), Swipe Right, Whack-a-Post, Feed Ninja
  * (slice the thrown balls; bombs and dropped balls are strikes) and the host around them (intro → game → result).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -11,6 +11,8 @@ import { LikeRush, LikeRushConfig } from '../../components/minigames/LikeRush';
 import { MinigameHost } from '../../components/minigames/MinigameHost';
 import { newNinja, NinjaConfig, segmentDistance, sliceNinja, stepNinja } from '../../components/minigames/ninjaLogic';
 import { rngFor } from '../../game/rng';
+import { SwipeRight, SwipeRightConfig } from '../../components/minigames/SwipeRight';
+import { WhackPost, WhackPostConfig } from '../../components/minigames/WhackPost';
 
 const rush = (o: Partial<LikeRushConfig> = {}): LikeRushConfig => ({ ...BASE.playables.likeRush, ...o });
 const ninja = (o: Partial<NinjaConfig> = {}): NinjaConfig => ({ ...BASE.playables.feedNinja, ...o });
@@ -337,5 +339,77 @@ describe('Doom Crossing screen', () => {
     expect(JSON.stringify(screen.getByTestId('frog').props.style)).not.toBe(before);
     void frogTop;
     expect(onEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe('Swipe Right', () => {
+  const cfgOf = (o: Partial<SwipeRightConfig> = {}): SwipeRightConfig => ({ ...BASE.playables.swipeRight, timeStart: 5, timeEnd: 5, ...o });
+  const next = () => advance(400); // the swiped card flies off, the next one comes in
+
+  it('right calls win: like the good ones', async () => {
+    const onEnd = jest.fn();
+    await render(<SwipeRight b={BASE} onEnd={onEnd} config={cfgOf({ goal: 3, bombChance: 0 })} />);
+    for (let i = 0; i < 3; i++) {
+      expect(screen.getByTestId('swipe-card-post')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('swipe-like'));
+      await next();
+    }
+    expect(onEnd).toHaveBeenCalledWith(true);
+  });
+
+  it('swiping left on bad posts is right too; liking them is a strike, 3 lose', async () => {
+    const onEnd = jest.fn();
+    await render(<SwipeRight b={BASE} onEnd={onEnd} config={cfgOf({ goal: 5, bombChance: 1 })} />);
+    await fireEvent.press(screen.getByTestId('swipe-nope'));
+    await next();
+    expect(screen.getByTestId('swipe-count')).toHaveTextContent('1/5');
+    for (let i = 0; i < 3; i++) {
+      await fireEvent.press(screen.getByTestId('swipe-like'));
+      await next();
+    }
+    expect(onEnd).toHaveBeenCalledWith(false);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('running out of time on a card is a strike', async () => {
+    const onEnd = jest.fn();
+    await render(<SwipeRight b={BASE} onEnd={onEnd} config={cfgOf({ timeStart: 0.5, timeEnd: 0.5, bombChance: 0 })} />);
+    await advance(3500);
+    expect(onEnd).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('Whack-a-Post', () => {
+  const cfgOf = (o: Partial<WhackPostConfig> = {}): WhackPostConfig => ({ ...BASE.playables.whackPost, gapStart: 0.2, gapEnd: 0.2, upStart: 5, upEnd: 5, ...o });
+
+  it('whacking every good post wins', async () => {
+    const onEnd = jest.fn();
+    await render(<WhackPost b={BASE} onEnd={onEnd} config={cfgOf({ good: 3, bombStart: 0, bombEnd: 0 })} />);
+    for (let i = 0; i < 30 && !onEnd.mock.calls.length; i++) {
+      for (const p of screen.queryAllByTestId(/^whack-post-/)) await fireEvent(p, 'responderGrant');
+      await advance(200);
+    }
+    expect(onEnd).toHaveBeenCalledWith(true);
+  });
+
+  it('whacking bombs is a strike: 3 lose', async () => {
+    const onEnd = jest.fn();
+    await render(<WhackPost b={BASE} onEnd={onEnd} config={cfgOf({ bombStart: 1, bombEnd: 1 })} />);
+    for (let i = 0; i < 30 && !onEnd.mock.calls.length; i++) {
+      for (const p of screen.queryAllByTestId(/^whack-bomb-/)) await fireEvent(p, 'responderGrant');
+      await advance(200);
+    }
+    expect(onEnd).toHaveBeenCalledWith(false);
+  });
+
+  it('a good post that hides again unliked is a strike; bombs left alone are fine', async () => {
+    const onEnd = jest.fn();
+    await render(<WhackPost b={BASE} onEnd={onEnd} config={cfgOf({ upStart: 0.4, upEnd: 0.4, bombStart: 0, bombEnd: 0 })} />);
+    await advance(3000);
+    expect(onEnd).toHaveBeenCalledWith(false);
+    const calm = jest.fn();
+    await render(<WhackPost b={BASE} onEnd={calm} config={cfgOf({ upStart: 0.4, upEnd: 0.4, bombStart: 1, bombEnd: 1 })} />);
+    await advance(3000);
+    expect(calm).not.toHaveBeenCalled();
   });
 });
