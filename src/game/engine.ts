@@ -1,6 +1,6 @@
 import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { locationHooks, locationOf, runBalance } from './locations';
-import { FRIEND_MAP, takesShareOf, friendHooks } from './friends';
+import { FRIEND_MAP, pairPartner, takesShareOf, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
 import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
@@ -214,9 +214,9 @@ export function generatePost(
   const rollCombo = (r: () => number): Combo => {
     let match: ComboMatch;
     const m = r();
-    // tags are flavour only: combos always target a category
+    // tags are flavour only: combos always target a category: its own, or its pair partner (Pets ↔ Friends…)
     if (m < b.combo.sameTypeChance) match = { kind: 'type', id: def.id };
-    else match = { kind: 'type', id: pick(r, TYPES.filter((t) => t.positive)).id };
+    else match = { kind: 'type', id: pairPartner(def.id) };
     const isAdd = r() < b.combo.addChance;
     return isAdd ? { match, mult: 1, add: pick(r, b.combo.adds), window: pick(r, b.combo.windows) } : { match, mult: pick(r, b.combo.mults), window: pick(r, b.combo.windows) };
   };
@@ -324,9 +324,9 @@ export function rollItemKey(ctx: Pick<Ctx, 'b' | 'catSeen'>, rng: Rng): string {
   return weightedPick(rng, keys, keys.map((k) => itemWeight(k, ctx.b)));
 }
 
-/** "The next [X] post": the post's own category (if it's a good one) or another good category; a Mult or a flat 🧠 */
+/** "The next [X] post": the post's own category or its pair partner (a bad post: any good category); a Mult or a flat 🧠 */
 function rollNext(b: Balance, rng: Rng, own: TypeId): NonNullable<ShareEffect['next']> {
-  const type = rng() < b.next.sameTypeChance && GOOD.includes(own) ? own : pick(rng, GOOD);
+  const type = !GOOD.includes(own) ? pick(rng, GOOD) : rng() < b.next.sameTypeChance ? own : pairPartner(own);
   return rng() < b.next.addChance ? { type, add: pick(rng, b.next.adds) } : { type, mult: pick(rng, b.next.mults) };
 }
 

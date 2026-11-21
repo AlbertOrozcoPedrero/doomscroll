@@ -201,3 +201,24 @@ describe('saved posts', () => {
     expect(toggleSave(liked, ctx)).toBe(liked);
   });
 });
+
+describe('pairs', () => {
+  it('linked effects only point at the post\'s own category or its pair partner', () => {
+    const { pairPartner } = require('../friends');
+    const s = newSave(3);
+    const ctx = ctxFromSave(s);
+    let n = startNight(s);
+    let checked = 0;
+    for (let i = 0; i < 400; i++) {
+      const p = n.posts[n.index];
+      const targets = [p.combo?.match.id, p.share?.next?.type, p.likeBonus?.next?.type].filter(Boolean);
+      for (const t of targets) {
+        if (!TYPE_MAP[p.type].positive) continue;
+        expect([p.type, pairPartner(p.type)]).toContain(t);
+        checked++;
+      }
+      n = nextPost(ctx, { ...n, battery: 100, sleepiness: 0 });
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+});

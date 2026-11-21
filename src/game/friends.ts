@@ -103,6 +103,11 @@ export const PAIRS: { id: string; name: string; types: [TypeId, TypeId]; color: 
   { id: 'cozy', name: 'Cozy', types: ['food', 'asmr'], color: '#ffb38a' },
   { id: 'jetset', name: 'Jetset', types: ['travel', 'drama'], color: '#ff4dd2' },
 ];
+/** A good category's partner in its pair (Pets ↔ Friends, Memes ↔ Crypto, Food ↔ ASMR, Travel ↔ Drama); itself if it has none */
+export const pairPartner = (t: TypeId): TypeId => {
+  const p = PAIRS.find((x) => x.types.includes(t));
+  return p ? (p.types[0] === t ? p.types[1] : p.types[0]) : t;
+};
 const VALUE_ROLE: Record<Value, { add: string; mult: string; avatar: string; multAvatar: string }> = {
   see: { add: 'Lurker', mult: 'Addict', avatar: '🧐', multAvatar: '😵‍💫' },
   like: { add: 'Fan', mult: 'Superfan', avatar: '😍', multAvatar: '🤩' },
