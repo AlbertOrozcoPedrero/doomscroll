@@ -34,24 +34,32 @@ const ICON_BADGE: Partial<Record<ItemBadge, { icon: IconName; color: string; fil
   flame: { icon: 'flame', color: '#ff4dd2', fill: true },
 };
 
-/** What the item does, as a round badge */
+/** What the item does, as a square badge (like the category badges on friend avatars), icon nearly filling it */
 export function ItemEffectBadge({ badge, size }: { badge: ItemBadge; size: number }) {
-  if (badge === 'upgrade') return <UpArrowBadge size={size} />;
-  const disc = (child: React.ReactNode, bg = '#15121f') => <View style={[styles.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, borderWidth: Math.max(1.5, size * 0.1) }]}>{child}</View>;
-  if (badge === 'brain') return disc(<Brain size={size * 0.68} />);
+  const box = (child: React.ReactNode, bg = '#15121f') => <View style={[styles.disc, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: bg, borderWidth: Math.max(1.2, size * 0.07) }]}>{child}</View>;
+  if (badge === 'upgrade')
+    return box(
+      <Svg width={size * 0.8} height={size * 0.8} viewBox="0 0 24 24">
+        <Path d="M12 20V5M5 11.5 12 4.5l7 7" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>,
+      '#2fbf71',
+    );
+  if (badge === 'brain') return box(<Brain size={size * 0.82} />);
   if (badge === 'dad') {
     const dad = FRIEND_MAP.dad;
-    return disc(<Text style={{ fontSize: size * 0.6 }}>{dad?.avatar ?? '👨'}</Text>, dad?.color ?? '#7fb2ff');
+    return box(<Text style={{ fontSize: size * 0.72 }}>{dad?.avatar ?? '👨'}</Text>, dad?.color ?? '#7fb2ff');
   }
   const b = ICON_BADGE[badge];
   if (!b) return null;
-  return disc(<Icon name={b.icon} size={size * 0.62} color={b.color} fill={b.fill ? b.color : undefined} strokeWidth={2.2} shadow={false} />);
+  return box(<Icon name={b.icon} size={size * 0.8} color={b.color} fill={b.fill ? b.color : undefined} strokeWidth={2.2} shadow={false} />);
 }
 
 export function ItemTile({ itemKey, size }: { itemKey: string; size: number }) {
   const it = itemInfo(itemKey);
   const r = RARITY[it.rarity] ?? RARITY.common;
   const badge = Math.max(16, Math.round(size * 0.42));
+  // the effect badge: a square, a bit bigger so its icon reads
+  const fx = Math.max(20, Math.round(size * 0.5));
   return (
     <View style={{ width: size, height: size }} testID={`item-tile-${itemKey}`}>
       <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.22, borderColor: r.color, borderWidth: Math.max(2, size * 0.06) }]}>
@@ -60,8 +68,8 @@ export function ItemTile({ itemKey, size }: { itemKey: string; size: number }) {
       <View style={[styles.corner, { left: -badge * 0.3, top: -badge * 0.3 }]}>
         <RarityBadge rarity={it.rarity} size={badge} />
       </View>
-      <View style={[styles.corner, { right: -badge * 0.3, bottom: -badge * 0.3 }]}>
-        <ItemEffectBadge badge={it.badge} size={badge} />
+      <View style={[styles.corner, { right: -fx * 0.3, bottom: -fx * 0.3 }]}>
+        <ItemEffectBadge badge={it.badge} size={fx} />
       </View>
     </View>
   );
