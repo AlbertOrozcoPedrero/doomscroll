@@ -89,7 +89,7 @@ function effectGroup(h: AppHooks, text: string, special?: boolean): string {
   if (h.comboBonus || h.seenComboChance) return 'combos';
   if (h.sleepMult || h.sleepFlat) return 'sleep';
   if (h.batteryMult) return 'battery';
-  if (h.extraLikes || h.extraReports || h.freeRefreshes) return 'charges';
+  if (h.extraLikes || h.extraShares || h.extraReports || h.freeRefreshes) return 'charges';
   if (h.typeWeight) return 'feed';
   return 'dopamine';
 }
