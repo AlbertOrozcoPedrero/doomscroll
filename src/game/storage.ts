@@ -102,6 +102,8 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       runWon: p.runWon ?? false,
       weekSeen: knownKeys(p.weekSeen),
       weekLiked: knownKeys(p.weekLiked),
+      // older saves start counting from now
+      runCounts: { seen: knownKeys(p.runCounts?.seen), liked: knownKeys(p.runCounts?.liked), shared: knownKeys(p.runCounts?.shared) },
       meta: { ...base.meta, ...p.meta },
       version: 3,
     };

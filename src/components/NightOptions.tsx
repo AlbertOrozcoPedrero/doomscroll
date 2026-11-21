@@ -7,6 +7,8 @@ import { DIFFICULTIES } from '../game/balance';
 import { bossFor, NIGHTS_PER_WEEK, totalNights, weekOf, weekStartDay } from '../game/run';
 import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
+import { addRunCounts } from '../game/engine';
+import { CategoryGrid } from './CategoryGrid';
 
 interface Props {
   visible: boolean;
@@ -31,6 +33,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
   const week = weekOf(save.day);
   const sunday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 1);
   const saturday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 2);
+  const run = addRunCounts(save.runCounts, night);
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} testID="night-options">
           <View style={{ gap: 14 }}>
@@ -42,6 +45,8 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
               <Row icon="share" label="Shared" value={night.sharedTo.length} />
               <Row label="🔗 Combos hit" value={night.comboHits} />
               {night.boss && <Row label="Boss" value={`${BOSS_MAP[night.boss].icon} ${BOSS_MAP[night.boss].name}`} />}
+              <Text style={styles.sub}>My algorithm tonight</Text>
+              <CategoryGrid seen={night.typeSeen} liked={night.typeLiked} shared={night.typeShared} testID="algo-tonight" />
             </View>
             <View style={styles.box}>
               <IconText style={styles.title}>🏃 This run</IconText>
@@ -54,6 +59,8 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
               <Row label="Friends · Apps" value={`${save.friends.length} · ${save.apps.length}`} />
               {saturday && <Row label="This Saturday" value={`${BOSS_MAP[saturday].icon} ${BOSS_MAP[saturday].name}`} />}
               {sunday && <Row label="This Sunday" value={`${BOSS_MAP[sunday].icon} ${BOSS_MAP[sunday].name}`} />}
+              <Text style={styles.sub}>My algorithm this run (tonight included)</Text>
+              <CategoryGrid {...run} testID="algo-run" />
             </View>
             <Pressable style={styles.menuBtn} onPress={onMainMenu} testID="exit-run">
               <View style={styles.menuRow}>
@@ -72,6 +79,7 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontWeight: '900', fontSize: 17, marginBottom: 2 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   label: { color: colors.textDim, fontSize: 14 },
+  sub: { color: colors.text, fontWeight: '900', fontSize: 14, marginTop: 8 },
   value: { color: colors.text, fontWeight: '800', fontSize: 14, flexShrink: 1, textAlign: 'right' },
   menuBtn: { backgroundColor: 'rgba(229,57,53,0.14)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 16, paddingVertical: 13, alignItems: 'center' },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

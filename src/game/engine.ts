@@ -19,6 +19,7 @@ import {
   FollowedAccount,
   NightEnd,
   NightResult,
+  RunCounts,
   NightState,
   Post,
   PostSpec,
@@ -426,7 +427,8 @@ export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): Ni
   if (!to) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, shared: true };
-  const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to], shareCharges: sharesLeft(ctx, night) - 1 };
+  const typeShared = { ...(night.typeShared ?? {}), [post.type]: (night.typeShared?.[post.type] ?? 0) + 1 };
+  const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to], shareCharges: sharesLeft(ctx, night) - 1, typeShared };
   const f = FRIEND_MAP[to];
   // any-category friends (your mum) only pass on the 🧠: no combo / chain, battery, sleep or likes
   const actions = shareActions(ctx, post, f.avatar).filter((a) => !f.anyCategory || a.kind === 'dopamine');
@@ -891,6 +893,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     buffs: [...save.nextNightBuffs],
     boss: ctx.boss,
     typeLiked: {},
+    typeShared: {},
     sharedTo: [],
     runDelta: {},
     eventLog: [],
@@ -1170,6 +1173,7 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     boss: night.boss,
     typeSeen: night.typeSeen,
     typeLiked: night.typeLiked,
+    typeShared: night.typeShared ?? {},
     runDelta: night.runDelta ?? {},
   };
 }
@@ -1186,6 +1190,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     runWon: r.passed && r.day >= totalNights(save),
     history: [...save.history, 'played'],
     ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
+    runCounts: addRunCounts(save.runCounts, r),
     nextNightBuffs: [],
     items: r.items,
     // category / feed levels earned tonight (items, events)
@@ -1237,6 +1242,15 @@ const addCounts = <K extends string>(a: Partial<Record<K, number>>, b: Partial<R
   (Object.keys(b) as K[]).forEach((k) => (out[k] = (out[k] ?? 0) + (b[k] ?? 0)));
   return out;
 };
+
+/** Adds tonight's seen / liked / shared by category to the run's. */
+export function addRunCounts(c: RunCounts | undefined, r: Pick<NightResult, 'typeSeen' | 'typeLiked' | 'typeShared'>): RunCounts {
+  return {
+    seen: addCounts(c?.seen ?? {}, r.typeSeen ?? {}),
+    liked: addCounts(c?.liked ?? {}, r.typeLiked ?? {}),
+    shared: addCounts(c?.shared ?? {}, r.typeShared ?? {}),
+  };
+}
 
 /** Adds tonight's counts to the week's; clears them when the next night starts a new week. */
 export function rollWeekMemory(

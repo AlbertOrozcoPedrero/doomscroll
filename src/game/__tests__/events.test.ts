@@ -242,3 +242,18 @@ describe('pairs', () => {
     expect(checked).toBeGreaterThan(10);
   });
 });
+
+describe('category counts', () => {
+  it('tonight\'s seen / liked / shared by category add up into the run', () => {
+    const { addRunCounts } = require('../engine');
+    const c = addRunCounts({ seen: { pets: 2 }, liked: {}, shared: { food: 1 } }, { typeSeen: { pets: 3, memes: 1 }, typeLiked: { pets: 1 }, typeShared: { food: 2 } });
+    expect(c).toEqual({ seen: { pets: 5, memes: 1 }, liked: { pets: 1 }, shared: { food: 3 } });
+    const s = newSave(5);
+    const ctx = ctxFromSave(s);
+    let n = startNight(s);
+    for (let i = 0; i < 5; i++) n = nextPost(ctx, n);
+    const after = applyResult(s, finishNight(ctx, n));
+    const seen = Object.values(after.runCounts!.seen).reduce((a: number, x) => a + (x ?? 0), 0);
+    expect(seen).toBe(Object.values(n.typeSeen).reduce((a: number, x) => a + (x ?? 0), 0));
+  });
+});

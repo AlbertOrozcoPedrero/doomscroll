@@ -323,6 +323,8 @@ export interface SaveData {
   /** This week's totals per category (reset every Monday) — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
+  /** Seen / liked / shared by category over the whole run (for "most seen…" effects later) */
+  runCounts?: RunCounts;
   stats: Stats;
   firstNightDone: boolean;
   /** Set when a night's target was missed */
@@ -383,6 +385,8 @@ export interface NightState {
   buffs: NightBuff[];
   boss: BossId | null;
   typeLiked: Partial<Record<TypeId, number>>;
+  /** Shares tonight by category */
+  typeShared?: Partial<Record<TypeId, number>>;
   /** Friends you've already shared a post with tonight (one each) */
   sharedTo: string[];
   /** Run changes earned tonight (category / feed levels): already active, saved when the night is banked */
@@ -443,6 +447,7 @@ export interface NightResult {
   boss: BossId | null;
   typeSeen: Partial<Record<TypeId, number>>;
   typeLiked: Partial<Record<TypeId, number>>;
+  typeShared?: Partial<Record<TypeId, number>>;
   runDelta: RunDelta;
 }
 
@@ -468,4 +473,10 @@ export interface PlayableAd {
   lose: PlayableRoll;
   /** set once played */
   result?: 'won' | 'lost';
+}
+
+export interface RunCounts {
+  seen: Partial<Record<TypeId, number>>;
+  liked: Partial<Record<TypeId, number>>;
+  shared: Partial<Record<TypeId, number>>;
 }
