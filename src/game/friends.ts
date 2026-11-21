@@ -12,7 +12,7 @@
  *   rare      The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
- *   rare      The Algorithm ([see] every post +5)
+ *   uncommon  The Algorithm / The Hype Beast / The Reposter: [see] / [like] / [share] any post +10 (no category)
  *   legend    Your dad ([see] every post ×5; no category: you can't share with him; offered like a rare)
  *   legend    Your mum (every run starts with her; takes a share of any category)
  * A share bonus "×2" doubles the 🧠 part of the share.
@@ -161,7 +161,13 @@ const special: FriendDef[] = [
   friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', null, 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
   friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', null, 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
   friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', null, 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
-  friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
+  // the "any post" set: +N on every post, like or share (no category)
+  friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'uncommon', null, 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
+  friend('hypebeast', 'The Hype Beast', '🥳', '#ff4d6d', 'uncommon', null, 'anyAdd', (n) => ({ description: `[like]: [+${n}]`, hooks: { like: (x) => x + n } })),
+  friend('reposter', 'The Reposter', '🔁', '#00c2ff', 'uncommon', null, 'anyAdd', (n) => ({
+    description: `[share]: [+${n}]`,
+    hooks: { on: { share: () => [{ kind: 'dopamine', amount: n } as Action] } },
+  })),
   // a legend you can find in packs and the shop: no category (you can't share with him)
   friend('dad', 'Your dad', '👨🏼‍🦳', '#7fb2ff', 'legend', null, 'anyMult', (n) => ({
     description: `[see] [all]: [mult:${n}]`,
