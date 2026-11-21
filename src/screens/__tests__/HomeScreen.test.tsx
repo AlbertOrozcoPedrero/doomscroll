@@ -31,11 +31,13 @@ describe('shop', () => {
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
     expect(useRunStore.getState().save!.friends).toEqual(['memes-see']); // not yet: the card is being used
+    await settle(200); // (it reads where the floating card is first)
     await settle(3000);
     expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
     expect(screen.getByLabelText(/^Level up · /)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('buy-fB'));
+    await settle(200); // (it reads where the floating card is first)
     await settle(3000);
     expect(useRunStore.getState().save!.friendLevels?.['memes-see']).toBe(2);
   });
@@ -45,6 +47,7 @@ describe('shop', () => {
     const offer = useRunStore.getState().save!.shop!.offers[0];
     await fireEvent.press(screen.getByTestId(`offer-${offer.id}`));
     await fireEvent.press(screen.getByTestId(`buy-${offer.id}`));
+    await settle(200); // (it reads where the floating card is first)
     await settle(3000);
     expect(useRunStore.getState().save!.shop!.offers[0].sold).toBe(true);
     expect(screen.queryByTestId('offer-sheet')).toBeNull();

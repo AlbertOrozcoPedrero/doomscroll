@@ -32,6 +32,19 @@ const EDGE: Record<string, [string, string]> = {
 const GOLD: [string, string] = ['#fff1a8', '#ffb300'];
 /** a drag starts once the finger moves this far (less is a tap) */
 const DRAG_START = 6;
+/** how far floating cards bob up / down */
+const FLOAT_BOB = 2;
+
+/** Stop an animated value and read where it is (live, native driver included); 0.5 (the rest spot) if it doesn't answer quickly */
+export function stopAndRead(v: Animated.Value): Promise<number> {
+  return new Promise((res) => {
+    const t = setTimeout(() => res(0.5), 60);
+    v.stopAnimation((x) => {
+      clearTimeout(t);
+      res(x);
+    });
+  });
+}
 /** deal: how long the pile shows, then the gap between cards flying out */
 const DEAL_PAUSE = 170;
 const DEAL_STEP = 60;
@@ -86,9 +99,11 @@ export function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.
 }
 
 function Floater({
-  c, effect, slot, pile, w, h, index, count, selected, hidden, onTap, onDragStart, onDragMove, onDrop,
+  c, effect, slot, pile, w, h, index, count, selected, hidden, registerBob, onTap, onDragStart, onDragMove, onDrop,
 }: {
   c: Choice; effect: React.ReactNode; slot: P; pile: P; w: number; h: number; index: number; count: number; selected: boolean; hidden?: boolean;
+  /** lets the parent read where the float has this card right now (so the use animation starts there) */
+  registerBob?: (read: () => Promise<number>) => void;
   onTap: () => void; onDragStart: () => void; onDragMove: (centre: P) => void; onDrop: () => void;
 }) {
   // dealt from a pile in the middle (where the pack burst open) out to its place
@@ -171,7 +186,10 @@ function Floater({
     });
   }, [pos, lift, w, h]);
 
-  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-2, 2] });
+  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-FLOAT_BOB, FLOAT_BOB] });
+  useEffect(() => {
+    registerBob?.(() => stopAndRead(bob).then((v) => -FLOAT_BOB + 2 * FLOAT_BOB * v));
+  }, [registerBob, bob]);
   // selected: bigger (the size is a transform, so nothing inside re-wraps)
   const sel = useRef(new Animated.Value(selected ? 1 : 0)).current;
   useEffect(() => {
@@ -220,7 +238,7 @@ export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startSca
     Animated.sequence([
       Animated.delay(index * 100),
       // a fixed-length move (a spring's long settle read as a pause before the blink)
-      Animated.timing(a, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(1.4)), useNativeDriver: ND }),
+      Animated.timing(a, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: ND }),
       // a moment still in the middle before it's used
       Animated.delay(180),
       to || up
@@ -344,6 +362,7 @@ export function PackFloating({
   const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; real: Record<string, boolean>; origin: P } | null>(null);
   const insets = useSafeAreaInsets();
   const usedLeft = useRef(0);
+  const bobReaders = useRef<Record<string, () => Promise<number>>>({});
   const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
   const areaRef = useRef<React.ComponentRef<typeof View>>(null);
   const win = useWindowDimensions();
@@ -426,7 +445,9 @@ export function PackFloating({
     const real: Record<string, boolean> = {};
     for (const c of list) {
       const p = placeOf(c.key);
-      from[c.key] = { x: area.x + p.x, y: area.y + p.y };
+      // start where the card really is (its float offset), not its rest spot: no jump
+      const bobY = (await bobReaders.current[c.key]?.()) ?? 0;
+      from[c.key] = { x: area.x + p.x, y: area.y + p.y + bobY };
       if (c.kind !== 'items') {
         to[c.key] = null;
         continue;
@@ -488,6 +509,7 @@ export function PackFloating({
               index={i}
               count={keys.length}
               hidden={!!using?.list.some((x) => x.key === k)}
+              registerBob={(read) => (bobReaders.current[k] = read)}
               selected={selected.includes(k)}
               effect={<RichText text={effectText(c)} size={10} color={colors.textDim} center iconTypes />}
               onTap={() => toggle(k)}

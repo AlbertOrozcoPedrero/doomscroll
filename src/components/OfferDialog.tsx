@@ -16,11 +16,13 @@ import { TourOverlay } from '../tour/TourOverlay';
 import { RichText } from './Chips';
 import { IconText } from './Icons';
 import { bagSpotFallback, bagTarget } from './ItemFly';
-import { CardFace, choiceEffect, floatCardW, UsedCard } from './PackFloating';
+import { CardFace, choiceEffect, floatCardW, stopAndRead, UsedCard } from './PackFloating';
 
 const ND = Platform.OS !== 'web';
 /** the card in the dialog: as big as a pack card in the middle when it's being used */
 const SHOWN_SCALE = 1.4;
+/** how far the card floats up / down */
+const BOB = 3;
 const KIND_TITLE: Record<string, string> = { friends: 'Friend suggestion', items: 'Item', phone: 'Account upgrade', feed: 'Feed tweak', category: 'Category upgrade' };
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -44,7 +46,8 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
   const w = floatCardW(width, 1);
   const h = w * 1.42;
   const mid = { x: width / 2, y: height * 0.42 };
-  const [using, setUsing] = useState<{ to: Rect | null; real: boolean } | null>(null);
+  // `bobY`: where the float had the card when you pressed Buy, so the use animation starts right there
+  const [using, setUsing] = useState<{ to: Rect | null; real: boolean; bobY: number } | null>(null);
 
   // it floats in place, like pack cards
   const bob = useRef(new Animated.Value(0)).current;
@@ -64,9 +67,11 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
   const buy = async () => {
     if (!can || using) return;
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    if (offer.kind !== 'items') return setUsing({ to: null, real: false });
+    // stop the float and read where it is (stopAnimation reports the live value, native driver included)
+    const bobY = -BOB + 2 * BOB * (await stopAndRead(bob));
+    if (offer.kind !== 'items') return setUsing({ to: null, real: false, bobY });
     const bag = await bagTarget();
-    setUsing({ to: bag.rect ?? bagSpotFallback(width, height, insets.bottom), real: bag.real });
+    setUsing({ to: bag.rect ?? bagSpotFallback(width, height, insets.bottom), real: bag.real, bobY });
   };
 
   const label = offer.sold
@@ -75,7 +80,7 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
       ? offer.kind === 'friends' ? 'Friends full' : 'Full'
       : `${offer.kind === 'friends' ? (owned ? 'Level up' : 'Add') : 'Buy'} · 🧠 ${cost}`;
   const effect = <RichText text={choiceEffect(save, c)} size={10} color={colors.textDim} center iconTypes />;
-  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-3, 3] });
+  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-BOB, BOB] });
   const scale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, SHOWN_SCALE] });
 
   return (
@@ -102,7 +107,7 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
           <UsedCard
             c={c}
             effect={effect}
-            from={mid}
+            from={{ x: mid.x, y: mid.y + using.bobY }}
             mid={mid}
             to={using.to}
             real={using.real}
