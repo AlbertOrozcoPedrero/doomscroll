@@ -5,11 +5,13 @@
  *     sound effect and an "IN THE ROOM" tag (ear icon), tilted and shaking: clearly something outside the phone.
  *     Both say how to look up (swipe ← or →) and show the time left.
  *   - EventSpot: once you've looked up, a pulsing ring on the spot to touch, with "Tap!" / "Tap fast! 3/12".
+ *   - EventSwipe: a spot you drag from (the ball, your ticket, the mouse), toward a target when there is one.
  *   - EventCard: replaces the "You are in…" card while an event runs (what to do + time left).
  *   - EventToastView: how it went (won / lost and what it gave or took).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LocationEventDef } from '../game/locationEvents';
 import type { ActiveEvent, EventToast } from '../state/nightStore';
@@ -142,6 +144,101 @@ export function EventSpot({ x, y, label, event, onTap }: { x: number; y: number;
         </Text>
       </View>
     </View>
+  );
+}
+
+/** What you drag on a swipe spot */
+function Prop({ prop }: { prop: 'ball' | 'ticket' }) {
+  if (prop === 'ball')
+    return (
+      <Svg width={44} height={44} viewBox="0 0 44 44">
+        <Circle cx="22" cy="22" r="18" fill="#7ee081" stroke="#111" strokeWidth="2.5" />
+        <Path d="M8 17 Q22 27 36 17" stroke="#ffffff" strokeWidth="3" fill="none" opacity={0.85} />
+        <Circle cx="15" cy="30" r="2" fill="#3c8f4a" />
+        <Circle cx="29" cy="31" r="1.6" fill="#3c8f4a" />
+      </Svg>
+    );
+  return (
+    <Svg width={52} height={36} viewBox="0 0 52 36">
+      <Rect x="2" y="2" width="48" height="32" rx="5" fill="#fff6d6" stroke="#111" strokeWidth="2.5" />
+      <Rect x="2" y="2" width="12" height="32" rx="4" fill="#ff7a3d" />
+      <Line x1="20" y1="12" x2="42" y2="12" stroke="#111" strokeWidth="2.5" />
+      <Line x1="20" y1="20" x2="36" y2="20" stroke="#111" strokeWidth="2" opacity={0.6} />
+      <Line x1="20" y1="27" x2="40" y2="27" stroke="#111" strokeWidth="2" opacity={0.6} />
+    </Svg>
+  );
+}
+
+/**
+ * A spot you swipe from: drag the prop (or just your finger) far enough, toward the target when there is one
+ * (a dashed arrow shows the way). Let go short or the wrong way and it springs back; get it right and it counts.
+ */
+export function EventSwipe({ x, y, to, prop, label, onDone }: { x: number; y: number; to?: { x: number; y: number }; prop?: 'ball' | 'ticket'; label: string; onDone: () => void }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const doneRef = useRef(false);
+  useEffect(() => {
+    const l = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }));
+    l.start();
+    return () => l.stop();
+  }, [pulse]);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => !doneRef.current,
+      onMoveShouldSetPanResponder: () => !doneRef.current,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_e, g) => drag.setValue({ x: g.dx, y: g.dy }),
+      onPanResponderRelease: (_e, g) => release(g.dx, g.dy),
+      onPanResponderTerminate: (_e, g) => release(g.dx, g.dy),
+    }),
+  ).current;
+  function release(dx: number, dy: number) {
+    if (doneRef.current) return;
+    let ok: boolean;
+    if (to) {
+      // most of the way toward the target
+      const tx = to.x - x;
+      const ty = to.y - y;
+      const len = Math.hypot(tx, ty) || 1;
+      ok = (dx * tx + dy * ty) / len >= len * 0.55;
+    } else ok = Math.hypot(dx, dy) >= 60;
+    if (!ok) {
+      Animated.spring(drag, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: NATIVE }).start();
+      return;
+    }
+    doneRef.current = true;
+    // it lands on the target (or keeps flying the way you threw it)
+    const k = to ? 1 : 3;
+    Animated.timing(drag, { toValue: to ? { x: to.x - x, y: to.y - y } : { x: dx * k, y: dy * k }, duration: 220, useNativeDriver: NATIVE }).start();
+    onDoneRef.current();
+  }
+  const R = 46;
+  return (
+    <>
+      {to && (
+        <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Line x1={x} y1={y} x2={to.x} y2={to.y} stroke={colors.dopamine} strokeWidth={4} strokeDasharray="10 9" strokeLinecap="round" opacity={0.9} />
+          <Circle cx={to.x} cy={to.y} r={20} stroke={colors.dopamine} strokeWidth={4} fill="rgba(0,0,0,0.25)" />
+        </Svg>
+      )}
+      <View style={[styles.spot, { left: x - R, top: y - R, width: R * 2, height: R * 2 }]} testID="event-spot">
+        <Animated.View pointerEvents="none" style={[styles.ring, { width: R * 2, height: R * 2, borderRadius: R, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }]} />
+        <Animated.View {...pan.panHandlers} style={[styles.spotBtn, { transform: drag.getTranslateTransform() }]} testID="event-swipe">
+          {prop ? (
+            <Prop prop={prop} />
+          ) : (
+            <View style={styles.core}>
+              <Icon name="arrow" size={30} color="#111" shadow={false} />
+            </View>
+          )}
+        </Animated.View>
+        <View style={styles.label} pointerEvents="none">
+          <Text style={styles.labelText}>{label}</Text>
+        </View>
+      </View>
+    </>
   );
 }
 

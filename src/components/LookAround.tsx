@@ -11,7 +11,7 @@ import { colors } from '../theme';
 import { RichText } from './Chips';
 import { Icon } from './Icons';
 import { sceneToScreen } from './BedroomScene';
-import { EventCard, EventSpot } from './LocationEventUI';
+import { EventCard, EventSpot, EventSwipe } from './LocationEventUI';
 import type { LocationEventDef } from '../game/locationEvents';
 import type { ActiveEvent } from '../state/nightStore';
 
@@ -53,8 +53,11 @@ export function LookAround({ location, side, width: W, height: H, onBack, onMain
   const effects = location.mutations;
   // the event's spot: the first one the lowered phone isn't covering
   const spot = event
-    ? event.def.spots.map((p) => sceneToScreen(W, H, p.x, p.y)).find((p) => Math.abs(p.x - phoneCx) > phoneW / 2 + 30 || Math.abs(p.y - phoneCy) > phoneH / 2 + 30) ??
-      sceneToScreen(W, H, event.def.spots[0].x, event.def.spots[0].y)
+    ? (() => {
+        const all = event.def.spots.map((d) => ({ d, ...sceneToScreen(W, H, d.x, d.y) }));
+        const p = all.find((q) => Math.abs(q.x - phoneCx) > phoneW / 2 + 30 || Math.abs(q.y - phoneCy) > phoneH / 2 + 30) ?? all[0];
+        return { ...p, to: p.d.to ? sceneToScreen(W, H, p.d.to.x, p.d.to.y) : undefined };
+      })()
     : null;
 
   return (
@@ -83,7 +86,13 @@ export function LookAround({ location, side, width: W, height: H, onBack, onMain
         )}
       </View>
       )}
-      {event && spot && <EventSpot x={spot.x} y={spot.y} label={event.def.spotLabel} event={event.state} onTap={event.onTap} />}
+      {event &&
+        spot &&
+        (spot.d.action === 'swipe' ? (
+          <EventSwipe key={`${spot.d.x},${spot.d.y}`} x={spot.x} y={spot.y} to={spot.to} prop={spot.d.prop} label={spot.d.label ?? event.def.spotLabel} onDone={event.onTap} />
+        ) : (
+          <EventSpot x={spot.x} y={spot.y} label={spot.d.label ?? event.def.spotLabel} event={event.state} onTap={event.onTap} />
+        ))}
       {/* tap the phone to pick it back up */}
       <Pressable onPress={onBack} style={{ position: 'absolute', left: phoneCx - phoneW / 2, top: phoneCy - phoneH / 2, width: phoneW, height: phoneH }} testID="look-phone" />
       <Pressable

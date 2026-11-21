@@ -14,6 +14,20 @@ import type { Balance, PlayableEffect } from './balance';
 import type { LocationId } from './locations';
 import { pick, randInt, rngFor } from './rng';
 
+/**
+ * One place to act in the room. 'tap' (default): tap it (`taps` times). 'swipe': drag from it, toward `to` when set
+ * (at least most of the way), any direction otherwise. `prop` is what you drag (drawn on the spot).
+ */
+export interface EventSpotDef {
+  x: number;
+  y: number;
+  action?: 'tap' | 'swipe';
+  to?: { x: number; y: number };
+  prop?: 'ball' | 'ticket';
+  /** overrides the event's `spotLabel` here (one event can be a tap on one side, a swipe on the other) */
+  label?: string;
+}
+
 export interface LocationEventDef {
   id: string;
   location: LocationId;
@@ -32,8 +46,8 @@ export interface LocationEventDef {
   task: string;
   /** label on the spot to touch */
   spotLabel: string;
-  /** where to touch, in scene coordinates; the first one not hidden by the lowered phone is used */
-  spots: { x: number; y: number }[];
+  /** where to act, in scene coordinates; the first one not hidden by the lowered phone is used */
+  spots: EventSpotDef[];
   /** shown after: won / lost */
   wonText: string;
   lostText: string;
