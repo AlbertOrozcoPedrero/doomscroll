@@ -5,8 +5,8 @@
  * More blocks load as you scroll (the screen asks for them).
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { memo, useCallback, useMemo } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TYPE_IDS } from '../game/content';
 import { offerCost, packCost, PACK_MAP } from '../game/shop';
 import { rngFor } from '../game/rng';
@@ -20,8 +20,9 @@ import { KIND_STYLE, PackArt } from './PackArt';
 interface Props {
   save: SaveData;
   shop: ShopState;
-  /** how many blocks to show (grows as you scroll) */
-  blocks: number;
+  /** content above the grid (scrolls with it) */
+  header?: React.ReactElement;
+  bottomInset?: number;
   refreshLabel: string;
   canRefresh: boolean;
   onOffer: (id: string) => void;
@@ -49,10 +50,10 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
     const r = rngFor(seed.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0, 'pattern');
     const types = TYPE_IDS.filter((t) => t !== 'ads') as TypeId[];
     // a loose 3×3 grid, each icon nudged and turned a little
-    return Array.from({ length: 9 }, (_, i) => ({
+    return Array.from({ length: 5 }, (_, i) => ({
       type: types[Math.floor(r() * types.length)],
-      x: ((i % 3) + 0.2 + r() * 0.5) * (size / 3),
-      y: (Math.floor(i / 3) + 0.2 + r() * 0.5) * (size / 3),
+      x: [0.18, 0.82, 0.5, 0.15, 0.85][i] * size + (r() - 0.5) * size * 0.12,
+      y: [0.18, 0.2, 0.08, 0.8, 0.82][i] * size + (r() - 0.5) * size * 0.12,
       rot: `${Math.round((r() - 0.5) * 50)}deg`,
       s: size * (0.12 + r() * 0.06),
     }));
@@ -68,9 +69,22 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
   );
 }
 
-export function ShopGrid({ save, shop, blocks, refreshLabel, canRefresh, onOffer, onPeek, onPack, onRefresh }: Props) {
+/** Cells per block: 3 offers + 3 packs + Refresh */
+const BLOCK = 7;
+/** effectively endless (a cell list this long costs nothing: only what's on screen is drawn) */
+const CELLS = BLOCK * 3000;
+const DATA = Array.from({ length: CELLS }, (_, i) => i);
+
+export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPeek, onPack, onRefresh }: Props) {
   const { width } = useWindowDimensions();
   const cell = width / 3;
+  // each block's shuffle, worked out once per shop
+  const orders = useMemo(() => new Map<number, Entry[]>(), [shop.day, shop.rerolls, shop.offers, shop.packs]);
+  const orderOf = (b: number) => {
+    let o = orders.get(b);
+    if (!o) orders.set(b, (o = blockOrder(shop, b)));
+    return o;
+  };
 
   const offerTile = (o: ShopOffer, b: number) => {
     const look = KIND_LOOK[o.kind];
@@ -80,7 +94,6 @@ export function ShopGrid({ save, shop, blocks, refreshLabel, canRefresh, onOffer
     const id = b === 0 ? `offer-${o.id}` : `offer-${o.id}-b${b}`;
     return (
       <Pressable
-        key={`${o.id}-${b}`}
         onPress={() => onOffer(o.id)}
         onLongPress={() => onPeek(o.id)}
         onPressOut={() => onPeek(null)}
@@ -117,28 +130,54 @@ export function ShopGrid({ save, shop, blocks, refreshLabel, canRefresh, onOffer
     const k = KIND_STYLE[def.kind];
     const cost = packCost(save, def.id);
     return (
-      <View key={`${p.id}-${b}`} style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40` }]}>
+      <View style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40` }]}>
         <Pattern seed={`${p.id}-${b}`} size={cell} color={k.from} />
         <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'} onPress={() => onPack(p.id)} testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`} />
       </View>
     );
   };
 
-  // one continuous grid: every block's tiles, then its Refresh square, flowing on row after row
+  const refreshTile = (b: number) => (
+    // Refresh closes every block: everything since the last Refresh is one shop
+    <Pressable onPress={onRefresh} disabled={!canRefresh} style={[styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID={b === 0 ? 'reroll' : `reroll-b${b}`}>
+      <Icon name="refresh" size={cell * 0.24} color={colors.text} strokeWidth={2.2} shadow={false} />
+      <Text style={styles.refreshText}>Refresh</Text>
+      <IconText style={styles.refreshSub}>{refreshLabel}</IconText>
+    </Pressable>
+  );
+
+  const renderItem = ({ item: i }: { item: number }) => {
+    const b = Math.floor(i / BLOCK);
+    const pos = i % BLOCK;
+    if (pos === BLOCK - 1) return refreshTile(b);
+    const e = orderOf(b)[pos];
+    if (!e) return <View style={[styles.cell, styles.empty, { width: cell, height: cell }]} />;
+    return e.kind === 'offer' ? offerTile(e.o, b) : packTile(e.p, b);
+  };
+
   return (
-    <View style={[styles.grid, { width }]} testID="shop-grid">
-      {Array.from({ length: blocks }, (_, b) => [
-        ...blockOrder(shop, b).map((e) => (e.kind === 'offer' ? offerTile(e.o, b) : packTile(e.p, b))),
-        // Refresh closes every block: everything since the last Refresh is one shop
-        <Pressable key={`refresh-${b}`} onPress={onRefresh} disabled={!canRefresh} style={[styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID={b === 0 ? 'reroll' : `reroll-b${b}`}>
-          <Icon name="refresh" size={cell * 0.24} color={colors.text} strokeWidth={2.2} shadow={false} />
-          <Text style={styles.refreshText}>Refresh</Text>
-          <IconText style={styles.refreshSub}>{refreshLabel}</IconText>
-        </Pressable>,
-      ])}
-    </View>
+    <FlatList
+      data={DATA}
+      numColumns={3}
+      keyExtractor={keyOf}
+      renderItem={renderItem}
+      // every row is one cell tall: no measuring
+      getItemLayout={(_, index) => ({ length: cell, offset: cell * index, index })}
+      initialNumToRender={15}
+      maxToRenderPerBatch={9}
+      windowSize={5}
+      removeClippedSubviews
+      ListHeaderComponent={header}
+      contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
+      // redraw the visible cells when what they show changes (prices, sold, refresh cost)
+      extraData={`${save.dopamine}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}|${refreshLabel}|${canRefresh}`}
+      showsVerticalScrollIndicator={false}
+      testID="shop-grid"
+    />
   );
 }
+
+const keyOf = (i: number) => String(i);
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },

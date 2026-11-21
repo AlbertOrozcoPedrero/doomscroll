@@ -57,16 +57,11 @@ interface Props {
 type Tab = 'shop' | 'friends' | 'apps' | 'items' | 'algorithm';
 
 
-/** the endless shop stops adding blocks here (it's a lot of scrolling) */
-const MAX_BLOCKS = 60;
-
 export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('shop');
-  // the shop scrolls forever: how many blocks are loaded so far
-  const [blocks, setBlocks] = useState(3);
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
   const [dragging, setDragging] = useState(false);
@@ -174,39 +169,24 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         </ScrollView>
       </View>
 
-      <ScrollView
-        scrollEnabled={!dragging}
-        contentContainerStyle={[styles.content, { paddingBottom: tab === 'shop' ? 24 : 40 }]}
-        // the shop goes on forever: near the bottom, add more blocks
-        onScroll={(e) => {
-          if (tab !== 'shop') return;
-          const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
-          if (contentOffset.y + layoutMeasurement.height > contentSize.height - 400) setBlocks((n) => Math.min(MAX_BLOCKS, n + 2));
-        }}
-        scrollEventThrottle={100}
-      >
-        {tab === 'shop' && shop && (
-          <>
-            {/* the shop is a gapless 3×3 grid, edge to edge: offers, packs, then refresh + continue */}
-            <View style={{ marginHorizontal: -16, marginTop: -16 }}>
-              <ShopGrid
-                save={save}
-                shop={shop}
-                blocks={blocks}
-                refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `🧠 ${rerollCost(save)}`}
-                canRefresh={save.dopamine >= rerollCost(save) && refreshesLeft(save) > 0}
-                onOffer={(id) => {
-                  setOfferOpen(id);
-                  tourNotify('offer');
-                }}
-                onPeek={setPeek}
-                onPack={buyPack}
-                onRefresh={() => run().reroll()}
-              />
-            </View>
-          </>
-        )}
-
+      {tab === 'shop' && shop ? (
+        // the shop: a virtualized, endless grid (only what's on screen is drawn)
+        <ShopGrid
+          save={save}
+          shop={shop}
+          bottomInset={insets.bottom}
+          refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `🧠 ${rerollCost(save)}`}
+          canRefresh={save.dopamine >= rerollCost(save) && refreshesLeft(save) > 0}
+          onOffer={(id) => {
+            setOfferOpen(id);
+            tourNotify('offer');
+          }}
+          onPeek={setPeek}
+          onPack={buyPack}
+          onRefresh={() => run().reroll()}
+        />
+      ) : (
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 40 }]}>
         {tab === 'friends' && (
           <FriendsSection
             friends={save.friends}
@@ -299,6 +279,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         )}
 
       </ScrollView>
+      )}
 
       {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
       {(() => {
