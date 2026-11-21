@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ItemTile } from './ItemTile';
 import { BottomSheet } from './BottomSheet';
 import { Glyph, ICON_COLOR, IconLabel } from './Icons';
 import { itemInfo, itemStacks } from '../game/items';
@@ -30,7 +31,7 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
           const it = itemInfo(key);
           return (
             <View key={key} style={styles.item}>
-              <Glyph emoji={it.icon} size={30} />
+              <ItemTile itemKey={key} size={38} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.name}>
                   {it.name}

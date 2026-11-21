@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { ItemTile } from './ItemTile';
 import { runBalance } from '../game/locations';
 import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon, UpgradeGlyph } from './Icons';
 import { ReactNode } from 'react';
@@ -37,7 +38,7 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
         <FriendAvatar id={keyId} size={width * 0.62} showName={false} badge />
       </View>
     );
-  if (kind === 'items') return <Glyph emoji={itemInfo(keyId).icon} size={big} />;
+  if (kind === 'items') return <ItemTile itemKey={keyId} size={big * 1.1} />;
   if (kind === 'phone') return <UpgradeGlyph emoji={UPGRADES.find((u) => u.id === keyId)?.emoji ?? '📱'} size={big} />;
   if (kind === 'feed') {
     const [type, dir] = keyId.split(':') as [TypeId, string];

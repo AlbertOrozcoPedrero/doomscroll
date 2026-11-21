@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ItemTile } from './ItemTile';
 import { Glyph, IconText, UpgradeGlyph } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -494,7 +495,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>
-          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} badge /> : c.kind === 'phone' ? <UpgradeGlyph emoji={c.icon} size={72} /> : <Glyph emoji={c.icon} size={72} />}
+          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} badge /> : c.kind === 'phone' ? <UpgradeGlyph emoji={c.icon} size={72} /> : c.kind === 'items' ? <ItemTile itemKey={c.key} size={84} /> : <Glyph emoji={c.icon} size={72} />}
         </View>
         <View style={styles.cardText}>
           <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={change} />

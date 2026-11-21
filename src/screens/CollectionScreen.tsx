@@ -9,6 +9,7 @@
  *
  * No search bar: a couple of taps narrow dozens of entries down to a handful.
  */
+import { ItemTile } from '../components/ItemTile';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +19,6 @@ import { AppGlyph, Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Ico
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
 import { TYPES_DISPLAY } from '../game/content';
-import { ITEM_ICON } from '../game/items';
 import { TypeId } from '../game/types';
 import { colors } from '../theme';
 
@@ -167,7 +167,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
   if (e.look.kind === 'friend') return <FriendAvatar id={e.look.id} size={40} showName={false} badge />;
   if (e.look.kind === 'app') return <AppGlyph id={e.look.id} size={40} />;
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
-  if (e.look.kind === 'item') return box(<Glyph emoji={ITEM_ICON} size={24} />);
+  if (e.look.kind === 'item') return <ItemTile itemKey={e.look.id} size={40} />;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
   if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
   return box(<Glyph emoji={e.look.id} size={24} mono />);

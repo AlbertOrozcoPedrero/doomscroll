@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ItemTile } from '../components/ItemTile';
 import { runBalance } from '../game/locations';
 import { Glyph, ICON_COLOR, IconLabel, IconText, UpgradeGlyph } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -86,7 +87,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         ) : o.kind === 'phone' ? (
           <UpgradeGlyph emoji={c.icon} size={30} />
         ) : o.kind === 'items' ? (
-          <Glyph emoji={c.icon} size={30} />
+          <ItemTile itemKey={o.key} size={34} />
         ) : null}
         <View style={{ flex: 1 }}>
           <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'category' ? categoryLevel(save, parseCategory(o.key).type, parseCategory(o.key).action) + 1 : undefined} />
@@ -231,7 +232,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               const it = itemInfo(key);
               return (
                 <View key={key} style={styles.row} testID={`bag-item-${index}`}>
-                  <Glyph emoji={it.icon} size={30} />
+                  <ItemTile itemKey={key} size={38} />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.itemName}>
                       {it.name}
