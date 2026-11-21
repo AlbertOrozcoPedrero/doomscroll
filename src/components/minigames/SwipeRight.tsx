@@ -32,6 +32,18 @@ const BIOS: Partial<Record<TypeId, string[]>> = {
   ads: ['Limited time offer. Just for you.', 'Swipe up for 20% off my heart.'],
   news: ['BREAKING: everything is fine.', 'Here to ruin your night.'],
 };
+interface Banner {
+  title: string;
+  sub: string;
+  glow: string;
+}
+const MATCH: Banner = { title: "It's a match!", sub: "(with a post. we don't judge)", glow: '#ff3b8a' };
+/** a right "nope": one line per bad post */
+const NOPES: Partial<Record<TypeId, Banner>> = {
+  ex: { title: 'Blocked.', sub: '(you deserve better)', glow: '#e53935' },
+  ads: { title: 'Unsubscribed.', sub: '(they will be back)', glow: '#e53935' },
+  news: { title: 'Muted.', sub: '(sleep well)', glow: '#e53935' },
+};
 const NAME: Partial<Record<TypeId, string>> = { ex: 'Your ex', ads: 'Totally Real Person', news: 'Doom News' };
 
 export interface SwipeCard {
@@ -72,7 +84,8 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
   const [card, setCard] = useState<SwipeCard>(() => newSwipeCard(rng, nextId.current++, cfg.bombChance));
   const [right, setRight] = useState(0);
   const [strikes, setStrikes] = useState(0);
-  const [match, setMatch] = useState(false);
+  // the line after a right call: "It's a match!" on a like, "Blocked." & co. on a nope
+  const [banner, setBanner] = useState<Banner | null>(null);
   const [pan] = useState(() => new Animated.Value(0));
   const [timer] = useState(() => new Animated.Value(1));
   const [flash] = useState(() => new Animated.Value(0));
@@ -114,7 +127,7 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
     // finish after this and park the new card off screen
     pan.stopAnimation();
     pan.setValue(0);
-    setMatch(false);
+    setBanner(null);
     setCard(newSwipeCard(rng, nextId.current++, cfg.bombChance));
     live.current = true;
     startTimer();
@@ -130,13 +143,14 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
     if (correct) {
       rightRef.current += 1;
       setRight(rightRef.current);
-      if (likeIt) setMatch(true);
+      setBanner(likeIt ? MATCH : NOPES[c.type] ?? NOPES.ex!);
       if (rightRef.current >= cfg.goal) finish(true);
     } else strike();
     const dir = likeIt === null ? 0 : likeIt ? 1 : -1;
-    // the next card comes in once this one has flown off (a match stays up a moment longer)
+    // the next card comes in once this one has flown off
     Animated.timing(pan, { toValue: dir * W * 1.4, duration: 180, useNativeDriver: NATIVE }).start(() => {
-      setTimeout(next, likeIt && correct ? 140 : 20);
+      // the same beat after every swipe, left or right
+      setTimeout(next, 140);
     });
   };
 
@@ -197,10 +211,10 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
           </Animated.View>
         </Animated.View>
       </View>
-      {match && (
-        <View style={styles.match} pointerEvents="none" testID="swipe-match">
-          <Text style={styles.matchText}>It's a match!</Text>
-          <Text style={styles.matchSub}>(with a post. we don't judge)</Text>
+      {banner && (
+        <View style={styles.match} pointerEvents="none" testID={banner === MATCH ? 'swipe-match' : 'swipe-nope-banner'}>
+          <Text style={[styles.matchText, { textShadowColor: banner.glow }]}>{banner.title}</Text>
+          <Text style={styles.matchSub}>{banner.sub}</Text>
         </View>
       )}
       <View style={styles.buttons}>
