@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
+import { NumbersScreen } from './NumbersScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
@@ -49,6 +50,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [games, setGames] = useState(false);
   // every friend, app, item, upgrade and boss, with filters
   const [collection, setCollection] = useState(false);
+  const [numbers, setNumbers] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
@@ -96,6 +98,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
             <Text style={styles.btnTextSm}>Events</Text>
           </Pressable>
         </View>
+        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setNumbers(true)} testID="menu-numbers">
+          <Icon name="chart" size={22} />
+          <Text style={styles.btnTextSm}>The numbers</Text>
+        </Pressable>
         <Pressable style={[styles.btn, styles.secondary]} onPress={() => setSettings(true)} testID="menu-settings">
           <IconText style={styles.btnText}>⚙️ Settings</IconText>
         </Pressable>
@@ -176,6 +182,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         />
       )}
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
+      {numbers && <NumbersScreen b={runBalance(save)} label={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setNumbers(false)} />}
       {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}

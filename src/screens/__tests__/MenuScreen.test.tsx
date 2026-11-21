@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { makeSave } from '../../../test/fixtures';
 import { MenuScreen } from '../MenuScreen';
+import { NumbersScreen } from '../NumbersScreen';
 import { CollectionScreen } from '../CollectionScreen';
 import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
@@ -127,6 +128,19 @@ describe('back from a practice night', () => {
     await flush();
     expect(screen.getByTestId('events-screen')).toBeTruthy();
     expect(screen.getByTestId('play-event')).toHaveTextContent(/Numb legs/);
+  });
+});
+
+describe('The numbers', () => {
+  it('lists the categories, odds and targets from the balance', async () => {
+    const onBack = jest.fn();
+    await render(<NumbersScreen b={BASE} label="Normal · Bed" onBack={onBack} />);
+    expect(screen.getByText('The numbers')).toBeTruthy();
+    expect(screen.getByText('Categories')).toBeTruthy();
+    expect(screen.getAllByText('Items').length).toBeGreaterThan(0);
+    expect(screen.getByText('Location events')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('numbers-back'));
+    expect(onBack).toHaveBeenCalled();
   });
 });
 
