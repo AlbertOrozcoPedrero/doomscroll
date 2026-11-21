@@ -117,9 +117,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             <IconText style={styles.balance} testID="balance">
               🧠 {short(save.dopamine)}
             </IconText>
-            <Text style={styles.bankNote} testID="bank-note">
-              Banked: what you earned above each night's target.{'\n'}Only for the shop. Every night starts from 0.
-            </Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.targetLabel}>Tonight’s target</Text>
@@ -366,7 +363,6 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   morning: { color: colors.textDim, fontWeight: '700' },
-  bankNote: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: -2 },
   balance: { color: colors.dopamine, fontSize: 36, fontWeight: '900', fontVariant: ['tabular-nums'] },
   targetLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   target: { color: colors.text, fontSize: 22, fontWeight: '900', marginBottom: 4 },
