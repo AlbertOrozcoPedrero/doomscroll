@@ -11,7 +11,7 @@ import { APPS, AppHooks } from './apps';
 import { BASE, Balance } from './balance';
 import { BOSSES } from './bosses';
 import { TYPE_MAP, TYPES } from './content';
-import { UPGRADES } from './economy';
+import { UPGRADES, levelLabel, upgradeMaxLevel } from './economy';
 import { FRIENDS } from './friends';
 import { allItemKeys, ITEM_FAMILIES, itemInfo } from './items';
 import { TypeId } from './types';
@@ -141,8 +141,8 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
     });
   }
   for (const u of UPGRADES) {
-    const description = `${u.describe(1, b)} at Lv 1, up to Lv ${u.id === 'adblock' ? b.ads.maxBlockLevel : b.maxUpgradeLevel}`;
-    out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'emoji', id: u.emoji } });
+    const description = u.describe(1, b);
+    out.push({ id: u.id, tab: 'upgrades', name: `${u.name} · ${levelLabel(1, upgradeMaxLevel(u.id, b))}`, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'emoji', id: u.emoji } });
   }
   // category upgrades are off for now (no offers, skip rewards or Level Up items): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => x.positive) : []) {

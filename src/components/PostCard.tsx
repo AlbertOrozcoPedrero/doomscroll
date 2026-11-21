@@ -1,9 +1,10 @@
+import { levelLabel } from '../game/economy';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lockPagerScroll } from './scrollLock';
-import { APP_MAP } from '../game/apps';
+import { APP_MAP, appMaxLevel } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { itemInfo } from '../game/items';
@@ -387,7 +388,7 @@ function PostCardBase(p: Props) {
             <AppIcon id={app.id} size={104} showName={false} badge />
             <Text style={styles.appName}>{app.name}</Text>
             {(p.appLevel ?? 0) > 0 && (
-              <Text style={styles.appLevelUp}>{p.appInstalled ? `Lv ${p.appLevel}` : `LEVEL UP · Lv ${p.appLevel} → ${(p.appLevel ?? 0) + 1}`}</Text>
+              <Text style={styles.appLevelUp}>{p.appInstalled ? levelLabel(p.appLevel ?? 1, appMaxLevel(app.id)) : `LEVEL UP · ${levelLabel((p.appLevel ?? 0) + 1, appMaxLevel(app.id))}`}</Text>
             )}
             <RichText text={app.at(p.appInstalled ? p.appLevel || 1 : (p.appLevel ?? 0) + 1).description} size={15} />
             <Pressable

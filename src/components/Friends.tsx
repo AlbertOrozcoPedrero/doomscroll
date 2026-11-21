@@ -1,3 +1,4 @@
+import { levelLabel } from '../game/economy';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, Icon, IconText, TypeIcon } from './Icons';
@@ -110,7 +111,7 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
           </Text>
           {friendMaxLevel(id) > 1 && lvl > 1 && (
             <Text style={styles.fLevel} testID={`level-${id}`}>
-              Lv {lvl}
+              {levelLabel(lvl, friendMaxLevel(id))}
             </Text>
           )}
         </View>

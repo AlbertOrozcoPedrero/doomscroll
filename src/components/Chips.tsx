@@ -297,7 +297,7 @@ export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; ke
       <View style={styles.inline}>
         <ActionChip action={act === 'like' ? 'like' : 'see'} />
         <TypeChip type={type as TypeId} />
-        {level !== undefined && <Text style={styles.title}>Lv {level}</Text>}
+        {level !== undefined && <Text style={styles.title}>Lvl {level}</Text>}
       </View>
     );
   }

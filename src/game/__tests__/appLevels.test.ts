@@ -21,7 +21,7 @@ describe('app levels', () => {
     const post = { ...startNight(newSave(1)).posts[0], type: 'travel' as const };
     const st = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };
     expect(applySeen(resolveApps(['snappy'], { snappy: 3 }), 0, post, st)).toBe(appValue('snappy', 3));
-    expect(resolveApps(['snappy'], { snappy: 3 })[0].label).toContain('Lv 3');
+    expect(resolveApps(['snappy'], { snappy: 3 })[0].label).toContain('Lvl 3');
     expect(APP_MAP.snappy.at(3).description).toContain(`+${appValue('snappy', 3)}`);
   });
 

@@ -156,7 +156,7 @@ export const appLevel = (levels: Record<string, number> | undefined, id: string)
 /** Resolves the dock into the effective, ordered list of hook sets at each app's level (Mirror copies the app below it, at its level). */
 export function resolveApps(ids: string[], levels: Record<string, number> = {}): AppHooks[] {
   const defs = ids.map((id) => APP_MAP[id]).filter(Boolean);
-  const lvTag = (id: string) => (appLevel(levels, id) > 1 ? ` Lv ${appLevel(levels, id)}` : '');
+  const lvTag = (id: string) => (appLevel(levels, id) > 1 ? ` Lvl ${appLevel(levels, id)}` : '');
   return defs.map((d, i) => {
     // labels start with the app's icon as a token ([app:id]), drawn as the app's line icon
     if (!d.mirror) return { ...d.at(appLevel(levels, d.id)).hooks, label: `[app:${d.id}] ${d.name}${lvTag(d.id)}` };

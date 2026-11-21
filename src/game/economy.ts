@@ -64,6 +64,8 @@ export const typeBiasCost = (level: number, b: Balance) => (b.shop.free ? 0 : ro
 export const typeBiasWeight = (level: number, b: Balance) => Math.max(b.typeBias.minWeight, 1 + level * b.typeBias.stepPct);
 export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
 
+/** The one way a level is written everywhere (upgrades, friends, apps): "Lvl 2/5" */
+export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
 
 export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {

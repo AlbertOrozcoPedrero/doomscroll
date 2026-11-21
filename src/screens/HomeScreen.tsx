@@ -11,7 +11,7 @@ import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
-import { categoryLevel, UPGRADES } from '../game/economy';
+import { categoryLevel, UPGRADES, levelLabel, upgradeMaxLevel } from '../game/economy';
 import { FollowingList } from '../components/Following';
 import { ctxFromSave, followSlots, nightTarget } from '../game/engine';
 import { itemInfo, itemStacks } from '../game/items';
@@ -249,7 +249,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             <IconText style={styles.section}>👤 Account</IconText>
             <View style={styles.box}>
               {UPGRADES.map((u) => (
-                <RichText key={u.id} text={`${u.emoji} ${u.name} Lv ${save.upgrades[u.id]} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
+                <RichText key={u.id} text={`${u.emoji} ${u.name} · ${levelLabel(save.upgrades[u.id], upgradeMaxLevel(u.id, b))} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
               ))}
             </View>
             <IconText style={styles.section}>🎯 Feed</IconText>
@@ -271,7 +271,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
                       <ActionChip action={a} small />
                       <TypeChip type={t.id} small />
                       <IconText style={styles.owned}>
-                        Lv {categoryLevel(save, t.id, a)} · +{categoryLevel(save, t.id, a) * (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel)} 🧠
+                        Lvl {categoryLevel(save, t.id, a)} · +{categoryLevel(save, t.id, a) * (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel)} 🧠
                       </IconText>
                     </View>
                   )),

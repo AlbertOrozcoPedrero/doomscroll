@@ -204,6 +204,6 @@ export const friendHooks = (ids: string[], levels: Record<string, number> = {}):
     .map((id) => {
       const f = FRIEND_MAP[id];
       const lvl = levels[id] ?? 1;
-      return { ...f.at(lvl, fancy).hooks, label: `${f.avatar} ${f.title}${lvl > 1 ? ` Lv ${lvl}` : ''}` };
+      return { ...f.at(lvl, fancy).hooks, label: `${f.avatar} ${f.title}${lvl > 1 ? ` Lvl ${lvl}` : ''}` };
     });
 };

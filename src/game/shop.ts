@@ -9,7 +9,7 @@ import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
-import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel } from './economy';
+import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel } from './economy';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
 import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
@@ -126,12 +126,13 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     // a friend you already have comes as a level up
     const owned = save.friends.includes(key);
     const next = owned ? friendLevel(save, key) + 1 : 1;
-    return { kind, key, icon: f.avatar, title: owned ? `${f.title} · Lv ${next}` : f.title, description: friendText(f, next), rarity: f.rarity };
+    return { kind, key, icon: f.avatar, title: owned ? `${f.title} · ${levelLabel(next, friendMaxLevel(key))}` : f.title, description: friendText(f, next), rarity: f.rarity };
   }
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;
     const lvl = save.upgrades[u.id];
-    return { kind, key, icon: u.emoji, title: `${u.name} · Level up`, description: u.describe(lvl + 1, b) };
+    // "Ad Blocker · Lvl 2/5": the level you'd get
+    return { kind, key, icon: u.emoji, title: `${u.name} · ${levelLabel(lvl + 1, upgradeMaxLevel(u.id, b))}`, description: u.describe(lvl + 1, b) };
   }
   if (kind === 'feed') {
     const [type, dir] = key.split(':') as [TypeId, string];
@@ -144,7 +145,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     kind,
     key,
     icon: t.icon,
-    title: `${t.label} ${action === 'see' ? 'Seen' : 'Like'} → Lv ${categoryLevel(save, type, action) + 1}`,
+    title: `${t.label} ${action === 'see' ? 'Seen' : 'Like'} · Lvl ${categoryLevel(save, type, action) + 1}`,
     description: `[${action}] [type:${type}] [+${perkAmount(b, action)}]`,
   };
 }
@@ -482,7 +483,8 @@ export function describeChange(save: SaveData, kind: PackKind, key: string): { f
     const u = UPGRADES.find((x) => x.id === key);
     if (!u) return null;
     const l = save.upgrades[u.id];
-    return { from: u.describe(l, b), to: u.describe(l + 1, b) };
+    // the first level just says what it does; after that, "now → next"
+    return l === 0 ? null : { from: u.describe(l, b), to: u.describe(l + 1, b) };
   }
   if (kind === 'feed') {
     const [type, dir] = key.split(':');

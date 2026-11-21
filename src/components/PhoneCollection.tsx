@@ -1,8 +1,9 @@
+import { levelLabel } from '../game/economy';
 import { UNLIMITED_SLOTS } from '../game/balance';
 import { ReactNode } from 'react';
 import { IconText } from './Icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { APP_MAP, appLevel } from '../game/apps';
+import { APP_MAP, appLevel, appMaxLevel } from '../game/apps';
 import { useRunStore } from '../state/runStore';
 import { FRIEND_MAP, friendText } from '../game/friends';
 import { colors, RARITY } from '../theme';
@@ -84,7 +85,7 @@ export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, on
                     </Text>
                     {appLevel(levels, id) > 1 && (
                       <Text style={styles.level} testID={`app-level-${id}`}>
-                        Lv {appLevel(levels, id)}
+                        {levelLabel(appLevel(levels, id), appMaxLevel(id))}
                       </Text>
                     )}
                   </View>
