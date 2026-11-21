@@ -118,7 +118,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               🧠 {save.dopamine}
             </IconText>
             <Text style={styles.bankNote} testID="bank-note">
-              Banked: only for the shop.{'\n'}Every night starts from 0.
+              Banked: what you earned above each night's target.{'\n'}Only for the shop. Every night starts from 0.
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>

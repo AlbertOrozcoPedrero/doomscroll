@@ -1158,6 +1158,8 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     earned: night.earned,
     bonus,
     total: night.earned + bonus,
+    // only what's above tonight's target goes to the bank (the shop's 🧠)
+    banked: Math.max(0, night.earned + bonus - night.target),
     postsSeen: night.seenCount,
     liked: night.likedCount,
     reported: night.reportedCount,
@@ -1200,7 +1202,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       return { catSeen, catLike, typeBias };
     })(),
     shop: null,
-    dopamine: Math.max(0, save.dopamine + r.total),
+    dopamine: Math.max(0, save.dopamine + (r.banked ?? Math.max(0, r.total - r.target))),
     lifetimeDopamine: save.lifetimeDopamine + gained,
     meta: {
       runs: save.meta.runs + (r.passed ? 0 : 1),

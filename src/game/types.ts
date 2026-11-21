@@ -415,6 +415,8 @@ export interface NightResult {
   sleepiness: number;
   earned: number;
   bonus: number;
+  /** what goes to the bank (the shop's 🧠): only the part above tonight's target */
+  banked?: number;
   total: number;
   postsSeen: number;
   liked: number;
