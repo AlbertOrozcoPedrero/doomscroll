@@ -84,14 +84,22 @@ export function KindChip({ kind, small }: { kind: PostKind; small?: boolean }) {
  * A multiplier on 🧠: a red [×2] box followed by the brain icon (like "+4 🧠" for flat bonuses).
  * Accepts "1.5" (→ ×1.5) or "+1" (→ ×+1: adds 1 to a multiplier).
  */
-export function MultChip({ value, small }: { value: string; small?: boolean }) {
-  const label = `×${value}`;
+export function MultChip({ value, small = true }: { value: string; small?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-      <View style={[styles.chip, styles.multChip, small && styles.small]}>
-        <Text style={[styles.text, { color: '#fff' }, small && styles.smallText]}>{label}</Text>
-      </View>
-      <Brain size={small ? 16 : 19} />
+    <View style={[styles.chip, styles.multChip, small && styles.small, styles.valueChip]}>
+      <Text style={[styles.text, { color: '#fff' }, small && styles.smallText]}>×{value}</Text>
+      <Brain size={small ? 14 : 17} />
+    </View>
+  );
+}
+
+/** A flat 🧠 change: "+5 🧠" in a chip with just a border (no fill); red for a loss. */
+export function GainChip({ value, small = true }: { value: string; small?: boolean }) {
+  const neg = /^[−-]/.test(value);
+  return (
+    <View style={[styles.chip, small && styles.small, styles.valueChip, { borderColor: neg ? '#ff6b6b' : '#ffd23f', backgroundColor: 'transparent' }]}>
+      <Text style={[styles.text, { color: neg ? '#ff8a80' : '#ffd23f' }, small && styles.smallText]}>{value.replace('-', '−')}</Text>
+      <Brain size={small ? 14 : 17} />
     </View>
   );
 }
@@ -129,14 +137,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'app') return <AppGlyph key={i} id={v} size={Math.round(size * 1.35)} />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
-        if (/^[+−-]\d/.test(k)) {
-          return (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-              <Text style={[styles.gain, { fontSize: size }]}>{k.replace('-', '−')}</Text>
-              <Brain size={Math.round(size * 1.25)} />
-            </View>
-          );
-        }
+        if (/^[+−-]\d/.test(k)) return <GainChip key={i} value={k} />;
         return (
           <Text key={i} style={{ color, fontSize: size }}>
             {part}
@@ -157,7 +158,7 @@ export function ComboText({ combo, color = '#fff', size, iconTypes = true }: { c
   const t = [styles.line, { color }, size ? { fontSize: size } : null];
   const acts = combo.add ? <ActionChip action="see" small /> : <ActionChip action="both" small />;
   const value = combo.add ? (
-    <IconText style={[styles.line, styles.gain, size ? { fontSize: size } : null]}>+{combo.add} 🧠</IconText>
+    <GainChip value={`+${combo.add}`} />
   ) : (
     <MultChip value={String(combo.mult)} small />
   );
@@ -190,6 +191,8 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, alignSelf: 'flex-start' },
   kindChip: { borderColor: 'rgba(214,214,230,0.6)', backgroundColor: 'rgba(0,0,0,0.3)' },
   multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
+  // a value chip: text + the brain icon inside
+  valueChip: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
   // icon-only chips (Seen / Like / Share, categories): all the same box, icon centred
   iconChip: { paddingHorizontal: 0, paddingVertical: 0, width: CHIP_H + 2, alignItems: 'center', justifyContent: 'center' },
