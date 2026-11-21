@@ -1,7 +1,7 @@
 import { levelLabel } from '../game/economy';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lockPagerScroll } from './scrollLock';
 import { APP_MAP, appMaxLevel } from '../game/apps';
@@ -9,14 +9,15 @@ import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { itemInfo } from '../game/items';
 import { PACK_NAMES } from '../game/packNames';
-import { FRIEND_MAP, MUM_ID } from '../game/friends';
+import { FRIEND_MAP, FRIENDS, friendText, MUM_ID } from '../game/friends';
+import { TipChip } from './TipChip';
 import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt, RARITY } from '../theme';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { AppIcon } from './AppsDock';
-import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
+import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ActionChip, ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
 import { tourNotify, tourRef } from '../tour/tour';
 
@@ -116,9 +117,36 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
       {lines.map((l, i) => (
         // one flowing line: "🤣 MemeDex: Mult ×1.5 (+3)" · "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
         <View key={i} style={styles.bRow}>
-          <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(l)} iconTypes />
+          <SourceLine line={l} />
         </View>
       ))}
+    </View>
+  );
+}
+
+/** A friend / app this breakdown line comes from, as a tappable chip (its effect at that level in the tooltip) */
+function sourceChip(source: string): ReactNode | null {
+  const lv = source.match(/^(.*?)(?: Lvl (\d+))?$/);
+  const base = lv?.[1] ?? source;
+  const level = lv?.[2] ? Number(lv[2]) : 1;
+  const app = base.match(/^\[app:([a-z0-9]+)\] (.+)$/);
+  if (app && APP_MAP[app[1]]) {
+    const a = APP_MAP[app[1]];
+    return <TipChip icon={<AppGlyph id={a.id} size={16} />} label={app[2]} title={`${a.name}${level > 1 ? ` · Lvl ${level}` : ''}`} text={a.at(level).description} />;
+  }
+  const f = FRIENDS.find((x) => `${x.avatar} ${x.title}` === base);
+  if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} title={`${f.title}${level > 1 ? ` · Lvl ${level}` : ''}`} text={friendText(f, level)} />;
+  return null;
+}
+
+/** One breakdown line; a friend or an app is a chip you can tap */
+function SourceLine({ line }: { line: ReturnType<typeof breakdownLines>[number] }) {
+  const chip = sourceChip(line.source);
+  if (!chip) return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+      {chip}
+      <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText({ ...line, source: '' }).replace(/^: /, '')} iconTypes />
     </View>
   );
 }
@@ -167,51 +195,24 @@ export function shareValue(e: ShareEffect): string {
   return `+${brains(e) + (e.also ? brains(e.also) : 0)} 🧠`;
 }
 
-/** Where a gift chip is (relative to the post card) and what its tooltip says */
-type GiftTip = { key: string; icon: IconName; name: string; text: string; x: number; y: number; w: number; h: number };
-
-/**
- * A gift as a chip: [icon] Espresso Shot. Tap it for what it does: a tooltip pops over the post (like the
- * shop's hold-to-peek tooltip). A plain responder (not Pressable) so it wins the touch over the box, on web too.
- */
-function GiftChip({ icon, name, testID, onTap }: { icon: IconName; name: string; testID?: string; onTap: (rect: { x: number; y: number; w: number; h: number }) => void }) {
-  const ref = useRef<React.ComponentRef<typeof View>>(null);
-  return (
-    <View
-      ref={ref}
-      onStartShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
-      onResponderRelease={() => ref.current?.measureInWindow((x, y, w, h) => onTap({ x, y, w, h }))}
-      style={styles.giftChip}
-      testID={testID}
-      accessibilityRole="button"
-    >
-      <Icon name={icon} size={14} color="#fff" shadow={false} />
-      <Text style={styles.giftChipText}>{name}</Text>
-    </View>
-  );
-}
-
 /** What a pack's cards are, for "5 items, pick 1" */
 const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', phone: 'account upgrades', feed: 'feed tweaks', category: 'category upgrades' };
 
 type BonusLine = { icon: IconName; color?: string; node: React.ReactNode };
 /** The details of a bonus, one line each: the next-post effect, the item, the pack, the sleepiness (likes) */
-/** `onTip`: a gift chip was tapped (the post card shows / hides its tooltip) */
-function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; where: string; onTip: (t: Omit<GiftTip, 'x' | 'y' | 'w' | 'h'>, rect: { x: number; y: number; w: number; h: number }) => void }): BonusLine[] {
+function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; where: string }): BonusLine[] {
   if (!e) return [];
   const out: BonusLine[] = [];
   (e.also ? [e, e.also] : [e]).forEach((x, i) => {
-    const k = `${opts.where}-${i}`;
     if (x.kind === 'next' && x.next) out.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: x.next.type }, mult: x.next.mult ?? 1, add: x.next.add, window: 1, untilHit: true }} size={14} iconTypes /> });
     if (x.kind === 'item' && x.item) {
       const it = itemInfo(x.item);
-      out.push({ icon: 'plus', node: <GiftChip icon="bag" name={it.name} testID={`gift-item-${x.item}`} onTap={(r) => opts.onTip({ key: k, icon: 'bag', name: it.name, text: it.description }, r)} /> });
+      out.push({ icon: 'plus', node: <TipChip icon={<Icon name="bag" size={14} color="#fff" shadow={false} />} label={it.name} text={it.description} testID={`gift-item-${x.item}`} /> });
     }
     if (x.kind === 'pack' && x.pack) {
       const pk = PACK_MAP[x.pack];
       const tip = pk ? `${pk.size} ${PACK_NOUN[pk.kind]}, pick ${pk.picks}` : 'A free pack';
-      out.push({ icon: 'plus', node: <GiftChip icon="pack" name={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} testID={`gift-pack-${x.pack}`} onTap={(r) => opts.onTip({ key: k, icon: 'pack', name: `Free ${PACK_NAMES[x.pack!] ?? 'pack'}`, text: tip }, r)} /> });
+      out.push({ icon: 'plus', node: <TipChip icon={<Icon name="pack" size={14} color="#fff" shadow={false} />} label={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} text={tip} testID={`gift-pack-${x.pack}`} /> });
     }
     if (x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
     // old saved posts can still carry these
@@ -244,20 +245,15 @@ function PostCardBase(p: Props) {
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
   const [breakdown, setBreakdown] = useState(false);
-  const [tip, setTip] = useState<GiftTip | null>(null);
-  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
-  // a gift chip was tapped: show its tooltip over the post (tap it again, or anywhere else, to hide it)
-  const onTip = (t: Omit<GiftTip, 'x' | 'y' | 'w' | 'h'>, r: { x: number; y: number; w: number; h: number }) => {
-    if (tip?.key === t.key) return setTip(null);
-    if (!rootRef.current) return;
-    rootRef.current.measureInWindow((rx, ry) => setTip({ ...t, x: r.x - rx, y: r.y - ry, w: r.w, h: r.h }));
-  };
+
   // keep the effects box (and the combo pile under it) above the right-column buttons
   const [railTop, setRailTop] = useState(height);
   const [footerH, setFooterH] = useState(0);
   const [boxContentH, setBoxContentH] = useState(0);
   const boxMax = Math.max(140, railTop - (topOffset + 14) - footerH - 16);
-  const boxOverflows = boxContentH + 24 > boxMax; // 24 = the box's vertical padding
+  const [boxViewH, setBoxViewH] = useState(0);
+  // Scroll only when the content is taller than the visible scroll area.
+  const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
   const free = interactive && !post.liked && !post.reported && !post.saved;
   const canLike = free && counts.likes > 0;
@@ -277,7 +273,6 @@ function PostCardBase(p: Props) {
   useEffect(() => () => heart.stopAnimation(), [heart]);
 
   const onTap = () => {
-    if (tip) return setTip(null);
     const now = Date.now();
     if (now - lastTap.current < 300) {
       like();
@@ -302,8 +297,8 @@ function PostCardBase(p: Props) {
   if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
   if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
   // a like's extra (sleepiness, the next [X] post, an item, a pack) and the share's details
-  if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like', onTip }));
-  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', onTip }));
+  if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
+  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share' }));
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
@@ -328,7 +323,6 @@ function PostCardBase(p: Props) {
 
   return (
     <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
-      <View ref={rootRef} style={StyleSheet.absoluteFill} pointerEvents="none" collapsable={false} />
       {/* Rare / viral posts float as a rounded card with a coloured glow */}
       <View style={[StyleSheet.absoluteFill, special && styles.specialBg]} pointerEvents="none">
         <View style={[StyleSheet.absoluteFill, special && styles.specialCard]}>
@@ -424,7 +418,10 @@ function PostCardBase(p: Props) {
           // (a drag that starts on it then scrolls it instead of swiping to the next post).
           <View style={[styles.effects, { width: width - 24, maxHeight: boxMax }]}>
           <ScrollView
-            style={{ flexGrow: 0 }}
+            // flexShrink lets the ScrollView be squeezed by the box's maxHeight (otherwise it
+            // grows to its content, gets clipped, and has nothing to scroll)
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            onLayout={(e) => setBoxViewH(e.nativeEvent.layout.height)}
             nestedScrollEnabled
             scrollEnabled={boxOverflows}
             showsVerticalScrollIndicator={boxOverflows}
@@ -565,19 +562,6 @@ function PostCardBase(p: Props) {
         </Animated.View>
       )}
 
-      {/* a gift's tooltip, popping over the post right under its chip (same look as the shop's) */}
-      {tip && (
-        <View style={[styles.tipWrap, { top: tip.y + tip.h + 10 }]} pointerEvents="none" testID="gift-tip">
-          <View style={[styles.tipArrow, { left: Math.max(14, Math.min(width - 60, tip.x + tip.w / 2 - 16 - 7)) }]} />
-          <View style={styles.tipBox}>
-            <View style={styles.tipTitleRow}>
-              <Icon name={tip.icon} size={16} color="#fff" shadow={false} />
-              <Text style={styles.tipTitle}>{tip.name}</Text>
-            </View>
-            <RichText text={tip.text} size={14} iconTypes />
-          </View>
-        </View>
-      )}
     </Pressable>
   );
 }
@@ -589,13 +573,6 @@ const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 
 const styles = StyleSheet.create({
   railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railTagText: { fontSize: 14, lineHeight: 18 },
-  giftChip: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.2, borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)', borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 },
-  giftChipText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  tipWrap: { position: 'absolute', left: 16, right: 16, zIndex: 50 },
-  tipBox: { backgroundColor: '#24203a', borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
-  tipArrow: { position: 'absolute', top: -7, width: 14, height: 14, backgroundColor: '#24203a', borderLeftWidth: 1, borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.15)', transform: [{ rotate: '45deg' }], zIndex: 1 },
-  tipTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tipTitle: { color: '#fff', fontWeight: '900', fontSize: 15 },
   shade: { position: 'absolute', left: 0, right: 0 },
   specialBg: { backgroundColor: '#07070c' },
   specialCard: { position: 'absolute', top: CARD_INSET, left: CARD_INSET, right: CARD_INSET, bottom: CARD_INSET, borderRadius: CARD_R, overflow: 'hidden' },

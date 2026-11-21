@@ -1,0 +1,63 @@
+/**
+ * A chip you can tap for what it is: a friend, an app, an item or a pack mentioned in the effects box.
+ * The tooltip opens in its own transparent layer (a Modal) at the chip's place on screen, so it's always on
+ * top (never behind the HUD or another post) and lands right under the chip (or above it, near the bottom).
+ * Tap the chip again, or anywhere, to close it.
+ */
+import { ReactNode, useRef, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { colors } from '../theme';
+import { RichText } from './Chips';
+
+export function TipChip({ icon, label, title, text, testID }: { icon?: ReactNode; label: string; title?: string; text: string; testID?: string }) {
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const { width: W, height: H } = useWindowDimensions();
+  const open = () => ref.current?.measureInWindow((x, y, w, h) => setAt({ x, y, w, h }));
+  // below the chip, unless that would run off the bottom: then above it
+  const below = at ? at.y + at.h + 160 < H : true;
+  return (
+    <>
+      <View
+        ref={ref}
+        collapsable={false}
+        // a plain responder (not Pressable): it wins the touch over the box / the pager, on web too
+        onStartShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderRelease={() => (at ? setAt(null) : open())}
+        style={styles.chip}
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+      >
+        {icon}
+        <Text style={styles.chipText} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
+      {at && (
+        <Modal transparent visible animationType="fade" onRequestClose={() => setAt(null)}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setAt(null)} testID="tip-close">
+            <View style={[styles.tip, below ? { top: at.y + at.h + 10 } : { bottom: H - at.y + 10 }]} testID="gift-tip">
+              <View style={[styles.arrow, below ? { top: -7 } : { bottom: -7, transform: [{ rotate: '225deg' }] }, { left: Math.max(14, Math.min(W - 60, at.x + at.w / 2 - 16 - 7)) }]} />
+              <View style={styles.head}>
+                {icon}
+                <Text style={styles.title}>{title ?? label}</Text>
+              </View>
+              <RichText text={text} size={14} iconTypes />
+            </View>
+          </Pressable>
+        </Modal>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, maxWidth: 220 },
+  chipText: { color: '#fff', fontWeight: '800', fontSize: 13, flexShrink: 1 },
+  tip: { position: 'absolute', left: 16, right: 16, backgroundColor: 'rgba(16,14,28,0.97)', borderRadius: 14, padding: 12, gap: 6, borderWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff' },
+  arrow: { position: 'absolute', width: 14, height: 14, backgroundColor: 'rgba(16,14,28,0.97)', borderLeftWidth: 1.5, borderTopWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff', transform: [{ rotate: '45deg' }] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { color: '#fff', fontWeight: '900', fontSize: 15 },
+});
