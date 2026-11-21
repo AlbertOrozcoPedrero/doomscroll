@@ -109,8 +109,8 @@ describe('free packs', () => {
 describe('post maker items', () => {
   it('one regular, rare and viral maker per good category', () => {
     const makers = allItemKeys().filter((k) => itemPost(k));
-    expect(makers.filter((k) => itemPost(k)!.rarity === 'viral')).toHaveLength(9);
-    expect(makers).toHaveLength(27);
+    expect(makers.filter((k) => itemPost(k)!.rarity === 'viral')).toHaveLength(8);
+    expect(makers).toHaveLength(24);
   });
   it('puts a post of that category and rarity on screen now and pushes the current one down', () => {
     const ctx = ctxFromSave(save);
