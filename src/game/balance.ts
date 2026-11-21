@@ -151,13 +151,15 @@ export interface Balance {
   >;
 
   /**
-   * Friend effects, by friend id (see friends.ts for what each one does): value at level L is
-   * base + perLevel × (L − 1). perLevel 0 = the friend can't level up. Fractions: −10% = 0.1.
+   * Friend effects, by role (see friends.ts: the roster is generated from roles): value at level L is
+   * base + perLevel × (L − 1). perLevel 0 = those friends don't level up.
+   *   catAdd   common: [see] / [like] / [share] +N on one category
+   *   pairAdd  uncommon: +N on a pair of categories      pairMult  uncommon: ×N on a pair
+   *   charge   +N likes / shares / reports every night   perFancy  +N per uncommon, rare or legend friend
+   *   anyAdd   rare: [see] every post +N                 anyMult   rare: [see] every good post ×N
+   *   remove   rare: a bad category never shows up
    */
-  friendFx: Record<
-    'marta' | 'laia' | 'nuria' | 'ona' | 'carla' | 'jordi' | 'pablo' | 'alex' | 'sergi' | 'lucia' | 'marc' | 'nil' | 'bea' | 'zoe' | 'iker' | 'max' | 'eva' | 'leo' | 'ana',
-    { base: number; perLevel: number }
-  >;
+  friendFx: Record<'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFancy' | 'anyAdd' | 'anyMult' | 'remove', { base: number; perLevel: number }>;
 
   /**
    * App effects, by app id (see apps.ts for what each one does), like friends: value at level L is
@@ -487,25 +489,15 @@ export const BASE: Balance = {
   },
 
   friendFx: {
-    marta: { base: 3, perLevel: 2 }, // +🧠 per like
-    laia: { base: 5, perLevel: 3 }, // +🧠 on food
-    nuria: { base: 4, perLevel: 2 }, // +🧠 on memes
-    ona: { base: 2, perLevel: 0.5 }, // like Mult on travel
-    carla: { base: 3, perLevel: 2 }, // +🧠 on pets / friends
-    jordi: { base: 2, perLevel: 0.5 }, // Mult on fitness
-    pablo: { base: 0.1, perLevel: 0.05 }, // −sleepiness per post
-    alex: { base: 0.15, perLevel: 0.05 }, // −battery per swipe
-    sergi: { base: 1.5, perLevel: 0.5 }, // Mult on drama
-    lucia: { base: 1, perLevel: 1 }, // +likes per night
-    marc: { base: 0, perLevel: 0 }, // no doom news (doesn't level)
-    nil: { base: 1, perLevel: 1 }, // +shop refreshes
-    bea: { base: 4, perLevel: 2 }, // +🧠 first of each category
-    zoe: { base: 0.01, perLevel: 0.01 }, // seen-combo chance
-    iker: { base: 1, perLevel: 1 }, // +combo Mult
-    max: { base: 6, perLevel: 3 }, // +🧠 per share
-    eva: { base: 4, perLevel: 2 }, // +🧠 per item used
-    leo: { base: 0.1, perLevel: 0.05 }, // + chance a like carries an extra
-    ana: { base: 15, perLevel: -2 }, // a random item every N posts seen
+    catAdd: { base: 4, perLevel: 2 },
+    pairAdd: { base: 5, perLevel: 2 },
+    pairMult: { base: 2, perLevel: 0.5 },
+    charge: { base: 1, perLevel: 1 },
+    perFancy: { base: 1, perLevel: 1 },
+    anyAdd: { base: 5, perLevel: 3 },
+    // ×5 on every good post: very strong, so it doesn't level
+    anyMult: { base: 5, perLevel: 0 },
+    remove: { base: 0, perLevel: 0 },
   },
 
   appFx: {

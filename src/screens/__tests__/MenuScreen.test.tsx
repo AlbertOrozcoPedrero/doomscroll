@@ -137,7 +137,7 @@ describe('Collection screen', () => {
     const count = () => Number(String(screen.getByTestId('col-shown').children.join('')).split(' ')[0]);
     const all = count();
     expect(all).toBeGreaterThan(10);
-    await fireEvent.press(screen.getByTestId('col-group-sleep'));
+    await fireEvent.press(screen.getByTestId('col-group-charges'));
     expect(count()).toBeLessThan(all);
     await fireEvent.press(screen.getByTestId('col-clear'));
     expect(count()).toBe(all);

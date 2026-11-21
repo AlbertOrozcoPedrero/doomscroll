@@ -2,7 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bossOrderFor } from './bosses';
 import { BASE } from './balance';
 import { defaultTypeRecord, newSave } from './economy';
-import { STARTER_FRIENDS } from './friends';
+import { FRIEND_MAP, STARTER_FRIENDS } from './friends';
+
+/** The old friend roster (Nov 2026) was replaced: a friend that no longer exists gives back 30 🧠 per level */
+const retiredFriendsRefund = (ids: string[] | undefined, levels: Record<string, number> | undefined) =>
+  (ids ?? []).filter((id) => !FRIEND_MAP[id]).reduce((acc, id) => acc + 30 * (levels?.[id] ?? 1), 0);
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { isItemKey } from './items';
 import { PACK_MAP } from './shop';
@@ -74,11 +78,11 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       sleepPct: p.sleepPct ?? 0,
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
       appLevels: p.appLevels ?? {},
-      dopamine: (p.dopamine ?? 0) + refund,
+      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels),
       shop: migrateShop(p.shop),
       openPack,
-      // every run has its starter friends (your mum), old saves included
-      friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? [])],
+      // every run has its starter friends (your mum), old saves included; retired friends are dropped (refunded above)
+      friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? []).filter((id) => FRIEND_MAP[id])],
       friendLevels: p.friendLevels ?? {},
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,
       items: (p.items ?? []).filter(isItemKey),

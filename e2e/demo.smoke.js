@@ -41,7 +41,7 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
     effects: async () => T('effects-why').click(),
     like: async () => T('like-button').click(),
     'open:share': async () => T('share-button').click(),
-    share: async () => T('share-to-laia').click(),
+    share: async () => T('share-to-food-like').click(),
     report: async () => T('report-button').click(),
     follow: async () => T('follow-button').click(),
     save: async () => T('save-button').click(),

@@ -850,7 +850,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); saved posts carry over to later nights
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
-    shareCharges: (b.start.shares ?? 0) + (save.demo?.extraShares ?? 0),
+    shareCharges: (b.start.shares ?? 0) + (save.demo?.extraShares ?? 0) + sum(ctx.apps, 'extraShares'),
     earned: 0,
     posts: [],
     index: 0,

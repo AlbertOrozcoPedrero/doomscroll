@@ -8,7 +8,7 @@ import { ctxFromSave, generatePost, likeCurrent, makePost, nextPost, useItem } f
 import { allItemKeys, itemInfo, itemPost, itemStacks } from '../../game/items';
 import { giftPack } from '../../game/shop';
 
-const save = makeSave({ friends: ['mum', 'laia'] });
+const save = makeSave({ friends: ['mum', 'food-see'] });
 
 describe('"the next [X] post"', () => {
   it('waits however long it takes, lands once, then it is gone', () => {

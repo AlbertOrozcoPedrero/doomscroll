@@ -160,13 +160,13 @@ describe('Feed Ninja rules', () => {
 });
 
 describe('Feed Ninja screen', () => {
-  it('runs: balls fly, the score shows, a dropped ball ends the round', async () => {
+  it('runs: balls fly, the score shows, 3 dropped balls end the round', async () => {
     const onEnd = jest.fn();
     await render(<FeedNinja b={BASE} onEnd={onEnd} config={ninja({ bombStart: 0, bombEnd: 0 })} />);
     await advance(700);
     expect(screen.getAllByTestId(/^ninja-ball-/).length).toBeGreaterThan(0);
     expect(screen.getByTestId('ninja-sliced')).toHaveTextContent('0/30');
-    await advance(4000);
+    await advance(9000); // nobody slices: 3 drops = 3 strikes
     expect(onEnd).toHaveBeenCalledWith(false);
   });
 });

@@ -37,7 +37,7 @@ describe('morning', () => {
 
 describe('friend rarity badge', () => {
   it('shows a letter badge instead of rarity text', async () => {
-    await render(<FriendRow id="marta" />);
+    await render(<FriendRow id="pets-see" />);
     expect(screen.getByTestId('rarity-common')).toBeTruthy();
     expect(screen.getByText('C')).toBeTruthy();
     expect(screen.queryByText('COMMON')).toBeNull();

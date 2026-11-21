@@ -57,7 +57,7 @@ describe('NightScreen interactions', () => {
   });
 
   it('share button says "Mum" when only your mum can take the share', async () => {
-    const save = makeSave({ friends: ['mum', 'laia'] });
+    const save = makeSave({ friends: ['mum', 'food-see'] });
     const store = makeNightStore(save, { current: postOf({ id: 'm', type: 'pets', share }), buffs: [], boss: undefined, shareCharges: 1 });
     await show(save, store);
     expect(screen.queryAllByTestId('share-button-tag').length).toBeGreaterThan(0);
@@ -116,20 +116,20 @@ describe('NightScreen interactions', () => {
   });
 
   it('share: the button opens the friend list, only same-category friends can be picked', async () => {
-    const save = makeSave({ friends: ['laia', 'nuria'] }); // food, memes
+    const save = makeSave({ friends: ['food-see', 'memes-see'] }); // food, memes
     const store = makeNightStore(save, { current: postOf({ type: 'food', share }), earned: 0 });
     await show(save, store);
     await fireEvent.press(rail('share-button'));
     expect(store.getState().overlay).toBe('share');
-    await fireEvent.press(screen.getByTestId('share-to-nuria')); // disabled: wrong category
+    await fireEvent.press(screen.getByTestId('share-to-memes-see')); // disabled: wrong category
     expect(store.getState().night.sharedTo).toEqual([]);
-    await fireEvent.press(screen.getByTestId('share-to-laia'));
-    expect(store.getState().night.sharedTo).toEqual(['laia']);
+    await fireEvent.press(screen.getByTestId('share-to-food-see'));
+    expect(store.getState().night.sharedTo).toEqual(['food-see']);
     expect(store.getState().night.earned).toBe(10);
   });
 
   it('share button is disabled with no friend of that category', async () => {
-    const save = makeSave({ friends: ['nuria'] });
+    const save = makeSave({ friends: ['memes-see'] });
     const store = makeNightStore(save, { current: postOf({ type: 'food', share }) });
     await show(save, store);
     await fireEvent.press(rail('share-button'));

@@ -57,9 +57,9 @@ describe('save migration', () => {
   });
 
   it('gives old saves your mum (once, first)', () => {
-    const m = migrateSave({ ...old(), friends: ['marta'] } as never);
-    expect(m.friends).toEqual(['mum', 'marta']);
-    expect(migrateSave(m).friends).toEqual(['mum', 'marta']);
+    const m = migrateSave({ ...old(), friends: ['friends-like'] } as never);
+    expect(m.friends).toEqual(['mum', 'friends-like']);
+    expect(migrateSave(m).friends).toEqual(['mum', 'friends-like']);
   });
 
   it('is idempotent', () => {

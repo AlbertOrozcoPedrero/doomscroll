@@ -23,19 +23,19 @@ beforeEach(() => {
 describe('shop', () => {
   it('a friend offer opens as a friend row with Add friend; one you have shows Level up and levels it', async () => {
     const base = useRunStore.getState().save!;
-    useRunStore.setState({ save: { ...base, friends: ['nuria'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'marta', sold: false }, { id: 'fB', kind: 'friends', key: 'nuria', sold: false }] } } });
+    useRunStore.setState({ save: { ...base, friends: ['memes-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'friends-like', sold: false }, { id: 'fB', kind: 'friends', key: 'memes-see', sold: false }] } } });
     await render(<App />);
     await fireEvent.press(screen.getByTestId('offer-fA'));
     expect(screen.getByText('Add')).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
-    expect(useRunStore.getState().save!.friends).toEqual(['nuria', 'marta']);
+    expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
     expect(screen.getByText('Level up')).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
-    expect(screen.getByTestId('level-nuria')).toBeTruthy(); // shows the level you'd get: Lv 2
+    expect(screen.getByTestId('level-memes-see')).toBeTruthy(); // shows the level you'd get: Lv 2
     await fireEvent.press(screen.getByTestId('buy-fB'));
-    expect(useRunStore.getState().save!.friendLevels?.nuria).toBe(2);
+    expect(useRunStore.getState().save!.friendLevels?.['memes-see']).toBe(2);
   });
 
   it('tap an offer → its card → Buy: sold, card closes', async () => {
@@ -128,15 +128,15 @@ describe('shop', () => {
   });
 
   it('friends list: Remove asks once, then removes the friend and gives the dopamine back', async () => {
-    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['laia', 'nuria'] } }));
+    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['food-see', 'memes-see'] } }));
     await render(<App />);
     await fireEvent.press(screen.getByTestId('tab-friends'));
     const before = useRunStore.getState().save!.dopamine;
-    await fireEvent.press(screen.getByTestId('unfriend-laia'));
+    await fireEvent.press(screen.getByTestId('unfriend-food-see'));
     expect(screen.getByText('Sure?')).toBeTruthy();
-    expect(useRunStore.getState().save!.friends).toContain('laia');
-    await fireEvent.press(screen.getByTestId('unfriend-laia'));
-    expect(useRunStore.getState().save!.friends).toEqual(['nuria']);
+    expect(useRunStore.getState().save!.friends).toContain('food-see');
+    await fireEvent.press(screen.getByTestId('unfriend-food-see'));
+    expect(useRunStore.getState().save!.friends).toEqual(['memes-see']);
     expect(useRunStore.getState().save!.dopamine).toBeGreaterThan(before);
   });
 

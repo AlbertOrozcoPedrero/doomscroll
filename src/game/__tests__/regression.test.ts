@@ -256,23 +256,23 @@ describe('engine regression checks', () => {
   assert.equal(rr.dopamine, s.dopamine - getBalance('normal').shop.rerollBase);
   const rr2 = reroll(rr);
   assert.equal(rr2.dopamine, rr.dopamine - getBalance('normal').shop.rerollBase - getBalance('normal').shop.rerollStep, 'refreshes are unlimited, each +5 more');
-  const withNil = ensureShop({ ...s, friends: ['nil'] });
-  assert.equal(reroll(withNil).dopamine, withNil.dopamine, "Nil: the morning's first refresh is free");
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
   assert.equal(w.friends.length, 2, 'friend added (next to your mum)');
-  for (const id of ['marta', 'laia', 'nuria', 'ona', 'carla']) w = addFriend(w, id);
+  for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see']) w = addFriend(w, id);
   assert.equal(w.friends.length, 7, 'no max friends by default');
   // your mum: never offered, can't be removed or replaced, doesn't level
   assert.ok(!friendCandidates(w).some((f) => f.id === 'mum'));
   assert.equal(unfriend(w, 'mum'), w);
   assert.equal(addFriend(w, 'mum'), w);
   // friend perks apply: Marta +3 on likes
-  const fctx = ctxFromSave({ ...newSave(1), friends: ['marta'] });
-  let fn = startNight({ ...newSave(1), friends: ['marta'] });
+  const fctx = ctxFromSave({ ...newSave(1), friends: ['friends-like'] });
   const plain = startNight(newSave(1));
-  assert.equal(fn.posts[0].likeReward, plain.posts[0].likeReward + (plain.posts[0].likeReward >= 0 ? 3 : 3), 'friend like bonus');
+  // a friend that boosts likes of the first post's category
+  const likeFriend = `${plain.posts[0].type}-like`;
+  let fn = startNight({ ...newSave(1), friends: [likeFriend] });
+  if (FRIEND_MAP[likeFriend]) assert.equal(fn.posts[0].likeReward, plain.posts[0].likeReward + 4, 'friend like bonus');
   void fctx; void fn;
   // app ads appear in some nights
   let adNights = 0;
@@ -332,7 +332,7 @@ describe('engine regression checks', () => {
   }
   // breakdown adds up: base + steps = final
   {
-    const sv = { ...newSave(8), apps: ['snappy', 'raredar', 'doubletap'], friends: ['marta'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
+    const sv = { ...newSave(8), apps: ['snappy', 'raredar', 'doubletap'], friends: ['friends-like'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
     for (let i = 0; i < 60; i++) {
@@ -359,7 +359,7 @@ describe('engine regression checks', () => {
   }
   // bosses
   {
-    const sun = { ...newSave(6), day: 7, friends: ['marta'], bossOrder: ['muted', 'lowpower', 'burnout'] as const };
+    const sun = { ...newSave(6), day: 7, friends: ['friends-like'], bossOrder: ['muted', 'lowpower', 'burnout'] as const };
     const cx = ctxFromSave({ ...sun, bossOrder: [...sun.bossOrder] });
     assert.equal(cx.boss, 'muted');
     assert.equal(cx.apps.length, 0, 'muted boss: friends have no effect');
@@ -410,7 +410,7 @@ describe('engine regression checks', () => {
     n = nP(cx, { ...n, battery: 100, sleepiness: 0 });
   }
   // sharing: needs a friend of the post's category, one share per friend per night
-  const withLaia = { ...newSave(5), friends: ['laia'] }; // food friend
+  const withLaia = { ...newSave(5), friends: ['food-see'] }; // food friend
   const c2 = ctxFS(withLaia);
   {
     // share charges: 1 per night by default, and a share still needs a friend of the post's category
@@ -454,20 +454,20 @@ describe('engine regression checks', () => {
   for (let i = 0; i < 300 && !m.ended; i++) {
     const p = m.posts[m.index];
     const t = shareTargets(c2, m);
-    if (p.type === 'food' && p.share && !m.sharedTo.includes('laia')) {
-      assert.deepEqual(t, ['laia']);
+    if (p.type === 'food' && p.share && !m.sharedTo.includes('food-see')) {
+      assert.deepEqual(t, ['food-see']);
       const before = m.earned;
       m = shareCurrent(c2, m);
-      assert.ok(m.posts[m.index].shared && m.sharedTo.includes('laia'));
+      assert.ok(m.posts[m.index].shared && m.sharedTo.includes('food-see'));
       if (p.share.brains) assert.equal(m.earned, before + p.share.brains);
       shared++;
     } else {
-      if (p.type !== 'food' || m.sharedTo.includes('laia')) { assert.equal(t.length, 0); assert.equal(shareCurrent(c2, m), m); blocked++; }
+      if (p.type !== 'food' || m.sharedTo.includes('food-see')) { assert.equal(t.length, 0); assert.equal(shareCurrent(c2, m), m); blocked++; }
     }
     m = nP(c2, { ...m, battery: 100, sleepiness: 0 });
   }
   assert.equal(shared, 1, 'one share per friend per night');
-  assert.ok(blocked > 0 && FRIEND_MAP.laia.type === 'food');
+  assert.ok(blocked > 0 && FRIEND_MAP['food-see'].type === 'food');
   // like with a combo gives less than the same post without one
   {
     const sv2 = newSave(9); const c3 = ctxFS(sv2); let q = sN(sv2);

@@ -26,10 +26,10 @@ describe('collection', () => {
 
   it('groups by what they do', () => {
     const g = (id: string) => all.find((e) => e.id === id)!.group;
-    expect(g('pablo')).toBe('sleep'); // Night Owl
-    expect(g('alex')).toBe('battery'); // Tech Guy
-    expect(g('max')).toBe('gifts'); // Influencer
-    expect(g('iker')).toBe('combos');
+    expect(g('pets-see')).toBe('dopamine');
+    expect(g('plug')).toBe('charges');
+    expect(g('zen')).toBe('feed');
+    expect(g('mum')).toBe('special');
     expect(g('snappy')).toBe('dopamine');
     expect(g('mirror')).toBe('special');
     expect(g('espresso')).toBe('sleep');
@@ -37,8 +37,9 @@ describe('collection', () => {
 
   it('filters by category: anything that mentions it (and friends who take shares of it)', () => {
     const v = viewCollection(all, { ...base, tab: 'friends', types: ['food'] }).flatMap((s) => s.entries.map((e) => e.id));
-    expect(v).toContain('laia'); // The Foodie
-    expect(v).not.toContain('pablo');
+    expect(v).toContain('food-see'); // The Foodie Lurker
+    expect(v).toContain('cozy-like'); // Food + ASMR
+    expect(v).not.toContain('pets-see');
     const items = viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries.map((e) => e.id));
     expect(items).toContain('viralpost:pets');
     expect(items.every((k) => k.endsWith(':pets'))).toBe(true);
@@ -49,7 +50,9 @@ describe('collection', () => {
     expect(like).toContain('hypehouse');
     expect(like).not.toContain('snappy');
     const share = viewCollection(all, { ...base, tab: 'friends', values: ['share'] }).flatMap((s) => s.entries.map((e) => e.id));
-    expect(share).toContain('max');
+    expect(share).toContain('connector');
+    expect(share).toContain('pets-share');
+    expect(share).not.toContain('pets-see');
   });
 
   it('sorts into group sections, rarity sections or one A–Z list', () => {

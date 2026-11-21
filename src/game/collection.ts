@@ -85,7 +85,7 @@ function valuesIn(text: string, hooks?: AppHooks): ValueTag[] {
 /** What kind of effect a friend / app has, from its hooks */
 function effectGroup(h: AppHooks, text: string, special?: boolean): string {
   if (special) return 'special';
-  if (h.on?.share || h.on?.item || h.on?.seen || h.likeBonusChance || /item/i.test(text)) return 'gifts';
+  if (h.on?.item || h.likeBonusChance || /item/i.test(text)) return 'gifts';
   if (h.comboBonus || h.seenComboChance) return 'combos';
   if (h.sleepMult || h.sleepFlat) return 'sleep';
   if (h.batteryMult) return 'battery';

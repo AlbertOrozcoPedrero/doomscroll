@@ -1,7 +1,7 @@
 /**
  * Scenario builders: put the game in any situation, then drive it.
  *
- *   const save = makeSave({ friends: ['laia'] });
+ *   const save = makeSave({ friends: ['food-see'] });
  *   const store = makeNightStore(save, { saved: [postOf({ id: 's1', type: 'pets' })], battery: 3 });
  *   store.getState().open('saved');
  *   store.getState().showSaved('s1');

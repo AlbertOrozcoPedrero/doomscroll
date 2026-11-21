@@ -121,20 +121,20 @@ describe('show a saved post', () => {
 
 describe('share', () => {
   it('needs the share sheet open and a friend of the same category', () => {
-    const save = makeSave({ friends: ['laia'] }); // laia = food
+    const save = makeSave({ friends: ['food-see'] }); // 'food-see' = food
     const pets = makeNightStore(save, { current: postOf({ type: 'pets', share }), earned: 0 });
     pets.getState().open('share');
-    pets.getState().shareTo('laia');
+    pets.getState().shareTo('food-see');
     expect(pets.getState().night.earned).toBe(0);
 
     const food = makeNightStore(save, { current: postOf({ type: 'food', share }), earned: 0 });
-    food.getState().shareTo('laia'); // sheet not open: ignored
+    food.getState().shareTo('food-see'); // sheet not open: ignored
     expect(food.getState().night.earned).toBe(0);
     food.getState().open('share');
-    food.getState().shareTo('laia');
+    food.getState().shareTo('food-see');
     const n = food.getState().night;
     expect(n.earned).toBe(10);
-    expect(n.sharedTo).toEqual(['laia']);
+    expect(n.sharedTo).toEqual(['food-see']);
     expect(n.posts[n.index].shared).toBe(true);
     expect(food.getState().overlay).toBe(null);
   });
@@ -180,7 +180,7 @@ describe('pausing', () => {
     const st = makeNightStore(makeSave({ friends: [] }));
     st.getState().setTab('friends');
     expect(st.getState().tab).toBe('foryou');
-    const withFriend = makeSave({ friends: ['laia'] });
+    const withFriend = makeSave({ friends: ['food-see'] });
     st.getState().setSave(withFriend);
     st.getState().setTab('friends');
     expect(st.getState().tab).toBe('friends');
