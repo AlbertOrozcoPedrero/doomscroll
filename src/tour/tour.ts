@@ -56,7 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
   swipe('to-report', 'Swipe up.'),
   { id: 'report', scene: 'night', target: ['report-button'], title: 'Report', text: 'Doom news hurts. Report it: you’ll see less of it tonight.', wait: 'report' },
   swipe('to-rare', 'Swipe up.'),
-  { id: 'rare', scene: 'night', target: ['like-button'], title: 'Rare post', text: 'Rare posts are worth ×2 (Viral ×5), and your friend The Outdoorsy Superfan doubles Travel likes. Like it!', wait: 'like' },
+  { id: 'rare', scene: 'night', target: ['like-button'], title: 'Rare post', text: 'Rare posts are worth ×2 (Viral ×5), and your friend The Jetset Superfan doubles Travel likes. Like it!', wait: 'like' },
   swipe('to-ad', 'Swipe up.'),
   { id: 'ad', scene: 'night', target: ['effects'], title: 'Ads', text: 'Ads always cost 🧠 and make you sleepier. You can’t like or report them.', wait: 'tap' },
   swipe('to-followed', 'Swipe up.'),

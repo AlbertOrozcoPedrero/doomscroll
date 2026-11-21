@@ -5,7 +5,8 @@
  *
  * The roster is generated from a few rules (numbers in balance.ts → friendFx, by role):
  *   common    per good category: Lurker ([see] +4), Fan ([like] +4), Spammer ([share] +4)
- *   uncommon  per category pair (same pairs everywhere, e.g. Wholesome = Pets + Friends):
+ *   uncommon  per category pair (same pairs everywhere, 4 pairs covering the 8 good categories: Wholesome Pets + Friends, Degen Memes + Crypto,
+ *             Cozy Food + ASMR, Jetset Travel + Drama):
  *             Lurker / Fan / Spammer (+5 on either category, uncommon) and Addict / Superfan / Influencer (×2, rare)
  *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
  *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
@@ -95,12 +96,12 @@ const GOOD: TypeId[] = ['pets', 'memes', 'food', 'travel', 'friends', 'drama', '
 /** what the commons of a category are called: "The Pet Lurker" */
 const NOUN: Record<string, string> = { pets: 'Pet', memes: 'Meme', food: 'Foodie', travel: 'Travel', friends: 'Bestie', drama: 'Drama', crypto: 'Crypto', asmr: 'ASMR' };
 const COLOR: Record<string, string> = { pets: '#ff9a5a', memes: '#a18cd1', food: '#f9d423', travel: '#4facfe', friends: '#ff7eb6', drama: '#9b23ea', crypto: '#3ddc84', asmr: '#5ec8ff' };
-/** category pairs that make sense together; every pair friend uses the same pair */
+/** 4 category pairs that make sense together and cover the 8 good categories once each; every pair friend uses the same pair */
 export const PAIRS: { id: string; name: string; types: [TypeId, TypeId]; color: string }[] = [
   { id: 'wholesome', name: 'Wholesome', types: ['pets', 'friends'], color: '#7ee081' },
   { id: 'degen', name: 'Degen', types: ['memes', 'crypto'], color: '#c6ff4d' },
   { id: 'cozy', name: 'Cozy', types: ['food', 'asmr'], color: '#ffb38a' },
-  { id: 'messy', name: 'Messy', types: ['drama', 'friends'], color: '#ff4dd2' },
+  { id: 'jetset', name: 'Jetset', types: ['travel', 'drama'], color: '#ff4dd2' },
 ];
 const VALUE_ROLE: Record<Value, { add: string; mult: string; avatar: string; multAvatar: string }> = {
   see: { add: 'Lurker', mult: 'Addict', avatar: '🧐', multAvatar: '😵‍💫' },

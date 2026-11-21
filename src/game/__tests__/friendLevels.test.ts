@@ -32,13 +32,13 @@ describe('friend levels', () => {
   });
 
   it('sell value is the rarity value × level; removing forgets the level', () => {
-    let s = addFriend(addFriend(makeSave({ friends: [] }), 'outdoorsy-see'), 'outdoorsy-see');
+    let s = addFriend(addFriend(makeSave({ friends: [] }), 'jetset-see'), 'jetset-see');
     const per = getBalance('normal').friends.unfriendValue.uncommon;
-    expect(unfriendValue(s, 'outdoorsy-see')).toBe(per * 2);
+    expect(unfriendValue(s, 'jetset-see')).toBe(per * 2);
     const before = s.dopamine;
-    s = unfriend(s, 'outdoorsy-see');
+    s = unfriend(s, 'jetset-see');
     expect(s.dopamine).toBe(before + per * 2);
-    expect(friendLevel(s, 'outdoorsy-see')).toBe(1);
+    expect(friendLevel(s, 'jetset-see')).toBe(1);
   });
 
   it('maxed friends (and friends that do not level) are not offered again', () => {
