@@ -42,11 +42,11 @@ export function LocationScene({ location, width, height, weather = 'clear', time
       {location === 'bathroom' ? (
         <BathroomScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
       ) : location === 'bus' ? (
-        <BusScene width={width} height={height} weather={weather} time={time} animate={animate} />
+        <BusScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
       ) : location === 'couch' ? (
-        <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} />
+        <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
       ) : location === 'office' ? (
-        <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} />
+        <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
       ) : (
         <>
           <BedroomScene width={width} height={height} weather={weather} time={time} />

@@ -29,7 +29,9 @@ const DOG_LIFT = 26;
 const NIGHT = { wall: ['#2b2244', '#1b1630'], floor: '#1a1424', rug: '#43285a', couch: ['#4b3a86', '#2f2560'], couchTop: '#5d4aa0', blanket: ['#2f7a74', '#1d4f4b'], table: '#4a3324', tableTop: '#5e4230', frame: '#120e1e', sky: ['#0d1430', '#24305e'], curtain: '#5a2f4f', dog: '#c48448', dogDark: '#8f5a2c', cat: '#3f3f4e', catLight: '#e8e4ee' };
 const DAY = { wall: ['#f6e7d2', '#ead6bc'], floor: '#c79f78', rug: '#d9845a', couch: ['#6f8fd0', '#4f6fb3'], couchTop: '#89a6e0', blanket: ['#58c4b8', '#3a9a90'], table: '#8a6040', tableTop: '#a8774f', frame: '#ffffff', sky: ['#7cc7ff', '#d6f0ff'], curtain: '#e88aa8', dog: '#d79a5c', dogDark: '#a8703c', cat: '#4a4a5a', catLight: '#ffffff' };
 
-export function CouchScene({ width, height, weather = 'clear', time = 'night', animate = false }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean }) {
+export function CouchScene({ width, height, weather = 'clear', time = 'night', animate = false, event = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null }) {
+  // "Fetch!": the dog is wide awake, staring at you (and the ball)
+  const fetch = event === 'couch.fetch';
   const day = time === 'morning';
   const c = day ? DAY : NIGHT;
   if (day) weather = 'clear';
@@ -262,8 +264,17 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Ellipse cx="197" cy="724" rx="6" ry="5" fill="#2a1a10" />
         {/* floppy ear */}
         <Path d="M136 696 Q120 712 128 742 Q140 744 146 724 Z" fill={c.dogDark} />
-        {/* closed eye */}
-        <Path d="M162 708 q7 5 14 0" stroke="#2a1a10" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        {fetch ? (
+          // wide awake, staring at you
+          <>
+            <Circle cx="169" cy="706" r="6" fill="#ffffff" />
+            <Circle cx="171" cy="705" r="3.4" fill="#2a1a10" />
+            <Path d="M160 696 q9 -5 18 0" stroke="#2a1a10" strokeWidth="2" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          // closed eye
+          <Path d="M162 708 q7 5 14 0" stroke="#2a1a10" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+        )}
       </Piece>
 
       </View>
@@ -289,8 +300,8 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Ellipse cx="343" cy="582" rx="1.4" ry="3.6" fill="#111" />
       </Piece>
 
-      {/* the dog's z's (night) */}
-      {!day && (
+      {/* the dog's z's (night; not while it's awake) */}
+      {!day && !fetch && (
         <Animated.View
           pointerEvents="none"
           style={{

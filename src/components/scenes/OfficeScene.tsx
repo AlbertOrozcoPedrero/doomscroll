@@ -33,7 +33,7 @@ const FAR_CITY: [number, number, number][] = [[20, 40, 130], [80, 30, 110], [150
 /** a few city windows that switch on and off */
 const TWINKLE = [[120, 180], [236, 200], [346, 190], [70, 240], [312, 260], [190, 230]];
 
-export function OfficeScene({ width, height, weather = 'clear', time = 'night', animate = false }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean }) {
+export function OfficeScene({ width, height, weather = 'clear', time = 'night', animate = false, event: _event = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null }) {
   const day = time === 'morning';
   const c = day ? DAY : NIGHT;
   if (day) weather = 'clear';
