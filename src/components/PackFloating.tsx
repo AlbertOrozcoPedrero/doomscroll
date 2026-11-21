@@ -16,6 +16,7 @@ import { FriendAvatar, RarityBadge } from './Friends';
 import { ItemTile } from './ItemTile';
 import { Glyph, Icon, IconName, UpgradeGlyph } from './Icons';
 import { measureTarget } from '../tour/tour';
+import { arcOffsets } from './ItemFly';
 import { RichText } from './Chips';
 
 const ND = Platform.OS !== 'web';
@@ -32,8 +33,8 @@ const GOLD: [string, string] = ['#fff1a8', '#ffb300'];
 /** a drag starts once the finger moves this far (less is a tap) */
 const DRAG_START = 6;
 /** deal: how long the pile shows, then the gap between cards flying out */
-const DEAL_PAUSE = 260;
-const DEAL_STEP = 90;
+const DEAL_PAUSE = 170;
+const DEAL_STEP = 60;
 
 type P = { x: number; y: number };
 
@@ -120,13 +121,13 @@ function Floater({
   // The first time it's the deal: the pile shows for a beat, then the cards fly out one after another.
   useEffect(() => {
     if (dragging.current) return;
-    const go = Animated.spring(pos, { toValue: { x: slot.x - w / 2, y: slot.y - h / 2 }, friction: 7, tension: 55, useNativeDriver: false });
+    const go = Animated.spring(pos, { toValue: { x: slot.x - w / 2, y: slot.y - h / 2 }, friction: 8, tension: 85, useNativeDriver: false });
     if (first.current) {
       first.current = false;
       const wait = DEAL_PAUSE + index * DEAL_STEP;
       Animated.parallel([
-        Animated.timing(deal, { toValue: 0.25, duration: 160, useNativeDriver: false }),
-        Animated.sequence([Animated.delay(wait), Animated.parallel([go, Animated.spring(deal, { toValue: 1, friction: 7, tension: 55, useNativeDriver: false })])]),
+        Animated.timing(deal, { toValue: 0.25, duration: 120, useNativeDriver: false }),
+        Animated.sequence([Animated.delay(wait), Animated.parallel([go, Animated.spring(deal, { toValue: 1, friction: 8, tension: 85, useNativeDriver: false })])]),
       ]).start();
     } else go.start();
   }, [slot.x, slot.y, w, h, pos, deal, index]);
@@ -208,39 +209,57 @@ const TARGET_ICON: Record<string, IconName> = { items: 'bag', friends: 'people' 
 
 /**
  * A taken card being used: it comes to the middle, grows and pulses a gold ring (it's being used), then
- * flies into its place on screen (shrinking into the badge shown there), or, for upgrades that apply right
- * away, bursts and fades up. All in window coordinates.
+ * either flies along a rising arc into its place on screen (shrinking into the badge shown there), or,
+ * for upgrades that apply right away, disintegrates into flying pieces. All in window coordinates.
  */
 function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; w: number; h: number; index: number; onDone: () => void }) {
   const a = useRef(new Animated.Value(0)).current; // to the middle
   const pulse = useRef(new Animated.Value(0)).current; // used
-  const fly = useRef(new Animated.Value(0)).current; // away
+  const fly = useRef(new Animated.Value(0)).current; // away (arc, or crumbling)
   const hit = useRef(new Animated.Value(0)).current; // the badge bounces as it lands
-  const end = to ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : { x: mid.x, y: mid.y - 70 };
+  const end = to ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : mid;
   useEffect(() => {
     Animated.sequence([
-      Animated.delay(index * 140),
-      Animated.spring(a, { toValue: 1, friction: 7, tension: 60, useNativeDriver: ND }),
-      Animated.timing(pulse, { toValue: 1, duration: 520, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-      Animated.timing(fly, { toValue: 1, duration: to ? 460 : 340, easing: Easing.in(Easing.cubic), useNativeDriver: ND }),
-      Animated.sequence([
-        Animated.timing(hit, { toValue: 1, duration: 120, useNativeDriver: ND }),
-        Animated.timing(hit, { toValue: 0, duration: 180, useNativeDriver: ND }),
-      ]),
+      Animated.delay(index * 100),
+      Animated.spring(a, { toValue: 1, friction: 8, tension: 95, useNativeDriver: ND }),
+      Animated.timing(pulse, { toValue: 1, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
+      Animated.timing(fly, { toValue: 1, duration: to ? 440 : 420, easing: to ? Easing.inOut(Easing.quad) : Easing.out(Easing.cubic), useNativeDriver: ND }),
+      Animated.timing(hit, { toValue: 1, duration: 90, useNativeDriver: ND }),
+      Animated.timing(hit, { toValue: 0, duration: 140, useNativeDriver: ND }),
     ]).start(() => onDone());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const tx = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] }), fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.x - mid.x] }));
-  const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.y - mid.y] }));
+  const [arcX, arcY] = arcOffsets(fly, mid, end, 80);
+  const tx = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] }), to ? arcX : 0);
+  const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), to ? arcY : 0);
+  const BIG = 1.4;
   const scale = Animated.multiply(
-    Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [1.12, 1.4] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
-    fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : 1.35] }),
+    Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [1.12, BIG] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
+    fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : 1.04] }),
   );
-  const opacity = fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, to ? 0.9 : 0.4, 0] });
+  // flying: stays solid until it lands; crumbling: gone in the first part of the burst
+  const opacity = to ? fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 0.9, 0] }) : fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] });
   const ring = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] });
   const ringOp = pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] });
   const badgeIn = fly.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] });
   const badgeScale = Animated.add(badgeIn, hit.interpolate({ inputRange: [0, 1], outputRange: [0, 0.35] }));
+  // the pieces it crumbles into: a grid over the (enlarged) card, each flying off its own way
+  const pieces = useMemo(() => {
+    if (to) return [];
+    const cols = 6;
+    const rows = 8;
+    const W = w * BIG;
+    const H = h * BIG;
+    const edge = EDGE[c.rarity ?? 'common'] ?? EDGE.common;
+    return Array.from({ length: cols * rows }, (_, i) => {
+      const cx = ((i % cols) + 0.5) * (W / cols) - W / 2;
+      const cy = (Math.floor(i / cols) + 0.5) * (H / rows) - H / 2;
+      const ang = Math.atan2(cy, cx) + (Math.random() - 0.5) * 1.2;
+      const dist = 50 + Math.random() * 110;
+      const colors = ['#ffcc33', '#fff1a8', edge[0], edge[1], '#2e2714'];
+      return { cx, cy, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist - 30, rot: `${(Math.random() - 0.5) * 540}deg`, size: Math.max(5, W / cols - 3), color: colors[i % colors.length], late: Math.random() * 0.25 };
+    });
+  }, [to, w, h, c.rarity]);
   return (
     <>
       {to && (
@@ -255,6 +274,31 @@ function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice
           <CardFace c={c} effect={effect} selected w={w} />
         </View>
       </Animated.View>
+      {pieces.map((p, i) => {
+        const t = fly.interpolate({ inputRange: [0, p.late, 1], outputRange: [0, 0, 1], extrapolate: 'clamp' });
+        return (
+          <Animated.View
+            key={i}
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: mid.x + p.cx - p.size / 2,
+              top: mid.y + p.cy - p.size / 2,
+              width: p.size,
+              height: p.size,
+              borderRadius: 2,
+              backgroundColor: p.color,
+              opacity: fly.interpolate({ inputRange: [0, 0.02, 0.6, 1], outputRange: [0, 1, 0.8, 0] }),
+              transform: [
+                { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
+                { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
+                { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', p.rot] }) },
+                { scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0.3] }) },
+              ],
+            }}
+          />
+        );
+      })}
     </>
   );
 }
