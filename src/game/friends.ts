@@ -8,7 +8,7 @@
  *   uncommon  per category pair (same pairs everywhere, e.g. Wholesome = Pets + Friends):
  *             Lurker / Fan / Spammer (+5 on either category) and Addict / Superfan / Influencer (×2)
  *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
- *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share] +1 🧠 per
+ *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 per
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
  *   rare      The Algorithm ([see] every post +5), The Main Character ([see] every good post ×5)
@@ -62,7 +62,7 @@ const chips = (types: TypeId[]) => types.map((t) => `[type:${t}]`).join(' ');
 /** "+N 🧠" on posts of these categories, when seen / liked / shared */
 function addOn(value: Value, types: TypeId[], v: number): { description: string; hooks: AppHooks } {
   const has = (p: Post) => types.includes(p.type);
-  const description = `[${value}] ${chips(types)} [+${v}]`;
+  const description = `[${value}] ${chips(types)}: [+${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? x + v : x) } };
   if (value === 'like') return { description, hooks: { like: (x, p) => (has(p) ? x + v : x) } };
   return { description, hooks: { on: { share: (e) => (has(e.post) ? [{ kind: 'dopamine', amount: v } as Action] : []) } } };
@@ -71,7 +71,7 @@ function addOn(value: Value, types: TypeId[], v: number): { description: string;
 /** "×N" on posts of these categories (positive values only); on a share it multiplies the share's 🧠 */
 function multOn(value: Value, types: TypeId[], v: number): { description: string; hooks: AppHooks } {
   const has = (p: Post) => types.includes(p.type);
-  const description = `[${value}] ${chips(types)} [mult:${v}]`;
+  const description = `[${value}] ${chips(types)}: [mult:${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
   if (value === 'like') return { description, hooks: { like: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
   return {
@@ -143,23 +143,23 @@ const special: FriendDef[] = [
   friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', 'news', 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
   // they count your uncommon, rare and legend friends (your mum and themselves included)
   friend('networker', 'The Networker', '🤝', '#ffcc33', 'uncommon', 'travel', 'perFancy', (n, fancy) => ({
-    description: `[see] every post [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
+    description: `[see] every post: [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { seen: (x) => x + n * fancy },
   })),
   friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'uncommon', 'drama', 'perFancy', (n, fancy) => ({
-    description: `[like] every post [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
+    description: `[like] every post: [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { like: (x) => x + n * fancy },
   })),
   friend('connector', 'The Connector', '🫶', '#ff6b9a', 'uncommon', 'friends', 'perFancy', (n, fancy) => ({
-    description: `[share] every share [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
+    description: `[share] every share: [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { on: { share: () => (n * fancy > 0 ? [{ kind: 'dopamine', amount: n * fancy } as Action] : []) } },
   })),
   friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', 'asmr', 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
   friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', 'crypto', 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
   friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', 'friends', 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
-  friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see] every post [+${n}]`, hooks: { seen: (x) => x + n } })),
+  friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see] every post: [+${n}]`, hooks: { seen: (x) => x + n } })),
   friend('maincharacter', 'The Main Character', '🌟', '#ff3d7f', 'rare', 'drama', 'anyMult', (n) => ({
-    description: `[see] every good post [mult:${n}]`,
+    description: `[see] every good post: [mult:${n}]`,
     hooks: { seen: (x) => pos(x, (y) => Math.round(y * n)) },
   })),
 ];
