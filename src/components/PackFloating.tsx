@@ -221,6 +221,8 @@ function UsedCard({ c, effect, from, mid, to, real, w, h, index, onDone }: { c: 
       Animated.delay(index * 100),
       // a fixed-length move (a spring's long settle read as a pause before the blink)
       Animated.timing(a, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(1.4)), useNativeDriver: ND }),
+      // a moment still in the middle before it's used
+      Animated.delay(180),
       to || up
         ? Animated.sequence([
             Animated.timing(pulse, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
