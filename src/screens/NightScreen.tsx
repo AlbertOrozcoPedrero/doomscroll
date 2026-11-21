@@ -35,7 +35,7 @@ import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
 import { FRIEND_MAP } from '../game/friends';
-import { canFollow, describePlayable, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft } from '../game/engine';
+import { canFollow, describePlayable, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -341,6 +341,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
   const current = night.posts[night.index];
+  // the next 18 posts (worked out again whenever the feed rules change)
+  const nextPosts = useMemo(
+    () => (night.ended ? [] : upcomingPosts(ctx, night)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ctx, night.index, night.posts, night.reportWeights, night.buffs, night.runDelta, night.followed, night.comebacks, night.ended],
+  );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
     () => ({ likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft }),
@@ -384,6 +390,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <PostCard
             key={p.id}
             post={p}
+            upcoming={role === 'current' ? nextPosts : undefined}
             width={W}
             height={H}
             topOffset={topOffset}

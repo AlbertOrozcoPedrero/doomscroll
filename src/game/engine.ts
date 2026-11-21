@@ -963,6 +963,18 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
   return out;
 }
 
+/**
+ * The next `count` posts after the one on screen, as the feed would make them right now. The feed is
+ * deterministic (seed + slot + the feed rules), so this is exactly what's coming unless something changes
+ * the rules first (a report, a follow, an item, a friend…): then it's simply worked out again.
+ * Already-made posts (the next one, posts pushed down) are used as they are.
+ */
+export function upcomingPosts(ctx: Ctx, night: NightState, count = 18): Post[] {
+  const out: Post[] = [];
+  for (let j = night.index + 1; out.length < count; j++) out.push(night.posts[j] ?? feedPost(ctx, night, j));
+  return out;
+}
+
 /** The post for feed slot `j`: a saved post coming back, or a new one. */
 function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   const p = n.comebacks?.[j];

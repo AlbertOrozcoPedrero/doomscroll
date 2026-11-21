@@ -257,3 +257,32 @@ describe('category counts', () => {
     expect(seen).toBe(Object.values(n.typeSeen).reduce((a: number, x) => a + (x ?? 0), 0));
   });
 });
+
+describe('upcoming posts', () => {
+  it('the preview is exactly what comes next (saved posts included), and changes when the rules do', () => {
+    const { upcomingPosts, reportCurrent } = require('../engine');
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const kept = { ...startNight(newSave(seed)).posts[0], saved: true, seen: true };
+      const s = { ...newSave(seed), day: 2, saved: [kept] };
+      const ctx = ctxFromSave(s);
+      let n = { ...startNight(s), battery: 1000, sleepiness: 0 };
+      const preview = upcomingPosts(ctx, n, 18);
+      expect(preview).toHaveLength(18);
+      expect(preview.filter((p: { comeback?: boolean }) => p.comeback)).toHaveLength(1);
+      const seen: string[] = [];
+      for (let i = 0; i < 18 && !n.ended; i++) {
+        n = nextPost(ctx, { ...n, battery: 1000, sleepiness: 0 });
+        seen.push(`${n.posts[n.index].type}:${n.posts[n.index].id}`);
+      }
+      expect(seen).toEqual(preview.slice(0, seen.length).map((p: { type: string; id: string }) => `${p.type}:${p.id}`));
+    }
+    // a report changes the rules: the preview is worked out again
+    const s = newSave(9);
+    const ctx = ctxFromSave(s);
+    let n = startNight(s);
+    for (let i = 0; i < 30 && !['news', 'drama', 'ex', 'crypto'].includes(n.posts[n.index].type); i++) n = nextPost(ctx, n);
+    const before = upcomingPosts(ctx, n, 18).map((p: { type: string }) => p.type);
+    const after = upcomingPosts(ctx, reportCurrent(ctx, { ...n, reportsLeft: 1 }), 18).map((p: { type: string }) => p.type);
+    expect(after.filter((t: string) => t === n.posts[n.index].type).length).toBeLessThanOrEqual(before.filter((t: string) => t === n.posts[n.index].type).length);
+  });
+});

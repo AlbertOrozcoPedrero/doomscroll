@@ -11,6 +11,7 @@ import { itemInfo } from '../game/items';
 import { PACK_NAMES } from '../game/packNames';
 import { FRIEND_MAP, FRIENDS, MUM_ID } from '../game/friends';
 import { TipChip } from './TipChip';
+import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
@@ -47,6 +48,8 @@ interface Props {
   onFollow: () => void;
   onUnfollow: () => void;
   onSave: () => void;
+  /** The next posts (only on the post on screen): shown under the big icon */
+  upcoming?: Post[];
   onInstall?: () => void;
   /** Playable ad: open its minigame */
   onPlay?: () => void;
@@ -356,6 +359,7 @@ function PostCardBase(p: Props) {
           <View style={styles.bigIcon}>
             <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
           </View>
+          {!!p.upcoming?.length && <UpcomingStrip posts={p.upcoming} width={Math.min(width * 0.62, 240)} />}
         </View>
       )}
 
