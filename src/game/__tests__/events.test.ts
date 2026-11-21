@@ -2,7 +2,10 @@ import { getBalance } from '../balance';
 import { newSave } from '../economy';
 import { applyResult, ctxFromSave, finishNight, likeCurrent, likeSaved, nextPost, startNight, toggleSave, typeWeight, useItem } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
-import { allItemKeys, itemActions, itemInfo, itemPost, itemWeight } from '../items';
+import { allItemKeys, itemActions, itemGrant, itemInfo, itemWeight } from '../items';
+import { TYPE_MAP } from '../content';
+import { rngFor } from '../rng';
+import { applyGrant } from '../shop';
 import { NightState } from '../types';
 
 const save = newSave(21);
@@ -105,46 +108,81 @@ describe('run changes (runDelta)', () => {
     const ctx = ctxFromSave(save);
     const n = startNight(save);
     const w0 = typeWeight(ctx, n, 'food');
-    const muted = useItem(ctx, { ...n, items: ['mute:food'] }, 0);
-    expect(typeWeight(ctx, muted, 'food')).toBeCloseTo(w0 * ctx.b.items.muteMult);
-    const lit = useItem(ctx, { ...n, items: ['spotlight:food'] }, 0);
-    expect(typeWeight(ctx, lit, 'food')).toBeCloseTo(w0 * ctx.b.items.spotlightMult);
+    const muted = applyAction(ctx, n, { kind: 'feedTonight', type: 'food', mult: 0.5 }, 't');
+    expect(typeWeight(ctx, muted, 'food')).toBeCloseTo(w0 * 0.5);
+    const lit = applyAction(ctx, n, { kind: 'feedTonight', type: 'food', mult: 1.5 }, 't');
+    expect(typeWeight(ctx, lit, 'food')).toBeCloseTo(w0 * 1.5);
   });
 });
 
 describe('items', () => {
-  it('every item has actions, a name and a positive weight', () => {
+  it('every item does something, has a name and a weight from its rarity', () => {
     const b = getBalance('normal');
     for (const k of allItemKeys()) {
-      // post makers have no actions: the engine makes the post
-      expect(itemActions(k, b).length > 0 || !!itemPost(k)).toBe(true);
+      expect(itemActions(k, b).length > 0 || !!itemGrant(k, b)).toBe(true);
       expect(itemInfo(k).name).not.toBe(k);
-      // Level Up items are off with category upgrades (family weight 0)
-      if (itemInfo(k).family !== 'upgrade') expect(itemWeight(k, b)).toBeGreaterThan(0);
+      expect(itemWeight(k, b)).toBe(b.items.rarityWeights[itemInfo(k).rarity]);
     }
-  });
-
-  it('families share their weight', () => {
-    const b = getBalance('normal');
-    const fam = (f: string) => allItemKeys().filter((k) => itemInfo(k).family === f).reduce((a, k) => a + itemWeight(k, b), 0);
-    for (const [f, w] of Object.entries(b.items.familyWeights)) expect(fam(f)).toBeCloseTo(w);
+    const count = (r: string) => allItemKeys().filter((k) => itemInfo(k).rarity === r).length;
+    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([5, 8, 8, 4]);
   });
 
   it('using each item changes the night and logs it', () => {
     const ctx = ctxFromSave(save);
-    const base: NightState = { ...startNight(save), battery: 50, sleepiness: 50 };
+    let base: NightState = { ...startNight(save), battery: 50, sleepiness: 50, earned: 20 };
+    // a good, ordinary post on screen (for Glow Up / Go Viral)
+    for (let i = 0; i < 40 && (!TYPE_MAP[base.posts[base.index].type].positive || base.posts[base.index].rarity !== 'common' || base.posts[base.index].appAd || base.posts[base.index].playable); i++) base = nextPost(ctx, base);
     for (const k of allItemKeys()) {
-      const n = useItem(ctx, { ...base, items: [k] }, 0);
+      const got = itemGrant(k, ctx.b) ? ['🤖 someone · Lvl 2/5'] : [];
+      const n = useItem(ctx, { ...base, items: [k] }, 0, got);
       expect(n.items).toEqual([]);
       expect(n.eventLog.at(-1)?.source).toContain(itemInfo(k).name);
     }
   });
 
-  it('a level-up item is permanent (banked at the end of the night)', () => {
+  it('Dopamine Hit gives a share of tonight\'s target; All In has no max', () => {
     const ctx = ctxFromSave(save);
-    const n = useItem(ctx, { ...startNight(save), items: ['levelup:travel'] }, 0);
-    const after = applyResult(save, finishNight(ctx, { ...n, ended: 'asleep' }));
-    expect(after.catSeen.travel).toBe(save.catSeen.travel + ctx.b.items.levelUpLevels);
+    const n = { ...startNight(save), earned: 500 };
+    expect(useItem(ctx, { ...n, items: ['dopaminehit'] }, 0).earned).toBe(500 + Math.round(n.target * ctx.b.items.dopamineHitPct));
+    expect(useItem(ctx, { ...n, items: ['doubledown'] }, 0).earned).toBe(500 + ctx.b.items.doubleDownMax);
+    expect(useItem(ctx, { ...n, items: ['allin'] }, 0).earned).toBe(1000);
+  });
+
+  it('Glow Up / Go Viral make the post on screen rarer (Seen difference now, Like when you like it)', () => {
+    const ctx = ctxFromSave(save);
+    let n = startNight(save);
+    for (let i = 0; i < 40 && (!TYPE_MAP[n.posts[n.index].type].positive || n.posts[n.index].rarity !== 'common' || n.posts[n.index].appAd || n.posts[n.index].playable); i++) n = nextPost(ctx, n);
+    const p = n.posts[n.index];
+    const r = useItem(ctx, { ...n, items: ['glowup'] }, 0);
+    expect(r.posts[r.index].rarity).toBe('rare');
+    expect(r.posts[r.index].likeReward).toBe(Math.round(p.likeReward * ctx.b.rarity.rareMult));
+    expect(r.earned - n.earned).toBe(Math.round(p.viewReward * (ctx.b.rarity.rareMult - 1)));
+    const v = useItem(ctx, { ...r, items: ['goviral'] }, 0);
+    expect(v.posts[v.index].rarity).toBe('viral');
+    // already viral: nothing happens
+    const again = useItem(ctx, { ...v, items: ['goviral'] }, 0);
+    expect(again.posts[again.index].likeReward).toBe(v.posts[v.index].likeReward);
+  });
+
+  it('the pack items open a random pack of their size', () => {
+    const ctx = ctxFromSave(save);
+    const n = startNight(save);
+    const ids = ['mysterypack', 'trendingpack', 'viralpack'].map((k) => useItem(ctx, { ...n, items: [k] }, 0).pendingPacks?.[0]?.packId ?? '');
+    expect(ids[0]).not.toMatch(/-/);
+    expect(ids[1]).toMatch(/-trending$/);
+    expect(ids[2]).toMatch(/-viral$/);
+  });
+
+  it('friend / upgrade grants add to the save (repeats only when the item says so)', () => {
+    const rng = rngFor(1, 'grant');
+    const f = applyGrant(save, { kind: 'friends', count: 2, repeats: false }, rng);
+    expect(f.got).toHaveLength(2);
+    expect(new Set(f.got).size).toBe(2);
+    expect(f.save.friends.length + Object.values(f.save.friendLevels ?? {}).reduce((a, x) => a + (x - 1), 0)).toBe(save.friends.length + Object.values(save.friendLevels ?? {}).reduce((a, x) => a + (x - 1), 0) + 2);
+    const u = applyGrant(save, { kind: 'upgrades', count: 3, repeats: true }, rng);
+    const levels = (s: typeof save) => Object.values(s.upgrades).reduce((a, x) => a + x, 0);
+    expect(levels(u.save)).toBe(levels(save) + 3);
+    expect(u.save.dopamine).toBe(save.dopamine);
   });
 });
 

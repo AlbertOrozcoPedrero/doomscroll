@@ -190,9 +190,13 @@ function randomAction(r: Rng): Action {
     case 'item':
       return { kind, key: pick(r, allItemKeys()) };
     case 'pack':
-      return { kind, packId: r() < 0.8 ? pick(r, ['items', 'feed-trending', 'friends-viral', 'phone']) : 'nope' };
+      return { kind, packId: r() < 0.8 ? pick(r, ['items', 'feed-trending', 'friends-viral', 'phone', 'random-basic', 'random-viral']) : 'nope' };
     case 'doubleEarned':
       return { kind, max: Math.floor(r() * 100) };
+    case 'dopamineTarget':
+      return { kind, pct: r() < 0.2 ? -r() : r() * 0.5 };
+    case 'postRarity':
+      return { kind, rarity: r() < 0.5 ? 'rare' : 'viral' };
   }
 }
 

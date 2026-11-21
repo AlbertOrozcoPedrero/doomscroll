@@ -16,8 +16,8 @@
 import type { Balance } from './balance';
 import { TYPE_MAP } from './content';
 import { isItemKey, itemActions } from './items';
-import { PACK_NAMES } from './packNames';
-import { rngFor, Rng } from './rng';
+import { PACK_KIND_INFO, PACK_NAMES } from './packNames';
+import { rngFor, Rng, weightedPick } from './rng';
 import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
 
 export type GameEvent =
@@ -59,12 +59,16 @@ export type Action =
   | { kind: 'categoryLevel'; type: TypeId; action: 'see' | 'like'; amount: number }
   /** An item goes into your bag */
   | { kind: 'item'; key: string }
-  /** A free pack: it opens as soon as nothing else is on screen */
+  /** A free pack: it opens as soon as nothing else is on screen (`random-basic` / `random-trending` / `random-viral`: any kind, that size) */
   | { kind: 'pack'; packId: string }
+  /** + a share of tonight's target, in 🧠 */
+  | { kind: 'dopamineTarget'; pct: number }
+  /** The post on screen becomes rare / viral (its Seen gets the difference now, its Like when you like it) */
+  | { kind: 'postRarity'; rarity: 'rare' | 'viral' }
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
   | { kind: 'doubleEarned'; max: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -117,6 +121,9 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
   };
 }
 
+/** The random packs items open: any kind, this size */
+export const RANDOM_PACK_NAME: Record<string, string> = { 'random-basic': 'Mystery Pack', 'random-trending': 'Trending Mystery Pack', 'random-viral': 'Viral Mystery Pack' };
+
 // ---------- describing ----------
 const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', reports: 'flag', saves: 'bookmark', shares: 'share', follows: 'plus' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
@@ -146,7 +153,11 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
     case 'item':
       return `Got ${itemName ? itemName(a.key) : a.key}`;
     case 'pack':
-      return `Got a free ${PACK_NAMES[a.packId] ?? 'pack'}`;
+      return `Got a free ${PACK_NAMES[a.packId] ?? RANDOM_PACK_NAME[a.packId] ?? 'pack'}`;
+    case 'dopamineTarget':
+      return `+${Math.round(a.pct * 100)}% of tonight's target 🧠`;
+    case 'postRarity':
+      return `This post went ${a.rarity}`;
     case 'doubleEarned':
       return `Tonight's 🧠 doubled (max [+${a.max}])`;
   }
@@ -244,9 +255,43 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       break;
     }
     case 'pack': {
-      if (typeof a.packId !== 'string' || !(a.packId in PACK_NAMES)) break;
+      if (typeof a.packId !== 'string') break;
+      // a random pack: any kind (as often as in the shop), the size the item says
+      let packId = a.packId;
+      if (packId in RANDOM_PACK_NAME) {
+        const kinds = PACK_KIND_INFO.map((k) => k.kind).filter((k) => b.packs.kinds[k].weight > 0);
+        const kind = weightedPick(rngFor(night.seed, 'randompack', night.packSeq ?? 0), kinds, kinds.map((k) => b.packs.kinds[k].weight));
+        const tier = packId.slice('random-'.length);
+        packId = tier === 'basic' ? kind : `${kind}-${tier}`;
+      }
+      if (!(packId in PACK_NAMES)) break;
       const queue = night.pendingPacks ?? [];
-      n = { ...night, pendingPacks: [...queue, { id: `gift-${night.seed}-${night.packSeq ?? 0}`, packId: a.packId }], packSeq: (night.packSeq ?? 0) + 1 };
+      n = { ...night, pendingPacks: [...queue, { id: `gift-${night.seed}-${night.packSeq ?? 0}`, packId }], packSeq: (night.packSeq ?? 0) + 1 };
+      break;
+    }
+    case 'dopamineTarget':
+      if (ok(a.pct) && a.pct > 0) n = { ...night, earned: night.earned + Math.max(1, Math.round(night.target * Math.min(a.pct, 10))) };
+      break;
+    case 'postRarity': {
+      const i = night.index;
+      const post = night.posts[i];
+      const rank = { common: 0, rare: 1, viral: 2 } as const;
+      // only a good, ordinary post (no ads / promos / playable ads) that isn't already that rare
+      if (!post || post.appAd || post.playable || !TYPE_MAP[post.type]?.positive || !(a.rarity in rank) || rank[a.rarity] <= rank[post.rarity]) break;
+      const m = (r: keyof typeof rank) => (r === 'viral' ? b.rarity.viralMult : r === 'rare' ? b.rarity.rareMult : 1);
+      const k = m(a.rarity) / m(post.rarity);
+      const seenExtra = Math.max(0, Math.round(post.viewReward * (k - 1)));
+      const likeReward = post.liked ? post.likeReward : Math.round(post.likeReward * k);
+      const step = (delta: number) => ({ source: `${a.rarity === 'viral' ? '🔥 Went viral' : '✨ Went rare'} (${source})`, delta, mult: k });
+      const next: Post = {
+        ...post,
+        rarity: a.rarity,
+        viewReward: post.viewReward + seenExtra,
+        likeReward,
+        viewSteps: [...post.viewSteps, step(seenExtra)],
+        likeSteps: post.liked ? post.likeSteps : [...post.likeSteps, step(likeReward - post.likeReward)],
+      };
+      n = { ...night, earned: night.earned + seenExtra, posts: night.posts.map((q, j) => (j === i ? next : q)) };
       break;
     }
   }

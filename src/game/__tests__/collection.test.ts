@@ -41,9 +41,8 @@ describe('collection', () => {
     expect(v).toContain('food-see'); // The Foodie Lurker
     expect(v).toContain('cozy-like'); // Food + ASMR
     expect(v).not.toContain('pets-see');
-    const items = viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries.map((e) => e.id));
-    expect(items).toContain('viralpost:pets');
-    expect(items.every((k) => k.endsWith(':pets'))).toBe(true);
+    // items name no category now: none match
+    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries)).toHaveLength(0);
   });
 
   it('filters by value (Seen / Like / Share)', () => {

@@ -35,10 +35,11 @@ import {
   useItem,
 } from '../game/engine';
 import { applyActions } from '../game/events';
-import { itemInfo } from '../game/items';
+import { itemGrant, itemInfo } from '../game/items';
+import { rngFor } from '../game/rng';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
-import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
+import { applyChoice, applyGrant, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 
@@ -341,7 +342,19 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       useItem: (index) => {
         if (get().overlay !== 'items' || !allows('useItem')) return;
         set({ overlay: null });
-        if (act((n, ctx) => useItem(ctx, n, index))) {
+        const key = get().night.items[index];
+        // friend / upgrade grants change your save (like a pick from a pack): random friends or upgrade levels
+        const grant = key ? itemGrant(key, get().ctx.b) : null;
+        let got: string[] = [];
+        if (grant) {
+          const { night, save } = get();
+          const r = applyGrant(save, grant, rngFor(save.seed, 'grant', night.day, night.seenCount, index, night.eventSeq ?? 0));
+          got = r.got;
+          editSave(() => r.save);
+        }
+        if (act((n, ctx) => useItem(ctx, n, index, got))) {
+          // who you got / what levelled up (a proper animation comes later)
+          for (const g of got) fx({ type: 'float', amount: 0, text: g });
           fx({ type: 'haptic', kind: 'success' });
           notify('useItem');
         }

@@ -40,8 +40,9 @@ describe('save migration', () => {
     expect((m as unknown as Record<string, unknown>).tagPerks).toBeUndefined();
     expect(m.catSeen.pets).toBe(0);
     expect(m.apps).toEqual(['snappy']);
-    expect(m.dopamine).toBe(10 + BASE.apps.sellValue.uncommon); // Tag Cloud refunded
-    expect(m.items).toEqual(['powerbank', 'hype:pets']);
+    // Tag Cloud refunded; retired items (tag boost, Hype, garbage) dropped, 15 back each
+    expect(m.dopamine).toBe(10 + BASE.apps.sellValue.uncommon + 3 * 15);
+    expect(m.items).toEqual(['powerbank']);
     expect(m.nextNightBuffs).toEqual([{ source: 'y', likes: 2 }]);
     expect(m.shop!.offers.map((o) => o.id)).toEqual(['c']);
     expect(m.shop!.packs.map((p) => p.packId)).toEqual(['friends-trending', 'items-viral']);

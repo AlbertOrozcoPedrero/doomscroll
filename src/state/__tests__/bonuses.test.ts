@@ -89,12 +89,11 @@ describe('two free packs', () => {
 });
 
 describe('free packs', () => {
-  it('a Free Item Pack won at night (like, share, event, pack card) is opened, not put in the bag', () => {
-    const st = makeNightStore(save, { current: postOf({ type: 'pets', likeBonus: { kind: 'item', amount: 0, item: 'itempack' } }), items: [] });
+  it('a pack item won at night (like, share, event, pack card) is opened, not put in the bag', () => {
+    const st = makeNightStore(save, { current: postOf({ type: 'pets', likeBonus: { kind: 'item', amount: 0, item: 'mysterypack' } }), items: [] });
     st.getState().like();
     expect(st.getState().night.items).toEqual([]);
     expect(st.getState().overlay).toBe('prize');
-    expect(st.getState().prize?.pack.kind).toBe('items');
   });
 
   it('have the same kind of cards as the shop pack', () => {
@@ -103,32 +102,6 @@ describe('free packs', () => {
       expect(open.choices.length).toBeGreaterThan(0);
       expect(open.choices.every((c) => c.kind === open.pack.kind)).toBe(true);
     }
-  });
-});
-
-describe('post maker items', () => {
-  it('one regular, rare and viral maker per good category', () => {
-    const makers = allItemKeys().filter((k) => itemPost(k));
-    expect(makers.filter((k) => itemPost(k)!.rarity === 'viral')).toHaveLength(8);
-    expect(makers).toHaveLength(24);
-  });
-  it('puts a post of that category and rarity on screen now and pushes the current one down', () => {
-    const ctx = ctxFromSave(save);
-    const n0 = makeNight(save, { items: ['viralpost:pets'] });
-    const was = n0.posts[n0.index];
-    const n = useItem(ctx, n0, 0);
-    const p = n.posts[n.index];
-    expect(p.type).toBe('pets');
-    expect(p.rarity).toBe('viral');
-    expect(p.seen).toBe(true);
-    expect(n.posts[n.index + 1].id).toBe(was.id);
-    expect(n.earned).toBe(n0.earned + p.viewReward);
-    expect(n.battery).toBe(n0.battery);
-    expect(n.items).toEqual([]);
-    expect(n.eventLog.at(-1)?.source).toContain(itemInfo('viralpost:pets').name);
-    // two makers in a row make two different posts
-    const twice = makePost(ctx, n, 'food', 'common');
-    expect(twice.posts[twice.index].id).not.toBe(p.id);
   });
 });
 

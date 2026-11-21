@@ -344,18 +344,16 @@ describe('engine regression checks', () => {
       n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
     }
   }
-  // items: power bank, hype buff
+  // items: power bank, espresso
   {
-    const sv = { ...newSave(4), items: ['powerbank', 'hype:pets', 'espresso'] };
+    const sv = { ...newSave(4), items: ['powerbank', 'espresso'] };
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
     n = { ...n, battery: 50, sleepiness: 40 };
     n = useItem(cx, n, 0);
-    assert.equal(n.battery, 60, 'power bank +10%');
-    n = useItem(cx, n, 0); // items shift after each use: hype is now first
-    assert.equal(n.buffs.length, 1, 'hype buff active');
-    for (let i = 0; i < 80 && n.posts[n.index].type !== 'pets'; i++) n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
-    assert.ok(n.posts[n.index].viewSteps.some((st) => st.source.includes('Hype') && st.delta === 10), 'hype adds +10 on pets');
+    assert.equal(n.battery, 65, 'power bank +15%');
+    n = useItem(cx, n, 0); // items shift after each use: espresso is now first
+    assert.equal(n.sleepiness, 25, 'espresso −15');
   }
   // bosses
   {

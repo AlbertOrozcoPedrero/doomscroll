@@ -126,8 +126,6 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   }
   for (const key of allItemKeys()) {
     const it = itemInfo(key, b);
-    // a family that never shows up (Level Up, while category upgrades are off) isn't listed
-    if (!b.items.familyWeights[it.family as keyof typeof b.items.familyWeights]) continue;
     out.push({
       id: key,
       tab: 'items',

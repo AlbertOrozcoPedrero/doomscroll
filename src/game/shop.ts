@@ -503,3 +503,33 @@ export function describeChange(save: SaveData, kind: PackKind, key: string): { f
   }
   return null;
 }
+
+// ---------- item grants (Friend Request, Upgrade Token…) ----------
+/**
+ * Random friends (Friend Requests odds; a friend you have levels up) or account upgrade levels, added to the save.
+ * `repeats`: the same one can come up again (another level). Returns what you got, as "avatar name · Lvl n/max" lines.
+ */
+export function applyGrant(save: SaveData, grant: import('./items').ItemGrant, rng: Rng): { save: SaveData; got: string[] } {
+  const b = runBalance(save);
+  const got: string[] = [];
+  const taken = new Set<string>();
+  let s = save;
+  for (let i = 0; i < grant.count; i++) {
+    if (grant.kind === 'friends') {
+      const cands = friendCandidates(s).filter((f) => grant.repeats || !taken.has(f.id));
+      if (!cands.length) break;
+      const f = weightedPick(rng, cands, cands.map((x) => b.friends.rarityWeights[offerRarity(x.id)]));
+      s = addFriend(s, f.id);
+      taken.add(f.id);
+      got.push(`${f.avatar} ${f.title} · ${levelLabel(friendLevel(s, f.id), friendMaxLevel(f.id))}`);
+    } else {
+      const cands = UPGRADES.filter((u) => s.upgrades[u.id] < upgradeMaxLevel(u.id, b) && (grant.repeats || !taken.has(u.id)));
+      if (!cands.length) break;
+      const u = pick(rng, cands);
+      s = applyChoice(s, { kind: 'phone', key: u.id, icon: u.emoji, title: u.name, description: '' });
+      taken.add(u.id);
+      got.push(`${u.emoji} ${u.name} · ${levelLabel(s.upgrades[u.id], upgradeMaxLevel(u.id, b))}`);
+    }
+  }
+  return { save: s, got };
+}

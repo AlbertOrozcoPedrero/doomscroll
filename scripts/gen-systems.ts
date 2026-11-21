@@ -97,20 +97,15 @@ for (const x of BOSSES.filter((x) => x.tier === 'major')) p(`    - ${x.icon} **$
 p('');
 
 p('## 6. Items (consumables, ' + (b.items.slots >= UNLIMITED_SLOTS ? 'no limit' : 'max ' + b.items.slots) + ')', '');
-p('From item offers, Item packs, skip rewards, shares, likes and location events (same pool and odds); use them during a night from 🎒 (one use each). Every item runs as event actions. Odds: each family gets its weight, split evenly over its items.', '');
-for (const fam of itemsByFamily()) {
-  p(`- **${fam.label}** (weight ${b.items.familyWeights[fam.id]}):`);
-  const shown = new Set<string>();
+p(`From item offers, Item packs, skip rewards, shares, likes and location events (same pool and odds); use them during a night (one use each). Odds and prices by rarity: weight ${b.items.rarityWeights.common} / ${b.items.rarityWeights.uncommon} / ${b.items.rarityWeights.rare} / ${b.items.rarityWeights.legend} per item, price ${b.shop.itemPrice.common} / ${b.shop.itemPrice.uncommon} / ${b.shop.itemPrice.rare} / ${b.shop.itemPrice.legend} (common / uncommon / rare / legend).`, '');
+for (const r of ['common', 'uncommon', 'rare', 'legend'] as const) {
+  p(`- **${r}**:`);
   for (const k of allItemKeys()) {
     const it = itemInfo(k, b);
-    const [id, t] = k.split(':');
-    if (it.family !== fam.id || shown.has(id)) continue;
-    shown.add(id);
-    const lbl = t ? TYPE_LABEL[t as keyof typeof TYPE_LABEL] : '';
-    p(`  - ${it.icon} **${t ? it.name.replace(TYPES.find((x) => x.id === t)!.label, '[Category]') : it.name}** (${it.rarity}): ${t ? plain(it.description).replace(`[${lbl}]`, 'that category') : plain(it.description)}`);
+    if (it.rarity === r) p(`  - **${it.name}**: ${plain(it.description)}`);
   }
 }
-p('', 'Level Up is never offered for a category that is already maxed.', '');
+p('');
 
 p('## 7. Shop', '');
 p(`Every morning (after a played night): **${b.shop.offers} random offers** (any mix of account, feed, category, friend or item — weighted ${Object.entries(b.shop.offerKindWeights).map(([k, w]) => `${k} ${w}`).join(', ')}) and **${b.shop.packOffers} random packs** (repeats allowed). Each offer can be bought once. **Refresh** (button at the top of the shop; re-rolls offers *and* packs): unlimited, costs ${b.shop.rerollBase} (+${b.shop.rerollStep} each; the Bargain Hunter makes the first ones each morning free).`, '');

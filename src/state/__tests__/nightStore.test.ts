@@ -153,15 +153,27 @@ describe('follow', () => {
 });
 
 describe('items', () => {
+  it('Friend Request / Upgrade Token change your save right away and say who you got', () => {
+    const st = makeNightStore(makeSave({ friends: ['mum'] }), { items: ['friendrequest', 'upgradetoken'] });
+    st.getState().open('items');
+    st.getState().useItem(0);
+    expect(st.getState().save.friends.length).toBe(2);
+    st.getState().open('items');
+    st.getState().useItem(0);
+    expect(Object.values(st.getState().save.upgrades).reduce((a, x) => a + x, 0)).toBe(Object.values(makeSave().upgrades).reduce((a, x) => a + x, 0) + 1);
+    expect(st.getState().night.items).toEqual([]);
+    expect(st.getState().night.eventLog.some((l) => l.source === 'Friend Request')).toBe(true);
+  });
+
   it('needs the bag open; one tap uses exactly one item', () => {
-    const st = makeNightStore(makeSave(), { items: ['likecoupon', 'reportpass'], likesLeft: 5 });
+    const st = makeNightStore(makeSave(), { items: ['likecoupon', 'espresso'], likesLeft: 5 });
     st.getState().useItem(0);
     expect(st.getState().night.items).toHaveLength(2);
     st.getState().open('items');
     st.getState().useItem(0);
     st.getState().useItem(0); // second tap while the bag closes
-    expect(st.getState().night.items).toEqual(['reportpass']);
-    expect(st.getState().night.likesLeft).toBe(7);
+    expect(st.getState().night.items).toEqual(['espresso']);
+    expect(st.getState().night.likesLeft).toBe(6);
   });
 });
 

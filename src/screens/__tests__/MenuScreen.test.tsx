@@ -141,12 +141,13 @@ describe('Collection screen', () => {
     expect(count()).toBeLessThan(all);
     await fireEvent.press(screen.getByTestId('col-clear'));
     expect(count()).toBe(all);
-    await fireEvent.press(screen.getByTestId('col-tab-items'));
     await fireEvent.press(screen.getByTestId('col-type-pets'));
-    expect(screen.getByTestId('col-entry-viralpost:pets')).toBeTruthy();
-    expect(screen.queryByTestId('col-entry-viralpost:food')).toBeNull();
+    expect(screen.getByTestId('col-entry-pets-see')).toBeTruthy();
+    expect(screen.queryByTestId('col-entry-food-see')).toBeNull();
+    await fireEvent.press(screen.getByTestId('col-tab-items'));
+    expect(screen.getByTestId('col-entry-glowup')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('col-section-post'));
-    expect(screen.queryByTestId('col-entry-viralpost:pets')).toBeNull();
+    expect(screen.queryByTestId('col-entry-glowup')).toBeNull();
     await fireEvent.press(screen.getByTestId('collection-back'));
     expect(onBack).toHaveBeenCalled();
   });

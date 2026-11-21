@@ -86,7 +86,8 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       sleepPct: p.sleepPct ?? 0,
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
       appLevels: p.appLevels ?? {},
-      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels),
+      // retired items (Hype, Spotlight, Mute, post makers…) are dropped: 15 🧠 back each
+      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !isItemKey(k)).length,
       shop: migrateShop(p.shop),
       openPack,
       // every run has its starter friends (your mum), old saves included; retired friends are dropped (refunded above)

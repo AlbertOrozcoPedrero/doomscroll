@@ -164,7 +164,7 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(rail('open-items'));
     await fireEvent.press(screen.getByTestId('use-item-0'));
     expect(store.getState().night.items).toEqual([]);
-    expect(store.getState().night.likesLeft).toBe(7);
+    expect(store.getState().night.likesLeft).toBe(6);
   });
 
   it('follow (1) → Following → tap again unfollows', async () => {

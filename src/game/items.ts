@@ -1,39 +1,39 @@
 /**
- * Items: one-use consumables. You get them from item offers, Item packs or skip rewards,
- * carry up to `items.slots`, and use them during a night from the 🎒 button.
- * Every item is a list of event actions (events.ts), grouped by what it affects:
+ * Items: one-use consumables. You get them from item offers, Item packs, skip rewards and gifts,
+ * keep as many as you like (`items.slots`), and use them during a night from the bag button.
+ * Each one is a list of event actions (events.ts), except the friend / upgrade grants (the night store
+ * applies those to your save). Odds and prices go by rarity (balance → items.rarityWeights, shop.itemPrice):
  *
- *   battery   Power Bank, Fast Charger
- *   sleep     Espresso Shot, Energy Drink
- *   charges   Like Coupon, Report Pass, Bookmark, Share Pass          (tonight)
- *   dopamine  Double Down: doubles tonight's 🧠 so far (capped)
- *   value     [Category] Hype: + Seen 🧠 on that category              (tonight)
- *   frequency [Category] Spotlight / Mute: shows up more / less        (tonight)
- *   upgrade   [Category] Level Up: + Seen upgrade level                (rest of the run)
- *   post      [Category] Post / Rare … / Viral …: makes a post of that category and puts it on screen
- *             right now, like showing a saved post (the one you were on is pushed down)
+ *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
+ *   uncommon  Fast Charger, Energy Drink, Like Bundle, Share Pass, Trending Pack, Double Down,
+ *             Friend Request, Upgrade Token
+ *   rare      Like Storm, Share Spree, Bookmark, Glow Up, Viral Pack, Big Double Down,
+ *             Two Requests, Upgrade ×2
+ *   legend    Go Viral, All In, Group Invite, Upgrade ×3
  *
- * Keys with a parameter: `hype:pets`, `spotlight:food`, `mute:news`, `levelup:travel`, `post:pets`,
- * `rarepost:memes`, `viralpost:food`.
+ * Every item shows the same bag icon on a square tile: the rarity on the border + a letter (top left)
+ * and a badge for what it does (bottom right).
  */
-import { Balance, BASE, getBalance } from './balance';
+import { Balance, BASE } from './balance';
 import { runBalance } from './locations';
-import { TYPE_MAP, TYPES } from './content';
+import { TYPES } from './content';
 import type { Action } from './events';
-import { AppRarity, NightBuff, Rarity, SaveData, TypeId } from './types';
+import { NightBuff, Rarity, SaveData, TypeId } from './types';
 
-export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'value' | 'frequency' | 'upgrade' | 'post' | 'gift';
+export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
+export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'battery', label: 'Battery' },
   { id: 'sleep', label: 'Sleepiness' },
   { id: 'charges', label: 'Charges (tonight)' },
   { id: 'dopamine', label: 'Dopamine' },
-  { id: 'value', label: 'Category value (tonight)' },
-  { id: 'frequency', label: 'Category frequency (tonight)' },
-  { id: 'upgrade', label: 'Category upgrade (rest of the run)' },
-  { id: 'post', label: 'Make a post' },
-  { id: 'gift', label: 'Free packs' },
+  { id: 'packs', label: 'Free packs' },
+  { id: 'friends', label: 'Friends' },
+  { id: 'upgrades', label: 'Upgrades' },
+  { id: 'post', label: 'This post' },
 ];
+/** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
+export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame';
 
 export interface ItemInfo {
   key: string;
@@ -41,137 +41,142 @@ export interface ItemInfo {
   name: string;
   /** Token text: [type:x] [+N] … */
   description: string;
-  rarity: AppRarity;
+  rarity: ItemRarity;
   family: ItemFamily;
+  badge: ItemBadge;
+}
+
+/** Friend / upgrade grants: random friends (Friend Requests odds) or account upgrade levels, added to your save */
+export interface ItemGrant {
+  kind: 'friends' | 'upgrades';
+  count: number;
+  /** the same one can come up more than once (a level up each time) */
+  repeats: boolean;
 }
 
 interface ItemDef {
   id: string;
   family: ItemFamily;
-  rarity: AppRarity;
-  icon: string | ((t: TypeId) => string);
-  name: (t?: TypeId) => string;
-  description: (b: Balance, t?: TypeId) => string;
-  actions: (b: Balance, t?: TypeId) => Action[];
-  /** Categories it can target (none = no parameter) */
-  types?: TypeId[];
-  /** Post makers: the rarity of the post it makes (the engine puts it on screen) */
-  makes?: Rarity;
+  rarity: ItemRarity;
+  badge: ItemBadge;
+  name: string;
+  description: (b: Balance) => string;
+  actions: (b: Balance) => Action[];
+  grant?: (b: Balance) => ItemGrant;
 }
 
 export const GOOD_TYPES = TYPES.filter((t) => t.positive).map((t) => t.id);
-/** Every category but ads (ads have the Ad Blocker) */
-const MUTABLE = TYPES.filter((t) => t.id !== 'ads').map((t) => t.id);
-const label = (t?: TypeId) => (t ? TYPE_MAP[t].label : '');
-const pct = (m: number) => Math.round(Math.abs(m - 1) * 100);
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const pack = (id: string, name: string, rarity: ItemRarity, tier: 'basic' | 'trending' | 'viral', what: string): ItemDef => ({
+  id, family: 'packs', rarity, badge: 'pack', name,
+  description: () => `Opens a random pack right now: ${what}`,
+  actions: () => [{ kind: 'pack', packId: `random-${tier}` }],
+});
+const friends = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
+  id, family: 'friends', rarity, badge: 'dad', name,
+  description: (b) => `${n(b) === 1 ? 'A random friend' : `${n(b)} random friends${repeats ? ' (can repeat)' : ''}`} (one you have levels up)`,
+  actions: () => [],
+  grant: (b) => ({ kind: 'friends', count: n(b), repeats }),
+});
+const upgrades = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
+  id, family: 'upgrades', rarity, badge: 'upgrade', name,
+  description: (b) => `${n(b) === 1 ? 'A random account upgrade level' : `${n(b)} random account upgrade levels${repeats ? ' (can repeat)' : ''}`}`,
+  actions: () => [],
+  grant: (b) => ({ kind: 'upgrades', count: n(b), repeats }),
+});
 
 // Amounts live in balance.ts → items.
 const DEFS: ItemDef[] = [
-  // battery
-  { id: 'powerbank', family: 'battery', rarity: 'common', icon: '🔋', name: () => 'Power Bank', description: (b) => `+${b.items.powerBankBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.powerBankBatteryPct }] },
-  { id: 'charger', family: 'battery', rarity: 'uncommon', icon: '🔌', name: () => 'Fast Charger', description: (b) => `+${b.items.fastChargerBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.fastChargerBatteryPct }] },
-  // sleepiness
-  { id: 'espresso', family: 'sleep', rarity: 'common', icon: '☕', name: () => 'Espresso Shot', description: (b) => `−${b.items.espressoSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
-  { id: 'energydrink', family: 'sleep', rarity: 'uncommon', icon: '🥤', name: () => 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
-  // charges
-  { id: 'likecoupon', family: 'charges', rarity: 'common', icon: '❤️', name: () => 'Like Coupon', description: (b) => `+${b.items.likeCouponLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeCouponLikes }] },
-  { id: 'reportpass', family: 'charges', rarity: 'common', icon: '🚩', name: () => 'Report Pass', description: (b) => `+${b.items.reportPassReports} [icon:flag] tonight`, actions: (b) => [{ kind: 'charges', charge: 'reports', amount: b.items.reportPassReports }] },
-  { id: 'bookmark', family: 'charges', rarity: 'uncommon', icon: '🔖', name: () => 'Bookmark', description: (b) => `+${b.items.bookmarkSaves} [icon:bookmark] tonight`, actions: (b) => [{ kind: 'charges', charge: 'saves', amount: b.items.bookmarkSaves }] },
-  { id: 'sharepass', family: 'charges', rarity: 'uncommon', icon: '📤', name: () => 'Share Pass', description: (b) => `+${b.items.sharePassShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.sharePassShares }] },
-  // dopamine
-  { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', icon: '🎰', name: () => 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
-  // category value (tonight)
-  { id: 'hype', family: 'value', rarity: 'uncommon', types: GOOD_TYPES, icon: (t) => TYPE_MAP[t].icon, name: (t) => `${label(t)} Hype`, description: (b, t) => `[see] [type:${t}] [+${b.items.hypeSeenAdd}] tonight`, actions: (b, t) => [{ kind: 'buff', type: t!, seenAdd: b.items.hypeSeenAdd }] },
-  { id: 'teaser', family: 'value', rarity: 'uncommon', types: GOOD_TYPES, icon: () => '⏭️', name: (t) => `${label(t)} Teaser`, description: (b, t) => `Next [both] [type:${t}] post: [mult:${b.items.teaserMult}]`, actions: (b, t) => [{ kind: 'combo', type: t!, mult: b.items.teaserMult, window: 1, untilHit: true, emoji: '⏭️' }] },
-  // category frequency (tonight)
-  { id: 'spotlight', family: 'frequency', rarity: 'uncommon', types: GOOD_TYPES, icon: () => '🔦', name: (t) => `${label(t)} Spotlight`, description: (b, t) => `[type:${t}] +${pct(b.items.spotlightMult)}% frequency tonight`, actions: (b, t) => [{ kind: 'feedTonight', type: t!, mult: b.items.spotlightMult }] },
-  { id: 'mute', family: 'frequency', rarity: 'common', types: MUTABLE, icon: () => '🔇', name: (t) => `Mute ${label(t)}`, description: (b, t) => `[type:${t}] −${pct(b.items.muteMult)}% frequency tonight`, actions: (b, t) => [{ kind: 'feedTonight', type: t!, mult: b.items.muteMult }] },
-  // category upgrade (run)
-  // make a post (the engine generates it and shows it now, like a saved post)
-  { id: 'post', family: 'post', rarity: 'common', types: GOOD_TYPES, makes: 'common', icon: (t) => TYPE_MAP[t].icon, name: (t) => `${label(t)} Post`, description: (_b, t) => `Puts a new [type:${t}] post on screen right now`, actions: () => [] },
-  { id: 'rarepost', family: 'post', rarity: 'uncommon', types: GOOD_TYPES, makes: 'rare', icon: () => '✨', name: (t) => `Rare ${label(t)} Post`, description: (b, t) => `Puts a new rare [type:${t}] post on screen right now ([mult:${b.rarity.rareMult}])`, actions: () => [] },
-  { id: 'viralpost', family: 'post', rarity: 'rare', types: GOOD_TYPES, makes: 'viral', icon: () => '🔥', name: (t) => `Viral ${label(t)} Post`, description: (b, t) => `Puts a new viral [type:${t}] post on screen right now ([mult:${b.rarity.viralMult}])`, actions: () => [] },
-  // free packs: open right away, like a pack from the shop
-  { id: 'itempack', family: 'gift', rarity: 'uncommon', icon: '🎒', name: () => 'Free Item Pack', description: () => 'Opens a free Item Pack right now', actions: () => [{ kind: 'pack', packId: 'items' }] },
-  { id: 'friendpack', family: 'gift', rarity: 'rare', icon: '🫂', name: () => 'Free Friend Requests', description: () => 'Opens a free Friend Requests pack right now', actions: () => [{ kind: 'pack', packId: 'friends' }] },
-  { id: 'levelup', family: 'upgrade', rarity: 'rare', types: GOOD_TYPES, icon: () => '⬆️', name: (t) => `${label(t)} Level Up`, description: (b, t) => `[see] [type:${t}] +${b.items.levelUpLevels} upgrade level (rest of the run)`, actions: (b, t) => [{ kind: 'categoryLevel', type: t!, action: 'see', amount: b.items.levelUpLevels }] },
+  // ---- common ----
+  { id: 'powerbank', family: 'battery', rarity: 'common', badge: 'battery', name: 'Power Bank', description: (b) => `+${b.items.powerBankBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.powerBankBatteryPct }] },
+  { id: 'espresso', family: 'sleep', rarity: 'common', badge: 'zzz', name: 'Espresso Shot', description: (b) => `−${b.items.espressoSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
+  { id: 'likecoupon', family: 'charges', rarity: 'common', badge: 'heart', name: 'Like Coupon', description: (b) => `+${b.items.likeCouponLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeCouponLikes }] },
+  pack('mysterypack', 'Mystery Pack', 'common', 'basic', 'pick 1 of 3'),
+  { id: 'dopaminehit', family: 'dopamine', rarity: 'common', badge: 'brain', name: 'Dopamine Hit', description: (b) => `+${Math.round(b.items.dopamineHitPct * 100)}% of tonight's target in 🧠`, actions: (b) => [{ kind: 'dopamineTarget', pct: b.items.dopamineHitPct }] },
+  // ---- uncommon ----
+  { id: 'charger', family: 'battery', rarity: 'uncommon', badge: 'battery', name: 'Fast Charger', description: (b) => `+${b.items.fastChargerBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.fastChargerBatteryPct }] },
+  { id: 'energydrink', family: 'sleep', rarity: 'uncommon', badge: 'zzz', name: 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
+  { id: 'likebundle', family: 'charges', rarity: 'uncommon', badge: 'heart', name: 'Like Bundle', description: (b) => `+${b.items.likeBundleLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeBundleLikes }] },
+  { id: 'sharepass', family: 'charges', rarity: 'uncommon', badge: 'share', name: 'Share Pass', description: (b) => `+${b.items.sharePassShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.sharePassShares }] },
+  pack('trendingpack', 'Trending Pack', 'uncommon', 'trending', 'pick 1 of 5'),
+  { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', badge: 'brain', name: 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
+  friends('friendrequest', 'Friend Request', 'uncommon', (b) => b.items.friendsUncommon, false),
+  upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
+  // ---- rare ----
+  { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
+  { id: 'sharespree', family: 'charges', rarity: 'rare', badge: 'share', name: 'Share Spree', description: (b) => `+${b.items.shareSpreeShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.shareSpreeShares }] },
+  { id: 'bookmark', family: 'charges', rarity: 'rare', badge: 'bookmark', name: 'Bookmark', description: (b) => `+${b.items.bookmarkSaves} [icon:bookmark] tonight`, actions: (b) => [{ kind: 'charges', charge: 'saves', amount: b.items.bookmarkSaves }] },
+  { id: 'glowup', family: 'post', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => `The post on screen goes rare ([mult:${b.rarity.rareMult}])`, actions: () => [{ kind: 'postRarity', rarity: 'rare' }] },
+  pack('viralpack', 'Viral Pack', 'rare', 'viral', 'pick 2 of 5'),
+  { id: 'bigdoubledown', family: 'dopamine', rarity: 'rare', badge: 'brain', name: 'Big Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.bigDoubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.bigDoubleDownMax }] },
+  friends('tworequests', 'Two Requests', 'rare', (b) => b.items.friendsRare, false),
+  upgrades('upgrade2', 'Upgrade ×2', 'rare', (b) => b.items.upgradesRare, false),
+  // ---- legend ----
+  { id: 'goviral', family: 'post', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => `The post on screen goes viral ([mult:${b.rarity.viralMult}])`, actions: () => [{ kind: 'postRarity', rarity: 'viral' }] },
+  { id: 'allin', family: 'dopamine', rarity: 'legend', badge: 'brain', name: 'All In', description: () => `Doubles the 🧠 you've earned tonight (no max)`, actions: () => [{ kind: 'doubleEarned', max: 1_000_000 }] },
+  friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
+  upgrades('upgrade3', 'Upgrade ×3', 'legend', (b) => b.items.upgradesLegend, true),
 ];
 const DEF_MAP = Object.fromEntries(DEFS.map((d) => [d.id, d])) as Record<string, ItemDef>;
 
-function parse(key: string): { def: ItemDef; type?: TypeId } | null {
-  const [id, param] = String(key).split(':');
-  const def = DEF_MAP[id];
-  if (!def) return null;
-  if (!def.types) return param === undefined ? { def } : null;
-  return def.types.includes(param as TypeId) ? { def, type: param as TypeId } : null;
+function parse(key: string): { def: ItemDef } | null {
+  const def = DEF_MAP[String(key)];
+  return def ? { def } : null;
 }
 
-/** Is this a real item key? (old saves may carry retired ones, like tag boosts) */
+/** Is this a real item key? (old saves may carry retired ones: Hype, Spotlight, post makers…) */
 export const isItemKey = (key: string) => parse(key) !== null;
 
-/** Every item shows the same icon (the bag, drawn as a line icon) for now: names tell them apart */
+/** Every item shows the same icon (the bag, drawn as a line icon) for now: names and badges tell them apart */
 export const ITEM_ICON = '🎒';
 
 export function itemInfo(key: string, b: Balance = BASE): ItemInfo {
   const p = parse(key);
-  if (!p) return { key, icon: ITEM_ICON, name: key, description: key, rarity: 'common', family: 'charges' };
-  const { def, type } = p;
-  return {
-    key,
-    // (each def keeps its own emoji in `icon` for later; the UI shows the item icon for all)
-    icon: ITEM_ICON,
-    name: def.name(type),
-    description: def.description(b, type),
-    rarity: def.rarity,
-    family: def.family,
-  };
+  if (!p) return { key, icon: ITEM_ICON, name: key, description: key, rarity: 'common', family: 'charges', badge: 'heart' };
+  const { def } = p;
+  return { key, icon: ITEM_ICON, name: def.name, description: def.description(b), rarity: def.rarity, family: def.family, badge: def.badge };
 }
 
-/** A post maker: the post it makes (null for every other item). */
-export function itemPost(key: string): { type: TypeId; rarity: Rarity } | null {
-  const p = parse(key);
-  return p?.def.makes && p.type ? { type: p.type, rarity: p.def.makes } : null;
+/** Post makers are retired (kept so old code paths compile): never a post. */
+export function itemPost(_key: string): { type: TypeId; rarity: Rarity } | null {
+  return null;
 }
 
-/** What using the item does, as event actions (empty for unknown keys). */
+/** What using the item does, as event actions (empty for unknown keys and for grants). */
 export function itemActions(key: string, b: Balance = BASE): Action[] {
   const p = parse(key);
-  return p ? p.def.actions(b, p.type) : [];
+  return p ? p.def.actions(b) : [];
+}
+
+/** A friend / upgrade grant (null for every other item). */
+export function itemGrant(key: string, b: Balance = BASE): ItemGrant | null {
+  return parse(key)?.def.grant?.(b) ?? null;
 }
 
 /** Every item that can be offered. */
 export function allItemKeys(): string[] {
-  return DEFS.flatMap((d) => (d.types ? d.types.map((t) => `${d.id}:${t}`) : [d.id]));
+  return DEFS.map((d) => d.id);
 }
 
-/** Items that would do something for this save (no Level Up for a maxed category). */
-export function itemKeysFor(save: Pick<SaveData, 'difficulty' | 'catSeen'>): string[] {
-  return itemKeysWith(save.catSeen, runBalance(save).categoryPerk.maxLevel);
+/** Items that can show up for this save (all of them, for now) */
+export function itemKeysFor(_save: Pick<SaveData, 'difficulty' | 'catSeen'>): string[] {
+  return allItemKeys();
 }
-/** Same, from the category levels (the engine has no save) */
-export function itemKeysWith(catSeen: Partial<Record<TypeId, number>> | undefined, max: number): string[] {
-  return allItemKeys().filter((k) => {
-    const [id, t] = k.split(':');
-    return id !== 'levelup' || (catSeen?.[t as TypeId] ?? 0) < max;
-  });
+/** Same, for the engine (no save) */
+export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: number): string[] {
+  return allItemKeys();
 }
 
-/** Offer weight: each family gets its balance weight, split evenly over its keys. */
+/** Offer weight: by rarity (balance → items.rarityWeights). */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
-  if (!p) return 0;
-  const fam = p.def.family;
-  // post makers: regular posts much more often than rare, rare more than viral
-  const rw = (k: string) => (fam === 'post' ? POST_RARITY_WEIGHT[parse(k)!.def.rarity] : 1);
-  const total = allItemKeys().filter((k) => parse(k)!.def.family === fam).reduce((acc, k) => acc + rw(k), 0);
-  return (b.items.familyWeights[fam] * rw(key)) / total;
+  return p ? b.items.rarityWeights[p.def.rarity] : 0;
 }
 
-const POST_RARITY_WEIGHT: Record<AppRarity, number> = { common: 3, uncommon: 1.2, rare: 0.35 };
-
-/** A random item (shop odds; never a Level Up, so it never depends on your levels) */
+/** A random item (shop odds) */
 export function randomItemKey(rng: () => number, b: Balance = BASE): string {
-  const keys = allItemKeys().filter((k) => !k.startsWith('levelup:'));
+  const keys = allItemKeys();
   const w = keys.map((k) => itemWeight(k, b));
   let r = rng() * w.reduce((a, x) => a + x, 0);
   for (let i = 0; i < keys.length; i++) if ((r -= w[i]) < 0) return keys[i];
@@ -191,7 +196,8 @@ export function addItem(save: SaveData, key: string): SaveData {
   return { ...save, items: items.slice(Math.max(0, items.length - slots)) };
 }
 
-/** Your bag as stacks: the same item once with its count, in family order (then by name). `index` = the first one in the bag. */
+const RARITY_ORDER: Record<ItemRarity, number> = { common: 0, uncommon: 1, rare: 2, legend: 3 };
+/** Your bag as stacks: the same item once with its count, by family then rarity (then by name). `index` = the first one in the bag. */
 export function itemStacks(items: string[]): { key: string; count: number; index: number }[] {
   const out: { key: string; count: number; index: number }[] = [];
   items.forEach((key, index) => {
@@ -200,9 +206,11 @@ export function itemStacks(items: string[]): { key: string; count: number; index
     else out.push({ key, count: 1, index });
   });
   const fam = (k: string) => ITEM_FAMILIES.findIndex((f) => f.id === itemInfo(k).family);
-  return out.sort((a, b) => fam(a.key) - fam(b.key) || itemInfo(a.key).name.localeCompare(itemInfo(b.key).name));
+  const rar = (k: string) => RARITY_ORDER[itemInfo(k).rarity];
+  return out.sort((a, b) => fam(a.key) - fam(b.key) || rar(a.key) - rar(b.key) || itemInfo(a.key).name.localeCompare(itemInfo(b.key).name));
 }
 
+const pct = (m: number) => Math.round(Math.abs(m - 1) * 100);
 /** Short description of a buff, as token text. */
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];

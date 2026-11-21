@@ -64,30 +64,34 @@ export interface Balance {
   /** Items: bag size and what each one does (see items.ts; every item runs as event actions) */
   items: {
     slots: number;
-    /** How often each family shows up in item offers / packs / skip rewards (split evenly inside a family) */
-    familyWeights: { battery: number; sleep: number; charges: number; dopamine: number; value: number; frequency: number; upgrade: number; post: number; gift: number };
+    /** How often an item of each rarity shows up in item offers / packs / skip rewards / gifts (per item) */
+    rarityWeights: { common: number; uncommon: number; rare: number; legend: number };
     /** Battery: Power Bank / Fast Charger, +% of max battery */
     powerBankBatteryPct: number;
     fastChargerBatteryPct: number;
     /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
     espressoSleep: number;
     energyDrinkSleep: number;
-    /** Double Down: doubles tonight's 🧠 so far, adding at most this */
-    doubleDownMax: number;
-    /** Charges, tonight */
+    /** Charges, tonight: Like Coupon / Like Bundle / Like Storm, Share Pass / Share Spree, Bookmark */
     likeCouponLikes: number;
-    reportPassReports: number;
-    bookmarkSaves: number;
+    likeBundleLikes: number;
+    likeStormLikes: number;
     sharePassShares: number;
-    /** [Category] Hype: + base 🧠 on that category's posts tonight */
-    hypeSeenAdd: number;
-    /** Spotlight / Mute: that category shows up × this often tonight */
-    spotlightMult: number;
-    muteMult: number;
-    /** [Category] Level Up: + Seen upgrade levels for the rest of the run */
-    levelUpLevels: number;
-    /** [Category] Teaser: the next post of that category gets this Mult */
-    teaserMult: number;
+    shareSpreeShares: number;
+    bookmarkSaves: number;
+    /** Dopamine Hit: + this share of tonight's target */
+    dopamineHitPct: number;
+    /** Double Down / Big Double Down: doubles tonight's 🧠 so far, adding at most this (All In: no max) */
+    doubleDownMax: number;
+    bigDoubleDownMax: number;
+    /** Friend Request / Two Requests / Group Invite: random friends (a friend you have levels up) */
+    friendsUncommon: number;
+    friendsRare: number;
+    friendsLegend: number;
+    /** Upgrade Token / Upgrade ×2 / Upgrade ×3: random account upgrade levels */
+    upgradesUncommon: number;
+    upgradesRare: number;
+    upgradesLegend: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -193,7 +197,7 @@ export interface Balance {
     packOffers: number;
     /** Price of single friend / item offers by rarity */
     friendPrice: { common: number; uncommon: number; rare: number };
-    itemPrice: { common: number; uncommon: number; rare: number };
+    itemPrice: { common: number; uncommon: number; rare: number; legend: number };
     rerollBase: number;
     rerollStep: number;
     /** Refreshes allowed per morning (friends/apps can add more) */
@@ -455,21 +459,27 @@ export const BASE: Balance = {
   items: {
     // no limit: the bag holds as many as you get
     slots: UNLIMITED_SLOTS,
-    familyWeights: { battery: 2, sleep: 2, charges: 3, dopamine: 1.2, value: 2.5, frequency: 2, upgrade: 0, post: 2, gift: 0.5 }, // upgrade ([Category] Level Up) off with category upgrades
-    doubleDownMax: 50,
-    powerBankBatteryPct: 10,
-    fastChargerBatteryPct: 25,
+    // per item, by rarity: about 54% common, 34% uncommon, 11% rare, 1.6% legend (5 / 8 / 8 / 4 items)
+    rarityWeights: { common: 8, uncommon: 4, rare: 1.5, legend: 0.4 },
+    powerBankBatteryPct: 15,
+    fastChargerBatteryPct: 30,
     espressoSleep: 15,
     energyDrinkSleep: 30,
-    likeCouponLikes: 2,
-    reportPassReports: 1,
-    bookmarkSaves: 1,
+    likeCouponLikes: 1,
+    likeBundleLikes: 2,
+    likeStormLikes: 3,
     sharePassShares: 1,
-    hypeSeenAdd: 10,
-    spotlightMult: 1.5,
-    muteMult: 0.5,
-    levelUpLevels: 1,
-    teaserMult: 3,
+    shareSpreeShares: 2,
+    bookmarkSaves: 1,
+    dopamineHitPct: 0.1,
+    doubleDownMax: 50,
+    bigDoubleDownMax: 100,
+    friendsUncommon: 1,
+    friendsRare: 2,
+    friendsLegend: 3,
+    upgradesUncommon: 1,
+    upgradesRare: 2,
+    upgradesLegend: 3,
   },
 
   skip: {
@@ -562,7 +572,7 @@ export const BASE: Balance = {
     offerKindWeights: { phone: 2, feed: 2, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
     friendPrice: { common: 35, uncommon: 55, rare: 80 },
-    itemPrice: { common: 15, uncommon: 20, rare: 30 },
+    itemPrice: { common: 15, uncommon: 30, rare: 60, legend: 120 },
     // unlimited refreshes, each one +5 more (friends can make the first ones free)
     rerollBase: 5, rerollStep: 5, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
 

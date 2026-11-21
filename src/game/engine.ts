@@ -462,11 +462,14 @@ function settle(ctx: Ctx, before: NightState, out: NightState): NightState {
 }
 
 /** Use the item at `index` in your bag (tonight): runs its actions, then the "item" event. */
-export function useItem(ctx: Ctx, night: NightState, index: number): NightState {
+/** `got`: what a friend / upgrade grant gave (the night store applies those to the save), logged under Triggered */
+export function useItem(ctx: Ctx, night: NightState, index: number, got: string[] = []): NightState {
   const key = night.items[index];
   if (!key || night.ended) return night;
   const info = itemInfo(key, ctx.b);
-  const n = { ...night, items: night.items.filter((_, i) => i !== index) };
+  const gotLog = got.map((text) => ({ source: info.name, text, at: night.seenCount }));
+  const log = [...(night.eventLog ?? []), ...gotLog];
+  const n = { ...night, items: night.items.filter((_, i) => i !== index), ...(got.length ? { eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)) } : {}) };
   const made = itemPost(key);
   if (made) {
     const log = [...(n.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `Made a [type:${made.type}] post`, at: n.seenCount }];
