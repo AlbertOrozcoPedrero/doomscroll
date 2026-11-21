@@ -433,8 +433,8 @@ export function reorderApps(save: SaveData, order: string[]): SaveData {
 }
 
 // ---------- friends ----------
-/** A friend's rarity for prices / odds / refunds. Legend friends (your mum) are never offered or sold, so they never get here. */
-const offerRarity = (id: string) => FRIEND_MAP[id].rarity as AppRarity;
+/** A friend's rarity for prices / odds / refunds. Your mum is never offered or sold; your dad (legend) is priced and offered like a rare. */
+const offerRarity = (id: string): AppRarity => (FRIEND_MAP[id].rarity === 'legend' ? 'rare' : (FRIEND_MAP[id].rarity as AppRarity));
 export const friendsFull = (save: SaveData) => save.friends.length >= runBalance(save).friends.slots;
 export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
 /** Friends that can be offered: ones you don't have, and ones you have that can still level up. */

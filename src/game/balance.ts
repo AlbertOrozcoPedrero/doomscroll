@@ -156,7 +156,7 @@ export interface Balance {
    *   catAdd   common: [see] / [like] / [share] +N on one category
    *   pairAdd  uncommon: +N on a pair of categories      pairMult  uncommon: ×N on a pair
    *   charge   +N likes / shares / reports every night   perFancy  +N per uncommon, rare or legend friend
-   *   anyAdd   rare: [see] every post +N                 anyMult   rare: [see] 4 good categories ×N
+   *   anyAdd   rare: [see] every post +N                 anyMult   legend (your dad): [see] every post ×N
    *   remove   rare: a bad category never shows up
    */
   friendFx: Record<'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFancy' | 'anyAdd' | 'anyMult' | 'remove', { base: number; perLevel: number }>;

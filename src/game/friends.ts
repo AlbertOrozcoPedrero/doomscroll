@@ -11,9 +11,9 @@
  *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
- *   rare      The Algorithm ([see] every post +5); The Main Character / The Terminally Online
- *             ([see] ×5 on 4 of the 8 good categories each, ASMR not included)
- *   legend    Your mum (every run starts with her)
+ *   rare      The Algorithm ([see] every post +5)
+ *   legend    Your dad ([see] every post ×5; no category: you can't share with him; offered like a rare)
+ *   legend    Your mum (every run starts with her; takes a share of any category)
  * A share bonus "×2" doubles the 🧠 part of the share.
  */
 import type { AppHooks } from './apps';
@@ -29,11 +29,11 @@ export interface FriendDef {
   avatar: string;
   color: string;
   title: string;
-  /** 'legend' is only for starter friends (never offered) */
+  /** 'legend': your mum (starter) and your dad (offered with rare odds / prices) */
   rarity: AppRarity | 'legend';
   /** Their main category */
   type: TypeId;
-  /** Categories you can share with them (one post per night): `type`, plus the second one for pair friends */
+  /** Categories you can share with them (one post per night): `type`, plus the second one for pair friends; none for your dad */
   types: TypeId[];
   role: FriendRole;
   /** Effect at level 1 (see `at` for other levels) */
@@ -139,12 +139,6 @@ const pairFriends = PAIRS.flatMap((p) => [
   ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n), { types: [...p.types] })),
   ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'uncommon', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
 ]);
-/** A rare friend: [see] on 4 categories ×N */
-const multFour = (id: string, title: string, avatar: string, color: string, types: TypeId[]) =>
-  friend(id, title, avatar, color, 'rare', types[0], 'anyMult', (n) => ({
-    description: `[see] ${chips(types)}: [mult:${n}]`,
-    hooks: { seen: (x, p) => (types.includes(p.type) ? pos(x, (y) => Math.round(y * n)) : x) },
-  }));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const special: FriendDef[] = [
   friend('plug', 'The Plug', '💁🏻‍♀️', '#ffd23f', 'uncommon', 'ex', 'charge', (n) => ({ description: `+${n} [icon:heart] every night`, hooks: { extraLikes: n } })),
@@ -167,9 +161,11 @@ const special: FriendDef[] = [
   friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', 'crypto', 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
   friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', 'friends', 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
   friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
-  // two rares split the 8 good categories (not ASMR): [see] ×5 on 4 each
-  multFour('maincharacter', 'The Main Character', '🌟', '#ff3d7f', ['drama', 'friends', 'travel', 'fitness']),
-  multFour('terminallyonline', 'The Terminally Online', '🫠', '#7c5cff', ['memes', 'crypto', 'pets', 'food']),
+  // a legend you can find in packs and the shop: no category (you can't share with him)
+  friend('dad', 'Your dad', '👨🏼‍🦳', '#7fb2ff', 'legend', 'friends', 'anyMult', (n) => ({
+    description: `[see] [all]: [mult:${n}]`,
+    hooks: { seen: (x) => pos(x, (y) => Math.round(y * n)) },
+  }), { types: [] }),
 ];
 
 export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special];

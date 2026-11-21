@@ -1,3 +1,4 @@
+import { FRIEND_MAP } from '../game/friends';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
 import { FriendRow } from './Friends';
@@ -27,7 +28,8 @@ export function ShareSheet({ visible, post, friends, sharedTo, targets, onPick, 
           <Text style={styles.title}>Share with</Text>
         </View>
         <View style={{ gap: 8 }}>
-          {friends.map((id) => {
+          {/* friends with no category (your dad) can't take shares: not listed */}
+          {friends.filter((id) => FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].types.length > 0)).map((id) => {
             const done = sharedTo.includes(id);
             const ok = !!post && targets.includes(id);
             return (

@@ -128,6 +128,7 @@ export function FriendCategory({ id, iconOnly }: { id: string; iconOnly?: boolea
   const f = FRIEND_MAP[id];
   if (!f) return null;
   if (f.anyCategory) return <AllChip small iconOnly={iconOnly} />;
+  if (!f.types.length) return null;
   return (
     <View style={{ flexDirection: 'row', gap: 3 }}>
       {f.types.map((t) => <TypeChip key={t} type={t} small iconOnly={iconOnly} />)}
@@ -154,9 +155,11 @@ function FriendBadges({ id, size }: { id: string; size: number }) {
       <View style={[styles.corner, { left: -4, top: -4 }]}>
         <RarityBadge rarity={f.rarity} size={size} />
       </View>
-      <View style={[styles.corner, { left: -6, bottom: -5 }]}>
-        <CategoryBadge type={cats[0]} />
-      </View>
+      {cats.length > 0 && (
+        <View style={[styles.corner, { left: -6, bottom: -5 }]}>
+          <CategoryBadge type={cats[0]} />
+        </View>
+      )}
       {cats.length > 1 && (
         <View style={[styles.corner, { right: -6, bottom: -5 }]}>
           <CategoryBadge type={cats[1]} />

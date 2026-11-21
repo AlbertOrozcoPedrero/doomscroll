@@ -149,6 +149,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
             );
         }
         const [k, v] = m[1].split(':');
+        if (k === 'all') return <AllChip key={i} small />;
         if (k === 'type') return <TypeChip key={i} type={v as TypeId} small iconOnly={iconTypes} />;
         if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
