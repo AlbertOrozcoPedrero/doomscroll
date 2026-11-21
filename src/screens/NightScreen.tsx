@@ -241,8 +241,10 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     };
   }, [goNext]);
 
-  // ---- idle drowsiness (+ time ramp on the hardest difficulty) ----
+  // ---- idle drowsiness (+ time ramp): only the hardest difficulty has it, so only it runs a clock ----
+  const idleClock = ctx.b.sleep.idlePerSec > 0 || ctx.b.sleep.timeRampPerMinute > 0;
   useEffect(() => {
+    if (!idleClock) return;
     let active = AppState.currentState === 'active' || Platform.OS === 'web';
     const sub = AppState.addEventListener('change', (st) => (active = st === 'active'));
     const id = setInterval(() => {
@@ -252,7 +254,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       clearInterval(id);
       sub.remove();
     };
-  }, [A]);
+  }, [A, idleClock]);
 
   // ---- promoted apps: GET → real rewarded ad → app goes to the dock ----
   // promos you already claimed tonight (the app is installed / levelled up)
@@ -341,6 +343,21 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
   const current = night.posts[night.index];
+  // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
+  const postActions = useMemo(
+    () => ({
+      like: () => A().like(),
+      report: () => A().report(),
+      follow: () => A().follow(),
+      unfollow: () => A().unfollow(),
+      save: () => A().toggleSave(),
+      share: () => A().open('share'),
+      items: () => A().open('items'),
+      options: () => A().open('options'),
+    }),
+    [A],
+  );
+  const comboFooter = useMemo(() => <ComboStack combos={night.activeCombos} maxWidth={W - 84} />, [night.activeCombos, W]);
   // the next 18 posts (worked out again whenever the feed rules change)
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
@@ -398,22 +415,22 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             counts={counts}
             canFollow={canFollow(night)}
             isFollowing={!!p.fromFollowed && night.followed.some((a) => a.id === p.fromFollowed)}
-            onLike={() => A().like()}
-            onReport={() => A().report()}
-            onFollow={() => A().follow()}
-            onUnfollow={() => A().unfollow()}
-            onSave={() => A().toggleSave()}
+            onLike={postActions.like}
+            onReport={postActions.report}
+            onFollow={postActions.follow}
+            onUnfollow={postActions.unfollow}
+            onSave={postActions.save}
             canShare={shareTargets(ctx, night, p).length > 0}
             shareOnlyMum={(() => {
               const t = shareTargets(ctx, night, p);
               return t.length > 0 && t.every((id) => FRIEND_MAP[id]?.anyCategory);
             })()}
             sharesLeft={sharesLeft(ctx, night)}
-            onShare={() => A().open('share')}
+            onShare={postActions.share}
             itemsCount={night.items.length}
-            footer={<ComboStack combos={night.activeCombos} maxWidth={W - 84} />}
-            onOpenItems={() => A().open('items')}
-            onOptions={() => A().open('options')}
+            footer={comboFooter}
+            onOpenItems={postActions.items}
+            onOptions={postActions.options}
             appInstalled={!!p.appAd && claimedPromos.includes(p.id)}
             appLevel={p.appAd && save.apps.includes(p.appAd) ? appLevel(save.appLevels, p.appAd) : 0}
             onInstall={p.appAd ? () => onInstall(p.appAd!, p.id) : undefined}
