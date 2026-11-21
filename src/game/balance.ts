@@ -534,8 +534,8 @@ export const BASE: Balance = {
     charge: { base: 1, perLevel: 1 },
     perFancy: { base: 1, perLevel: 1 },
     anyAdd: { base: 10, perLevel: 3 },
-    // ×5 on every good post: very strong, so it doesn't level
-    anyMult: { base: 5, perLevel: 0 },
+    // Your dad: ×3 on every good post: very strong, so it doesn't level
+    anyMult: { base: 3, perLevel: 0 },
     remove: { base: 0, perLevel: 0 },
   },
 
