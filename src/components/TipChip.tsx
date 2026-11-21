@@ -9,7 +9,8 @@ import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { colors } from '../theme';
 import { RichText } from './Chips';
 
-export function TipChip({ icon, label, title, text, testID }: { icon?: ReactNode; label: string; title?: string; text: string; testID?: string }) {
+/** `card`: show this inside the tooltip instead of the title + text (e.g. the friend item itself) */
+export function TipChip({ icon, label, title, text, card, testID }: { icon?: ReactNode; label: string; title?: string; text?: string; card?: ReactNode; testID?: string }) {
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const { width: W, height: H } = useWindowDimensions();
@@ -40,11 +41,15 @@ export function TipChip({ icon, label, title, text, testID }: { icon?: ReactNode
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setAt(null)} testID="tip-close">
             <View style={[styles.tip, below ? { top: at.y + at.h + 10 } : { bottom: H - at.y + 10 }]} testID="gift-tip">
               <View style={[styles.arrow, below ? { top: -7 } : { bottom: -7, transform: [{ rotate: '225deg' }] }, { left: Math.max(14, Math.min(W - 60, at.x + at.w / 2 - 16 - 7)) }]} />
-              <View style={styles.head}>
-                {icon}
-                <Text style={styles.title}>{title ?? label}</Text>
-              </View>
-              <RichText text={text} size={14} iconTypes />
+              {card ?? (
+                <>
+                  <View style={styles.head}>
+                    {icon}
+                    <Text style={styles.title}>{title ?? label}</Text>
+                  </View>
+                  {!!text && <RichText text={text} size={14} iconTypes />}
+                </>
+              )}
             </View>
           </Pressable>
         </Modal>
