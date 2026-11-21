@@ -134,7 +134,7 @@ p('');
 p('## 10. How effects can work (hook types)', '');
 p('Every friend/app is built from these building blocks (see `AppHooks` in `src/game/apps.ts`):', '');
 p('| Hook | Meaning | Example |', '|---|---|---|');
-p('| `seen` | change a post\'s Seen value (+N or Mult) | Snappy, The Gym Buddy |');
+p('| `seen` | change a post\'s Seen value (+N or Mult) | Snappy, The Pet Lurker |');
 p('| `like` | change a post\'s Like value | Hype House, The Hype Friend |');
 p('| `sleepMult` / `sleepFlat` | change sleepiness gained per post | Night Mode, Lofi Radio |');
 p('| `batteryMult` | change battery per swipe | Battery Saver, The Tech Guy |');

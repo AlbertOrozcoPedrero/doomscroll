@@ -220,10 +220,10 @@ describe('engine regression checks', () => {
   s = buyUpgrade(s, 'likes');
   assert.equal(s.upgrades.likes, 1);
   assert.equal(s.dopamine, 10000 - upgradeCost('likes', 0, getBalance('normal')));
-  s = shiftTypeBias(s, 'fitness', 1);
-  assert.equal(s.typeBias.fitness, 1);
+  s = shiftTypeBias(s, 'travel', 1);
+  assert.equal(s.typeBias.travel, 1);
   const before = s.dopamine;
-  s = shiftTypeBias(s, 'fitness', -1);
+  s = shiftTypeBias(s, 'travel', -1);
   assert.equal(s.dopamine, before, 'moving bias back to 0 is free');
   // ads: no interactions, always bad; battery only drains on swipe
   let ad = startNight(save);
@@ -279,7 +279,7 @@ describe('engine regression checks', () => {
   for (let d = 1; d <= 40; d++) if (startNight({ ...newSave(9), day: d }).appAdSlots.length) adNights++;
   assert.ok(adNights > 10, `app ads show up (${adNights}/40 nights)`);
   // no max apps by default: a 6th just installs; replacing a slot still works
-  for (const id of ['snappy', 'loopz', 'threadly', 'memedex', 'pawprint']) w = installApp(w, id);
+  for (const id of ['snappy', 'hypehouse', 'threadly', 'memedex', 'pawprint']) w = installApp(w, id);
   assert.equal(w.apps.length, 5);
   assert.equal(installApp(w, 'doubletap').apps.length, 6, 'no max apps');
   assert.equal(installApp(w, 'doubletap', 0).apps.at(-1), 'doubletap', 'not full: it just installs');

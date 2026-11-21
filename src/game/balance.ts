@@ -146,7 +146,7 @@ export interface Balance {
    * post (on top of sleep.basePerPost; negative wakes you up) and how often it shows up.
    */
   categories: Record<
-    'pets' | 'memes' | 'food' | 'travel' | 'fitness' | 'friends' | 'drama' | 'news' | 'ads' | 'crypto' | 'asmr' | 'ex',
+    'pets' | 'memes' | 'food' | 'travel' | 'friends' | 'drama' | 'news' | 'ads' | 'crypto' | 'asmr' | 'ex',
     { view: [number, number]; like: [number, number]; sleep: number; weight: number }
   >;
 
@@ -167,7 +167,7 @@ export interface Balance {
    * Apps not listed here (Ex-Blocker, Lofi Radio, Mirror) don't level. Fractions: −15% = 0.15.
    */
   appFx: Record<
-    | 'snappy' | 'loopz' | 'threadly' | 'memedex' | 'pawprint' | 'doomshield' | 'foodiecam' | 'nightmode' | 'batterysaver'
+    | 'snappy' | 'threadly' | 'memedex' | 'pawprint' | 'doomshield' | 'foodiecam' | 'nightmode' | 'batterysaver'
     | 'raredar' | 'streaks' | 'likefarm' | 'hypehouse' | 'hodl' | 'snitch' | 'combocoach' | 'doubletap' | 'repost' | 'wishlist',
     { base: number; perLevel: number }
   >;
@@ -477,7 +477,6 @@ export const BASE: Balance = {
     memes: { view: [3, 6], like: [4, 8], sleep: 0.5, weight: 1.4 },
     food: { view: [1, 3], like: [5, 9], sleep: 1.5, weight: 1 },
     travel: { view: [1, 3], like: [8, 14], sleep: 1, weight: 0.9 },
-    fitness: { view: [0, 2], like: [6, 12], sleep: -1, weight: 0.8 },
     friends: { view: [2, 4], like: [10, 16], sleep: 0, weight: 0.7 },
     drama: { view: [5, 9], like: [2, 5], sleep: -3, weight: 1 },
     news: { view: [-6, -2], like: [0, 2], sleep: -4, weight: 0.9 },
@@ -502,7 +501,6 @@ export const BASE: Balance = {
 
   appFx: {
     snappy: { base: 3, perLevel: 2 }, // +🧠 Seen on travel
-    loopz: { base: 3, perLevel: 2 }, // +🧠 Seen on fitness
     threadly: { base: 3, perLevel: 2 }, // +🧠 Seen on drama
     memedex: { base: 1.5, perLevel: 0.25 }, // Seen Mult on memes
     pawprint: { base: 4, perLevel: 2 }, // +🧠 Seen on pets

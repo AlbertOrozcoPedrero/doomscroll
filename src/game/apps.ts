@@ -81,7 +81,6 @@ export const appMaxLevel = (id: string) => (BASE.appFx[id as FxId]?.perLevel ? B
 type Effect = (v: number) => { description: string; hooks: AppHooks };
 const EFFECTS: Record<FxId, Effect> = {
   snappy: (v) => ({ description: `[see] [type:travel] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'travel' ? x + v : x) } }),
-  loopz: (v) => ({ description: `[see] [type:fitness] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'fitness' ? x + v : x) } }),
   threadly: (v) => ({ description: `[see] [type:drama] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'drama' ? x + v : x) } }),
   memedex: (v) => ({ description: `[see] [type:memes] [mult:${v}]`, hooks: { seen: (x, p) => (p.type === 'memes' ? pos(x, (y) => Math.round(y * v)) : x) } }),
   pawprint: (v) => ({ description: `[see] [type:pets] [+${v}]`, hooks: { seen: (x, p) => (p.type === 'pets' ? x + v : x) } }),
@@ -116,7 +115,6 @@ const fixed = (id: string, name: string, icon: string, color: string, rarity: Ap
 
 export const APPS: AppDef[] = [
   lv('snappy', 'Snappy', '📸', '#ffcc00', 'common'),
-  lv('loopz', 'Loopz', '🎞️', '#ff3d7f', 'common'),
   lv('threadly', 'Threadly', '🧵', '#cccccc', 'common'),
   lv('memedex', 'MemeDex', '🤣', '#a18cd1', 'common'),
   lv('pawprint', 'PawPrint', '🐾', '#ff9a5a', 'common'),
@@ -146,7 +144,7 @@ export const APP_MAP = Object.fromEntries(APPS.map((a) => [a.id, a])) as Record<
  * icon (`type:x`). The emoji in `icon` is kept only for old data; the UI draws these.
  */
 export const APP_GLYPH: Record<string, string> = {
-  snappy: 'camera', loopz: 'film', threadly: 'at', memedex: 'type:memes', pawprint: 'type:pets', doomshield: 'shield',
+  snappy: 'camera', threadly: 'at', memedex: 'type:memes', pawprint: 'type:pets', doomshield: 'shield',
   exblocker: 'ban', lofi: 'type:asmr', foodiecam: 'type:food', nightmode: 'moon', batterysaver: 'battery', raredar: 'radar',
   streaks: 'flame', likefarm: 'thumbsUp', hypehouse: 'type:ads', hodl: 'coin', snitch: 'siren', combocoach: 'link',
   doubletap: 'tap', mirror: 'mirror', repost: 'repeat', wishlist: 'gift',

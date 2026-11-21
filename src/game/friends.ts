@@ -91,15 +91,14 @@ function multOn(value: Value, types: TypeId[], v: number): { description: string
 }
 
 // ---------- the roster ----------
-const GOOD: TypeId[] = ['pets', 'memes', 'food', 'travel', 'fitness', 'friends', 'drama', 'crypto', 'asmr'];
-/** what the commons of a category are called: "The Gym Lurker" */
-const NOUN: Record<string, string> = { pets: 'Pet', memes: 'Meme', food: 'Foodie', travel: 'Travel', fitness: 'Gym', friends: 'Bestie', drama: 'Drama', crypto: 'Crypto', asmr: 'ASMR' };
-const COLOR: Record<string, string> = { pets: '#ff9a5a', memes: '#a18cd1', food: '#f9d423', travel: '#4facfe', fitness: '#ff0844', friends: '#ff7eb6', drama: '#9b23ea', crypto: '#3ddc84', asmr: '#5ec8ff' };
+const GOOD: TypeId[] = ['pets', 'memes', 'food', 'travel', 'friends', 'drama', 'crypto', 'asmr'];
+/** what the commons of a category are called: "The Pet Lurker" */
+const NOUN: Record<string, string> = { pets: 'Pet', memes: 'Meme', food: 'Foodie', travel: 'Travel', friends: 'Bestie', drama: 'Drama', crypto: 'Crypto', asmr: 'ASMR' };
+const COLOR: Record<string, string> = { pets: '#ff9a5a', memes: '#a18cd1', food: '#f9d423', travel: '#4facfe', friends: '#ff7eb6', drama: '#9b23ea', crypto: '#3ddc84', asmr: '#5ec8ff' };
 /** category pairs that make sense together; every pair friend uses the same pair */
 export const PAIRS: { id: string; name: string; types: [TypeId, TypeId]; color: string }[] = [
   { id: 'wholesome', name: 'Wholesome', types: ['pets', 'friends'], color: '#7ee081' },
   { id: 'degen', name: 'Degen', types: ['memes', 'crypto'], color: '#c6ff4d' },
-  { id: 'outdoorsy', name: 'Outdoorsy', types: ['travel', 'fitness'], color: '#00c2a8' },
   { id: 'cozy', name: 'Cozy', types: ['food', 'asmr'], color: '#ffb38a' },
   { id: 'messy', name: 'Messy', types: ['drama', 'friends'], color: '#ff4dd2' },
 ];

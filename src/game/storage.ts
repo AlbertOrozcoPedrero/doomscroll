@@ -10,7 +10,8 @@ const retiredFriendsRefund = (ids: string[] | undefined, levels: Record<string, 
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { isItemKey } from './items';
 import { PACK_MAP } from './shop';
-import { SaveData, ShopState } from './types';
+import { TYPE_MAP } from './content';
+import { SaveData, ShopState, TypeId } from './types';
 
 const KEY = 'doomscroll/save/v3';
 
@@ -28,7 +29,7 @@ export async function loadSave(): Promise<SaveData> {
 }
 
 /** Apps that no longer exist (they read tags): removed, and you get their sell value back. */
-const RETIRED_APPS: Record<string, number> = { tagcloud: BASE.apps.sellValue.uncommon };
+const RETIRED_APPS: Record<string, number> = { tagcloud: BASE.apps.sellValue.uncommon, loopz: BASE.apps.sellValue.common };
 
 /** Old pack tier ids (jumbo / mega) → trending / viral */
 const packIdNow = (id: string) => (id ?? '').replace(/-jumbo$/, '-trending').replace(/-mega$/, '-viral');
@@ -39,7 +40,7 @@ function migrateShop(shop: ShopState | null | undefined): ShopState | null {
   const kinds = ['phone', 'feed', 'category', 'friends', 'items'];
   return {
     ...shop,
-    offers: (shop.offers ?? []).filter((o) => kinds.includes(o.kind) && (o.kind !== 'items' || isItemKey(o.key))),
+    offers: (shop.offers ?? []).filter((o) => kinds.includes(o.kind) && (o.kind !== 'items' || isItemKey(o.key)) && !keyMentionsRetiredType(o.key)),
     packs: (shop.packs ?? []).map((p) => ({ ...p, packId: packIdNow(p.packId) })).filter((p) => PACK_MAP[p.packId]),
   };
 }
@@ -48,11 +49,18 @@ function migrateOpenPack(op: SaveData['openPack']): SaveData['openPack'] {
   if (!op?.pack) return null;
   const pack = PACK_MAP[packIdNow(op.pack.id)];
   if (!pack || pack.kind !== op.pack.kind) return null; // e.g. an old tag perk pack
-  const choices = (op.choices ?? []).filter((c) => c && (c.kind !== 'items' || isItemKey(c.key)));
+  const choices = (op.choices ?? []).filter((c) => c && (c.kind !== 'items' || isItemKey(c.key)) && !keyMentionsRetiredType(c.key));
   return choices.length ? { ...op, pack, choices, taken: op.taken ?? [], picksLeft: Math.min(op.picksLeft ?? 1, pack.picks) } : null;
 }
 
 /** Brings any older save up to date (fields added later get defaults; tag stuff is dropped). */
+/** Categories that no longer exist (Fitness was removed): their keys, posts, follows, buffs and offers are dropped from old saves */
+const isKnownType = (t: unknown) => typeof t === 'string' && !!TYPE_MAP[t as TypeId];
+const knownKeys = <T,>(r: Partial<Record<string, T>> | undefined) => Object.fromEntries(Object.entries(r ?? {}).filter(([k]) => isKnownType(k))) as Record<TypeId, T>;
+/** an offer / card key that names a category ("fitness", "fitness:see", "more:fitness"…) */
+const keyMentionsRetiredType = (key: string) => key.split(/[:|]/).some((part) => RETIRED_TYPES.includes(part));
+const RETIRED_TYPES = ['fitness'];
+
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   {
     // tag perks are gone (category upgrades replaced them)
@@ -66,14 +74,14 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       ...base,
       ...p,
       upgrades: { ...base.upgrades, ...p.upgrades },
-      typeBias: { ...defaultTypeRecord(0), ...p.typeBias },
-      catSeen: { ...defaultTypeRecord(0), ...p.catSeen },
-      catLike: { ...defaultTypeRecord(0), ...p.catLike },
-      reportWeights: { ...defaultTypeRecord(1), ...p.reportWeights },
+      typeBias: { ...defaultTypeRecord(0), ...knownKeys(p.typeBias) },
+      catSeen: { ...defaultTypeRecord(0), ...knownKeys(p.catSeen) },
+      catLike: { ...defaultTypeRecord(0), ...knownKeys(p.catLike) },
+      reportWeights: { ...defaultTypeRecord(1), ...knownKeys(p.reportWeights) },
       stats: { ...base.stats, ...p.stats },
       // followed accounts used to be plain channel ids: drop those
-      followed: (p.followed ?? []).filter((a) => typeof a === 'object' && a !== null),
-      saved: p.saved ?? [],
+      followed: (p.followed ?? []).filter((a) => typeof a === 'object' && a !== null && isKnownType(a.type)),
+      saved: (p.saved ?? []).filter((post) => isKnownType(post.type)),
       batteryPct: p.batteryPct ?? 100,
       sleepPct: p.sleepPct ?? 0,
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
@@ -87,12 +95,12 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,
       items: (p.items ?? []).filter(isItemKey),
       // tag buffs are gone
-      nextNightBuffs: (p.nextNightBuffs ?? []).filter((b) => !(b as { tag?: string }).tag),
+      nextNightBuffs: (p.nextNightBuffs ?? []).filter((b) => !(b as { tag?: string }).tag && (!b.type || isKnownType(b.type))),
       bossOrder: p.bossOrder?.length ? p.bossOrder : bossOrderFor(p.seed ?? base.seed),
       history: p.history ?? [],
       runWon: p.runWon ?? false,
-      weekSeen: p.weekSeen ?? {},
-      weekLiked: p.weekLiked ?? {},
+      weekSeen: knownKeys(p.weekSeen),
+      weekLiked: knownKeys(p.weekLiked),
       meta: { ...base.meta, ...p.meta },
       version: 3,
     };
