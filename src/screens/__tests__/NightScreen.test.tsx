@@ -378,6 +378,10 @@ describe('practice: when the event is over', () => {
     await fireEvent(screen.getByTestId('event-spot-button'), 'responderGrant');
     expect(screen.getByTestId('practice-done')).toBeTruthy();
     expect(screen.getByText('Handled it!')).toBeTruthy();
+    // the buttons wake up a moment later (the touch that ended the event can't press them)
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
     await fireEvent.press(screen.getByTestId('practice-again'));
     expect(again).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('practice-events'));
