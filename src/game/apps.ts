@@ -89,7 +89,7 @@ const EFFECTS: Record<FxId, Effect> = {
   foodiecam: (v) => ({ description: `[like] [type:food] [mult:${v}]`, hooks: { like: (x, p) => (p.type === 'food' ? pos(x, (y) => y * v) : x) } }),
   nightmode: (v) => ({ description: `Sleepiness per post −${pct(v)}`, hooks: { sleepMult: 1 - v } }),
   batterysaver: (v) => ({ description: `Swipes use ${pct(v)} less battery`, hooks: { batteryMult: 1 - v } }),
-  raredar: (v) => ({ description: `[see] rare & viral posts [mult:${v}]`, hooks: { seen: (x, p) => (p.rarity !== 'common' ? pos(x, (y) => Math.round(y * v)) : x) } }),
+  raredar: (v) => ({ description: `[see] [post:rare] & [post:viral] posts: [mult:${v}]`, hooks: { seen: (x, p) => (p.rarity !== 'common' ? pos(x, (y) => Math.round(y * v)) : x) } }),
   streaks: (v) => ({ description: `[see] [+${v}], +1 more every ${BASE.streaksEvery} posts tonight`, hooks: { seen: (x, _p, s) => x + v + Math.floor(s.seenCount / BASE.streaksEvery) } }),
   likefarm: (v) => ({ description: `+${v} [icon:heart] every night`, hooks: { extraLikes: v } }),
   hypehouse: (v) => ({ description: `[like] [+${v}]`, hooks: { like: (x) => x + v } }),

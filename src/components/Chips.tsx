@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
+import { colors, RARITY, RarityName } from '../theme';
 
 /**
  * One visual language for categories and tags. The same boxed chip is used for the
@@ -93,6 +94,25 @@ export function MultChip({ value, small = true }: { value: string; small?: boole
   );
 }
 
+/** A friend / app rarity as a round letter chip (C / U / R / L), same look as the avatar badges */
+export function RarityChip({ rarity }: { rarity: RarityName }) {
+  const r = RARITY[rarity];
+  return (
+    <View style={[styles.rarityChip, { backgroundColor: r.color }]} accessibilityLabel={r.label} testID={`rarity-chip-${rarity}`}>
+      <Text style={styles.rarityChipText}>{r.letter}</Text>
+    </View>
+  );
+}
+
+/** A post rarity (Rare / Viral) as a filled chip, same colors as on the post */
+export function PostRarityChip({ rarity }: { rarity: 'rare' | 'viral' }) {
+  return (
+    <View style={[styles.chip, styles.small, { borderColor: 'transparent', backgroundColor: rarity === 'rare' ? colors.gold : '#ff4dd2' }]}>
+      <Text style={[styles.text, styles.smallText, { color: rarity === 'rare' ? '#1a1300' : '#fff' }]}>{rarity === 'rare' ? 'Rare' : 'Viral'}</Text>
+    </View>
+  );
+}
+
 /** A flat 🧠 change: "+5 🧠" in a chip with just a border (no fill); red for a loss. */
 export function GainChip({ value, small = true }: { value: string; small?: boolean }) {
   const neg = /^[−-]/.test(value);
@@ -133,6 +153,8 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'tag') return <TagChip key={i} tag={v as TagId} small />;
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
+        if (k === 'rarity' && v in RARITY) return <RarityChip key={i} rarity={v as RarityName} />;
+        if (k === 'post' && (v === 'rare' || v === 'viral')) return <PostRarityChip key={i} rarity={v} />;
         if (k === 'see' || k === 'like' || k === 'share') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'app') return <AppGlyph key={i} id={v} size={Math.round(size * 1.35)} />;
@@ -191,6 +213,8 @@ const styles = StyleSheet.create({
   chip: { borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, alignSelf: 'flex-start' },
   kindChip: { borderColor: 'rgba(214,214,230,0.6)', backgroundColor: 'rgba(0,0,0,0.3)' },
   multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
+  rarityChip: { width: CHIP_H, height: CHIP_H, borderRadius: CHIP_H / 2, alignItems: 'center', justifyContent: 'center' },
+  rarityChipText: { color: '#0d0b14', fontWeight: '900', fontSize: 11 },
   // a value chip: text + the brain icon inside
   valueChip: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
