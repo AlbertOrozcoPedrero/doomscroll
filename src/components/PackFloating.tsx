@@ -14,9 +14,9 @@ import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
 import { ItemTile } from './ItemTile';
-import { Glyph, Icon, IconName, UpgradeGlyph } from './Icons';
+import { Glyph, UpgradeGlyph } from './Icons';
 import { measureTarget } from '../tour/tour';
-import { arcOffsets } from './ItemFly';
+import { arcOffsets, ITEM_TARGET } from './ItemFly';
 import { RichText } from './Chips';
 
 const ND = Platform.OS !== 'web';
@@ -203,27 +203,27 @@ function Floater({
 }
 
 type Rect = { x: number; y: number; w: number; h: number };
-/** Where a taken card goes: items into the Items tab (or the bag button at night), friends into the Friends tab */
-const TARGET_IDS: Record<string, string[]> = { items: ['tab-items', 'open-items'], friends: ['tab-friends'] };
-const TARGET_ICON: Record<string, IconName> = { items: 'bag', friends: 'people' };
+/** Where a taken card goes: items into the items icon (the Items tab in the shop, the bag button at night) */
+const TARGET_IDS: Record<string, string[]> = { items: ITEM_TARGET };
 
 /**
  * A taken card being used: it comes to the middle, grows and pulses a gold ring (it's being used), then
- * either flies along a rising arc into its place on screen (shrinking into the badge shown there), or,
- * for upgrades that apply right away, disintegrates into flying pieces. All in window coordinates.
+ * items fly along a rising arc into the items icon (shrinking into it), friends fly up and vanish, and
+ * upgrades (applied right away) disintegrate into flying pieces. All in window coordinates.
  */
 function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; w: number; h: number; index: number; onDone: () => void }) {
   const a = useRef(new Animated.Value(0)).current; // to the middle
   const pulse = useRef(new Animated.Value(0)).current; // used
   const fly = useRef(new Animated.Value(0)).current; // away (arc, or crumbling)
   const hit = useRef(new Animated.Value(0)).current; // the badge bounces as it lands
-  const end = to ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : mid;
+  const up = !to && c.kind === 'friends';
+  const end = to ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : up ? { x: mid.x, y: -h } : mid;
   useEffect(() => {
     Animated.sequence([
       Animated.delay(index * 100),
       Animated.spring(a, { toValue: 1, friction: 8, tension: 95, useNativeDriver: ND }),
       Animated.timing(pulse, { toValue: 1, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-      Animated.timing(fly, { toValue: 1, duration: to ? 440 : 420, easing: to ? Easing.inOut(Easing.quad) : Easing.out(Easing.cubic), useNativeDriver: ND }),
+      Animated.timing(fly, { toValue: 1, duration: to ? 440 : up ? 380 : 420, easing: to ? Easing.inOut(Easing.quad) : up ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic), useNativeDriver: ND }),
       Animated.timing(hit, { toValue: 1, duration: 90, useNativeDriver: ND }),
       Animated.timing(hit, { toValue: 0, duration: 140, useNativeDriver: ND }),
     ]).start(() => onDone());
@@ -231,21 +231,19 @@ function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice
   }, []);
   const [arcX, arcY] = arcOffsets(fly, mid, end, 80);
   const tx = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] }), to ? arcX : 0);
-  const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), to ? arcY : 0);
+  const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), to ? arcY : up ? fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.y - mid.y] }) : 0);
   const BIG = 1.4;
   const scale = Animated.multiply(
     Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [1.12, BIG] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
-    fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : 1.04] }),
+    fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : up ? 0.85 : 1.04] }),
   );
   // flying: stays solid until it lands; crumbling: gone in the first part of the burst
-  const opacity = to ? fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 0.9, 0] }) : fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] });
+  const opacity = to ? fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 0.9, 0] }) : up ? fly.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.8, 0] }) : fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] });
   const ring = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] });
   const ringOp = pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] });
-  const badgeIn = fly.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] });
-  const badgeScale = Animated.add(badgeIn, hit.interpolate({ inputRange: [0, 1], outputRange: [0, 0.35] }));
   // the pieces it crumbles into: a grid over the (enlarged) card, each flying off its own way
   const pieces = useMemo(() => {
-    if (to) return [];
+    if (to || up) return [];
     const cols = 6;
     const rows = 8;
     const W = w * BIG;
@@ -259,15 +257,9 @@ function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice
       const colors = ['#ffcc33', '#fff1a8', edge[0], edge[1], '#2e2714'];
       return { cx, cy, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist - 30, rot: `${(Math.random() - 0.5) * 540}deg`, size: Math.max(5, W / cols - 3), color: colors[i % colors.length], late: Math.random() * 0.25 };
     });
-  }, [to, w, h, c.rarity]);
+  }, [to, up, w, h, c.rarity]);
   return (
     <>
-      {to && (
-        // the place it's going, shown above the dimmed screen while it flies
-        <Animated.View style={[styles.target, { left: end.x - 24, top: end.y - 24, opacity: badgeIn, transform: [{ scale: badgeScale }] }]} testID={`used-target-${c.kind}`}>
-          <Icon name={TARGET_ICON[c.kind] ?? 'bag'} size={24} color="#1a1300" strokeWidth={2.4} shadow={false} />
-        </Animated.View>
-      )}
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }} testID={`used-${c.key}`}>
         <Animated.View style={[styles.ring, { opacity: ringOp, transform: [{ scale: ring }] }]} />
         <View style={[{ flex: 1 }, styles.glow]}>
@@ -518,7 +510,6 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 18 },
   title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
   edge: { flex: 1, borderRadius: 16, padding: 2.5 },
-  target: { position: 'absolute', width: 48, height: 48, borderRadius: 24, backgroundColor: '#ffcc33', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 20, borderWidth: 3, borderColor: '#ffcc33' },
   glow: { borderRadius: 16, shadowColor: '#ffcc33', shadowOpacity: 0.85, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
   card: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, paddingHorizontal: 6, paddingVertical: 7, alignItems: 'center', justifyContent: 'space-between', gap: 3 },

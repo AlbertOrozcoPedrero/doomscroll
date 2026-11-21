@@ -1,13 +1,12 @@
 /**
  * "Into the bag": a new item flies from where it came from (a shop offer, the post, the middle of the
- * screen) along a rising arc into the items icon (the Items tab in the shop, the bag button at night),
- * where a gold bag badge pops. Any screen can call `flyItem()`; the screen mounts <ItemFlyLayer />.
+ * screen) along a rising arc into the items icon where it always is (the Items tab in the shop, the bag
+ * button on the post at night), shrinking into it. Any screen can call `flyItem()`; the screen mounts <ItemFlyLayer />.
  */
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { create } from 'zustand';
 import { measureTarget, Rect } from '../tour/tour';
-import { Icon, IconName } from './Icons';
 import { ItemTile } from './ItemTile';
 
 const ND = Platform.OS !== 'web';
@@ -33,7 +32,7 @@ export function arcOffsets(t: Animated.Value, from: P, to: P, lift = 90) {
   return [x, y] as const;
 }
 
-type Flight = { id: number; key: string; from: P; to: Rect | null; icon: IconName };
+type Flight = { id: number; key: string; from: P; to: Rect | null };
 interface FlyState {
   flights: Flight[];
   add: (f: Flight) => void;
@@ -50,7 +49,7 @@ let seq = 0;
 export async function flyItem(key: string, from?: Rect | P | null, delay = 0) {
   const to = await measureTarget(ITEM_TARGET);
   const p = from ? ('w' in from ? { x: from.x + from.w / 2, y: from.y + from.h / 2 } : from) : null;
-  setTimeout(() => useFly.getState().add({ id: ++seq, key, from: p ?? { x: -1, y: -1 }, to, icon: 'bag' }), delay);
+  setTimeout(() => useFly.getState().add({ id: ++seq, key, from: p ?? { x: -1, y: -1 }, to }), delay);
 }
 
 function FlightView({ f, onDone }: { f: Flight; onDone: () => void }) {
@@ -73,13 +72,8 @@ function FlightView({ f, onDone }: { f: Flight; onDone: () => void }) {
   const S = 54;
   const scale = Animated.multiply(pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.15] }), t.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0.9, 0.35] }));
   const opacity = t.interpolate({ inputRange: [0, 0.9, 1], outputRange: [1, 1, 0] });
-  const badgeIn = t.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] });
-  const badgeOut = hit.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] });
   return (
     <>
-      <Animated.View style={[styles.badge, { left: to.x - 22, top: to.y - 22, opacity: badgeIn, transform: [{ scale: Animated.multiply(badgeIn, badgeOut) }] }]}>
-        <Icon name={f.icon} size={22} color="#1a1300" strokeWidth={2.4} shadow={false} />
-      </Animated.View>
       <Animated.View style={{ position: 'absolute', left: from.x - S / 2, top: from.y - S / 2, opacity, transform: [{ translateX: ax }, { translateY: ay }, { scale }] }} testID="item-fly">
         <ItemTile itemKey={f.key} size={S} />
       </Animated.View>
@@ -102,5 +96,4 @@ export function ItemFlyLayer() {
 }
 
 const styles = StyleSheet.create({
-  badge: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffcc33', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
 });
