@@ -218,11 +218,12 @@ export function EventSwipe({ x, y, to, prop, label, onDone }: { x: number; y: nu
   return (
     <>
       {to && (
-        <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
           <Line x1={x} y1={y} x2={to.x} y2={to.y} stroke={colors.dopamine} strokeWidth={4} strokeDasharray="10 9" strokeLinecap="round" opacity={0.9} />
           <Circle cx={to.x} cy={to.y} r={20} stroke={colors.dopamine} strokeWidth={4} fill="rgba(0,0,0,0.25)" />
         </Svg>
       )}
+      {to && <View pointerEvents="none" style={{ position: 'absolute', left: to.x - 1, top: to.y - 1, width: 2, height: 2 }} testID="event-swipe-target" />}
       <View style={[styles.spot, { left: x - R, top: y - R, width: R * 2, height: R * 2 }]} testID="event-spot">
         <Animated.View pointerEvents="none" style={[styles.ring, { width: R * 2, height: R * 2, borderRadius: R, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.4] }) }] }]} />
         <Animated.View {...pan.panHandlers} style={[styles.spotBtn, { transform: drag.getTranslateTransform() }]} testID="event-swipe">
@@ -314,11 +315,15 @@ const styles = StyleSheet.create({
 export function PracticeDone({ won, name, toast, menuSide, onAgain, onEvents, onMenu }: { won: boolean; name: string; toast: EventToast | null; menuSide: 'left' | 'right'; onAgain: () => void; onEvents: () => void; onMenu: () => void }) {
   const insets = useSafeAreaInsets();
   const a = useRef(new Animated.Value(0)).current;
+  // the touch that ended the event may still be landing (web turns it into a click under the finger): ignore presses for a moment
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     Animated.timing(a, { toValue: 1, duration: 260, useNativeDriver: NATIVE }).start();
+    const t = setTimeout(() => setReady(true), 450);
+    return () => clearTimeout(t);
   }, [a]);
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.doneBg, { opacity: a }]} testID="practice-done">
+    <Animated.View style={[StyleSheet.absoluteFill, styles.doneBg, { opacity: a }]} pointerEvents={ready ? 'auto' : 'none'} testID="practice-done">
       <View style={[styles.doneCard, { borderColor: won ? colors.battery : colors.danger }]}>
         <Text style={styles.kicker}>PRACTICE · {name.toUpperCase()}</Text>
         <View style={styles.toastRow}>
