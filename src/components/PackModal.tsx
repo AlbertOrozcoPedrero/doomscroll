@@ -178,21 +178,7 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
 
   return (
     <Pressable style={styles.revealWrap} onPress={finish} testID="pack-reveal">
-      {/* light rays */}
-      <Animated.View style={{ position: 'absolute', width: width * 1.6, height: width * 1.6, opacity: glow, transform: [{ rotate: spinDeg }, { scale: raysScale }] }} pointerEvents="none">
-        <Svg width="100%" height="100%" viewBox="0 0 100 100">
-          <G>
-            {RAYS.map((d, i) => (
-              <Path key={i} d={d} fill={i % 2 ? rayB : rayA} opacity={i % 2 ? 0.35 : aura ? 0.4 : 0.22} />
-            ))}
-          </G>
-        </Svg>
-      </Animated.View>
-      {/* soft glow: stacked translucent discs fake a radial gradient */}
-      {[2.4, 1.9, 1.5, 1.15].map((f, i) => (
-        <Animated.View key={f} style={{ position: 'absolute', width: packW * f, height: packW * f, borderRadius: packW * f, backgroundColor: i === 3 ? '#fff' : glowColor, opacity: Animated.multiply(glow, [0.12, 0.16, 0.22, 0.18][i]) }} pointerEvents="none" />
-      ))}
-
+      {/* (the light rays and soft glow behind the pack are off for now) */}
       <Animated.View style={{ width: packW, height: packH, transform: [{ translateX: tx }, { rotate }, { scale }] }}>
         {/* tier aura around the whole pack (fades as it bursts) */}
         {aura && (
