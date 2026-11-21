@@ -1,8 +1,8 @@
 /**
- * The shop as an Instagram profile grid: a gapless 3×3 bento.
- *  - top row: today's offers (the same art, kind colours and price tags as the offer cards)
- *  - middle row: packs (the real pack art) on a random pattern of category icons
- *  - bottom row: Refresh, and Continue to the next night (2 cells) with tonight's target
+ * The shop as an endless Instagram profile grid, gapless. It repeats in blocks: the same 3 offers and
+ * 3 packs (the real offer art / pack art), shuffled differently in every block, then a Refresh
+ * square that closes the block (the blocks flow on in one grid). Every copy is the same offer: buy one and all copies are sold.
+ * More blocks load as you scroll (the screen asks for them).
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo } from 'react';
@@ -10,25 +10,37 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { TYPE_IDS } from '../game/content';
 import { offerCost, packCost, PACK_MAP } from '../game/shop';
 import { rngFor } from '../game/rng';
-import { SaveData, ShopState, TypeId } from '../game/types';
-import { colors, short } from '../theme';
+import { PackOffer, SaveData, ShopOffer, ShopState, TypeId } from '../game/types';
+import { colors } from '../theme';
 import { tourRef } from '../tour/tour';
-import { Brain, Icon, IconText, TypeIcon } from './Icons';
+import { Icon, IconText, TypeIcon } from './Icons';
 import { Face, KIND_LOOK, shortName } from './OfferCard';
 import { KIND_STYLE, PackArt } from './PackArt';
 
 interface Props {
   save: SaveData;
   shop: ShopState;
-  target: number;
-  nights: number;
+  /** how many blocks to show (grows as you scroll) */
+  blocks: number;
   refreshLabel: string;
   canRefresh: boolean;
   onOffer: (id: string) => void;
   onPeek: (id: string | null) => void;
   onPack: (id: string) => void;
   onRefresh: () => void;
-  onStart: () => void;
+}
+
+type Entry = { kind: 'offer'; o: ShopOffer } | { kind: 'pack'; p: PackOffer };
+
+/** The block's order: its 6 entries shuffled, seeded by the shop (day, refreshes) and the block */
+function blockOrder(shop: ShopState, b: number): Entry[] {
+  const all: Entry[] = [...shop.offers.slice(0, 3).map((o) => ({ kind: 'offer' as const, o })), ...shop.packs.slice(0, 3).map((p) => ({ kind: 'pack' as const, p }))];
+  const r = rngFor(shop.day * 1000 + shop.rerolls * 37 + b, 'shop-grid');
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
 }
 
 /** Faint category icons scattered behind a pack (seeded by the offer: same all morning, new tomorrow) */
@@ -56,83 +68,74 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
   );
 }
 
-export function ShopGrid({ save, shop, target, nights, refreshLabel, canRefresh, onOffer, onPeek, onPack, onRefresh, onStart }: Props) {
+export function ShopGrid({ save, shop, blocks, refreshLabel, canRefresh, onOffer, onPeek, onPack, onRefresh }: Props) {
   const { width } = useWindowDimensions();
   const cell = width / 3;
-  const offers = shop.offers.slice(0, 3);
-  const packs = shop.packs.slice(0, 3);
+
+  const offerTile = (o: ShopOffer, b: number) => {
+    const look = KIND_LOOK[o.kind];
+    const cost = offerCost(save, o);
+    const poor = cost === null || save.dopamine < cost;
+    // the first block's tiles are the "real" ones (tour targets and test ids); copies get a suffix
+    const id = b === 0 ? `offer-${o.id}` : `offer-${o.id}-b${b}`;
+    return (
+      <Pressable
+        key={`${o.id}-${b}`}
+        onPress={() => onOffer(o.id)}
+        onLongPress={() => onPeek(o.id)}
+        onPressOut={() => onPeek(null)}
+        delayLongPress={280}
+        style={{ width: cell, height: cell }}
+        ref={b === 0 ? tourRef(id) : undefined}
+        testID={id}
+      >
+        <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.cell, { width: cell, height: cell }, o.sold && { opacity: 0.4 }]}>
+          <Text style={styles.kind}>{look.label}</Text>
+          <View style={styles.art}>
+            <Face kind={o.kind} keyId={o.key} width={cell * 0.78} />
+          </View>
+          <Text style={styles.name} numberOfLines={1}>
+            {shortName(o.kind, o.key)}
+          </Text>
+        </LinearGradient>
+        {!o.sold && (
+          <View style={[styles.price, poor && styles.pricePoor]} pointerEvents="none">
+            <IconText style={styles.priceText}>{cost === null ? 'Full' : `🧠 ${cost}`}</IconText>
+          </View>
+        )}
+        {o.sold && (
+          <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
+            <Text style={styles.stamp}>{o.kind === 'friends' ? 'SENT' : 'SOLD'}</Text>
+          </View>
+        )}
+      </Pressable>
+    );
+  };
+
+  const packTile = (p: PackOffer, b: number) => {
+    const def = PACK_MAP[p.packId];
+    const k = KIND_STYLE[def.kind];
+    const cost = packCost(save, def.id);
+    return (
+      <View key={`${p.id}-${b}`} style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40` }]}>
+        <Pattern seed={`${p.id}-${b}`} size={cell} color={k.from} />
+        <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'} onPress={() => onPack(p.id)} testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`} />
+      </View>
+    );
+  };
+
+  // one continuous grid: every block's tiles, then its Refresh square, flowing on row after row
   return (
     <View style={[styles.grid, { width }]} testID="shop-grid">
-      {/* row 1: offers */}
-      {[0, 1, 2].map((i) => {
-        const o = offers[i];
-        if (!o) return <View key={`o${i}`} style={[styles.cell, styles.empty, { width: cell, height: cell }]} />;
-        const look = KIND_LOOK[o.kind];
-        const cost = offerCost(save, o);
-        const poor = cost === null || save.dopamine < cost;
-        return (
-          <Pressable
-            key={o.id}
-            onPress={() => onOffer(o.id)}
-            onLongPress={() => onPeek(o.id)}
-            onPressOut={() => onPeek(null)}
-            delayLongPress={280}
-            style={{ width: cell, height: cell }}
-            ref={tourRef(`offer-${o.id}`)}
-            testID={`offer-${o.id}`}
-          >
-            <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.cell, { width: cell, height: cell }, o.sold && { opacity: 0.4 }]}>
-              <Text style={styles.kind}>{look.label}</Text>
-              <View style={styles.art}>
-                <Face kind={o.kind} keyId={o.key} width={cell * 0.78} />
-              </View>
-              <Text style={styles.name} numberOfLines={1}>
-                {shortName(o.kind, o.key)}
-              </Text>
-            </LinearGradient>
-            {!o.sold && (
-              <View style={[styles.price, poor && styles.pricePoor]} pointerEvents="none">
-                <IconText style={styles.priceText}>{cost === null ? 'Full' : `🧠 ${cost}`}</IconText>
-              </View>
-            )}
-            {o.sold && (
-              <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-                <Text style={styles.stamp}>{o.kind === 'friends' ? 'SENT' : 'SOLD'}</Text>
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
-
-      {/* row 2: packs */}
-      {[0, 1, 2].map((i) => {
-        const p = packs[i];
-        if (!p) return <View key={`p${i}`} style={[styles.cell, styles.empty, { width: cell, height: cell }]} />;
-        const def = PACK_MAP[p.packId];
-        const k = KIND_STYLE[def.kind];
-        const cost = packCost(save, def.id);
-        return (
-          <View key={p.id} style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40` }]}>
-            <Pattern seed={p.id} size={cell} color={k.from} />
-            <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'} onPress={() => onPack(p.id)} testID={`pack-${p.id}`} />
-          </View>
-        );
-      })}
-
-      {/* row 3: refresh + continue */}
-      <Pressable onPress={onRefresh} disabled={!canRefresh} style={[styles.cell, styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID="reroll">
-        <Icon name="refresh" size={cell * 0.24} color={colors.text} strokeWidth={2.2} shadow={false} />
-        <Text style={styles.refreshText}>Refresh</Text>
-        <IconText style={styles.refreshSub}>{refreshLabel}</IconText>
-      </Pressable>
-      <Pressable onPress={onStart} style={[styles.cell, styles.center, styles.start, { width: cell * 2, height: cell }]} ref={tourRef('start-night')} testID="start-night">
-        <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
-        <View style={styles.startSub}>
-          <Text style={styles.startSubText}>Night {save.day}/{nights} · target</Text>
-          <Brain size={14} />
-          <Text style={styles.startSubText}>{short(target)}</Text>
-        </View>
-      </Pressable>
+      {Array.from({ length: blocks }, (_, b) => [
+        ...blockOrder(shop, b).map((e) => (e.kind === 'offer' ? offerTile(e.o, b) : packTile(e.p, b))),
+        // Refresh closes every block: everything since the last Refresh is one shop
+        <Pressable key={`refresh-${b}`} onPress={onRefresh} disabled={!canRefresh} style={[styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID={b === 0 ? 'reroll' : `reroll-b${b}`}>
+          <Icon name="refresh" size={cell * 0.24} color={colors.text} strokeWidth={2.2} shadow={false} />
+          <Text style={styles.refreshText}>Refresh</Text>
+          <IconText style={styles.refreshSub}>{refreshLabel}</IconText>
+        </Pressable>,
+      ])}
     </View>
   );
 }
@@ -150,10 +153,6 @@ const styles = StyleSheet.create({
   priceText: { color: '#1a1a1a', fontWeight: '900', fontSize: 11, fontVariant: ['tabular-nums'] },
   stamp: { color: '#fff', fontWeight: '900', fontSize: 12, letterSpacing: 1, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', transform: [{ rotate: '-10deg' }] },
   refresh: { backgroundColor: colors.surface2, gap: 2 },
-  refreshText: { color: colors.text, fontWeight: '900', fontSize: 14 },
-  refreshSub: { color: colors.textDim, fontWeight: '800', fontSize: 12 },
-  start: { backgroundColor: colors.accent, gap: 4 },
-  startText: { color: '#fff', fontWeight: '900', fontSize: 18 },
-  startSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  startSubText: { color: 'rgba(255,255,255,0.85)', fontWeight: '800', fontSize: 13 },
+  refreshText: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  refreshSub: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
 });

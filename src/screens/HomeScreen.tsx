@@ -57,11 +57,16 @@ interface Props {
 type Tab = 'shop' | 'friends' | 'apps' | 'items' | 'algorithm';
 
 
+/** the endless shop stops adding blocks here (it's a lot of scrolling) */
+const MAX_BLOCKS = 60;
+
 export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('shop');
+  // the shop scrolls forever: how many blocks are loaded so far
+  const [blocks, setBlocks] = useState(3);
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
   const [dragging, setDragging] = useState(false);
@@ -123,12 +128,24 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               <Brain size={30} />
             </View>
           </View>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.balance} testID="balance">
               {short(save.dopamine)}
             </Text>
-            <Text style={styles.balanceLabel}>brains</Text>
+            <Text style={styles.balanceLabel}>dopamine</Text>
           </View>
+          {/* on to the next night: always here, next to your brains */}
+          <Pressable style={styles.goBtn} onPress={() => {
+            tourNotify('startNight');
+            onStart();
+          }} ref={tourRef('start-night')} testID="start-night">
+            <Text style={styles.goText}>Night {save.day} ›</Text>
+            <View style={styles.goSub}>
+              <Text style={styles.goSubText}>target</Text>
+              <Brain size={12} />
+              <Text style={styles.goSubText}>{short(nightTarget(save, save.day))} · {save.day}/{totalNights(save)}</Text>
+            </View>
+          </Pressable>
         </View>
         {/* tabs as story circles */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>
@@ -157,7 +174,17 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         </ScrollView>
       </View>
 
-      <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
+      <ScrollView
+        scrollEnabled={!dragging}
+        contentContainerStyle={[styles.content, { paddingBottom: tab === 'shop' ? 24 : 40 }]}
+        // the shop goes on forever: near the bottom, add more blocks
+        onScroll={(e) => {
+          if (tab !== 'shop') return;
+          const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+          if (contentOffset.y + layoutMeasurement.height > contentSize.height - 400) setBlocks((n) => Math.min(MAX_BLOCKS, n + 2));
+        }}
+        scrollEventThrottle={100}
+      >
         {tab === 'shop' && shop && (
           <>
             {/* the shop is a gapless 3×3 grid, edge to edge: offers, packs, then refresh + continue */}
@@ -165,8 +192,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               <ShopGrid
                 save={save}
                 shop={shop}
-                target={nightTarget(save, save.day)}
-                nights={totalNights(save)}
+                blocks={blocks}
                 refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `🧠 ${rerollCost(save)}`}
                 canRefresh={save.dopamine >= rerollCost(save) && refreshesLeft(save) > 0}
                 onOffer={(id) => {
@@ -176,10 +202,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
                 onPeek={setPeek}
                 onPack={buyPack}
                 onRefresh={() => run().reroll()}
-                onStart={() => {
-                  tourNotify('startNight');
-                  onStart();
-                }}
               />
             </View>
           </>
@@ -278,17 +300,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
 
       </ScrollView>
 
-      {tab !== 'shop' && (
-        <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
-          <Pressable style={styles.startBtn} onPress={() => {
-            tourNotify('startNight');
-            onStart();
-          }} ref={tourRef("start-night")} testID="start-night">
-            <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
-          </Pressable>
-        </View>
-      )}
-
       {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
       {(() => {
         const o = peek && shop ? shop.offers.find((x) => x.id === peek) : null;
@@ -345,6 +356,10 @@ const styles = StyleSheet.create({
   balance: { color: colors.dopamine, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
   balanceLabel: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: -2 },
   handle: { color: colors.text, fontWeight: '900', fontSize: 16 },
+  goBtn: { backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
+  goText: { color: '#fff', fontWeight: '900', fontSize: 17 },
+  goSub: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 },
+  goSubText: { color: 'rgba(255,255,255,0.85)', fontWeight: '800', fontSize: 11 },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
   avatarRing: { width: 62, height: 62, borderRadius: 31, borderWidth: 2.5, borderColor: '#ff4d9a', alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
