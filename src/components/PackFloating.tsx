@@ -221,9 +221,18 @@ function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice
   useEffect(() => {
     Animated.sequence([
       Animated.delay(index * 100),
-      Animated.spring(a, { toValue: 1, friction: 8, tension: 95, useNativeDriver: ND }),
-      Animated.timing(pulse, { toValue: 1, duration: 360, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-      Animated.timing(fly, { toValue: 1, duration: to ? 440 : up ? 380 : 420, easing: to ? Easing.inOut(Easing.quad) : up ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic), useNativeDriver: ND }),
+      // a fixed-length move (a spring's long settle read as a pause before the blink)
+      Animated.timing(a, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(1.4)), useNativeDriver: ND }),
+      to || up
+        ? Animated.sequence([
+            Animated.timing(pulse, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
+            Animated.timing(fly, { toValue: 1, duration: to ? 440 : 380, easing: to ? Easing.inOut(Easing.quad) : Easing.in(Easing.cubic), useNativeDriver: ND }),
+          ])
+        : // consumed: it crumbles right at the blink's peak
+          Animated.parallel([
+            Animated.timing(pulse, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
+            Animated.sequence([Animated.delay(45), Animated.timing(fly, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: ND })]),
+          ]),
       Animated.timing(hit, { toValue: 1, duration: 90, useNativeDriver: ND }),
       Animated.timing(hit, { toValue: 0, duration: 140, useNativeDriver: ND }),
     ]).start(() => onDone());
