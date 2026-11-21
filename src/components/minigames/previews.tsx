@@ -119,7 +119,7 @@ function WhackFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
   const cfg = b.playables.whackPost;
   const moles = useMemo(() => {
     const rng = rngFor(8, 'preview-whack');
-    const spots: [number, boolean, Mole['state']][] = [[1, false, 'up'], [3, true, 'up'], [7, false, 'liked'], [9, false, 'up']];
+    const spots: [number, boolean, Mole['state']][] = [[1, false, 'up'], [3, true, 'up'], [7, false, 'liked'], [5, false, 'up']];
     return spots.map(([hole, bomb, state], i) => {
       const type = rollType(rng, bomb);
       return { id: i, hole, type, bomb, colors: paletteFor(rng, type, bomb), up: 1, state } as Mole;
