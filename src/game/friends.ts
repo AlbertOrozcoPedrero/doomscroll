@@ -31,8 +31,8 @@ export interface FriendDef {
   title: string;
   /** 'legend': your mum (starter) and your dad (offered with rare odds / prices) */
   rarity: AppRarity | 'legend';
-  /** Their main category */
-  type: TypeId;
+  /** Their main category; null = no category (your dad): you can't share with him and category effects never touch him */
+  type: TypeId | null;
   /** Categories you can share with them (one post per night): `type`, plus the second one for pair friends; none for your dad */
   types: TypeId[];
   role: FriendRole;
@@ -116,13 +116,13 @@ const friend = (
   avatar: string,
   color: string,
   rarity: FriendDef['rarity'],
-  type: TypeId,
+  type: TypeId | null,
   role: FriendRole,
   effect: (v: number, fancy: number) => { description: string; hooks: AppHooks },
   extra: Partial<FriendDef> = {},
 ): FriendDef => {
   const at = (level = 1, fancy = 0) => effect(roleValue(role, level), fancy);
-  return { id, title, avatar, color, rarity, type, types: [type], role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
+  return { id, title, avatar, color, rarity, type, types: type ? [type] : [], role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
 };
 
 /** Your mum: every run starts with her. She takes a share of any post, and does nothing else. */
@@ -162,10 +162,10 @@ const special: FriendDef[] = [
   friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', 'friends', 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
   friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
   // a legend you can find in packs and the shop: no category (you can't share with him)
-  friend('dad', 'Your dad', '👨🏼‍🦳', '#7fb2ff', 'legend', 'friends', 'anyMult', (n) => ({
+  friend('dad', 'Your dad', '👨🏼‍🦳', '#7fb2ff', 'legend', null, 'anyMult', (n) => ({
     description: `[see] [all]: [mult:${n}]`,
     hooks: { seen: (x) => pos(x, (y) => Math.round(y * n)) },
-  }), { types: [] }),
+  })),
 ];
 
 export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special];

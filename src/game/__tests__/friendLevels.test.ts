@@ -61,3 +61,14 @@ describe('friend levels', () => {
     expect(after.shop!.offers[0].sold).toBe(true);
   });
 });
+
+describe('your dad', () => {
+  it('has no category: takes no share of any post', () => {
+    const { FRIEND_MAP, takesShareOf } = require('../friends');
+    const { TYPES } = require('../content');
+    expect(FRIEND_MAP.dad.type).toBeNull();
+    expect(FRIEND_MAP.dad.types).toEqual([]);
+    expect(FRIEND_MAP.dad.rarity).toBe('legend');
+    for (const t of TYPES) expect(takesShareOf('dad', t.id)).toBe(false);
+  });
+});
