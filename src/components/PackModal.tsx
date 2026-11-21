@@ -14,6 +14,8 @@ import { FriendAvatar, FriendButton, FriendRow, RarityBadge } from './Friends';
 import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
+import { PackFloating } from './PackFloating';
+import { usePrefs } from '../state/prefs';
 
 export type { OpenPack } from '../game/shop';
 import type { OpenPack } from '../game/shop';
@@ -51,6 +53,7 @@ export function PackModal(props: Props) {
 
 function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
   const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
+  const layout = usePrefs((p) => p.packLayout);
   return (
     <View style={styles.backdrop} testID="pack-modal">
       {phase === 'reveal' ? (
@@ -59,7 +62,11 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
         open.pack.kind === 'friends' ? (
           <FriendSuggestions open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
         ) : (
-          <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+          layout === 'floating' ? (
+            <PackFloating open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+          ) : (
+            <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+          )
         )
       )}
     </View>
