@@ -43,7 +43,7 @@ type Palette = typeof NIGHT;
 
 const quad = (x0: number, x1: number, top: (x: number) => number, bot: (x: number) => number) => `M${x0} ${top(x0)} L${x1} ${top(x1)} L${x1} ${bot(x1)} L${x0} ${bot(x0)} Z`;
 
-export function BusScene({ width, height, weather = 'clear', time = 'night', animate = false }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean }) {
+export function BusScene({ width, height, weather = 'clear', time = 'night', animate = false, event = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null }) {
   const day = time === 'morning';
   const c = day ? DAY : NIGHT;
   if (day) weather = 'clear';
@@ -94,6 +94,8 @@ export function BusScene({ width, height, weather = 'clear', time = 'night', ani
             ))}
             {/* window ledge */}
             <Path d={`M0 ${winBot(0) + 8} L${VP.x - 16} ${winBot(VP.x - 16) + 2}`} stroke={c.frame} strokeWidth="6" opacity={0.7} />
+            {/* the line map under the window: the route, its stops and where you are (the "Your stop?" event) */}
+            <LineMap day={day} highlight={event === 'bus.stop'} />
             <Path d={`M0 0 L390 0 L390 ${line(60)(VP.x) - 40} L${VP.x + 40} ${VP.y - 30} L${VP.x - 16} ${VP.y - 30} L0 ${ceil(0)} Z`} fill={c.ceiling} />
             <Path d={`M120 30 L330 18 L${VP.x + 14} ${VP.y - 44} L${VP.x - 8} ${VP.y - 44} Z`} fill={c.light} opacity={day ? 0.55 : 0.85} />
             <Ellipse cx="250" cy="110" rx="130" ry="70" fill="url(#uLamp)" />
@@ -159,6 +161,8 @@ export function BusScene({ width, height, weather = 'clear', time = 'night', ani
             <Path d="M-20 520 Q-10 480 40 476 L296 476 Q332 480 338 520 L338 540 L-24 540 Z" fill={c.seatTop} />
             <Rect x="120" y="486" width="96" height="10" rx="5" fill={day ? '#c9d0dc' : '#9aa4bc'} />
             {Array.from({ length: 6 }, (_, r) => Array.from({ length: 10 }, (_, k) => <Circle key={`${r}-${k}`} cx={10 + k * 34 + (r % 2) * 17} cy={560 + r * 24} r="2.2" fill="#ffffff" opacity={0.12} />))}
+            {/* the ticket inspector in the aisle, holding out the validator ("Tickets, please!") */}
+            {event === 'bus.ticket' && <Inspector />}
             {/* your lap: knees in jeans */}
             <Path d="M-30 844 L10 700 Q30 640 100 636 Q164 640 176 694 L182 844 Z" fill="url(#fThigh)" />
             <Path d="M420 844 L380 700 Q360 640 290 636 Q226 640 214 694 L208 844 Z" fill="url(#fThigh)" />
@@ -183,6 +187,57 @@ export function BusScene({ width, height, weather = 'clear', time = 'night', ani
         <Straps width={width} height={height} c={c} sway={sway} />
       </Animated.View>
     </View>
+  );
+}
+
+/** Map panel on the lower wall, between x = 18 and 138 (in perspective, like the wall) */
+export const LINE_MAP_SPOT = { x: 78, y: 470 };
+function LineMap({ day, highlight }: { day: boolean; highlight: boolean }) {
+  const x0 = 18;
+  const x1 = 138;
+  const top = (x: number) => winBot(x) + 22;
+  const bot = (x: number) => winBot(x) + 62;
+  const mid = (x: number) => (top(x) + bot(x)) / 2 + 4;
+  const stops = [0.1, 0.26, 0.42, 0.58, 0.74, 0.9].map((f) => x0 + (x1 - x0) * f);
+  const here = stops[1];
+  return (
+    <G>
+      <Path d={quad(x0, x1, top, bot)} fill={day ? '#ffffff' : '#e8ecf6'} stroke={highlight ? '#ffd23f' : c0(day)} strokeWidth={highlight ? 4 : 2} />
+      <Path d={`M${x0 + 4} ${top(x0 + 4) + 9} L${x1 - 4} ${top(x1 - 4) + 9}`} stroke="#1f6feb" strokeWidth="7" opacity={0.9} />
+      <Path d={`M${stops[0]} ${mid(stops[0])} L${stops[5]} ${mid(stops[5])}`} stroke="#ff7a3d" strokeWidth="4" strokeLinecap="round" />
+      {stops.map((x, i) => (
+        <Circle key={i} cx={x} cy={mid(x)} r={i === 5 ? 5 : 3.4} fill="#ffffff" stroke={i === 5 ? '#111' : '#ff7a3d'} strokeWidth={i === 5 ? 2.4 : 2} />
+      ))}
+      {/* you are here */}
+      <Circle cx={here} cy={mid(here)} r="6.5" fill="none" stroke="#e53935" strokeWidth="2.4" />
+      <Circle cx={here} cy={mid(here)} r="3" fill="#e53935" />
+    </G>
+  );
+}
+const c0 = (day: boolean) => (day ? '#4a5468' : '#11162a');
+
+/** The inspector in the aisle: uniform, cap, the validator held out toward you */
+export const INSPECTOR_MACHINE = { x: 236, y: 520 };
+function Inspector() {
+  const m = INSPECTOR_MACHINE;
+  return (
+    <G>
+      {/* legs + body */}
+      <Rect x="262" y="430" width="16" height="120" rx="6" fill="#1b2135" />
+      <Rect x="282" y="430" width="16" height="120" rx="6" fill="#1b2135" />
+      <Path d="M250 330 Q280 316 312 330 L318 446 L246 446 Z" fill="#26345e" />
+      <Rect x="268" y="352" width="22" height="14" rx="2" fill="#ffd23f" />
+      {/* head + cap */}
+      <Circle cx="281" cy="300" r="22" fill="#d9a07a" />
+      <Path d="M257 294 Q281 266 305 294 Z" fill="#1b2135" />
+      <Rect x="254" y="290" width="40" height="6" rx="2" fill="#1b2135" />
+      <Rect x="276" y="276" width="10" height="8" rx="1" fill="#ffd23f" />
+      {/* arm out, holding the validator */}
+      <Path d={`M256 352 Q236 420 ${m.x + 10} ${m.y - 22}`} stroke="#26345e" strokeWidth="16" fill="none" strokeLinecap="round" />
+      <Rect x={m.x - 22} y={m.y - 26} width="44" height="52" rx="8" fill="#2b2b33" stroke="#111" strokeWidth="2" />
+      <Rect x={m.x - 15} y={m.y - 19} width="30" height="16" rx="3" fill="#3ddc84" opacity={0.85} />
+      <Rect x={m.x - 14} y={m.y + 4} width="28" height="5" rx="2" fill="#111" />
+    </G>
   );
 }
 
