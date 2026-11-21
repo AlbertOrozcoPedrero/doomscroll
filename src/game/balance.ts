@@ -513,17 +513,17 @@ export const BASE: Balance = {
   events: { maxActionsPerEvent: 8, maxActionsPerNight: 400, logSize: 40 },
 
   categories: {
-    pets: { view: [2, 4], like: [6, 10], sleep: 1, weight: 1.2 },
-    memes: { view: [3, 6], like: [4, 8], sleep: 0.5, weight: 1.4 },
-    food: { view: [1, 3], like: [5, 9], sleep: 1.5, weight: 1 },
-    travel: { view: [1, 3], like: [8, 14], sleep: 1, weight: 0.9 },
-    friends: { view: [2, 4], like: [10, 16], sleep: 0, weight: 0.7 },
-    drama: { view: [5, 9], like: [2, 5], sleep: -3, weight: 1 },
+    // every good category is the same for now (their own identities come later); the bad ones stay bad
+    pets: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    memes: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    food: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    travel: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    friends: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    drama: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
     news: { view: [-6, -2], like: [0, 2], sleep: -4, weight: 0.9 },
     ads: { view: [-4, -2], like: [0, 0], sleep: 3.5, weight: 1 },
-    crypto: { view: [-2, 6], like: [-5, 15], sleep: -1, weight: 0.6 },
-    // a good category that pays more than most, but puts you to sleep fast
-    asmr: { view: [4, 7], like: [8, 13], sleep: 7, weight: 0.7 },
+    crypto: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    asmr: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
     ex: { view: [-8, -4], like: [-10, -6], sleep: -5, weight: 0.35 },
   },
 

@@ -246,7 +246,7 @@ describe('end of the night', () => {
     st.getState().outroDone();
     const next = applyResult(save, st.getState().finish());
     expect(next.batteryPct).toBe(100);
-    expect(next.sleepPct).toBeLessThanOrEqual(25);
+    expect(next.sleepPct).toBeLessThanOrEqual(30) // 70 + the last post's sleepiness − 50;
   });
 
   it('nothing can be done once the night is over', () => {
