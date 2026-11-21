@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ItemTile } from '../components/ItemTile';
 import { runBalance } from '../game/locations';
-import { Glyph, ICON_COLOR, IconLabel, IconText, UpgradeGlyph } from '../components/Icons';
+import { Brain, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
+import { ShopGrid } from '../components/ShopGrid';
+import { totalNights } from '../game/run';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TypeChip } from '../components/Chips';
@@ -113,34 +115,43 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top + 10 }]} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
-        <View style={styles.header}>
-          <View>
-            <IconText style={styles.morning}>☀️ Morning · Day {save.day}</IconText>
-            <IconText style={styles.balance} testID="balance">
-              🧠 {short(save.dopamine)}
-            </IconText>
+        {/* a profile: your handle, the brain as the profile picture, your brains */}
+        <Text style={styles.handle}>@dopamine.dealer</Text>
+        <View style={styles.profileRow}>
+          <View style={styles.avatarRing}>
+            <View style={styles.avatar}>
+              <Brain size={30} />
+            </View>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={styles.targetLabel}>Tonight’s target</Text>
-            <IconText style={styles.target}>🧠 {short(nightTarget(save, save.day))}</IconText>
+          <View>
+            <Text style={styles.balance} testID="balance">
+              {short(save.dopamine)}
+            </Text>
+            <Text style={styles.balanceLabel}>brains</Text>
           </View>
         </View>
+        {/* tabs as story circles */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>
           {(
             [
-              ['shop', 'Shop'],
-              ['friends', `Friends ${save.friends.length}`],
-              ['apps', `Apps ${save.apps.length}`],
-              ['items', `Items ${save.items.length}`],
-              ['algorithm', 'My algorithm'],
-            ] as [Tab, string][]
-          ).map(([id, label]) => (
+              ['shop', 'Shop', 'cart'],
+              ['friends', `Friends ${save.friends.length}`, 'people'],
+              ['apps', `Apps ${save.apps.length}`, 'grid'],
+              ['items', `Items ${save.items.length}`, 'bag'],
+              ['algorithm', 'Algorithm', 'chart'],
+            ] as [Tab, string, IconName][]
+          ).map(([id, label, icon]) => (
             <Pressable key={id} onPress={() => {
               if (!tourAllows(`tab:${id}`)) return;
               setTab(id);
               tourNotify(`tab:${id}`);
-            }} style={[styles.tab, tab === id && styles.tabActive]} ref={tourRef(`tab-${id}`)} testID={`tab-${id}`}>
-              <Text style={[styles.tabText, tab === id && styles.tabTextActive]}>{label}</Text>
+            }} style={styles.tab} ref={tourRef(`tab-${id}`)} testID={`tab-${id}`}>
+              <View style={[styles.tabRing, tab === id && styles.tabRingOn]}>
+                <View style={[styles.tabCircle, tab === id && styles.tabCircleOn]}>
+                  <Icon name={icon} size={22} color={tab === id ? '#fff' : colors.textDim} strokeWidth={2.1} shadow={false} />
+                </View>
+              </View>
+              <Text style={[styles.tabText, tab === id && styles.tabTextActive]} numberOfLines={1}>{label}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -149,55 +160,28 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 130 }]}>
         {tab === 'shop' && shop && (
           <>
-            {/* Offers (refresh re-rolls offers and packs) */}
-            <IconText style={styles.section}>🛒 Offers</IconText>
-            <View style={{ zIndex: 10 }}>
-            <CardRow count={shop.offers.length}>
-              {shop.offers.map((o) => {
-                const cost = offerCost(save, o);
-                return (
-                  <MiniCard
-                    key={o.id}
-                    kind={o.kind}
-                    keyId={o.key}
-                    width={cardW}
-                    price={o.sold ? undefined : cost === null ? 'Full' : `🧠 ${cost}`}
-                    priceState={cost !== null && save.dopamine >= cost ? 'ok' : 'poor'}
-                    dim={o.sold}
-                    stamp={o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : undefined}
-                    onPress={() => {
-                      setOfferOpen(o.id);
-                      tourNotify('offer');
-                    }}
-                    onLongPress={() => setPeek(o.id)}
-                    onPressOut={() => setPeek(null)}
-                    testID={`offer-${o.id}`}
-                  />
-                );
-              })}
-            </CardRow>
+            {/* the shop is a gapless 3×3 grid, edge to edge: offers, packs, then refresh + continue */}
+            <View style={{ marginHorizontal: -16, marginTop: -16 }}>
+              <ShopGrid
+                save={save}
+                shop={shop}
+                target={nightTarget(save, save.day)}
+                nights={totalNights(save)}
+                refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `🧠 ${rerollCost(save)}`}
+                canRefresh={save.dopamine >= rerollCost(save) && refreshesLeft(save) > 0}
+                onOffer={(id) => {
+                  setOfferOpen(id);
+                  tourNotify('offer');
+                }}
+                onPeek={setPeek}
+                onPack={buyPack}
+                onRefresh={() => run().reroll()}
+                onStart={() => {
+                  tourNotify('startNight');
+                  onStart();
+                }}
+              />
             </View>
-            {shop.offers.length === 0 && <Text style={styles.help}>Nothing left to offer.</Text>}
-
-            <IconText style={styles.section}>📦 Packs</IconText>
-            <CardRow count={shop.packs.length}>
-              {shop.packs.map((p) => {
-                const def = PACK_MAP[p.packId];
-                const cost = packCost(save, def.id);
-                return (
-                  <PackArt
-                    key={p.id}
-                    def={def}
-                    price={cost}
-                    width={cardW}
-                    state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'}
-                    onPress={() => buyPack(p.id)}
-                    testID={`pack-${p.id}`}
-                  />
-                );
-              })}
-            </CardRow>
-
           </>
         )}
 
@@ -294,25 +278,16 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
 
       </ScrollView>
 
-      <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
-        {/* Refresh re-rolls the whole shop (offers and packs), so it sits with the global actions */}
-        {tab === 'shop' && shop && (
-          <Pressable
-            onPress={() => run().reroll()}
-            disabled={save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0}
-            style={[styles.refreshBtn, (save.dopamine < rerollCost(save) || refreshesLeft(save) <= 0) && styles.buyBtnDisabled]}
-            testID="reroll"
-          >
-            <IconText style={styles.refreshText}>{refreshesLeft(save) <= 0 ? '🔄 used' : rerollCost(save) === 0 ? '🔄 free' : `🔄 🧠 ${rerollCost(save)}`}</IconText>
+      {tab !== 'shop' && (
+        <View style={[styles.startWrap, { paddingBottom: insets.bottom + 14 }]}>
+          <Pressable style={styles.startBtn} onPress={() => {
+            tourNotify('startNight');
+            onStart();
+          }} ref={tourRef("start-night")} testID="start-night">
+            <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
           </Pressable>
-        )}
-        <Pressable style={styles.startBtn} onPress={() => {
-          tourNotify('startNight');
-          onStart();
-        }} ref={tourRef("start-night")} testID="start-night">
-          <Text style={styles.startText}>Continue to Night {save.day} ›</Text>
-        </Pressable>
-      </View>
+        </View>
+      )}
 
       {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
       {(() => {
@@ -367,13 +342,21 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   morning: { color: colors.textDim, fontWeight: '700' },
-  balance: { color: colors.dopamine, fontSize: 36, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  balance: { color: colors.dopamine, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  balanceLabel: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: -2 },
+  handle: { color: colors.text, fontWeight: '900', fontSize: 16 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
+  avatarRing: { width: 62, height: 62, borderRadius: 31, borderWidth: 2.5, borderColor: '#ff4d9a', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
   targetLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   target: { color: colors.text, fontSize: 22, fontWeight: '900', marginBottom: 4 },
-  tabs: { flexDirection: 'row', gap: 5, marginTop: 10, marginBottom: 10 },
-  tab: { paddingHorizontal: 9, paddingVertical: 7, borderRadius: 11, backgroundColor: colors.surface },
-  tabActive: { backgroundColor: colors.accent2 },
-  tabText: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
+  tabs: { flexDirection: 'row', gap: 6, marginTop: 12, marginBottom: 10 },
+  tab: { alignItems: 'center', width: 66, gap: 4 },
+  tabRing: { width: 54, height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  tabRingOn: { borderWidth: 2.5, borderColor: '#ff4d9a' },
+  tabCircle: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  tabCircleOn: { backgroundColor: colors.accent2 },
+  tabText: { color: colors.textDim, fontWeight: '800', fontSize: 11 },
   tabTextActive: { color: '#fff' },
   content: { padding: 16, gap: 10 },
   label: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: 4 },

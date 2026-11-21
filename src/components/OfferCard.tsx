@@ -18,7 +18,7 @@ import { tourRef } from '../tour/tour';
 import { TourOverlay } from '../tour/TourOverlay';
 
 /** Card colour per offer kind (matches the pack colours). */
-const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
+export const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
   phone: { from: '#3a5bd9', to: '#1d2770', label: 'ACCOUNT' },
   feed: { from: '#e8833a', to: '#a3264f', label: 'FEED' },
   category: { from: '#24a878', to: '#0e5446', label: 'CATEGORY' },
@@ -29,7 +29,7 @@ const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: st
 /** Same proportions as a pack, so offers, packs and items line up. */
 export const CARD_RATIO = 1.45;
 
-function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; width: number }) {
+export function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; width: number }) {
   const big = width * 0.46;
   if (kind === 'friends')
     return (
@@ -64,7 +64,7 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
 }
 
 /** Short name under the art. */
-function shortName(kind: ShopOffer['kind'], key: string): string {
+export function shortName(kind: ShopOffer['kind'], key: string): string {
   if (kind === 'friends') return FRIEND_MAP[key].title.replace(/^The /, '');
   if (kind === 'items') return itemInfo(key).name;
   if (kind === 'phone') return UPGRADES.find((u) => u.id === key)?.name ?? key;
