@@ -21,28 +21,31 @@ beforeEach(() => {
 });
 
 describe('shop', () => {
-  it('a friend offer opens as a friend row with Add friend; one you have shows Level up and levels it', async () => {
+  it('a friend offer opens as a card with Add; one you have shows Level up; buying plays the card animation, then takes it', async () => {
     const base = useRunStore.getState().save!;
     useRunStore.setState({ save: { ...base, friends: ['memes-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'friends-like', sold: false }, { id: 'fB', kind: 'friends', key: 'memes-see', sold: false }] } } });
     await render(<App />);
     await fireEvent.press(screen.getByTestId('offer-fA'));
-    expect(screen.getByLabelText('Add')).toBeTruthy();
+    expect(screen.getByTestId('offer-card-fA')).toBeTruthy();
+    expect(screen.getByLabelText(/^Add · /)).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
+    expect(useRunStore.getState().save!.friends).toEqual(['memes-see']); // not yet: the card is being used
+    await settle(3000);
     expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
-    expect(screen.getByLabelText('Level up')).toBeTruthy();
-    expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
-    expect(screen.getByTestId('level-memes-see')).toBeTruthy(); // shows the level you'd get: Lv 2
+    expect(screen.getByLabelText(/^Level up · /)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('buy-fB'));
+    await settle(3000);
     expect(useRunStore.getState().save!.friendLevels?.['memes-see']).toBe(2);
   });
 
-  it('tap an offer → its card → Buy: sold, card closes', async () => {
+  it('tap an offer → its card → Buy: the card is used, then sold and the dialog closes', async () => {
     await render(<App />);
     const offer = useRunStore.getState().save!.shop!.offers[0];
     await fireEvent.press(screen.getByTestId(`offer-${offer.id}`));
     await fireEvent.press(screen.getByTestId(`buy-${offer.id}`));
+    await settle(3000);
     expect(useRunStore.getState().save!.shop!.offers[0].sold).toBe(true);
     expect(screen.queryByTestId('offer-sheet')).toBeNull();
   });

@@ -69,7 +69,7 @@ function MiniArt({ c, size }: { c: Choice; size: number }) {
 const shortName = (c: Choice) => (c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title.split(' · ')[0]);
 
 /** The card itself: rarity edge (gold when selected), name, icon, effect */
-function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.ReactNode; selected?: boolean; w: number }) {
+export function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.ReactNode; selected?: boolean; w: number }) {
   return (
     <LinearGradient colors={selected ? GOLD : EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge} testID={selected ? `float-selected-${c.key}` : undefined}>
       <View style={[styles.card, selected && styles.cardOn]}>
@@ -209,7 +209,7 @@ type Rect = { x: number; y: number; w: number; h: number };
  * items fly along a rising arc into the items icon (shrinking into it), friends fly up and vanish, and
  * upgrades (applied right away) disintegrate into flying pieces. All in window coordinates.
  */
-function UsedCard({ c, effect, from, mid, to, real, w, h, index, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; real?: boolean; w: number; h: number; index: number; onDone: () => void }) {
+export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startScale = 1.12, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; real?: boolean; w: number; h: number; index: number; startScale?: number; onDone: () => void }) {
   const a = useRef(new Animated.Value(0)).current; // to the middle
   const pulse = useRef(new Animated.Value(0)).current; // used
   const fly = useRef(new Animated.Value(0)).current; // away (arc, or crumbling)
@@ -244,7 +244,7 @@ function UsedCard({ c, effect, from, mid, to, real, w, h, index, onDone }: { c: 
   const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), to ? arcY : up ? fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.y - mid.y] }) : 0);
   const BIG = 1.4;
   const scale = Animated.multiply(
-    Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [1.12, BIG] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
+    Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [startScale, BIG] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
     fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : up ? 0.85 : 1.04] }),
   );
   // flying: stays solid until it lands; crumbling: gone in the first part of the burst
@@ -305,6 +305,18 @@ function UsedCard({ c, effect, from, mid, to, real, w, h, index, onDone }: { c: 
     </>
   );
 }
+
+/** What a card does, short: "5 ❤️ per night → 6 ❤️ per night", a friend's effect, an item's text */
+export function choiceEffect(save: SaveData, c: Choice): string {
+  if (c.kind === 'friends') return FRIEND_MAP[c.key] ? friendText(FRIEND_MAP[c.key], save.friends.includes(c.key) ? friendLevel(save, c.key) + 1 : 1) : c.description;
+  const ch = describeChange(save, c.kind, c.key);
+  if (!ch) return c.description;
+  if (c.kind === 'category') return `${ch.from} → ${ch.to} 🧠 per ${parseCategory(c.key).action === 'see' ? 'view' : 'like'}`;
+  return `${ch.from} → ${ch.to}`;
+}
+
+/** Card size for floating cards (shared by packs and the offer dialog) */
+export const floatCardW = (width: number, n: number) => Math.min(width * (n >= 4 ? 0.27 : 0.3), 124);
 
 export function PackFloating({
   open, save, installed, slots, onPick, onDone,
@@ -377,14 +389,7 @@ export function PackFloating({
     setOrder(next);
   };
 
-  /** What the card does, short: "5 ❤️ per night → 6 ❤️ per night", a friend's effect, an item's text */
-  const effectText = (c: Choice): string => {
-    if (c.kind === 'friends') return FRIEND_MAP[c.key] ? friendText(FRIEND_MAP[c.key], c.title.includes('Lvl') ? friendLevel(save, c.key) + 1 : 1) : c.description;
-    const ch = describeChange(save, c.kind, c.key);
-    if (!ch) return c.description;
-    if (c.kind === 'category') return `${ch.from} → ${ch.to} 🧠 per ${parseCategory(c.key).action === 'see' ? 'view' : 'like'}`;
-    return `${ch.from} → ${ch.to}`;
-  };
+  const effectText = (c: Choice) => choiceEffect(save, c);
 
   const full = () => installed.length >= slots;
   const takeAll = (list: Choice[]) => {

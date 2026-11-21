@@ -3,17 +3,17 @@ import { ItemTile } from './ItemTile';
 import { runBalance } from '../game/locations';
 import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon, UpgradeGlyph } from './Icons';
 import { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
 import { TYPE_MAP } from '../game/content';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo } from '../game/items';
-import { describeChange, describeChoice, friendLevel, parseCategory } from '../game/shop';
+import { describeChange, describeChoice, parseCategory } from '../game/shop';
 import { SaveData, ShopOffer, TypeId } from '../game/types';
-import { categoryLevel, UPGRADES } from '../game/economy';
+import { UPGRADES } from '../game/economy';
 import { colors } from '../theme';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
-import { FriendAvatar, FriendButton, FriendRow } from './Friends';
+import { FriendAvatar } from './Friends';
 import { tourRef } from '../tour/tour';
 import { TourOverlay } from '../tour/TourOverlay';
 
@@ -169,79 +169,6 @@ export function CardTooltip({ offer, save }: { offer: ShopOffer; save: SaveData 
         change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
       />
     </View>
-  );
-}
-
-/** Full description + Buy, shown when an offer card is tapped. */
-export function OfferSheet({
-  offer,
-  save,
-  cost,
-  onBuy,
-  onClose,
-}: {
-  offer: ShopOffer | null;
-  save: SaveData;
-  cost: number | null;
-  onBuy: () => void;
-  onClose: () => void;
-}) {
-  if (!offer) return null;
-  const b = runBalance(save);
-  const c = describeChoice(offer.kind, offer.key, save);
-  const can = !offer.sold && cost !== null && save.dopamine >= cost;
-  const perkLvl = offer.kind === 'category' ? categoryLevel(save, parseCategory(offer.key).type, parseCategory(offer.key).action) + 1 : undefined;
-  // Friends look exactly like in a Friend Requests pack: one row with the Add friend / Level up button.
-  if (offer.kind === 'friends') {
-    const owned = save.friends.includes(offer.key);
-    // the dialog is the same either way; only the button says what taking this friend does
-    const label = offer.sold ? (owned ? 'Levelled up' : 'Added') : cost === null ? 'Friends full' : owned ? 'Level up' : 'Add';
-    return (
-      <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-        <Pressable style={[styles.sheetBg, { padding: 8 }]} onPress={onClose}>
-          <Pressable style={[styles.sheet, { padding: 12 }]} onPress={() => {}} testID="offer-sheet">
-            <Text style={styles.sheetTitle}>Friend suggestion</Text>
-            <FriendRow
-              id={offer.key}
-              level={owned ? friendLevel(save, offer.key) + (offer.sold ? 0 : 1) : 1}
-              action={<FriendButton label={label} onPress={onBuy} disabled={!can} testID={`buy-${offer.id}`} />}
-            />
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Text style={styles.close}>Close</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-        <TourOverlay layer="modal" />
-    </Modal>
-    );
-  }
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.sheetBg} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}} testID="offer-sheet">
-          <View style={{ alignItems: 'center' }}>
-            <MiniCard kind={offer.kind} keyId={offer.key} width={110} />
-          </View>
-          <ChoiceTitle kind={offer.kind} keyId={offer.key} fallback={c.title} level={perkLvl} />
-          <ChoiceDetail
-            kind={offer.kind}
-            keyId={offer.key}
-            fallback={c.description}
-            stepPct={b.typeBias.stepPct}
-            seeAmount={b.categoryPerk.seenPerLevel}
-            likeAmount={b.categoryPerk.likePerLevel}
-            change={offer.sold ? null : describeChange(save, offer.kind, offer.key)}
-          />
-          <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} ref={tourRef(`buy-${offer.id}`)} testID={`buy-${offer.id}`}>
-            <IconText style={styles.buyText}>{offer.sold ? 'Sold' : cost === null ? 'Full' : `Buy · 🧠 ${cost}`}</IconText>
-          </Pressable>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Text style={styles.close}>Close</Text>
-          </Pressable>
-        </Pressable>
-      </Pressable>
-      <TourOverlay layer="modal" />
-    </Modal>
   );
 }
 

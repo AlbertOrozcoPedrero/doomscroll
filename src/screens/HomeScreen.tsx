@@ -6,7 +6,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TypeChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
-import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard, OfferSheet } from '../components/OfferCard';
+import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard } from '../components/OfferCard';
+import { OfferDialog } from '../components/OfferDialog';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
@@ -39,8 +40,8 @@ import {
 import { SaveData, ShopOffer } from '../game/types';
 import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
-import { measureTarget, setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
-import { flyItem, ItemFlyLayer } from '../components/ItemFly';
+import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
+import { ItemFlyLayer } from '../components/ItemFly';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -326,17 +327,15 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
       })()}
 
       {shop && (
-        <OfferSheet
+        <OfferDialog
           offer={shop.offers.find((o) => o.id === offerOpen) ?? null}
           save={save}
           cost={(() => {
             const o = shop.offers.find((x) => x.id === offerOpen);
             return o ? offerCost(save, o) : null;
           })()}
+          // (the dialog plays the card's animation first, then buys)
           onBuy={() => {
-            // a bought item flies from its card into the Items tab (once the sheet is down)
-            const o = shop.offers.find((x) => x.id === offerOpen);
-            if (o?.kind === 'items') measureTarget([`offer-${o.id}`]).then((r) => flyItem(o.key, r, 260));
             run().buyOffer(offerOpen!);
             setOfferOpen(null);
             tourNotify('buy');
