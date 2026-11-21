@@ -1,7 +1,8 @@
 /**
  * A chip you can tap for what it is: a friend, an app, an item or a pack mentioned in the effects box.
  * The tooltip opens in its own transparent layer (a Modal) at the chip's place on screen, so it's always on
- * top (never behind the HUD or another post) and lands right under the chip (or above it, near the bottom).
+ * top (never behind the HUD or another post) and sits above the chip, so the thumb that tapped it doesn't cover it
+ * (below it only when there's no room above).
  * Tap the chip again, or anywhere, to close it.
  */
 import { ReactNode, useRef, useState } from 'react';
@@ -15,8 +16,8 @@ export function TipChip({ icon, label, title, text, card, testID }: { icon?: Rea
   const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const { width: W, height: H } = useWindowDimensions();
   const open = () => ref.current?.measureInWindow((x, y, w, h) => setAt({ x, y, w, h }));
-  // below the chip, unless that would run off the bottom: then above it
-  const below = at ? at.y + at.h + 160 < H : true;
+  // above the chip (the thumb is below it); below only when it's near the top of the screen
+  const below = at ? at.y < 150 : false;
   return (
     <>
       <View
