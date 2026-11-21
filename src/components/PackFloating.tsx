@@ -1,23 +1,21 @@
 /**
  * Pack layout 2: the cards float in a ring (triangle for 3, square for 4, pentagon for 5) around the
- * "Pick N" chip. Tap a card to select it, then Confirm to take the selected ones; Skip leaves the pack.
- * Long-press a card to drag it: hovering another card swaps the two (that card slides into the empty
- * place), dropping settles it. Moving cards is just for fun: it changes nothing.
+ * "Pick N" chip. Each card: name, icon, what it does. Tap a card to select it (it grows and turns gold),
+ * then Confirm to take the selected ones; Skip leaves the pack. Drag a card to move it: hovering another
+ * card swaps the two (that card slides into the empty place). Moving cards is just for fun.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { FRIEND_MAP } from '../game/friends';
-import { Choice, describeChange, OpenPack, parseCategory } from '../game/shop';
-import { categoryLevel } from '../game/economy';
+import { FRIEND_MAP, friendText } from '../game/friends';
+import { Choice, describeChange, friendLevel, OpenPack, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
-import { getBalance } from '../game/balance';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
 import { ItemTile } from './ItemTile';
-import { Glyph, Icon, UpgradeGlyph } from './Icons';
-import { ChoiceDetail, ChoiceTitle } from './Chips';
+import { Glyph, UpgradeGlyph } from './Icons';
+import { RichText } from './Chips';
 
 const ND = Platform.OS !== 'web';
 const haptic = (f: () => Promise<void>) => {
@@ -29,7 +27,9 @@ const EDGE: Record<string, [string, string]> = {
   rare: ['#9cc0ff', '#2f5fe0'],
   legend: ['#fff1a8', '#ffb300'],
 };
-const LONG_PRESS_MS = 350;
+const GOLD: [string, string] = ['#fff1a8', '#ffb300'];
+/** a drag starts once the finger moves this far (less is a tap) */
+const DRAG_START = 6;
 
 type P = { x: number; y: number };
 
@@ -60,10 +60,13 @@ function MiniArt({ c, size }: { c: Choice; size: number }) {
   );
 }
 
+/** "Ad Blocker", not "Ad Blocker · Lvl 2/5" (the effect line says what changes) */
+const shortName = (c: Choice) => (c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title.split(' · ')[0]);
+
 function Floater({
-  c, slot, w, h, index, selected, onTap, onDragStart, onDragMove, onDrop,
+  c, effect, slot, w, h, index, selected, onTap, onDragStart, onDragMove, onDrop,
 }: {
-  c: Choice; slot: P; w: number; h: number; index: number; selected: boolean;
+  c: Choice; effect: React.ReactNode; slot: P; w: number; h: number; index: number; selected: boolean;
   onTap: () => void; onDragStart: () => void; onDragMove: (centre: P) => void; onDrop: () => void;
 }) {
   const pos = useRef(new Animated.ValueXY({ x: slot.x - w / 2, y: slot.y - h / 2 })).current;
@@ -74,12 +77,12 @@ function Floater({
   const dragging = useRef(false);
   const [isDragging, setDragging] = useState(false);
 
-  // float in place: a slow bob, each card out of step with the others
+  // float in place: a slow, gentle bob, each card out of step with the others
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: 1400 + index * 170, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
-        Animated.timing(bob, { toValue: 0, duration: 1400 + index * 170, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
+        Animated.timing(bob, { toValue: 1, duration: 2200 + index * 260, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
+        Animated.timing(bob, { toValue: 0, duration: 2200 + index * 260, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
       ]),
     );
     const t = setTimeout(() => loop.start(), index * 220);
@@ -99,12 +102,8 @@ function Floater({
   cb.current = { onTap, onDragStart, onDragMove, onDrop };
 
   const pan = useMemo(() => {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let moved = false;
     let base: P = { x: 0, y: 0 };
     const end = (drop: boolean) => {
-      if (timer) clearTimeout(timer);
-      timer = null;
       if (dragging.current) {
         dragging.current = false;
         setDragging(false);
@@ -112,29 +111,23 @@ function Floater({
         const s = slotRef.current;
         Animated.spring(pos, { toValue: { x: s.x - w / 2, y: s.y - h / 2 }, friction: 7, tension: 70, useNativeDriver: false }).start();
         cb.current.onDrop();
-      } else if (drop && !moved) cb.current.onTap();
+      } else if (drop) cb.current.onTap();
     };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => !dragging.current,
-      onPanResponderGrant: () => {
-        moved = false;
-        timer = setTimeout(() => {
-          timer = null;
-          if (moved) return;
+      onPanResponderGrant: () => {},
+      onPanResponderMove: (_, g) => {
+        // a tap selects; moving the finger picks the card up right away (no long press)
+        if (!dragging.current) {
+          if (Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
           dragging.current = true;
           setDragging(true);
           base = { x: slotRef.current.x - w / 2, y: slotRef.current.y - h / 2 };
-          haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+          haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
           Animated.spring(lift, { toValue: 1, friction: 6, useNativeDriver: false }).start();
           cb.current.onDragStart();
-        }, LONG_PRESS_MS);
-      },
-      onPanResponderMove: (_, g) => {
-        if (!dragging.current) {
-          if (Math.abs(g.dx) > 8 || Math.abs(g.dy) > 8) moved = true;
-          return;
         }
         pos.setValue({ x: base.x + g.dx, y: base.y + g.dy });
         cb.current.onDragMove({ x: base.x + g.dx + w / 2, y: base.y + g.dy + h / 2 });
@@ -144,13 +137,17 @@ function Floater({
     });
   }, [pos, lift, w, h]);
 
-  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-4, 4] });
-  const rot = bob.interpolate({ inputRange: [0, 1], outputRange: [index % 2 ? '-2deg' : '2deg', index % 2 ? '2deg' : '-2deg'] });
-  const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [selected ? 1.06 : 1, 1.14] });
+  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-2, 2] });
+  // selected: bigger (the size is a transform, so nothing inside re-wraps)
+  const sel = useRef(new Animated.Value(selected ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(sel, { toValue: selected ? 1 : 0, friction: 6, tension: 80, useNativeDriver: false }).start();
+  }, [selected, sel]);
+  const scale = Animated.add(1, Animated.add(Animated.multiply(sel, 0.12), Animated.multiply(lift, 0.08)));
   return (
     <Animated.View
       {...pan.panHandlers}
-      style={{ position: 'absolute', width: w, height: h, left: pos.x, top: pos.y, zIndex: isDragging ? 10 : 1, transform: [{ scale }] }}
+      style={{ position: 'absolute', width: w, height: h, left: pos.x, top: pos.y, zIndex: isDragging ? 10 : selected ? 5 : 1, transform: [{ scale }] }}
       testID={`float-${c.key}`}
       accessibilityRole="button"
       accessibilityLabel={c.title}
@@ -159,22 +156,18 @@ function Floater({
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onTap()}
     >
-      <Animated.View style={{ flex: 1, transform: [{ translateY: ty }, { rotate: rot }] }}>
-        <LinearGradient colors={EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.edge, selected && styles.edgeOn]}>
-          <View style={styles.card}>
-            <View style={styles.art}>
-              <MiniArt c={c} size={w * 0.62} />
-            </View>
-            <Text style={styles.name} numberOfLines={2}>
-              {c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title}
+      <Animated.View style={[{ flex: 1, transform: [{ translateY: ty }] }, selected && styles.glow]}>
+        <LinearGradient colors={selected ? GOLD : EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge} testID={selected ? `float-selected-${c.key}` : undefined}>
+          <View style={[styles.card, selected && styles.cardOn]}>
+            <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {shortName(c)}
             </Text>
+            <View style={styles.art}>
+              <MiniArt c={c} size={w * 0.5} />
+            </View>
+            <View style={styles.effect}>{effect}</View>
           </View>
         </LinearGradient>
-        {selected && (
-          <View style={styles.check} testID={`float-selected-${c.key}`}>
-            <Icon name="check" size={14} color="#fff" strokeWidth={3} shadow={false} />
-          </View>
-        )}
       </Animated.View>
     </Animated.View>
   );
@@ -187,7 +180,6 @@ export function PackFloating({
   onPick: (choice: Choice, replaceIndex?: number) => void; onDone: () => void;
 }) {
   const { width, height } = useWindowDimensions();
-  const b = getBalance();
   const choices = open.choices.filter((c) => !open.taken.includes(c.key));
   const n = choices.length;
   const done = open.picksLeft <= 0;
@@ -200,13 +192,13 @@ export function PackFloating({
   if (shown.join('|') !== order.join('|')) setOrder(shown);
 
   const [selected, setSelected] = useState<string[]>([]);
-  const [focus, setFocus] = useState<string | null>(null);
   const [queue, setQueue] = useState<Choice[]>([]); // friends waiting for a free slot (replace flow)
   const dragKey = useRef<string | null>(null);
 
-  const w = Math.min(width * (n >= 4 ? 0.26 : 0.29), 120);
-  const h = w * 1.32;
-  const r = Math.min(width * (n >= 5 ? 0.33 : 0.3), height * 0.22);
+  // sized so a pentagon's neighbours never overlap, even with a selected (bigger) card
+  const w = Math.min(width * (n >= 4 ? 0.27 : 0.3), 124);
+  const h = w * 1.42;
+  const r = Math.min(width * (n >= 5 ? 0.35 : 0.32), height * 0.24);
   const areaH = r * 2 + h + 20;
   const places = ringSlots(shown.length, width / 2, areaH / 2, r);
   const placeOf = (k: string) => places[shown.indexOf(k)] ?? { x: width / 2, y: areaH / 2 };
@@ -214,7 +206,6 @@ export function PackFloating({
   const toggle = (k: string) => {
     if (done) return;
     haptic(() => Haptics.selectionAsync());
-    setFocus(k);
     setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k].slice(-max)));
   };
 
@@ -239,6 +230,15 @@ export function PackFloating({
     setOrder(next);
   };
 
+  /** What the card does, short: "5 ❤️ per night → 6 ❤️ per night", a friend's effect, an item's text */
+  const effectText = (c: Choice): string => {
+    if (c.kind === 'friends') return FRIEND_MAP[c.key] ? friendText(FRIEND_MAP[c.key], c.title.includes('Lvl') ? friendLevel(save, c.key) + 1 : 1) : c.description;
+    const ch = describeChange(save, c.kind, c.key);
+    if (!ch) return c.description;
+    if (c.kind === 'category') return `${ch.from} → ${ch.to} 🧠 per ${parseCategory(c.key).action === 'see' ? 'view' : 'like'}`;
+    return `${ch.from} → ${ch.to}`;
+  };
+
   const full = () => installed.length >= slots;
   const takeAll = (list: Choice[]) => {
     for (let i = 0; i < list.length; i++) {
@@ -256,7 +256,6 @@ export function PackFloating({
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
     const list = selected.map((k) => choices.find((c) => c.key === k)).filter(Boolean) as Choice[];
     setSelected([]);
-    setFocus(null);
     takeAll(list);
   };
 
@@ -279,14 +278,13 @@ export function PackFloating({
     );
   }
 
-  const focused = choices.find((c) => c.key === focus) ?? null;
   return (
     <View style={styles.wrap} testID="pack-floating">
       <Text style={styles.title}>{open.pack.name}</Text>
       <View style={{ width, height: areaH }}>
         {/* the pick count sits in the middle of the ring */}
         <View style={[styles.chip, { left: width / 2 - 50, top: areaH / 2 - 16 }, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count" pointerEvents="none">
-          <Text style={styles.chipText}>{done ? 'All picked' : `Pick ${max}${selected.length ? ` · ${selected.length}/${max}` : ''}`}</Text>
+          <Text style={styles.chipText}>{done ? 'All picked' : `Pick ${max}`}</Text>
         </View>
         {/* rendered in a fixed order (only their places change): re-ordering the views mid-drag would cancel the touch */}
         {keys.map((k, i) => {
@@ -300,6 +298,7 @@ export function PackFloating({
               h={h}
               index={i}
               selected={selected.includes(k)}
+              effect={<RichText text={effectText(c)} size={10} color={colors.textDim} center iconTypes />}
               onTap={() => toggle(k)}
               onDragStart={() => (dragKey.current = k)}
               onDragMove={onDragMove}
@@ -307,17 +306,6 @@ export function PackFloating({
             />
           );
         })}
-      </View>
-      {/* what the last tapped card does */}
-      <View style={styles.detail} testID="float-detail">
-        {focused ? (
-          <>
-            <ChoiceTitle kind={focused.kind} keyId={focused.key} fallback={focused.title} level={focused.kind === 'category' ? categoryLevel(save, parseCategory(focused.key).type, parseCategory(focused.key).action) + 1 : undefined} />
-            <ChoiceDetail kind={focused.kind} keyId={focused.key} fallback={focused.description} stepPct={b.typeBias.stepPct} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={focused.kind === 'friends' ? null : describeChange(save, focused.kind, focused.key)} />
-          </>
-        ) : (
-          <Text style={styles.hint}>{done ? 'All picked.' : 'Tap cards to select them · long-press to move them'}</Text>
-        )}
       </View>
       <View style={styles.footer}>
         {!done && (
@@ -334,18 +322,17 @@ export function PackFloating({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 6 },
+  wrap: { alignItems: 'center', gap: 18 },
   title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
   edge: { flex: 1, borderRadius: 16, padding: 2.5 },
-  edgeOn: { padding: 4, shadowColor: '#ffd23f', shadowOpacity: 0.9, shadowRadius: 12, elevation: 8 },
-  card: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, padding: 6, alignItems: 'center', justifyContent: 'space-between' },
+  glow: { borderRadius: 16, shadowColor: '#ffcc33', shadowOpacity: 0.85, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
+  card: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, paddingHorizontal: 6, paddingVertical: 7, alignItems: 'center', justifyContent: 'space-between', gap: 3 },
+  cardOn: { backgroundColor: '#2e2714' },
+  effect: { minHeight: 26, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, fontWeight: '800', fontSize: 11, textAlign: 'center' },
-  check: { position: 'absolute', right: -6, top: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: '#2fbf71', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   chip: { position: 'absolute', width: 100, height: 32, borderRadius: 16, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center' },
   chipText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13 },
-  detail: { minHeight: 64, alignSelf: 'stretch', marginHorizontal: 20, backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 14, padding: 10, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  hint: { color: colors.textDim, fontSize: 13, textAlign: 'center' },
   footer: { alignSelf: 'stretch', paddingHorizontal: 24, gap: 10, marginTop: 8 },
   confirm: { backgroundColor: colors.accent, borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
   confirmText: { color: '#fff', fontWeight: '900', fontSize: 16 },
