@@ -135,11 +135,11 @@ export function FriendCategory({ id, iconOnly }: { id: string; iconOnly?: boolea
   );
 }
 
-/** Round category badge for an avatar corner (star = any category). */
-function CategoryBadge({ type, size }: { type?: TypeId; size: number }) {
+/** Category badge for an avatar corner: the same square icon chip as everywhere (star = any category), on a solid backing. */
+function CategoryBadge({ type }: { type?: TypeId }) {
   return (
-    <View style={[styles.badge, styles.catBadge, { width: size, height: size, borderRadius: size / 2 }]} testID={`cat-badge-${type ?? 'all'}`}>
-      {type ? <TypeIcon type={type} size={size * 0.62} strokeWidth={2.4} /> : <Icon name="star" size={size * 0.62} color="#fff" shadow={false} />}
+    <View style={styles.catBadge} testID={`cat-badge-${type ?? 'all'}`}>
+      {type ? <TypeChip type={type} small /> : <AllChip small />}
     </View>
   );
 }
@@ -154,12 +154,12 @@ function FriendBadges({ id, size }: { id: string; size: number }) {
       <View style={[styles.corner, { left: -4, top: -4 }]}>
         <RarityBadge rarity={f.rarity} size={size} />
       </View>
-      <View style={[styles.corner, { left: -4, bottom: -4 }]}>
-        <CategoryBadge type={cats[0]} size={size} />
+      <View style={[styles.corner, { left: -6, bottom: -5 }]}>
+        <CategoryBadge type={cats[0]} />
       </View>
       {cats.length > 1 && (
-        <View style={[styles.corner, { right: -4, bottom: -4 }]}>
-          <CategoryBadge type={cats[1]} size={size} />
+        <View style={[styles.corner, { right: -6, bottom: -5 }]}>
+          <CategoryBadge type={cats[1]} />
         </View>
       )}
     </>
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   fLevel: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
   fName: { color: colors.text, fontWeight: '900', fontSize: 15 },
   corner: { position: 'absolute' },
-  catBadge: { backgroundColor: '#1a1626', borderColor: 'rgba(255,255,255,0.85)', borderWidth: 1.2 },
+  catBadge: { backgroundColor: '#1a1626', borderRadius: 6 },
   badge: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   badgeText: { color: '#0b0a12', fontWeight: '900', includeFontPadding: false },
   fBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
