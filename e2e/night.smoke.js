@@ -34,20 +34,12 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  // save this post, then like the next one
  await (await must(page,'[data-testid="save-button"]')).click(); await page.waitForTimeout(300);
- const capSaved = await (await must(page,'[data-testid="post-type"]')).innerText();
  await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500);
  for (let i=0;i<10 && !(await vis(page,'[data-testid="like-button"]'));i++){ await page.keyboard.press('ArrowDown'); await page.waitForTimeout(500); }
  const likes0 = await (await must(page,'[data-testid="like-button"]')).innerText();
  const earned0 = await (await must(page,'[data-testid="hud-earned"]')).innerText();
  await (await must(page,'[data-testid="like-button"]')).click(); await page.waitForTimeout(300);
  log('like: likes left', likes0.trim(), '→', (await (await must(page,'[data-testid="like-button"]')).innerText()).trim(), '| earned', earned0.trim(), '→', (await (await must(page,'[data-testid="hud-earned"]')).innerText()).trim());
- const bb=await (await must(page,'[data-testid="save-button"]')).boundingBox();
- await page.mouse.move(bb.x+bb.width/2, bb.y+bb.height/2); await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up(); await page.waitForTimeout(800);
- const item = await vis(page,'[data-testid^="saved-item-"]'); check('long-press opens the saved list', !!item);
- await item.click(); await page.waitForTimeout(900);
- log('saved shown (category on screen):', (await (await must(page,'[data-testid="post-type"]')).innerText()).replace(/\n/g,' '), '| was', capSaved.replace(/\n/g,' '));
- await page.keyboard.press('ArrowDown'); await page.waitForTimeout(600);
- check('swipe onto the pushed-down post', !!(await vis(page,'[data-testid="post-type"]')));
  // options → main menu → cancel
  await (await must(page,'[data-testid="options-button"]')).click(); await page.waitForTimeout(800);
  await page.locator('[data-testid="exit-run"]').click(); await page.waitForTimeout(900);

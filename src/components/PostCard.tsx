@@ -46,9 +46,6 @@ interface Props {
   onFollow: () => void;
   onUnfollow: () => void;
   onSave: () => void;
-  /** long-press the bookmark: open your saved posts */
-  onOpenSaved: () => void;
-  savedCount: number;
   onInstall?: () => void;
   /** Playable ad: open its minigame */
   onPlay?: () => void;
@@ -300,7 +297,8 @@ function PostCardBase(p: Props) {
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share' }));
   // a report shows in tonight's active effects (banner), not in the effects box
-  if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: like it later from the tray') });
+  if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
+  if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line(`Saved: ${Math.round(getBalance().comebacks.chance * 100)}% chance it comes back tomorrow`) });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)
   const gain = post.sleepGain ?? def.sleep;
@@ -504,7 +502,7 @@ function PostCardBase(p: Props) {
         )}
         {/* hidden on ads, like the other post actions */}
         {interactive && (
-          <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave && !post.saved} onPress={p.onSave} onLongPress={p.savedCount > 0 || canSave ? p.onOpenSaved : undefined} badge={p.savedCount} label="Save for later" testID="save-button" />
+          <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave && !post.saved} onPress={p.onSave} label="Save for later" testID="save-button" />
         )}
         <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />

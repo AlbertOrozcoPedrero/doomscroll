@@ -27,7 +27,6 @@ import {
   revive,
   shareCurrent,
   shareTargets,
-  showSaved,
   startNight,
   tick,
   toggleSave,
@@ -46,7 +45,7 @@ import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'saved' | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look' | 'game' | 'prize';
+export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look' | 'game' | 'prize';
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 /** float: "+N 🧠" (with an icon label), or `text` instead of the number (a gift: "🔋 Power Bank") */
 export type Fx = { type: 'float'; amount: number; label?: string; text?: string } | { type: 'haptic'; kind: HapticKind };
@@ -119,8 +118,6 @@ export interface NightStoreState {
   unfollow(): void;
   toggleSave(): void;
   shareTo(friendId: string): void;
-  /** show a saved post now (only while the saved list is open) */
-  showSaved(postId: string): boolean;
   useItem(index: number): void;
   confirmSleep(): void;
   open(o: Exclude<NightOverlay, null>): void;
@@ -325,19 +322,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         notify('share');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
         fx({ type: 'haptic', kind: 'success' });
-      },
-      showSaved: (postId) => {
-        if (get().overlay !== 'saved') return false; // closing sheet: a second quick tap must not use another save
-        if (!allows('showSaved')) return false;
-        set({ overlay: null });
-        const r = act((n, ctx) => showSaved(ctx, n, postId));
-        if (!r) return false;
-        notify('showSaved');
-        const gained = r[1].earned - r[0].earned;
-        const p = r[1].posts[r[1].index];
-        fx({ type: 'float', amount: gained, label: p?.hitCombos?.length ? '⚡' : undefined });
-        fx({ type: 'haptic', kind: 'medium' });
-        return true;
       },
       useItem: (index) => {
         if (get().overlay !== 'items' || !allows('useItem')) return;

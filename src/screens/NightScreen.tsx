@@ -27,7 +27,6 @@ import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
-import { SavedTray } from '../components/SavedTray';
 import { ItemsTray } from '../components/ItemsTray';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
@@ -397,8 +396,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onFollow={() => A().follow()}
             onUnfollow={() => A().unfollow()}
             onSave={() => A().toggleSave()}
-            onOpenSaved={() => A().open('saved')}
-            savedCount={night.saved.length}
             canShare={shareTargets(ctx, night, p).length > 0}
             shareOnlyMum={(() => {
               const t = shareTargets(ctx, night, p);
@@ -467,7 +464,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <Hud
             night={night}
             topInset={insets.top}
-            onOpenSaved={() => A().open('saved')}
             onOpenItems={() => A().open('items')}
             tab={tab}
             friendsCount={save.friends.length}
@@ -603,7 +599,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
       <ItemsTray visible={overlay === 'items'} items={night.items} slots={ctx.b.items.slots} onUse={(i) => A().useItem(i)} onClose={() => A().close()} />
 
-      <SavedTray visible={overlay === 'saved'} saved={night.saved} currentId={current?.id} onShow={(id) => A().showSaved(id)} onClose={() => A().close()} />
 
       {phase === 'prompt' && prompt && (
         <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">

@@ -689,7 +689,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     // linked effects still count this post (they just can't land on it)
     const counted = night.activeCombos.filter((c) => c.untilHit || c.remaining > 1).map((c) => (c.untilHit ? c : { ...c, remaining: c.remaining - 1 }));
     let again: NightState = checkEnd({ ...night, index: i, battery: drained(night), activeCombos: counted });
-    if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, generatePost(ctx, again, i + 1)] };
+    if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, feedPost(ctx, again, i + 1)] };
     return again;
   }
 
@@ -831,7 +831,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     next = settle(ctx, before, next);
   }
   next = checkEnd(next);
-  if (!next.ended && !next.posts[i + 1]) next = { ...next, posts: [...next.posts, generatePost(ctx, next, i + 1)] };
+  if (!next.ended && !next.posts[i + 1]) next = { ...next, posts: [...next.posts, feedPost(ctx, next, i + 1)] };
   return next;
 }
 
@@ -851,7 +851,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
-    // saves refill every night (1 + upgrades); saved posts carry over to later nights
+    // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
     shareCharges: (b.start.shares ?? 0) + (save.demo?.extraShares ?? 0) + sum(ctx.apps, 'extraShares'),
     earned: 0,
@@ -867,7 +867,8 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     // Reports only last for tonight.
     reportWeights: defaultTypeRecord(1),
     followed: [...save.followed],
-    saved: [...save.saved],
+    saved: [],
+    comebacks: rollComebacks(b, seed, save),
     activeCombos: [],
     bestPost: null,
     ended: null,
@@ -921,7 +922,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   }
   // nightStart can't end the night before it begins: the first post's checks do that
   const started = dispatch(ctx, ctx.apps, base, { type: 'nightStart' }, OPTS);
-  const first = { ...started, posts: [generatePost(ctx, started, 0)] };
+  const first = { ...started, posts: [feedPost(ctx, started, 0)] };
   return seePost(ctx, first, 0);
 }
 
@@ -937,34 +938,46 @@ function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
   let j = n.index + 1;
   while (n.posts[j] && n.posts[j].seen) j++;
   const posts = n.posts.slice();
-  posts[j] = generatePost(ctx, n, j);
+  posts[j] = feedPost(ctx, n, j);
   return { ...n, posts };
 }
 
 /**
- * Show a saved post now: it becomes the post on screen (seen fresh, so active combos can land on it)
- * and the current post is pushed down to be next. Doesn't cost battery.
+ * Last night's saved posts: each one comes back tonight with `comebacks.chance`, on its own random
+ * slot of the feed (the demo puts them on a fixed slot). Posts that don't come back are gone.
  */
-export function showSaved(ctx: Ctx, night: NightState, postId: string): NightState {
-  const p = night.saved.find((x) => x.id === postId);
-  // it's already the post on screen: nothing to do (and don't use it up)
-  if (night.ended || !p || night.posts[night.index]?.id === postId) return night;
-  const i = night.index;
-  const fresh: Post = {
+function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number, Post> {
+  const out: Record<number, Post> = {};
+  const r = rngFor(seed, 'comebacks');
+  const { chance, slotMin, slotMax } = b.comebacks;
+  const fixed = save.demo && save.demo.scriptDay === save.day ? save.demo.comebackSlot : undefined;
+  for (const p of save.saved ?? []) {
+    if (fixed === undefined && r() >= chance) continue;
+    let at = fixed ?? randInt(r, slotMin, slotMax);
+    while (out[at]) at++;
+    out[at] = p;
+  }
+  return out;
+}
+
+/** The post for feed slot `j`: a saved post coming back, or a new one. */
+function feedPost(ctx: Ctx, n: NightState, j: number): Post {
+  const p = n.comebacks?.[j];
+  if (!p) return generatePost(ctx, n, j);
+  return {
     ...p,
     ...(p.gen ?? {}),
-    id: `${p.id}-again${night.seenCount}`,
+    id: `${p.id}-back${n.day}`,
+    index: j,
     saved: false,
     liked: false,
     reported: false,
     shared: false,
-    seen: !p.gen, // very old saves have no original values: show them as already seen
+    seen: false,
     hitCombos: undefined,
     boost: 1,
+    comeback: true,
   };
-  const posts = [...night.posts.slice(0, i), fresh, ...night.posts.slice(i)].map((q, k) => (q.index === k ? q : { ...q, index: k }));
-  const n: NightState = { ...night, posts, saved: night.saved.filter((x) => x.id !== postId) };
-  return fresh.seen ? n : seePost(ctx, { ...n, index: i }, i);
 }
 
 function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {
@@ -1101,27 +1114,6 @@ export function endOutcome(ctx: Ctx, night: NightState, adReady: boolean): EndOu
   const short = projectedTotal(ctx, night) < night.target;
   if (short && !night.wentToSleep && night.revivesLeft > 0 && adReady) return { kind: 'prompt', reason: night.ended };
   return { kind: 'outro', reason: night.ended };
-}
-
-/** Like a post from the saved tray: collects its like reward and fires its combo now. */
-export function likeSaved(night: NightState, postId: string, ctx: Ctx): NightState {
-  const post = night.saved.find((p) => p.id === postId);
-  if (night.ended || !post || night.likesLeft <= 0) return night;
-  const n: NightState = {
-    ...night,
-    // the same post may still be in the feed (e.g. on screen): it's liked now, and no longer saved
-    // (otherwise unsaving it would refund the save and it could be saved and liked again)
-    posts: night.posts.some((p) => p.id === postId) ? night.posts.map((p) => (p.id === postId ? { ...p, saved: false, liked: true } : p)) : night.posts,
-    saved: night.saved.filter((p) => p.id !== postId),
-    likesLeft: night.likesLeft - 1,
-    likedCount: night.likedCount + 1,
-    typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
-    earned: night.earned + post.likeReward,
-    activeCombos: activate(night, post.combo, post.emoji, `${post.id}-saved`),
-    bestPost: trackBest(night, post, post.likeReward),
-  };
-  const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
-  return fire(ctx, extra, { type: 'like', post: { ...post, liked: true }, firstOfType: !night.typeLiked[post.type] });
 }
 
 /** Idle drowsiness while the app is open. */

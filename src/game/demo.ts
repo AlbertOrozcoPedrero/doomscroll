@@ -10,11 +10,7 @@ import { DemoConfig, FollowedAccount, Post, PostSpec, SaveData, ShopState } from
 
 export const DEMO_DAY = 6; // Saturday of week 1
 
-/**
- * Feed slots of the demo night. Slot 12 is never shown: showing the saved post on slot 10 pushes
- * the feed down by one, so the already generated slot 11 (the viral one) comes next and the feed
- * then continues at slot 13.
- */
+/** Feed slots of the demo night. Slot 10 is taken by the post you saved last night (it comes back). */
 export const DEMO_SCRIPT: PostSpec[] = [
   /* 0 */ { type: 'pets', rarity: 'common', combo: null, share: null, view: 3, like: 8 },
   /* 1 */ { type: 'memes', rarity: 'common', combo: { match: { kind: 'type', id: 'memes' }, mult: 2, window: 1 }, share: null, view: 4, like: 6 },
@@ -48,7 +44,7 @@ const demoShop = (day: number): ShopState => ({
   ],
 });
 
-/** The saved post you start with: a Memes post whose like starts a Mult ×2 combo. */
+/** The post you saved last night (it comes back on slot 10): a Memes post whose like starts a Mult ×2 combo. */
 function demoSavedPost(base: SaveData): Post {
   const spec: PostSpec = { type: 'memes', rarity: 'common', combo: { match: { kind: 'type', id: 'memes' }, mult: 2, window: 2 }, share: null, view: 4, like: 7 };
   const ctx = { ...ctxFromSave(base), script: [spec] };
@@ -67,6 +63,7 @@ export function makeDemoSave(): SaveData {
     scriptDay: DEMO_DAY,
     script: DEMO_SCRIPT,
     shop: demoShop(DEMO_DAY + 1),
+    comebackSlot: 10,
   };
   const base: SaveData = {
     ...s,

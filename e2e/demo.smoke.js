@@ -48,8 +48,6 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
     install: async () => { await T('install-app').click(); await page.waitForSelector('[data-testid="mock-ad-close"]', { timeout: 10000 }); await T('mock-ad-close').click(); },
     'open:items': async () => T('open-items').click(),
     useItem: async () => T('use-item-1').click(),
-    'open:saved': async () => { const c = await centre('save-button'); await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up(); },
-    showSaved: async () => T('saved-item-demo-saved-memes').click(),
     'open:sleepAsk': async () => T('go-to-sleep').click(),
     sleep: async () => T('confirm-ok').click(),
     wake: async () => T('wake-button').click(),

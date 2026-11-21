@@ -46,7 +46,6 @@ function Battery({ pct }: { pct: number }) {
 interface Props {
   night: NightState;
   topInset: number;
-  onOpenSaved: () => void;
   onOpenItems: () => void;
   tab: NightTab;
   friendsCount: number;
@@ -65,7 +64,7 @@ interface Props {
   onTab: (tab: NightTab) => void;
 }
 
-export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -188,6 +187,4 @@ const styles = StyleSheet.create({
   chips: { marginTop: 6, minHeight: 28, zIndex: 10, marginHorizontal: -6 },
   activeChip: { backgroundColor: 'rgba(124,92,255,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
   bossChip: { backgroundColor: 'rgba(229,57,53,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
-  savedChip: { backgroundColor: 'rgba(20,18,32,0.92)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
-  savedText: { color: '#fff', fontSize: 11, fontWeight: '800' },
 });

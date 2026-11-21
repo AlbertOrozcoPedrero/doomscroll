@@ -157,7 +157,7 @@ export interface Post {
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
-  /** Rewards as generated, before seeing it (a saved post shown again starts from these) */
+  /** Rewards as generated, before seeing it (a saved post coming back starts from these) */
   gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
   /** Id of the followed account this post comes from (null = not followed) */
   fromFollowed: string | null;
@@ -174,6 +174,8 @@ export interface Post {
   liked: boolean;
   reported: boolean;
   saved: boolean;
+  /** A post you saved last night, back in the feed */
+  comeback?: boolean;
 }
 
 export interface Upgrades {
@@ -265,6 +267,8 @@ export interface DemoConfig {
   script: PostSpec[];
   /** Fixed shop for a morning */
   shop?: ShopState;
+  /** Saved posts always come back on the script night, on this slot */
+  comebackSlot?: number;
 }
 
 export interface SaveData {
@@ -354,7 +358,10 @@ export interface NightState {
   shareCharges: number;
   /** You chose to go to sleep (no "stay awake" offer) */
   wentToSleep?: boolean;
+  /** Posts saved tonight (each may come back tomorrow) */
   saved: Post[];
+  /** Last night's saved posts that come back tonight, by feed slot */
+  comebacks?: Record<number, Post>;
   activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
   ended: NightEnd | null;

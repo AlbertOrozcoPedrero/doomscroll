@@ -1,6 +1,6 @@
 import { getBalance } from '../balance';
 import { newSave } from '../economy';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, likeSaved, nextPost, startNight, toggleSave, typeWeight, useItem } from '../engine';
+import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, toggleSave, typeWeight, useItem } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
 import { allItemKeys, itemActions, itemGrant, itemInfo, itemWeight } from '../items';
 import { TYPE_MAP } from '../content';
@@ -187,18 +187,39 @@ describe('items', () => {
 });
 
 describe('saved posts', () => {
-  it('liking a saved post that is still on screen can’t be repeated (no unsave refund / double like)', () => {
+  it('a saved post comes back the next night about half the time, fresh, on its own slot', () => {
     const ctx = ctxFromSave(save);
     let n = startNight(save);
     for (let i = 0; i < 30 && n.posts[n.index].type === 'ads'; i++) n = nextPost(ctx, n);
-    n = { ...n, savesLeft: 2, likesLeft: 5 };
-    const saved = toggleSave(n, ctx);
-    const id = saved.posts[saved.index].id;
-    const liked = likeSaved(saved, id, ctx);
-    expect(liked.posts[liked.index].liked).toBe(true);
-    expect(liked.posts[liked.index].saved).toBe(false);
-    // tapping the bookmark again now does nothing (it's liked): no refund, no second save
-    expect(toggleSave(liked, ctx)).toBe(liked);
+    n = toggleSave({ ...n, savesLeft: 1 }, ctx);
+    const kept = n.posts[n.index];
+    expect(n.saved.map((p) => p.id)).toEqual([kept.id]);
+    const { b } = ctx;
+    let back = 0;
+    const tries = 200;
+    for (let k = 0; k < tries; k++) {
+      const next = startNight({ ...save, seed: 100 + k, day: 2, saved: [{ ...kept, saved: true, seen: true }] });
+      expect(next.saved).toEqual([]); // tonight's saves start empty
+      const slots = Object.keys(next.comebacks ?? {}).map(Number);
+      if (!slots.length) continue;
+      back++;
+      expect(slots[0]).toBeGreaterThanOrEqual(b.comebacks.slotMin);
+      expect(slots[0]).toBeLessThanOrEqual(b.comebacks.slotMax);
+      if (k === 0 || back === 1) {
+        // scroll to it: it shows up as a fresh, unsaved post marked as a comeback
+        let w = next;
+        const c = ctxFromSave({ ...save, day: 2 });
+        for (let i = 0; i < slots[0] && !w.ended; i++) w = nextPost(c, { ...w, battery: 100, sleepiness: 0 });
+        const p = w.posts[slots[0]];
+        expect(p.id.startsWith(kept.id)).toBe(true);
+        expect(p.comeback).toBe(true);
+        expect(p.saved).toBe(false);
+        expect(p.liked).toBe(false);
+        expect(p.seen).toBe(true);
+      }
+    }
+    expect(back / tries).toBeGreaterThan(b.comebacks.chance - 0.15);
+    expect(back / tries).toBeLessThan(b.comebacks.chance + 0.15);
   });
 });
 

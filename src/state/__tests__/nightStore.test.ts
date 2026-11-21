@@ -38,77 +38,8 @@ describe('save for later', () => {
   });
 });
 
-describe('show a saved post', () => {
-  const setup = (o = {}) => {
-    const s1 = postOf({ id: 's1', type: 'pets', viewReward: 6, saved: true, seen: true });
-    const s2 = postOf({ id: 's2', type: 'food', saved: true, seen: true });
-    const cur = postOf({ id: 'cur', type: 'drama' });
-    const st = makeNightStore(makeSave(), { current: cur, saved: [s1, s2], battery: 50, earned: 0, ...o });
-    return { st, cur };
-  };
-
-  it('needs the saved list open (a tap on a closing sheet is ignored)', () => {
-    const { st } = setup();
-    expect(st.getState().showSaved('s1')).toBe(false);
-    expect(st.getState().night.saved).toHaveLength(2);
-  });
-
-  it('takes the screen, pushes the current post down, is seen fresh, costs no battery', () => {
-    const { st, cur } = setup();
-    st.getState().open('saved');
-    expect(st.getState().showSaved('s1')).toBe(true);
-    const n = st.getState().night;
-    expect(st.getState().overlay).toBe(null);
-    expect(n.posts[n.index].id).toMatch(/^s1-again/);
-    expect(n.posts[n.index + 1].id).toBe(cur.id);
-    expect(n.saved.map((p) => p.id)).toEqual(['s2']);
-    expect(n.battery).toBe(50);
-    expect(n.earned).toBeGreaterThan(0); // its Seen reward
-    n.posts.forEach((p, i) => expect(p.index).toBe(i));
-  });
-
-  it('a quick double tap only uses one saved post', () => {
-    const { st } = setup();
-    st.getState().open('saved');
-    st.getState().showSaved('s1');
-    expect(st.getState().showSaved('s2')).toBe(false);
-    expect(st.getState().night.saved.map((p) => p.id)).toEqual(['s2']);
-  });
-
-  it('active combos can land on the shown post', () => {
-    const { st } = setup({ activeCombos: [combo({ kind: 'type', id: 'pets' }, 3)] });
-    st.getState().open('saved');
-    st.getState().showSaved('s1');
-    const n = st.getState().night;
-    expect(n.posts[n.index].hitCombos?.length).toBe(1);
-    expect(n.activeCombos.find((c) => c.key === 'fx-combo')?.remaining).toBe(2);
-  });
-
-  it('scrolling back onto the pushed-down post: no rewards twice, costs battery, combos count down', () => {
-    const { st, cur } = setup({ activeCombos: [combo({ kind: 'type', id: 'food' }, 3)] });
-    st.getState().open('saved');
-    st.getState().showSaved('s1');
-    const before = st.getState().night;
-    expect(st.getState().swipe()).toBe(true);
-    const n = st.getState().night;
-    expect(n.posts[n.index].id).toBe(cur.id);
-    expect(n.earned).toBe(before.earned);
-    expect(n.battery).toBeLessThan(before.battery);
-    expect(n.activeCombos.find((c) => c.key === 'fx-combo')?.remaining).toBe(before.activeCombos[0].remaining - 1);
-    // and the feed goes on after it
-    expect(st.getState().swipe()).toBe(true);
-    expect(st.getState().night.posts[st.getState().night.index].seen).toBe(true);
-  });
-
-  it('the post already on screen can not be shown (and its save is kept)', () => {
-    const p = postOf({ id: 'p', type: 'pets', saved: true });
-    const st = makeNightStore(makeSave(), { current: p, saved: [p] });
-    st.getState().open('saved');
-    expect(st.getState().showSaved('p')).toBe(false);
-    expect(st.getState().night.saved).toHaveLength(1);
-  });
-
-  it('saved posts carry over to the next night', () => {
+describe('saved posts', () => {
+  it('tonight\'s saved posts go to the save (they may come back tomorrow)', () => {
     const save = makeSave();
     const st = makeNightStore(save, { current: postOf({ id: 'keep', type: 'pets' }), savesLeft: 1, earned: 9999 });
     st.getState().toggleSave();
@@ -253,7 +184,7 @@ describe('end of the night', () => {
     const st = makeNightStore(makeSave(), { current: postOf({ type: 'pets' }), battery: 1, earned: 9999 });
     st.getState().swipe();
     st.getState().like();
-    st.getState().open('saved');
+    st.getState().open('items');
     expect(st.getState().overlay).toBe(null);
   });
 

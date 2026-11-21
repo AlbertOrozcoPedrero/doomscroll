@@ -23,7 +23,6 @@ import {
   goToSleep,
   unfollowCurrent,
   likeCurrent,
-  showSaved,
   nextPost,
   projectedTotal,
   reportCurrent,

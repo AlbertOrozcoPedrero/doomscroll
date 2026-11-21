@@ -82,37 +82,22 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByText(/can't be liked/)).toBeNull();
   });
 
-  it('bookmark: tap saves, long-press opens the list, tapping a saved post shows it and pushes the current one down', async () => {
+  it('bookmark: tap saves the post and says it may come back tomorrow; tap again unsaves', async () => {
     const save = makeSave();
-    const older = postOf({ id: 'older', type: 'pets', saved: true, seen: true, caption: 'an older saved pet' });
-    const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'drama', caption: 'current drama' }), saved: [older], savesLeft: 1 });
+    const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'drama', caption: 'current drama' }), savesLeft: 1 });
     await show(save, store);
-
     await fireEvent.press(rail('save-button'));
-    expect(store.getState().night.saved.map((p) => p.id)).toEqual(['older', 'cur']);
-
-    await fireEvent(rail('save-button'), 'longPress');
-    expect(store.getState().overlay).toBe('saved');
-    expect(screen.getByTestId('saved-tray')).toBeTruthy();
-    // the post on screen is listed last and can't be shown
-    expect(screen.getByText('On screen now')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('saved-item-older'));
-    await settle();
-    const n = store.getState().night;
-    expect(n.posts[n.index].id).toMatch(/^older-again/);
-    expect(n.posts[n.index + 1].id).toBe('cur');
-    expect(screen.getByText('an older saved pet')).toBeTruthy();
-    expect(store.getState().overlay).toBe(null);
+    expect(store.getState().night.saved.map((p) => p.id)).toEqual(['cur']);
+    expect(JSON.stringify(screen.toJSON())).toMatch(/tomorrow/);
+    await fireEvent.press(rail('save-button'));
+    expect(store.getState().night.saved).toEqual([]);
   });
 
-  it('long-press works even with nothing saved yet (opens the empty list)', async () => {
+  it('a saved post coming back is marked', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ type: 'pets' }), savesLeft: 1, saved: [] });
+    const store = makeNightStore(save, { current: postOf({ id: 'back', type: 'pets', comeback: true }) });
     await show(save, store);
-    await fireEvent(rail('save-button'), 'longPress');
-    expect(store.getState().overlay).toBe('saved');
-    expect(screen.getByText(/Nothing saved yet/)).toBeTruthy();
+    expect(JSON.stringify(screen.toJSON())).toMatch(/night/);
   });
 
   it('share: the button opens the friend list, only same-category friends can be picked', async () => {

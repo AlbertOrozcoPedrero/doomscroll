@@ -22,7 +22,6 @@ import {
   goToSleep,
   unfollowCurrent,
   likeCurrent as likeC,
-  showSaved,
   nextPost,
   projectedTotal,
   reportCurrent,
@@ -115,31 +114,6 @@ describe('engine regression checks', () => {
   const withSave = { ...n1, savesLeft: 1 };
   const saved = saveCurrent(withSave);
   assert.equal(saved.saved.length, 1);
-  {
-    // show a saved post later: it takes the screen, the current one is pushed down and comes next
-    assert.equal(showSaved(ctx, saved, saved.saved[0].id), saved, 'showing the post already on screen does nothing');
-    let w = nextPost(ctx, nextPost(ctx, saved));
-    const cur = w.posts[w.index];
-    const seenBefore = w.seenCount;
-    const shown = showSaved(ctx, w, saved.saved[0].id);
-    assert.equal(shown.saved.length, 0);
-    assert.equal(shown.index, w.index);
-    assert.ok(shown.posts[shown.index].id.startsWith(saved.saved[0].id), 'saved post on screen');
-    assert.equal(shown.posts[shown.index + 1].id, cur.id, 'current post pushed down');
-    assert.equal(shown.seenCount, seenBefore + 1, 'shown post counts as seen');
-    assert.equal(shown.battery, w.battery, 'showing costs no battery');
-    shown.posts.forEach((p, k) => assert.equal(p.index, k, 'indexes stay in order'));
-    {
-      // a linked effect keeps counting down when you scroll onto the pushed-down post
-      const withCombo = { ...shown, activeCombos: [{ match: { kind: 'type' as const, id: 'pets' as const }, mult: 2, window: 3, remaining: 3, sourceEmoji: '🐾', key: 'test' }] };
-      const b2 = nextPost(ctx, withCombo);
-      assert.equal(b2.activeCombos.find((c) => c.key === 'test')?.remaining, 2, 'combo counts the re-shown post');
-    }
-    const back = nextPost(ctx, shown);
-    assert.equal(back.posts[back.index].id, cur.id); assert.equal(back.earned, shown.earned, 'no rewards twice');
-    const after = nextPost(ctx, back);
-    assert.ok(!after.posts[after.index].id.startsWith(cur.id) && after.index === back.index + 1, 'feed continues');
-  }
   {
     // between nights: phone died → 100% battery, keeps half the sleepiness; Go sleep → +20%, rested; fell asleep → +10%, rested
     const base = { ...newSave(3), batteryPct: 100 };

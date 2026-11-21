@@ -223,6 +223,8 @@ export interface Balance {
    * winning lets you pick `winPicks` of `winOffers` free shop offers, losing costs one rolled `lose`.
    * Dopamine amounts are a share of tonight's target (`targetPct`).
    */
+  /** Saved posts: each one may come back the next night, as a fresh post somewhere in the feed */
+  comebacks: { chance: number; slotMin: number; slotMax: number };
   playables: {
     chances: number[];
     slotMin: number;
@@ -585,6 +587,7 @@ export const BASE: Balance = {
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
+  comebacks: { chance: 0.5, slotMin: 2, slotMax: 20 },
   playables: {
     chances: [0.55, 0.2],
     slotMin: 4,

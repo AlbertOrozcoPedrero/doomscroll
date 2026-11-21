@@ -20,13 +20,11 @@ import {
   followCurrent,
   goToSleep,
   likeCurrent,
-  likeSaved,
   nextPost,
   reportCurrent,
   revive,
   shareCurrent,
   shareTargets,
-  showSaved,
   startNight,
   tick,
   toggleSave,
@@ -265,8 +263,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     else if (roll < 0.76) {
       const t = shareTargets(ctx, n);
       n = t.length ? shareCurrent(ctx, n, pick(r, t)) : n;
-    } else if (roll < 0.8) n = n.saved.length ? showSaved(ctx, n, pick(r, n.saved).id) : n;
-    else if (roll < 0.82) n = n.saved.length ? likeSaved(n, pick(r, n.saved).id, ctx) : n;
+    }
     else if (roll < 0.88) n = n.items.length ? useItem(ctx, n, Math.floor(r() * n.items.length)) : n;
     else if (roll < 0.97) n = tick(ctx, n, r() * 5);
     else if (roll < 0.975) n = goToSleep(n);
