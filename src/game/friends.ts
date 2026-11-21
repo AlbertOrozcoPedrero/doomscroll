@@ -9,7 +9,7 @@
  *             Cozy Food + ASMR, Jetset Travel + Drama):
  *             Lurker / Fan / Spammer (+5 on either category, uncommon) and Addict / Superfan / Influencer (×2, rare)
  *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
- *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
+ *   rare      The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
  *   rare      The Algorithm ([see] every post +5)
@@ -146,15 +146,15 @@ const special: FriendDef[] = [
   friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
   // no category (like your dad): the charge, per-friend and remover friends can't be shared with, for now
   // they count your uncommon, rare and legend friends (your mum and themselves included)
-  friend('networker', 'The Networker', '🤝', '#ffcc33', 'uncommon', null, 'perFancy', (n, fancy) => ({
+  friend('networker', 'The Networker', '🤝', '#ffcc33', 'rare', null, 'perFancy', (n, fancy) => ({
     description: `[see]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { seen: (x) => x + n * fancy },
   })),
-  friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'uncommon', null, 'perFancy', (n, fancy) => ({
+  friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'rare', null, 'perFancy', (n, fancy) => ({
     description: `[like]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { like: (x) => x + n * fancy },
   })),
-  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'uncommon', null, 'perFancy', (n, fancy) => ({
+  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'rare', null, 'perFancy', (n, fancy) => ({
     description: `[share]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { on: { share: () => (n * fancy > 0 ? [{ kind: 'dopamine', amount: n * fancy } as Action] : []) } },
   })),
