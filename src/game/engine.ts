@@ -943,16 +943,16 @@ function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
 }
 
 /**
- * Last night's saved posts: each one comes back tonight with `comebacks.chance`, on its own random
- * slot of the feed (the demo puts them on a fixed slot). Posts that don't come back are gone.
+ * Last night's saved posts: every one comes back tonight on its own random slot of the feed (the demo
+ * puts them on a fixed slot). It's a fresh copy: seen again, so Seen effects trigger again. If the night
+ * ends before its slot, it's gone.
  */
 function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number, Post> {
   const out: Record<number, Post> = {};
   const r = rngFor(seed, 'comebacks');
-  const { chance, slotMin, slotMax } = b.comebacks;
+  const { slotMin, slotMax } = b.comebacks;
   const fixed = save.demo && save.demo.scriptDay === save.day ? save.demo.comebackSlot : undefined;
   for (const p of save.saved ?? []) {
-    if (fixed === undefined && r() >= chance) continue;
     let at = fixed ?? randInt(r, slotMin, slotMax);
     while (out[at]) at++;
     out[at] = p;

@@ -300,7 +300,7 @@ function PostCardBase(p: Props) {
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share' }));
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
-  if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line(`Saved: ${Math.round(getBalance().comebacks.chance * 100)}% chance it comes back tomorrow`) });
+  if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: it comes back tomorrow night, fresh') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)
   const gain = post.sleepGain ?? def.sleep;

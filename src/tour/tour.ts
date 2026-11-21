@@ -63,7 +63,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'followed', scene: 'night', target: ['follow-button'], title: 'Following', text: 'You follow this account, so its posts keep coming back.', wait: 'tap' },
   swipe('to-follow', 'Swipe up.'),
   { id: 'follow', scene: 'night', target: ['follow-button'], text: 'Follow this one too.', wait: 'follow' },
-  { id: 'save', scene: 'night', target: ['save-button'], title: 'Save for later', text: 'Saved posts have a 50% chance to come back tomorrow, fresh.', wait: 'save' },
+  { id: 'save', scene: 'night', target: ['save-button'], title: 'Save for later', text: 'Saved posts come back tomorrow night as fresh posts.', wait: 'save' },
   swipe('to-app', 'Swipe up.'),
   { id: 'install', scene: 'night', target: ['install-app'], title: 'Apps', text: 'A promoted app. Installing it plays a short ad. Apps work every night.', wait: 'install', allow: ['open:ad'] },
   swipe('to-items', 'Apps apply top to bottom: flat bonuses first, multipliers last. Swipe up.'),

@@ -187,7 +187,7 @@ describe('items', () => {
 });
 
 describe('saved posts', () => {
-  it('a saved post comes back the next night about half the time, fresh, on its own slot', () => {
+  it('a saved post always comes back the next night, fresh (seen again), on its own slot', () => {
     const ctx = ctxFromSave(save);
     let n = startNight(save);
     for (let i = 0; i < 30 && n.posts[n.index].type === 'ads'; i++) n = nextPost(ctx, n);
@@ -201,7 +201,7 @@ describe('saved posts', () => {
       const next = startNight({ ...save, seed: 100 + k, day: 2, saved: [{ ...kept, saved: true, seen: true }] });
       expect(next.saved).toEqual([]); // tonight's saves start empty
       const slots = Object.keys(next.comebacks ?? {}).map(Number);
-      if (!slots.length) continue;
+      expect(slots).toHaveLength(1);
       back++;
       expect(slots[0]).toBeGreaterThanOrEqual(b.comebacks.slotMin);
       expect(slots[0]).toBeLessThanOrEqual(b.comebacks.slotMax);
@@ -218,8 +218,7 @@ describe('saved posts', () => {
         expect(p.seen).toBe(true);
       }
     }
-    expect(back / tries).toBeGreaterThan(b.comebacks.chance - 0.15);
-    expect(back / tries).toBeLessThan(b.comebacks.chance + 0.15);
+    expect(back).toBe(tries);
   });
 });
 
