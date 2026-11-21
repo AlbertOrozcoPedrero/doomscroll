@@ -122,7 +122,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
               w === '🧠' ? (
                 <Brain key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : (
-                <IconText key={`${i}-${j}`} style={{ color, fontSize: size, fontWeight: '600' }}>
+                <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontWeight: '600' }, j === 0 && /^[:,.)]/.test(part) && { marginLeft: -4 }]}>
                   {w}
                 </IconText>
               ),
