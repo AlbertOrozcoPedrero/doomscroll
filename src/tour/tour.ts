@@ -81,8 +81,8 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'go-sleep-ok', scene: 'night', layer: 'modal', target: ['confirm-ok'], text: 'Good night.', wait: 'sleep', backOn: 'close' },
   // ---- the morning (short) ----
   { id: 'wake', scene: 'night-end', target: ['wake-button'], text: 'You made it. Wake up to spend your 🧠.', wait: 'wake' },
-  { id: 'offer', scene: 'shop', target: ['offer-demo-of-1'], title: 'The shop', text: 'Every morning: upgrades, friends, items and packs. Tap this Category upgrade.', wait: 'offer' },
-  { id: 'buy', scene: 'shop', layer: 'modal', target: ['buy-demo-of-1'], text: 'Every Food post you like gives more 🧠, for the rest of the run. Buy it.', wait: 'buy', backOn: 'close' },
+  { id: 'offer', scene: 'shop', target: ['offer-demo-of-1'], title: 'The shop', text: 'Every morning: upgrades, friends, items and packs. Tap this Account upgrade.', wait: 'offer' },
+  { id: 'buy', scene: 'shop', layer: 'modal', target: ['buy-demo-of-1'], text: 'A bigger battery every night, for the rest of the run. Buy it.', wait: 'buy', backOn: 'close' },
   { id: 'algorithm', scene: 'shop', target: ['tab-algorithm'], text: 'My algorithm: everything you’ve tuned so far.', wait: 'tab:algorithm' },
   { id: 'next-night', scene: 'shop', target: ['start-night'], text: 'Packs, friends and apps are here too. Now, on to Sunday.', wait: 'startNight' },
   { id: 'end', scene: 'week', final: true, title: 'That’s it!', text: 'Sunday has the real boss, and normal nights can be skipped for a reward. Ready for a real run?', wait: 'tap' },

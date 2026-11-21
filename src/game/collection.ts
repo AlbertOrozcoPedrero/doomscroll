@@ -126,6 +126,8 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   }
   for (const key of allItemKeys()) {
     const it = itemInfo(key, b);
+    // a family that never shows up (Level Up, while category upgrades are off) isn't listed
+    if (!b.items.familyWeights[it.family as keyof typeof b.items.familyWeights]) continue;
     out.push({
       id: key,
       tab: 'items',
@@ -142,7 +144,8 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
     const description = `${u.describe(1, b)} at Lv 1, up to Lv ${u.id === 'adblock' ? b.ads.maxBlockLevel : b.maxUpgradeLevel}`;
     out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'emoji', id: u.emoji } });
   }
-  for (const t of TYPES.filter((x) => x.positive)) {
+  // category upgrades are off for now (no offers, skip rewards or Level Up items): not listed
+  for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => x.positive) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
     out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
   }

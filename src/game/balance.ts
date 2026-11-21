@@ -455,7 +455,7 @@ export const BASE: Balance = {
   items: {
     // no limit: the bag holds as many as you get
     slots: UNLIMITED_SLOTS,
-    familyWeights: { battery: 2, sleep: 2, charges: 3, dopamine: 1.2, value: 2.5, frequency: 2, upgrade: 0.6, post: 2, gift: 0.5 },
+    familyWeights: { battery: 2, sleep: 2, charges: 3, dopamine: 1.2, value: 2.5, frequency: 2, upgrade: 0, post: 2, gift: 0.5 }, // upgrade ([Category] Level Up) off with category upgrades
     doubleDownMax: 50,
     powerBankBatteryPct: 10,
     fastChargerBatteryPct: 25,
@@ -475,7 +475,8 @@ export const BASE: Balance = {
   skip: {
     dopamineBase: 15,
     dopaminePerNight: 5,
-    kindWeights: { dopamine: 25, item: 25, category: 20, buff: 30 },
+    // category upgrades are off for now (weight 0)
+    kindWeights: { dopamine: 25, item: 25, category: 0, buff: 30 },
     buffSeenAdd: [4, 8],
     buffLikes: 2,
     buffReports: 1,
@@ -557,7 +558,8 @@ export const BASE: Balance = {
     priceStep: 5,
     feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
-    offerKindWeights: { phone: 2, feed: 2, category: 2.5, friends: 3, items: 2.5 },
+    // category upgrades are off for now (weight 0)
+    offerKindWeights: { phone: 2, feed: 2, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
     friendPrice: { common: 35, uncommon: 55, rare: 80 },
     itemPrice: { common: 15, uncommon: 20, rare: 30 },

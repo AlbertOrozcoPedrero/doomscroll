@@ -119,7 +119,8 @@ describe('items', () => {
       // post makers have no actions: the engine makes the post
       expect(itemActions(k, b).length > 0 || !!itemPost(k)).toBe(true);
       expect(itemInfo(k).name).not.toBe(k);
-      expect(itemWeight(k, b)).toBeGreaterThan(0);
+      // Level Up items are off with category upgrades (family weight 0)
+      if (itemInfo(k).family !== 'upgrade') expect(itemWeight(k, b)).toBeGreaterThan(0);
     }
   });
 

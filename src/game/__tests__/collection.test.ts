@@ -15,8 +15,9 @@ describe('collection', () => {
   it('lists everything in the game', () => {
     expect(all.filter((e) => e.tab === 'friends')).toHaveLength(FRIENDS.length);
     expect(all.filter((e) => e.tab === 'apps')).toHaveLength(APPS.length);
-    expect(all.filter((e) => e.tab === 'items')).toHaveLength(allItemKeys().length);
-    expect(all.filter((e) => e.tab === 'upgrades').length).toBeGreaterThan(UPGRADES.length);
+    // Level Up items and category upgrades are off for now: not listed
+    expect(all.filter((e) => e.tab === 'items')).toHaveLength(allItemKeys().filter((k) => !k.startsWith('levelup')).length);
+    expect(all.filter((e) => e.tab === 'upgrades')).toHaveLength(UPGRADES.length);
     expect(all.filter((e) => e.tab === 'bosses')).toHaveLength(BOSSES.length);
   });
 

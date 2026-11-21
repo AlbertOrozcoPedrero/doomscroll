@@ -38,7 +38,7 @@ const demoShop = (day: number): ShopState => ({
   rerolls: 0,
   offers: [
     { id: 'demo-of-0', kind: 'phone', key: 'likes', sold: false },
-    { id: 'demo-of-1', kind: 'category', key: 'food:like', sold: false },
+    { id: 'demo-of-1', kind: 'phone', key: 'battery', sold: false },
     { id: 'demo-of-2', kind: 'items', key: 'charger', sold: false },
   ],
   packs: [
