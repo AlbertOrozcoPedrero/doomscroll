@@ -8,8 +8,8 @@ import { RarityBadge } from './Friends';
 
 const RARITY_RING = { common: 'rgba(255,255,255,0.25)', uncommon: '#3ddc84', rare: '#4f8cff' } as const;
 
-/** An app's icon. `badge`: the rarity letter badge in the corner (same as friends). */
-export function AppIcon({ id, size, showName = true, badge = false }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
+/** An app's icon, always with its rarity letter badge top-left (the norm for everything with a rarity). */
+export function AppIcon({ id, size, showName = true, badge = true }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
   const a = APP_MAP[id];
   if (!a) return null;
   return (
@@ -22,7 +22,7 @@ export function AppIcon({ id, size, showName = true, badge = false }: { id: stri
       >
         <AppGlyph id={id} size={size} bare />
         {badge && (
-          <View style={{ position: 'absolute', right: -6, bottom: -6 }}>
+          <View style={{ position: 'absolute', left: -6, top: -6 }}>
             <RarityBadge rarity={a.rarity} size={Math.max(16, Math.round(size * 0.36))} />
           </View>
         )}

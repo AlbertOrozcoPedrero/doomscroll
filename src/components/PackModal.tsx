@@ -9,8 +9,8 @@ import { FRIEND_MAP, friendText } from '../game/friends';
 import { Choice, describeChange, friendLevel, PackDef, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
-import { colors } from '../theme';
-import { FriendAvatar, FriendButton, FriendRow } from './Friends';
+import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
+import { FriendAvatar, FriendButton, FriendRow, RarityBadge } from './Friends';
 import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
@@ -495,7 +495,17 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>
-          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} badge /> : c.kind === 'phone' ? <UpgradeGlyph emoji={c.icon} size={72} /> : c.kind === 'items' ? <ItemTile itemKey={c.key} size={84} /> : <Glyph emoji={c.icon} size={72} />}
+          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} /> : c.kind === 'items' ? <ItemTile itemKey={c.key} size={84} /> : (
+            <View>
+              {c.kind === 'phone' ? <UpgradeGlyph emoji={c.icon} size={72} /> : <Glyph emoji={c.icon} size={72} />}
+              {/* anything with a rarity wears its badge top-left */}
+              {c.rarity && c.rarity in RARITY_SCALE && (
+                <View style={{ position: 'absolute', left: -4, top: -4 }}>
+                  <RarityBadge rarity={c.rarity as RarityName} size={22} />
+                </View>
+              )}
+            </View>
+          )}
         </View>
         <View style={styles.cardText}>
           <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={change} />

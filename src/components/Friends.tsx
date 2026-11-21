@@ -11,7 +11,7 @@ import { AllChip, RichText, TypeChip } from './Chips';
 
 const RARITY_RING = { common: 'rgba(255,255,255,0.35)', uncommon: RARITY.uncommon.color, rare: RARITY.rare.color, legend: RARITY.legend.color } as const;
 
-/** Round letter badge for a rarity (C / U / R / L), meant for an avatar's bottom-right corner. */
+/** Round letter badge for a rarity (C / U / R / L). The norm: top-left corner of anything that has a rarity. */
 export function RarityBadge({ rarity, size = 18 }: { rarity: RarityName; size?: number }) {
   const r = RARITY[rarity] ?? RARITY.common;
   return (
@@ -21,7 +21,7 @@ export function RarityBadge({ rarity, size = 18 }: { rarity: RarityName; size?: 
   );
 }
 
-export function FriendAvatar({ id, size, showName = true, badge = false }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
+export function FriendAvatar({ id, size, showName = true, badge = true }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
   const f = FRIEND_MAP[id];
   if (!f) return null;
   return (
