@@ -44,7 +44,7 @@ const demoShop = (day: number): ShopState => ({
   packs: [
     { id: 'demo-pack-0', packId: 'friends', sold: false },
     { id: 'demo-pack-1', packId: 'items-trending', sold: false },
-    { id: 'demo-pack-2', packId: 'feed-viral', sold: false },
+    { id: 'demo-pack-2', packId: 'phone-viral', sold: false },
   ],
 });
 

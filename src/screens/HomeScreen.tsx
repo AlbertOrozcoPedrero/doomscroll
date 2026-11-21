@@ -258,6 +258,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
                 </View>
               ))}
             </View>
+            {/* feed tweaks are off for now: only listed if an old run has some */}
+            {TYPES.some((t) => save.typeBias[t.id] !== 0) && (<>
             <IconText style={styles.section}>🎯 Feed</IconText>
             <View style={styles.box}>
               {TYPES.filter((t) => t.id !== 'ads' && save.typeBias[t.id] !== 0).map((t) => (
@@ -265,6 +267,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
               ))}
               {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
             </View>
+            </>)}
             {/* category upgrades are off for now: only listed if an old run has some */}
             {TYPES.some((t) => categoryLevel(save, t.id, 'see') > 0 || categoryLevel(save, t.id, 'like') > 0) && (<>
             <IconText style={styles.section}>⬆️ Category upgrades</IconText>

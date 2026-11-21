@@ -499,7 +499,7 @@ export const BASE: Balance = {
     kinds: {
       friends: { price: 45, weight: 2 },
       phone: { price: 40, weight: 1 },
-      feed: { price: 35, weight: 1 },
+      feed: { price: 35, weight: 0 }, // feed tweaks are off for now
       category: { price: 45, weight: 0 }, // hidden for now
       items: { price: 30, weight: 1 },
     },
@@ -570,7 +570,8 @@ export const BASE: Balance = {
     feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
     // category upgrades are off for now (weight 0)
-    offerKindWeights: { phone: 2, feed: 2, category: 0, friends: 3, items: 2.5 },
+    // feed tweaks are off for now too (weight 0)
+    offerKindWeights: { phone: 2, feed: 0, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
     friendPrice: { common: 35, uncommon: 55, rare: 80 },
     itemPrice: { common: 15, uncommon: 30, rare: 60, legend: 120 },
