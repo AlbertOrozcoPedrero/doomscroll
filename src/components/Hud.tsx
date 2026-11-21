@@ -4,7 +4,7 @@ import { ComboStack } from './ComboStack';
 import { ActiveBanner } from './ActiveEffects';
 import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
-import { colors } from '../theme';
+import { colors, short } from '../theme';
 
 export type { NightTab } from '../state/nightStore';
 import type { NightTab } from '../state/nightStore';
@@ -76,10 +76,10 @@ export function Hud({ night, topInset, onOpenSaved, onOpenItems, tab, onTab, fri
         <View style={styles.leftRow}>
           <View style={styles.earnedRow} ref={tourRef("hud-earned")} testID="hud-earned">
             <Brain size={19} />
-            <Text style={styles.earned}>{night.earned}</Text>
+            <Text style={styles.earned}>{short(night.earned)}</Text>
           </View>
           <IconText style={[styles.target, met && styles.targetMet]} testID="hud-target">
-            / {night.target}
+            / {short(night.target)}
             {met ? ' ✓' : ''}
           </IconText>
         </View>

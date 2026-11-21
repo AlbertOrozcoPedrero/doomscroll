@@ -50,3 +50,16 @@ describe('Test difficulty', () => {
     expect(getBalance('test').start.follows).toBe(getBalance('normal').start.follows + 1);
   });
 });
+
+describe('short 🧠 numbers', () => {
+  it('keeps big numbers short', () => {
+    const { short, fmt } = require('../../theme');
+    expect(short(999)).toBe('999');
+    expect(short(1234)).toBe('1.2k');
+    expect(short(16644)).toBe('16.6k');
+    expect(short(166440)).toBe('166k');
+    expect(short(1_250_000)).toBe('1.2M');
+    expect(fmt(16644)).toBe('+16.6k');
+    expect(fmt(-5)).toBe('−5');
+  });
+});

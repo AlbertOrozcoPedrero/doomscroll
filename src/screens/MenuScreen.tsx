@@ -20,7 +20,7 @@ import { HowToPlay } from '../components/HowToPlay';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
-import { colors } from '../theme';
+import { colors, short } from '../theme';
 
 interface Props {
   save: SaveData;
@@ -69,7 +69,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <Pressable style={[styles.btn, styles.primary]} onPress={onContinue} testID="menu-continue">
             <Text style={styles.btnText}>Continue</Text>
             <IconText style={styles.btnSub}>
-              Week {weekOf(save.day)} · Night {save.day} of {totalNights(save)} · 🧠 {save.dopamine}
+              Week {weekOf(save.day)} · Night {save.day} of {totalNights(save)} · 🧠 {short(save.dopamine)}
             </IconText>
           </Pressable>
         )}

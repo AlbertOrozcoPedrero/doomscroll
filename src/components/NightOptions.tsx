@@ -6,7 +6,7 @@ import { BOSS_MAP } from '../game/bosses';
 import { DIFFICULTIES } from '../game/balance';
 import { bossFor, NIGHTS_PER_WEEK, totalNights, weekOf, weekStartDay } from '../game/run';
 import { NightState, SaveData } from '../game/types';
-import { colors } from '../theme';
+import { colors, short } from '../theme';
 
 interface Props {
   visible: boolean;
@@ -36,7 +36,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <View style={{ gap: 14 }}>
             <View style={styles.box}>
               <IconText style={styles.title}>🌙 Tonight</IconText>
-              <Row label="🧠 Earned / target" value={`${night.earned} / ${night.target}`} />
+              <Row label="🧠 Earned / target" value={`${short(night.earned)} / ${short(night.target)}`} />
               <Row icon="eye" label="Posts seen" value={night.seenCount} />
               <Row icon="heart" label="Liked" value={night.likedCount} />
               <Row icon="share" label="Shared" value={night.sharedTo.length} />
@@ -47,7 +47,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
               <IconText style={styles.title}>🏃 This run</IconText>
               <Row label="Week · night" value={`Week ${week} · Night ${save.day} of ${totalNights(save)}`} />
               <Row label="Difficulty" value={DIFFICULTIES[save.difficulty].label} />
-              <Row label="🧠 Banked" value={save.dopamine} />
+              <Row label="🧠 Banked" value={short(save.dopamine)} />
               <Row label="Nights played" value={save.stats.nights} />
               <Row icon="eye" label="Posts seen" value={save.stats.postsSeen} />
               <Row label="Combos" value={save.stats.combos} />

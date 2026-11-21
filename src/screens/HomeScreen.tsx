@@ -37,7 +37,7 @@ import {
   uninstallApp,
 } from '../game/shop';
 import { SaveData, ShopOffer } from '../game/types';
-import { colors } from '../theme';
+import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 
@@ -115,7 +115,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
           <View>
             <IconText style={styles.morning}>☀️ Morning · Day {save.day}</IconText>
             <IconText style={styles.balance} testID="balance">
-              🧠 {save.dopamine}
+              🧠 {short(save.dopamine)}
             </IconText>
             <Text style={styles.bankNote} testID="bank-note">
               Banked: what you earned above each night's target.{'\n'}Only for the shop. Every night starts from 0.
@@ -123,7 +123,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={styles.targetLabel}>Tonight’s target</Text>
-            <IconText style={styles.target}>🧠 {nightTarget(save, save.day)}</IconText>
+            <IconText style={styles.target}>🧠 {short(nightTarget(save, save.day))}</IconText>
           </View>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>

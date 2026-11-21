@@ -24,4 +24,13 @@ export const RARITY = {
 } as const;
 export type RarityName = keyof typeof RARITY;
 
-export const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+/** Big 🧠 numbers stay short: 999 · 1.2k · 16.6k · 166k · 1.2M (so the boxes stay small) */
+export const short = (n: number): string => {
+  const a = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  const cut = (v: number, unit: string) => `${sign}${v >= 100 ? Math.round(v) : Math.floor(v * 10) / 10}${unit}`;
+  if (a < 1000) return `${n < 0 ? '−' : ''}${Math.round(a)}`;
+  if (a < 1_000_000) return cut(a / 1000, 'k');
+  return cut(a / 1_000_000, 'M');
+};
+export const fmt = (n: number) => (n > 0 ? `+${short(n)}` : short(n));

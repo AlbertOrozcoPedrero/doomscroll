@@ -11,7 +11,7 @@ import { describeBuff } from '../game/items';
 import { nightTarget } from '../game/engine';
 import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
 import { BossId, SaveData } from '../game/types';
-import { colors } from '../theme';
+import { colors, short } from '../theme';
 
 interface Props {
   save: SaveData;
@@ -94,7 +94,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
               <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : boss ? BOSS_MAP[boss].icon : isToday ? '●' : '·'}</IconText>
               <View style={styles.dayTargetRow}>
                 <Brain size={11} />
-                <Text style={styles.dayTarget}>{nightTarget(save, d)}</Text>
+                <Text style={styles.dayTarget}>{short(nightTarget(save, d))}</Text>
               </View>
             </View>
           );
@@ -105,11 +105,11 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       <View style={styles.statsRow}>
         <View style={styles.stat} testID="week-dopamine">
           <Text style={styles.statLabel}>Banked · shop only</Text>
-          <IconText style={styles.statValue}>🧠 {save.dopamine}</IconText>
+          <IconText style={styles.statValue}>🧠 {short(save.dopamine)}</IconText>
         </View>
         <View style={[styles.stat, tonightTier && { borderWidth: 2, borderColor: BOSS_TIER_COLOR[tonightTier] }]} testID="tonight-card">
           <IconText style={styles.statLabel}>{tonightTier === 'major' ? '⚠️ Boss night' : tonightTier === 'minor' ? '⚠️ Saturday boss' : 'Tonight’s target'}</IconText>
-          <IconText style={[styles.statValue, { color: colors.dopamine }]} testID="tonight-target">🧠 {target}</IconText>
+          <IconText style={[styles.statValue, { color: colors.dopamine }]} testID="tonight-target">🧠 {short(target)}</IconText>
         </View>
       </View>
       </View>
