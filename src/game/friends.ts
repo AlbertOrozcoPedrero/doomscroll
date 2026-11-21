@@ -141,25 +141,26 @@ const pairFriends = PAIRS.flatMap((p) => [
 ]);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const special: FriendDef[] = [
-  friend('plug', 'The Plug', '💁🏻‍♀️', '#ffd23f', 'uncommon', 'ex', 'charge', (n) => ({ description: `+${n} [icon:heart] every night`, hooks: { extraLikes: n } })),
-  friend('groupchat', 'The Group Chat', '🧑‍🤝‍🧑', '#00c2ff', 'uncommon', 'friends', 'charge', (n) => ({ description: `+${n} [icon:share] every night`, hooks: { extraShares: n } })),
-  friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', 'news', 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
+  friend('plug', 'The Plug', '💁🏻‍♀️', '#ffd23f', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:heart] every night`, hooks: { extraLikes: n } })),
+  friend('groupchat', 'The Group Chat', '🧑‍🤝‍🧑', '#00c2ff', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:share] every night`, hooks: { extraShares: n } })),
+  friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
+  // no category (like your dad): the charge, per-friend and remover friends can't be shared with, for now
   // they count your uncommon, rare and legend friends (your mum and themselves included)
-  friend('networker', 'The Networker', '🤝', '#ffcc33', 'uncommon', 'travel', 'perFancy', (n, fancy) => ({
+  friend('networker', 'The Networker', '🤝', '#ffcc33', 'uncommon', null, 'perFancy', (n, fancy) => ({
     description: `[see]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { seen: (x) => x + n * fancy },
   })),
-  friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'uncommon', 'drama', 'perFancy', (n, fancy) => ({
+  friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'uncommon', null, 'perFancy', (n, fancy) => ({
     description: `[like]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { like: (x) => x + n * fancy },
   })),
-  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'uncommon', 'friends', 'perFancy', (n, fancy) => ({
+  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'uncommon', null, 'perFancy', (n, fancy) => ({
     description: `[share]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { on: { share: () => (n * fancy > 0 ? [{ kind: 'dopamine', amount: n * fancy } as Action] : []) } },
   })),
-  friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', 'asmr', 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
-  friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', 'crypto', 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
-  friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', 'friends', 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
+  friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', null, 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
+  friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', null, 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
+  friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', null, 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
   friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
   // a legend you can find in packs and the shop: no category (you can't share with him)
   friend('dad', 'Your dad', '👨🏼‍🦳', '#7fb2ff', 'legend', null, 'anyMult', (n) => ({
