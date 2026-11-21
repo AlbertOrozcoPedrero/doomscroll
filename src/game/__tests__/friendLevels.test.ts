@@ -22,12 +22,12 @@ describe('friend levels', () => {
     const post = postOf({ type: 'friends' });
     const like1 = applyLike(friendHooks(['friends-like'], { 'friends-like': 1 }), 10, post, s0);
     const like3 = applyLike(friendHooks(['friends-like'], { 'friends-like': 3 }), 10, post, s0);
-    expect(like1).toBe(14);
-    expect(like3).toBe(18); // +4, +2 per level
+    expect(like1).toBe(12);
+    expect(like3).toBe(14); // +2, +1 per level
     // only its own category
     expect(applyLike(friendHooks(['friends-like']), 10, postOf({ type: 'food' }), s0)).toBe(10);
-    expect(applySeen(friendHooks(['food-see'], { 'food-see': 2 }), 2, postOf({ type: 'food' }), s0)).toBe(8); // +4 +2
-    expect(friendText(FRIEND_MAP['friends-like'], 3)).toContain('+8');
+    expect(applySeen(friendHooks(['food-see'], { 'food-see': 2 }), 2, postOf({ type: 'food' }), s0)).toBe(5); // +2 +1
+    expect(friendText(FRIEND_MAP['friends-like'], 3)).toContain('+4');
     expect(friendText(FRIEND_MAP.plug, 1)).toBe('+1 [icon:heart] every night');
   });
 

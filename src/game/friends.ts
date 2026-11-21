@@ -13,7 +13,7 @@
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
  *   uncommon  The Algorithm / The Hype Beast / The Reposter: [see] / [like] / [share] any post +10 (no category)
- *   legend    Your dad ([see] every post ×5; no category: you can't share with him; offered like a rare)
+ *   legend    Your dad ([see] every post ×3; no category: you can't share with him; offered like a rare)
  *   legend    Your mum (every run starts with her; takes a share of any category)
  * A share bonus "×2" doubles the 🧠 part of the share.
  */
