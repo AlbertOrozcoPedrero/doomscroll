@@ -11,6 +11,32 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
   const SAVE = fs.readFileSync(process.env.E2E_SAVE, 'utf8').trim(); await ctx.addInitScript((v) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('doomscroll/save/v3', v); sessionStorage.setItem('seeded', '1'); } }, SAVE);
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const before = await (async () => { await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500); return page.evaluate(() => localStorage.getItem('doomscroll/save/v3')); })();
+  // the new ones: look up to the left and to the right (office: keyboard on one side, mouse on the other)
+  const extra = [['bus.stop', 'ArrowRight'], ['bus.stop', 'ArrowLeft'], ['bus.ticket', 'ArrowRight'], ['bus.ticket', 'ArrowLeft'], ['couch.fetch', 'ArrowRight'], ['couch.fetch', 'ArrowLeft'], ['couch.still', 'ArrowLeft'], ['office.boss', 'ArrowRight'], ['office.boss', 'ArrowLeft']];
+  for (const [id, key] of extra) {
+    if (!(await page.locator('[data-testid="events-screen"]').count())) { await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900); }
+    await page.locator(`[data-testid="event-${id}"]`).click(); await page.waitForTimeout(300);
+    await page.locator('[data-testid="play-event"]').click(); await page.waitForTimeout(500);
+    await page.mouse.click(195, 400); await page.waitForTimeout(1500);
+    check(`${id}: the cue shows on the feed`, (await page.locator('[data-testid^="event-cue-"]').count()) > 0);
+    await page.keyboard.press(key); await page.waitForTimeout(900);
+    const tag = `${id} (${key === 'ArrowLeft' ? 'phone left' : 'phone right'})`;
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-${key}.png`) });
+    const swipe = page.locator('[data-testid="event-swipe"]');
+    if (await swipe.count()) {
+      const a = await swipe.boundingBox();
+      const t = page.locator('[data-testid="event-swipe-target"]');
+      const sx = a.x + a.width / 2, sy = a.y + a.height / 2;
+      const to = (await t.count()) ? await t.boundingBox() : { x: sx, y: sy - 120 };
+      await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
+    } else {
+      const btn = page.locator('[data-testid="event-spot-button"]'); const bb = await btn.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    }
+    await page.waitForTimeout(400);
+    check(`${tag}: handled`, (await page.getByText('Handled it!').count()) > 0);
+    await page.locator('[data-testid="practice-events"]').click(); await page.waitForTimeout(900);
+  }
+  if (await page.locator('[data-testid="events-screen"]').count()) { await page.locator('[data-testid="events-back"]').click(); await page.waitForTimeout(600); }
   for (const id of ['bathroom.knock', 'bathroom.legs']) {
     if (!(await page.locator('[data-testid="events-screen"]').count())) { await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900); }
     await page.locator(`[data-testid="event-${id}"]`).click(); await page.waitForTimeout(300);
