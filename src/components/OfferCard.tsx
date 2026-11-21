@@ -12,7 +12,7 @@ import { SaveData, ShopOffer, TypeId } from '../game/types';
 import { categoryLevel, UPGRADES } from '../game/economy';
 import { colors } from '../theme';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
-import { FriendAvatar, FriendButton, FriendCategory, FriendRow } from './Friends';
+import { FriendAvatar, FriendButton, FriendRow } from './Friends';
 import { tourRef } from '../tour/tour';
 import { TourOverlay } from '../tour/TourOverlay';
 
@@ -33,11 +33,8 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
   if (kind === 'friends')
     return (
       <View>
-        <FriendAvatar id={keyId} size={width * 0.62} showName={false} />
-        {/* the friend's category, always visible */}
-        <View style={styles.catBadge}>
-          <FriendCategory id={keyId} iconOnly />
-        </View>
+        {/* rarity and categories as corner badges */}
+        <FriendAvatar id={keyId} size={width * 0.62} showName={false} badge />
       </View>
     );
   if (kind === 'items') return <Glyph emoji={itemInfo(keyId).icon} size={big} />;
@@ -254,7 +251,6 @@ const styles = StyleSheet.create({
   art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   name: { color: '#fff', fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3 },
   tagText: { fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
-  catBadge: { position: 'absolute', right: -2, bottom: -4, backgroundColor: '#1a1626', borderRadius: 8 },
   badge: { position: 'absolute', right: -8, bottom: -2, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
   badgeText: { color: '#fff', fontWeight: '900', fontSize: 14, lineHeight: 16 },
   priceWrap: { position: 'absolute', top: 2, left: 0, right: 0, alignItems: 'center', zIndex: 2 },

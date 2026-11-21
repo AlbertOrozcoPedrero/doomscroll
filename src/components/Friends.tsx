@@ -1,8 +1,9 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Brain, IconText } from './Icons';
+import { Brain, Icon, IconText, TypeIcon } from './Icons';
 import { FRIEND_MAP, friendMaxLevel, friendText } from '../game/friends';
 import { useRunStore } from '../state/runStore';
+import type { TypeId } from '../game/types';
 import { colors, RARITY, RarityName } from '../theme';
 import { AllChip, RichText, TypeChip } from './Chips';
 
@@ -28,11 +29,7 @@ export function FriendAvatar({ id, size, showName = true, badge = false }: { id:
         <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: f.color }]}>
           <Text style={{ fontSize: size * 0.55 }}>{f.avatar}</Text>
         </View>
-        {badge && (
-          <View style={styles.badgeSpot}>
-            <RarityBadge rarity={f.rarity} size={Math.max(16, Math.round(size * 0.4))} />
-          </View>
-        )}
+        {badge && <FriendBadges id={id} size={Math.max(16, Math.round(size * 0.4))} />}
       </View>
       {showName && (
         <Text style={styles.name} numberOfLines={1}>
@@ -103,10 +100,8 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
   const lvl = level ?? owned;
   return (
     <View style={[styles.fRow, style, dim && { opacity: 0.4 }]} testID={testID}>
-      {/* categories sit under the avatar, one per line, so the text column stays wide */}
       <View style={styles.fLeft}>
         <FriendAvatar id={id} size={44} showName={false} badge />
-        <FriendCategory id={id} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.fNameRow}>
@@ -128,11 +123,47 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
   );
 }
 
-/** A friend's category (who you can share with): always shown wherever a friend is. Your mum: the fake "All". */
+/** A friend's categories (who you can share with) as chips. Your mum: the fake "All". */
 export function FriendCategory({ id, iconOnly }: { id: string; iconOnly?: boolean }) {
   const f = FRIEND_MAP[id];
   if (!f) return null;
-  return f.anyCategory ? <AllChip small iconOnly={iconOnly} /> : <TypeChip type={f.type} small iconOnly={iconOnly} />;
+  if (f.anyCategory) return <AllChip small iconOnly={iconOnly} />;
+  return (
+    <View style={{ flexDirection: 'row', gap: 3 }}>
+      {f.types.map((t) => <TypeChip key={t} type={t} small iconOnly={iconOnly} />)}
+    </View>
+  );
+}
+
+/** Round category badge for an avatar corner (star = any category). */
+function CategoryBadge({ type, size }: { type?: TypeId; size: number }) {
+  return (
+    <View style={[styles.badge, styles.catBadge, { width: size, height: size, borderRadius: size / 2 }]} testID={`cat-badge-${type ?? 'all'}`}>
+      {type ? <TypeIcon type={type} size={size * 0.62} strokeWidth={2.4} /> : <Icon name="star" size={size * 0.62} color="#fff" shadow={false} />}
+    </View>
+  );
+}
+
+/** The avatar's corner badges: rarity top-left, category bottom-left, second category (pair friends) bottom-right. */
+function FriendBadges({ id, size }: { id: string; size: number }) {
+  const f = FRIEND_MAP[id];
+  if (!f) return null;
+  const cats: (TypeId | undefined)[] = f.anyCategory ? [undefined] : f.types;
+  return (
+    <>
+      <View style={[styles.corner, { left: -4, top: -4 }]}>
+        <RarityBadge rarity={f.rarity} size={size} />
+      </View>
+      <View style={[styles.corner, { left: -4, bottom: -4 }]}>
+        <CategoryBadge type={cats[0]} size={size} />
+      </View>
+      {cats.length > 1 && (
+        <View style={[styles.corner, { right: -4, bottom: -4 }]}>
+          <CategoryBadge type={cats[1]} size={size} />
+        </View>
+      )}
+    </>
+  );
 }
 
 /** Blue action button used on friend rows (Add friend / Share). */
@@ -178,7 +209,8 @@ const styles = StyleSheet.create({
   fNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   fLevel: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
   fName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  badgeSpot: { position: 'absolute', right: -4, bottom: -4 },
+  corner: { position: 'absolute' },
+  catBadge: { backgroundColor: '#1a1626', borderColor: 'rgba(255,255,255,0.85)', borderWidth: 1.2 },
   badge: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   badgeText: { color: '#0b0a12', fontWeight: '900', includeFontPadding: false },
   fBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },

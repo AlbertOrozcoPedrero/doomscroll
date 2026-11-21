@@ -9,7 +9,7 @@ import { Choice, describeChange, friendLevel, PackDef, parseCategory } from '../
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
-import { FriendAvatar, FriendButton, FriendCategory, FriendRow } from './Friends';
+import { FriendAvatar, FriendButton, FriendRow } from './Friends';
 import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
@@ -489,13 +489,12 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           {c.kind === 'friends' ? (
             <View style={{ alignItems: 'center', gap: 4 }}>
               <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text>
-              <FriendCategory id={c.key} />
             </View>
           ) : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} level={c.kind === 'category' ? categoryLevel(save, parseCategory(c.key).type, parseCategory(c.key).action) + 1 : undefined} />}
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>
-          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} /> : <Glyph emoji={c.icon} size={72} />}
+          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} badge /> : <Glyph emoji={c.icon} size={72} />}
         </View>
         <View style={styles.cardText}>
           <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={change} />

@@ -106,7 +106,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
       rarity: f.rarity,
       group: f.starter ? 'special' : effectGroup(hooks, description),
       // the categories its effect names, plus who it takes shares from
-      types: f.anyCategory ? typesIn(description) : [...new Set([f.type, ...typesIn(description)])],
+      types: f.anyCategory ? typesIn(description) : [...new Set([...f.types, ...typesIn(description)])],
       values: valuesIn(description, hooks),
       look: { kind: 'friend', id: f.id },
     });

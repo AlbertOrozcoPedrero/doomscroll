@@ -30,8 +30,10 @@ export interface FriendDef {
   title: string;
   /** 'legend' is only for starter friends (never offered) */
   rarity: AppRarity | 'legend';
-  /** Their category: you can share one post of it with them per night */
+  /** Their main category */
   type: TypeId;
+  /** Categories you can share with them (one post per night): `type`, plus the second one for pair friends */
+  types: TypeId[];
   role: FriendRole;
   /** Effect at level 1 (see `at` for other levels) */
   description: string;
@@ -119,7 +121,7 @@ const friend = (
   extra: Partial<FriendDef> = {},
 ): FriendDef => {
   const at = (level = 1, fancy = 0) => effect(roleValue(role, level), fancy);
-  return { id, title, avatar, color, rarity, type, role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
+  return { id, title, avatar, color, rarity, type, types: [type], role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
 };
 
 /** Your mum: every run starts with her. She takes a share of any post, and does nothing else. */
@@ -133,8 +135,8 @@ const commons = GOOD.flatMap((t) =>
   VALUES.map((v) => friend(`${t}-${v}`, `The ${NOUN[t]} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, COLOR[t], 'common', t, 'catAdd', (n) => addOn(v, [t], n))),
 );
 const pairFriends = PAIRS.flatMap((p) => [
-  ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n))),
-  ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'uncommon', p.types[1], 'pairMult', (n) => multOn(v, p.types, n))),
+  ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n), { types: [...p.types] })),
+  ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'uncommon', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
 ]);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const special: FriendDef[] = [
@@ -177,7 +179,7 @@ export const friendMaxLevel = (id: string) => {
 export const friendValue = (id: string, level = 1) => (FRIEND_MAP[id] ? roleValue(FRIEND_MAP[id].role, level) : 0);
 
 /** Can this friend take a share of a post of this category? */
-export const takesShareOf = (id: string, type: TypeId) => !!FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].type === type);
+export const takesShareOf = (id: string, type: TypeId) => !!FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].types.includes(type));
 
 /** What the friend does at a level. (Their category, which decides what you can share with them, is implicit.) */
 export const friendText = (f: FriendDef, level = 1) => f.at(level).description;
