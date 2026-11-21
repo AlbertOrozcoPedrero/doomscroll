@@ -145,17 +145,24 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
     return () => clearInterval(id);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** let go of a dragged card: far enough = that answer, otherwise it springs back */
+  const letGoRef = useRef<(dx: number) => void>(() => {});
+  letGoRef.current = (dx: number) => {
+    if (!live.current) return;
+    if (dx > W * 0.2) decide(true);
+    else if (dx < -W * 0.2) decide(false);
+    else Animated.spring(pan, { toValue: 0, useNativeDriver: NATIVE }).start();
+  };
+  const letGo = (dx: number) => letGoRef.current(dx);
   const responder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderMove: (_e, g) => live.current && pan.setValue(g.dx),
-      onPanResponderRelease: (_e, g) => {
-        if (!live.current) return;
-        if (g.dx > W * 0.2) decide(true);
-        else if (g.dx < -W * 0.2) decide(false);
-        else Animated.spring(pan, { toValue: 0, useNativeDriver: NATIVE }).start();
-      },
+      // the card keeps the gesture (nothing else may steal it mid-drag)
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderRelease: (_e, g) => letGo(g.dx),
+      onPanResponderTerminate: (_e, g) => letGo(g.dx),
     }),
   ).current;
 
