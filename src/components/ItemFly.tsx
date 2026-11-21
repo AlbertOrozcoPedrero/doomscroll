@@ -8,12 +8,37 @@ import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } fro
 import { create } from 'zustand';
 import { measureTarget, Rect } from '../tour/tour';
 import { ItemTile } from './ItemTile';
+import { Icon } from './Icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const ND = Platform.OS !== 'web';
 type P = { x: number; y: number };
 
-/** Where items go: the Items tab (shop) or the bag button (night) */
-export const ITEM_TARGET = ['tab-items', 'open-items'];
+/** Where items go: the bag button on the post (bottom right), where your items are during a run */
+export const ITEM_TARGET = ['open-items'];
+
+/** The bag button's last measured place (at night); the shop uses it too, so items always go to the same spot */
+let lastBag: Rect | null = null;
+/** The bag button's place: measured at night; elsewhere where it sits on the post (right rail, second from the bottom) */
+export async function bagTarget(): Promise<{ rect: Rect | null; real: boolean }> {
+  const r = await measureTarget(ITEM_TARGET);
+  if (r) lastBag = r;
+  return { rect: r ?? lastBag, real: !!r };
+}
+/** Fallback when the bag was never measured: the rail's layout in PostCard (right 8, 48 wide; bag above ⋯) */
+export function bagSpotFallback(width: number, height: number, bottomInset: number): Rect {
+  return { x: width - 8 - 48 + 4, y: height - bottomInset - 14 - 30 - 12 - 48, w: 40, h: 34 };
+}
+
+/** The bag icon drawn where the bag button sits during a run (in the shop, where there's no post) */
+export function BagStandIn({ rect, opacity, bump }: { rect: Rect; opacity: Animated.AnimatedInterpolation<number> | Animated.Value; bump?: Animated.Value }) {
+  const scale = bump ? bump.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }) : 1;
+  return (
+    <Animated.View style={{ position: 'absolute', left: rect.x + rect.w / 2 - 15, top: rect.y + rect.h / 2 - 15, opacity, transform: [{ scale }] }} testID="bag-standin">
+      <Icon name="bag" size={30} />
+    </Animated.View>
+  );
+}
 
 /**
  * A rising arc from `from` to `to` as Animated offsets for t = 0…1: it climbs above both ends first,
@@ -32,7 +57,7 @@ export function arcOffsets(t: Animated.Value, from: P, to: P, lift = 90) {
   return [x, y] as const;
 }
 
-type Flight = { id: number; key: string; from: P; to: Rect | null };
+type Flight = { id: number; key: string; from: P; to: Rect | null; real: boolean };
 interface FlyState {
   flights: Flight[];
   add: (f: Flight) => void;
@@ -47,15 +72,17 @@ let seq = 0;
 
 /** Send an item into the bag. `from`: a rect on screen (the offer card…) or a point; default: the middle. */
 export async function flyItem(key: string, from?: Rect | P | null, delay = 0) {
-  const to = await measureTarget(ITEM_TARGET);
+  const { rect, real } = await bagTarget();
   const p = from ? ('w' in from ? { x: from.x + from.w / 2, y: from.y + from.h / 2 } : from) : null;
-  setTimeout(() => useFly.getState().add({ id: ++seq, key, from: p ?? { x: -1, y: -1 }, to }), delay);
+  setTimeout(() => useFly.getState().add({ id: ++seq, key, from: p ?? { x: -1, y: -1 }, to: rect, real }), delay);
 }
 
 function FlightView({ f, onDone }: { f: Flight; onDone: () => void }) {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const from = f.from.x < 0 ? { x: width / 2, y: height * 0.45 } : f.from;
-  const to = f.to ? { x: Math.max(30, Math.min(width - 30, f.to.x + f.to.w / 2)), y: Math.max(30, Math.min(height - 30, f.to.y + f.to.h / 2)) } : { x: width - 40, y: 60 };
+  const spot = f.to ?? bagSpotFallback(width, height, insets.bottom);
+  const to = { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 };
   const pop = useRef(new Animated.Value(0)).current; // appears
   const t = useRef(new Animated.Value(0)).current; // the arc
   const hit = useRef(new Animated.Value(0)).current; // the badge bounces
@@ -68,12 +95,15 @@ function FlightView({ f, onDone }: { f: Flight; onDone: () => void }) {
     ]).start(onDone);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [ax, ay] = arcOffsets(t, from, to);
+  // a little up first, then down into the bag
+  const [ax, ay] = arcOffsets(t, from, to, 60);
+  const standIn = t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] });
   const S = 54;
   const scale = Animated.multiply(pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1.15] }), t.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 0.9, 0.35] }));
   const opacity = t.interpolate({ inputRange: [0, 0.9, 1], outputRange: [1, 1, 0] });
   return (
     <>
+      {!f.real && <BagStandIn rect={spot} opacity={standIn} bump={hit} />}
       <Animated.View style={{ position: 'absolute', left: from.x - S / 2, top: from.y - S / 2, opacity, transform: [{ translateX: ax }, { translateY: ay }, { scale }] }} testID="item-fly">
         <ItemTile itemKey={f.key} size={S} />
       </Animated.View>

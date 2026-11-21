@@ -15,8 +15,8 @@ import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
 import { ItemTile } from './ItemTile';
 import { Glyph, UpgradeGlyph } from './Icons';
-import { measureTarget } from '../tour/tour';
-import { arcOffsets, ITEM_TARGET } from './ItemFly';
+import { arcOffsets, BagStandIn, bagSpotFallback, bagTarget } from './ItemFly';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from './Chips';
 
 const ND = Platform.OS !== 'web';
@@ -203,15 +203,13 @@ function Floater({
 }
 
 type Rect = { x: number; y: number; w: number; h: number };
-/** Where a taken card goes: items into the items icon (the Items tab in the shop, the bag button at night) */
-const TARGET_IDS: Record<string, string[]> = { items: ITEM_TARGET };
 
 /**
  * A taken card being used: it comes to the middle, grows and pulses a gold ring (it's being used), then
  * items fly along a rising arc into the items icon (shrinking into it), friends fly up and vanish, and
  * upgrades (applied right away) disintegrate into flying pieces. All in window coordinates.
  */
-function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; w: number; h: number; index: number; onDone: () => void }) {
+function UsedCard({ c, effect, from, mid, to, real, w, h, index, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; real?: boolean; w: number; h: number; index: number; onDone: () => void }) {
   const a = useRef(new Animated.Value(0)).current; // to the middle
   const pulse = useRef(new Animated.Value(0)).current; // used
   const fly = useRef(new Animated.Value(0)).current; // away (arc, or crumbling)
@@ -238,7 +236,8 @@ function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice
     ]).start(() => onDone());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [arcX, arcY] = arcOffsets(fly, mid, end, 80);
+  // items: a little up, then down into the bag (bottom right)
+  const [arcX, arcY] = arcOffsets(fly, mid, end, 60);
   const tx = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] }), to ? arcX : 0);
   const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), to ? arcY : up ? fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.y - mid.y] }) : 0);
   const BIG = 1.4;
@@ -269,6 +268,7 @@ function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice
   }, [to, up, w, h, c.rarity]);
   return (
     <>
+      {to && !real && <BagStandIn rect={to} opacity={fly.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] })} bump={hit} />}
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }} testID={`used-${c.key}`}>
         <Animated.View style={[styles.ring, { opacity: ringOp, transform: [{ scale: ring }] }]} />
         <View style={[{ flex: 1 }, styles.glow]}>
@@ -327,7 +327,8 @@ export function PackFloating({
   const [queue, setQueue] = useState<Choice[]>([]); // friends waiting for a free slot (replace flow)
   const dragKey = useRef<string | null>(null);
   // cards being used (the animation after Confirm): picked for real once it's over
-  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; origin: P } | null>(null);
+  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; real: Record<string, boolean>; origin: P } | null>(null);
+  const insets = useSafeAreaInsets();
   const usedLeft = useRef(0);
   const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
   const areaRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -415,13 +416,21 @@ export function PackFloating({
     const [area, origin] = await Promise.all([measure(areaRef), measure(wrapRef)]);
     const from: Record<string, P> = {};
     const to: Record<string, Rect | null> = {};
+    const real: Record<string, boolean> = {};
     for (const c of list) {
       const p = placeOf(c.key);
       from[c.key] = { x: area.x + p.x, y: area.y + p.y };
-      to[c.key] = TARGET_IDS[c.kind] ? clampRect(await measureTarget(TARGET_IDS[c.kind])) : null;
+      if (c.kind !== 'items') {
+        to[c.key] = null;
+        continue;
+      }
+      // the bag button (bottom right) where items are during a run; in the shop a bag icon shows there
+      const bag = await bagTarget();
+      to[c.key] = clampRect(bag.rect ?? bagSpotFallback(win.width, win.height, insets.bottom));
+      real[c.key] = bag.real;
     }
     usedLeft.current = list.length;
-    setUsing({ list, from, to, origin });
+    setUsing({ list, from, to, real, origin });
   };
   const usedOne = () => {
     usedLeft.current -= 1;
@@ -503,6 +512,7 @@ export function PackFloating({
               from={using.from[c.key]}
               mid={{ x: win.width / 2 + (i - (using.list.length - 1) / 2) * w * 1.55, y: win.height * 0.42 }}
               to={using.to[c.key]}
+              real={using.real[c.key]}
               w={w}
               h={h}
               index={i}
