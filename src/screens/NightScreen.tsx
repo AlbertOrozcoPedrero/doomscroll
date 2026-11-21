@@ -24,6 +24,8 @@ import { BOSS_MAP } from '../game/bosses';
 import { SleepBonusBar } from '../components/SleepBonusBar';
 import { appLevel, appMaxLevel } from '../game/apps';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
+import { flyItem, ItemFlyLayer } from '../components/ItemFly';
+import { usePrefs } from '../state/prefs';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
@@ -343,6 +345,23 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
   const current = night.posts[night.index];
+  // any item you get tonight (a share, an event, a game, an item…) flies into the bag button;
+  // prize packs in the floating layout already fly their own
+  const packLayout = usePrefs((p) => p.packLayout);
+  const prevItems = useRef(night.items);
+  useEffect(() => {
+    const before = prevItems.current;
+    prevItems.current = night.items;
+    if (night.items.length <= before.length || (shownPrize && packLayout === 'floating')) return;
+    const left = [...before];
+    const added = night.items.filter((k) => {
+      const i = left.indexOf(k);
+      if (i < 0) return true;
+      left.splice(i, 1);
+      return false;
+    });
+    added.forEach((k, i) => flyItem(k, null, i * 160));
+  }, [night.items, shownPrize, packLayout]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
     () => ({
@@ -661,6 +680,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           </Pressable>
         </View>
       )}
+      <ItemFlyLayer />
     </View>
   );
 }

@@ -39,7 +39,8 @@ import {
 import { SaveData, ShopOffer } from '../game/types';
 import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
-import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
+import { measureTarget, setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
+import { flyItem, ItemFlyLayer } from '../components/ItemFly';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -333,6 +334,9 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             return o ? offerCost(save, o) : null;
           })()}
           onBuy={() => {
+            // a bought item flies from its card into the Items tab (once the sheet is down)
+            const o = shop.offers.find((x) => x.id === offerOpen);
+            if (o?.kind === 'items') measureTarget([`offer-${o.id}`]).then((r) => flyItem(o.key, r, 260));
             run().buyOffer(offerOpen!);
             setOfferOpen(null);
             tourNotify('buy');
@@ -352,6 +356,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
         onDone={() => run().closePack()}
       />
+      <ItemFlyLayer />
     </View>
   );
 }
