@@ -26,12 +26,12 @@ describe('shop', () => {
     useRunStore.setState({ save: { ...base, friends: ['memes-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'friends-like', sold: false }, { id: 'fB', kind: 'friends', key: 'memes-see', sold: false }] } } });
     await render(<App />);
     await fireEvent.press(screen.getByTestId('offer-fA'));
-    expect(screen.getByText('Add')).toBeTruthy();
+    expect(screen.getByLabelText('Add')).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
     expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
-    expect(screen.getByText('Level up')).toBeTruthy();
+    expect(screen.getByLabelText('Level up')).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     expect(screen.getByTestId('level-memes-see')).toBeTruthy(); // shows the level you'd get: Lv 2
     await fireEvent.press(screen.getByTestId('buy-fB'));
@@ -113,7 +113,7 @@ describe('shop', () => {
     if (r1) await fireEvent.press(r1);
     await settle();
     expect(screen.getByTestId('friend-suggestions')).toBeTruthy();
-    expect(screen.getAllByText('Add').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Add').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('pack-skip'));
 
     const other = useRunStore.getState().save!.shop!.packs.findIndex((p, i) => !p.sold && kinds[i] !== 'friends');

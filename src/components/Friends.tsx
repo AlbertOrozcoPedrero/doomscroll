@@ -1,6 +1,7 @@
 import { levelLabel } from '../game/economy';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { Brain, Icon, IconText, TypeIcon } from './Icons';
 import { FRIEND_MAP, friendMaxLevel, friendText } from '../game/friends';
 import { useRunStore } from '../state/runStore';
@@ -171,10 +172,30 @@ function FriendBadges({ id, size }: { id: string; size: number }) {
 }
 
 /** Blue action button used on friend rows (Add friend / Share). */
+/**
+ * Add / Level up a friend: an icon, no words. Add = a plus on blue; Level up = the green up arrow (like upgrades);
+ * done = a check. Any other label is written out.
+ */
 export function FriendButton({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
+  const icon = label === 'Add' ? 'plus' : label === 'Level up' ? 'up' : label === 'Added' || label === 'Levelled up' ? 'check' : null;
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.fBtn, disabled && styles.fBtnOff, pressed && { opacity: 0.75 }]} testID={testID} hitSlop={6}>
-      <IconText style={styles.fBtnText}>{label}</IconText>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.fBtn, icon && styles.fBtnIcon, label === 'Level up' && styles.fBtnUp, disabled && styles.fBtnOff, pressed && { opacity: 0.75 }]}
+      testID={testID}
+      hitSlop={6}
+    >
+      {icon === 'up' ? (
+        <Svg width={24} height={24} viewBox="0 0 24 24">
+          <Path d="M12 20V5M5 11.5 12 4.5l7 7" stroke="#fff" strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      ) : icon ? (
+        <Icon name={icon as 'plus' | 'check'} size={22} color="#fff" strokeWidth={2.8} shadow={false} />
+      ) : (
+        <IconText style={styles.fBtnText}>{label}</IconText>
+      )}
     </Pressable>
   );
 }
@@ -218,6 +239,8 @@ const styles = StyleSheet.create({
   badge: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
   badgeText: { color: '#0b0a12', fontWeight: '900', includeFontPadding: false },
   fBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  fBtnIcon: { width: 46, height: 42, paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', justifyContent: 'center' },
+  fBtnUp: { backgroundColor: '#2fbf71' },
   fBtnOff: { backgroundColor: colors.surface2, opacity: 0.6 },
   fBtnText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   rmBtn: { borderWidth: 1.5, borderColor: colors.danger, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center', minWidth: 74 },
