@@ -92,7 +92,7 @@ const RAYS = Array.from({ length: 14 }, (_, i) => {
 
 function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const { width, height } = useWindowDimensions();
-  const packW = Math.min(width * 0.52, 230);
+  const packW = Math.min(width * 0.42, 190);
   const packH = packW * 1.6;
   const k = KIND_STYLE[pack.kind];
   // gold / silver packs light the room in their tier colour
