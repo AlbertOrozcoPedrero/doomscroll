@@ -554,7 +554,7 @@ export const BASE: Balance = {
     winPicks: 2,
     // not timed: like 25 good posts; a bomb or a post that gets away is a strike (3 = lost); it speeds up as you go
     likeRush: { good: 25, maxStrikes: 3, gapStart: 0.62, gapEnd: 0.34, gapJitter: 0.6, burstChance: 0.25, riseStart: 2.9, riseEnd: 1.8, riseJitter: 0.2, bombStart: 0.3, bombEnd: 0.42 },
-    feedNinja: { good: 30, maxStrikes: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
+    feedNinja: { good: 25, maxStrikes: 3, waveStart: 1.25, waveEnd: 0.65, perWaveStart: 2, perWaveEnd: 4, bombStart: 0.15, bombEnd: 0.3, gravity: 2.1, speedEnd: 1.35, radius: 0.1 },
     // a small board (7 × 9): about 15–20 s to beat
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
   },
