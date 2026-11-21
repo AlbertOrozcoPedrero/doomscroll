@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { runBalance } from '../game/locations';
-import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon } from './Icons';
+import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon, UpgradeGlyph } from './Icons';
 import { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
@@ -38,7 +38,7 @@ function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: string; 
       </View>
     );
   if (kind === 'items') return <Glyph emoji={itemInfo(keyId).icon} size={big} />;
-  if (kind === 'phone') return <Glyph emoji={UPGRADES.find((u) => u.id === keyId)?.emoji ?? '📱'} size={big} />;
+  if (kind === 'phone') return <UpgradeGlyph emoji={UPGRADES.find((u) => u.id === keyId)?.emoji ?? '📱'} size={big} />;
   if (kind === 'feed') {
     const [type, dir] = keyId.split(':') as [TypeId, string];
     return (

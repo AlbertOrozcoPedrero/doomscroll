@@ -32,7 +32,7 @@ export interface CollectionEntry {
   types: TypeId[];
   values: ValueTag[];
   /** what to draw: a friend avatar, an app icon, the item icon, an upgrade / boss emoji (drawn as icons) */
-  look: { kind: 'friend' | 'app' | 'item' | 'emoji' | 'type'; id: string };
+  look: { kind: 'friend' | 'app' | 'item' | 'emoji' | 'type' | 'upgrade'; id: string };
 }
 
 export interface GroupDef {
@@ -142,7 +142,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   }
   for (const u of UPGRADES) {
     const description = u.describe(1, b);
-    out.push({ id: u.id, tab: 'upgrades', name: `${u.name} · ${levelLabel(1, upgradeMaxLevel(u.id, b))}`, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'emoji', id: u.emoji } });
+    out.push({ id: u.id, tab: 'upgrades', name: `${u.name} · ${levelLabel(1, upgradeMaxLevel(u.id, b))}`, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.emoji } });
   }
   // category upgrades are off for now (no offers, skip rewards or Level Up items): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => x.positive) : []) {

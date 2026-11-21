@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { runBalance } from '../game/locations';
-import { Glyph, ICON_COLOR, IconLabel, IconText } from '../components/Icons';
+import { Glyph, ICON_COLOR, IconLabel, IconText, UpgradeGlyph } from '../components/Icons';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TypeChip } from '../components/Chips';
@@ -83,7 +83,9 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
       <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
         {o.kind === 'friends' ? (
           <FriendAvatar id={o.key} size={40} showName={false} />
-        ) : o.kind === 'phone' || o.kind === 'items' ? (
+        ) : o.kind === 'phone' ? (
+          <UpgradeGlyph emoji={c.icon} size={30} />
+        ) : o.kind === 'items' ? (
           <Glyph emoji={c.icon} size={30} />
         ) : null}
         <View style={{ flex: 1 }}>
@@ -249,7 +251,10 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             <IconText style={styles.section}>👤 Account</IconText>
             <View style={styles.box}>
               {UPGRADES.map((u) => (
-                <RichText key={u.id} text={`${u.emoji} ${u.name} · ${levelLabel(save.upgrades[u.id], upgradeMaxLevel(u.id, b))} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
+                <View key={u.id} style={styles.perkRow}>
+                  <UpgradeGlyph emoji={u.emoji} size={18} />
+                  <RichText text={`${u.name} · ${levelLabel(save.upgrades[u.id], upgradeMaxLevel(u.id, b))} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
+                </View>
               ))}
             </View>
             <IconText style={styles.section}>🎯 Feed</IconText>

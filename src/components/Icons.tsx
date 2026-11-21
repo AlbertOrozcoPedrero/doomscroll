@@ -90,6 +90,21 @@ export function Glyph({ emoji, size, style, mono }: { emoji: string; size: numbe
   return <Icon name={name} size={size * 1.1} color={c} fill={filled ? c : undefined} strokeWidth={2.2} />;
 }
 
+/** An account upgrade's icon: its glyph with a green "level up" badge (an up arrow) in the bottom-right corner. */
+export function UpgradeGlyph({ emoji, size }: { emoji: string; size: number }) {
+  const d = Math.max(14, Math.round(size * 0.46));
+  return (
+    <View style={{ width: size * 1.1, height: size * 1.1, alignItems: 'center', justifyContent: 'center' }} testID="upgrade-glyph">
+      <Glyph emoji={emoji} size={size} />
+      <View style={{ position: 'absolute', right: -d * 0.25, bottom: -d * 0.2, width: d, height: d, borderRadius: d / 2, backgroundColor: '#2fbf71', borderWidth: Math.max(1.5, d * 0.1), borderColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={d * 0.62} height={d * 0.62} viewBox="0 0 24 24">
+          <Path d="M12 20V5M5 11.5 12 4.5l7 7" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </View>
+    </View>
+  );
+}
+
 /** An app's icon: its line icon, white, on a rounded square in the app's colour. */
 export function AppGlyph({ id, size, radius, bare }: { id: string; size: number; radius?: number; /** just the line icon (the caller draws the square) */ bare?: boolean }) {
   const a = APP_MAP[id];

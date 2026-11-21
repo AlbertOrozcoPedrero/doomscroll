@@ -14,7 +14,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
 import { FriendAvatar, FriendRow, RarityBadge } from '../components/Friends';
-import { AppGlyph, Glyph, Icon, TypeIcon } from '../components/Icons';
+import { AppGlyph, Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
 import { TYPES_DISPLAY } from '../game/content';
@@ -169,6 +169,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'item') return box(<Glyph emoji={ITEM_ICON} size={24} />);
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
+  if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
   return box(<Glyph emoji={e.look.id} size={24} mono />);
 }
 
