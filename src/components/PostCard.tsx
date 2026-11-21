@@ -310,7 +310,9 @@ function PostCardBase(p: Props) {
   if (!promo && Math.abs(def.sleep) >= getBalance().sleep.showEffectAt && Math.abs(gain) >= 1) {
     seenExtras.push({ icon: 'zzz', node: line(`Sleepiness ${gain > 0 ? '+' : '−'}${Math.abs(gain)}%`) });
   }
-  const Extras = ({ list, sub }: { list: Extra[]; sub?: boolean }) =>
+  // a plain function, not a component: a component made inside render is a new type on every render,
+  // so React would remount its chips each tick and close any open tooltip
+  const extras = (list: Extra[], sub?: boolean) =>
     list.length ? (
       <View style={sub ? styles.subExtras : styles.extras}>
         {list.map((x, i) => (
@@ -438,7 +440,7 @@ function PostCardBase(p: Props) {
           {/* only "tap to see why" opens the breakdown (the rest of the box doesn't react) */}
           <View style={styles.effectsInner} ref={tourRef("effects")} testID="effects">
             <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
-            <Extras list={seenExtras} sub />
+            {extras(seenExtras, true)}
             {interactive ? (
               <>
                 <ValueRow
@@ -454,7 +456,7 @@ function PostCardBase(p: Props) {
                   steps={likeSteps}
                   expanded={breakdown}
                 />
-                <Extras list={likeExtras} sub />
+                {extras(likeExtras, true)}
                 {post.share && (
                   <>
                     <View style={styles.valueRow}>
@@ -467,13 +469,13 @@ function PostCardBase(p: Props) {
                       </View>
                       <RichText text={shareValue(post.share)} size={16} iconTypes />
                     </View>
-                    <Extras list={shareExtras} sub />
+                    {extras(shareExtras, true)}
                   </>
                 )}
               </>
             ) : null}
 
-            <Extras list={statusExtras} />
+            {extras(statusExtras)}
             {hasSteps && (
               <Pressable
                 onPress={() => {
