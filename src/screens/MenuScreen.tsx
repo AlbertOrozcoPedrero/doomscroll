@@ -98,13 +98,16 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
             <Text style={styles.btnTextSm}>Events</Text>
           </Pressable>
         </View>
-        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setNumbers(true)} testID="menu-numbers">
-          <Icon name="chart" size={22} />
-          <Text style={styles.btnTextSm}>The numbers</Text>
-        </Pressable>
-        <Pressable style={[styles.btn, styles.secondary]} onPress={() => setSettings(true)} testID="menu-settings">
-          <IconText style={styles.btnText}>⚙️ Settings</IconText>
-        </Pressable>
+        <View style={styles.pair}>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setNumbers(true)} testID="menu-numbers">
+            <Icon name="chart" size={22} />
+            <Text style={styles.btnTextSm}>Numbers</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setSettings(true)} testID="menu-settings">
+            <Icon name="gear" size={22} />
+            <Text style={styles.btnTextSm}>Settings</Text>
+          </Pressable>
+        </View>
       </View>
 
       <IconText style={styles.best}>
