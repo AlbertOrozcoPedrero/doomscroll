@@ -161,28 +161,10 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
   );
 }
 
-/** A bonus as a short value for the row: "+30 🧠", "−15 😴", "[bag] Item", "[box] Pack" (two joined with " + ") */
+/** The Share row's value: only its 🧠 (+0 when it gives none); everything else (next post, item, pack, sleepiness…) is listed under it */
 export function shareValue(e: ShareEffect): string {
-  const one = (x: ShareEffect): string => {
-    switch (x.kind) {
-      case 'dopamine':
-        return `+${x.amount} 🧠`;
-      case 'next':
-      case 'combo':
-        return x.brains ? `+${x.brains} 🧠` : '[icon:bolt] Next';
-      case 'sleep':
-        return `−${x.amount}% 😴`;
-      case 'item':
-        return '[icon:bag] Item';
-      case 'pack':
-        return '[icon:pack] Pack';
-      case 'battery':
-        return `+${x.amount}% 🔋`;
-      case 'likes':
-        return `+${x.amount} [icon:heart]`;
-    }
-  };
-  return e.also ? `${one(e)} · ${one(e.also)}` : one(e);
+  const brains = (x: ShareEffect): number => (x.kind === 'dopamine' ? x.amount : x.kind === 'next' || x.kind === 'combo' ? x.brains ?? 0 : 0);
+  return `+${brains(e) + (e.also ? brains(e.also) : 0)} 🧠`;
 }
 
 /** Where a gift chip is (relative to the post card) and what its tooltip says */
@@ -231,7 +213,10 @@ function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; 
       const tip = pk ? `${pk.size} ${PACK_NOUN[pk.kind]}, pick ${pk.picks}` : 'A free pack';
       out.push({ icon: 'plus', node: <GiftChip icon="pack" name={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} testID={`gift-pack-${x.pack}`} onTap={(r) => opts.onTip({ key: k, icon: 'pack', name: `Free ${PACK_NAMES[x.pack!] ?? 'pack'}`, text: tip }, r)} /> });
     }
-    if (opts.sleep && x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
+    if (x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
+    // old saved posts can still carry these
+    if (x.kind === 'battery') out.push({ icon: 'battery', node: <RichText size={14} text={`+${x.amount}% battery`} iconTypes /> });
+    if (x.kind === 'likes') out.push({ icon: 'heart', node: <RichText size={14} text={`+${x.amount} [icon:heart] tonight`} iconTypes /> });
   });
   return out;
 }
