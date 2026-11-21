@@ -110,6 +110,9 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
   /** the next profile slides in */
   const next = () => {
     if (done.current) return;
+    // stop whatever is still moving the old card first: on device the fly-off runs on the native side and could
+    // finish after this and park the new card off screen
+    pan.stopAnimation();
     pan.setValue(0);
     setMatch(false);
     setCard(newSwipeCard(rng, nextId.current++, cfg.bombChance));
@@ -131,8 +134,10 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
       if (rightRef.current >= cfg.goal) finish(true);
     } else strike();
     const dir = likeIt === null ? 0 : likeIt ? 1 : -1;
-    Animated.timing(pan, { toValue: dir * W * 1.4, duration: 180, useNativeDriver: NATIVE }).start();
-    setTimeout(next, likeIt ? 320 : 200);
+    // the next card comes in once this one has flown off (a match stays up a moment longer)
+    Animated.timing(pan, { toValue: dir * W * 1.4, duration: 180, useNativeDriver: NATIVE }).start(() => {
+      setTimeout(next, likeIt && correct ? 140 : 20);
+    });
   };
 
   // the clock: running out of time on a card is a strike (it just drops away)
