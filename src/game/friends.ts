@@ -1,17 +1,18 @@
 /**
  * Friends: the second "joker" set. You get them from Friend Request packs and shop offers
  * (no limit by default: balance friends.slots). Their effects are always on.
- * Descriptions use tokens rendered as chips: [type:x] [mult:x] [see] [like] [share] [+N].
+ * Descriptions use tokens rendered as chips: [type:x] [mult:x] [see] [like] [share] [+N] [rarity:x].
  *
  * The roster is generated from a few rules (numbers in balance.ts → friendFx, by role):
  *   common    per good category: Lurker ([see] +4), Fan ([like] +4), Spammer ([share] +4)
  *   uncommon  per category pair (same pairs everywhere, e.g. Wholesome = Pets + Friends):
  *             Lurker / Fan / Spammer (+5 on either category) and Addict / Superfan / Influencer (×2)
  *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
- *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 per
+ *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
- *   rare      The Algorithm ([see] every post +5), The Main Character ([see] every good post ×5)
+ *   rare      The Algorithm ([see] every post +5); The Main Character / The Terminally Online
+ *             ([see] ×5 on 4 of the 8 good categories each, ASMR not included)
  *   legend    Your mum (every run starts with her)
  * A share bonus "×2" doubles the 🧠 part of the share.
  */
@@ -138,6 +139,12 @@ const pairFriends = PAIRS.flatMap((p) => [
   ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n), { types: [...p.types] })),
   ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'uncommon', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
 ]);
+/** A rare friend: [see] on 4 categories ×N */
+const multFour = (id: string, title: string, avatar: string, color: string, types: TypeId[]) =>
+  friend(id, title, avatar, color, 'rare', types[0], 'anyMult', (n) => ({
+    description: `[see] ${chips(types)}: [mult:${n}]`,
+    hooks: { seen: (x, p) => (types.includes(p.type) ? pos(x, (y) => Math.round(y * n)) : x) },
+  }));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const special: FriendDef[] = [
   friend('plug', 'The Plug', '💁🏻‍♀️', '#ffd23f', 'uncommon', 'ex', 'charge', (n) => ({ description: `+${n} [icon:heart] every night`, hooks: { extraLikes: n } })),
@@ -145,25 +152,24 @@ const special: FriendDef[] = [
   friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', 'news', 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
   // they count your uncommon, rare and legend friends (your mum and themselves included)
   friend('networker', 'The Networker', '🤝', '#ffcc33', 'uncommon', 'travel', 'perFancy', (n, fancy) => ({
-    description: `[see] every post: [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
+    description: `[see]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { seen: (x) => x + n * fancy },
   })),
   friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'uncommon', 'drama', 'perFancy', (n, fancy) => ({
-    description: `[like] every post: [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
+    description: `[like]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { like: (x) => x + n * fancy },
   })),
   friend('connector', 'The Connector', '🫶', '#ff6b9a', 'uncommon', 'friends', 'perFancy', (n, fancy) => ({
-    description: `[share] every share: [+${n}] per uncommon, rare or legend friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
+    description: `[share]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
     hooks: { on: { share: () => (n * fancy > 0 ? [{ kind: 'dopamine', amount: n * fancy } as Action] : []) } },
   })),
   friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', 'asmr', 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
   friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', 'crypto', 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
   friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', 'friends', 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
-  friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see] every post: [+${n}]`, hooks: { seen: (x) => x + n } })),
-  friend('maincharacter', 'The Main Character', '🌟', '#ff3d7f', 'rare', 'drama', 'anyMult', (n) => ({
-    description: `[see] every good post: [mult:${n}]`,
-    hooks: { seen: (x) => pos(x, (y) => Math.round(y * n)) },
-  })),
+  friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'rare', 'memes', 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
+  // two rares split the 8 good categories (not ASMR): [see] ×5 on 4 each
+  multFour('maincharacter', 'The Main Character', '🌟', '#ff3d7f', ['drama', 'friends', 'travel', 'fitness']),
+  multFour('terminallyonline', 'The Terminally Online', '🫠', '#7c5cff', ['memes', 'crypto', 'pets', 'food']),
 ];
 
 export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special];
