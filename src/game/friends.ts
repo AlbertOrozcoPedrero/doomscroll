@@ -202,10 +202,14 @@ export const friendText = (f: FriendDef, level = 1) => f.at(level).description;
 export const fancyCount = (ids: string[]) => ids.filter((id) => FRIEND_MAP[id] && FRIEND_MAP[id].rarity !== 'common').length;
 
 /** Hooks of your friends at their levels (`levels[id]`, default 1). */
+/** Roles that multiply: they always apply after every friend that adds (the order that gives the most) */
+const MULT_ROLES: FriendRole[] = ['pairMult', 'anyMult'];
 export const friendHooks = (ids: string[], levels: Record<string, number> = {}): AppHooks[] => {
   const fancy = fancyCount(ids);
-  return ids
-    .filter((id) => FRIEND_MAP[id])
+  const known = ids.filter((id) => FRIEND_MAP[id]);
+  // +N friends first, then ×N friends (your order doesn't matter)
+  const ordered = [...known.filter((id) => !MULT_ROLES.includes(FRIEND_MAP[id].role)), ...known.filter((id) => MULT_ROLES.includes(FRIEND_MAP[id].role))];
+  return ordered
     .map((id) => {
       const f = FRIEND_MAP[id];
       const lvl = levels[id] ?? 1;

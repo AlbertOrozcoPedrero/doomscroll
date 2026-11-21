@@ -72,3 +72,13 @@ describe('your dad', () => {
     for (const t of TYPES) expect(takesShareOf('dad', t.id)).toBe(false);
   });
 });
+
+describe('friend order', () => {
+  it('+N friends always apply before ×N friends, whatever your order', () => {
+    const post = postOf({ type: 'pets' });
+    const a = applySeen(friendHooks(['wholesome-seex', 'pets-see']), 10, post, s0);
+    const b = applySeen(friendHooks(['pets-see', 'wholesome-seex']), 10, post, s0);
+    expect(a).toBe(b);
+    expect(a).toBe(Math.round((10 + 2) * 1.5));
+  });
+});

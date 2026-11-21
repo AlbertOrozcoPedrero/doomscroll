@@ -120,27 +120,23 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
     <View style={styles.section} testID="friends-section">
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
       <View style={{ marginBottom: 2 }}>
-        <RichText size={12} color={colors.textDim} text={help ?? 'Their effects are always on. Remove a friend to get some 🧠 back. Make new friends with Friend Request packs.'} />
+        <RichText size={12} color={colors.textDim} text={help ?? 'Their effects are always on (every +N first, then every ×N). Remove a friend to get some 🧠 back. Make new friends with Friend Request packs.'} />
       </View>
       {friends.length === 0 ? (
         <Empty slots={slots} text="No friends yet" />
       ) : (
-        <DraggableList
-          items={friends}
-          rowHeight={FRIEND_ROW_H}
-          onReorder={onReorder ?? (() => {})}
-          onDragStateChange={onDragStateChange}
-          testID="friends-list"
-          renderRow={(id, _i, handle, dragging) => (
+        // no ordering: friends always apply +N first, then ×N (the best order), so there's nothing to arrange
+        <View style={{ gap: 8 }} testID="friends-list">
+          {friends.map((id) => (
             <FriendRow
+              key={id}
               id={id}
-              style={[styles.friendRow, dragging && styles.rowDragging]}
+              style={styles.friendRow}
               testID={`friend-row-${id}`}
               action={onUnfriend && unfriendValue && !FRIEND_MAP[id]?.starter ? <RemoveFriendButton value={unfriendValue(id)} onRemove={() => onUnfriend(id)} testID={`unfriend-${id}`} /> : undefined}
-              trailing={onReorder ? handle : null}
             />
-          )}
-        />
+          ))}
+        </View>
       )}
     </View>
   );
