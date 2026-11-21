@@ -6,7 +6,7 @@
  * The roster is generated from a few rules (numbers in balance.ts → friendFx, by role):
  *   common    per good category: Lurker ([see] +4), Fan ([like] +4), Spammer ([share] +4)
  *   uncommon  per category pair (same pairs everywhere, e.g. Wholesome = Pets + Friends):
- *             Lurker / Fan / Spammer (+5 on either category) and Addict / Superfan / Influencer (×2)
+ *             Lurker / Fan / Spammer (+5 on either category, uncommon) and Addict / Superfan / Influencer (×2, rare)
  *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
  *   uncommon  The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
  *             uncommon, rare or legend friend you have
@@ -137,7 +137,7 @@ const commons = GOOD.flatMap((t) =>
 );
 const pairFriends = PAIRS.flatMap((p) => [
   ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n), { types: [...p.types] })),
-  ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'uncommon', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
+  ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'rare', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
 ]);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const special: FriendDef[] = [
