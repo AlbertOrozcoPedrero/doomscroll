@@ -59,14 +59,13 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
       {phase === 'reveal' ? (
         <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
       ) : (
-        open.pack.kind === 'friends' ? (
+        // Layout 2: every pack (friend suggestions too) is floating cards
+        layout === 'floating' ? (
+          <PackFloating open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+        ) : open.pack.kind === 'friends' ? (
           <FriendSuggestions open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
         ) : (
-          layout === 'floating' ? (
-            <PackFloating open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
-          ) : (
-            <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
-          )
+          <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
         )
       )}
     </View>
