@@ -14,7 +14,8 @@ import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
 import { ItemTile } from './ItemTile';
-import { Glyph, UpgradeGlyph } from './Icons';
+import { Glyph, Icon, IconName, UpgradeGlyph } from './Icons';
+import { measureTarget } from '../tour/tour';
 import { RichText } from './Chips';
 
 const ND = Platform.OS !== 'web';
@@ -30,6 +31,9 @@ const EDGE: Record<string, [string, string]> = {
 const GOLD: [string, string] = ['#fff1a8', '#ffb300'];
 /** a drag starts once the finger moves this far (less is a tap) */
 const DRAG_START = 6;
+/** deal: how long the pile shows, then the gap between cards flying out */
+const DEAL_PAUSE = 260;
+const DEAL_STEP = 90;
 
 type P = { x: number; y: number };
 
@@ -63,13 +67,33 @@ function MiniArt({ c, size }: { c: Choice; size: number }) {
 /** "Ad Blocker", not "Ad Blocker · Lvl 2/5" (the effect line says what changes) */
 const shortName = (c: Choice) => (c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title.split(' · ')[0]);
 
+/** The card itself: rarity edge (gold when selected), name, icon, effect */
+function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.ReactNode; selected?: boolean; w: number }) {
+  return (
+    <LinearGradient colors={selected ? GOLD : EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge} testID={selected ? `float-selected-${c.key}` : undefined}>
+      <View style={[styles.card, selected && styles.cardOn]}>
+        <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          {shortName(c)}
+        </Text>
+        <View style={styles.art}>
+          <MiniArt c={c} size={w * 0.5} />
+        </View>
+        <View style={styles.effect}>{effect}</View>
+      </View>
+    </LinearGradient>
+  );
+}
+
 function Floater({
-  c, effect, slot, w, h, index, selected, onTap, onDragStart, onDragMove, onDrop,
+  c, effect, slot, pile, w, h, index, count, selected, hidden, onTap, onDragStart, onDragMove, onDrop,
 }: {
-  c: Choice; effect: React.ReactNode; slot: P; w: number; h: number; index: number; selected: boolean;
+  c: Choice; effect: React.ReactNode; slot: P; pile: P; w: number; h: number; index: number; count: number; selected: boolean; hidden?: boolean;
   onTap: () => void; onDragStart: () => void; onDragMove: (centre: P) => void; onDrop: () => void;
 }) {
-  const pos = useRef(new Animated.ValueXY({ x: slot.x - w / 2, y: slot.y - h / 2 })).current;
+  // dealt from a pile in the middle (where the pack burst open) out to its place
+  const pos = useRef(new Animated.ValueXY({ x: pile.x - w / 2, y: pile.y - h / 2 })).current;
+  const deal = useRef(new Animated.Value(0)).current;
+  const first = useRef(true);
   const bob = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const slotRef = useRef(slot);
@@ -92,11 +116,20 @@ function Floater({
     };
   }, [bob, index]);
 
-  // a new place (a swap, or the ring changed): glide there (not while it's in your hand)
+  // a new place (a swap, or the ring changed): glide there (not while it's in your hand).
+  // The first time it's the deal: the pile shows for a beat, then the cards fly out one after another.
   useEffect(() => {
     if (dragging.current) return;
-    Animated.spring(pos, { toValue: { x: slot.x - w / 2, y: slot.y - h / 2 }, friction: 7, tension: 60, useNativeDriver: false }).start();
-  }, [slot.x, slot.y, w, h, pos]);
+    const go = Animated.spring(pos, { toValue: { x: slot.x - w / 2, y: slot.y - h / 2 }, friction: 7, tension: 55, useNativeDriver: false });
+    if (first.current) {
+      first.current = false;
+      const wait = DEAL_PAUSE + index * DEAL_STEP;
+      Animated.parallel([
+        Animated.timing(deal, { toValue: 0.25, duration: 160, useNativeDriver: false }),
+        Animated.sequence([Animated.delay(wait), Animated.parallel([go, Animated.spring(deal, { toValue: 1, friction: 7, tension: 55, useNativeDriver: false })])]),
+      ]).start();
+    } else go.start();
+  }, [slot.x, slot.y, w, h, pos, deal, index]);
 
   const cb = useRef({ onTap, onDragStart, onDragMove, onDrop });
   cb.current = { onTap, onDragStart, onDragMove, onDrop };
@@ -143,11 +176,16 @@ function Floater({
   useEffect(() => {
     Animated.spring(sel, { toValue: selected ? 1 : 0, friction: 6, tension: 80, useNativeDriver: false }).start();
   }, [selected, sel]);
-  const scale = Animated.add(1, Animated.add(Animated.multiply(sel, 0.12), Animated.multiply(lift, 0.08)));
+  const dealScale = deal.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.4, 0.78, 1] });
+  const scale = Animated.multiply(dealScale, Animated.add(1, Animated.add(Animated.multiply(sel, 0.12), Animated.multiply(lift, 0.08))));
+  // in the pile the cards are fanned a little; they straighten as they fly out
+  const pileRot = `${(index - (count - 1) / 2) * 8}deg`;
+  const rotate = deal.interpolate({ inputRange: [0, 0.25, 1], outputRange: [pileRot, pileRot, '0deg'] });
+  const opacity = deal.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] });
   return (
     <Animated.View
       {...pan.panHandlers}
-      style={{ position: 'absolute', width: w, height: h, left: pos.x, top: pos.y, zIndex: isDragging ? 10 : selected ? 5 : 1, transform: [{ scale }] }}
+      style={{ position: 'absolute', width: w, height: h, left: pos.x, top: pos.y, opacity: hidden ? 0 : opacity, zIndex: isDragging ? 10 : selected ? 5 : count - index, transform: [{ scale }, { rotate }] }}
       testID={`float-${c.key}`}
       accessibilityRole="button"
       accessibilityLabel={c.title}
@@ -157,19 +195,67 @@ function Floater({
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onTap()}
     >
       <Animated.View style={[{ flex: 1, transform: [{ translateY: ty }] }, selected && styles.glow]}>
-        <LinearGradient colors={selected ? GOLD : EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge} testID={selected ? `float-selected-${c.key}` : undefined}>
-          <View style={[styles.card, selected && styles.cardOn]}>
-            <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-              {shortName(c)}
-            </Text>
-            <View style={styles.art}>
-              <MiniArt c={c} size={w * 0.5} />
-            </View>
-            <View style={styles.effect}>{effect}</View>
-          </View>
-        </LinearGradient>
+        <CardFace c={c} effect={effect} selected={selected} w={w} />
       </Animated.View>
     </Animated.View>
+  );
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+/** Where a taken card goes: items into the Items tab (or the bag button at night), friends into the Friends tab */
+const TARGET_IDS: Record<string, string[]> = { items: ['tab-items', 'open-items'], friends: ['tab-friends'] };
+const TARGET_ICON: Record<string, IconName> = { items: 'bag', friends: 'people' };
+
+/**
+ * A taken card being used: it comes to the middle, grows and pulses a gold ring (it's being used), then
+ * flies into its place on screen (shrinking into the badge shown there), or, for upgrades that apply right
+ * away, bursts and fades up. All in window coordinates.
+ */
+function UsedCard({ c, effect, from, mid, to, w, h, index, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; w: number; h: number; index: number; onDone: () => void }) {
+  const a = useRef(new Animated.Value(0)).current; // to the middle
+  const pulse = useRef(new Animated.Value(0)).current; // used
+  const fly = useRef(new Animated.Value(0)).current; // away
+  const hit = useRef(new Animated.Value(0)).current; // the badge bounces as it lands
+  const end = to ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : { x: mid.x, y: mid.y - 70 };
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(index * 140),
+      Animated.spring(a, { toValue: 1, friction: 7, tension: 60, useNativeDriver: ND }),
+      Animated.timing(pulse, { toValue: 1, duration: 520, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
+      Animated.timing(fly, { toValue: 1, duration: to ? 460 : 340, easing: Easing.in(Easing.cubic), useNativeDriver: ND }),
+      Animated.sequence([
+        Animated.timing(hit, { toValue: 1, duration: 120, useNativeDriver: ND }),
+        Animated.timing(hit, { toValue: 0, duration: 180, useNativeDriver: ND }),
+      ]),
+    ]).start(() => onDone());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const tx = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] }), fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.x - mid.x] }));
+  const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.y - mid.y] }));
+  const scale = Animated.multiply(
+    Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [1.12, 1.4] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
+    fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : 1.35] }),
+  );
+  const opacity = fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, to ? 0.9 : 0.4, 0] });
+  const ring = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] });
+  const ringOp = pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] });
+  const badgeIn = fly.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] });
+  const badgeScale = Animated.add(badgeIn, hit.interpolate({ inputRange: [0, 1], outputRange: [0, 0.35] }));
+  return (
+    <>
+      {to && (
+        // the place it's going, shown above the dimmed screen while it flies
+        <Animated.View style={[styles.target, { left: end.x - 24, top: end.y - 24, opacity: badgeIn, transform: [{ scale: badgeScale }] }]} testID={`used-target-${c.kind}`}>
+          <Icon name={TARGET_ICON[c.kind] ?? 'bag'} size={24} color="#1a1300" strokeWidth={2.4} shadow={false} />
+        </Animated.View>
+      )}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }} testID={`used-${c.key}`}>
+        <Animated.View style={[styles.ring, { opacity: ringOp, transform: [{ scale: ring }] }]} />
+        <View style={[{ flex: 1 }, styles.glow]}>
+          <CardFace c={c} effect={effect} selected w={w} />
+        </View>
+      </Animated.View>
+    </>
   );
 }
 
@@ -182,6 +268,7 @@ export function PackFloating({
   const { width, height } = useWindowDimensions();
   const choices = open.choices.filter((c) => !open.taken.includes(c.key));
   const n = choices.length;
+  const keysCount = useRef(n);
   const done = open.picksLeft <= 0;
   const max = Math.max(0, Math.min(open.picksLeft, n));
 
@@ -194,6 +281,18 @@ export function PackFloating({
   const [selected, setSelected] = useState<string[]>([]);
   const [queue, setQueue] = useState<Choice[]>([]); // friends waiting for a free slot (replace flow)
   const dragKey = useRef<string | null>(null);
+  // cards being used (the animation after Confirm): picked for real once it's over
+  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; origin: P } | null>(null);
+  const usedLeft = useRef(0);
+  const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
+  const areaRef = useRef<React.ComponentRef<typeof View>>(null);
+  const win = useWindowDimensions();
+  // the chip shows once the cards have left the pile (it sits where the pile was)
+  const chipIn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([Animated.delay(DEAL_PAUSE + keysCount.current * DEAL_STEP + 150), Animated.timing(chipIn, { toValue: 1, duration: 220, useNativeDriver: ND })]).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // sized so a pentagon's neighbours never overlap, even with a selected (bigger) card
   const w = Math.min(width * (n >= 4 ? 0.27 : 0.3), 124);
@@ -251,11 +350,39 @@ export function PackFloating({
     }
     setQueue([]);
   };
-  const confirm = () => {
-    if (!selected.length) return;
+  const measure = (r: React.RefObject<React.ComponentRef<typeof View> | null>) =>
+    new Promise<P>((res) => {
+      // (never wait on it: if it doesn't answer, the animation starts from the top-left)
+      const t = setTimeout(() => res({ x: 0, y: 0 }), 80);
+      if (!r.current) return res({ x: 0, y: 0 });
+      r.current.measureInWindow((x: number, y: number) => {
+        clearTimeout(t);
+        res({ x, y });
+      });
+    });
+  const clampRect = (t: Rect | null): Rect | null =>
+    t && { ...t, x: Math.max(8, Math.min(win.width - t.w - 8, t.x)), y: Math.max(8, Math.min(win.height - t.h - 8, t.y)) };
+  const confirm = async () => {
+    if (!selected.length || using) return;
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
     const list = selected.map((k) => choices.find((c) => c.key === k)).filter(Boolean) as Choice[];
     setSelected([]);
+    const [area, origin] = await Promise.all([measure(areaRef), measure(wrapRef)]);
+    const from: Record<string, P> = {};
+    const to: Record<string, Rect | null> = {};
+    for (const c of list) {
+      const p = placeOf(c.key);
+      from[c.key] = { x: area.x + p.x, y: area.y + p.y };
+      to[c.key] = TARGET_IDS[c.kind] ? clampRect(await measureTarget(TARGET_IDS[c.kind])) : null;
+    }
+    usedLeft.current = list.length;
+    setUsing({ list, from, to, origin });
+  };
+  const usedOne = () => {
+    usedLeft.current -= 1;
+    if (usedLeft.current > 0 || !using) return;
+    const list = using.list;
+    setUsing(null);
     takeAll(list);
   };
 
@@ -279,13 +406,13 @@ export function PackFloating({
   }
 
   return (
-    <View style={styles.wrap} testID="pack-floating">
+    <View style={styles.wrap} ref={wrapRef} collapsable={false} testID="pack-floating">
       <Text style={styles.title}>{open.pack.name}</Text>
-      <View style={{ width, height: areaH }}>
+      <View style={{ width, height: areaH }} ref={areaRef} collapsable={false}>
         {/* the pick count sits in the middle of the ring */}
-        <View style={[styles.chip, { left: width / 2 - 50, top: areaH / 2 - 16 }, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count" pointerEvents="none">
+        <Animated.View style={[styles.chip, { left: width / 2 - 50, top: areaH / 2 - 16, opacity: chipIn }, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count" pointerEvents="none">
           <Text style={styles.chipText}>{done ? 'All picked' : `Pick ${max}`}</Text>
-        </View>
+        </Animated.View>
         {/* rendered in a fixed order (only their places change): re-ordering the views mid-drag would cancel the touch */}
         {keys.map((k, i) => {
           const c = choices[i];
@@ -294,9 +421,12 @@ export function PackFloating({
               key={k}
               c={c}
               slot={placeOf(k)}
+              pile={{ x: width / 2, y: areaH / 2 }}
               w={w}
               h={h}
               index={i}
+              count={keys.length}
+              hidden={!!using?.list.some((x) => x.key === k)}
               selected={selected.includes(k)}
               effect={<RichText text={effectText(c)} size={10} color={colors.textDim} center iconTypes />}
               onTap={() => toggle(k)}
@@ -309,7 +439,7 @@ export function PackFloating({
       </View>
       <View style={styles.footer}>
         {!done && (
-          <Pressable onPress={confirm} disabled={!selected.length} style={[styles.confirm, !selected.length && { opacity: 0.4 }]} testID="pack-confirm">
+          <Pressable onPress={() => void confirm()} disabled={!selected.length} style={[styles.confirm, !selected.length && { opacity: 0.4 }]} testID="pack-confirm">
             <Text style={styles.confirmText}>{selected.length ? `Confirm (${selected.length})` : 'Confirm'}</Text>
           </Pressable>
         )}
@@ -317,6 +447,25 @@ export function PackFloating({
           <Text style={styles.skipText}>{done ? 'Done' : open.taken.length ? 'Skip the rest' : 'Skip'}</Text>
         </Pressable>
       </View>
+      {using && (
+        // over the whole screen (window coordinates), and it takes the taps while it plays
+        <View style={{ position: 'absolute', left: -using.origin.x, top: -using.origin.y, width: win.width, height: win.height, zIndex: 50 }} testID="pack-using">
+          {using.list.map((c, i) => (
+            <UsedCard
+              key={c.key}
+              c={c}
+              effect={<RichText text={effectText(c)} size={10} color={colors.textDim} center iconTypes />}
+              from={using.from[c.key]}
+              mid={{ x: win.width / 2 + (i - (using.list.length - 1) / 2) * w * 1.55, y: win.height * 0.42 }}
+              to={using.to[c.key]}
+              w={w}
+              h={h}
+              index={i}
+              onDone={usedOne}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -325,6 +474,8 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 18 },
   title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
   edge: { flex: 1, borderRadius: 16, padding: 2.5 },
+  target: { position: 'absolute', width: 48, height: 48, borderRadius: 24, backgroundColor: '#ffcc33', borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 20, borderWidth: 3, borderColor: '#ffcc33' },
   glow: { borderRadius: 16, shadowColor: '#ffcc33', shadowOpacity: 0.85, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
   card: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, paddingHorizontal: 6, paddingVertical: 7, alignItems: 'center', justifyContent: 'space-between', gap: 3 },
   cardOn: { backgroundColor: '#2e2714' },
