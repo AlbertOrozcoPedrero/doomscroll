@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Glyph, IconText } from './Icons';
+import { Brain, Glyph, IconText } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind, packTier } from '../game/shop';
@@ -130,6 +130,9 @@ interface Props {
   piece?: 'flap' | 'body';
 }
 
+/** the price tag and the "N out of M" line may run this much wider than the pack on each side */
+const SPILL = 30;
+
 export function PackArt({ def, price, state, width, onPress, testID, bare, piece }: Props) {
   const k = KIND_STYLE[def.kind];
   const aura = packAura(def);
@@ -210,32 +213,40 @@ export function PackArt({ def, price, state, width, onPress, testID, bare, piece
       </View>
       {/* Price: a small pill on the top seal (gone once the pack is opened) */}
       {!opened && !bare && (
-        <View style={styles.priceWrap} pointerEvents="none">
+        <View style={[styles.priceWrap, { left: -SPILL, width: width + 2 * SPILL }]} pointerEvents="none">
+          {/* the brain and the number laid out side by side inside the pill (never spilling out of it) */}
           <View style={[styles.price, state === 'poor' && styles.pricePoor]}>
-            <IconText style={styles.priceText} numberOfLines={1}>
-              🧠 {price}
-            </IconText>
+            <Brain size={11} />
+            <Text style={styles.priceText} numberOfLines={1}>
+              {price}
+            </Text>
           </View>
         </View>
       )}
       {/* what you get */}
       {!bare && (
-        <Text style={[styles.pick, { top: height + 4 }, opened && { opacity: 0.4 }]} testID={`${testID}-pick`}>
-          {def.picks} out of {def.size}
-        </Text>
+        // (in its own wider box: on web a one-line text is clamped to its parent's width)
+        <View style={[styles.pickWrap, { top: height + 4, left: -SPILL, width: width + 2 * SPILL }]} pointerEvents="none">
+          <Text style={[styles.pick, opened && { opacity: 0.4 }]} numberOfLines={1} testID={`${testID}-pick`}>
+            {def.picks} out of {def.size}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  priceWrap: { position: 'absolute', top: 2, left: 0, right: 0, alignItems: 'center', zIndex: 2 },
-  price: { backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
+  // wider than the pack, so a long price never gets squeezed
+  priceWrap: { position: 'absolute', top: 2, alignItems: 'center', zIndex: 2 },
+  price: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
   pricePoor: { backgroundColor: '#bdbdc7' },
   priceText: { color: '#1a1a1a', fontWeight: '900', fontSize: 11, fontVariant: ['tabular-nums'] },
   art: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingTop: 22, paddingBottom: 14, paddingHorizontal: 5, gap: 3 },
   icon: { textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 2 } },
   name: { color: '#fff', fontWeight: '900', textAlign: 'center', alignSelf: 'stretch', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3, letterSpacing: 0.3 },
   artOpened: { opacity: 0.45, paddingTop: 34 },
-  pick: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 12 },
+  // one line, even under a small pack (it may run wider than the pack)
+  pickWrap: { position: 'absolute', alignItems: 'center' },
+  pick: { textAlign: 'center', color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 12 },
 });
