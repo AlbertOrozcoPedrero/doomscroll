@@ -324,3 +324,29 @@ describe('post upgrades (Boost pack)', () => {
     expect(p.shareUp).toBe(postLevel(v, p.type) * getBalance().categoryPerk.sharePerLevel);
   });
 });
+
+describe('account upgrades as weekly vouchers (setting)', () => {
+  it('vouchers mode: no account offers or packs, 2 vouchers a week kept until bought; packs mode: none', () => {
+    const { ensureShop, buyVoucher, PACK_MAP } = require('../shop');
+    const base = { ...newSave(12), dopamine: 100000, day: 2 };
+    const p = ensureShop({ ...base, upgradeMode: 'packs' });
+    expect(p.vouchers).toBeUndefined();
+    for (let d = 2; d <= 6; d++) {
+      const v = ensureShop({ ...base, day: d, upgradeMode: 'vouchers', shop: null });
+      expect(v.shop.offers.some((o: { kind: string }) => o.kind === 'phone')).toBe(false);
+      expect(v.shop.packs.some((x: { packId: string }) => PACK_MAP[x.packId].kind === 'phone')).toBe(false);
+      expect(v.vouchers.offers).toHaveLength(2);
+    }
+    let v = ensureShop({ ...base, upgradeMode: 'vouchers' });
+    const first = v.vouchers.offers[0];
+    v = buyVoucher(v, first.id);
+    expect(v.upgrades[first.key]).toBe(1);
+    expect(v.vouchers.offers[0].sold).toBe(true);
+    // the next day of the same week: the same vouchers (still sold); a new week: new ones
+    const next = ensureShop({ ...v, day: 3, shop: null });
+    expect(next.vouchers.offers[0].sold).toBe(true);
+    const week2 = ensureShop({ ...v, day: 8, shop: null });
+    expect(week2.vouchers.week).toBe(2);
+    expect(week2.vouchers.offers.every((o: { sold: boolean }) => !o.sold)).toBe(true);
+  });
+});

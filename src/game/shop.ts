@@ -10,6 +10,7 @@ import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items'
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel } from './economy';
+import { weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
 import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
@@ -62,6 +63,11 @@ const packWeight = (p: PackDef, b: ReturnType<typeof getBalance>) => {
   const tierId = p.id === p.kind ? 'basic' : (p.id.slice(p.kind.length + 1) as PackTier);
   return b.packs.kinds[p.kind].weight * b.packs.tiers[tierId].weightMult;
 };
+
+/** Account upgrades as weekly vouchers (a setting) instead of offers and the Account pack */
+export const usesVouchers = (save: Pick<SaveData, 'upgradeMode'>) => save.upgradeMode === 'vouchers';
+/** Vouchers offered each week */
+export const VOUCHERS_PER_WEEK = 2;
 
 // ---------- helpers ----------
 function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = () => 1): T[] {
@@ -162,7 +168,8 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   const rng = rngFor(save.seed, 'shop', save.day, rerolls);
   // N random single offers of any kind (no duplicates).
   const pools: Record<ShopOfferKind, string[]> = {
-    phone: phoneKeys(save),
+    // vouchers mode: account upgrades only as the week's vouchers
+    phone: usesVouchers(save) ? [] : phoneKeys(save),
     feed: feedKeys(save),
     category: categoryKeys(save),
     friends: friendCandidates(save).map((f) => f.id),
@@ -187,7 +194,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   if (!packs) {
     // N random packs: any kind, any tier (weighted by tier rarity).
     const prng = rngFor(save.seed, 'packs', save.day, rerolls);
-    packs = sample(prng, PACKS.filter((p) => packWeight(p, b) > 0), b.shop.packOffers, (p) => packWeight(p, b)).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
+    packs = sample(prng, PACKS.filter((p) => packWeight(p, b) > 0 && !(usesVouchers(save) && p.kind === 'phone')), b.shop.packOffers, (p) => packWeight(p, b)).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
   }
   return { day: save.day, rerolls, offers, packs };
 }
@@ -227,9 +234,29 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
 }
 
 export function ensureShop(save: SaveData): SaveData {
-  if (save.shop && save.shop.day === save.day) return save;
-  if (save.demo?.shop && save.demo.shop.day === save.day) return { ...save, shop: save.demo.shop };
-  return { ...save, shop: generateShop(save) };
+  const s = ensureVouchers(save);
+  if (s.shop && s.shop.day === s.day) return s;
+  if (s.demo?.shop && s.demo.shop.day === s.day) return { ...s, shop: s.demo.shop };
+  return { ...s, shop: generateShop(s) };
+}
+
+/** Vouchers mode: this week's 2 account upgrades (rolled when a new week starts; refreshing the shop doesn't change them) */
+export function ensureVouchers(save: SaveData): SaveData {
+  if (!usesVouchers(save)) return save;
+  const week = weekOf(save.day);
+  if (save.vouchers?.week === week) return save;
+  const rng = rngFor(save.seed, 'vouchers', week);
+  const keys = sample(rng, phoneKeys(save), VOUCHERS_PER_WEEK);
+  return { ...save, vouchers: { week, offers: keys.map((key, i) => ({ id: `v${week}-${i}`, kind: 'phone' as const, key, sold: false })) } };
+}
+
+/** Buy one of this week's vouchers: its account upgrade level, for its price */
+export function buyVoucher(save: SaveData, id: string): SaveData {
+  const v = save.vouchers?.offers.find((o) => o.id === id);
+  if (!v || v.sold) return save;
+  const next = buyUpgrade(save, v.key as UpgradeId);
+  if (next === save) return save;
+  return { ...next, vouchers: { ...save.vouchers!, offers: save.vouchers!.offers.map((o) => (o.id === id ? { ...o, sold: true } : o)) } };
 }
 
 export function offerCost(save: SaveData, offer: ShopOffer): number | null {

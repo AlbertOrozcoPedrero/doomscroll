@@ -6,6 +6,11 @@ import { colors } from '../theme';
 import { useRunStore } from '../state/runStore';
 import { PackLayout, usePrefs } from '../state/prefs';
 
+const UPGRADE_MODES: { id: 'packs' | 'vouchers'; label: string; desc: string }[] = [
+  { id: 'packs', label: 'In offers and packs', desc: 'Account upgrades show up as shop offers and in Account packs (next to the Boost pack).' },
+  { id: 'vouchers', label: 'Weekly vouchers', desc: '2 account upgrades each week, there until you buy them. No Account packs: the Boost pack takes their place.' },
+];
+
 const PACK_LAYOUTS: { id: PackLayout; label: string; desc: string }[] = [
   { id: 'carousel', label: 'Layout 1 · Carousel', desc: 'Big cards: swipe through them and Take the ones you want.' },
   { id: 'floating', label: 'Layout 2 · Floating', desc: 'Small floating cards: tap to select, then Confirm. Long-press to move them around.' },
@@ -37,6 +42,16 @@ export function SettingsPanel({ save, onNewRun }: { save: SaveData; onNewRun?: (
           <View style={{ flex: 1 }}>
             <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>
             <Text style={styles.rowDesc}>{DIFFICULTIES[d].description}</Text>
+          </View>
+        </Pressable>
+      ))}
+      <Text style={styles.section}>Account upgrades</Text>
+      {UPGRADE_MODES.map((l) => (
+        <Pressable key={l.id} onPress={() => useRunStore.getState().setUpgradeMode(l.id)} style={[styles.row, (save.upgradeMode ?? 'packs') === l.id && styles.rowSelected]} testID={`upgrade-mode-${l.id}`}>
+          <IconText style={styles.rowEmoji}>{(save.upgradeMode ?? 'packs') === l.id ? '🔘' : '⚪'}</IconText>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowName}>{l.label}</Text>
+            <Text style={styles.rowDesc}>{l.desc}</Text>
           </View>
         </Pressable>
       ))}

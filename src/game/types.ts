@@ -329,6 +329,13 @@ export interface SaveData {
   /** This week's totals per category (reset every Monday) — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
+  /**
+   * Where account upgrades come from (a setting, to try both): 'packs' = shop offers and the Account pack
+   * (default); 'vouchers' = 2 weekly vouchers (Balatro-style), and the Boost pack takes the Account pack's place.
+   */
+  upgradeMode?: 'packs' | 'vouchers';
+  /** This week's vouchers (vouchers mode): rolled once a week, kept until bought */
+  vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked / shared by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;
   stats: Stats;

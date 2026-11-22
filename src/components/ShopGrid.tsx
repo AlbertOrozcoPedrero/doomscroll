@@ -31,11 +31,15 @@ interface Props {
   onRefresh: () => void;
 }
 
-type Entry = { kind: 'offer'; o: ShopOffer } | { kind: 'pack'; p: PackOffer };
+type Entry = { kind: 'offer'; o: ShopOffer; voucher?: boolean } | { kind: 'pack'; p: PackOffer };
 
 /** The block's order: its 6 entries shuffled, seeded by the shop (day, refreshes) and the block */
-function blockOrder(shop: ShopState, b: number): Entry[] {
-  const all: Entry[] = [...shop.offers.slice(0, 3).map((o) => ({ kind: 'offer' as const, o })), ...shop.packs.slice(0, 3).map((p) => ({ kind: 'pack' as const, p }))];
+function blockOrder(shop: ShopState, b: number, vouchers: ShopOffer[]): Entry[] {
+  const all: Entry[] = [
+    ...shop.offers.slice(0, 3).map((o) => ({ kind: 'offer' as const, o })),
+    ...vouchers.map((o) => ({ kind: 'offer' as const, o, voucher: true })),
+    ...shop.packs.slice(0, 3).map((p) => ({ kind: 'pack' as const, p })),
+  ];
   const r = rngFor(shop.day * 1000 + shop.rerolls * 37 + b, 'shop-grid');
   for (let i = all.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
@@ -69,24 +73,25 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
   );
 }
 
-/** Cells per block: 3 offers + 3 packs + Refresh */
-const BLOCK = 7;
 /** effectively endless (a cell list this long costs nothing: only what's on screen is drawn) */
-const CELLS = BLOCK * 3000;
+const CELLS = 9 * 3000;
 const DATA = Array.from({ length: CELLS }, (_, i) => i);
 
 export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPeek, onPack, onRefresh }: Props) {
   const { width } = useWindowDimensions();
   const cell = width / 3;
   // each block's shuffle, worked out once per shop
-  const orders = useMemo(() => new Map<number, Entry[]>(), [shop.day, shop.rerolls, shop.offers, shop.packs]);
+  // the week's vouchers (vouchers mode) sit in every block too: 3 offers + 2 vouchers + 3 packs + Refresh = 3×3
+  const vouchers = save.vouchers?.offers ?? [];
+  const BLOCK = Math.min(3, shop.offers.length) + vouchers.length + Math.min(3, shop.packs.length) + 1;
+  const orders = useMemo(() => new Map<number, Entry[]>(), [shop.day, shop.rerolls, shop.offers, shop.packs, vouchers]);
   const orderOf = (b: number) => {
     let o = orders.get(b);
-    if (!o) orders.set(b, (o = blockOrder(shop, b)));
+    if (!o) orders.set(b, (o = blockOrder(shop, b, vouchers)));
     return o;
   };
 
-  const offerTile = (o: ShopOffer, b: number) => {
+  const offerTile = (o: ShopOffer, b: number, voucher = false) => {
     const look = KIND_LOOK[o.kind];
     const cost = offerCost(save, o);
     const poor = cost === null || save.dopamine < cost;
@@ -103,7 +108,8 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
         testID={id}
       >
         <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.cell, { width: cell, height: cell }, o.sold && { opacity: 0.4 }]}>
-          <Text style={styles.kind}>{look.label}</Text>
+          <Text style={styles.kind}>{voucher ? 'VOUCHER' : look.label}</Text>
+          {voucher && <Text style={styles.week}>this week</Text>}
           <View style={styles.art}>
             <Face kind={o.kind} keyId={o.key} width={cell * 0.78} />
           </View>
@@ -152,7 +158,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     if (pos === BLOCK - 1) return refreshTile(b);
     const e = orderOf(b)[pos];
     if (!e) return <View style={[styles.cell, styles.empty, { width: cell, height: cell }]} />;
-    return e.kind === 'offer' ? offerTile(e.o, b) : packTile(e.p, b);
+    return e.kind === 'offer' ? offerTile(e.o, b, e.voucher) : packTile(e.p, b);
   };
 
   return (
@@ -170,7 +176,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
       ListHeaderComponent={header}
       contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
       // redraw the visible cells when what they show changes (prices, sold, refresh cost)
-      extraData={`${save.dopamine}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}|${refreshLabel}|${canRefresh}`}
+      extraData={`${save.dopamine}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}${vouchers.map((o) => +o.sold).join('')}|${refreshLabel}|${canRefresh}`}
       showsVerticalScrollIndicator={false}
       testID="shop-grid"
     />
@@ -184,6 +190,7 @@ const styles = StyleSheet.create({
   cell: { overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   empty: { backgroundColor: colors.surface },
+  week: { position: 'absolute', bottom: 22, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontWeight: '800', fontSize: 9, letterSpacing: 0.5 },
   kind: { position: 'absolute', top: 6, left: 7, color: 'rgba(255,255,255,0.85)', fontWeight: '900', fontSize: 9, letterSpacing: 1 },
   art: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10 },
   name: { color: '#fff', fontWeight: '900', fontSize: 12, textAlign: 'center', paddingHorizontal: 6, paddingBottom: 7, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3 },

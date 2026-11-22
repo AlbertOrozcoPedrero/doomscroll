@@ -297,15 +297,17 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
 
       {shop && (
         <OfferDialog
-          offer={shop.offers.find((o) => o.id === offerOpen) ?? null}
+          offer={[...shop.offers, ...(save.vouchers?.offers ?? [])].find((o) => o.id === offerOpen) ?? null}
           save={save}
           cost={(() => {
-            const o = shop.offers.find((x) => x.id === offerOpen);
+            const o = [...shop.offers, ...(save.vouchers?.offers ?? [])].find((x) => x.id === offerOpen);
             return o ? offerCost(save, o) : null;
           })()}
           // (the dialog plays the card's animation first, then buys)
           onBuy={() => {
-            run().buyOffer(offerOpen!);
+            // this week's vouchers (vouchers mode) or a regular offer
+            if (save.vouchers?.offers.some((o) => o.id === offerOpen)) run().buyVoucher(offerOpen!);
+            else run().buyOffer(offerOpen!);
             setOfferOpen(null);
             tourNotify('buy');
           }}

@@ -177,5 +177,5 @@ export function newSave(seed = newPlayerSeed()): SaveData {
 
 /** Start a fresh run after a game over. Keeps meta stats and difficulty. */
 export function newRun(save: SaveData): SaveData {
-  return { ...newSave(), difficulty: save.difficulty, location: locationOf(save).id, meta: save.meta, firstNightDone: true };
+  return { ...newSave(), difficulty: save.difficulty, location: locationOf(save).id, upgradeMode: save.upgradeMode, meta: save.meta, firstNightDone: true };
 }

@@ -19,8 +19,7 @@ import {
   reroll,
   startPack,
   unfriend,
-  uninstallApp,
-} from '../game/shop';
+  uninstallApp, buyVoucher } from '../game/shop';
 import { Difficulty } from '../game/balance';
 import { makeDemoSave } from '../game/demo';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
@@ -82,6 +81,9 @@ export interface RunState {
   pickFromPack(key: string, replaceIndex?: number): void;
   closePack(): void;
   setDifficulty(d: Difficulty): void;
+  /** where account upgrades come from: offers + Account pack, or 2 weekly vouchers (today's shop is re-rolled) */
+  setUpgradeMode(m: 'packs' | 'vouchers'): void;
+  buyVoucher(id: string): void;
 
   // phone
   installApp(appId: string, replaceIndex?: number): void;
@@ -184,6 +186,8 @@ export const useRunStore = create<RunState>()((set, get) => {
     pickFromPack: (key, i) => edit((s) => pickFromPack(s, key, i)),
     closePack: () => edit((s) => closePack(s)),
     setDifficulty: (d) => edit((s) => (s.difficulty === d ? s : { ...s, difficulty: d })),
+    setUpgradeMode: (m) => edit((s) => ((s.upgradeMode ?? 'packs') === m ? s : ensureShop({ ...s, upgradeMode: m, vouchers: undefined, shop: null }))),
+    buyVoucher: (id) => edit((s) => buyVoucher(s, id)),
 
     installApp: (id, i) => edit((s) => installApp(s, id, i)),
     uninstallApp: (id) => edit((s) => uninstallApp(s, id)),
