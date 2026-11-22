@@ -8,8 +8,8 @@ export const PACK_KIND_INFO: { kind: PackKindId; name: string; icon: string }[] 
   { kind: 'friends', name: 'Friend Requests', icon: '🫂' },
   { kind: 'phone', name: 'Account Pack', icon: '❤️' },
   { kind: 'feed', name: 'Feed Pack', icon: '🎯' },
-  // hidden for now (weight 0 in balance): never offered
-  { kind: 'category', name: 'Category Pack', icon: '⬆️' },
+  // post upgrades (Balatro's planets): level up a category's Seen, Like and Share
+  { kind: 'category', name: 'Boost Pack', icon: '⬆️' },
   { kind: 'items', name: 'Item Pack', icon: '🎒' },
 ];
 

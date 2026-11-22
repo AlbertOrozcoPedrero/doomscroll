@@ -291,6 +291,8 @@ export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; ke
       </View>
     );
   }
+  // post upgrades / Going Viral: their title says it ("Pets posts · Lvl 2")
+  if (kind === 'category' && !keyId.includes(':')) return <Text style={styles.title}>{fallback}</Text>;
   if (kind === 'category') {
     const [type, act] = keyId.split(':');
     return (
@@ -365,6 +367,7 @@ export function ChoiceDetail({
       </Text>
     );
   }
+  if (kind === 'category' && !keyId.includes(':')) return <RichText text={fallback} size={14} iconTypes center />;
   if (kind === 'category') {
     const action = keyId.endsWith(':like') ? 'like' : 'see';
     return (

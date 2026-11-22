@@ -109,8 +109,8 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
   const packKinds = Object.entries(b.packs.kinds).filter(([, v]) => v.weight > 0) as [string, { price: number; weight: number }][];
   const packKindShare = shares(Object.fromEntries(packKinds.map(([k, v]) => [k, v.weight])) as Record<string, number>);
   const tierShare = shares(Object.fromEntries(Object.entries(b.packs.tiers).map(([k, v]) => [k, v.weightMult])) as Record<string, number>);
-  const KIND_NAME: Record<string, string> = { friends: 'Friend Requests', phone: 'Account Pack', feed: 'Feed Pack', items: 'Item Pack', category: 'Category Pack' };
-  const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', feed: 'Feed tweak', category: 'Category upgrade', friends: 'Friend', items: 'Item' };
+  const KIND_NAME: Record<string, string> = { friends: 'Friend Requests', phone: 'Account Pack', feed: 'Feed Pack', items: 'Item Pack', category: 'Boost Pack' };
+  const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', feed: 'Feed tweak', category: 'Post upgrade', friends: 'Friend', items: 'Item' };
 
   const pe = b.playables;
   const firstPlayable = pe.chances[0] ?? 0;
@@ -133,6 +133,10 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           <Note text={`"Shows up": share of the feed before upgrades, reports and feed tweaks. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own. A feed tweak moves a category ±${pct(b.typeBias.stepPct)} per level (max ±${b.typeBias.maxLevel}); a report makes it ×${b.report.factor} tonight (never below ×${b.report.min}).`} />
           <Line label="Pairs" value={PAIRS.map((p) => `${p.name}: [type:${p.types[0]}] [type:${p.types[1]}]`).join(' · ')} />
           <Note text="Linked effects (a post's combo, Next [X] post) only point at the post's own category or its pair partner." />
+        </Section>
+        <Section title="Post upgrades (Boost pack)">
+          <Line label="Per level" value={`every post of the category: [see] +${b.categoryPerk.seenPerLevel} [like] +${b.categoryPerk.likePerLevel} [share] +${b.categoryPerk.sharePerLevel} 🧠 (up to Lvl ${b.categoryPerk.maxLevel})`} />
+          <Line label="Going Viral" value={`every good category +1 level (${pct(b.categoryPerk.goingViralWeight / (b.categoryPerk.goingViralWeight + 8))} of Boost cards)`} />
         </Section>
 
         <Section title="Rare and viral posts">

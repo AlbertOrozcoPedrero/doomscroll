@@ -304,3 +304,23 @@ describe('effects box values', () => {
     expect(m.posts[m.index].ownView).toBe(p.ownView! + getBalance().categoryPerk.seenPerLevel);
   });
 });
+
+describe('post upgrades (Boost pack)', () => {
+  it('a card levels its category (Seen + Like + Share); Going Viral levels every good category; shares pay the upgrade', () => {
+    const { applyChoice, describeChoice, GOING_VIRAL, postLevel } = require('../shop');
+    const { GOOD_TYPES } = require('../items');
+    const s = newSave(8);
+    const a = applyChoice(s, describeChoice('category', 'pets', s));
+    expect(postLevel(a, 'pets')).toBe(1);
+    expect(a.catSeen.pets).toBe(1);
+    expect(a.catLike.pets).toBe(1);
+    const v = applyChoice(a, describeChoice('category', GOING_VIRAL, a));
+    for (const t of GOOD_TYPES) expect(postLevel(v, t)).toBe(t === 'pets' ? 2 : 1);
+    // a share of a levelled category pays its upgrade on top
+    const ctx = ctxFromSave(v);
+    let n = startNight(v);
+    for (let i = 0; i < 40 && !(n.posts[n.index].share && GOOD_TYPES.includes(n.posts[n.index].type)); i++) n = nextPost(ctx, n);
+    const p = n.posts[n.index];
+    expect(p.shareUp).toBe(postLevel(v, p.type) * getBalance().categoryPerk.sharePerLevel);
+  });
+});

@@ -443,7 +443,8 @@ export const shareBrains = (post: Post) => brainsOf(post.share ?? undefined);
 
 /** What a share does, as event actions. */
 export function shareActions(_ctx: Ctx, post: Post, emoji = '⚡'): Action[] {
-  return bonusActions(post.share, emoji);
+  const up: Action[] = post.shareUp ? [{ kind: 'dopamine', amount: post.shareUp }] : [];
+  return [...up, ...bonusActions(post.share, emoji)];
 }
 
 const OPTS = { itemName: (k: string) => itemInfo(k).name };
@@ -700,6 +701,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // what the post itself gives (shown on it): as generated, plus its category's upgrades below
   let ownView = viewReward;
   let ownLike = likeReward;
+  let shareUp = 0;
   const viewSteps: Step[] = [...post.viewSteps];
   const likeSteps: Step[] = [...post.likeSteps];
   const multStep = (v: number, m: number, source: string, steps: Step[]) => {
@@ -736,6 +738,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = addStep(likeReward, upLike, `[icon:heart] ${label} upgrade`, likeSteps);
     ownView += upSeen;
     ownLike += upLike;
+    // post upgrades also add to the Share (its 🧠), at the category's post level
+    shareUp = isInteractive(post) && post.share ? Math.min(catLevel(ctx, night.runDelta, 'see', post.type), catLevel(ctx, night.runDelta, 'like', post.type)) * b.categoryPerk.sharePerLevel : 0;
   }
   const comboBonus = sum(ctx.apps, 'comboBonus');
 
@@ -804,7 +808,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = half(likeReward, likeSteps);
   }
 
-  const seen: Post = { ...post, seen: true, viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0

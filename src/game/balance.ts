@@ -421,7 +421,8 @@ export interface Balance {
   typeBias: { stepPct: number; maxLevel: number; /** a category is never rarer than this × normal */ minWeight: number };
 
   /** Category upgrades: flat 🧠 per level on posts of that category, when SEEN or when LIKED (good categories only) */
-  categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number };
+  /** Post upgrades (Boost pack): per level of a category, on its posts */
+  categoryPerk: { seenPerLevel: number; likePerLevel: number; sharePerLevel: number; maxLevel: number; goingViralWeight: number };
 
   costs: {
     growth: number;
@@ -500,9 +501,9 @@ export const BASE: Balance = {
   packs: {
     kinds: {
       friends: { price: 45, weight: 2 },
-      phone: { price: 40, weight: 1 },
+      phone: { price: 40, weight: 1 }, // (off in the vouchers system: account upgrades come as weekly vouchers)
       feed: { price: 35, weight: 0 }, // feed tweaks are off for now
-      category: { price: 45, weight: 0 }, // hidden for now
+      category: { price: 40, weight: 1 }, // the Boost pack: post upgrades
       items: { price: 30, weight: 1 },
     },
     tiers: {
@@ -652,7 +653,7 @@ export const BASE: Balance = {
 
   typeBias: { stepPct: 0.05, maxLevel: 10, minWeight: 0.05 },
 
-  categoryPerk: { seenPerLevel: 2, likePerLevel: 3, maxLevel: 5 },
+  categoryPerk: { seenPerLevel: 2, likePerLevel: 3, sharePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
 
   costs: {
     growth: 1.5,

@@ -9,7 +9,7 @@ import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
-import { buyCategoryPerk, buyUpgrade, categoryLevel, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel } from './economy';
+import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel } from './economy';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
 import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
@@ -17,7 +17,7 @@ import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, Ty
 export type PackKind = ShopOfferKind;
 
 /** What each kind is called in the UI ('phone' is the Account) */
-export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', feed: 'Feed', category: 'Category', friends: 'Friend', items: 'Item' };
+export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', feed: 'Feed', category: 'Boost', friends: 'Friend', items: 'Item' };
 
 export interface PackDef {
   id: string;
@@ -100,19 +100,21 @@ const feedWeight = (key: string) => {
   return dir === '1' ? w.more : neg ? w.lessBad : w.lessGood; // mostly "more good stuff" / "less bad stuff"
 };
 /** Category upgrade keys are `${type}:see` or `${type}:like` (good categories only). */
+/** The Boost pack's rare card: every good category +1 post level */
+export const GOING_VIRAL = 'viral';
+/** Category keys: `pets` (a post upgrade: Seen + Like + Share), `viral` (all of them); old `pets:see` / `pets:like` */
 export function parseCategory(key: string): { type: TypeId; action: PerkAction } {
   const [type, action] = key.split(':');
-  return { type: type as TypeId, action: action === 'like' ? 'like' : 'see' };
+  return { type: type as TypeId, action: action === 'like' ? 'like' : action === 'see' ? 'see' : 'post' };
 }
+/** A category's post level (Seen and Like go up together with post upgrades) */
+export const postLevel = (save: Pick<SaveData, 'catSeen' | 'catLike'>, t: TypeId) => Math.min(categoryLevel(save, t, 'see'), categoryLevel(save, t, 'like'));
 function categoryKeys(save: SaveData): string[] {
   const b = runBalance(save);
-  const out: string[] = [];
-  for (const t of GOOD_TYPES) {
-    if (categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel) out.push(`${t}:see`);
-    if (categoryLevel(save, t, 'like') < b.categoryPerk.maxLevel) out.push(`${t}:like`);
-  }
-  return out;
+  const open = GOOD_TYPES.filter((t) => postLevel(save, t) < b.categoryPerk.maxLevel);
+  return open.length ? [...open, GOING_VIRAL] : [];
 }
+const categoryWeight = (b: ReturnType<typeof getBalance>) => (k: string) => (k === GOING_VIRAL ? b.categoryPerk.goingViralWeight : 1);
 const perkAmount = (b: ReturnType<typeof getBalance>, a: PerkAction) => (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel);
 
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
@@ -139,14 +141,18 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     const t = TYPE_MAP[type];
     return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: `Frequency ${dir === '1' ? '+' : '−'}${Math.round(b.typeBias.stepPct * 100)}%` };
   }
-  const { type, action } = parseCategory(key);
+  if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: 'Going Viral', description: 'Every good category: +1 post level', rarity: 'rare' };
+  const { type } = parseCategory(key);
   const t = TYPE_MAP[type];
+  const next = postLevel(save, type) + 1;
+  const cp = b.categoryPerk;
   return {
     kind,
     key,
     icon: t.icon,
-    title: `${t.label} ${action === 'see' ? 'Seen' : 'Like'} · Lvl ${categoryLevel(save, type, action) + 1}`,
-    description: `[${action}] [type:${type}] [+${perkAmount(b, action)}]`,
+    title: `${t.label} posts · Lvl ${next}`,
+    // what every post of the category gives on top, at the new level
+    description: `[type:${type}] [see] +${next * cp.seenPerLevel} [like] +${next * cp.likePerLevel} [share] +${next * cp.sharePerLevel} 🧠`,
   };
 }
 
@@ -302,7 +308,7 @@ export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
   if (pack.kind === 'feed') return sample(rng, feedKeys(save), pack.size, feedWeight);
   // the Item pack offers the same items, with the same odds, as single item offers
   if (pack.kind === 'items') return sample(rng, itemKeysFor(save), pack.size, (k) => itemWeight(k, b));
-  return sample(rng, categoryKeys(save), pack.size);
+  return sample(rng, categoryKeys(save), pack.size, categoryWeight(b));
 }
 
 /** A free pack (won at night: shares, likes, events): its cards, ready to open. Same contents and odds as the shop's. */
@@ -360,8 +366,11 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
       break;
     }
     default: {
-      const { type, action } = parseCategory(choice.key);
-      next = buyCategoryPerk(free, type, action);
+      if (choice.key === GOING_VIRAL) next = levelUpPosts(free, GOOD_TYPES);
+      else {
+        const { type, action } = parseCategory(choice.key);
+        next = action === 'post' ? levelUpPosts(free, [type]) : buyCategoryPerk(free, type, action);
+      }
     }
   }
   return { ...next, dopamine: save.dopamine };
@@ -496,6 +505,8 @@ export function describeChange(save: SaveData, kind: PackKind, key: string): { f
     return { from: pct(l), to: pct(l + Number(dir)) };
   }
   if (kind === 'category') {
+    // post upgrades say it all in their description (Seen / Like / Share at the new level)
+    if (key === GOING_VIRAL || parseCategory(key).action === 'post') return null;
     const { type, action } = parseCategory(key);
     const l = categoryLevel(save, type, action);
     const amt = perkAmount(b, action);

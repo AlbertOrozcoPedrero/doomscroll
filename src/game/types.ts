@@ -161,6 +161,8 @@ export interface Post {
    *  Friends, apps, combos, items and bosses change what you actually get, but aren't shown on the post. */
   ownView?: number;
   ownLike?: number;
+  /** 🧠 a share adds from its category's post upgrades */
+  shareUp?: number;
   /** Rewards as generated, before seeing it (a saved post coming back starts from these) */
   gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
   /** Id of the followed account this post comes from (null = not followed) */

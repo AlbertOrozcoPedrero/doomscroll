@@ -91,9 +91,19 @@ export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveDa
   return { ...save, dopamine: save.dopamine - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
 }
 
-/** Category upgrades: a level for SEEN and one for LIKED, per category */
-export type PerkAction = 'see' | 'like';
-const perkField = (a: PerkAction) => (a === 'see' ? 'catSeen' : 'catLike') as 'catSeen' | 'catLike';
+/**
+ * Category levels: SEEN and LIKED per category. Post upgrades (the Boost pack, Balatro's planets) raise both
+ * at once ('post'), and the same level also adds to that category's Share.
+ */
+export type PerkAction = 'see' | 'like' | 'post';
+const perkField = (a: PerkAction) => (a === 'like' ? 'catLike' : 'catSeen') as 'catSeen' | 'catLike';
+
+/** Post upgrade: +1 level (Seen, Like and Share) for each of `types`, up to the max */
+export function levelUpPosts(save: SaveData, types: TypeId[]): SaveData {
+  const max = runBalance(save).categoryPerk.maxLevel;
+  const up = (r: Record<TypeId, number>) => ({ ...r, ...Object.fromEntries(types.map((t) => [t, Math.min(max, (r[t] ?? 0) + 1)])) }) as Record<TypeId, number>;
+  return { ...save, catSeen: up(save.catSeen), catLike: up(save.catLike) };
+}
 export const categoryLevel = (save: Pick<SaveData, 'catSeen' | 'catLike'>, type: TypeId, a: PerkAction) => save[perkField(a)][type] ?? 0;
 
 export function buyCategoryPerk(save: SaveData, type: TypeId, action: PerkAction = 'see'): SaveData {

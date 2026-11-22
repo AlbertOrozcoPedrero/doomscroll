@@ -68,7 +68,7 @@ function MiniArt({ c, size }: { c: Choice; size: number }) {
   if (c.kind === 'items') return <ItemTile itemKey={c.key} size={size * 0.85} />;
   return (
     <View>
-      {c.kind === 'phone' ? <UpgradeGlyph emoji={c.icon} size={size * 0.7} /> : <Glyph emoji={c.icon} size={size * 0.7} />}
+      {c.kind === 'phone' || c.kind === 'category' ? <UpgradeGlyph emoji={c.icon} size={size * 0.7} /> : <Glyph emoji={c.icon} size={size * 0.7} />}
       {c.rarity && c.rarity in RARITY_SCALE && (
         <View style={{ position: 'absolute', left: -4, top: -4 }}>
           <RarityBadge rarity={c.rarity as RarityName} size={18} />

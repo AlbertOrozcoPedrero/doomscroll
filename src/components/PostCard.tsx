@@ -147,9 +147,9 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
 }
 
 /** The Share row's value: only its 🧠 (+0 when it gives none); everything else (next post, item, pack, sleepiness…) is listed under it */
-export function shareValue(e: ShareEffect): string {
+export function shareValue(e: ShareEffect, up = 0): string {
   const brains = (x: ShareEffect): number => (x.kind === 'dopamine' ? x.amount : x.kind === 'next' || x.kind === 'combo' ? x.brains ?? 0 : 0);
-  return `+${brains(e) + (e.also ? brains(e.also) : 0)} 🧠`;
+  return `+${brains(e) + (e.also ? brains(e.also) : 0) + up} 🧠`;
 }
 
 /** What a pack's cards are, for "5 items, pick 1" */
@@ -420,7 +420,7 @@ function PostCardBase(p: Props) {
                       <View style={styles.leaderBox}>
                         <Text style={styles.leader}>{LEADER}</Text>
                       </View>
-                      <RichText text={shareValue(post.share)} size={16} iconTypes />
+                      <RichText text={shareValue(post.share, post.shareUp ?? 0)} size={16} iconTypes />
                     </View>
                     {extras(shareExtras, true)}
                   </>
