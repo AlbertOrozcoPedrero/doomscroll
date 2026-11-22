@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FriendsBar } from './FriendsBar';
 import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
 import { ActiveBanner } from './ActiveEffects';
@@ -62,9 +63,13 @@ interface Props {
   onHeight?: (h: number) => void;
   appsCount: number;
   onTab: (tab: NightTab) => void;
+  /** your friends, shown as story avatars under the tabs (drag to reorder) */
+  friends?: string[];
+  friendSlots?: number;
+  onReorderFriends?: (order: string[]) => void;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -141,6 +146,9 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
           </View>
         </Pressable>
       </View>
+
+      {/* your friends as story avatars (tap: the Friends tab; drag: reorder) */}
+      {!!friends?.length && <FriendsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} onOpen={() => onTab('friends')} />}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       <View style={styles.chips} pointerEvents="box-none">

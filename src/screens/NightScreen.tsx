@@ -510,6 +510,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onOpenItems={() => A().open('items')}
             tab={tab}
             friendsCount={save.friends.length}
+            friends={save.friends}
+            friendSlots={ctx.b.friends.slots}
+            onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
             followingCount={night.followed.length}
             appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}
