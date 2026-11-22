@@ -2,11 +2,13 @@
  * Your friends as a row of story avatars, between the top bar and the feed (night). Up to the friend
  * limit, empty slots dashed. Drag an avatar to reorder: it follows your finger, hovering another one
  * swaps them, dropping inside the bar keeps the new order; let go anywhere else and it all snaps back.
+ * Tap an avatar: its friend card (avatar, rarity, level, effect) in a tooltip under the bar.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Modal, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { FriendAvatar } from './Friends';
+import { FriendAvatar, FriendRow } from './Friends';
+import { colors } from '../theme';
 
 const SIZE = 36; // avatar
 const SLOT = SIZE + 16; // avatar + ring + gap
@@ -76,8 +78,9 @@ function Avatar({
   );
 }
 
-export function FriendsBar({ friends, slots, onReorder, onOpen }: { friends: string[]; slots: number; onReorder: (order: string[]) => void; onOpen?: (id: string) => void }) {
+export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; slots: number; onReorder: (order: string[]) => void }) {
   const [order, setOrder] = useState(friends);
+  const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const dragId = useRef<string | null>(null);
   const before = useRef<string[]>(friends);
   const barRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -104,7 +107,9 @@ export function FriendsBar({ friends, slots, onReorder, onOpen }: { friends: str
           key={id}
           id={id}
           x={order.indexOf(id) * SLOT}
-          onTap={() => onOpen?.(id)}
+          onTap={() =>
+            barRef.current?.measureInWindow((bx, by) => setTip({ id, x: bx + order.indexOf(id) * SLOT + SLOT / 2, y: by + SLOT }))
+          }
           onStart={() => {
             measure();
             dragId.current = id;
@@ -130,11 +135,23 @@ export function FriendsBar({ friends, slots, onReorder, onOpen }: { friends: str
           }}
         />
       ))}
+      {tip && (
+        <Modal transparent visible animationType="fade" onRequestClose={() => setTip(null)}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setTip(null)} testID="friend-tip-close">
+            <View style={[styles.tip, { top: tip.y + 10 }]} testID={`friend-tip-${tip.id}`}>
+              <View style={[styles.arrow, { left: Math.max(14, tip.x - 16 - 7) }]} />
+              <FriendRow id={tip.id} style={{ backgroundColor: 'transparent', paddingVertical: 0, paddingHorizontal: 0 }} />
+            </View>
+          </Pressable>
+        </Modal>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tip: { position: 'absolute', left: 16, right: 16, backgroundColor: 'rgba(16,14,28,0.97)', borderRadius: 14, padding: 12, borderWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff' },
+  arrow: { position: 'absolute', top: -7, width: 14, height: 14, backgroundColor: 'rgba(16,14,28,0.97)', borderLeftWidth: 1.5, borderTopWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff', transform: [{ rotate: '45deg' }] },
   bar: { alignSelf: 'flex-start', marginTop: 6 },
   slot: { position: 'absolute', left: 0, top: 0, width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
   empty: { width: SIZE + 6, height: SIZE + 6, borderRadius: (SIZE + 6) / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)', marginLeft: (SLOT - SIZE - 6) / 2, marginTop: (SLOT - SIZE - 6) / 2 },
