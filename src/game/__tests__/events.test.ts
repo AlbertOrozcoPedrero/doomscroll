@@ -368,7 +368,7 @@ describe('Trend items', () => {
 });
 
 describe('refresh', () => {
-  it('re-rolls only the offers: packs and the week\\'s vouchers stay (Balatro)', () => {
+  it("re-rolls only the offers: packs and the week's vouchers stay (Balatro)", () => {
     const { ensureShop, reroll } = require('../shop');
     const s = ensureShop({ ...newSave(21), dopamine: 100000, day: 2, upgradeMode: 'vouchers' });
     const r = reroll(s);
