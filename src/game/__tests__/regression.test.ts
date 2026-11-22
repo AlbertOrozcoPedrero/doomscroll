@@ -235,7 +235,7 @@ describe('engine regression checks', () => {
   let w = applyChoice(opened.save, opened.choices[0]);
   assert.equal(w.friends.length, 2, 'friend added (next to your mum)');
   for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see']) w = addFriend(w, id);
-  assert.equal(w.friends.length, 7, 'no max friends by default');
+  assert.equal(w.friends.length, 5, 'at most 5 friends (the story bar)');
   // your mum: never offered, can't be removed or replaced, doesn't level
   assert.ok(!friendCandidates(w).some((f) => f.id === 'mum'));
   assert.equal(unfriend(w, 'mum'), w);

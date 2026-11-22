@@ -583,7 +583,8 @@ export const BASE: Balance = {
   // no max apps/friends by default (99 = unlimited; the UI hides the limit)
   apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
-  friends: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  // 5 friends at most: they all sit in the story bar on top of the feed
+  friends: { slots: 5, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
