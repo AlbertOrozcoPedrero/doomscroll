@@ -317,8 +317,8 @@ export function reroll(save: SaveData): SaveData {
   const c = rerollCost(save);
   if (!save.shop || save.dopamine < c || refreshesLeft(save) <= 0) return save;
   const paid = { ...save, dopamine: save.dopamine - c };
-  // A refresh re-rolls the tweaks AND the packs.
-  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1) };
+  // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are
+  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
 }
 
 // ---------- packs ----------

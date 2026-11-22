@@ -366,3 +366,14 @@ describe('Trend items', () => {
     expect(after.typeBias.pets).toBe(2 * getBalance().items.trendLevels);
   });
 });
+
+describe('refresh', () => {
+  it('re-rolls only the offers: packs and the week\\'s vouchers stay (Balatro)', () => {
+    const { ensureShop, reroll } = require('../shop');
+    const s = ensureShop({ ...newSave(21), dopamine: 100000, day: 2, upgradeMode: 'vouchers' });
+    const r = reroll(s);
+    expect(r.shop.packs).toEqual(s.shop.packs);
+    expect(r.vouchers).toEqual(s.vouchers);
+    expect(r.shop.offers.map((o: { id: string }) => o.id)).not.toEqual(s.shop.offers.map((o: { id: string }) => o.id));
+  });
+});
