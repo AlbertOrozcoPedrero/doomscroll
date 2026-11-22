@@ -17,7 +17,6 @@ import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step } from '../game/types';
 import { colors, fmt, RARITY } from '../theme';
-import { breakdownLines, lineText } from '../game/breakdown';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ActionChip, ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
@@ -110,49 +109,6 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
 }
 
 const LEADER = '·'.repeat(80);
-
-function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
-  const lines = breakdownLines(steps, hits);
-  return (
-    <View style={styles.breakdown}>
-      {lines.map((l, i) => (
-        // one flowing line: "🤣 MemeDex: Mult ×1.5 (+3)" · "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
-        <View key={i} style={styles.bRow}>
-          <SourceLine line={l} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** A friend / app this breakdown line comes from, as a tappable chip (its effect at that level in the tooltip) */
-function sourceChip(source: string): ReactNode | null {
-  const lv = source.match(/^(.*?)(?: Lvl (\d+))?$/);
-  const base = lv?.[1] ?? source;
-  const level = lv?.[2] ? Number(lv[2]) : 1;
-  const app = base.match(/^\[app:([a-z0-9]+)\] (.+)$/);
-  if (app && APP_MAP[app[1]]) {
-    const a = APP_MAP[app[1]];
-    return <TipChip icon={<AppGlyph id={a.id} size={16} />} label={app[2]} title={`${a.name}${level > 1 ? ` · Lvl ${level}` : ''}`} text={a.at(level).description} />;
-  }
-  const f = FRIENDS.find((x) => `${x.avatar} ${x.title}` === base);
-  // the tooltip is the friend item itself (avatar, rarity, categories, level, effect), as everywhere else
-  if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} card={<FriendRow id={f.id} level={level} style={{ paddingVertical: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }} />} />;
-  return null;
-}
-
-/** One breakdown line; a friend or an app is a chip you can tap */
-function SourceLine({ line }: { line: ReturnType<typeof breakdownLines>[number] }) {
-  const chip = sourceChip(line.source);
-  if (!chip) return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-      {chip}
-      <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText({ ...line, source: '' }).replace(/^: /, '')} iconTypes />
-    </View>
-  );
-}
-
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
 function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], showHitMark = false, markTestID = 'combo-hit' }: { hits?: Combo[]; showHitMark?: boolean; markTestID?: string; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
@@ -186,7 +142,6 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
           <Brain size={20} />
         </View>
       </View>
-      {expanded && <Breakdown steps={steps} hits={hits} />}
     </View>
   );
 }
@@ -246,7 +201,6 @@ function PostCardBase(p: Props) {
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
-  const [breakdown, setBreakdown] = useState(false);
 
   // keep the effects box (and the combo pile under it) above the right-column buttons
   const [railTop, setRailTop] = useState(height);
@@ -285,7 +239,6 @@ function PostCardBase(p: Props) {
   // (older saved posts may lack breakdown data)
   const viewSteps = post.viewSteps ?? [];
   const likeSteps = post.likeSteps ?? [];
-  const hasSteps = viewSteps.length + likeSteps.length > 0;
   const special = post.rarity !== 'common';
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
@@ -437,9 +390,9 @@ function PostCardBase(p: Props) {
             onTouchCancel={() => lockPagerScroll(false)}
             onScrollEndDrag={() => lockPagerScroll(false)}
           >
-          {/* only "tap to see why" opens the breakdown (the rest of the box doesn't react) */}
+          {/* what the post itself gives (Balatro-style: friends, apps and combos aren't added in; the number that pops up is what you got) */}
           <View style={styles.effectsInner} ref={tourRef("effects")} testID="effects">
-            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.viewReward} base={post.baseView ?? post.viewReward} steps={viewSteps} expanded={breakdown} />
+            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.ownView ?? post.viewReward} base={post.ownView ?? post.viewReward} steps={viewSteps} expanded={false} />
             {extras(seenExtras, true)}
             {interactive ? (
               <>
@@ -451,10 +404,10 @@ function PostCardBase(p: Props) {
                   // the bolt also shows on Like when a Mult combo landed (flat combos only add to Seen)
                   showHitMark={(post.hitCombos ?? []).some((c) => !c.add)}
                   markTestID="combo-hit-like"
-                  value={post.likeReward}
-                  base={post.baseLike ?? post.likeReward}
+                  value={post.ownLike ?? post.likeReward}
+                  base={post.ownLike ?? post.likeReward}
                   steps={likeSteps}
-                  expanded={breakdown}
+                  expanded={false}
                 />
                 {extras(likeExtras, true)}
                 {post.share && (
@@ -476,20 +429,6 @@ function PostCardBase(p: Props) {
             ) : null}
 
             {extras(statusExtras)}
-            {hasSteps && (
-              <Pressable
-                onPress={() => {
-                  setBreakdown(!breakdown);
-                  tourNotify('effects');
-                }}
-                hitSlop={8}
-                style={{ alignSelf: 'center' }}
-                ref={tourRef('effects-why')}
-                testID="effects-why"
-              >
-                <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>
-              </Pressable>
-            )}
           </View>
           </ScrollView>
           </View>

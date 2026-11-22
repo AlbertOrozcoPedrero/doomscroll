@@ -157,6 +157,10 @@ export interface Post {
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
+  /** What the post itself gives (base × rarity, plus its category's post upgrades): what the effects box shows.
+   *  Friends, apps, combos, items and bosses change what you actually get, but aren't shown on the post. */
+  ownView?: number;
+  ownLike?: number;
   /** Rewards as generated, before seeing it (a saved post coming back starts from these) */
   gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
   /** Id of the followed account this post comes from (null = not followed) */

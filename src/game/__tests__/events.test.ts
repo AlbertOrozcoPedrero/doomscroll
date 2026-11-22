@@ -286,3 +286,21 @@ describe('upcoming posts', () => {
     expect(after.filter((t: string) => t === n.posts[n.index].type).length).toBeLessThanOrEqual(before.filter((t: string) => t === n.posts[n.index].type).length);
   });
 });
+
+describe('effects box values', () => {
+  it('a post shows what it gives itself (base × rarity + its post upgrades), not your friends\' multipliers', () => {
+    const s = { ...newSave(4), friends: ['mum', 'dad'], catSeen: { ...newSave(4).catSeen } };
+    const ctx = ctxFromSave(s);
+    let n = startNight(s);
+    for (let i = 0; i < 30 && !(TYPE_MAP[n.posts[n.index].type].positive && n.posts[n.index].viewReward > 0); i++) n = nextPost(ctx, n);
+    const p = n.posts[n.index];
+    expect(p.ownView).toBeDefined();
+    // your dad (×3 on every Seen) is in what you get, not in what the post shows
+    expect(p.viewReward).toBeGreaterThan(p.ownView!);
+    const lvl = { ...s, catSeen: { ...s.catSeen, [p.type]: 1 }, catLike: { ...s.catLike, [p.type]: 1 } };
+    let m = startNight(lvl);
+    const c2 = ctxFromSave(lvl);
+    for (let i = 0; i < n.index; i++) m = nextPost(c2, m);
+    expect(m.posts[m.index].ownView).toBe(p.ownView! + getBalance().categoryPerk.seenPerLevel);
+  });
+});

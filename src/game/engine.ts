@@ -697,6 +697,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   let viewReward = post.viewReward;
   let likeReward = post.likeReward;
+  // what the post itself gives (shown on it): as generated, plus its category's upgrades below
+  let ownView = viewReward;
+  let ownLike = likeReward;
   const viewSteps: Step[] = [...post.viewSteps];
   const likeSteps: Step[] = [...post.likeSteps];
   const multStep = (v: number, m: number, source: string, steps: Step[]) => {
@@ -727,8 +730,12 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // Category upgrades (incl. levels earned tonight).
   if (!isSponsored(post)) {
     const label = TYPE_MAP[post.type].label;
-    viewReward = addStep(viewReward, catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, `[icon:eye] ${label} upgrade`, viewSteps);
-    if (isInteractive(post)) likeReward = addStep(likeReward, catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel, `[icon:heart] ${label} upgrade`, likeSteps);
+    const upSeen = catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel;
+    const upLike = isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0;
+    viewReward = addStep(viewReward, upSeen, `[icon:eye] ${label} upgrade`, viewSteps);
+    likeReward = addStep(likeReward, upLike, `[icon:heart] ${label} upgrade`, likeSteps);
+    ownView += upSeen;
+    ownLike += upLike;
   }
   const comboBonus = sum(ctx.apps, 'comboBonus');
 
@@ -797,7 +804,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = half(likeReward, likeSteps);
   }
 
-  const seen: Post = { ...post, seen: true, viewReward, likeReward, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
