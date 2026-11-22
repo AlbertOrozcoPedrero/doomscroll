@@ -92,6 +92,8 @@ export interface Balance {
     upgradesUncommon: number;
     upgradesRare: number;
     upgradesLegend: number;
+    /** [Category] Trend: feed levels it adds for the run (× typeBias.stepPct each) */
+    trendLevels: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -483,6 +485,7 @@ export const BASE: Balance = {
     upgradesUncommon: 1,
     upgradesRare: 2,
     upgradesLegend: 3,
+    trendLevels: 2,
   },
 
   skip: {
@@ -651,7 +654,7 @@ export const BASE: Balance = {
 
   report: { factor: 0.5, min: 0.1 },
 
-  typeBias: { stepPct: 0.05, maxLevel: 10, minWeight: 0.05 },
+  typeBias: { stepPct: 0.05, maxLevel: 20, minWeight: 0.05 },
 
   categoryPerk: { seenPerLevel: 2, likePerLevel: 3, sharePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
 

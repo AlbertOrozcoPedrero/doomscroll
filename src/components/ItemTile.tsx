@@ -10,7 +10,9 @@ import { FRIEND_MAP } from '../game/friends';
 import { itemInfo, ItemBadge, ITEM_ICON } from '../game/items';
 import { RARITY } from '../theme';
 import { RarityBadge } from './Friends';
-import { Brain, Glyph, Icon, ICON_COLOR, IconName } from './Icons';
+import { Brain, Glyph, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
+import { TYPE_MAP } from '../game/content';
+import { TypeId } from '../game/types';
 
 /** The green "level up" disc with an up arrow (also on account upgrades) */
 export function UpArrowBadge({ size }: { size: number }) {
@@ -35,7 +37,7 @@ const ICON_BADGE: Partial<Record<ItemBadge, { icon: IconName; color: string; fil
 };
 
 /** What the item does, as a square badge (like the category badges on friend avatars), icon nearly filling it */
-export function ItemEffectBadge({ badge, size }: { badge: ItemBadge; size: number }) {
+export function ItemEffectBadge({ badge, size, type }: { badge: ItemBadge; size: number; type?: TypeId }) {
   const box = (child: React.ReactNode, bg = '#15121f') => <View style={[styles.disc, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: bg, borderWidth: Math.max(1.2, size * 0.07) }]}>{child}</View>;
   if (badge === 'upgrade')
     return box(
@@ -45,6 +47,8 @@ export function ItemEffectBadge({ badge, size }: { badge: ItemBadge; size: numbe
       '#2fbf71',
     );
   if (badge === 'brain') return box(<Brain size={size * 0.82} />);
+  // Trend items: the category's icon on its colour
+  if (badge === 'type' && type) return box(<TypeIcon type={type} size={size * 0.72} strokeWidth={2.3} />, TYPE_MAP[type].colors[0][1]);
   if (badge === 'dad') {
     const dad = FRIEND_MAP.dad;
     return box(<Text style={{ fontSize: size * 0.72 }}>{dad?.avatar ?? '👨'}</Text>, dad?.color ?? '#7fb2ff');
@@ -69,7 +73,7 @@ export function ItemTile({ itemKey, size }: { itemKey: string; size: number }) {
         <RarityBadge rarity={it.rarity} size={badge} />
       </View>
       <View style={[styles.corner, { right: -fx * 0.3, bottom: -fx * 0.3 }]}>
-        <ItemEffectBadge badge={it.badge} size={fx} />
+        <ItemEffectBadge badge={it.badge} size={fx} type={it.type} />
       </View>
     </View>
   );

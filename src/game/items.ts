@@ -10,6 +10,8 @@
  *   rare      Like Storm, Share Spree, Bookmark, Glow Up, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
+ *   + one [Category] Trend per good category (common, rarer as a group): that category shows up +10% for the
+ *     rest of the run, stacking with every one you use (Balatro's suit-changing tarots)
  *
  * Every item shows the same bag icon on a square tile: the rarity on the border + a letter (top left)
  * and a badge for what it does (bottom right).
@@ -21,7 +23,7 @@ import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
-export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post';
+export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'battery', label: 'Battery' },
   { id: 'sleep', label: 'Sleepiness' },
@@ -31,9 +33,10 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'friends', label: 'Friends' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'post', label: 'This post' },
+  { id: 'feed', label: 'Your feed' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
-export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame';
+export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'type';
 
 export interface ItemInfo {
   key: string;
@@ -44,6 +47,8 @@ export interface ItemInfo {
   rarity: ItemRarity;
   family: ItemFamily;
   badge: ItemBadge;
+  /** the category (Trend items): shown on the badge */
+  type?: TypeId;
 }
 
 /** Friend / upgrade grants: random friends (Friend Requests odds) or account upgrade levels, added to your save */
@@ -63,6 +68,9 @@ interface ItemDef {
   description: (b: Balance) => string;
   actions: (b: Balance) => Action[];
   grant?: (b: Balance) => ItemGrant;
+  type?: TypeId;
+  /** offer weight × this (the 8 Trends together are about as likely as 2 other commons) */
+  weight?: number;
 }
 
 export const GOOD_TYPES = TYPES.filter((t) => t.positive).map((t) => t.id);
@@ -118,6 +126,14 @@ const DEFS: ItemDef[] = [
   friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
   upgrades('upgrade3', 'Upgrade ×3', 'legend', (b) => b.items.upgradesLegend, true),
 ];
+// [Category] Trend: the category shows up more for the rest of the run (feed levels; stacks with each one used)
+for (const t of TYPES.filter((x) => x.positive)) {
+  DEFS.push({
+    id: `trend-${t.id}`, family: 'feed', rarity: 'common', badge: 'type', type: t.id, name: `${t.label} Trend`, weight: 0.25,
+    description: (b) => `[type:${t.id}] shows up +${Math.round(b.items.trendLevels * b.typeBias.stepPct * 100)}% for the rest of the run (stacks)`,
+    actions: (b) => [{ kind: 'feedLevel', type: t.id, amount: b.items.trendLevels }],
+  });
+}
 const DEF_MAP = Object.fromEntries(DEFS.map((d) => [d.id, d])) as Record<string, ItemDef>;
 
 function parse(key: string): { def: ItemDef } | null {
@@ -135,7 +151,7 @@ export function itemInfo(key: string, b: Balance = BASE): ItemInfo {
   const p = parse(key);
   if (!p) return { key, icon: ITEM_ICON, name: key, description: key, rarity: 'common', family: 'charges', badge: 'heart' };
   const { def } = p;
-  return { key, icon: ITEM_ICON, name: def.name, description: def.description(b), rarity: def.rarity, family: def.family, badge: def.badge };
+  return { key, icon: ITEM_ICON, name: def.name, description: def.description(b), rarity: def.rarity, family: def.family, badge: def.badge, type: def.type };
 }
 
 /** Post makers are retired (kept so old code paths compile): never a post. */
@@ -171,7 +187,7 @@ export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: 
 /** Offer weight: by rarity (balance → items.rarityWeights). */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
-  return p ? b.items.rarityWeights[p.def.rarity] : 0;
+  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.weight ?? 1) : 0;
 }
 
 /** A random item (shop odds) */
