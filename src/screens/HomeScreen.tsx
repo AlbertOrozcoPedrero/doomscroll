@@ -4,12 +4,12 @@ import { runBalance } from '../game/locations';
 import { Brain, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
 import { ShopGrid } from '../components/ShopGrid';
 import { totalNights } from '../game/run';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TypeChip } from '../components/Chips';
 import { FriendAvatar } from '../components/Friends';
 import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard } from '../components/OfferCard';
-import { OfferDialog } from '../components/OfferDialog';
+import { OfferDialog, PackDialog } from '../components/OfferDialog';
 import { PackArt } from '../components/PackArt';
 import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
@@ -65,6 +65,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
   const [dragging, setDragging] = useState(false);
+  // a pack you tapped: its confirm screen
+  const [packOpen, setPackOpen] = useState<string | null>(null);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
   // the guided demo's shop steps
   useEffect(() => {
@@ -182,7 +184,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             tourNotify('offer');
           }}
           onPeek={setPeek}
-          onPack={buyPack}
+          onPack={setPackOpen}
           onRefresh={() => run().reroll()}
         />
       ) : (
@@ -314,6 +316,24 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         />
       )}
 
+      {shop && (
+        <PackDialog
+          pack={shop.packs.find((p) => p.id === packOpen) ?? null}
+          save={save}
+          cost={(() => {
+            const p = shop.packs.find((x) => x.id === packOpen);
+            return p ? packCost(save, p.packId) : 0;
+          })()}
+          onBuy={() => {
+            const id = packOpen!;
+            setPackOpen(null);
+            // iOS can't present the pack while this dialog is still fading out
+            if (Platform.OS === 'ios') setTimeout(() => buyPack(id), 380);
+            else buyPack(id);
+          }}
+          onClose={() => setPackOpen(null)}
+        />
+      )}
       <PackModal
         open={pack}
         save={save}

@@ -8,8 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { describeChoice } from '../game/shop';
-import { SaveData, ShopOffer } from '../game/types';
+import { describeChoice, PackDef, packTier, PACK_MAP } from '../game/shop';
+import { PackOffer, SaveData, ShopOffer } from '../game/types';
 import { colors } from '../theme';
 import { tourRef } from '../tour/tour';
 import { TourOverlay } from '../tour/TourOverlay';
@@ -17,6 +17,7 @@ import { RichText } from './Chips';
 import { IconText } from './Icons';
 import { bagSpotFallback, bagTarget } from './ItemFly';
 import { CardFace, choiceEffect, floatCardW, stopAndRead, UsedCard } from './PackFloating';
+import { PackArt } from './PackArt';
 
 const ND = Platform.OS !== 'web';
 /** the card in the dialog: as big as a pack card in the middle when it's being used */
@@ -135,4 +136,71 @@ const styles = StyleSheet.create({
   buyText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   close: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
   closeText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  packCol: { alignItems: 'center', gap: 18 },
+  packTitle: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
+  packWhat: { color: colors.text, fontWeight: '800', fontSize: 16, textAlign: 'center', marginTop: 10 },
+  packTier: { color: colors.textDim, fontWeight: '700', fontSize: 13, textAlign: 'center', marginTop: -10 },
 });
+
+const PACK_WHAT: Record<string, string> = { friends: 'friend suggestions', phone: 'account upgrades', feed: 'feed tweaks', category: 'category upgrades', items: 'items' };
+
+/**
+ * Tapping a pack: the same kind of confirm screen as an offer, with the pack itself floating in the
+ * middle (its price tag and "N out of M"), what's inside, and Buy. Buying opens it (the pack animation).
+ */
+export function PackDialog({ pack, save, cost, onBuy, onClose }: { pack: PackOffer | null; save: SaveData; cost: number; onBuy: () => void; onClose: () => void }) {
+  if (!pack) return null;
+  const def = PACK_MAP[pack.packId];
+  if (!def) return null;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <PackBody key={pack.id} def={def} pack={pack} can={!pack.sold && save.dopamine >= cost} cost={cost} onBuy={onBuy} onClose={onClose} />
+      <TourOverlay layer="modal" />
+    </Modal>
+  );
+}
+
+function PackBody({ def, pack, can, cost, onBuy, onClose }: { def: PackDef; pack: PackOffer; can: boolean; cost: number; onBuy: () => void; onClose: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const bob = useRef(new Animated.Value(0)).current;
+  const enter = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: 220, easing: Easing.out(Easing.back(1.5)), useNativeDriver: ND }).start();
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
+        Animated.timing(bob, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: ND }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [bob, enter]);
+  const tier = packTier(def);
+  const packW = Math.min(width * 0.4, 160);
+  const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-BOB, BOB] });
+  const scale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  return (
+    <Pressable style={styles.bg} onPress={onClose} testID="pack-sheet">
+      <View style={[styles.packCol, { paddingTop: height * 0.14 }]} pointerEvents="box-none">
+        <Text style={styles.packTitle}>{def.name}</Text>
+        <Animated.View style={{ opacity: enter, transform: [{ translateY: ty }, { scale }] }}>
+          {/* the pack itself, price tag and all (tapping it doesn't buy: Buy does) */}
+          <PackArt def={def} price={cost} width={packW} state={pack.sold ? 'sold' : can ? 'buy' : 'poor'} onPress={() => {}} />
+        </Animated.View>
+        <Text style={styles.packWhat}>
+          Pick {def.picks} of {def.size} {PACK_WHAT[def.kind] ?? 'cards'}
+        </Text>
+        {tier !== 'basic' && <Text style={styles.packTier}>{tier === 'viral' ? 'Viral: you keep more' : 'Trending: more cards to pick from'}</Text>}
+      </View>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
+        <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} ref={tourRef(`buy-pack-${pack.id}`)} testID={`buy-pack-${pack.id}`}>
+          <IconText style={styles.buyText}>{pack.sold ? 'Opened' : `Open · 🧠 ${cost}`}</IconText>
+        </Pressable>
+        <Pressable onPress={onClose} style={styles.close} testID="pack-close">
+          <Text style={styles.closeText}>Close</Text>
+        </Pressable>
+      </View>
+    </Pressable>
+  );
+}

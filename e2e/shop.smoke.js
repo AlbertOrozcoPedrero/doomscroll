@@ -12,7 +12,7 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  await page.goto('http://localhost:8791/'); await page.waitForTimeout(1500);
  await page.locator('[data-testid="menu-continue"]').click(); await page.waitForTimeout(1200);
  const offer = page.locator('[data-testid^="offer-offer"]').first(); 
- await page.locator('[data-testid^="pack-pack-"]').first().click(); await page.waitForTimeout(3500);
+ await page.locator('[data-testid^="pack-pack-"]').first().click(); await page.waitForTimeout(600); await page.locator('[data-testid^="buy-pack-"]').first().click(); await page.waitForTimeout(3500);
  const r=page.locator('[data-testid="pack-reveal"]'); if (await r.count()) await r.click(); await page.waitForTimeout(1500);
  const picks=page.locator('[data-testid^="pick-"]'); const n=await picks.count(); log('pack cards', n);
  // keep picking the focused card until the pack closes (Viral packs keep 2)

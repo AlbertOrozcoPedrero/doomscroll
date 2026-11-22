@@ -57,6 +57,11 @@ describe('shop', () => {
     await render(<App />);
     const pack = useRunStore.getState().save!.shop!.packs[0];
     await fireEvent.press(screen.getByTestId(`pack-${pack.id}`));
+    // a confirm screen first (the pack itself), then Open buys and opens it
+    expect(screen.getByTestId('pack-sheet')).toBeTruthy();
+    expect(useRunStore.getState().save!.openPack).toBeFalsy();
+    await fireEvent.press(screen.getByTestId(`buy-pack-${pack.id}`));
+    await settle(500);
     expect(useRunStore.getState().save!.openPack).toBeTruthy();
     await settle();
     const reveal = screen.queryByTestId('pack-reveal');
@@ -148,7 +153,9 @@ describe('shop', () => {
 
   it('Skip closes the pack', async () => {
     await render(<App />);
-    await fireEvent.press(screen.getByTestId(`pack-${useRunStore.getState().save!.shop!.packs[0].id}`));
+    const id = useRunStore.getState().save!.shop!.packs[0].id;
+    await fireEvent.press(screen.getByTestId(`pack-${id}`));
+    await fireEvent.press(screen.getByTestId(`buy-pack-${id}`));
     await settle();
     const reveal = screen.queryByTestId('pack-reveal');
     if (reveal) await fireEvent.press(reveal);

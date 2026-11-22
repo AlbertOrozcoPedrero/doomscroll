@@ -10,7 +10,7 @@ let failed=false; const check=(name, ok)=>{ console.log((ok?'  ✔ ':'  ✘ ')+n
  const page=await ctx.newPage();
  await page.goto('http://localhost:8792/'); await page.waitForTimeout(1500);
  await page.locator('[data-testid="menu-continue"]').click(); await page.waitForTimeout(1200);
- await page.locator('[data-testid^="pack-pack-"]').first().click(); await page.waitForTimeout(1500);
+ await page.locator('[data-testid^="pack-pack-"]').first().click(); await page.waitForTimeout(600); await page.locator('[data-testid^="buy-pack-"]').first().click(); await page.waitForTimeout(1500);
  await page.reload(); await page.waitForTimeout(1500);
  await page.locator('[data-testid="menu-continue"]').click(); await page.waitForTimeout(2500);
  check('an open pack survives a reload', (await page.locator('[data-testid="pack-modal"]').count())>0);
