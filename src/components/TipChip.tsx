@@ -7,7 +7,7 @@
  */
 import { ReactNode, useRef, useState } from 'react';
 import { GestureResponderEvent, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { anchorFromPress } from './Popover';
+import { anchorFor } from './Popover';
 import { colors } from '../theme';
 import { RichText } from './Chips';
 
@@ -19,7 +19,7 @@ export function TipChip({ icon, label, title, text, card, testID }: { icon?: Rea
   const { width: W, height: H } = useWindowDimensions();
   // where the chip is comes from the tap (finger position minus where on the chip): measuring the view is
   // wrong on iOS inside the feed, whose scroll is a native-driven animation
-  const open = (e: GestureResponderEvent) => setAt(anchorFromPress(e, size.current));
+  const open = (e: GestureResponderEvent) => anchorFor(e, ref, size.current, setAt);
   // above the chip (the thumb is below it); below only when it's near the top of the screen
   const below = at ? at.y < 150 : false;
   return (
@@ -37,10 +37,13 @@ export function TipChip({ icon, label, title, text, card, testID }: { icon?: Rea
         accessibilityRole="button"
         accessibilityLabel={label}
       >
-        {icon}
-        <Text style={styles.chipText} numberOfLines={1}>
-          {label}
-        </Text>
+        {/* (the inside takes no touches: the tap lands on the chip, so its position is the chip's) */}
+        <View style={styles.chipInner} pointerEvents="none">
+          {icon}
+          <Text style={styles.chipText} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
       </View>
       {at && (
         <Modal transparent visible animationType="fade" onRequestClose={() => setAt(null)}>
@@ -66,6 +69,7 @@ export function TipChip({ icon, label, title, text, card, testID }: { icon?: Rea
 
 const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2, maxWidth: 220 },
+  chipInner: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
   chipText: { color: '#fff', fontWeight: '800', fontSize: 13, flexShrink: 1 },
   tip: { position: 'absolute', left: 16, right: 16, backgroundColor: 'rgba(16,14,28,0.97)', borderRadius: 14, padding: 12, gap: 6, borderWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff' },
   arrow: { position: 'absolute', width: 14, height: 14, backgroundColor: 'rgba(16,14,28,0.97)', borderLeftWidth: 1.5, borderTopWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff', transform: [{ rotate: '45deg' }] },

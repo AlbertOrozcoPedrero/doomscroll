@@ -18,7 +18,7 @@ import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { usePrefs } from '../state/prefs';
-import { Anchor, anchorFromPress, Popover } from './Popover';
+import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { colors, fmt, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
@@ -255,15 +255,18 @@ function StatBox({
   steps?: Step[]; children?: React.ReactNode; testID?: string;
 }) {
   const size = useRef({ w: 0, h: 0 });
+  const ref = useRef<ViewRef>(null);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const canOpen = !!steps?.length;
   return (
     <Pressable
       disabled={!canOpen}
-      onPress={(e) => setAnchor(anchorFromPress(e, size.current))}
+      ref={ref}
+      onPress={(e) => anchorFor(e, ref, size.current, setAnchor)}
       onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
-      <View style={styles.statLine}>
+      {/* (the line takes no touches: a tap lands on the box itself, so the popover knows where the box is) */}
+      <View style={styles.statLine} pointerEvents="none">
         <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
         <Text style={[styles.statLabel, { color: tint }]}>{label}</Text>
         {hits.length > 0 && (
@@ -283,8 +286,8 @@ function StatBox({
         <Brain size={18} />
       </View>
       {/* the linked effect it starts, in full, on its own line */}
-      {!!link && <View style={styles.statLinkLine}>{link}</View>}
-      {children}
+      {!!link && <View style={styles.statLinkLine} pointerEvents="none">{link}</View>}
+      <View pointerEvents="box-none">{children}</View>
       {canOpen && (
         <Popover anchor={anchor} onClose={() => setAnchor(null)} border={tint} testID={`${testID}-maths`}>
           <Breakdown steps={steps!} hits={hits} />

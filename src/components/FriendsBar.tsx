@@ -85,7 +85,10 @@ function Avatar({
   const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] });
   return (
     <Animated.View {...pan.panHandlers} style={[styles.slot, { zIndex: up ? 10 : 1, transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }]} testID={`bar-friend-${id}`}>
-      <FriendAvatar id={id} size={SIZE} showName={false} />
+      {/* (takes no touches: the gesture's position must be the slot's) */}
+      <View pointerEvents="none">
+        <FriendAvatar id={id} size={SIZE} showName={false} />
+      </View>
     </Animated.View>
   );
 }
