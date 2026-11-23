@@ -15,7 +15,7 @@ import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
-import { Combo, Post, ShareEffect, Step } from '../game/types';
+import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
 import { colors, fmt, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
@@ -157,11 +157,11 @@ const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', 
 
 type BonusLine = { icon: IconName; color?: string; node: React.ReactNode };
 /** The details of a bonus, one line each: the next-post effect, the item, the pack, the sleepiness (likes) */
-function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; where: string }): BonusLine[] {
+function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; where: string; skipNext?: boolean }): BonusLine[] {
   if (!e) return [];
   const out: BonusLine[] = [];
   (e.also ? [e, e.also] : [e]).forEach((x, i) => {
-    if (x.kind === 'next' && x.next) out.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: x.next.type }, mult: x.next.mult ?? 1, add: x.next.add, window: 1, untilHit: true }} size={14} iconTypes /> });
+    if (x.kind === 'next' && x.next && !opts.skipNext) out.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: x.next.type }, mult: x.next.mult ?? 1, add: x.next.add, window: 1, untilHit: true }} size={14} iconTypes /> });
     if (x.kind === 'item' && x.item) {
       const it = itemInfo(x.item);
       out.push({ icon: 'plus', node: <TipChip icon={<Icon name="bag" size={14} color="#fff" shadow={false} />} label={it.name} text={it.description} testID={`gift-item-${x.item}`} /> });
@@ -177,6 +177,50 @@ function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; 
     if (x.kind === 'likes') out.push({ icon: 'heart', node: <RichText size={14} text={`+${x.amount} [icon:heart] tonight`} iconTypes /> });
   });
   return out;
+}
+
+/** The 🧠 a share gives right away (+ its post upgrades) */
+function shareBrains(e: ShareEffect, up = 0): number {
+  const brains = (x: ShareEffect): number => (x.kind === 'dopamine' ? x.amount : x.kind === 'next' || x.kind === 'combo' ? x.brains ?? 0 : 0);
+  return brains(e) + (e.also ? brains(e.also) : 0) + up;
+}
+
+/** A linked effect, compact: [link] [Pets] ×2 (or +3) */
+function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
+  return `[icon:link] [type:${c.type}] ${c.add ? `[+${c.add}]` : `[mult:${c.mult ?? 1}]`}`;
+}
+
+/**
+ * One box of the effects bento (Seen / Like / Share): tinted in its action's colour, the icon and name small
+ * in the top-left, the 🧠 big in the middle. A combo that landed shows as a bolt top-right; a linked effect
+ * the post starts (its combo, the share's "next post") sits at the bottom.
+ */
+function StatBox({ icon, label, value, done, tint, hits = 0, link, testID }: { icon: IconName; label: string; value: number; done: boolean; tint: string; hits?: number; link?: string; testID?: string }) {
+  return (
+    <View style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
+      <View style={styles.statHead}>
+        <Icon name={icon} size={13} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
+        <Text style={[styles.statLabel, { color: tint }]}>{label}</Text>
+      </View>
+      {hits > 0 && (
+        <View style={styles.statHit} testID={`${testID}-hit`}>
+          {hits > 1 && <Text style={styles.hitCount}>{hits}</Text>}
+          <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
+        </View>
+      )}
+      <View style={styles.statValue}>
+        <Text style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} adjustsFontSizeToFit numberOfLines={1}>
+          {fmt(value)}
+        </Text>
+        <Brain size={18} />
+      </View>
+      {!!link && (
+        <View style={styles.statLink}>
+          <RichText text={link} size={11} iconTypes center />
+        </View>
+      )}
+    </View>
+  );
 }
 
 /** Indented bullet under a row */
@@ -249,11 +293,10 @@ function PostCardBase(p: Props) {
   const likeExtras: Extra[] = [];
   const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
-  if (post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
-  if (interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
+  // linked effects (a combo the post starts, the share's next post) sit in their box; the rest is listed under the bento
   // a like's extra (sleepiness, the next [X] post, an item, a pack) and the share's details
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
-  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share' }));
+  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: true }));
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: it comes back tomorrow night, fresh') });
@@ -392,42 +435,30 @@ function PostCardBase(p: Props) {
           >
           {/* what the post itself gives (Balatro-style: friends, apps and combos aren't added in; the number that pops up is what you got) */}
           <View style={styles.effectsInner} ref={tourRef("effects")} testID="effects">
-            <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={post.hitCombos ?? []} showHitMark label="Seen" value={post.ownView ?? post.viewReward} base={post.ownView ?? post.viewReward} steps={viewSteps} expanded={false} />
-            {extras(seenExtras, true)}
-            {interactive ? (
-              <>
-                <ValueRow
-                  icon="heart"
-                  fill={post.liked ? ICON_COLOR.heart : undefined}
-                  label="Like"
-                  hits={(post.hitCombos ?? []).filter((c) => !c.add)}
-                  // the bolt also shows on Like when a Mult combo landed (flat combos only add to Seen)
-                  showHitMark={(post.hitCombos ?? []).some((c) => !c.add)}
-                  markTestID="combo-hit-like"
-                  value={post.ownLike ?? post.likeReward}
-                  base={post.ownLike ?? post.likeReward}
-                  steps={likeSteps}
-                  expanded={false}
-                />
-                {extras(likeExtras, true)}
-                {post.share && (
-                  <>
-                    <View style={styles.valueRow}>
-                      <View style={styles.effectIcon}>
-                        <Icon name="share" size={20} fill={post.shared ? ICON_COLOR.share : undefined} />
-                      </View>
-                      <Text style={styles.effectLabel}>Share</Text>
-                      <View style={styles.leaderBox}>
-                        <Text style={styles.leader}>{LEADER}</Text>
-                      </View>
-                      <RichText text={shareValue(post.share, post.shareUp ?? 0)} size={16} iconTypes />
-                    </View>
-                    {extras(shareExtras, true)}
-                  </>
-                )}
-              </>
-            ) : null}
-
+            {/* the bento: Seen · Like · Share */}
+            {(() => {
+              const hits = post.hitCombos ?? [];
+              const comboLink = (c: Combo | null | undefined) => (c && c.match.kind === 'type' ? linkText({ type: c.match.id as TypeId, mult: c.mult, add: c.add }) : undefined);
+              const nextOf = (e: ShareEffect | null | undefined) => (e?.kind === 'next' && e.next ? e.next : e?.also?.kind === 'next' && e.also.next ? e.also.next : null);
+              const shareNext = nextOf(post.share);
+              return (
+                <View style={styles.bento}>
+                  <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.ownView ?? post.viewReward} done={post.seen} hits={hits.length} link={comboLink(post.seenCombo)} testID="box-seen" />
+                  {interactive && (
+                    <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={post.ownLike ?? post.likeReward} done={post.liked} hits={hits.filter((c) => !c.add).length} link={comboLink(post.combo)} testID="box-like" />
+                  )}
+                  {interactive && post.share && (
+                    <StatBox icon="share" label="Share" tint={ICON_COLOR.share ?? '#5ec8ff'} value={shareBrains(post.share, post.shareUp ?? 0)} done={post.shared} link={shareNext ? linkText(shareNext) : undefined} testID="box-share" />
+                  )}
+                </View>
+              );
+            })()}
+            {/* everything else, each line marked in the colour of the box it comes from */}
+            {extras([
+              ...seenExtras.map((x) => ({ ...x, color: x.color ?? ICON_COLOR.eye })),
+              ...likeExtras.map((x) => ({ ...x, color: x.color ?? ICON_COLOR.heart })),
+              ...shareExtras.map((x) => ({ ...x, color: x.color ?? ICON_COLOR.share })),
+            ])}
             {extras(statusExtras)}
           </View>
           </ScrollView>
@@ -536,6 +567,14 @@ const styles = StyleSheet.create({
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
   effectsInner: { gap: 6 },
+  bento: { flexDirection: 'row', gap: 6 },
+  statBox: { flex: 1, minHeight: 78, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 7, paddingVertical: 6, justifyContent: 'space-between' },
+  statHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.3 },
+  statHit: { position: 'absolute', top: 5, right: 6, flexDirection: 'row', alignItems: 'center', gap: 1 },
+  statValue: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4 },
+  statNum: { fontSize: 24, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statLink: { alignItems: 'center' },
   effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
