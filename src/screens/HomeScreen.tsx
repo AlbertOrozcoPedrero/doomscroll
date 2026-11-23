@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { APPS_ENABLED } from '../game/apps';
 import { ItemTile } from '../components/ItemTile';
 import { runBalance } from '../game/locations';
 import { Brain, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
@@ -150,7 +151,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             [
               ['shop', 'Shop', 'cart'],
               ['friends', `Friends ${save.friends.length}`, 'people'],
-              ['apps', `Apps ${save.apps.length}`, 'grid'],
+              // (apps are off for now)
+              ...(APPS_ENABLED ? [['apps', `Apps ${save.apps.length}`, 'grid']] : []),
               ['items', `Items ${save.items.length}`, 'bag'],
               ['algorithm', 'Algorithm', 'chart'],
             ] as [Tab, string, IconName][]

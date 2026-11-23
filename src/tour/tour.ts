@@ -48,7 +48,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'seen', scene: 'night', target: ['effects'], title: 'Seen', text: 'The 🧠 you get just by seeing a post. Swipe up for the next one.', wait: 'swipe' },
   { id: 'like', scene: 'night', target: ['like-button'], title: 'Like', text: 'Costs 1 ❤️ and gives the Like value. This one also starts a combo. (Double-tap works too.)', wait: 'like' },
   swipe('combo', 'Your combo is waiting: if the next post is Memes, it’s worth ×2. Swipe up!'),
-  { id: 'why', scene: 'night', target: ['effects'], title: 'Combo!', text: 'The bolt: a linked effect landed here. The box shows what the post itself gives; combos, friends and apps add more on top. The number that pops up is what you got.', wait: 'tap' },
+  { id: 'why', scene: 'night', target: ['effects'], title: 'Combo!', text: 'The bolt: a linked effect landed here. The box shows what the post itself gives; combos and friends add more on top. The number that pops up is what you got.', wait: 'tap' },
   swipe('to-share', 'Swipe up.'),
   { id: 'share', scene: 'night', target: ['share-button'], title: 'Share', text: 'Send a post to a friend of the same category (your mum takes any post, but only its 🧠) for a bonus.', wait: 'open:share' },
   { id: 'share-pick', scene: 'night', layer: 'modal', target: ['share-to-food-like'], text: 'The Foodie Fan likes Food. Share it with them.', wait: 'share', backOn: 'close' },
@@ -63,9 +63,7 @@ export const TOUR_STEPS: TourStep[] = [
   swipe('to-follow', 'Swipe up.'),
   { id: 'follow', scene: 'night', target: ['follow-button'], text: 'Follow this one too.', wait: 'follow' },
   { id: 'save', scene: 'night', target: ['save-button'], title: 'Save for later', text: 'Saved posts come back tomorrow night as fresh posts.', wait: 'save' },
-  swipe('to-app', 'Swipe up.'),
-  { id: 'install', scene: 'night', target: ['install-app'], title: 'Apps', text: 'A promoted app. Installing it plays a short ad. Apps work every night.', wait: 'install', allow: ['open:ad'] },
-  swipe('to-items', 'Apps apply top to bottom: flat bonuses first, multipliers last. Swipe up.'),
+  swipe('to-items', 'Swipe up.'),
   { id: 'items', scene: 'night', target: ['open-items'], title: 'Items', text: 'Items are one-use. Open your bag.', wait: 'open:items' },
   { id: 'item-use', scene: 'night', layer: 'modal', target: ['use-item-1'], text: 'Travel Spotlight: more Travel posts tonight. Use it.', wait: 'useItem', backOn: 'close' },
   swipe('to-comeback', 'Swipe up.'),
@@ -82,7 +80,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'offer', scene: 'shop', target: ['offer-demo-of-1'], title: 'The shop', text: 'Every morning: upgrades, friends, items and packs. Tap this Account upgrade.', wait: 'offer' },
   { id: 'buy', scene: 'shop', layer: 'modal', target: ['buy-demo-of-1'], text: 'A bigger battery every night, for the rest of the run. Buy it.', wait: 'buy', backOn: 'close' },
   { id: 'algorithm', scene: 'shop', target: ['tab-algorithm'], text: 'My algorithm: everything you’ve tuned so far.', wait: 'tab:algorithm' },
-  { id: 'next-night', scene: 'shop', target: ['start-night'], text: 'Packs, friends and apps are here too. Now, on to Sunday.', wait: 'startNight' },
+  { id: 'next-night', scene: 'shop', target: ['start-night'], text: 'Packs and friends are here too. Now, on to Sunday.', wait: 'startNight' },
   { id: 'end', scene: 'week', final: true, title: 'That’s it!', text: 'Sunday has the real boss, and normal nights can be skipped for a reward. Ready for a real run?', wait: 'tap' },
 ];
 

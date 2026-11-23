@@ -1,4 +1,4 @@
-import { APPS, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
+import { APPS, APPS_ENABLED, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, pairPartner, takesShareOf, friendHooks } from './friends';
 import { bossFor, totalNights, weekOf } from './run';
@@ -65,7 +65,7 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   catSeen: save.catSeen,
   catLike: save.catLike,
   // the location's always-on effects (none yet) run first, then apps in dock order, then friends
-  apps: [...locationHooks(save), ...resolveApps(save.apps, save.appLevels), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
+  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
   installedApps: save.apps,
   appLevels: save.appLevels ?? {},
   boss: bossFor(save, save.day),
@@ -891,6 +891,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
       const r = rngFor(seed, 'appads');
       const { chances, slotMin, slotMax } = b.appAds;
       const slots: number[] = [];
+      if (!APPS_ENABLED) return slots; // apps are off: no app promos
       for (const c of chances) {
         if (r() >= c) break;
         const at = randInt(r, slotMin, slotMax);

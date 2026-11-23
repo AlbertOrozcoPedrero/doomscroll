@@ -21,7 +21,7 @@ export const DEMO_SCRIPT: PostSpec[] = [
   /* 6 */ { type: 'ads', combo: null, share: null, view: -3, like: 0 },
   /* 7 */ { type: 'pets', rarity: 'common', followed: true, combo: null, share: null, view: 3, like: 8 },
   /* 8 */ { type: 'friends', rarity: 'common', combo: null, share: 'next', view: 3, like: 12 },
-  /* 9 */ { appAd: 'raredar' },
+  /* 9 */ { type: 'pets', rarity: 'common', combo: null, share: null, view: 3, like: 8 },
   /* 10 */ { type: 'asmr', rarity: 'common', combo: null, share: null, view: 2, like: 4 },
   /* 11 */ { type: 'travel', rarity: 'viral', combo: null, share: null, view: 3, like: 12 },
   /* 12 */ { type: 'memes', combo: null, share: null },

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { APPS_ENABLED } from '../game/apps';
 import { FriendsBar } from './FriendsBar';
 import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
@@ -137,14 +138,17 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
             </View>
           </View>
         </Pressable>
+        {/* (apps are off for now) */}
+        {APPS_ENABLED && (
         <Pressable onPress={() => onTab('apps')} disabled={appsCount === 0} hitSlop={8} testID="tab-apps">
-          <View style={[styles.friendsTab, appsCount === 0 && styles.tabOff]}>
-            <Text style={[styles.tab, tab === 'apps' && styles.tabActive]}>Apps</Text>
-            <View style={styles.countBadge}>
-              <Text style={styles.countText}>{appsCount}</Text>
+            <View style={[styles.friendsTab, appsCount === 0 && styles.tabOff]}>
+              <Text style={[styles.tab, tab === 'apps' && styles.tabActive]}>Apps</Text>
+              <View style={styles.countBadge}>
+                <Text style={styles.countText}>{appsCount}</Text>
+              </View>
             </View>
-          </View>
-        </Pressable>
+          </Pressable>
+        )}
       </View>
 
       {/* your friends as story avatars (tap: their card; drag: reorder) */}

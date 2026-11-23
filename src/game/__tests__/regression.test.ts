@@ -251,7 +251,8 @@ describe('engine regression checks', () => {
   // app ads appear in some nights
   let adNights = 0;
   for (let d = 1; d <= 40; d++) if (startNight({ ...newSave(9), day: d }).appAdSlots.length) adNights++;
-  assert.ok(adNights > 10, `app ads show up (${adNights}/40 nights)`);
+  // apps are off for now: no app promos at all
+  assert.equal(adNights, 0, 'no app promos while apps are off');
   // no max apps by default: a 6th just installs; replacing a slot still works
   for (const id of ['snappy', 'hypehouse', 'threadly', 'memedex', 'pawprint']) w = installApp(w, id);
   assert.equal(w.apps.length, 5);

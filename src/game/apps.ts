@@ -113,6 +113,12 @@ const fixed = (id: string, name: string, icon: string, color: string, rarity: Ap
   id, name, icon, color, rarity, description, hooks, at: () => ({ description, hooks }), ...(mirror ? { mirror } : {}),
 });
 
+/**
+ * Apps are switched off for now (until their design is better): no app promos in the feed, no Apps tabs,
+ * and installed apps (old runs, the demo) do nothing. Everything else stays, ready to switch back on.
+ */
+export const APPS_ENABLED = false;
+
 export const APPS: AppDef[] = [
   lv('snappy', 'Snappy', '📸', '#ffcc00', 'common'),
   lv('threadly', 'Threadly', '🧵', '#cccccc', 'common'),
