@@ -86,13 +86,15 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByText(/can't be liked/)).toBeNull();
   });
 
-  it('bookmark: tap saves the post and says it may come back tomorrow; tap again unsaves', async () => {
+  it('bookmark: tap saves the post (no "comes back" line); tap again unsaves', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'drama', caption: 'current drama' }), savesLeft: 1 });
     await show(save, store);
     await fireEvent.press(rail('save-button'));
     expect(store.getState().night.saved.map((p) => p.id)).toEqual(['cur']);
-    expect(JSON.stringify(screen.toJSON())).toMatch(/tomorrow/);
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/comes back tomorrow/);
+    // a save rules out nothing: like still works on it
+    expect(rail('like-button').props.accessibilityState?.disabled).not.toBe(true);
     await fireEvent.press(rail('save-button'));
     expect(store.getState().night.saved).toEqual([]);
   });

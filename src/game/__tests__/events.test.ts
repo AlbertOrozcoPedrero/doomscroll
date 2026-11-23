@@ -380,7 +380,7 @@ describe('refresh', () => {
 });
 
 describe('what rules out what on a post', () => {
-  it('report rules out like / save / share; save rules out like / report / share; like or share still allow a save', () => {
+  it('report rules out like / save / share; a save rules out nothing; a post back from last night can\'t be saved', () => {
     const { reportCurrent, saveCurrent, shareTargets } = require('../engine');
     const s = { ...newSave(31), friends: ['mum', 'pets-see', 'memes-see', 'food-see', 'travel-see'] };
     const ctx = ctxFromSave(s);
@@ -394,12 +394,15 @@ describe('what rules out what on a post', () => {
     expect(likeCurrent(r, ctx)).toBe(r);
     expect(saveCurrent(r, ctx)).toBe(r);
     expect(shareTargets(ctx, r)).toEqual([]);
-    // saved: no like, report or share
+    // saved: like, report and share all still work
     const sv = saveCurrent(n, ctx);
     expect(sv.posts[sv.index].saved).toBe(true);
-    expect(likeCurrent(sv, ctx)).toBe(sv);
-    expect(reportCurrent(ctx, sv)).toBe(sv);
-    expect(shareTargets(ctx, sv)).toEqual([]);
+    expect(likeCurrent(sv, ctx).posts[sv.index].liked).toBe(true);
+    expect(reportCurrent(ctx, sv).posts[sv.index].reported).toBe(true);
+    expect(shareTargets(ctx, sv).length).toBeGreaterThan(0);
+    // a post that came back from last night can't be saved again
+    const back = { ...n, posts: n.posts.map((p: { index: number }, i: number) => (i === n.index ? { ...p, comeback: true } : p)) };
+    expect(saveCurrent(back, ctx)).toBe(back);
     // liked: still savable (to see it again tomorrow), not reportable
     const lk = likeCurrent(n, ctx);
     expect(reportCurrent(ctx, lk)).toBe(lk);

@@ -339,9 +339,9 @@ function PostCardBase(p: Props) {
 
   // like: not after a report or a save · report: rules out everything else · save: only not after a report
   // (share: not after a report or a save, worked out in shareTargets)
-  const canLike = interactive && !post.liked && !post.reported && !post.saved && counts.likes > 0;
-  const canReport = interactive && !post.reported && !post.liked && !post.saved && !post.shared && counts.reports > 0;
-  const canSave = interactive && !post.saved && !post.reported && counts.saves > 0;
+  const canLike = interactive && !post.liked && !post.reported && counts.likes > 0;
+  const canReport = interactive && !post.reported && !post.liked && !post.shared && counts.reports > 0;
+  const canSave = interactive && !post.saved && !post.reported && !post.comeback && counts.saves > 0;
 
   const like = () => {
     if (!canLike) return;
@@ -388,7 +388,6 @@ function PostCardBase(p: Props) {
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
-  if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: it comes back tomorrow night, fresh') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)
   const gain = post.sleepGain ?? def.sleep;
