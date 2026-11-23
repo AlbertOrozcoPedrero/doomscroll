@@ -17,6 +17,8 @@ export type MakeFriend = (id: string, title: string, avatar: string, color: stri
 
 const R = BASE.friendRules;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+/** "1 in 6" when that's exact, else a percentage */
+const chance = (p: number) => (Number.isInteger(Math.round(1e6 / p) / 1e6) && p < 1 ? `a 1 in ${Math.round(1 / p)}` : `a ${pct(p)}`);
 const r2 = (v: number) => Math.round(v * 100) / 100;
 /** ×m on a positive value (bad posts are never made worse) */
 const times = (x: number, m: number) => (x > 0 && m !== 1 ? Math.round(x * m) : x);
@@ -197,7 +199,7 @@ export function jokerFriends(friend: MakeFriend): FriendDef[] {
 
     // ---------- friends who leave ----------
     friend('situationship', 'The Situationship', '💔', '#e63946', 'common', null, 'situationship', (v) => ({
-      description: `[like]: [+${v}]. After each like: ${pct(R.situationshipLeave)} chance they leave you`,
+      description: `[like]: [+${v}]. After each like: ${chance(R.situationshipLeave)} chance they leave you`,
       hooks: {
         like: (x) => x + v,
         on: { like: (_e, st) => (st.rng() < R.situationshipLeave ? [{ kind: 'leave', friend: 'situationship' } as Action] : []) },
