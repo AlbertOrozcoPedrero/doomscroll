@@ -29,6 +29,7 @@ import { MINOR_BOSS_WEEKDAY } from '../game/run';
 const PRACTICE_DAY = MINOR_BOSS_WEEKDAY + 1;
 import { startTour, stopTour, TourEnd } from '../tour/tour';
 import { NightResult, SaveData } from '../game/types';
+import { dismissNotice } from '../game/runInfo';
 
 export type Screen =
   /** `events`: open the Events screen on this event (coming back from a practice night) */
@@ -89,6 +90,8 @@ export interface RunState {
   reorderApps(order: string[]): void;
   reorderFriends(order: string[]): void;
   unfriend(id: string): void;
+  /** A friend notice was shown (toast + item flight) */
+  dismissNotice(id: string): void;
 }
 
 export const useRunStore = create<RunState>()((set, get) => {
@@ -191,6 +194,7 @@ export const useRunStore = create<RunState>()((set, get) => {
     reorderApps: (o) => edit((s) => reorderApps(s, o)),
     reorderFriends: (o) => edit((s) => reorderFriends(s, o)),
     unfriend: (id) => edit((s) => unfriend(s, id)),
+    dismissNotice: (id) => edit((s) => dismissNotice(s, id)),
   };
 });
 

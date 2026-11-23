@@ -13,7 +13,7 @@ import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkC
 import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
-import { bumpCounter, countersOf, friendStateOf, syncFriendState } from './runInfo';
+import { bumpCounter, countersOf, friendStateOf, notify, syncFriendState } from './runInfo';
 import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 export type PackKind = ShopOfferKind;
@@ -422,10 +422,14 @@ export interface OpenPack {
 }
 
 /** Opening a pack: friends with a chance of a random item (The Dreamer) roll it, each with its own dice */
-function packOpened(save: SaveData, key: string): SaveData {
+function packOpened(save: SaveData, key: string, packId: string): SaveData {
   let s = save;
   friendHooks(save.friends).forEach((h, i) => {
-    if (h.packItemChance && rngFor(save.seed, 'pack-item', save.day, key, i)() < h.packItemChance) s = addItem(s, pick(rngFor(save.seed, 'pack-item-key', save.day, key, i), itemKeysFor(s)));
+    if (h.freeBoostPacks && PACK_MAP[packId]?.kind === 'category') s = notify(s, h.friendId!, 'Free Boost pack');
+    if (h.packItemChance && rngFor(save.seed, 'pack-item', save.day, key, i)() < h.packItemChance) {
+      const item = pick(rngFor(save.seed, 'pack-item-key', save.day, key, i), itemKeysFor(s));
+      s = notify(addItem(s, item), h.friendId!, itemInfo(item).name, item);
+    }
   });
   return s;
 }
@@ -435,7 +439,7 @@ export function startPack(save: SaveData, offerId: string): SaveData {
   const res = openPack(save, offerId);
   if (!res) return save;
   const offer = save.shop!.packs.find((p) => p.id === offerId)!;
-  return { ...packOpened(res.save, offerId), openPack: { id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] } };
+  return { ...packOpened(res.save, offerId, offer.packId), openPack: { id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] } };
 }
 
 /** Take a card from the open pack. The pack closes by itself after the last pick. */
@@ -531,11 +535,14 @@ export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;
   const what = friendHooks([id])[0]?.onUnfriend;
   let s: SaveData = syncFriendState({ ...save, friends: save.friends.filter((f) => f !== id), dopamine: save.dopamine + unfriendValue(save, id) });
-  if (what?.kind === 'bossOff' && isBossNight(save.day)) s = { ...s, bossOffDay: save.day };
+  if (what?.kind === 'bossOff' && isBossNight(save.day)) s = notify({ ...s, bossOffDay: save.day }, id, 'No boss tonight');
   if (what?.kind === 'summon' && friendStateOf(save, id).nights >= what.afterNights) {
     // a random friend of that rarity you don't have takes the free slot
     const can = friendCandidates(s).filter((f) => f.rarity === what.rarity && f.id !== id);
-    if (can.length) s = addFriend(s, pick(rngFor(save.seed, 'summon', save.day, id), can).id);
+    if (can.length) {
+      const joined = pick(rngFor(save.seed, 'summon', save.day, id), can);
+      s = notify(addFriend(s, joined.id), id, `${joined.avatar} ${joined.title} joined you`);
+    }
   }
   return s;
 }

@@ -12,6 +12,8 @@ import { nightTarget } from '../game/engine';
 import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
 import { BossId, SaveData } from '../game/types';
 import { colors, short } from '../theme';
+import { FriendNoticeLayer } from '../components/FriendNotice';
+import { ItemFlyLayer } from '../components/ItemFly';
 
 interface Props {
   save: SaveData;
@@ -161,6 +163,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           </View>
         </Pressable>
       </View>
+      <FriendNoticeLayer />
+      <ItemFlyLayer />
     </View>
   );
 }

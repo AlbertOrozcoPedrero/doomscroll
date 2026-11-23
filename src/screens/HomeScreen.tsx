@@ -45,6 +45,7 @@ import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { ItemFlyLayer } from '../components/ItemFly';
+import { FriendNoticeLayer } from '../components/FriendNotice';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -346,6 +347,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
         onDone={() => run().closePack()}
       />
+      <FriendNoticeLayer paused={!!pack || !tourReady} />
       <ItemFlyLayer />
     </View>
   );

@@ -343,6 +343,10 @@ export interface SaveData {
   friendState?: Record<string, FriendState>;
   /** A boss turned off for this night (The Wrestler) */
   bossOffDay?: number;
+  /** Things friends did outside a night (shop, packs, mornings, skips, unfriending), waiting to be shown (toast + item flying to the bag) */
+  friendNotices?: FriendNotice[];
+  /** Gives each friend notice its own id */
+  noticeSeq?: number;
   stats: Stats;
   firstNightDone: boolean;
   /** Set when a night's target was missed */
@@ -514,6 +518,16 @@ export interface RunCounters {
   /** Packs closed without taking a card */
   packsSkipped: number;
   postsSeen: number;
+}
+
+/** Something a friend did outside a night: shown once as a toast (avatar + text), an item flies to the bag */
+export interface FriendNotice {
+  id: string;
+  friend: string;
+  /** Token text: "Trending Pack", "No boss tonight"… */
+  text: string;
+  /** an item it gave you */
+  item?: string;
 }
 
 /** A friend you have, over time */

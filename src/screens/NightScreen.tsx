@@ -25,6 +25,7 @@ import { SleepBonusBar } from '../components/SleepBonusBar';
 import { appLevel, appMaxLevel } from '../game/apps';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { flyItem, ItemFlyLayer } from '../components/ItemFly';
+import { FriendNoticeLayer } from '../components/FriendNotice';
 import { usePrefs } from '../state/prefs';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
@@ -724,6 +725,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           </Pressable>
         </View>
       )}
+      <FriendNoticeLayer />
       <ItemFlyLayer />
     </View>
   );
