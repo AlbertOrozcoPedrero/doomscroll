@@ -6,16 +6,20 @@
  * Tap the chip again, or anywhere, to close it.
  */
 import { ReactNode, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureResponderEvent, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { anchorFromPress } from './Popover';
 import { colors } from '../theme';
 import { RichText } from './Chips';
 
 /** `card`: show this inside the tooltip instead of the title + text (e.g. the friend item itself) */
 export function TipChip({ icon, label, title, text, card, testID }: { icon?: ReactNode; label: string; title?: string; text?: string; card?: ReactNode; testID?: string }) {
   const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const size = useRef({ w: 0, h: 0 });
   const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const { width: W, height: H } = useWindowDimensions();
-  const open = () => ref.current?.measureInWindow((x, y, w, h) => setAt({ x, y, w, h }));
+  // where the chip is comes from the tap (finger position minus where on the chip): measuring the view is
+  // wrong on iOS inside the feed, whose scroll is a native-driven animation
+  const open = (e: GestureResponderEvent) => setAt(anchorFromPress(e, size.current));
   // above the chip (the thumb is below it); below only when it's near the top of the screen
   const below = at ? at.y < 150 : false;
   return (
@@ -26,7 +30,8 @@ export function TipChip({ icon, label, title, text, card, testID }: { icon?: Rea
         // a plain responder (not Pressable): it wins the touch over the box / the pager, on web too
         onStartShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
-        onResponderRelease={() => (at ? setAt(null) : open())}
+        onResponderRelease={(e) => (at ? setAt(null) : open(e))}
+        onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={styles.chip}
         testID={testID}
         accessibilityRole="button"

@@ -17,15 +17,14 @@ type P = { x: number; y: number };
 /** Where items go: the bag button on the post (bottom right), where your items are during a run */
 export const ITEM_TARGET = ['open-items'];
 
-/** The bag button's last measured place (at night); the shop uses it too, so items always go to the same spot */
-let lastBag: Rect | null = null;
 /** The bag button's place: measured at night; elsewhere where it sits on the post (right rail, second from the bottom) */
 export async function bagTarget(): Promise<{ rect: Rect | null; real: boolean }> {
+  // only whether the real button is on screen: its place comes from the layout (bagSpotFallback), because
+  // measuring it is wrong on iOS (the feed it sits in scrolls with a native-driven animation)
   const r = await measureTarget(ITEM_TARGET);
-  if (r) lastBag = r;
-  return { rect: r ?? lastBag, real: !!r };
+  return { rect: null, real: !!r };
 }
-/** Fallback when the bag was never measured: the rail's layout in PostCard (right 8, 48 wide; bag above ⋯) */
+/** Where the bag button sits on the post (PostCard's rail: right 8, 48 wide; bag right above ⋯) */
 export function bagSpotFallback(width: number, height: number, bottomInset: number): Rect {
   return { x: width - 8 - 48 + 4, y: height - bottomInset - 14 - 30 - 12 - 48, w: 40, h: 34 };
 }
