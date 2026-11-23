@@ -4,7 +4,16 @@ import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { useRunStore } from '../state/runStore';
-import { PackLayout, usePrefs } from '../state/prefs';
+import { CalcMode, EffectsLayout, PackLayout, usePrefs } from '../state/prefs';
+
+const EFFECTS_LAYOUTS: { id: EffectsLayout; label: string; desc: string }[] = [
+  { id: 'bento', label: 'Bento', desc: 'Seen, Like and Share in 3 tinted boxes, one under the other.' },
+  { id: 'box', label: 'Classic box', desc: 'One box with a row each for Seen, Like and Share.' },
+];
+const CALC_MODES: { id: CalcMode; label: string; desc: string }[] = [
+  { id: 'show', label: 'Show the maths', desc: 'What you actually get, and every step behind it (friends, apps, combos, bosses). Tap to see why.' },
+  { id: 'hide', label: 'Hide the maths', desc: 'Only what the post itself gives; figure out the total yourself (like Balatro).' },
+];
 
 const PACK_LAYOUTS: { id: PackLayout; label: string; desc: string }[] = [
   { id: 'carousel', label: 'Layout 1 · Carousel', desc: 'Big cards: swipe through them and Take the ones you want.' },
@@ -20,6 +29,8 @@ export const PRIVACY_URL = 'https://example.com/doomscroll/privacy';
  */
 export function SettingsPanel({ save, onNewRun }: { save: SaveData; onNewRun?: () => void }) {
   const packLayout = usePrefs((p) => p.packLayout);
+  const effectsLayout = usePrefs((p) => p.effectsLayout);
+  const calcMode = usePrefs((p) => p.calcMode);
   const confirmNewRun = () => {
     if (!onNewRun) return;
     if (Platform.OS === 'web') return onNewRun();
@@ -37,6 +48,26 @@ export function SettingsPanel({ save, onNewRun }: { save: SaveData; onNewRun?: (
           <View style={{ flex: 1 }}>
             <Text style={styles.rowName}>{DIFFICULTIES[d].label}</Text>
             <Text style={styles.rowDesc}>{DIFFICULTIES[d].description}</Text>
+          </View>
+        </Pressable>
+      ))}
+      <Text style={styles.section}>Post effects</Text>
+      {EFFECTS_LAYOUTS.map((l) => (
+        <Pressable key={l.id} onPress={() => usePrefs.getState().setEffectsLayout(l.id)} style={[styles.row, effectsLayout === l.id && styles.rowSelected]} testID={`effects-layout-${l.id}`}>
+          <IconText style={styles.rowEmoji}>{effectsLayout === l.id ? '🔘' : '⚪'}</IconText>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowName}>{l.label}</Text>
+            <Text style={styles.rowDesc}>{l.desc}</Text>
+          </View>
+        </Pressable>
+      ))}
+      <Text style={styles.section}>The maths</Text>
+      {CALC_MODES.map((l) => (
+        <Pressable key={l.id} onPress={() => usePrefs.getState().setCalcMode(l.id)} style={[styles.row, calcMode === l.id && styles.rowSelected]} testID={`calc-${l.id}`}>
+          <IconText style={styles.rowEmoji}>{calcMode === l.id ? '🔘' : '⚪'}</IconText>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.rowName}>{l.label}</Text>
+            <Text style={styles.rowDesc}>{l.desc}</Text>
           </View>
         </Pressable>
       ))}

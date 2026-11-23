@@ -16,6 +16,8 @@ import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
+import { breakdownLines, lineText } from '../game/breakdown';
+import { usePrefs } from '../state/prefs';
 import { colors, fmt, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
@@ -109,6 +111,51 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
 }
 
 const LEADER = '·'.repeat(80);
+
+function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
+  const lines = breakdownLines(steps, hits);
+  return (
+    <View style={styles.breakdown}>
+      {lines.map((l, i) => (
+        // one flowing line: "🤣 MemeDex: Mult ×1.5 (+3)" · "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
+        <View key={i} style={styles.bRow}>
+          <SourceLine line={l} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A friend / app this breakdown line comes from, as a tappable chip (its effect at that level in the tooltip) */
+function sourceChip(source: string): ReactNode | null {
+  const lv = source.match(/^(.*?)(?: Lvl (\d+))?$/);
+  const base = lv?.[1] ?? source;
+  const level = lv?.[2] ? Number(lv[2]) : 1;
+  const app = base.match(/^\[app:([a-z0-9]+)\] (.+)$/);
+  if (app && APP_MAP[app[1]]) {
+    const a = APP_MAP[app[1]];
+    return <TipChip icon={<AppGlyph id={a.id} size={16} />} label={app[2]} title={`${a.name}${level > 1 ? ` · Lvl ${level}` : ''}`} text={a.at(level).description} />;
+  }
+  const f = FRIENDS.find((x) => `${x.avatar} ${x.title}` === base);
+  // the tooltip is the friend item itself (avatar, rarity, categories, level, effect), as everywhere else
+  if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} card={<FriendRow id={f.id} level={level} style={{ paddingVertical: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }} />} />;
+  return null;
+}
+
+/** One breakdown line; a friend or an app is a chip you can tap */
+function SourceLine({ line }: { line: ReturnType<typeof breakdownLines>[number] }) {
+  const chip = sourceChip(line.source);
+  if (!chip) return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+      {chip}
+      <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText({ ...line, source: '' }).replace(/^: /, '')} iconTypes />
+    </View>
+  );
+}
+
+/** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
+
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
 function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], showHitMark = false, markTestID = 'combo-hit' }: { hits?: Combo[]; showHitMark?: boolean; markTestID?: string; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
   return (
@@ -142,6 +189,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
           <Brain size={20} />
         </View>
       </View>
+      {expanded && <Breakdown steps={steps} hits={hits} />}
     </View>
   );
 }
@@ -191,35 +239,41 @@ function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
 }
 
 /**
- * One box of the effects bento (Seen / Like / Share): tinted in its action's colour, the icon and name small
- * in the top-left, the 🧠 big in the middle. A combo that landed shows as a bolt top-right; a linked effect
- * the post starts (its combo, the share's "next post") sits at the bottom.
+ * One box of the effects bento (Seen / Like / Share), stacked one under the other: tinted in its action's
+ * colour, on one line the icon and name, a linked effect it starts (its combo, the share's next post), and
+ * the 🧠 on the right. A combo that landed: a bolt after the name. Under the line: its own extras, and (with
+ * the maths shown) a tap opens its own breakdown.
  */
-function StatBox({ icon, label, value, done, tint, hits = 0, link, testID }: { icon: IconName; label: string; value: number; done: boolean; tint: string; hits?: number; link?: string; testID?: string }) {
+function StatBox({
+  icon, label, value, base, done, tint, hits = [], link, steps, open, onToggle, children, testID,
+}: {
+  icon: IconName; label: string; value: number; base?: number; done: boolean; tint: string; hits?: Combo[]; link?: string;
+  steps?: Step[]; open?: boolean; onToggle?: () => void; children?: React.ReactNode; testID?: string;
+}) {
   return (
-    <View style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
-      <View style={styles.statHead}>
-        <Icon name={icon} size={13} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
+    <Pressable disabled={!onToggle} onPress={onToggle} style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
+      <View style={styles.statLine}>
+        <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
         <Text style={[styles.statLabel, { color: tint }]}>{label}</Text>
-      </View>
-      {hits > 0 && (
-        <View style={styles.statHit} testID={`${testID}-hit`}>
-          {hits > 1 && <Text style={styles.hitCount}>{hits}</Text>}
-          <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
-        </View>
-      )}
-      <View style={styles.statValue}>
-        <Text style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} adjustsFontSizeToFit numberOfLines={1}>
-          {fmt(value)}
-        </Text>
+        {hits.length > 0 && (
+          <View style={styles.statHit} testID={`${testID}-hit`}>
+            {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
+            <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
+          </View>
+        )}
+        <View style={styles.statLink}>{!!link && <RichText text={link} size={12} iconTypes />}</View>
+        {base !== undefined && base !== value && (
+          <>
+            <Text style={styles.baseValue}>{fmt(base)}</Text>
+            <Icon name="arrow" size={13} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />
+          </>
+        )}
+        <Text style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
         <Brain size={18} />
       </View>
-      {!!link && (
-        <View style={styles.statLink}>
-          <RichText text={link} size={11} iconTypes center />
-        </View>
-      )}
-    </View>
+      {children}
+      {open && steps && <Breakdown steps={steps} hits={hits} />}
+    </Pressable>
   );
 }
 
@@ -284,6 +338,10 @@ function PostCardBase(p: Props) {
   const viewSteps = post.viewSteps ?? [];
   const likeSteps = post.likeSteps ?? [];
   const special = post.rarity !== 'common';
+  const layout = usePrefs((pr) => pr.effectsLayout);
+  const showCalc = usePrefs((pr) => pr.calcMode) === 'show';
+  const [breakdown, setBreakdown] = useState(false);
+  const [openBox, setOpenBox] = useState<'seen' | 'like' | null>(null);
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   // Linked lines sit right under the row they belong to (Seen / Like / Share); status lines go last.
@@ -293,10 +351,13 @@ function PostCardBase(p: Props) {
   const likeExtras: Extra[] = [];
   const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
-  // linked effects (a combo the post starts, the share's next post) sit in their box; the rest is listed under the bento
+  // linked effects (a combo the post starts, the share's next post): in the bento they sit on their box's line;
+  // in the classic box they're lines under their row
+  if (layout === 'box' && post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
+  if (layout === 'box' && interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
   // a like's extra (sleepiness, the next [X] post, an item, a pack) and the share's details
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
-  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: true }));
+  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
   if (post.saved) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Saved: it comes back tomorrow night, fresh') });
@@ -435,30 +496,72 @@ function PostCardBase(p: Props) {
           >
           {/* what the post itself gives (Balatro-style: friends, apps and combos aren't added in; the number that pops up is what you got) */}
           <View style={styles.effectsInner} ref={tourRef("effects")} testID="effects">
-            {/* the bento: Seen · Like · Share */}
             {(() => {
               const hits = post.hitCombos ?? [];
-              const comboLink = (c: Combo | null | undefined) => (c && c.match.kind === 'type' ? linkText({ type: c.match.id as TypeId, mult: c.mult, add: c.add }) : undefined);
-              const nextOf = (e: ShareEffect | null | undefined) => (e?.kind === 'next' && e.next ? e.next : e?.also?.kind === 'next' && e.also.next ? e.also.next : null);
-              const shareNext = nextOf(post.share);
+              const likeHits = hits.filter((c) => !c.add);
+              // the maths shown: what you actually get (base → total, tap to see why); hidden: what the post itself gives
+              const seenVal = showCalc ? post.viewReward : post.ownView ?? post.viewReward;
+              const likeVal = showCalc ? post.likeReward : post.ownLike ?? post.likeReward;
+              const seenBase = showCalc ? post.baseView ?? post.viewReward : seenVal;
+              const likeBase = showCalc ? post.baseLike ?? post.likeReward : likeVal;
+              const shareVal = post.share ? shareBrains(post.share, post.shareUp ?? 0) : 0;
+              if (layout === 'bento') {
+                const comboLink = (c: Combo | null | undefined) => (c && c.match.kind === 'type' ? linkText({ type: c.match.id as TypeId, mult: c.mult, add: c.add }) : undefined);
+                const nextOf = (e: ShareEffect | null | undefined) => (e?.kind === 'next' && e.next ? e.next : e?.also?.kind === 'next' && e.also.next ? e.also.next : null);
+                const shareNext = nextOf(post.share);
+                const toggle = (k: 'seen' | 'like') => (showCalc ? () => setOpenBox(openBox === k ? null : k) : undefined);
+                return (
+                  <View style={styles.bento}>
+                    <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={viewSteps} open={openBox === 'seen'} onToggle={viewSteps.length ? toggle('seen') : undefined} testID="box-seen">
+                      {extras(seenExtras, true)}
+                    </StatBox>
+                    {interactive && (
+                      <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={likeSteps} open={openBox === 'like'} onToggle={likeSteps.length ? toggle('like') : undefined} testID="box-like">
+                        {extras(likeExtras, true)}
+                      </StatBox>
+                    )}
+                    {interactive && post.share && (
+                      <StatBox icon="share" label="Share" tint={ICON_COLOR.share ?? '#5ec8ff'} value={shareVal} done={post.shared} link={shareNext ? linkText(shareNext) : undefined} testID="box-share">
+                        {extras(shareExtras, true)}
+                      </StatBox>
+                    )}
+                  </View>
+                );
+              }
+              // the classic box: a row each, extras under it, "tap to see why" opens every row's maths
               return (
-                <View style={styles.bento}>
-                  <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.ownView ?? post.viewReward} done={post.seen} hits={hits.length} link={comboLink(post.seenCombo)} testID="box-seen" />
+                <>
+                  <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={hits} showHitMark label="Seen" value={seenVal} base={seenBase} steps={viewSteps} expanded={showCalc && breakdown} />
+                  {extras(seenExtras, true)}
                   {interactive && (
-                    <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={post.ownLike ?? post.likeReward} done={post.liked} hits={hits.filter((c) => !c.add).length} link={comboLink(post.combo)} testID="box-like" />
+                    <>
+                      <ValueRow icon="heart" fill={post.liked ? ICON_COLOR.heart : undefined} label="Like" hits={likeHits} showHitMark={likeHits.length > 0} markTestID="combo-hit-like" value={likeVal} base={likeBase} steps={likeSteps} expanded={showCalc && breakdown} />
+                      {extras(likeExtras, true)}
+                      {post.share && (
+                        <>
+                          <View style={styles.valueRow}>
+                            <View style={styles.effectIcon}>
+                              <Icon name="share" size={20} fill={post.shared ? ICON_COLOR.share : undefined} />
+                            </View>
+                            <Text style={styles.effectLabel}>Share</Text>
+                            <View style={styles.leaderBox}>
+                              <Text style={styles.leader}>{LEADER}</Text>
+                            </View>
+                            <RichText text={shareValue(post.share, post.shareUp ?? 0)} size={16} iconTypes />
+                          </View>
+                          {extras(shareExtras, true)}
+                        </>
+                      )}
+                    </>
                   )}
-                  {interactive && post.share && (
-                    <StatBox icon="share" label="Share" tint={ICON_COLOR.share ?? '#5ec8ff'} value={shareBrains(post.share, post.shareUp ?? 0)} done={post.shared} link={shareNext ? linkText(shareNext) : undefined} testID="box-share" />
+                  {showCalc && viewSteps.length + likeSteps.length > 0 && (
+                    <Pressable onPress={() => { setBreakdown(!breakdown); tourNotify('effects'); }} hitSlop={8} style={{ alignSelf: 'center' }} testID="effects-why">
+                      <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>
+                    </Pressable>
                   )}
-                </View>
+                </>
               );
             })()}
-            {/* everything else, each line marked in the colour of the box it comes from */}
-            {extras([
-              ...seenExtras.map((x) => ({ ...x, color: x.color ?? ICON_COLOR.eye })),
-              ...likeExtras.map((x) => ({ ...x, color: x.color ?? ICON_COLOR.heart })),
-              ...shareExtras.map((x) => ({ ...x, color: x.color ?? ICON_COLOR.share })),
-            ])}
             {extras(statusExtras)}
           </View>
           </ScrollView>
@@ -567,14 +670,13 @@ const styles = StyleSheet.create({
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
   effectsInner: { gap: 6 },
-  bento: { flexDirection: 'row', gap: 6 },
-  statBox: { flex: 1, minHeight: 78, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 7, paddingVertical: 6, justifyContent: 'space-between' },
-  statHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.3 },
-  statHit: { position: 'absolute', top: 5, right: 6, flexDirection: 'row', alignItems: 'center', gap: 1 },
-  statValue: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4 },
-  statNum: { fontSize: 24, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  statLink: { alignItems: 'center' },
+  bento: { gap: 6 },
+  statBox: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 7, gap: 4 },
+  statLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statLabel: { fontSize: 14, fontWeight: '900' },
+  statHit: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  statLink: { flex: 1, alignItems: 'flex-start', paddingLeft: 4 },
+  statNum: { fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
   effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
