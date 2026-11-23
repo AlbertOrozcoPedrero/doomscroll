@@ -9,6 +9,7 @@ import { TYPE_MAP } from './content';
 import { buyCategoryPerk, categoryLevel } from './economy';
 import { pick, randInt, rngFor, weightedPick } from './rng';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
+import { nightPassed } from './runInfo';
 import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
 
 export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
@@ -97,6 +98,8 @@ export function skipNight(save: SaveData): SaveData {
   else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, dopamine: next.dopamine + 1e9 }, r.type, 'see'), dopamine: next.dopamine };
   else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
   const newWeek = weekOf(next.day + 1) !== weekOf(next.day);
+  // friends have one more night with you (some leave), morning effects happen
+  next = nightPassed(next, [], rngFor(next.seed, 'morning', next.day));
   return {
     ...next,
     day: next.day + 1,

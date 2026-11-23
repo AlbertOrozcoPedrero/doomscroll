@@ -10,6 +10,10 @@ export type PlayableEffect =
   | { kind: 'sleep'; amount: number }
   | { kind: 'likes'; amount: number };
 
+/** Friend roles with numbers in friendFx (see friends.ts) */
+export type FriendFxId =
+  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove';
+
 export interface Balance {
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number };
   /** Gained per upgrade level */
@@ -161,11 +165,11 @@ export interface Balance {
    * base + perLevel × (L − 1). perLevel 0 = those friends don't level up.
    *   catAdd   common: [see] / [like] / [share] +N on one category
    *   pairAdd  uncommon: +N on a pair of categories      pairMult  uncommon: ×N on a pair
-   *   charge   +N likes / shares / reports every night   perFancy  +N per uncommon, rare or legend friend
+   *   charge   +N likes / shares / reports every night   perFriend +N per friend you have
    *   anyAdd   uncommon: [see] / [like] / [share] any post +N                 anyMult   legend (your dad): [see] every post ×N
    *   remove   rare: a bad category never shows up
    */
-  friendFx: Record<'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFancy' | 'anyAdd' | 'anyMult' | 'remove', { base: number; perLevel: number }>;
+  friendFx: Record<FriendFxId, { base: number; perLevel: number }>;
 
   /**
    * App effects, by app id (see apps.ts for what each one does), like friends: value at level L is
@@ -554,7 +558,8 @@ export const BASE: Balance = {
     pairAdd: { base: 3, perLevel: 1 },
     pairMult: { base: 1.5, perLevel: 0.25 },
     charge: { base: 1, perLevel: 1 },
-    perFancy: { base: 1, perLevel: 1 },
+    // The Networker / Clout Chaser / Connector: +N per friend you have (themselves included)
+    perFriend: { base: 3, perLevel: 1 },
     anyAdd: { base: 6, perLevel: 2 },
     // Your dad: ×3 on every good post: very strong, so it doesn't level
     anyMult: { base: 3, perLevel: 0 },

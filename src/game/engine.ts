@@ -11,6 +11,7 @@ import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLeve
 import { itemActions, itemInfo, itemKeysWith, itemPost, itemWeight } from './items';
 import { PACK_NAMES } from './packNames';
 import { rollGiftPack } from './shop';
+import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -26,6 +27,7 @@ import {
   PlayableRoll,
   BossId,
   Rarity,
+  RunInfo,
   SaveData,
   BonusKind,
   ShareEffect,
@@ -56,27 +58,37 @@ export interface Ctx {
   shareFriends: string[];
   /** Demo: scripted posts for the first slots of tonight's feed */
   script?: PostSpec[];
+  /** The run as friends see it tonight (counters, empty slots, category of the night…) */
+  run?: RunInfo;
 }
 
+/** Tonight's boss is off: a friend who stops bosses (Your grandma), or one unfriended tonight to do it (The Wrestler) */
+export const bossOff = (save: SaveData): boolean => save.bossOffDay === save.day || friendHooks(save.friends, save.friendLevels).some((h) => h.noBoss);
+/** Tonight's boss, if it's on */
+export const activeBoss = (save: SaveData): BossId | null => (bossOff(save) ? null : bossFor(save, save.day));
 /** Friends that work tonight: all of them, or only the leftmost few on Group Chat Muted */
-export const activeFriends = (save: SaveData): string[] => (bossFor(save, save.day) === 'muted' ? save.friends.slice(0, runBalance(save).bosses.mutedActive) : save.friends);
+export const activeFriends = (save: SaveData): string[] => (activeBoss(save) === 'muted' ? save.friends.slice(0, runBalance(save).bosses.mutedActive) : save.friends);
 
-export const ctxFromSave = (save: SaveData): Ctx => ({
+export const ctxFromSave = (save: SaveData): Ctx => {
+  const run = runInfo(save, activeFriends(save));
+  return {
   b: runBalance(save),
   upgrades: save.upgrades,
   typeBias: save.typeBias,
   catSeen: save.catSeen,
   catLike: save.catLike,
   // the location's always-on effects (none yet) run first, then apps in dock order, then friends
-  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...friendHooks(activeFriends(save), save.friendLevels)],
+  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...friendHooks(activeFriends(save), save.friendLevels, run)],
   installedApps: save.apps,
   appLevels: save.appLevels ?? {},
-  boss: bossFor(save, save.day),
+  boss: activeBoss(save),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
-  shareFriends: bossFor(save, save.day) === 'quietchat' ? [] : activeFriends(save).filter((id) => FRIEND_MAP[id]),
+  shareFriends: activeBoss(save) === 'quietchat' ? [] : activeFriends(save).filter((id) => FRIEND_MAP[id]),
   script: save.demo && save.demo.scriptDay === save.day ? save.demo.script : undefined,
-});
+  run,
+  };
+};
 
 /** Dopamine needed to survive night `day`. */
 export function targetFor(b: Balance, day: number): number {
@@ -476,7 +488,7 @@ export function useItem(ctx: Ctx, night: NightState, index: number, got: string[
   const info = itemInfo(key, ctx.b);
   const gotLog = got.map((text) => ({ source: info.name, text, at: night.seenCount }));
   const log = [...(night.eventLog ?? []), ...gotLog];
-  const n = { ...night, items: night.items.filter((_, i) => i !== index), ...(got.length ? { eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)) } : {}) };
+  const n = { ...night, items: night.items.filter((_, i) => i !== index), itemsUsed: (night.itemsUsed ?? 0) + 1, ...(got.length ? { eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)) } : {}) };
   const made = itemPost(key);
   if (made) {
     const log = [...(n.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `Made a [type:${made.type}] post`, at: n.seenCount }];
@@ -777,7 +789,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Apps (in dock order), then friends.
   if (!isSponsored(post)) {
-    const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0 };
+    const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
     const tv = applyTraced(ctx.apps, 'seen', viewReward, post, st);
     const tl = applyTraced(ctx.apps, 'like', likeReward, post, st);
     viewReward = tv.value;
@@ -810,6 +822,17 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     };
     viewReward = half(viewReward, viewSteps);
     likeReward = half(likeReward, likeSteps);
+  }
+
+  // Retriggers: a post that "counts twice" adds its final Seen / Like again (after every friend and boss)
+  if (!isSponsored(post)) {
+    const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
+    for (const h of ctx.apps) {
+      const rs = h.seenRepeat ? Math.max(0, Math.round(h.seenRepeat(post, st))) : 0;
+      const rl = h.likeRepeat ? Math.max(0, Math.round(h.likeRepeat(post, st))) : 0;
+      if (rs && viewReward > 0) viewReward = multStep(viewReward, 1 + rs, `${h.label ?? 'Friend'} (counts ${rs + 1}×)`, viewSteps);
+      if (rl && likeReward > 0) likeReward = multStep(likeReward, 1 + rl, `${h.label ?? 'Friend'} (counts ${rl + 1}×)`, likeSteps);
+    }
   }
 
   const seen: Post = { ...post, seen: true, viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
@@ -869,7 +892,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
-    savesLeft: b.start.saves + lvl.saves * b.perLevel.saves,
+    savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.apps, 'extraSaves'),
     shareCharges: (b.start.shares ?? 0) + (save.demo?.extraShares ?? 0) + sum(ctx.apps, 'extraShares'),
     earned: 0,
     posts: [],
@@ -1158,10 +1181,21 @@ export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
   return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
 }
 
-/** Total the night would score right now (incl. the bonus if you went to sleep on purpose). */
+/** 🧠 friends add when the night ends (from the night as it is now), by friend */
+export function endBonus(ctx: Ctx, night: NightState): { source: string; amount: number }[] {
+  const out: { source: string; amount: number }[] = [];
+  for (const h of ctx.apps) {
+    const v = h.endBrains ? Math.round(h.endBrains(night, ctx.run)) : 0;
+    if (v) out.push({ source: h.label ?? 'Friend', amount: v });
+  }
+  return out;
+}
+const endBonusTotal = (ctx: Ctx, night: NightState) => endBonus(ctx, night).reduce((a, e) => a + e.amount, 0);
+
+/** Total the night would score right now (incl. the bonus if you went to sleep on purpose, and friends' night-end 🧠). */
 export function projectedTotal(ctx: Ctx, night: NightState): number {
   const bonus = nightBonus(ctx.b, night);
-  return night.earned + bonus;
+  return night.earned + bonus + endBonusTotal(ctx, night);
 }
 
 /** Rewarded ad "stay awake": undo the ending a little. */
@@ -1174,17 +1208,27 @@ export function revive(ctx: Ctx, night: NightState): NightState {
 
 export function finishNight(ctx: Ctx, night: NightState): NightResult {
   const reason = night.ended ?? 'asleep';
+  const ends = endBonus(ctx, night);
+  // friends' night-end 🧠 is part of what you earned tonight (before the go-to-sleep bonus)
+  const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
   const bonus = nightBonus(ctx.b, night);
+  const total = earned + bonus;
+  // missed the target: a friend who covers for you (not one who left tonight) keeps the run going
+  const saver = total < night.target ? ctx.apps.find((h) => h.survive && !(h.friendId && night.left?.includes(h.friendId)) && total >= night.target * h.survive.minPct) : undefined;
   return {
+    ...(ends.length ? { endBonus: ends } : {}),
+    ...(night.itemsUsed ? { itemsUsed: night.itemsUsed } : {}),
+    ...(night.left?.length ? { left: night.left } : {}),
+    ...(saver ? { survivedBy: saver.friendId ?? saver.label ?? 'friend' } : {}),
     day: night.day,
     reason,
     wentToSleep: !!night.wentToSleep,
     sleepiness: night.sleepiness,
-    earned: night.earned,
+    earned,
     bonus,
-    total: night.earned + bonus,
+    total,
     // only what's above tonight's target goes to the bank (the shop's 🧠)
-    banked: Math.max(0, night.earned + bonus - night.target),
+    banked: Math.max(0, total - night.target),
     postsSeen: night.seenCount,
     liked: night.likedCount,
     reported: night.reportedCount,
@@ -1198,7 +1242,7 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     followedChannels: night.followed,
     savedPosts: night.saved,
     target: night.target,
-    passed: night.earned + bonus >= night.target,
+    passed: total >= night.target || !!saver,
     items: night.items,
     boss: night.boss,
     typeSeen: night.typeSeen,
@@ -1212,6 +1256,14 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
   const b = runBalance(save);
   const s = save.stats;
   const gained = Math.max(0, r.total);
+  const saver = r.survivedBy ? friendHooks(save.friends, save.friendLevels).find((h) => h.friendId === r.survivedBy)?.survive : undefined;
+  const counted = bumpCounter(bumpCounter(save, 'postsSeen', r.postsSeen), 'itemsUsed', r.itemsUsed ?? 0);
+  // friends who left tonight, and the one who covered for you, are gone; everyone else has one more night with you
+  const after = nightPassed({ ...counted, items: r.items }, [...(r.left ?? []), ...(r.survivedBy ? [r.survivedBy] : [])], rngFor(save.seed, 'morning', save.day));
+  return applyResultTo(after, r, b, s, gained, saver);
+}
+
+function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['stats'], gained: number, saver?: { sleepPct: number }): SaveData {
   return {
     ...save,
     day: save.day + 1,
@@ -1222,7 +1274,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
     runCounts: addRunCounts(save.runCounts, r),
     nextNightBuffs: [],
-    items: r.items,
+    items: save.items,
     // category / feed levels earned tonight (items, events)
     ...(() => {
       const { catSeen, catLike, typeBias } = applyRunDelta(save, r.runDelta, b);
@@ -1240,7 +1292,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     followed: r.followedChannels,
     // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → charged to sleepRecharge and rested; fell asleep → +recharge and rested.
     batteryPct: r.reason === 'battery' ? b.night.deadRecharge : r.wentToSleep ? Math.max(r.batteryLeft, b.night.sleepRecharge) : Math.min(100, r.batteryLeft + b.night.recharge),
-    sleepPct: r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
+    sleepPct: saver ? Math.round(saver.sleepPct * 100) : r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
     saved: r.savedPosts,
     stats: {
       nights: s.nights + 1,

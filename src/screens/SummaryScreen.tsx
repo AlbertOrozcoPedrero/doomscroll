@@ -7,6 +7,7 @@ import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
 import { getBalance } from '../game/balance';
 import { NightResult, SaveData } from '../game/types';
+import { FRIEND_MAP } from '../game/friends';
 import { colors, fmt } from '../theme';
 
 interface Props {
@@ -34,6 +35,9 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const suppressed = TYPES.filter((t) => t.id !== 'ads' && result.reportWeights[t.id] < 0.95);
   const newFollows = result.followedChannels.slice(-result.followed);
   const how = result.reason === 'asleep' ? 'you fell asleep' : 'your phone died';
+  const ends = result.endBonus ?? [];
+  const endSum = ends.reduce((a, e) => a + e.amount, 0);
+  const who = (id: string) => (FRIEND_MAP[id] ? `${FRIEND_MAP[id].avatar} ${FRIEND_MAP[id].title}` : id);
 
   // Game over: just the verdict and the two ways out, centred on one screen.
   if (over) {
@@ -70,7 +74,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.battery }]} testID="summary-target">
         <IconText style={styles.targetText}>
-          {over ? `Target 🧠 ${result.target} missed: the run is over` : `Target 🧠 ${result.target} reached ✓`}
+          {over ? `Target 🧠 ${result.target} missed: the run is over` : result.survivedBy ? `Target 🧠 ${result.target} missed, but ${who(result.survivedBy)} covered for you` : `Target 🧠 ${result.target} reached ✓`}
         </IconText>
       </View>
 
@@ -82,7 +86,14 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       </View>
 
       <View style={styles.card}>
-        <Row label="From scrolling & likes" value={fmt(result.earned)} />
+        <Row label="From scrolling & likes" value={fmt(result.earned - endSum)} />
+        {ends.map((e) => (
+          <Row key={e.source} label={`${e.source} (night end)`} value={fmt(e.amount)} color={colors.dopamine} />
+        ))}
+        {(result.left ?? []).map((id) => (
+          <Row key={`left-${id}`} label={`${who(id)} left you`} value="gone" color={colors.textDim} />
+        ))}
+        {result.survivedBy && <Row label={`${who(result.survivedBy)} left you`} value="gone" color={colors.textDim} />}
         {result.bonus > 0 && <Row label="😴 Sweet dreams bonus" value={fmt(result.bonus)} color={colors.sleep} />}
         {result.reason === 'battery' && <Row label="🪫 Phone died: no sleep bonus" value="0" color={colors.textDim} />}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />

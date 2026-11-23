@@ -10,9 +10,10 @@ import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items'
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel } from './economy';
-import { weekOf } from './run';
+import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
+import { bumpCounter, countersOf, friendStateOf, syncFriendState } from './runInfo';
 import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 export type PackKind = ShopOfferKind;
@@ -324,12 +325,13 @@ export function reroll(save: SaveData): SaveData {
   if (!save.shop || save.dopamine < c || refreshesLeft(save) <= 0) return save;
   const paid = { ...save, dopamine: save.dopamine - c };
   // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are
-  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
+  return { ...bumpCounter(paid, 'refreshes'), shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
 }
 
 // ---------- packs ----------
 export function packCost(save: SaveData, packId: string): number {
   const b = runBalance(save);
+  if (PACK_MAP[packId].kind === 'category' && friendHooks(save.friends, save.friendLevels).some((h) => h.freeBoostPacks)) return 0;
   return b.shop.free ? 0 : roundPrice(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)), b);
 }
 
@@ -424,13 +426,21 @@ export interface OpenPack {
   taken: string[];
 }
 
+/** Opening a pack: friends with a chance of a random item (The Dreamer) roll it, each with its own dice */
+function packOpened(save: SaveData, key: string): SaveData {
+  let s = save;
+  friendHooks(save.friends, save.friendLevels).forEach((h, i) => {
+    if (h.packItemChance && rngFor(save.seed, 'pack-item', save.day, key, i)() < h.packItemChance) s = addItem(s, pick(rngFor(save.seed, 'pack-item-key', save.day, key, i), itemKeysFor(s)));
+  });
+  return s;
+}
 /** Pay for a pack and open it: its cards wait in `save.openPack` until you've picked or skipped. */
 export function startPack(save: SaveData, offerId: string): SaveData {
   if (save.openPack) return save;
   const res = openPack(save, offerId);
   if (!res) return save;
   const offer = save.shop!.packs.find((p) => p.id === offerId)!;
-  return { ...res.save, openPack: { id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] } };
+  return { ...packOpened(res.save, offerId), openPack: { id: offerId, pack: PACK_MAP[offer.packId], choices: res.choices, picksLeft: res.picks, taken: [] } };
 }
 
 /** Take a card from the open pack. The pack closes by itself after the last pick. */
@@ -446,7 +456,9 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
 }
 
 /** Skip / done: close the open pack (unpicked cards are lost). */
-export const closePack = (save: SaveData): SaveData => (save.openPack ? { ...save, openPack: null } : save);
+/** Close the open pack; closing it without taking a card counts as a skipped pack (some friends count those) */
+export const closePack = (save: SaveData): SaveData =>
+  save.openPack ? { ...(save.openPack.taken.length === 0 ? bumpCounter(save, 'packsSkipped') : save), openPack: null } : save;
 
 // ---------- apps ----------
 export const appsFull = (save: SaveData) => save.apps.length >= runBalance(save).apps.slots;
@@ -509,13 +521,13 @@ export function addFriend(save: SaveData, id: string, replaceIndex?: number): Sa
     if (lvl >= friendMaxLevel(id)) return save;
     return { ...save, friendLevels: { ...save.friendLevels, [id]: lvl + 1 } };
   }
-  if (!friendsFull(save)) return { ...save, friends: [...save.friends, id] };
+  if (!friendsFull(save)) return syncFriendState({ ...save, friends: [...save.friends, id] });
   if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.friends.length) return save;
   const friends = save.friends.slice();
   const out = friends[replaceIndex];
   if (FRIEND_MAP[out]?.starter) return save;
   friends[replaceIndex] = id;
-  return { ...save, friends, friendLevels: withoutLevel(save.friendLevels, out) };
+  return syncFriendState({ ...save, friends, friendLevels: withoutLevel(save.friendLevels, out) });
 }
 const withoutLevel = (levels: Record<string, number> | undefined, id: string) => {
   const { [id]: _gone, ...rest } = levels ?? {};
@@ -527,7 +539,15 @@ export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.sta
 
 export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;
-  return { ...save, friends: save.friends.filter((f) => f !== id), friendLevels: withoutLevel(save.friendLevels, id), dopamine: save.dopamine + unfriendValue(save, id) };
+  const what = friendHooks([id], save.friendLevels)[0]?.onUnfriend;
+  let s: SaveData = syncFriendState({ ...save, friends: save.friends.filter((f) => f !== id), friendLevels: withoutLevel(save.friendLevels, id), dopamine: save.dopamine + unfriendValue(save, id) });
+  if (what?.kind === 'bossOff' && isBossNight(save.day)) s = { ...s, bossOffDay: save.day };
+  if (what?.kind === 'clone' && friendStateOf(save, id).nights >= what.afterNights) {
+    // the clone: another copy of a random friend you have, i.e. +1 level (if one can still level up)
+    const can = s.friends.filter((f) => friendLevel(s, f) < friendMaxLevel(f));
+    if (can.length) s = addFriend(s, pick(rngFor(save.seed, 'ghost', save.day, s.friends.length), can));
+  }
+  return s;
 }
 
 export function reorderFriends(save: SaveData, order: string[]): SaveData {

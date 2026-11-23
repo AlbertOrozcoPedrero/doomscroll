@@ -335,6 +335,12 @@ export interface SaveData {
   vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked / shared by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;
+  /** Counters that last the run (some friends read them) */
+  runCounters?: RunCounters;
+  /** Per friend you have: how long they've been with you (some friends change or leave over time) */
+  friendState?: Record<string, FriendState>;
+  /** A boss turned off for this night (The Wrestler) */
+  bossOffDay?: number;
   stats: Stats;
   firstNightDone: boolean;
   /** Set when a night's target was missed */
@@ -409,6 +415,10 @@ export interface NightState {
   eventSeq: number;
   /** Combos started by event actions tonight (unique keys) */
   comboSeq?: number;
+  /** Items used tonight */
+  itemsUsed?: number;
+  /** Friends who left you tonight: they stop working now and are gone when the night is banked */
+  left?: string[];
 }
 
 /** Permanent changes earned during a night (from items or event actions). */
@@ -459,6 +469,13 @@ export interface NightResult {
   typeLiked: Partial<Record<TypeId, number>>;
   typeShared?: Partial<Record<TypeId, number>>;
   runDelta: RunDelta;
+  /** 🧠 friends add when the night ends (already in earned / total), by friend */
+  endBonus?: { source: string; amount: number }[];
+  itemsUsed?: number;
+  /** Friends who left you tonight */
+  left?: string[];
+  /** Missed the target but a friend covered for you (its label): the run goes on */
+  survivedBy?: string;
 }
 
 /** A followed account: saved exactly as it was when you followed it (channel, category and tags). */
@@ -483,6 +500,44 @@ export interface PlayableAd {
   lose: PlayableRoll;
   /** set once played */
   result?: 'won' | 'lost';
+}
+
+/** Counters that last the run */
+export interface RunCounters {
+  itemsUsed: number;
+  /** Shop refreshes */
+  refreshes: number;
+  /** Packs closed without taking a card */
+  packsSkipped: number;
+  postsSeen: number;
+}
+
+/** A friend you have, over time */
+export interface FriendState {
+  /** Nights played or skipped since you got them */
+  nights: number;
+  /** runCounters.postsSeen when you got them */
+  since: number;
+}
+
+/**
+ * What friends can read about the run (built from the save for tonight): counters that last,
+ * empty friend slots, tonight's "category of the night"…
+ */
+export interface RunInfo {
+  day: number;
+  counts: RunCounts;
+  counters: RunCounters;
+  /** Nights skipped this run */
+  skipped: number;
+  /** Friends you have (all of them) and free slots */
+  friends: number;
+  emptySlots: number;
+  /** Uncommon, rare and legend friends you have */
+  fancy: number;
+  /** Tonight's category of the night (some friends love it) */
+  nightCategory: TypeId;
+  friendState: Record<string, FriendState>;
 }
 
 export interface RunCounts {

@@ -18,7 +18,7 @@ import { TYPE_MAP } from './content';
 import { isItemKey, itemActions } from './items';
 import { PACK_KIND_INFO, PACK_NAMES } from './packNames';
 import { rngFor, Rng, weightedPick } from './rng';
-import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
+import { ActiveCombo, NightBuff, NightState, Post, RunDelta, RunInfo, TypeId } from './types';
 
 export type GameEvent =
   | { type: 'nightStart' }
@@ -66,15 +66,21 @@ export type Action =
   /** The post on screen becomes rare / viral (its Seen gets the difference now, its Like when you like it) */
   | { kind: 'postRarity'; rarity: 'rare' | 'viral' }
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
-  | { kind: 'doubleEarned'; max: number };
+  | { kind: 'doubleEarned'; max: number }
+  /** The post on screen is saved for free (it may come back tomorrow) */
+  | { kind: 'savePost' }
+  /** A friend leaves you: they stop working now and are gone when the night is banked */
+  | { kind: 'leave'; friend: string };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'savePost', 'leave'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
   night: NightState;
   /** This event's dice (deterministic) */
   rng: Rng;
+  /** The run (counters that last, category of the night…) when the engine knows it */
+  run?: RunInfo;
 }
 export type EventHandlers = { [K in EventType]?: (e: EventOf<K>, s: EventState) => Action[] | void };
 
@@ -84,6 +90,8 @@ export interface ActionCtx {
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
   typeBias: Record<TypeId, number>;
+  /** The run, for handlers that read it */
+  run?: RunInfo;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -160,6 +168,10 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return `This post went ${a.rarity}`;
     case 'doubleEarned':
       return `Tonight's 🧠 doubled (max [+${a.max}])`;
+    case 'savePost':
+      return 'Saved this post for tomorrow';
+    case 'leave':
+      return 'Left you';
   }
 }
 
@@ -294,6 +306,16 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       n = { ...night, earned: night.earned + seenExtra, posts: night.posts.map((q, j) => (j === i ? next : q)) };
       break;
     }
+    case 'savePost': {
+      const post = night.posts[night.index];
+      if (!post || post.saved || post.reported || post.appAd || post.playable || post.type === 'ads') break;
+      const saved: Post = { ...post, saved: true };
+      n = { ...night, posts: night.posts.map((q, j) => (j === night.index ? saved : q)), saved: [...night.saved, saved], savedCount: night.savedCount + 1 };
+      break;
+    }
+    case 'leave':
+      if (typeof a.friend === 'string' && !(night.left ?? []).includes(a.friend)) n = { ...night, left: [...(night.left ?? []), a.friend] };
+      break;
   }
   if (!n) return night;
   if (opts.log === false) return { ...n, eventActions: night.eventActions + (opts.counted ? 1 : 0) };
@@ -339,7 +361,7 @@ export function dispatch(actx: ActionCtx, listeners: EventListener[], night: Nig
     try {
       // each listener gets its own dice, so adding / moving an app never changes another one's rolls
       const rng = rngFor(night.seed, 'event', seq, event.type, l.label ?? li);
-      actions = h(event, { night: readOnly(n), rng });
+      actions = h(event, { night: readOnly(n), rng, run: actx.run });
     } catch {
       continue; // a broken handler never breaks the night
     }

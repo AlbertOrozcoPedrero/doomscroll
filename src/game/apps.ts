@@ -8,7 +8,7 @@
 import { BASE } from './balance';
 import type { EventHandlers } from './events';
 import { randomItemKey } from './items';
-import { AppRarity, ActiveCombo, Post, TypeId } from './types';
+import { AppRarity, ActiveCombo, FriendState, NightState, Post, RunInfo, TypeId } from './types';
 
 export interface AppState {
   seenCount: number;
@@ -16,6 +16,10 @@ export interface AppState {
   activeCombos: ActiveCombo[];
   /** First post of this category tonight */
   firstOfType: boolean;
+  /** The night as it is when the post shows up (charges left, what you've seen…); missing in some tests */
+  night?: NightState;
+  /** The run (counters that last, empty friend slots, category of the night…); missing in some tests */
+  run?: RunInfo;
 }
 
 export interface AppHooks {
@@ -47,6 +51,29 @@ export interface AppHooks {
   extraShares?: number;
   /** Event triggers: react to what happens in a night with actions (see events.ts) */
   on?: EventHandlers;
+  /** Set by friendHooks: whose hooks these are (a friend who left tonight stops working) */
+  friendId?: string;
+  /** Extra save charges per night */
+  extraSaves?: number;
+  /** Extra times a post's Seen / Like counts, after every friend and boss (a retrigger: 1 = it counts twice) */
+  seenRepeat?: (post: Post, s: AppState) => number;
+  likeRepeat?: (post: Post, s: AppState) => number;
+  /** 🧠 added when the night ends (counts for tonight's target), from the night as it ended */
+  endBrains?: (n: NightState, run: RunInfo | undefined) => number;
+  /** Boss nights have no boss */
+  noBoss?: boolean;
+  /** Morning / shop: chance of a random item when you open a pack */
+  packItemChance?: number;
+  /** Morning: copy a random item in your bag */
+  morningCopyItem?: boolean;
+  /** Shop: Boost packs cost nothing */
+  freeBoostPacks?: boolean;
+  /** Miss the target with at least `minPct` of it: you survive (start the next night at `sleepPct` sleepiness) and this friend leaves */
+  survive?: { minPct: number; sleepPct: number };
+  /** Unfriending them does something: turn tonight's boss off / (after `afterNights` nights with you) a copy of a random friend you have */
+  onUnfriend?: { kind: 'bossOff' } | { kind: 'clone'; afterNights: number };
+  /** Leaves you when the night is banked, once this is true */
+  leavesWhen?: (state: FriendState, run: RunInfo) => boolean;
 }
 
 export interface AppDef {
@@ -174,7 +201,7 @@ export function resolveApps(ids: string[], levels: Record<string, number> = {}):
 export const applySeen = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: AppHooks[], v: number, post: Post, s: AppState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: AppHooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'extraShares' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: AppHooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'extraShares' | 'extraSaves' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: AppHooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: AppHooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

@@ -1,10 +1,18 @@
 import { levelLabel } from '../game/economy';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Brain, Icon, IconText, TypeIcon } from './Icons';
 import { FRIEND_MAP, friendMaxLevel, friendText } from '../game/friends';
 import { useRunStore } from '../state/runStore';
+import { runInfo } from '../game/runInfo';
+import type { RunInfo } from '../game/types';
+
+/** The run as friends see it (for texts like "tonight: Pets" or "now 3 friends") */
+function useRunInfo(): RunInfo | undefined {
+  const save = useRunStore((s) => s.save);
+  return useMemo(() => (save ? runInfo(save) : undefined), [save]);
+}
 import type { TypeId } from '../game/types';
 import { colors, RARITY, RarityName } from '../theme';
 import { AllChip, RichText, TypeChip } from './Chips';
@@ -69,6 +77,7 @@ export function FriendsRow({ friends, slots, width, selected, onPress }: { frien
 export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; unfriendValue?: number; onUnfriend?: () => void }) {
   const f = FRIEND_MAP[id];
   const level = useRunStore((s) => s.save?.friendLevels?.[id] ?? 1);
+  const run = useRunInfo();
   if (!f) return null;
   return (
     <View style={styles.card} testID="friend-details">
@@ -77,7 +86,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
         <Text style={styles.title}>
           {f.title}
         </Text>
-        <RichText text={friendText(f, level)} />
+        <RichText text={friendText(f, level, run)} />
       </View>
       {onUnfriend && unfriendValue !== undefined && (
         <Pressable onPress={onUnfriend} style={styles.btn} testID="unfriend">
@@ -98,6 +107,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
 export function FriendRow({ id, level, action, extra, trailing, dim, testID, style }: { id: string; level?: number; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
   const f = FRIEND_MAP[id];
   const owned = useRunStore((s) => s.save?.friendLevels?.[id] ?? 1);
+  const run = useRunInfo();
   if (!f) return null;
   const lvl = level ?? owned;
   return (
@@ -117,7 +127,7 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
           )}
         </View>
         {extra}
-        <RichText text={friendText(f, lvl)} size={12} color={colors.textDim} />
+        <RichText text={friendText(f, lvl, run)} size={12} color={colors.textDim} />
       </View>
       {action}
       {trailing}

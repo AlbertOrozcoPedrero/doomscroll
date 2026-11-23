@@ -9,8 +9,7 @@
  *             Cozy Food + ASMR, Jetset Travel + Drama):
  *             Lurker / Fan / Spammer (+5 on either category, uncommon) and Addict / Superfan / Influencer (×2, rare)
  *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
- *   rare      The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +1 🧠 for each
- *             uncommon, rare or legend friend you have
+ *   rare      The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +N 🧠 for each friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
  *   uncommon  The Algorithm / The Hype Beast / The Reposter: [see] / [like] / [share] any post +10 (no category)
  *   legend    Your dad ([see] every post ×3; no category: you can't share with him)
@@ -19,12 +18,12 @@
  * A share bonus "×2" doubles the 🧠 part of the share.
  */
 import type { AppHooks } from './apps';
-import { BASE } from './balance';
+import { BASE, FriendFxId } from './balance';
 import type { Action } from './events';
-import { AppRarity, Post, ShareEffect, TypeId } from './types';
+import { AppRarity, Post, RunInfo, ShareEffect, TypeId } from './types';
 
 /** What a friend does, by kind (its numbers live in balance.ts → friendFx[role]) */
-export type FriendRole = 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFancy' | 'anyAdd' | 'anyMult' | 'remove' | 'mum';
+export type FriendRole = FriendFxId | 'mum';
 
 export interface FriendDef {
   id: string;
@@ -41,8 +40,8 @@ export interface FriendDef {
   /** Effect at level 1 (see `at` for other levels) */
   description: string;
   hooks: AppHooks;
-  /** Effect at a level; `fancy` = how many uncommon / rare / legend friends you have (for the friends that count them) */
-  at: (level?: number, fancy?: number) => { description: string; hooks: AppHooks };
+  /** Effect at a level; `run` = the run tonight (friends you have, category of the night…) for the friends that read it */
+  at: (level?: number, run?: RunInfo) => { description: string; hooks: AppHooks };
   /** Takes a share of any category (not just `type`) */
   anyCategory?: boolean;
   /** Every run starts with them; never offered, can't be removed, doesn't level */
@@ -124,10 +123,10 @@ const friend = (
   rarity: FriendDef['rarity'],
   type: TypeId | null,
   role: FriendRole,
-  effect: (v: number, fancy: number) => { description: string; hooks: AppHooks },
+  effect: (v: number, run?: RunInfo) => { description: string; hooks: AppHooks },
   extra: Partial<FriendDef> = {},
 ): FriendDef => {
-  const at = (level = 1, fancy = 0) => effect(roleValue(role, level), fancy);
+  const at = (level = 1, run?: RunInfo) => effect(roleValue(role, level), run);
   return { id, title, avatar, color, rarity, type, types: type ? [type] : [], role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
 };
 
@@ -151,18 +150,18 @@ const special: FriendDef[] = [
   friend('groupchat', 'The Group Chat', '🧑‍🤝‍🧑', '#00c2ff', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:share] every night`, hooks: { extraShares: n } })),
   friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
   // no category (like your dad): the charge, per-friend and remover friends can't be shared with, for now
-  // they count your uncommon, rare and legend friends (your mum and themselves included)
-  friend('networker', 'The Networker', '🤝', '#ffcc33', 'rare', null, 'perFancy', (n, fancy) => ({
-    description: `[see]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
-    hooks: { seen: (x) => x + n * fancy },
+  // they count every friend you have (themselves included)
+  friend('networker', 'The Networker', '🤝', '#ffcc33', 'rare', null, 'perFriend', (n, run) => ({
+    description: `[see]: [+${n}] for each friend you have${run ? ` (now ${plural(run.friends, 'friend')})` : ''}`,
+    hooks: { seen: (x, _p, s) => x + n * (s.run?.friends ?? run?.friends ?? 0) },
   })),
-  friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'rare', null, 'perFancy', (n, fancy) => ({
-    description: `[like]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
-    hooks: { like: (x) => x + n * fancy },
+  friend('cloutchaser', 'The Clout Chaser', '😎', '#ff7a3d', 'rare', null, 'perFriend', (n, run) => ({
+    description: `[like]: [+${n}] for each friend you have${run ? ` (now ${plural(run.friends, 'friend')})` : ''}`,
+    hooks: { like: (x, _p, s) => x + n * (s.run?.friends ?? run?.friends ?? 0) },
   })),
-  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'rare', null, 'perFancy', (n, fancy) => ({
-    description: `[share]: [+${n}] for each [rarity:uncommon], [rarity:rare] or [rarity:legend] friend${fancy ? ` (now ${plural(fancy, 'friend')})` : ''}`,
-    hooks: { on: { share: () => (n * fancy > 0 ? [{ kind: 'dopamine', amount: n * fancy } as Action] : []) } },
+  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'rare', null, 'perFriend', (n, run) => ({
+    description: `[share]: [+${n}] for each friend you have${run ? ` (now ${plural(run.friends, 'friend')})` : ''}`,
+    hooks: { on: { share: (_e, st) => { const v = n * (st.run?.friends ?? run?.friends ?? 0); return v > 0 ? [{ kind: 'dopamine', amount: v } as Action] : []; } } },
   })),
   friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', null, 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
   friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', null, 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
@@ -196,21 +195,32 @@ export const friendValue = (id: string, level = 1) => (FRIEND_MAP[id] ? roleValu
 /** Can this friend take a share of a post of this category? */
 export const takesShareOf = (id: string, type: TypeId) => !!FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].types.includes(type));
 
-/** What the friend does at a level. (Their category, which decides what you can share with them, is implicit.) */
-export const friendText = (f: FriendDef, level = 1) => f.at(level).description;
+/** What the friend does at a level (with `run`: tonight's numbers, e.g. the category of the night). Their category, which decides what you can share with them, is implicit. */
+export const friendText = (f: FriendDef, level = 1, run?: RunInfo) => f.at(level, run).description;
 
 /** Uncommon, rare and legend friends among these (some friends count them) */
 export const fancyCount = (ids: string[]) => ids.filter((id) => FRIEND_MAP[id] && FRIEND_MAP[id].rarity !== 'common').length;
 
-/** Hooks of your friends at their levels (`levels[id]`, default 1). */
-export const friendHooks = (ids: string[], levels: Record<string, number> = {}): AppHooks[] => {
-  const fancy = fancyCount(ids);
+/** A friend who left tonight (night.left) stops working: their hooks pass values through and their handlers do nothing. */
+function guarded(id: string, h: AppHooks): AppHooks {
+  const gone = (n?: { left?: string[] }) => !!n?.left?.includes(id);
+  const out: AppHooks = { ...h, friendId: id };
+  if (h.seen) out.seen = (v, p, s) => (gone(s.night) ? v : h.seen!(v, p, s));
+  if (h.like) out.like = (v, p, s) => (gone(s.night) ? v : h.like!(v, p, s));
+  if (h.seenRepeat) out.seenRepeat = (p, s) => (gone(s.night) ? 0 : h.seenRepeat!(p, s));
+  if (h.likeRepeat) out.likeRepeat = (p, s) => (gone(s.night) ? 0 : h.likeRepeat!(p, s));
+  if (h.endBrains) out.endBrains = (n, run) => (gone(n) ? 0 : h.endBrains!(n, run));
+  if (h.on) out.on = Object.fromEntries(Object.entries(h.on).map(([k, fn]) => [k, (e: never, st: { night: { left?: string[] } }) => (gone(st.night) ? [] : (fn as (a: never, b: never) => unknown)(e, st as never))])) as AppHooks['on'];
+  return out;
+}
+
+/** Hooks of your friends at their levels (`levels[id]`, default 1); `run` lets friends read the run (friends you have, category of the night…). */
+export const friendHooks = (ids: string[], levels: Record<string, number> = {}, run?: RunInfo): AppHooks[] => {
   const known = ids.filter((id) => FRIEND_MAP[id]);
   // left to right, in your order (the friends bar): a +N after a ×N isn't multiplied, so the order matters
-  return known
-    .map((id) => {
-      const f = FRIEND_MAP[id];
-      const lvl = levels[id] ?? 1;
-      return { ...f.at(lvl, fancy).hooks, label: `${f.avatar} ${f.title}${lvl > 1 ? ` Lvl ${lvl}` : ''}` };
-    });
+  return known.map((id) => {
+    const f = FRIEND_MAP[id];
+    const lvl = levels[id] ?? 1;
+    return { ...guarded(id, f.at(lvl, run).hooks), label: `${f.avatar} ${f.title}${lvl > 1 ? ` Lvl ${lvl}` : ''}` };
+  });
 };
