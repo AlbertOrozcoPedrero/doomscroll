@@ -15,7 +15,7 @@ npm start          # Expo dev server (Expo Go / simulator)
 | Command | What it does |
 |---|---|
 | `npm run typecheck` | TypeScript check |
-| `npm run simulate` | Engine sanity tests plus a 30-night balance simulation |
+| `npm run sim:lab` | Balance simulation lab: bots play whole runs; results go to `reports/sim` (local only, not in git) |
 | `npm run icons` | Regenerates icon and splash from `scripts/make_icons.py` (Python + Pillow) |
 
 ## Project layout

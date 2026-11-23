@@ -45,3 +45,10 @@ secrets/
 
 # teaser trailer pipeline (local only)
 trailer/
+
+# Internal tools and outputs (local only, never committed)
+reports/
+Claude outputs/
+scripts/sim-dashboard.html
+scripts/jokers-page.html
+scripts/friend-picker.html

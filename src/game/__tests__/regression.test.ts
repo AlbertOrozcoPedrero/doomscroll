@@ -1,7 +1,6 @@
 /**
  * Engine sanity checks + balance simulation.
- * Run: npm run simulate            (normal)
- *      npx tsx scripts/simulate.ts hard
+ * (Originally the checks of the old `npm run simulate`.)
  */
 import assert from 'node:assert/strict';
 import { Difficulty, getBalance } from '../balance';
