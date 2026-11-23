@@ -27,8 +27,8 @@ src/game/rng.ts             seeded RNG (night seeds, daily event seeds)
 src/game/engine.ts          pure game logic (swipe / like / report / follow / save / combos)
 src/game/economy.ts         upgrades, feed bias, tag perks, save defaults, new runs
 src/game/shop.ts            random morning shop, rerolls, packs, install/uninstall, friends
-src/game/apps.ts            apps (jokers, ordered) ← add apps here
-src/game/friends.ts         friends (jokers, unordered) ← add friends here
+src/game/apps.ts            apps (ordered) ← add apps here
+src/game/friends.ts         friends (left to right) ← add friends here
 src/ads/                    ad provider interface + mock ad screen (see docs/ADS.md)
 src/game/storage.ts         AsyncStorage persistence
 src/screens/                Night (feed), Summary, Home (shop)

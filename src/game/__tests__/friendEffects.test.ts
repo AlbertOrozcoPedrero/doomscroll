@@ -1,4 +1,4 @@
-/** The Balatro-joker friends (friendsJoker.ts) and the engine pieces they use. */
+/** Friend effects and the engine pieces they use. */
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 import { applyLike, applySeen, AppState } from '../apps';
 import { getBalance } from '../balance';
@@ -26,7 +26,7 @@ const st = (save: SaveData, night: Partial<NightState> = {}, o: Partial<AppState
 const hooksOf = (save: SaveData) => friendHooks(save.friends, runInfo(save));
 const BOSS_DAY = 7; // Sunday of week 1
 
-describe('joker friends: values', () => {
+describe('friends: values', () => {
   it('every new friend has a text, a role in balance and no category', () => {
     for (const id of ['gambler', 'icecream', 'simp', 'mathnerd', 'regular', 'stargazer', 'glowguru', 'doomer', 'tarot', 'psychic', 'loner', 'stuntkid', 'hater', 'screenshotter', 'grandma', 'minimalist', 'likesaver', 'reportsaver', 'sharesaver', 'sponsor', 'planner', 'trendsetter', 'earlybird', 'hacker', 'stan', 'witch', 'picky', 'shopaholic', 'nostalgic', 'dreamer', 'coach', 'littlebro', 'situationship', 'ramen', 'partyanimal', 'bookworm', 'rideordie', 'wrestler', 'ghost']) {
       const f = FRIEND_MAP[id];
@@ -85,7 +85,7 @@ describe('joker friends: values', () => {
   });
 });
 
-describe('joker friends: in a night', () => {
+describe('friends: in a night', () => {
   it('The Simp turns reports into likes', () => {
     const s = makeSave({ friends: ['simp'] });
     const plain = startNight(makeSave({ friends: [] }));
@@ -167,7 +167,7 @@ describe('joker friends: in a night', () => {
   });
 });
 
-describe('joker friends: the run', () => {
+describe('friends: the run', () => {
   it('Your grandma turns boss nights off; The Wrestler does it for the night he is unfriended', () => {
     const boss = makeSave({ day: BOSS_DAY, friends: [] });
     expect(activeBoss(boss)).not.toBeNull();

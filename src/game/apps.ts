@@ -1,5 +1,5 @@
 /**
- * Apps are the game's "jokers". You install them on your phone (no limit by default), and they apply
+ * Apps sit on your phone and change your nights. You install them on your phone (no limit by default), and they apply
  * LEFT → RIGHT, so order matters: put flat bonuses (+) before multipliers (×).
  * Add a new app by appending to APPS. The hooks are documented on AppHooks.
  * Descriptions use tokens rendered as chips: [type:x] [kind:x] [mult:x] [see] [like] [+N].

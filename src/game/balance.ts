@@ -10,7 +10,7 @@ export type PlayableEffect =
   | { kind: 'sleep'; amount: number }
   | { kind: 'likes'; amount: number };
 
-/** Friend roles with numbers in friendFx (see friends.ts / friendsJoker.ts) */
+/** Friend roles with numbers in friendFx (see friends.ts) */
 export type FriendFxId =
   | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
   | 'gambler' | 'icecream' | 'simp' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'hater' | 'screenshotter' | 'grandma'
@@ -182,10 +182,10 @@ export interface Balance {
    *   charge   +N likes / shares / reports every night   perFriend +N per friend you have
    *   anyAdd   uncommon: [see] / [like] / [share] any post +N                 anyMult   legend (your dad): [see] every post ×N
    *   remove   rare: a bad category never shows up
-   * The Balatro-joker friends (friendsJoker.ts) have one role each, named after the friend; their other fixed numbers are in friendRules.
+   * Most friends have one role each, named after the friend; their other fixed numbers are in friendRules.
    */
   friendFx: Record<FriendFxId, number>;
-  /** More fixed numbers of the Balatro-joker friends (their main number is in friendFx) */
+  /** More fixed numbers of some friends (their main number is in friendFx) */
   friendRules: {
     /** The Gambler: every Nth post */
     gamblerEvery: number;
@@ -618,7 +618,7 @@ export const BASE: Balance = {
     foreseeBig: 5,
     foreseeRare: 9,
     foreseeLegend: 18,
-    // ---- Balatro-joker friends (friendsJoker.ts) ----
+    // ---- friends with their own role (friends.ts) ----
     gambler: 0.5, // chance of an item on every 8th post
     icecream: 5, // [see] +N on the first post, 1 less each post
     simp: 1, // +1 like per report you'd have, no reports

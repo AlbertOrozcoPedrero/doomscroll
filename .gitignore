@@ -50,7 +50,8 @@ trailer/
 reports/
 Claude outputs/
 scripts/sim-dashboard.html
-scripts/jokers-page.html
+scripts/balatro-page.html
+scripts/build-friend-picker.ts
 scripts/friend-picker.html
 
 # Internal design docs (local only, never committed)
