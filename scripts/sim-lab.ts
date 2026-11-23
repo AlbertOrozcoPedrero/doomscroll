@@ -4,6 +4,8 @@
  *   npx tsx scripts/sim-lab.ts --exp=bots --seeds=40      one experiment → reports/sim/bots.json
  *   npx tsx scripts/sim-lab.ts --exp=all --seeds=12       everything (slow: run experiments in parallel instead)
  *   npx tsx scripts/sim-lab.ts --merge                    reports/sim/*.json → report.json + CSVs
+ *   npx tsx scripts/sim-lab.ts --merge --record --note="…" also adds the run to reports/sim/history (with a balance snapshot)
+ *        (--snapshot=file.json: use that snapshot instead of the current code's, e.g. for an old baseline)
  *
  * Experiments: bots (every bot, Normal / Bed) · matrix (difficulty × location, greedy + lookahead + random)
  *              lift (lookahead with each component switched off) · sens (minigame / event win rates)
@@ -18,10 +20,11 @@ import { DIFFICULTIES, expBots, expLift, expMatrix, expSensitivity, LOCATION_IDS
 import { LOCATION_MAP } from '../src/game/locations';
 import { eventsFor } from '../src/game/locationEvents';
 import { totalNights } from '../src/game/run';
+import { balanceSnapshot, catalog } from '../src/game/sim/snapshot';
 import { describeChoice } from '../src/game/shop';
 import { newSave } from '../src/game/economy';
 
-const arg = (k: string, d?: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1] ?? (process.argv.includes(`--${k}`) ? 'true' : d);
+const arg = (k: string, d?: string) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : process.argv.includes(`--${k}`) ? 'true' : d; };
 const OUT = arg('out', 'reports/sim')!;
 fs.mkdirSync(OUT, { recursive: true });
 const N = Number(arg('seeds', '24'));
@@ -100,4 +103,15 @@ if (arg('merge')) {
   if (report.lift) csv('lift', report.lift);
   if (report.sens) csv('sensitivity', report.sens);
   console.log(`report → ${path.join(OUT, 'report.json')} (+ CSVs)`);
+  if (arg('record')) {
+    const hdir = path.join(OUT, 'history');
+    fs.mkdirSync(hdir, { recursive: true });
+    const ids = fs.readdirSync(hdir).map((f) => Number(f.match(/^run-(\d+)\.json$/)?.[1])).filter((n) => n > 0);
+    const id = (ids.length ? Math.max(...ids) : 0) + 1;
+    const snapFile = arg('snapshot');
+    const snapshot = snapFile ? JSON.parse(fs.readFileSync(snapFile, 'utf8')) : { balance: balanceSnapshot(), catalog: catalog() };
+    const file = path.join(hdir, `run-${String(id).padStart(3, '0')}.json`);
+    fs.writeFileSync(file, JSON.stringify({ id, generated: report.generated, commit, note: arg('note', '') === 'true' ? '' : arg('note', ''), snapshot, report }));
+    console.log(`recorded run #${id} → ${file}`);
+  }
 }
