@@ -10,6 +10,10 @@ interface Props {
   /** called once the sheet is fully gone (safe moment to open another modal) */
   onClosed?: () => void;
   children: ReactNode;
+  /** Stays at the top (doesn't scroll), e.g. tabs */
+  header?: ReactNode;
+  /** Stays at the bottom (doesn't scroll), e.g. a main action */
+  footer?: ReactNode;
   testID?: string;
 }
 
@@ -19,7 +23,7 @@ const ND = true;
  * Bottom drawer: slides up, dims the screen, and closes by swiping it down
  * (or tapping outside). Drag past ~25% of its height or flick down to close.
  */
-export function BottomSheet({ visible, onClose, onClosed, children, testID }: Props) {
+export function BottomSheet({ visible, onClose, onClosed, children, header, footer, testID }: Props) {
   const { height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
@@ -107,9 +111,10 @@ export function BottomSheet({ visible, onClose, onClosed, children, testID }: Pr
         <View style={styles.grabArea} {...(Platform.OS !== 'web' ? pan.panHandlers : {})}>
           <View style={styles.handle} />
         </View>
+        {header}
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+          contentContainerStyle={{ paddingBottom: footer ? 12 : insets.bottom + 20 }}
           scrollEventThrottle={16}
           onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)}
           // iOS: the content takes the touch, so pulling it down past the top (overscroll) closes the drawer too
@@ -123,6 +128,7 @@ export function BottomSheet({ visible, onClose, onClosed, children, testID }: Pr
         >
           {children}
         </ScrollView>
+        {footer && <View style={{ paddingTop: 10, paddingBottom: insets.bottom + 12 }}>{footer}</View>}
       </Animated.View>
       </View>
       <TourOverlay layer="modal" />
