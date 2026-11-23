@@ -270,7 +270,8 @@ export interface Balance {
   /** Saved posts: each one comes back the next night as a fresh copy, on a random slot (if you're still awake) */
   comebacks: { slotMin: number; slotMax: number };
   playables: {
-    /** Fast scrolling past a game: arriving on a game post less than `fastSwipeMs` after the last swipe locks swiping for `swipeLockMs` */
+    /** Fast scrolling past a game: arriving on a game post less than `fastSwipeMs` after the last swipe locks swiping for `swipeLockMs` (feature flag: `swipeLock`) */
+    swipeLock: boolean;
     fastSwipeMs: number;
     swipeLockMs: number;
     chances: number[];
@@ -700,6 +701,8 @@ export const BASE: Balance = {
 
   comebacks: { slotMin: 2, slotMax: 15 },
   playables: {
+    // feature flag: off for now (tried and not liked); true brings the hold-on-a-game lock back
+    swipeLock: false,
     fastSwipeMs: 600,
     swipeLockMs: 1000,
     chances: [0.55, 0.2],

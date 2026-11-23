@@ -298,7 +298,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const pb = get().ctx.b.playables;
         const fast = arrivedAt > 0 && t - arrivedAt < pb.fastSwipeMs;
         arrivedAt = t;
-        if (fast && canPlay(r[1])) {
+        if (pb.swipeLock && fast && canPlay(r[1])) {
           const until = t + pb.swipeLockMs;
           set({ swipeLock: { until, ms: pb.swipeLockMs } });
           setTimeout(() => {

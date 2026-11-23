@@ -1,5 +1,5 @@
 /** Scrolling fast onto a playable ad: swiping holds for a moment so the game isn't skipped by mistake. */
-import { BASE } from '../../game/balance';
+import { BASE, getBalance } from '../../game/balance';
 import { newSave } from '../../game/economy';
 import { startNight } from '../../game/engine';
 import { SaveData } from '../../game/types';
@@ -17,8 +17,15 @@ function saveWithGame(): { save: SaveData; slot: number } {
 }
 
 describe('fast swipe onto a game post', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  // the feature is behind a flag (off by default): these tests switch it on
+  beforeEach(() => {
+    jest.useFakeTimers();
+    getBalance('normal').playables.swipeLock = true;
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    getBalance('normal').playables.swipeLock = BASE.playables.swipeLock;
+  });
   const { fastSwipeMs, swipeLockMs } = BASE.playables;
 
   it('locks swiping for a moment, then lets go', () => {
@@ -53,6 +60,20 @@ describe('fast swipe onto a game post', () => {
     }
     expect(store.getState().swipeLock).toBeNull();
     t += fastSwipeMs * 2;
+    expect(store.getState().swipe()).toBe(true);
+  });
+
+  it('with the flag off (the default), fast scrolling never locks', () => {
+    getBalance('normal').playables.swipeLock = false;
+    const { save, slot } = saveWithGame();
+    let t = 10_000;
+    const store = createNightStore(save, { now: () => t }, { phase: 'playing' });
+    while (store.getState().night.index < slot) {
+      t += fastSwipeMs / 3;
+      expect(store.getState().swipe()).toBe(true);
+    }
+    expect(store.getState().swipeLock).toBeNull();
+    t += 100;
     expect(store.getState().swipe()).toBe(true);
   });
 });
