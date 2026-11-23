@@ -4,6 +4,7 @@
  * swaps them, dropping inside the bar keeps the new order; let go anywhere else and it all snaps back.
  * Tap an avatar: its friend card (avatar, rarity, level, effect) in a tooltip under the bar.
  */
+import { tourRef } from '../tour/tour';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Modal, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -107,7 +108,7 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
   // inside the bar: along it, and not much above / below it (a little slack: the bar is thin)
   const inside = (barX: number, dy: number) => barX >= 0 && barX <= shown * SLOT && Math.abs(dy) <= SLOT * 0.8;
   return (
-    <View style={[styles.bar, { height: SLOT, width: shown * SLOT }]} testID="friends-bar">
+    <View style={[styles.bar, { height: SLOT, width: shown * SLOT }]} ref={tourRef('friends-bar')} testID="friends-bar">
       {/* empty slots: dashed rings */}
       {Array.from({ length: Math.max(0, shown - order.length) }, (_, i) => (
         <View key={`empty-${i}`} style={[styles.slot, styles.empty, { transform: [{ translateX: (order.length + i) * SLOT }] }]} />

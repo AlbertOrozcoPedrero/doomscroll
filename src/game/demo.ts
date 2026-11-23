@@ -28,19 +28,19 @@ export const DEMO_SCRIPT: PostSpec[] = [
   /* 13 */ { type: 'crypto', rarity: 'common', combo: null, share: null, view: 2, like: 12 },
 ];
 
-/** The morning after the demo night: one of each kind worth showing. */
+/** The morning after the demo night, like a real one: a friend, an item and a Trend as offers; a Friend, an Item and a Boost pack. */
 const demoShop = (day: number): ShopState => ({
   day,
   rerolls: 0,
   offers: [
-    { id: 'demo-of-0', kind: 'phone', key: 'likes', sold: false },
-    { id: 'demo-of-1', kind: 'phone', key: 'battery', sold: false },
-    { id: 'demo-of-2', kind: 'items', key: 'charger', sold: false },
+    { id: 'demo-of-0', kind: 'friends', key: 'travel-like', sold: false },
+    { id: 'demo-of-1', kind: 'items', key: 'charger', sold: false },
+    { id: 'demo-of-2', kind: 'feed', key: 'travel:1', sold: false },
   ],
   packs: [
     { id: 'demo-pack-0', packId: 'friends', sold: false },
     { id: 'demo-pack-1', packId: 'items-trending', sold: false },
-    { id: 'demo-pack-2', packId: 'phone-viral', sold: false },
+    { id: 'demo-pack-2', packId: 'category', sold: false },
   ],
 });
 
@@ -75,9 +75,11 @@ export function makeDemoSave(): SaveData {
     upgrades: { ...s.upgrades, likes: 3, reports: 1, saves: 2, follows: 2, battery: 1 },
     friends: ['mum', 'friends-like', 'food-like', 'jetset-likex', 'wholesome-see'],
     friendLevels: { 'friends-like': 2 },
-    apps: ['snappy', 'memedex', 'combocoach', 'doubletap'],
+    apps: [],
     followed: [followed],
-    items: ['powerbank', 'spotlight:travel', 'hype:pets'],
+    items: ['powerbank', 'likecoupon', 'espresso'],
+    // this week's vouchers (account upgrades): the tour buys the battery one
+    vouchers: { week: 1, offers: [{ id: 'demo-v-0', kind: 'phone', key: 'battery', sold: false }, { id: 'demo-v-1', kind: 'phone', key: 'likes', sold: false }] },
     catSeen: { ...s.catSeen, pets: 1 },
     catLike: { ...s.catLike, travel: 1 },
     typeBias: { ...s.typeBias, food: 2 },

@@ -55,8 +55,8 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
     'open:sleepAsk': async () => T('go-to-sleep').click(),
     sleep: async () => T('confirm-ok').click(),
     wake: async () => T('wake-button').click(),
-    offer: async () => T('offer-demo-of-1').click(),
-    buy: async () => T('buy-demo-of-1').click(),
+    offer: async () => T('offer-demo-v-0').click(),
+    buy: async () => T('buy-demo-v-0').click(),
     'tab:algorithm': async () => T('tab-algorithm').click(),
     startNight: async () => T('start-night').click(),
   };
