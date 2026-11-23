@@ -4,14 +4,18 @@
  * a wall of windows with the city skyline, under ceiling light panels.
  * Night: lights mostly off, monitors glowing blue, the city's windows lit, one ceiling panel flickering.
  * Morning: daylight, blue sky, lights on.
+ * "Boss incoming" handled: a spreadsheet is up on your screen for a few seconds (SPREADSHEET_MS), then the
+ * screensaver comes back.
  * Animated (only while the office is visible): the screensaver logo bounces (DVD style), a ceiling panel
  * flickers, a far monitor cycles colours, city windows twinkle, steam from the mug, bubbles in the water
  * cooler, and rain / lightning on the windows.
  */
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { GameLogo } from '../GameLogo';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
+import type { EventResult } from '../../state/nightStore';
+import { useAfterEvent } from './afterEvent';
 import { SCENE_H, SCENE_W, sceneToScreen, TimeOfDay, Weather } from '../BedroomScene';
 import { forever, NATIVE } from './forever';
 import { Piece } from './piece';
@@ -23,6 +27,8 @@ const WINDOWS = { y: 92, h: 236 };
 const SCREEN = { x: 40, y: 432, w: 200, h: 132 };
 const MUG = { x: 340, y: 640 };
 const COOLER = { x: 352, y: 352 };
+/** how long the spreadsheet stays up after you woke the screen for the boss */
+export const SPREADSHEET_MS = 5000;
 
 const NIGHT = { ceiling: '#141a2c', wall: '#1d2438', mullion: '#0c101c', sky: ['#070b1c', '#1b2550'], city: '#0b1022', cityFar: '#121a36', lit: '#ffd27a', floor: ['#1b2234', '#121726'], desk: '#2a3146', deskTop: '#3a4360', chair: '#30384f', monitor: '#0b0d14', screen: '#1d3f8a', myDesk: ['#4a3a30', '#3a2c24'], panel: '#2a3350', panelOn: '#cfe0ff', plant: '#2f6a4a' };
 const DAY = { ceiling: '#e8ecf2', wall: '#dfe4ec', mullion: '#9aa4b4', sky: ['#7cc7ff', '#d6f0ff'], city: '#8fa6c0', cityFar: '#b4c6da', lit: '#e8f4ff', floor: ['#9aa6b8', '#8592a6'], desk: '#c9ced8', deskTop: '#e6e9ef', chair: '#3a4256', monitor: '#1a1d26', screen: '#2a3550', myDesk: ['#c8a47e', '#b08a64'], panel: '#ffffff', panelOn: '#ffffff', plant: '#3f9a62' };
@@ -33,7 +39,9 @@ const FAR_CITY: [number, number, number][] = [[20, 40, 130], [80, 30, 110], [150
 /** a few city windows that switch on and off */
 const TWINKLE = [[120, 180], [236, 200], [346, 190], [70, 240], [312, 260], [190, 230]];
 
-export function OfficeScene({ width, height, weather = 'clear', time = 'night', animate = false, event: _event = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null }) {
+export function OfficeScene({ width, height, weather = 'clear', time = 'night', animate = false, event: _event = null, eventResult = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null; eventResult?: EventResult | null }) {
+  // you woke the screen in time: look busy (a spreadsheet) until the boss has walked past
+  const busy = useAfterEvent(eventResult, 'office.boss', true, SPREADSHEET_MS);
   const day = time === 'morning';
   const c = day ? DAY : NIGHT;
   if (day) weather = 'clear';
@@ -271,8 +279,14 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
         <Circle cx={COOLER.x + 4} cy={COOLER.y + 30} r="2" fill="#ffffff" opacity={0.8} />
       </Piece>
 
+      {/* looking busy: a spreadsheet on your screen (for a few seconds after the boss event) */}
+      {busy && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: scr.x, top: scr.y, width: sw, height: sh, overflow: 'hidden' }} testID="office-spreadsheet">
+          <Spreadsheet width={sw} height={sh} />
+        </View>
+      )}
       {/* your screensaver: a logo bouncing around */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: scr.x, top: scr.y, width: sw, height: sh, overflow: 'hidden' }}>
+      {!busy && <View pointerEvents="none" style={{ position: 'absolute', left: scr.x, top: scr.y, width: sw, height: sh, overflow: 'hidden' }}>
         <Animated.View
           style={{
             position: 'absolute',
@@ -287,7 +301,7 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
           {/* the game's logo (GameLogo: it follows when the logo changes) */}
           <GameLogo size={10 * k} />
         </Animated.View>
-      </View>
+      </View>}
 
       {/* steam from the mug */}
       <Piece W={W} H={H} box={{ x: MUG.x - 16, y: MUG.y - 52, w: 32, h: 52 }} shift={{ y: steam.interpolate({ inputRange: [0, 1], outputRange: [8, -10] }) }} opacity={steam.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.6, 0] })}>
@@ -295,5 +309,119 @@ export function OfficeScene({ width, height, weather = 'clear', time = 'night', 
         <Path d={`M${MUG.x + 5} ${MUG.y - 6} q-5 -9 0 -18 q5 -9 0 -18`} stroke="#ffffff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
       </Piece>
     </View>
+  );
+}
+
+/** Spreadsheet columns: [x, width] in the screen's 200 × 132 space (row numbers, A label, B–D numbers, E–F chart) */
+const COLS: [number, number][] = [[0, 10], [10, 44], [54, 30], [84, 30], [114, 30], [144, 56]];
+const ROWS = ['', 'Region', 'North', 'South', 'East', 'West', 'Online', 'Retail', 'Partners', '', 'TOTAL', '', ''];
+const NUMS = [
+  ['Q1', 'Q2', 'Q3'],
+  ['48,210', '51,904', '55,120'],
+  ['39,880', '41,002', '44,760'],
+  ['22,315', '24,870', '23,995'],
+  ['31,640', '30,118', '35,402'],
+  ['67,904', '72,551', '81,233'],
+  ['18,220', '17,960', '19,045'],
+  ['9,876', '11,240', '12,908'],
+];
+const BARS = [0.52, 0.44, 0.27, 0.38, 0.9, 0.21, 0.14];
+
+/** A very serious spreadsheet (the screen's 200 × 132 design space, stretched to the monitor) */
+function Spreadsheet({ width, height }: { width: number; height: number }) {
+  const rowY = (r: number) => 30 + r * 7;
+  return (
+    <Svg width={width} height={height} viewBox="0 0 200 132" preserveAspectRatio="none">
+      <G fontFamily={Platform.OS === 'web' ? 'Arial, Helvetica, sans-serif' : undefined}>
+      <Rect x="0" y="0" width="200" height="132" fill="#ffffff" />
+      {/* title bar, ribbon, formula bar */}
+      <Rect x="0" y="0" width="200" height="11" fill="#1d7a46" />
+      <Rect x="4" y="3" width="5" height="5" rx="1" fill="#ffffff" />
+      <SvgText x="12" y="7.8" fontSize="5.4" fontWeight="bold" fill="#ffffff">
+        Q3_Forecast_FINAL_v7(2).xlsx
+      </SvgText>
+      <SvgText x="196" y="7.8" fontSize="5.4" fill="#ffffff" textAnchor="end">
+        –  □  ×
+      </SvgText>
+      <Rect x="0" y="11" width="200" height="10" fill="#f3f3f3" />
+      {['File', 'Home', 'Insert', 'Formulas', 'Data', 'Review'].map((t, i) => (
+        <SvgText key={t} x={5 + [0, 14, 31, 49, 73, 89][i]} y="18" fontSize="4.6" fill={i === 1 ? '#1d7a46' : '#444444'} fontWeight={i === 1 ? 'bold' : 'normal'}>
+          {t}
+        </SvgText>
+      ))}
+      <Rect x="19" y="19.6" width="13" height="1" fill="#1d7a46" />
+      <Rect x="0" y="21" width="200" height="9" fill="#ffffff" stroke="#d0d7de" strokeWidth="0.5" />
+      <SvgText x="4" y="27.4" fontSize="4.6" fill="#666666">
+        D11
+      </SvgText>
+      <SvgText x="20" y="27.4" fontSize="4.6" fill="#333333" fontStyle="italic">
+        fx
+      </SvgText>
+      <SvgText x="28" y="27.4" fontSize="4.6" fill="#222222">
+        =SUM(D3:D9)
+      </SvgText>
+      {/* the grid: header row and row numbers */}
+      <Rect x="0" y="30" width="200" height="7" fill="#eef0f2" />
+      <Rect x="0" y="30" width="10" height="94" fill="#eef0f2" />
+      {COLS.slice(1).map(([x, w], i) => (
+        <SvgText key={i} x={x + w / 2} y="35.3" fontSize="4.4" fill="#555555" textAnchor="middle">
+          {'ABCDE'[i]}
+        </SvgText>
+      ))}
+      {ROWS.slice(1).map((_, r) => (
+        <SvgText key={r} x="5" y={rowY(r + 1) + 5.2} fontSize="4.2" fill="#777777" textAnchor="middle">
+          {r + 1}
+        </SvgText>
+      ))}
+      {COLS.map(([x], i) => <Rect key={`v${i}`} x={x} y="30" width="0.5" height="94" fill="#d0d7de" />)}
+      {Array.from({ length: 14 }, (_, r) => <Rect key={`h${r}`} x="0" y={rowY(r)} width="200" height="0.5" fill="#d0d7de" />)}
+      {/* the numbers */}
+      {ROWS.map((t, r) =>
+        t ? (
+          <SvgText key={`l${r}`} x="12" y={rowY(r) + 5.2} fontSize="4.6" fill="#222222" fontWeight={r === 1 || r === 10 ? 'bold' : 'normal'}>
+            {t}
+          </SvgText>
+        ) : null,
+      )}
+      <Rect x="10" y={rowY(1)} width="134" height="7" fill="#1d7a46" opacity={0.12} />
+      {NUMS.map((row, r) =>
+        row.map((n, q) => (
+          <SvgText key={`n${r}-${q}`} x={COLS[q + 2][0] + COLS[q + 2][1] - 2} y={rowY(r + 1) + 5.2} fontSize="4.6" fill="#222222" fontWeight={r === 0 ? 'bold' : 'normal'} textAnchor="end">
+            {n}
+          </SvgText>
+        )),
+      )}
+      {['238,045', '249,645', '272,463'].map((n, q) => (
+        <SvgText key={`t${q}`} x={COLS[q + 2][0] + COLS[q + 2][1] - 2} y={rowY(10) + 5.2} fontSize="4.6" fill="#1d7a46" fontWeight="bold" textAnchor="end">
+          {n}
+        </SvgText>
+      ))}
+      <Rect x="54" y={rowY(10) - 0.3} width="90" height="0.8" fill="#222222" />
+      {/* the selected cell (D11) */}
+      <Rect x="114" y={rowY(10)} width="30" height="7" fill="none" stroke="#1d7a46" strokeWidth="1.2" />
+      <Rect x="142.4" y={rowY(10) + 5.6} width="2.4" height="2.4" fill="#1d7a46" />
+      {/* a chart, because charts look like work */}
+      <Rect x="148" y="40" width="48" height="62" fill="#ffffff" stroke="#c8ccd2" strokeWidth="0.6" />
+      <SvgText x="172" y="46" fontSize="4.2" fill="#333333" textAnchor="middle" fontWeight="bold">
+        Q3 by region
+      </SvgText>
+      {BARS.map((v, i) => (
+        <Rect key={`b${i}`} x={152 + i * 6} y={96 - v * 44} width="4" height={v * 44} fill={i === 4 ? '#1d7a46' : '#4a90d9'} />
+      ))}
+      <Rect x="150" y="96" width="44" height="0.6" fill="#888888" />
+      {/* sheet tabs + status bar */}
+      <Rect x="0" y="124" width="200" height="8" fill="#f3f3f3" />
+      <Rect x="12" y="124" width="22" height="5" fill="#ffffff" />
+      <SvgText x="14" y="128" fontSize="3.8" fill="#1d7a46" fontWeight="bold">
+        Sheet1
+      </SvgText>
+      <SvgText x="38" y="128" fontSize="3.8" fill="#666666">
+        Sheet2   Final   Final(old)
+      </SvgText>
+      <SvgText x="196" y="128" fontSize="3.8" fill="#666666" textAnchor="end">
+        Ready   Sum: 272,463
+      </SvgText>
+      </G>
+    </Svg>
   );
 }

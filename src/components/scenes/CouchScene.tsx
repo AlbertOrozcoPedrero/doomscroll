@@ -2,7 +2,12 @@
  * Couch: first-person on the living-room couch under a blanket, your dog asleep on the cushion next to you
  * (left) and your cat curled up on the armrest (right). In front: the coffee table, the TV on its stand, a
  * floor lamp, a window with the weather outside.
- * Night: dark purple room, warm lamp, the TV still on ("Are you still watching?") flickering blue light.
+ * Night: dark purple room, warm lamp, the TV on (a nature show: sunset at sea, a boat going by) flickering
+ * blue light.
+ * Events: "Still watching?" pauses the show and puts the prompt on the TV (handled: the show goes on; missed:
+ * the TV is off for the rest of the night). "Fetch!": the dog is awake. "Pet fight": the dog and the cat leave
+ * their spots and brawl in a dust cloud on the rug (handled: back in their spots, both sulking for a moment;
+ * missed: your mug is on the floor for the rest of the night).
  * Morning: daylight, sunbeam through the window, TV and lamp off.
  * Animated (only while the room is visible): the dog breathes, wags its tail now and then and puffs out
  * z's; the cat breathes, swishes the tip of its tail and sometimes opens its eyes; steam from the mug;
@@ -13,6 +18,8 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { SCENE_H, SCENE_W, sceneToScreen, TimeOfDay, Weather } from '../BedroomScene';
 import { forever, NATIVE } from './forever';
+import type { EventResult } from '../../state/nightStore';
+import { endedAs, useAfterEvent } from './afterEvent';
 import { Piece } from './piece';
 
 /** Where the phone rests (on the blanket over your lap), in scene coordinates */
@@ -20,6 +27,10 @@ export const COUCH_PHONE_REST = { x: 262, y: 742 };
 
 const WIN = { x: 40, y: 112, w: 116, h: 200 };
 const TV = { x: 182, y: 352, w: 146, h: 92 };
+/** the pet fight's dust cloud, on the rug in front of you (the event's tap spot is its centre) */
+const FIGHT = { x: 196, y: 556 };
+/** after a pet fight you split up, both sulk this long */
+const SULK_MS = 4000;
 const MUG = { x: 252, y: 574 };
 const DOG_TAIL = { x: 16, y: 716 };
 const CAT_TAIL = { x: 384, y: 612 };
@@ -29,10 +40,17 @@ const DOG_LIFT = 26;
 const NIGHT = { wall: ['#2b2244', '#1b1630'], floor: '#1a1424', rug: '#43285a', couch: ['#4b3a86', '#2f2560'], couchTop: '#5d4aa0', blanket: ['#2f7a74', '#1d4f4b'], table: '#4a3324', tableTop: '#5e4230', frame: '#120e1e', sky: ['#0d1430', '#24305e'], curtain: '#5a2f4f', dog: '#c48448', dogDark: '#8f5a2c', cat: '#3f3f4e', catLight: '#e8e4ee' };
 const DAY = { wall: ['#f6e7d2', '#ead6bc'], floor: '#c79f78', rug: '#d9845a', couch: ['#6f8fd0', '#4f6fb3'], couchTop: '#89a6e0', blanket: ['#58c4b8', '#3a9a90'], table: '#8a6040', tableTop: '#a8774f', frame: '#ffffff', sky: ['#7cc7ff', '#d6f0ff'], curtain: '#e88aa8', dog: '#d79a5c', dogDark: '#a8703c', cat: '#4a4a5a', catLight: '#ffffff' };
 
-export function CouchScene({ width, height, weather = 'clear', time = 'night', animate = false, event = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null }) {
+export function CouchScene({ width, height, weather = 'clear', time = 'night', animate = false, event = null, eventResult = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null; eventResult?: EventResult | null }) {
   // "Fetch!": the dog is wide awake, staring at you (and the ball)
   const fetch = event === 'couch.fetch';
+  // "Pet fight": they're both in the dust cloud on the rug; split up, they sulk for a bit; missed, the mug's on the floor
+  const fight = event === 'couch.fight';
+  const sulk = useAfterEvent(eventResult, 'couch.fight', true, SULK_MS);
+  const mugDown = endedAs(eventResult, 'couch.fight', false);
+  // "Still watching?": the show pauses and asks; nobody answered → the TV is off for the rest of the night
+  const asking = event === 'couch.still';
   const day = time === 'morning';
+  const tvOff = day || endedAs(eventResult, 'couch.still', false);
   const c = day ? DAY : NIGHT;
   if (day) weather = 'clear';
   const W = width;
@@ -48,11 +66,14 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
   const drift = useRef(new Animated.Value(0)).current;
   const rain = useRef(new Animated.Value(0)).current;
   const flash = useRef(new Animated.Value(0)).current;
+  const boat = useRef(new Animated.Value(0)).current;
+  const brawl = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(0)).current;
   const wet = weather === 'rainy' || weather === 'stormy';
 
   useEffect(() => {
     if (!animate) return;
-    [breathe, wag, swish, catEyes, steam, zz, drift, rain, flash].forEach((v) => v.setValue(0));
+    [breathe, wag, swish, catEyes, steam, zz, drift, rain, flash, boat, brawl, pop].forEach((v) => v.setValue(0));
     tv.setValue(1);
     const t = (v: Animated.Value, toValue: number, duration: number, easing = Easing.inOut(Easing.sin)) => Animated.timing(v, { toValue, duration, easing, useNativeDriver: NATIVE });
     const loops = [
@@ -64,8 +85,15 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
       forever(Animated.sequence([Animated.delay(5200), t(catEyes, 1, 160), Animated.delay(1400), t(catEyes, 0, 220), Animated.delay(2400)])),
       forever(t(steam, 1, 2600, Easing.linear), () => steam.setValue(0)),
     ];
-    if (!day) {
-      loops.push(forever(t(zz, 1, 2800, Easing.out(Easing.quad)), () => zz.setValue(0)));
+    if (fight) {
+      // the cloud shakes and lurches, symbols pop in and out
+      loops.push(forever(Animated.sequence([t(brawl, 1, 90, Easing.linear), t(brawl, -1, 130, Easing.linear), t(brawl, 0.6, 100, Easing.linear), t(brawl, -0.4, 90, Easing.linear), t(brawl, 0, 80, Easing.linear)])));
+      loops.push(forever(t(pop, 1, 900, Easing.linear), () => pop.setValue(0)));
+    }
+    if (!day) loops.push(forever(t(zz, 1, 2800, Easing.out(Easing.quad)), () => zz.setValue(0)));
+    if (!tvOff) {
+      // the show: a boat crossing the sea (not while it's paused)
+      if (!asking) loops.push(forever(t(boat, 1, 16000, Easing.linear), () => boat.setValue(0)));
       loops.push(forever(Animated.sequence([t(tv, 0.55, 120, Easing.linear), t(tv, 1, 260, Easing.linear), Animated.delay(900), t(tv, 0.75, 90, Easing.linear), t(tv, 0.95, 140, Easing.linear), Animated.delay(1400), t(tv, 0.6, 200, Easing.linear), t(tv, 1, 180, Easing.linear), Animated.delay(700)])));
     }
     if (weather !== 'clear') loops.push(forever(Animated.sequence([t(drift, 1, 7000), t(drift, 0, 7000)])));
@@ -74,7 +102,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
       loops.push(forever(Animated.sequence([Animated.delay(2200), t(flash, 1, 60, Easing.linear), t(flash, 0.2, 90, Easing.linear), t(flash, 0.9, 50, Easing.linear), t(flash, 0, 450, Easing.linear), Animated.delay(2400)])));
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
-  }, [animate, day, weather, wet, breathe, wag, swish, catEyes, steam, tv, zz, drift, rain, flash]);
+  }, [animate, day, weather, wet, fight, asking, tvOff, breathe, wag, swish, catEyes, steam, tv, zz, drift, rain, flash, boat, brawl, pop]);
 
   const svg = (children: React.ReactNode, defs?: React.ReactNode) => (
     <Svg width={W} height={H} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
@@ -125,9 +153,11 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
           <Rect x="260" y="470" width="72" height="54" rx="3" fill="none" stroke={day ? '#5e4028' : '#1c1422'} strokeWidth="2" />
           <Rect x="248" y="444" width="14" height="14" fill="#0b0b10" />
           <Rect x={TV.x - 6} y={TV.y - 6} width={TV.w + 12} height={TV.h + 12} rx="5" fill="#0b0b10" />
-          <Rect x={TV.x} y={TV.y} width={TV.w} height={TV.h} fill={day ? '#141820' : '#1d3a7a'} />
-          {!day && (
+          <Rect x={TV.x} y={TV.y} width={TV.w} height={TV.h} fill={tvOff ? (day ? '#141820' : '#07070b') : '#1d3a7a'} />
+          {!tvOff && <TvShow />}
+          {!tvOff && asking && (
             <G>
+              <Rect x={TV.x} y={TV.y} width={TV.w} height={TV.h} fill="#0a1230" opacity={0.72} />
               <SvgText x={TV.x + TV.w / 2} y={TV.y + 38} fontSize="11" fontWeight="bold" fill="#ffffff" textAnchor="middle">
                 Are you still watching?
               </SvgText>
@@ -152,8 +182,21 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
           <Rect x="288" y="608" width="10" height="44" fill={c.table} />
           <Path d="M70 590 L320 590 L334 612 L56 612 Z" fill={c.tableTop} />
           <Rect x="56" y="612" width="278" height="8" fill={c.table} />
-          <Rect x={MUG.x - 12} y={MUG.y} width="24" height="22" rx="4" fill={day ? '#ffffff' : '#d9d4e8'} />
-          <Path d={`M${MUG.x + 12} ${MUG.y + 5} q9 0 9 7 q0 7 -9 7`} stroke={day ? '#ffffff' : '#d9d4e8'} strokeWidth="3" fill="none" />
+          {mugDown ? (
+            // knocked off in the fight: a coffee trail on the table, the mug on its side on the floor
+            <G testID="couch-mug-down">
+              <Ellipse cx={MUG.x + 8} cy={MUG.y + 22} rx="22" ry="4" fill="#6b4226" opacity={0.75} />
+              <Path d={`M${MUG.x + 26} ${MUG.y + 34} q2 10 -1 16`} stroke="#6b4226" strokeWidth="4" strokeLinecap="round" fill="none" opacity={0.8} />
+              <Ellipse cx="258" cy="640" rx="30" ry="6" fill="#6b4226" opacity={0.7} />
+              <Rect x="262" y="622" width="24" height="18" rx="4" fill={day ? '#ffffff' : '#d9d4e8'} transform="rotate(84 274 631)" />
+              <Ellipse cx="270" cy="631" rx="5" ry="9" fill="#3a2414" transform="rotate(-6 270 631)" />
+            </G>
+          ) : (
+            <>
+              <Rect x={MUG.x - 12} y={MUG.y} width="24" height="22" rx="4" fill={day ? '#ffffff' : '#d9d4e8'} />
+              <Path d={`M${MUG.x + 12} ${MUG.y + 5} q9 0 9 7 q0 7 -9 7`} stroke={day ? '#ffffff' : '#d9d4e8'} strokeWidth="3" fill="none" />
+            </>
+          )}
           <Rect x="132" y="592" width="44" height="10" rx="4" fill="#1a1a22" />
           <Circle cx="140" cy="597" r="2" fill="#ff5252" />
           <Circle cx="44" cy="676" r="13" fill="#7ee081" />
@@ -184,8 +227,8 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         </>,
       )}
 
-      {/* the TV's light on the room (night) */}
-      {!day && (
+      {/* the TV's light on the room (night, while it's on) */}
+      {!tvOff && (
         <Piece W={W} H={H} box={{ x: 40, y: 280, w: 430, h: 420 }} opacity={tv.interpolate({ inputRange: [0, 1], outputRange: [0, 0.55] })}>
           <Defs>
             <RadialGradient id="cTv" cx="0.5" cy="0.5" r="0.5">
@@ -220,11 +263,24 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
       )}
       {weather === 'stormy' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#dfe8ff', opacity: flash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] }) }]} />}
 
+      {/* the boat on the TV show (clipped to the screen) */}
+      {!tvOff && !asking && (
+        <View pointerEvents="none" style={{ position: 'absolute', ...(() => { const p = sceneToScreen(W, H, TV.x, TV.y); return { left: p.x, top: p.y }; })(), width: TV.w * k, height: TV.h * k, overflow: 'hidden' }}>
+          <Animated.View style={{ position: 'absolute', left: 0, top: 50 * k, width: 26 * k, height: 22 * k, transform: [{ translateX: boat.interpolate({ inputRange: [0, 1], outputRange: [-30 * k, (TV.w + 4) * k] }) }] }} testID="couch-tv-boat">
+            <Svg width={26 * k} height={22 * k} viewBox="0 0 26 22">
+              <Path d="M12 2 L12 15 L3 15 Z" fill="#fff4e0" />
+              <Path d="M13 4 L13 15 L21 15 Z" fill="#ffd9b0" />
+              <Path d="M1 16 L25 16 L21 21 L5 21 Z" fill="#3a1e3a" />
+            </Svg>
+          </Animated.View>
+        </View>
+      )}
+
       {/* steam from the mug */}
-      <Piece W={W} H={H} box={{ x: MUG.x - 16, y: MUG.y - 52, w: 32, h: 52 }} shift={{ y: steam.interpolate({ inputRange: [0, 1], outputRange: [8, -10] }) }} opacity={steam.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.6, 0] })}>
+      {!mugDown && <Piece W={W} H={H} box={{ x: MUG.x - 16, y: MUG.y - 52, w: 32, h: 52 }} shift={{ y: steam.interpolate({ inputRange: [0, 1], outputRange: [8, -10] }) }} opacity={steam.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0.6, 0] })}>
         <Path d={`M${MUG.x - 4} ${MUG.y - 4} q-6 -10 0 -20 q6 -10 0 -22`} stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" />
         <Path d={`M${MUG.x + 5} ${MUG.y - 6} q-5 -9 0 -18 q5 -9 0 -18`} stroke="#ffffff" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      </Piece>
+      </Piece>}
 
       {/* You: under the blanket, knees up a bit */}
       {svg(
@@ -244,7 +300,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
       )}
 
       {/* (the dog lies a bit higher on the cushion so its face shows on shorter screens too) */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: -DOG_LIFT * k }] }]}>
+      {!fight && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateY: -DOG_LIFT * k }] }]}>
       {/* The dog, asleep on the cushion: tail (wags), body (breathes), head on its paws */}
       <Piece W={W} H={H} box={{ x: DOG_TAIL.x - 60, y: DOG_TAIL.y - 60, w: 120, h: 120 }} pivot={DOG_TAIL} transform={[{ rotate: wag.interpolate({ inputRange: [-1, 1], outputRange: ['-28deg', '28deg'] }) }]}>
         <Path d={`M${DOG_TAIL.x} ${DOG_TAIL.y} Q${DOG_TAIL.x - 30} ${DOG_TAIL.y - 20} ${DOG_TAIL.x - 34} ${DOG_TAIL.y - 52}`} stroke={c.dog} strokeWidth="13" fill="none" strokeLinecap="round" />
@@ -264,7 +320,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Ellipse cx="197" cy="724" rx="6" ry="5" fill="#2a1a10" />
         {/* floppy ear */}
         <Path d="M136 696 Q120 712 128 742 Q140 744 146 724 Z" fill={c.dogDark} />
-        {fetch ? (
+        {fetch || sulk ? (
           // wide awake, staring at you
           <>
             <Circle cx="169" cy="706" r="6" fill="#ffffff" />
@@ -277,8 +333,10 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         )}
       </Piece>
 
-      </View>
+      </View>}
       {/* The cat, curled up on the armrest: body (breathes), tail tip (swishes), eyes (open now and then) */}
+      {!fight && (
+      <>
       <Piece W={W} H={H} box={{ x: CAT_TAIL.x - 34, y: CAT_TAIL.y - 34, w: 68, h: 68 }} pivot={CAT_TAIL} transform={[{ rotate: swish.interpolate({ inputRange: [-1, 1], outputRange: ['-35deg', '35deg'] }) }]}>
         <Path d={`M${CAT_TAIL.x} ${CAT_TAIL.y} Q${CAT_TAIL.x + 4} ${CAT_TAIL.y + 22} ${CAT_TAIL.x - 14} ${CAT_TAIL.y + 26}`} stroke={c.cat} strokeWidth="9" fill="none" strokeLinecap="round" />
       </Piece>
@@ -293,15 +351,22 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Path d="M326 582 q4 3 8 0 M339 582 q4 3 8 0" stroke={c.catLight} strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <Path d="M334 589 l2 2 l2 -2" stroke="#ff9eb8" strokeWidth="1.6" fill="none" />
       </Piece>
-      <Piece W={W} H={H} box={{ x: 320, y: 574, w: 32, h: 16 }} opacity={catEyes}>
+      <Piece W={W} H={H} box={{ x: 320, y: 574, w: 32, h: 16 }} opacity={sulk ? 1 : catEyes}>
         <Ellipse cx="330" cy="582" rx="4" ry="4.4" fill="#ffd23f" />
         <Ellipse cx="343" cy="582" rx="4" ry="4.4" fill="#ffd23f" />
         <Ellipse cx="330" cy="582" rx="1.4" ry="3.6" fill="#111" />
         <Ellipse cx="343" cy="582" rx="1.4" ry="3.6" fill="#111" />
+        {/* sulking after the fight: a glare */}
+        {sulk && <Path d="M325 576 l9 3 M348 576 l-9 3" stroke={c.cat} strokeWidth="3" strokeLinecap="round" />}
       </Piece>
+      </>
+      )}
+
+      {/* Pet fight: a dust cloud on the rug with bits of dog and cat sticking out */}
+      {fight && <PetFight W={W} H={H} c={c} brawl={brawl} pop={pop} />}
 
       {/* the dog's z's (night; not while it's awake) */}
-      {!day && !fetch && (
+      {!day && !fetch && !fight && !sulk && (
         <Animated.View
           pointerEvents="none"
           style={{
@@ -318,5 +383,114 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         </Animated.View>
       )}
     </View>
+  );
+}
+
+/** The show on the TV (night): sunset at sea, a palm island. The boat is animated on top (CouchScene). */
+function TvShow() {
+  const { x, y, w, h } = TV;
+  return (
+    <G>
+      <Defs>
+        <LinearGradient id="cShowSky" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#5b3fb0" />
+          <Stop offset="0.55" stopColor="#ff8a5c" />
+          <Stop offset="1" stopColor="#ffd27a" />
+        </LinearGradient>
+      </Defs>
+      <Rect x={x} y={y} width={w} height={62} fill="url(#cShowSky)" />
+      <Circle cx={x + 98} cy={y + 58} r="15" fill="#fff2a8" />
+      <Rect x={x} y={y + 62} width={w} height={h - 62} fill="#2a4f9a" />
+      {[0, 1, 2, 3].map((i) => (
+        <Rect key={i} x={x + 98 - 14 + i * 3} y={y + 66 + i * 6} width={28 - i * 6} height="2" fill="#ffe08a" opacity={0.7 - i * 0.12} />
+      ))}
+      {[0, 1, 2].map((i) => <Path key={`w${i}`} d={`M${x + 8 + i * 44} ${y + 76 + (i % 2) * 8} q6 -3 12 0`} stroke="#8fb4ff" strokeWidth="1.4" fill="none" opacity={0.6} />)}
+      {/* a palm island */}
+      <Ellipse cx={x + 26} cy={y + 64} rx="24" ry="5" fill="#2a1a3a" />
+      <Path d={`M${x + 26} ${y + 62} Q${x + 24} ${y + 44} ${x + 30} ${y + 32}`} stroke="#2a1a3a" strokeWidth="2.4" fill="none" />
+      <Path d={`M${x + 30} ${y + 32} q-12 -4 -18 6 M${x + 30} ${y + 32} q12 -4 18 6 M${x + 30} ${y + 32} q-4 -10 -14 -10 M${x + 30} ${y + 32} q6 -10 16 -8`} stroke="#2a1a3a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+      {/* channel bug + a little "live" dot */}
+      <SvgText x={x + w - 6} y={y + 11} fontSize="7" fontWeight="bold" fill="#ffffff" opacity={0.75} textAnchor="end">
+        WILD+
+      </SvgText>
+    </G>
+  );
+}
+
+type Colors = typeof NIGHT;
+
+/** The pet fight: a shaking dust cloud with the dog's and the cat's heads, paws and tail poking out, and swearing */
+function PetFight({ W, H, c, brawl, pop }: { W: number; H: number; c: Colors; brawl: Animated.Value; pop: Animated.Value }) {
+  const { x, y } = FIGHT;
+  const dust = c === NIGHT ? ['#9c90c4', '#c9c0e6'] : ['#d9cfc0', '#f4eee4'];
+  const box = { x: x - 100, y: y - 82, w: 200, h: 160 };
+  return (
+    <>
+      <Piece
+        W={W}
+        H={H}
+        box={box}
+        transform={[{ rotate: brawl.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] }) }, { scale: brawl.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.97, 1, 1.04] }) }]}
+      >
+        {/* bits sticking out behind the cloud: the cat's bristling tail, a dog leg, a cat paw with claws */}
+        <Path d={`M${x + 40} ${y - 26} L${x + 52} ${y - 50} L${x + 48} ${y - 52} L${x + 60} ${y - 70}`} stroke={c.cat} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path d={`M${x + 34} ${y - 46} l6 -4 M${x + 58} ${y - 56} l7 2 M${x + 46} ${y - 66} l-6 -2`} stroke={c.cat} strokeWidth="3" strokeLinecap="round" />
+        <Path d={`M${x - 44} ${y + 34} L${x - 70} ${y + 56}`} stroke={c.dog} strokeWidth="13" strokeLinecap="round" />
+        <Ellipse cx={x - 72} cy={y + 59} rx="10" ry="7" fill={c.dog} />
+        <Path d={`M${x + 52} ${y + 30} L${x + 80} ${y + 44}`} stroke={c.cat} strokeWidth="9" strokeLinecap="round" />
+        <Circle cx={x + 82} cy={y + 45} r="6" fill={c.cat} />
+        <Path d={`M${x + 86} ${y + 40} l5 -3 M${x + 88} ${y + 45} l6 0 M${x + 86} ${y + 50} l5 3`} stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
+        {/* the cloud */}
+        {[[-46, 4, 36], [-6, -24, 40], [40, -2, 38], [20, 34, 34], [-26, 38, 32], [52, 36, 24], [-60, 36, 22]].map(([dx, dy, r], i) => (
+          <Circle key={`d${i}`} cx={x + dx} cy={y + dy + 3} r={r} fill={dust[0]} />
+        ))}
+        {[[-46, 4, 36], [-6, -24, 40], [40, -2, 38], [20, 34, 34], [-26, 38, 32], [52, 36, 24], [-60, 36, 22]].map(([dx, dy, r], i) => (
+          <Circle key={`l${i}`} cx={x + dx} cy={y + dy} r={r - 3} fill={dust[1]} />
+        ))}
+        {/* the dog's head (left): floppy ear, angry eye, teeth */}
+        <Ellipse cx={x - 58} cy={y - 8} rx="24" ry="20" fill={c.dog} />
+        <Ellipse cx={x - 80} cy={y - 2} rx="14" ry="10" fill={c.dog} />
+        <Ellipse cx={x - 91} cy={y - 5} rx="5" ry="4" fill="#2a1a10" />
+        <Path d={`M${x - 46} ${y - 24} Q${x - 30} ${y - 12} ${x - 38} ${y + 12} Q${x - 50} ${y + 10} ${x - 50} ${y - 6} Z`} fill={c.dogDark} />
+        <Circle cx={x - 66} cy={y - 14} r="5" fill="#ffffff" />
+        <Circle cx={x - 68} cy={y - 13} r="2.6" fill="#2a1a10" />
+        <Path d={`M${x - 74} ${y - 22} l12 4`} stroke="#2a1a10" strokeWidth="2.6" strokeLinecap="round" />
+        <Path d={`M${x - 90} ${y + 6} Q${x - 78} ${y + 14} ${x - 68} ${y + 6}`} fill="#7a1f2a" />
+        <Path d={`M${x - 86} ${y + 7} l2 3 l2 -3 M${x - 78} ${y + 8} l2 3 l2 -3`} stroke="#ffffff" strokeWidth="1.4" fill="#ffffff" />
+        {/* the cat's head (right): ears flat-ish, slit eyes, hissing */}
+        <Path d={`M${x + 50} ${y - 30} L${x + 42} ${y - 46} L${x + 58} ${y - 36} Z`} fill={c.cat} />
+        <Path d={`M${x + 76} ${y - 36} L${x + 90} ${y - 44} L${x + 86} ${y - 28} Z`} fill={c.cat} />
+        <Circle cx={x + 66} cy={y - 18} r="19" fill={c.cat} />
+        <Ellipse cx={x + 58} cy={y - 22} rx="4.4" ry="4" fill="#ffd23f" />
+        <Ellipse cx={x + 74} cy={y - 22} rx="4.4" ry="4" fill="#ffd23f" />
+        <Ellipse cx={x + 58} cy={y - 22} rx="1.2" ry="3.4" fill="#111" />
+        <Ellipse cx={x + 74} cy={y - 22} rx="1.2" ry="3.4" fill="#111" />
+        <Path d={`M${x + 52} ${y - 29} l9 3 M${x + 80} ${y - 29} l-9 3`} stroke="#111" strokeWidth="2" strokeLinecap="round" />
+        <Path d={`M${x + 60} ${y - 10} Q${x + 66} ${y - 2} ${x + 72} ${y - 10} Z`} fill="#ff9eb8" />
+        <Path d={`M${x + 62} ${y - 10} l1 3 M${x + 70} ${y - 10} l-1 3`} stroke="#ffffff" strokeWidth="1.2" />
+        <Path d={`M${x + 50} ${y - 14} l-12 -2 M${x + 50} ${y - 11} l-12 2 M${x + 82} ${y - 14} l12 -2 M${x + 82} ${y - 11} l12 2`} stroke={c.catLight} strokeWidth="1" opacity={0.8} />
+      </Piece>
+      {/* stars and swearing popping around the cloud */}
+      {[
+        { dx: -30, dy: -64, t: '#@!', col: '#ff5a5a', at: 0 },
+        { dx: 82, dy: -70, t: '%&!', col: '#ffd23f', at: 0.33 },
+        { dx: -96, dy: -44, t: '★', col: '#ffd23f', at: 0.66 },
+        { dx: 92, dy: 6, t: '★', col: '#ffffff', at: 0.15 },
+        { dx: 8, dy: 70, t: '!!', col: '#ff5a5a', at: 0.5 },
+      ].map((p, i) => (
+        <Piece
+          key={i}
+          W={W}
+          H={H}
+          box={{ x: x + p.dx - 20, y: y + p.dy - 14, w: 40, h: 22 }}
+          opacity={pop.interpolate({ inputRange: [0, p.at, Math.min(p.at + 0.15, 0.99), Math.min(p.at + 0.45, 1), 1], outputRange: [0, 0, 1, 0, 0], extrapolate: 'clamp' })}
+          transform={[{ scale: pop.interpolate({ inputRange: [0, p.at, Math.min(p.at + 0.15, 0.99), 1], outputRange: [0.6, 0.6, 1.15, 1.15], extrapolate: 'clamp' }) }]}
+        >
+          <SvgText x={x + p.dx} y={y + p.dy + 2} fontSize={p.t === '★' ? 16 : 14} fontWeight="900" fill={p.col} stroke="#111" strokeWidth="1" textAnchor="middle">
+            {p.t}
+          </SvgText>
+        </Piece>
+      ))}
+    </>
   );
 }

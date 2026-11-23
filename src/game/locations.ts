@@ -77,7 +77,7 @@ export const LOCATIONS: LocationDef[] = [
   {
     id: 'couch',
     name: 'Couch',
-    blurb: 'Under a blanket with the dog and the cat. The TV asks if you’re still watching.',
+    blurb: 'Under a blanket with the dog and the cat. A nature show plays to nobody on the TV.',
     goLabel: 'Claim the couch',
     quips: {
       asleep: ['You fell asleep on the couch. The dog took the blanket. The cat took your spot.', 'Out cold on the sofa. The TV is still asking if you’re watching.', 'You woke up with a cat on your chest and a dog on your feet. Can’t move. Won’t move.'],

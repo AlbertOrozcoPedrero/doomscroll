@@ -6,6 +6,7 @@
 import { View } from 'react-native';
 import type { LocationId } from '../../game/locations';
 import type { IconName } from '../Icons';
+import type { EventResult } from '../../state/nightStore';
 import { BedroomScene, PHONE_REST, TimeOfDay, Weather, WeatherLayer } from '../BedroomScene';
 import { BATHROOM_PHONE_REST, BathroomScene } from './BathroomScene';
 import { BUS_PHONE_REST, BusScene } from './BusScene';
@@ -34,9 +35,11 @@ interface Props {
   animate?: boolean;
   /** A location event running here (e.g. the door shakes with the knocks) */
   event?: string | null;
+  /** Tonight's event once it's over: the aftermath shows in the scene (the TV went dark, a spreadsheet on the screen…) */
+  eventResult?: EventResult | null;
 }
 
-export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false, event = null }: Props) {
+export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false, event = null, eventResult = null }: Props) {
   return (
     <View style={{ width, height }} testID={`scene-${location}`}>
       {location === 'bathroom' ? (
@@ -44,9 +47,9 @@ export function LocationScene({ location, width, height, weather = 'clear', time
       ) : location === 'bus' ? (
         <BusScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
       ) : location === 'couch' ? (
-        <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
+        <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} eventResult={eventResult} />
       ) : location === 'office' ? (
-        <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} />
+        <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} eventResult={eventResult} />
       ) : (
         <>
           <BedroomScene width={width} height={height} weather={weather} time={time} />

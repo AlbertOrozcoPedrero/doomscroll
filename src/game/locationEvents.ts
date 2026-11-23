@@ -139,6 +139,22 @@ export const LOCATION_EVENTS: LocationEventDef[] = [
     lostText: 'The dog sat on your arm until you gave in. The ball is now in your lap. Wet.',
   },
   {
+    id: 'couch.fight',
+    location: 'couch',
+    name: 'Pet fight',
+    icon: '🐾',
+    glyph: 'burst',
+    source: 'world',
+    title: 'HISSS! WOOF WOOF!',
+    text: 'The cat and the dog are at it again. Fur is flying.',
+    task: 'Tap the fight a few times to split them up',
+    spotLabel: 'Split!',
+    // the fight cloud on the rug in front of the couch (CouchScene FIGHT)
+    spots: [{ x: 196, y: 556 }],
+    wonText: 'Separated. The cat is sulking on the armrest, the dog pretends nothing happened.',
+    lostText: 'They knocked your mug off the table. Everyone’s wet and nobody’s sorry.',
+  },
+  {
     id: 'couch.still',
     location: 'couch',
     name: 'Still watching?',
@@ -146,7 +162,7 @@ export const LOCATION_EVENTS: LocationEventDef[] = [
     glyph: 'tv',
     source: 'world',
     title: 'ARE YOU STILL WATCHING?',
-    text: 'The TV wants to know. Nobody answers, it turns off, and the room goes dark.',
+    text: 'Your show just paused itself. Nobody answers, the TV turns off, and the room goes dark.',
     task: 'Tap Yes on the TV',
     spotLabel: 'Yes!',
     // the TV's Yes button (CouchScene TV)

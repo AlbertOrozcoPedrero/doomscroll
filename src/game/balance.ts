@@ -622,6 +622,7 @@ export const BASE: Balance = {
       'bus.stop': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'battery', pct: -12 } },
       'bus.ticket': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
       'couch.fetch': { seconds: 6, taps: 1, reward: [{ kind: 'sleep', amount: -10 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.08 } },
+      'couch.fight': { seconds: 6, taps: 6, reward: [{ kind: 'sleep', amount: -8 }, { kind: 'dopamine', targetPct: 0.08 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
       'couch.still': { seconds: 5, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
       'office.boss': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
     },

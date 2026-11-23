@@ -295,6 +295,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // ---- location events (boss nights) ----
   const event = useStore(store, (s) => s.event);
   const eventToast = useStore(store, (s) => s.eventToast);
+  const lastEvent = useStore(store, (s) => s.lastEvent);
   useEffect(() => {
     if (!event) return;
     const id = setInterval(() => A().eventCheck(), 100);
@@ -482,7 +483,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   return (
     <View style={styles.root}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}

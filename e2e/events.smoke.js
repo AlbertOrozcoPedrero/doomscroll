@@ -12,7 +12,7 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const before = await (async () => { await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500); return page.evaluate(() => localStorage.getItem('doomscroll/save/v3')); })();
   // the new ones: look up to the left and to the right (office: keyboard on one side, mouse on the other)
-  const extra = [['bus.stop', 'ArrowRight'], ['bus.stop', 'ArrowLeft'], ['bus.ticket', 'ArrowRight'], ['bus.ticket', 'ArrowLeft'], ['couch.fetch', 'ArrowRight'], ['couch.fetch', 'ArrowLeft'], ['couch.still', 'ArrowLeft'], ['office.boss', 'ArrowRight'], ['office.boss', 'ArrowLeft']];
+  const extra = [['bus.stop', 'ArrowRight'], ['bus.stop', 'ArrowLeft'], ['bus.ticket', 'ArrowRight'], ['bus.ticket', 'ArrowLeft'], ['couch.fetch', 'ArrowRight'], ['couch.fetch', 'ArrowLeft'], ['couch.fight', 'ArrowRight'], ['couch.fight', 'ArrowLeft'], ['couch.still', 'ArrowLeft'], ['office.boss', 'ArrowRight'], ['office.boss', 'ArrowLeft']];
   for (const [id, key] of extra) {
     if (!(await page.locator('[data-testid="events-screen"]').count())) { await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900); }
     await page.locator(`[data-testid="event-${id}"]`).click(); await page.waitForTimeout(300);
@@ -30,10 +30,20 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
       const to = (await t.count()) ? await t.boundingBox() : { x: sx, y: sy - 120 };
       await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
     } else {
-      const btn = page.locator('[data-testid="event-spot-button"]'); const bb = await btn.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      // tap until it's handled (the pet fight needs a few)
+      const btn = page.locator('[data-testid="event-spot-button"]');
+      for (let i = 0; i < 16 && (await btn.count()); i++) { const bb = await btn.boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(50); }
     }
     await page.waitForTimeout(400);
     check(`${tag}: handled`, (await page.getByText('Handled it!').count()) > 0);
+    // the boss walks by: a spreadsheet on your screen for a few seconds, then the screensaver again
+    if (id === 'office.boss') {
+      check(`${tag}: a spreadsheet is up on the screen`, (await page.locator('[data-testid="office-spreadsheet"]').count()) > 0 && (await page.locator('[data-testid="office-screensaver"]').count()) === 0);
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-${key}-after.png`) });
+      await page.waitForTimeout(5200);
+      check(`${tag}: then the screensaver comes back`, (await page.locator('[data-testid="office-spreadsheet"]').count()) === 0 && (await page.locator('[data-testid="office-screensaver"]').count()) > 0);
+    }
+    if (id !== 'office.boss' && process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-${key}-after.png`) });
     await page.locator('[data-testid="practice-events"]').click(); await page.waitForTimeout(900);
   }
   if (await page.locator('[data-testid="events-screen"]').count()) { await page.locator('[data-testid="events-back"]').click(); await page.waitForTimeout(600); }

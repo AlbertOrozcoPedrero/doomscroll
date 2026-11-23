@@ -67,6 +67,12 @@ export interface ActiveEvent {
   taps: number;
   need: number;
 }
+/** A location event that just ended: which, how, and when (Date.now()) */
+export interface EventResult {
+  id: string;
+  won: boolean;
+  at: number;
+}
 /** How the event went (shown for a moment) */
 export interface EventToast {
   won: boolean;
@@ -102,6 +108,8 @@ export interface NightStoreState {
   /** Tonight's location event, while it runs */
   event: ActiveEvent | null;
   eventToast: EventToast | null;
+  /** Tonight's location event once it's over (the scene shows the aftermath: the TV goes dark, a spreadsheet on the screen…) */
+  lastEvent: EventResult | null;
 
   /** swiping and idle drowsiness are frozen */
   isPaused(): boolean;
@@ -213,7 +221,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       if (!s.event) return;
       const def = LOCATION_EVENT_MAP[s.event.id];
       const t = s.ctx.b.locationEvents.events[s.event.id];
-      set({ event: null });
+      set({ event: null, lastEvent: { id: s.event.id, won, at: Date.now() } });
       const r = act((n, ctx) => resolveLocationEvent(ctx, n, won));
       const gift = r?.[1].locEvent?.gift;
       const giftText = gift?.item ? `${itemInfo(gift.item).icon} ${itemInfo(gift.item).name}` : gift?.pack ? `📦 a free ${PACK_NAMES[gift.pack] ?? 'pack'}` : '';
@@ -237,6 +245,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       prize: null,
       event: null,
       eventToast: null,
+      lastEvent: null,
 
       isPaused: () => {
         const s = get();

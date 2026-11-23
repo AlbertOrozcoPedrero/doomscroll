@@ -107,6 +107,37 @@ describe('playing an event', () => {
     expect(st.getState().night.earned).toBeGreaterThan(0);
   });
 
+  it('pet fight: a few taps split them up; the store remembers how it ended (for the scene)', () => {
+    jest.useFakeTimers();
+    const st = practice('couch.fight', { sleepiness: 40 });
+    st.getState().maybeStartEvent();
+    st.getState().look('right');
+    const need = BASE.locationEvents.events['couch.fight'].taps;
+    expect(need).toBeGreaterThan(1);
+    for (let i = 0; i < need - 1; i++) st.getState().eventTap();
+    expect(st.getState().event?.taps).toBe(need - 1);
+    expect(st.getState().lastEvent).toBeNull();
+    st.getState().eventTap();
+    expect(st.getState().eventToast?.won).toBe(true);
+    expect(st.getState().night.sleepiness).toBe(32);
+    expect(st.getState().lastEvent).toMatchObject({ id: 'couch.fight', won: true });
+  });
+
+  it('boss incoming / still watching: lastEvent says won or lost', () => {
+    jest.useFakeTimers();
+    const st = practice('couch.still');
+    st.getState().maybeStartEvent();
+    jest.advanceTimersByTime(BASE.locationEvents.events['couch.still'].seconds * 1000 + 50);
+    st.getState().eventCheck();
+    expect(st.getState().lastEvent).toMatchObject({ id: 'couch.still', won: false });
+    const st2 = practice('office.boss');
+    st2.getState().maybeStartEvent();
+    st2.getState().look('left');
+    st2.getState().eventTap();
+    expect(st2.getState().lastEvent).toMatchObject({ id: 'office.boss', won: true });
+    expect(st2.getState().lastEvent?.at).toBeGreaterThan(0);
+  });
+
   it('not before its post', () => {
     const save = makeSave({ location: 'bathroom' });
     const st = makeNightStore(save, { locEvent: { id: 'bathroom.knock', at: 5 } });
