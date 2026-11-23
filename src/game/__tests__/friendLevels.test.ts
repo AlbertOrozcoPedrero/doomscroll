@@ -74,11 +74,11 @@ describe('your dad', () => {
 });
 
 describe('friend order', () => {
-  it('+N friends always apply before ×N friends, whatever your order', () => {
+  it('friends apply left to right, in your order: +N then ×N beats ×N then +N', () => {
     const post = postOf({ type: 'pets' });
-    const a = applySeen(friendHooks(['wholesome-seex', 'pets-see']), 10, post, s0);
-    const b = applySeen(friendHooks(['pets-see', 'wholesome-seex']), 10, post, s0);
-    expect(a).toBe(b);
-    expect(a).toBe(Math.round((10 + 2) * 1.5));
+    const addFirst = applySeen(friendHooks(['pets-see', 'wholesome-seex']), 10, post, s0);
+    const multFirst = applySeen(friendHooks(['wholesome-seex', 'pets-see']), 10, post, s0);
+    expect(addFirst).toBe(Math.round((10 + 2) * 1.5));
+    expect(multFirst).toBe(Math.round(10 * 1.5) + 2);
   });
 });

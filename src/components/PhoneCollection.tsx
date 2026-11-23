@@ -120,12 +120,12 @@ export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnf
     <View style={styles.section} testID="friends-section">
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
       <View style={{ marginBottom: 2 }}>
-        <RichText size={12} color={colors.textDim} text={help ?? 'Their effects are always on (every +N first, then every ×N). Remove a friend to get some 🧠 back. Make new friends with Friend Request packs.'} />
+        <RichText size={12} color={colors.textDim} text={help ?? 'Their effects are always on, left to right in the order of your friends bar (drag them there). Remove a friend to get some 🧠 back.'} />
       </View>
       {friends.length === 0 ? (
         <Empty slots={slots} text="No friends yet" />
       ) : (
-        // no ordering: friends always apply +N first, then ×N (the best order), so there's nothing to arrange
+        // the order is set in the friends bar at night (left to right)
         <View style={{ gap: 8 }} testID="friends-list">
           {friends.map((id) => (
             <FriendRow
