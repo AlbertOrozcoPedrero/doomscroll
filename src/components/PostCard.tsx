@@ -265,7 +265,7 @@ function StatBox({
       ref={ref}
       onPress={(e) => anchorFor(e, ref, size.current, setAnchor)}
       onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
+      style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: `${tint}${done ? 'cc' : '59'}` }, anchor && styles.statBoxOpen]} testID={testID}>
       {/* (the line takes no touches: a tap lands on the box itself, so the popover knows where the box is) */}
       <View style={styles.statLine} pointerEvents="none">
         <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
@@ -285,12 +285,19 @@ function StatBox({
         )}
         <Text style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
         <Brain size={18} />
+        {/* it opens (the maths): an arrow like the tonight tile's, up while open */}
+        {canOpen && (
+          <View style={{ marginLeft: 2, transform: [{ rotate: anchor ? '-90deg' : '90deg' }] }} testID={`${testID}-arrow`}>
+            <Icon name="arrow" size={13} color={tint} shadow={false} />
+          </View>
+        )}
       </View>
       {/* the linked effect it starts, in full, on its own line */}
       {!!link && <View style={styles.statLinkLine} pointerEvents="none">{link}</View>}
       <View pointerEvents="box-none">{children}</View>
       {canOpen && (
-        <Popover anchor={anchor} onClose={() => setAnchor(null)} border={tint} testID={`${testID}-maths`}>
+        // hangs off the box, in the box's own colours
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} color={boxFill(tint, 'fa')} border={`${tint}${done ? 'cc' : '59'}`} attached framed testID={`${testID}-maths`}>
           <Breakdown steps={steps!} hits={hits} />
         </Popover>
       )}
@@ -696,6 +703,7 @@ const styles = StyleSheet.create({
   effectsBare: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0, shadowOpacity: 0 },
   statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
+  statBoxOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   statBox: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 7, gap: 4 },
   statLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statLabel: { fontSize: 14, fontWeight: '900' },

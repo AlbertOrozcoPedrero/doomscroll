@@ -35,7 +35,7 @@ export function measureAnchor(ref: RefObject<ViewRef | null>, cb: (a: Anchor) =>
 }
 
 /** `attached`: hangs right off the anchor, same width, no gap (a dropdown), instead of a full-width card under it */
-export function Popover({ anchor, onClose, color = 'rgba(16,14,28,0.97)', border = 'rgba(255,255,255,0.25)', attached = false, children, testID }: { anchor: Anchor | null; onClose: () => void; color?: string; border?: string; attached?: boolean; children: ReactNode; testID?: string }) {
+export function Popover({ anchor, onClose, color = 'rgba(16,14,28,0.97)', border = 'rgba(255,255,255,0.25)', attached = false, framed = false, children, testID }: { anchor: Anchor | null; onClose: () => void; color?: string; border?: string; attached?: boolean; /** attached + keeps its side / bottom border (for boxes with a border) */ framed?: boolean; children: ReactNode; testID?: string }) {
   const { height: H } = useWindowDimensions();
   if (!anchor) return null;
   const below = anchor.y + anchor.h + 220 < H;
@@ -47,7 +47,7 @@ export function Popover({ anchor, onClose, color = 'rgba(16,14,28,0.97)', border
             styles.pop,
             { backgroundColor: color, borderColor: border },
             attached
-              ? [styles.attached, { top: anchor.y + anchor.h, left: anchor.x, width: anchor.w, right: undefined }]
+              ? [styles.attached, framed && styles.framed, { top: anchor.y + anchor.h, left: anchor.x, width: anchor.w, right: undefined }]
               : below ? { top: anchor.y + anchor.h + 6 } : { bottom: H - anchor.y + 6 },
           ]}
           testID={testID}
@@ -63,6 +63,7 @@ export function Popover({ anchor, onClose, color = 'rgba(16,14,28,0.97)', border
 
 const styles = StyleSheet.create({
   // a dropdown off its anchor: square top corners, a thin line where they meet
+  framed: { borderWidth: 1.5, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)' },
   attached: { borderTopLeftRadius: 0, borderTopRightRadius: 0, borderWidth: 0, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.35)' },
   pop: { position: 'absolute', left: 12, right: 12, borderRadius: 14, borderWidth: 1.5, padding: 12, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
 });
