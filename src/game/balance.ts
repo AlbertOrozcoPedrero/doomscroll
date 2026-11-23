@@ -567,7 +567,7 @@ export const BASE: Balance = {
   },
   streaksEvery: 10,
 
-  target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
+  target: { base: 30, perNight: 20, accel: 0.9, mult: 1 },
 
   shop: {
     free: false,
