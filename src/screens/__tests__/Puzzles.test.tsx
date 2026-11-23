@@ -274,6 +274,37 @@ describe('Post Jam screen', () => {
   });
 });
 
+describe('Post Jam: a clear way out', () => {
+  it('a small nudge of the good post toward a clear hole sends it out (won); a nudge that is blocked does nothing', async () => {
+    const cfg = BASE.playables.postJam;
+    const twin = newJam(cfg, rngFor(6, 'jam-ui'));
+    const onEnd = jest.fn();
+    await render(<PostJam b={BASE} onEnd={onEnd} rng={rngFor(6, 'jam-ui')} />);
+    const cell = Math.floor(Math.min((750 - 64) / twin.size, (1334 - 280) / twin.size, 66));
+    const drag = async (id: string, dx: number, dy: number) => {
+      const el = screen.getByTestId(id);
+      await fireEvent(el, 'responderGrant', { nativeEvent: { pageX: 200, pageY: 300 } });
+      await fireEvent(el, 'responderMove', { nativeEvent: { pageX: 200 + dx, pageY: 300 + dy } });
+      await fireEvent(el, 'responderRelease', { nativeEvent: {} });
+    };
+    // blocked: a nudge doesn't count as a move
+    await drag('jam-good-0', cell * 0.3, 0);
+    expect(screen.getByTestId('jam-moves')).toHaveTextContent('0 moves');
+    // clear the way (every slide of the solution but the last), then just nudge it
+    const path = jamPath(twin.size, twin.blocks)!;
+    for (const [id, to] of path.slice(0, -1)) {
+      const bk = twin.blocks.find((x) => x.id === id)!;
+      const from = bk.dir === 'h' ? bk.c : bk.r;
+      await drag(`jam-${bk.good ? 'good' : 'bad'}-${id}`, bk.dir === 'h' ? (to - from) * cell : 0, bk.dir === 'v' ? (to - from) * cell : 0);
+      slideTo(twin, id, to);
+    }
+    expect(onEnd).not.toHaveBeenCalled();
+    await drag('jam-good-0', cell * 0.3, 0);
+    await advance(800);
+    expect(onEnd).toHaveBeenCalledWith(true);
+  });
+});
+
 describe('the new games are in the rotation', () => {
   it('each has rules and a component the host can start', async () => {
     for (const id of ['feedSort', 'postCrush', 'postJam']) expect(MINIGAMES.some((g) => g.id === id)).toBe(true);

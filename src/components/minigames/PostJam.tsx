@@ -51,6 +51,8 @@ export const jamLayout = (size: number, W: number, H: number) => {
 };
 
 const PAD = 6;
+/** how far (in cells) the good post has to be dragged toward a clear exit to slide out on its own */
+const NUDGE = 0.12;
 
 /** The box, the hole and the blocks (also drawn still for the minigames screen) */
 export function JamBoard({ s, cell, left, top, onDrop, still }: { s: JamState; cell: number; left: number; top: number; onDrop?: (id: number, to: number) => void; still?: boolean }) {
@@ -117,7 +119,9 @@ const BlockView = memo(function BlockView({ bk, pos, won, s, cell, onDrop, still
         const d = drag.current;
         drag.current = null;
         if (!d) return;
-        const to = Math.round(d.at);
+        // the good post nudged toward the hole with nothing in the way: it just goes out
+        const out = bk.good && d.hi === s.size - bk.len && d.at - d.from > NUDGE;
+        const to = out ? d.hi : Math.round(d.at);
         onDrop?.(bk.id, to);
         // didn't move (or not allowed): back into its slot
         if (to === d.from) Animated.spring(v, { toValue: d.from * cell, friction: 7, tension: 160, useNativeDriver: NATIVE }).start();
