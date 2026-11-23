@@ -199,6 +199,8 @@ function randomAction(r: Rng): Action {
       return { kind };
     case 'reveal':
       return { kind, amount: Math.round(r() * 20) - 2 };
+    case 'tuneIn':
+      return { kind, type: r() < 0.9 ? t : ('nope' as TypeId) };
     case 'leave':
       return { kind, friend: r() < 0.8 ? pick(r, ['situationship', 'pets-see', 'dad']) : 'nobody' };
   }

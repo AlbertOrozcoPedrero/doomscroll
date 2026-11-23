@@ -78,7 +78,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'go-sleep-ok', scene: 'night', layer: 'modal', target: ['confirm-ok'], text: 'Good night.', wait: 'sleep', backOn: 'close' },
   // ---- the morning (short) ----
   { id: 'wake', scene: 'night-end', target: ['wake-button'], text: 'You made it. Wake up to spend your 🧠.', wait: 'wake' },
-  { id: 'offer', scene: 'shop', target: ['offer-demo-v-0'], title: 'The shop', text: 'Every morning: offers (friends, items, Trends) and packs. Each week also brings 2 vouchers: account upgrades. Tap this one.', wait: 'offer' },
+  { id: 'offer', scene: 'shop', target: ['offer-demo-v-0'], title: 'The shop', text: 'Every morning: offers (friends and items) and packs. Each week also brings 2 vouchers: account upgrades. Tap this one.', wait: 'offer' },
   { id: 'buy', scene: 'shop', layer: 'modal', target: ['buy-demo-v-0'], text: 'A bigger battery every night, for the rest of the run. Buy it.', wait: 'buy', backOn: 'close' },
   { id: 'algorithm', scene: 'shop', target: ['tab-algorithm'], text: 'My algorithm: everything you’ve tuned so far.', wait: 'tab:algorithm' },
   { id: 'next-night', scene: 'shop', target: ['start-night'], text: 'Packs let you pick cards; Refresh re-rolls the offers. Now, on to Sunday.', wait: 'startNight' },

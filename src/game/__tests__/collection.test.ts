@@ -41,8 +41,8 @@ describe('collection', () => {
     expect(v).toContain('food-see'); // The Foodie Lurker
     expect(v).toContain('cozy-like'); // Food + ASMR
     expect(v).not.toContain('pets-see');
-    // items name no category now: none match
-    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries)).toHaveLength(0);
+    // only the Tune In of that category names one
+    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries).map((e) => e.id)).toEqual(['tunein-pets']);
   });
 
   it('filters by value (Seen / Like / Share)', () => {

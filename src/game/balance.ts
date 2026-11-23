@@ -110,6 +110,8 @@ export interface Balance {
     revealUncommon: number;
     revealRare: number;
     revealLegend: number;
+    /** Tune In items (one per good category, uncommon): offer weight × this each, so the 8 together are about as likely as 2 other uncommons */
+    tuneInWeight: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -554,6 +556,7 @@ export const BASE: Balance = {
     revealUncommon: 8,
     revealRare: 12,
     revealLegend: 18,
+    tuneInWeight: 0.25,
   },
 
   skip: {
@@ -693,8 +696,8 @@ export const BASE: Balance = {
     offers: 3,
     // category upgrades are off for now (weight 0)
     // feed tweaks are off for now too (weight 0)
-    // feed = [Category] Trend offers (used right away)
-    offerKindWeights: { phone: 2, feed: 1.5, category: 0, friends: 3, items: 2.5 },
+    // feed = [Category] Trend offers: retired (weight 0; Tune In items do the job). The +% code stays for old saves / events.
+    offerKindWeights: { phone: 2, feed: 0, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
     friendPrice: { common: 35, uncommon: 55, rare: 80 },
     itemPrice: { common: 15, uncommon: 30, rare: 60, legend: 120 },

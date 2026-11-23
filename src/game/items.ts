@@ -6,7 +6,7 @@
  *
  *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
  *   uncommon  Fast Charger, Energy Drink, Like Bundle, Share Pass, Trending Pack, Double Down,
- *             Friend Request, Upgrade Token
+ *             Friend Request, Upgrade Token, Tune In: [Category] (one per good category: the next post is that category)
  *   rare      Like Storm, Share Spree, Bookmark, Glow Up, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
@@ -16,7 +16,7 @@
  */
 import { Balance, BASE } from './balance';
 import { runBalance } from './locations';
-import { TYPES } from './content';
+import { TYPES, TYPE_MAP } from './content';
 import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
 
@@ -46,7 +46,7 @@ export interface ItemInfo {
   rarity: ItemRarity;
   family: ItemFamily;
   badge: ItemBadge;
-  /** the category (Trend items): shown on the badge */
+  /** the category (Tune In items): shown on the badge */
   type?: TypeId;
 }
 
@@ -68,7 +68,7 @@ interface ItemDef {
   actions: (b: Balance) => Action[];
   grant?: (b: Balance) => ItemGrant;
   type?: TypeId;
-  /** offer weight × this (the 8 Trends together are about as likely as 2 other commons) */
+  /** offer weight × this (Tune In items use balance → items.tuneInWeight) */
   weight?: number;
 }
 
@@ -91,6 +91,12 @@ const reveal = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) =>
   id, family: 'reveal', rarity, badge: 'lighthouse', name,
   description: (b) => `[icon:lighthouse] Reveal ${n(b)} more upcoming posts, 1 less each scroll`,
   actions: (b) => [{ kind: 'reveal', amount: n(b) }],
+});
+/** Tune In: the next post is this category (stack them to tune the posts after it too) */
+const tuneIn = (t: TypeId): ItemDef => ({
+  id: `tunein-${t}`, family: 'feed', rarity: 'uncommon', badge: 'type', type: t, name: `Tune In: ${TYPE_MAP[t].label}`,
+  description: () => `The next post is [type:${t}]`,
+  actions: () => [{ kind: 'tuneIn', type: t }],
 });
 const upgrades = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
   id, family: 'upgrades', rarity, badge: 'upgrade', name,
@@ -118,6 +124,7 @@ const DEFS: ItemDef[] = [
   { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', badge: 'brain', name: 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
   friends('friendrequest', 'Friend Request', 'uncommon', (b) => b.items.friendsUncommon, false),
   upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
+  ...GOOD_TYPES.map(tuneIn),
   // ---- rare ----
   { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
   { id: 'sharespree', family: 'charges', rarity: 'rare', badge: 'share', name: 'Share Spree', description: (b) => `+${b.items.shareSpreeShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.shareSpreeShares }] },
@@ -188,7 +195,7 @@ export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: 
 /** Offer weight: by rarity (balance → items.rarityWeights). */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
-  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.weight ?? 1) : 0;
+  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.family === 'feed' ? b.items.tuneInWeight : p.def.weight ?? 1) : 0;
 }
 
 /** A random item (shop odds) */

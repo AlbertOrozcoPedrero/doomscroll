@@ -475,7 +475,7 @@ function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
 }
 /** After actions ran: re-roll the upcoming post if the feed changed, then check the end. */
 function settle(ctx: Ctx, before: NightState, out: NightState): NightState {
-  const feedChanged = out.runDelta?.typeBias !== before.runDelta?.typeBias || out.buffs.some((bf, k) => bf.weightMult !== undefined && before.buffs[k] !== bf);
+  const feedChanged = out.runDelta?.typeBias !== before.runDelta?.typeBias || out.tunedIn !== before.tunedIn || out.buffs.some((bf, k) => bf.weightMult !== undefined && before.buffs[k] !== bf);
   const next = checkEnd(out);
   return feedChanged && !next.ended && next.posts.length > next.index + 1 ? refreshUpcoming(ctx, next) : next;
 }
@@ -983,6 +983,8 @@ function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
   while (n.posts[j] && n.posts[j].seen) j++;
   const posts = n.posts.slice();
   posts[j] = feedPost(ctx, n, j);
+  // later posts already made for a tuned slot (Tune In) follow it too
+  for (let k = j + 1; k < posts.length; k++) if (!posts[k].seen && n.tunedIn?.[k]) posts[k] = feedPost(ctx, n, k);
   return { ...n, posts };
 }
 
@@ -1025,6 +1027,9 @@ export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(
 
 /** The post for feed slot `j`: a saved post coming back, or a new one. */
 function feedPost(ctx: Ctx, n: NightState, j: number): Post {
+  // Tune In: this slot is that category (the rest of the post is rolled as usual)
+  const tuned = n.tunedIn?.[j];
+  if (tuned) return generatePost(ctx, n, j, { type: tuned });
   const p = n.comebacks?.[j];
   if (!p) return generatePost(ctx, n, j);
   return {

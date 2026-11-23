@@ -425,6 +425,8 @@ export interface NightState {
   itemsUsed?: number;
   /** Extra upcoming posts revealed tonight (items): 1 less each scroll */
   revealBonus?: number;
+  /** Tune In: feed slot → the category that slot will be (set by items; survives re-rolls) */
+  tunedIn?: Record<number, TypeId>;
   /** Friends who left you tonight: they stop working now and are gone when the night is banked */
   left?: string[];
 }

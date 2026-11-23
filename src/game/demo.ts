@@ -28,14 +28,14 @@ export const DEMO_SCRIPT: PostSpec[] = [
   /* 13 */ { type: 'crypto', rarity: 'common', combo: null, share: null, view: 2, like: 12 },
 ];
 
-/** The morning after the demo night, like a real one: a friend, an item and a Trend as offers; a Friend, an Item and a Boost pack. */
+/** The morning after the demo night, like a real one: a friend and two items (one a Tune In) as offers; a Friend, an Item and a Boost pack. */
 const demoShop = (day: number): ShopState => ({
   day,
   rerolls: 0,
   offers: [
     { id: 'demo-of-0', kind: 'friends', key: 'travel-like', sold: false },
     { id: 'demo-of-1', kind: 'items', key: 'charger', sold: false },
-    { id: 'demo-of-2', kind: 'feed', key: 'travel:1', sold: false },
+    { id: 'demo-of-2', kind: 'items', key: 'tunein-travel', sold: false },
   ],
   packs: [
     { id: 'demo-pack-0', packId: 'friends', sold: false },

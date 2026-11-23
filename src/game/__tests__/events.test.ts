@@ -121,10 +121,10 @@ describe('items', () => {
     for (const k of allItemKeys()) {
       expect(itemActions(k, b).length > 0 || !!itemGrant(k, b)).toBe(true);
       expect(itemInfo(k).name).not.toBe(k);
-      expect(itemWeight(k, b)).toBe(b.items.rarityWeights[itemInfo(k).rarity]);
+      expect(itemWeight(k, b)).toBe(b.items.rarityWeights[itemInfo(k).rarity] * (itemInfo(k).family === 'feed' ? b.items.tuneInWeight : 1));
     }
     const count = (r: string) => allItemKeys().filter((k) => itemInfo(k).rarity === r).length;
-    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([6, 9, 9, 5]);
+    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([6, 9 + 8, 9, 5]); // + 8 Tune In (one per good category)
   });
 
   it('using each item changes the night and logs it', () => {

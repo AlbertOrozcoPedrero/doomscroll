@@ -57,7 +57,7 @@ import { NightState, SaveData, UpgradeId } from '../types';
 export const COMPONENTS = [
   'friends',
   'boosts',
-  'trends',
+  'tuneIn',
   'vouchers',
   'items',
   'packs',
@@ -75,7 +75,7 @@ export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
   friends: 'Friends',
   boosts: 'Boosts (category levels)',
-  trends: 'Trends (feed)',
+  tuneIn: 'Tune In items',
   vouchers: 'Vouchers (account)',
   items: 'Items',
   packs: 'Buying packs',
@@ -227,7 +227,7 @@ export const levelsOf = (s: SaveData) =>
 export function kindAllowed(kind: string, off: Set<Component>): boolean {
   if (kind === 'friends') return !off.has('friends');
   if (kind === 'items') return !off.has('items');
-  if (kind === 'feed') return !off.has('trends');
+  if (kind === 'feed') return true; // Trend offers are retired (weight 0)
   if (kind === 'category') return !off.has('boosts');
   if (kind === 'phone') return !off.has('vouchers');
   return true;
