@@ -408,7 +408,8 @@ function describeOneBonus(e: ShareEffect): string {
 
 /** Friends who'd take this post: same category (your mum takes any), not shared with yet tonight. Any-category friends come last. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
-  if (!post || !post.share || post.shared || sharesLeft(ctx, night) <= 0) return [];
+  // a reported or saved post can't be shared
+  if (!post || !post.share || post.shared || post.reported || post.saved || sharesLeft(ctx, night) <= 0) return [];
   // your mum (any category) only passes on the share's 🧠, so she can't take a share that has none
   const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id) && (!FRIEND_MAP[id].anyCategory || shareBrains(post) > 0));
   return [...ok.filter((id) => !FRIEND_MAP[id].anyCategory), ...ok.filter((id) => FRIEND_MAP[id].anyCategory)];
@@ -1037,7 +1038,8 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
 
 export function reportCurrent(ctx: Ctx, night: NightState): NightState {
   const post = current(night);
-  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.reportsLeft <= 0) return night;
+  // a report rules out everything else on the post (so it can't come after a like, a save or a share)
+  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || post.shared || night.reportsLeft <= 0) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, reported: true };
   const { factor, min } = ctx.b.report;
@@ -1100,7 +1102,8 @@ export function followCurrent(ctx: Ctx, night: NightState): NightState {
 
 export function saveCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
-  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.saved || night.savesLeft <= 0) return night;
+  // a save only needs the post not reported: you can like / share a good post and still save it for tomorrow
+  if (night.ended || !post || !isInteractive(post) || post.reported || post.saved || night.savesLeft <= 0) return night;
   const saved: Post = { ...post, saved: true };
   const posts = night.posts.slice();
   posts[night.index] = saved;

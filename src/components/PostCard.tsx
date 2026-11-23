@@ -326,10 +326,11 @@ function PostCardBase(p: Props) {
   // Scroll only when the content is taller than the visible scroll area.
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
-  const free = interactive && !post.liked && !post.reported && !post.saved;
-  const canLike = free && counts.likes > 0;
-  const canReport = free && counts.reports > 0;
-  const canSave = free && counts.saves > 0;
+  // like: not after a report or a save · report: rules out everything else · save: only not after a report
+  // (share: not after a report or a save, worked out in shareTargets)
+  const canLike = interactive && !post.liked && !post.reported && !post.saved && counts.likes > 0;
+  const canReport = interactive && !post.reported && !post.liked && !post.saved && !post.shared && counts.reports > 0;
+  const canSave = interactive && !post.saved && !post.reported && counts.saves > 0;
 
   const like = () => {
     if (!canLike) return;
