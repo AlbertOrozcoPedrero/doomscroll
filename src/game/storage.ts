@@ -7,6 +7,9 @@ import { FRIEND_MAP, STARTER_FRIENDS } from './friends';
 /** The old friend roster (Nov 2026) was replaced: a friend that no longer exists gives back 30 🧠 per level */
 const retiredFriendsRefund = (ids: string[] | undefined, levels: Record<string, number> | undefined) =>
   (ids ?? []).filter((id) => !FRIEND_MAP[id]).reduce((acc, id) => acc + 30 * (levels?.[id] ?? 1), 0);
+/** Friends no longer level up: old saves get 15 🧠 back per extra level of the friends they keep */
+const friendLevelsRefund = (ids: string[] | undefined, levels: Record<string, number> | undefined) =>
+  (ids ?? []).filter((id) => FRIEND_MAP[id]).reduce((acc, id) => acc + 15 * Math.max(0, (levels?.[id] ?? 1) - 1), 0);
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { isItemKey } from './items';
 import { PACK_MAP } from './shop';
@@ -87,12 +90,12 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
       appLevels: p.appLevels ?? {},
       // retired items (Hype, Spotlight, Mute, post makers…) are dropped: 15 🧠 back each
-      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !isItemKey(k)).length,
+      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + friendLevelsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !isItemKey(k)).length,
       shop: migrateShop(p.shop),
       openPack,
       // starter friends (none now: old saves keep your mum if they have her); retired friends are dropped (refunded above)
       friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? []).filter((id) => FRIEND_MAP[id])],
-      friendLevels: p.friendLevels ?? {},
+      friendLevels: undefined,
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,
       items: (p.items ?? []).filter(isItemKey),
       // tag buffs are gone

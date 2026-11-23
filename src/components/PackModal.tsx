@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { Choice, describeChange, friendLevel, PackDef, parseCategory } from '../game/shop';
+import { Choice, describeChange, PackDef, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
@@ -428,8 +428,7 @@ function FriendSuggestions({ open, save, installed, slots, onPick, onDone }: { o
   const add = (c: Choice) => {
     if (done) return;
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    // a friend you already have levels up: no slot needed
-    if (full && !installed.includes(c.key)) setReplacing(c);
+    if (full) setReplacing(c);
     else onPick(c);
   };
   if (replacing) {
@@ -461,8 +460,7 @@ function FriendSuggestions({ open, save, installed, slots, onPick, onDone }: { o
           <FriendRow
             key={c.key}
             id={c.key}
-            level={installed.includes(c.key) ? friendLevel(save, c.key) + 1 : 1}
-            action={<FriendButton label={installed.includes(c.key) ? 'Level up' : 'Add'} onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />}
+            action={<FriendButton label="Add" onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />}
           />
         ))}
       </View>

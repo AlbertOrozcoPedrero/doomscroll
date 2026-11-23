@@ -74,7 +74,6 @@ export function makeDemoSave(): SaveData {
     dopamine: 300,
     upgrades: { ...s.upgrades, likes: 3, reports: 1, saves: 2, follows: 2, battery: 1 },
     friends: ['mum', 'friends-like', 'food-like', 'jetset-likex', 'wholesome-see'],
-    friendLevels: { 'friends-like': 2 },
     apps: [],
     followed: [followed],
     items: ['powerbank', 'likecoupon', 'espresso'],

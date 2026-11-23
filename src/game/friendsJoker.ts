@@ -238,8 +238,8 @@ export function jokerFriends(friend: MakeFriend): FriendDef[] {
     friend('ghost', 'The Ghost', '👻', '#cfd8dc', 'rare', null, 'ghost', (_v, run) => {
       const n = run?.friendState.ghost?.nights;
       return {
-        description: `After ${R.ghostNights} nights with you, unfriend him: a random friend you have gets a copy (+1 level)${n !== undefined ? ` (now ${n} ${n === 1 ? 'night' : 'nights'})` : ''}`,
-        hooks: { onUnfriend: { kind: 'clone', afterNights: R.ghostNights } },
+        description: `After ${R.ghostNights} nights with you, unfriend him: a random [rarity:rare] friend you don't have takes his place${n !== undefined ? ` (now ${n} ${n === 1 ? 'night' : 'nights'})` : ''}`,
+        hooks: { onUnfriend: { kind: 'summon', afterNights: R.ghostNights, rarity: 'rare' } },
       };
     }),
   ];

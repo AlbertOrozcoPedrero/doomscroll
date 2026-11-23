@@ -70,8 +70,8 @@ export interface AppHooks {
   freeBoostPacks?: boolean;
   /** Miss the target with at least `minPct` of it: you survive (start the next night at `sleepPct` sleepiness) and this friend leaves */
   survive?: { minPct: number; sleepPct: number };
-  /** Unfriending them does something: turn tonight's boss off / (after `afterNights` nights with you) a copy of a random friend you have */
-  onUnfriend?: { kind: 'bossOff' } | { kind: 'clone'; afterNights: number };
+  /** Unfriending them does something: turn tonight's boss off / (after `afterNights` nights with you) a random friend of that rarity you don't have joins */
+  onUnfriend?: { kind: 'bossOff' } | { kind: 'summon'; afterNights: number; rarity: 'common' | 'uncommon' | 'rare' | 'legend' };
   /** Leaves you when the night is banked, once this is true */
   leavesWhen?: (state: FriendState, run: RunInfo) => boolean;
 }

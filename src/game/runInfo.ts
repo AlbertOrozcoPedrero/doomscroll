@@ -65,13 +65,12 @@ export function runInfo(save: SaveData, friends: string[] = save.friends): RunIn
 export function nightPassed(save: SaveData, gone: string[], rng: Rng): SaveData {
   let s = friendNightPassed(save);
   const run = runInfo(s);
-  const hooks = friendHooks(s.friends, s.friendLevels, run);
+  const hooks = friendHooks(s.friends, run);
   const out = new Set(gone);
   for (const h of hooks) if (h.friendId && h.leavesWhen?.(s.friendState?.[h.friendId] ?? { nights: 0, since: 0 }, run)) out.add(h.friendId);
   if (out.size) {
     const friends = s.friends.filter((id) => !out.has(id));
-    const levels = Object.fromEntries(Object.entries(s.friendLevels ?? {}).filter(([id]) => !out.has(id)));
-    s = syncFriendState({ ...s, friends, friendLevels: levels });
+    s = syncFriendState({ ...s, friends });
   }
   const copies = hooks.filter((h) => h.morningCopyItem && h.friendId && !out.has(h.friendId)).length;
   for (let i = 0; i < copies && s.items.length > 0; i++) {

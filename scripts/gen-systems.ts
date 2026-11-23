@@ -8,7 +8,7 @@ import { BASE, DIFFICULTIES, roundPrice, UNLIMITED_SLOTS } from '../src/game/bal
 import { NIGHTS_PER_WEEK } from '../src/game/run';
 import { TAGS, tagScope, TYPES, UNIVERSAL_TAGS } from '../src/game/content';
 import { UPGRADES } from '../src/game/economy';
-import { friendMaxLevel, FRIENDS, friendText } from '../src/game/friends';
+import { FRIENDS, friendText } from '../src/game/friends';
 import { PACKS } from '../src/game/shop';
 import { allItemKeys, itemInfo, itemsByFamily } from '../src/game/items';
 import { ACTION_KINDS, EVENT_TYPES } from '../src/game/events';
@@ -118,8 +118,8 @@ p('### Packs (pick from cards; tier is random)', '', 'Tiers: basic, **Trending**
 for (const pk of PACKS) p(`| ${pk.icon} ${pk.name} | ${pk.size} | ${pk.picks} | ${roundPrice(pk.baseCost, b)} | ${pk.weight || 'hidden'} |`);
 p('', `Pack prices +${b.shop.packPriceGrowthPerNight * 100}% per night.`, '');
 
-p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', `Anonymous for now (no names; random generation planned). Effects are always on. Applied after apps. Silenced by the Group Chat Muted boss. **Levels:** getting a friend you already have (shop offer or Friend Requests pack) levels it up, up to Lv ${b.friends.maxLevel}; each level makes its effect stronger, and removing it gives back the rarity value × its level (${Object.entries(b.friends.unfriendValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠 per level).`, '', `| Friend | Category (shares) | Rarity | Lv 1 | Lv ${b.friends.maxLevel} |`, '|---|---|---|---|---|');
-for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(friendText(f, 1))} | ${friendMaxLevel(f.id) > 1 ? plain(friendText(f, b.friends.maxLevel)) : "doesn't level"} |`);
+p(`## 8. Friends (${b.friends.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.friends.slots}`}, from Friend Request packs)`, '', `Anonymous for now (no names; random generation planned). Effects are always on. Applied after apps. Silenced by the Group Chat Muted boss. You can have each friend once (friends don't level up); removing one gives back its rarity value (${Object.entries(b.friends.unfriendValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠; legends like rares).`, '', `| Friend | Category (shares) | Rarity | Effect |`, '|---|---|---|---|');
+for (const f of FRIENDS) p(`| ${f.avatar} ${f.title} | ${TYPE_LABEL[f.type]} | ${f.rarity} | ${plain(friendText(f))} |`);
 p('');
 
 p(`## 9. Apps (${b.apps.slots >= UNLIMITED_SLOTS ? 'no limit' : `max ${b.apps.slots}`}, from promoted posts in the feed → real rewarded ad)`, '', `Applied **in list order, top → bottom**, before friends. 0–${b.appAds.chances.length} promoted apps per night (${b.appAds.chances.map((c) => c * 100 + '%').join(' / ')}). **Levels:** a promoted post for an app you already have levels it up (up to Lv ${b.apps.maxLevel}), like friends; uninstalling gives back the rarity value × its level (${Object.entries(b.apps.sellValue).map(([r, v]) => `${r} ${v}`).join(', ')} 🧠 per level). Rarity shows as the same C / U / R badge as friends.`, '', `| App | Rarity | Lv 1 | Lv ${b.apps.maxLevel} |`, '|---|---|---|---|');

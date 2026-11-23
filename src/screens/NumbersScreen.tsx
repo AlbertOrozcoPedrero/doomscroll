@@ -185,8 +185,8 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
 
         <Section title="Friends and apps">
           <Line label="Odds by rarity" value={`common ${pct(b.friends.rarityWeights.common)} · uncommon ${pct(b.friends.rarityWeights.uncommon)} · rare ${pct(b.friends.rarityWeights.rare)} · legend ${pct(b.friends.rarityWeights.legend)} of friend offers; every friend of a rarity has the same chance`} />
-          <Line label="Friend price" value={`${b.shop.friendPrice.common} / ${b.shop.friendPrice.uncommon} / ${b.shop.friendPrice.rare}; removing gives ${b.friends.unfriendValue.common} / ${b.friends.unfriendValue.uncommon} / ${b.friends.unfriendValue.rare} × level`} />
-          <Line label="Levels" value={`up to Lvl ${b.friends.maxLevel} (another copy = +1); value = base + per level × (level − 1)`} />
+          <Line label="Friend price" value={`${b.shop.friendPrice.common} / ${b.shop.friendPrice.uncommon} / ${b.shop.friendPrice.rare}; removing gives ${b.friends.unfriendValue.common} / ${b.friends.unfriendValue.uncommon} / ${b.friends.unfriendValue.rare} (legends like rares)`} />
+          <Line label="Each friend once" value="friends don't level up: a friend you have is never offered again" />
           <Line label="Apps" value={`promoted in the feed: ${pct(b.appAds.chances[0])} of nights one, ${pct(b.appAds.chances[0] * (b.appAds.chances[1] ?? 0))} two (posts ${b.appAds.slotMin}–${b.appAds.slotMax}); rarity odds ${pct(b.apps.rarityWeights.common)} / ${pct(b.apps.rarityWeights.uncommon)} / ${pct(b.apps.rarityWeights.rare)}; up to Lvl ${b.apps.maxLevel}; uninstall ${b.apps.sellValue.common} / ${b.apps.sellValue.uncommon} / ${b.apps.sellValue.rare} × level`} />
         </Section>
 

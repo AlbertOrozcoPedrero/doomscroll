@@ -94,7 +94,7 @@ export interface Balance {
     /** Double Down / Big Double Down: doubles tonight's 🧠 so far, adding at most this (All In: no max) */
     doubleDownMax: number;
     bigDoubleDownMax: number;
-    /** Friend Request / Two Requests / Group Invite: random friends (a friend you have levels up) */
+    /** Friend Request / Two Requests / Group Invite: random friends you don't have (if you have room) */
     friendsUncommon: number;
     friendsRare: number;
     friendsLegend: number;
@@ -167,8 +167,8 @@ export interface Balance {
   >;
 
   /**
-   * Friend effects, by role (see friends.ts: the roster is generated from roles): value at level L is
-   * base + perLevel × (L − 1). perLevel 0 = those friends don't level up.
+   * Friend effects, by role (see friends.ts: the roster is generated from roles): the number each one uses.
+   * Friends don't level up: you can have each friend once.
    *   catAdd   common: [see] / [like] / [share] +N on one category
    *   pairAdd  uncommon: +N on a pair of categories      pairMult  uncommon: ×N on a pair
    *   charge   +N likes / shares / reports every night   perFriend +N per friend you have
@@ -176,8 +176,8 @@ export interface Balance {
    *   remove   rare: a bad category never shows up
    * The Balatro-joker friends (friendsJoker.ts) have one role each, named after the friend; their other fixed numbers are in friendRules.
    */
-  friendFx: Record<FriendFxId, { base: number; perLevel: number }>;
-  /** Fixed numbers of the Balatro-joker friends (what levels up is in friendFx) */
+  friendFx: Record<FriendFxId, number>;
+  /** More fixed numbers of the Balatro-joker friends (their main number is in friendFx) */
   friendRules: {
     /** The Gambler: every Nth post */
     gamblerEvery: number;
@@ -247,11 +247,11 @@ export interface Balance {
   apps: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
 
   /**
-   * unfriendValue is per level: removing a Lv 3 friend gives 3× it. Another copy of a friend you have levels it up (to maxLevel).
+   * unfriendValue: 🧠 back when you remove a friend, by rarity (legends like rares). You can have each friend once.
    * rarityWeights: the share of friend offers (packs, shop, grants) each rarity gets; within a rarity every friend has the same chance,
    * so adding friends to a rarity never changes how often that rarity shows up.
    */
-  friends: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number; legend: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
+  friends: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number; legend: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
 
   /**
    * Promoted-app posts in the feed. Installing one plays a real rewarded ad, then the app
@@ -585,56 +585,56 @@ export const BASE: Balance = {
 
   friendFx: {
     // toned down: friends were too strong
-    catAdd: { base: 2, perLevel: 1 },
-    pairAdd: { base: 3, perLevel: 1 },
-    pairMult: { base: 1.5, perLevel: 0.25 },
-    charge: { base: 1, perLevel: 1 },
+    catAdd: 2,
+    pairAdd: 3,
+    pairMult: 1.5,
+    charge: 1,
     // The Networker / Clout Chaser / Connector: +N per friend you have (themselves included)
-    perFriend: { base: 3, perLevel: 1 },
-    anyAdd: { base: 6, perLevel: 2 },
-    // Your dad: ×3 on every good post: very strong, so it doesn't level
-    anyMult: { base: 3, perLevel: 0 },
-    remove: { base: 0, perLevel: 0 },
+    perFriend: 3,
+    anyAdd: 6,
+    // Your dad: ×3 on every good post
+    anyMult: 3,
+    remove: 0,
     // ---- Balatro-joker friends (friendsJoker.ts) ----
-    gambler: { base: 0.5, perLevel: 0.1 }, // chance of an item on every 8th post
-    icecream: { base: 10, perLevel: 3 }, // [see] +N on the first post, 1 less each post
-    simp: { base: 1, perLevel: 0 }, // +1 like per report you'd have, no reports
-    mathnerd: { base: 6, perLevel: 2 }, // [like] +N on Fibonacci posts
-    regular: { base: 2, perLevel: 0.5 }, // every 6th like ×N
-    stargazer: { base: 0.25, perLevel: 0.05 }, // chance a like levels its category
-    glowguru: { base: 0, perLevel: 0 }, // rare posts go viral
-    doomer: { base: 2, perLevel: 1 }, // [see] +N per bad post seen tonight
-    tarot: { base: 1, perLevel: 0 }, // items every night
-    psychic: { base: 1, perLevel: 0 }, // legend item for the 6th post liked + shared
-    loner: { base: 0.25, perLevel: 0.1 }, // ×(1 + N per empty friend slot)
-    stuntkid: { base: 12, perLevel: 4 }, // [see] +N, −2 likes
-    hater: { base: 1, perLevel: 0 }, // first report: +N like level to the most-liked category
-    screenshotter: { base: 1, perLevel: 0 }, // first like saves the post
-    grandma: { base: 0, perLevel: 0 }, // no bosses
-    minimalist: { base: 3, perLevel: 1 }, // [like] +N per like left
-    likesaver: { base: 6, perLevel: 2 }, // +N 🧠 per like left at night end
-    reportsaver: { base: 6, perLevel: 2 }, // per report left
-    sharesaver: { base: 6, perLevel: 2 }, // per share left
-    sponsor: { base: 15, perLevel: 5 }, // +N 🧠 at night end
-    planner: { base: 10, perLevel: 4 }, // [like] +N on the category of the night
-    trendsetter: { base: 1.5, perLevel: 0.25 }, // ×N on the category of the night
-    earlybird: { base: 2, perLevel: 1 }, // the first post counts its Seen N more times
-    hacker: { base: 1, perLevel: 0 }, // posts 2–5 count their Seen N more times
-    stan: { base: 2, perLevel: 1 }, // [like] +N per like of that category this run
-    witch: { base: 1, perLevel: 1 }, // [like] +N per item used this run
-    picky: { base: 3, perLevel: 1 }, // [like] +N per pack closed without picking
-    shopaholic: { base: 2, perLevel: 1 }, // [like] +N per shop refresh
-    nostalgic: { base: 0.25, perLevel: 0.1 }, // ×(1 + N per skipped night)
-    dreamer: { base: 0.5, perLevel: 0.1 }, // chance of an item when you open a pack
-    coach: { base: 0, perLevel: 0 }, // Boost packs free
-    littlebro: { base: 0, perLevel: 0 }, // copies an item every morning
-    situationship: { base: 15, perLevel: 5 }, // [like] +N, may leave
-    ramen: { base: 2, perLevel: 0.25 }, // [see] ×N, drops per post
-    partyanimal: { base: 10, perLevel: 5 }, // the next N posts count ×2
-    bookworm: { base: 5, perLevel: 1 }, // +N saves, 1 fewer each night
-    rideordie: { base: 0, perLevel: 0 }, // covers a missed target once
-    wrestler: { base: 0, perLevel: 0 }, // unfriend on a boss night: no boss
-    ghost: { base: 0, perLevel: 0 }, // unfriend after 2 nights: clone a friend
+    gambler: 0.5, // chance of an item on every 8th post
+    icecream: 10, // [see] +N on the first post, 1 less each post
+    simp: 1, // +1 like per report you'd have, no reports
+    mathnerd: 6, // [like] +N on Fibonacci posts
+    regular: 2, // every 6th like ×N
+    stargazer: 0.25, // chance a like levels its category
+    glowguru: 0, // rare posts go viral
+    doomer: 2, // [see] +N per bad post seen tonight
+    tarot: 1, // items every night
+    psychic: 1, // legend item for the 6th post liked + shared
+    loner: 0.25, // ×(1 + N per empty friend slot)
+    stuntkid: 12, // [see] +N, −2 likes
+    hater: 1, // first report: +N like level to the most-liked category
+    screenshotter: 1, // first like saves the post
+    grandma: 0, // no bosses
+    minimalist: 3, // [like] +N per like left
+    likesaver: 6, // +N 🧠 per like left at night end
+    reportsaver: 6, // per report left
+    sharesaver: 6, // per share left
+    sponsor: 15, // +N 🧠 at night end
+    planner: 10, // [like] +N on the category of the night
+    trendsetter: 1.5, // ×N on the category of the night
+    earlybird: 2, // the first post counts its Seen N more times
+    hacker: 1, // posts 2–5 count their Seen N more times
+    stan: 2, // [like] +N per like of that category this run
+    witch: 1, // [like] +N per item used this run
+    picky: 3, // [like] +N per pack closed without picking
+    shopaholic: 2, // [like] +N per shop refresh
+    nostalgic: 0.25, // ×(1 + N per skipped night)
+    dreamer: 0.5, // chance of an item when you open a pack
+    coach: 0, // Boost packs free
+    littlebro: 0, // copies an item every morning
+    situationship: 15, // [like] +N, may leave
+    ramen: 2, // [see] ×N, drops per post
+    partyanimal: 10, // the next N posts count ×2
+    bookworm: 5, // +N saves, 1 fewer each night
+    rideordie: 0, // covers a missed target once
+    wrestler: 0, // unfriend on a boss night: no boss
+    ghost: 0, // unfriend after 2 nights: clone a friend
   },
 
   friendRules: { gamblerEvery: 8, regularEvery: 6, psychicSlot: 6, stuntLikes: 2, hackerSlots: [2, 5], situationshipLeave: 1 / 6, ramenDecay: 0.01, partyMult: 2, bonesMinPct: 0.75, bonesSleep: 0.5, ghostNights: 2 },
@@ -683,7 +683,7 @@ export const BASE: Balance = {
 
   // 5 friends at most: they all sit in the story bar on top of the feed
   // rarity shares kept from the old per-friend weights (24 commons ×0.6, 18 uncommons ×0.3, 18 rares ×0.1, your dad as a rare)
-  friends: { slots: 5, maxLevel: 5, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  friends: { slots: 5, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 

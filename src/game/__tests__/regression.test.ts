@@ -235,12 +235,12 @@ describe('engine regression checks', () => {
   assert.equal(w.friends.length, 1, 'friend added (runs start with no friends)');
   for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see', 'cozy-see']) w = addFriend(w, id);
   assert.equal(w.friends.length, 5, 'at most 5 friends (the story bar)');
-  // your mum: a legend like your dad, offered and sold like any friend, doesn't level
+  // your mum: a legend like your dad, offered and sold like any friend
   assert.ok(friendCandidates({ ...w, friends: [] }).some((f) => f.id === 'mum'));
   const withMum = addFriend({ ...w, friends: [] }, 'mum');
   assert.deepEqual(withMum.friends, ['mum']);
   assert.equal(unfriend(withMum, 'mum').friends.length, 0);
-  assert.ok(!friendCandidates(withMum).some((f) => f.id === 'mum'), 'she does not level up');
+  assert.ok(!friendCandidates(withMum).some((f) => f.id === 'mum'), 'a friend you have is never offered again');
   // friend perks apply: Marta +3 on likes
   const fctx = ctxFromSave({ ...newSave(1), friends: ['friends-like'] });
   const plain = startNight(newSave(1));

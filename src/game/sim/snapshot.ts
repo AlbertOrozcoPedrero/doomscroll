@@ -52,7 +52,7 @@ export function catalog(): CatalogEntry[] {
     const c = describeChoice(kind as never, key, s);
     out.push({ id: `${kind}:${key}`, kind, name: c.title.replace(/\s*·\s*Lvl.*$/, ''), icon: c.icon, rarity: c.rarity, text: plain(c.description), ...extra });
   };
-  for (const f of FRIENDS) if (!f.starter) entry('friends', f.id, { text: plain(friendText(f, 1)) + (f.types.length ? ` · shares: ${f.types.map((t) => TYPE_MAP[t].label).join(', ')}` : '') });
+  for (const f of FRIENDS) if (!f.starter) entry('friends', f.id, { text: plain(friendText(f)) + (f.types.length ? ` · shares: ${f.types.map((t) => TYPE_MAP[t].label).join(', ')}` : '') });
   for (const k of allItemKeys()) entry('items', k, { text: plain(itemInfo(k).description) });
   const good = TYPES.filter((t) => t.positive).map((t) => t.id);
   for (const t of good) entry('category', t);

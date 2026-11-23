@@ -97,7 +97,7 @@ function effectGroup(h: AppHooks, text: string, special?: boolean): string {
 export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   const out: CollectionEntry[] = [];
   for (const f of FRIENDS) {
-    const { description, hooks } = f.at(1);
+    const { description, hooks } = f.at();
     out.push({
       id: f.id,
       tab: 'friends',

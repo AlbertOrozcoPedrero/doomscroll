@@ -76,11 +76,11 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
   };
 
   // Trends are used right away (they crumble), so their button says Use
-  const verb = offer.kind === 'friends' ? (owned ? 'Level up' : 'Add') : offer.kind === 'feed' ? 'Use' : 'Buy';
+  const verb = offer.kind === 'friends' ? 'Add' : offer.kind === 'feed' ? 'Use' : 'Buy';
   const label = offer.sold
-    ? owned ? 'Levelled up' : offer.kind === 'feed' ? 'Used' : 'Sold'
+    ? owned ? 'Added' : offer.kind === 'feed' ? 'Used' : 'Sold'
     : cost === null
-      ? offer.kind === 'friends' ? 'Friends full' : 'Full'
+      ? offer.kind === 'friends' ? (owned ? 'Already your friend' : 'Friends full') : 'Full'
       : `${verb} · 🧠 ${cost}`;
   const effect = <RichText text={choiceEffect(save, c)} size={10} color={colors.textDim} center iconTypes />;
   const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-BOB, BOB] });

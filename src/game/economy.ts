@@ -159,7 +159,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     apps: [],
     appLevels: {},
     friends: [...STARTER_FRIENDS],
-    friendLevels: {},
     shop: null,
     items: [],
     nextNightBuffs: [],

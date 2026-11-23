@@ -27,7 +27,7 @@ import {
   tick,
 } from '../engine';
 import { applyActions } from '../events';
-import { friendMaxLevel, FRIEND_MAP } from '../friends';
+import { FRIEND_MAP } from '../friends';
 import { itemInfo } from '../items';
 import { newSave } from '../economy';
 import { rngFor, Rng } from '../rng';
@@ -268,7 +268,7 @@ export function weakestFriendIndex(s: SaveData): number {
   s.friends.forEach((id, i) => {
     const f = FRIEND_MAP[id];
     if (!f || f.starter) return;
-    const score = rank[f.rarity] * 100 + (s.friendLevels?.[id] ?? 1);
+    const score = rank[f.rarity];
     if (score < bestScore) (bestScore = score), (best = i);
   });
   return best;
@@ -277,7 +277,7 @@ export function weakestFriendIndex(s: SaveData): number {
 /** Can this card be taken as it is (friends: room, or a level up of one you have)? */
 export function cardUsable(s: SaveData, c: Choice): boolean {
   if (c.kind !== 'friends') return true;
-  if (s.friends.includes(c.key)) return (s.friendLevels?.[c.key] ?? 1) < friendMaxLevel(c.key);
+  if (s.friends.includes(c.key)) return false;
   return !friendsFull(s) || weakestFriendIndex(s) >= 0;
 }
 

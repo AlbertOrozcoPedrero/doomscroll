@@ -53,7 +53,7 @@ export interface ItemInfo {
 export interface ItemGrant {
   kind: 'friends' | 'upgrades';
   count: number;
-  /** the same one can come up more than once (a level up each time) */
+  /** upgrades: the same one can come up more than once (a level each time); friends never repeat (you have each once) */
   repeats: boolean;
 }
 
@@ -81,7 +81,7 @@ const pack = (id: string, name: string, rarity: ItemRarity, tier: 'basic' | 'tre
 });
 const friends = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
   id, family: 'friends', rarity, badge: 'dad', name,
-  description: (b) => `${n(b) === 1 ? 'A random friend' : `${n(b)} random friends${repeats ? ' (can repeat)' : ''}`} (one you have levels up)`,
+  description: (b) => `${n(b) === 1 ? 'A random friend you don\'t have' : `${n(b)} random friends you don\'t have`} (if you have room)`,
   actions: () => [],
   grant: (b) => ({ kind: 'friends', count: n(b), repeats }),
 });

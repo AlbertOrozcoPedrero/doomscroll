@@ -175,7 +175,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
 
 function EntryRow({ e }: { e: CollectionEntry }) {
   // friends look exactly like everywhere else (the one shared friend row: avatar, category under it, effect)
-  if (e.look.kind === 'friend') return <FriendRow id={e.id} level={1} testID={`col-entry-${e.id}`} />;
+  if (e.look.kind === 'friend') return <FriendRow id={e.id} testID={`col-entry-${e.id}`} />;
   return (
     <View style={styles.entry} testID={`col-entry-${e.id}`}>
       <EntryLook e={e} />

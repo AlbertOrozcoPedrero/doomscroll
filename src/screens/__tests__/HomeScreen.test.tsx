@@ -21,7 +21,7 @@ beforeEach(() => {
 });
 
 describe('shop', () => {
-  it('a friend offer opens as a card with Add; one you have shows Level up; buying plays the card animation, then takes it', async () => {
+  it('a friend offer opens as a card with Add; one you already have can\'t be bought; buying plays the card animation, then takes it', async () => {
     const base = useRunStore.getState().save!;
     useRunStore.setState({ save: { ...base, friends: ['memes-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'friends-like', sold: false }, { id: 'fB', kind: 'friends', key: 'memes-see', sold: false }] } } });
     await render(<App />);
@@ -35,11 +35,8 @@ describe('shop', () => {
     await settle(3000);
     expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
-    expect(screen.getByLabelText(/^Level up · /)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('buy-fB'));
-    await settle(200); // (it reads where the floating card is first)
-    await settle(3000);
-    expect(useRunStore.getState().save!.friendLevels?.['memes-see']).toBe(2);
+    expect(screen.getByLabelText('Already your friend')).toBeTruthy();
+    expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
   });
 
   it('tap an offer → its card → Buy: the card is used, then sold and the dialog closes', async () => {

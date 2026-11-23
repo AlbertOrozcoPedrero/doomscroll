@@ -140,8 +140,8 @@ function sourceChip(source: string): ReactNode | null {
     return <TipChip icon={<AppGlyph id={a.id} size={16} />} label={app[2]} title={`${a.name}${level > 1 ? ` · Lvl ${level}` : ''}`} text={a.at(level).description} />;
   }
   const f = FRIENDS.find((x) => `${x.avatar} ${x.title}` === base);
-  // the tooltip is the friend item itself (avatar, rarity, categories, level, effect), as everywhere else
-  if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} card={<FriendRow id={f.id} level={level} style={{ paddingVertical: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }} />} />;
+  // the tooltip is the friend item itself (avatar, rarity, categories, effect), as everywhere else
+  if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} card={<FriendRow id={f.id} style={{ paddingVertical: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }} />} />;
   return null;
 }
 

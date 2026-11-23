@@ -1,9 +1,7 @@
-import { levelLabel } from '../game/economy';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { Brain, Icon, IconText, TypeIcon } from './Icons';
-import { FRIEND_MAP, friendMaxLevel, friendText } from '../game/friends';
+import { FRIEND_MAP, friendText } from '../game/friends';
 import { useRunStore } from '../state/runStore';
 import { runInfo } from '../game/runInfo';
 import type { RunInfo } from '../game/types';
@@ -76,7 +74,6 @@ export function FriendsRow({ friends, slots, width, selected, onPress }: { frien
 
 export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; unfriendValue?: number; onUnfriend?: () => void }) {
   const f = FRIEND_MAP[id];
-  const level = useRunStore((s) => s.save?.friendLevels?.[id] ?? 1);
   const run = useRunInfo();
   if (!f) return null;
   return (
@@ -86,7 +83,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
         <Text style={styles.title}>
           {f.title}
         </Text>
-        <RichText text={friendText(f, level, run)} />
+        <RichText text={friendText(f, run)} />
       </View>
       {onUnfriend && unfriendValue !== undefined && (
         <Pressable onPress={onUnfriend} style={styles.btn} testID="unfriend">
@@ -101,15 +98,12 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
 
 /**
  * The one way a friend is shown everywhere (pack suggestions, shop offers, your friends, share sheet):
- * avatar (rarity badge) · name (+ level) · what they do at that level, and an optional action on the right.
- * `level`: the level to show (e.g. the next level for a level-up offer); default = your friend's level.
+ * avatar (rarity badge) · name · what they do, and an optional action on the right.
  */
-export function FriendRow({ id, level, action, extra, trailing, dim, testID, style }: { id: string; level?: number; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
+export function FriendRow({ id, action, extra, trailing, dim, testID, style }: { id: string; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
   const f = FRIEND_MAP[id];
-  const owned = useRunStore((s) => s.save?.friendLevels?.[id] ?? 1);
   const run = useRunInfo();
   if (!f) return null;
-  const lvl = level ?? owned;
   return (
     <View style={[styles.fRow, style, dim && { opacity: 0.4 }]} testID={testID}>
       <View style={styles.fLeft}>
@@ -120,14 +114,9 @@ export function FriendRow({ id, level, action, extra, trailing, dim, testID, sty
           <Text style={[styles.fName, { flexShrink: 1 }]} numberOfLines={1}>
             {f.title}
           </Text>
-          {friendMaxLevel(id) > 1 && lvl > 1 && (
-            <Text style={styles.fLevel} testID={`level-${id}`}>
-              {levelLabel(lvl, friendMaxLevel(id))}
-            </Text>
-          )}
         </View>
         {extra}
-        <RichText text={friendText(f, lvl, run)} size={12} color={colors.textDim} />
+        <RichText text={friendText(f, run)} size={12} color={colors.textDim} />
       </View>
       {action}
       {trailing}
@@ -183,25 +172,20 @@ function FriendBadges({ id, size }: { id: string; size: number }) {
 
 /** Blue action button used on friend rows (Add friend / Share). */
 /**
- * Add / Level up a friend: an icon, no words. Add = a plus on blue; Level up = the green up arrow (like upgrades);
- * done = a check. Any other label is written out.
+ * Add a friend: an icon, no words. Add = a plus on blue; done = a check. Any other label is written out.
  */
 export function FriendButton({ label, onPress, disabled, testID }: { label: string; onPress: () => void; disabled?: boolean; testID?: string }) {
-  const icon = label === 'Add' ? 'plus' : label === 'Level up' ? 'up' : label === 'Added' || label === 'Levelled up' ? 'check' : null;
+  const icon = label === 'Add' ? 'plus' : label === 'Added' ? 'check' : null;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.fBtn, icon && styles.fBtnIcon, label === 'Level up' && styles.fBtnUp, disabled && styles.fBtnOff, pressed && { opacity: 0.75 }]}
+      style={({ pressed }) => [styles.fBtn, icon && styles.fBtnIcon, disabled && styles.fBtnOff, pressed && { opacity: 0.75 }]}
       testID={testID}
       hitSlop={6}
     >
-      {icon === 'up' ? (
-        <Svg width={24} height={24} viewBox="0 0 24 24">
-          <Path d="M12 20V5M5 11.5 12 4.5l7 7" stroke="#fff" strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
-      ) : icon ? (
+      {icon ? (
         <Icon name={icon as 'plus' | 'check'} size={22} color="#fff" strokeWidth={2.8} shadow={false} />
       ) : (
         <IconText style={styles.fBtnText}>{label}</IconText>
@@ -242,7 +226,6 @@ const styles = StyleSheet.create({
   fLeft: { alignItems: 'center', gap: 5, minWidth: 48 },
   fRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12 },
   fNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  fLevel: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
   fName: { color: colors.text, fontWeight: '900', fontSize: 15 },
   corner: { position: 'absolute' },
   catBadge: { backgroundColor: '#1a1626', borderRadius: 6 },
@@ -250,7 +233,6 @@ const styles = StyleSheet.create({
   badgeText: { color: '#0b0a12', fontWeight: '900', includeFontPadding: false },
   fBtn: { backgroundColor: '#3b82f6', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   fBtnIcon: { width: 46, height: 42, paddingHorizontal: 0, paddingVertical: 0, alignItems: 'center', justifyContent: 'center' },
-  fBtnUp: { backgroundColor: '#2fbf71' },
   fBtnOff: { backgroundColor: colors.surface2, opacity: 0.6 },
   fBtnText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   rmBtn: { borderWidth: 1.5, borderColor: colors.danger, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center', minWidth: 74 },

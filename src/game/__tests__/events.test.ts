@@ -173,12 +173,13 @@ describe('items', () => {
     expect(ids[2]).toMatch(/-viral$/);
   });
 
-  it('friend / upgrade grants add to the save (repeats only when the item says so)', () => {
+  it('friend / upgrade grants add to the save (friends you don\'t have; upgrades repeat only when the item says so)', () => {
     const rng = rngFor(1, 'grant');
     const f = applyGrant(save, { kind: 'friends', count: 2, repeats: false }, rng);
     expect(f.got).toHaveLength(2);
     expect(new Set(f.got).size).toBe(2);
-    expect(f.save.friends.length + Object.values(f.save.friendLevels ?? {}).reduce((a, x) => a + (x - 1), 0)).toBe(save.friends.length + Object.values(save.friendLevels ?? {}).reduce((a, x) => a + (x - 1), 0) + 2);
+    expect(f.save.friends.length).toBe(save.friends.length + 2);
+    expect(new Set(f.save.friends).size).toBe(f.save.friends.length);
     const u = applyGrant(save, { kind: 'upgrades', count: 3, repeats: true }, rng);
     const levels = (s: typeof save) => Object.values(s.upgrades).reduce((a, x) => a + x, 0);
     expect(levels(u.save)).toBe(levels(save) + 3);

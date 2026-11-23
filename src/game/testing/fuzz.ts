@@ -32,7 +32,7 @@ import {
   useItem,
 } from '../engine';
 import { Action, ACTION_KINDS, catLevel, biasLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
-import { FRIENDS, friendMaxLevel } from '../friends';
+import { FRIENDS } from '../friends';
 import { allItemKeys, isItemKey } from '../items';
 import { APPS } from '../apps';
 import { pick, rngFor, Rng } from '../rng';
@@ -137,7 +137,7 @@ export function checkSave(s: SaveData, where: string) {
     if (Math.abs(s.typeBias[t.id]) > b.typeBias.maxLevel) fail(`typeBias ${t.id} ${s.typeBias[t.id]}`, where);
     for (const rec of [s.catSeen, s.catLike]) if (rec[t.id] < 0 || rec[t.id] > b.categoryPerk.maxLevel) fail(`category level ${t.id} ${rec[t.id]}`, where);
   }
-  for (const [id, l] of Object.entries(s.friendLevels ?? {})) if (l < 1 || l > friendMaxLevel(id)) fail(`friend ${id} level ${l}`, where);
+  if (new Set(s.friends).size !== s.friends.length) fail(`a friend twice: ${s.friends.join(',')}`, where);
   if (new Set(s.apps).size !== s.apps.length) fail('duplicate apps', where);
   if (new Set(s.friends).size !== s.friends.length) fail('duplicate friends', where);
   if (s.items.length > b.items.slots) fail(`items ${s.items.length}`, where);
@@ -236,7 +236,7 @@ export function chaosListeners(count = 2): AppHooks[] {
 function loadUp(save: SaveData, r: Rng): SaveData {
   let s = { ...save, dopamine: 100000 };
   for (const a of APPS) if (r() < 0.3) s = installApp(s, a.id);
-  for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id], friendLevels: { ...s.friendLevels, [f.id]: 1 + Math.floor(r() * friendMaxLevel(f.id)) } };
+  for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id] };
   for (let i = 0; i < 15; i++) s = buyUpgrade(s, pick(r, UPGRADES).id);
   const b = runBalance(s);
   const lvl = () => Math.floor(r() * (b.categoryPerk.maxLevel + 1));

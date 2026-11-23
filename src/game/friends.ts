@@ -15,6 +15,7 @@
  *   legend    Your dad ([see] every post ×3; no category: you can't share with him)
  *   legend    Your mum (takes a share of any category, only its 🧠)
  * Legends are offered with balance → friends.rarityWeights.legend and priced / sold like a rare.
+ * You can have each friend once: friends don't level up, so a friend you have is never offered again.
  * A share bonus "×2" doubles the 🧠 part of the share.
  */
 import type { AppHooks } from './apps';
@@ -41,21 +42,18 @@ export interface FriendDef {
   /** Effect at level 1 (see `at` for other levels) */
   description: string;
   hooks: AppHooks;
-  /** Effect at a level; `run` = the run tonight (friends you have, category of the night…) for the friends that read it */
-  at: (level?: number, run?: RunInfo) => { description: string; hooks: AppHooks };
+  /** Effect; `run` = the run tonight (friends you have, category of the night…) for the friends that read it */
+  at: (run?: RunInfo) => { description: string; hooks: AppHooks };
   /** Takes a share of any category (not just `type`) */
   anyCategory?: boolean;
-  /** Every run starts with them; never offered, can't be removed, doesn't level */
+  /** Every run starts with them; never offered, can't be removed */
   starter?: boolean;
 }
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
-/** A role's value at a level: base + perLevel × (L − 1) */
-export const roleValue = (role: FriendRole, level = 1) => {
-  const fx = BASE.friendFx[role as keyof typeof BASE.friendFx];
-  return fx ? r2(fx.base + fx.perLevel * (Math.max(1, level) - 1)) : 0;
-};
+/** A role's number (balance → friendFx) */
+export const roleValue = (role: FriendRole) => r2(BASE.friendFx[role as keyof typeof BASE.friendFx] ?? 0);
 
 /** The 🧠 a share gives (its 🧠 part, both bonuses) */
 const shareBrainsOf = (e: ShareEffect | null | undefined): number =>
@@ -127,8 +125,8 @@ const friend = (
   effect: (v: number, run?: RunInfo) => { description: string; hooks: AppHooks },
   extra: Partial<FriendDef> = {},
 ): FriendDef => {
-  const at = (level = 1, run?: RunInfo) => effect(roleValue(role, level), run);
-  return { id, title, avatar, color, rarity, type, types: type ? [type] : [], role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
+  const at = (run?: RunInfo) => effect(roleValue(role), run);
+  return { id, title, avatar, color, rarity, type, types: type ? [type] : [], role, at, description: at().description, hooks: at().hooks, ...extra };
 };
 
 /** Your mum: a legend you can find in packs and the shop. She takes a share of any post, and does nothing else. */
@@ -184,20 +182,14 @@ const special: FriendDef[] = [
 export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special, ...jokerFriends(friend)];
 export const FRIEND_MAP = Object.fromEntries(FRIENDS.map((f) => [f.id, f])) as Record<string, FriendDef>;
 
-/** Highest level this friend can reach (1 if its role doesn't scale) */
-export const friendMaxLevel = (id: string) => {
-  const f = FRIEND_MAP[id];
-  const fx = f && BASE.friendFx[f.role as keyof typeof BASE.friendFx];
-  return fx?.perLevel ? BASE.friends.maxLevel : 1;
-};
-/** The friend's value at a level */
-export const friendValue = (id: string, level = 1) => (FRIEND_MAP[id] ? roleValue(FRIEND_MAP[id].role, level) : 0);
+/** The friend's number (balance → friendFx) */
+export const friendValue = (id: string) => (FRIEND_MAP[id] ? roleValue(FRIEND_MAP[id].role) : 0);
 
 /** Can this friend take a share of a post of this category? */
 export const takesShareOf = (id: string, type: TypeId) => !!FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].types.includes(type));
 
-/** What the friend does at a level (with `run`: tonight's numbers, e.g. the category of the night). Their category, which decides what you can share with them, is implicit. */
-export const friendText = (f: FriendDef, level = 1, run?: RunInfo) => f.at(level, run).description;
+/** What the friend does (with `run`: tonight's numbers, e.g. the category of the night). Their category, which decides what you can share with them, is implicit. */
+export const friendText = (f: FriendDef, run?: RunInfo) => f.at(run).description;
 
 /** Uncommon, rare and legend friends among these (some friends count them) */
 export const fancyCount = (ids: string[]) => ids.filter((id) => FRIEND_MAP[id] && FRIEND_MAP[id].rarity !== 'common').length;
@@ -215,13 +207,12 @@ function guarded(id: string, h: AppHooks): AppHooks {
   return out;
 }
 
-/** Hooks of your friends at their levels (`levels[id]`, default 1); `run` lets friends read the run (friends you have, category of the night…). */
-export const friendHooks = (ids: string[], levels: Record<string, number> = {}, run?: RunInfo): AppHooks[] => {
+/** Hooks of your friends; `run` lets friends read the run (friends you have, category of the night…). */
+export const friendHooks = (ids: string[], run?: RunInfo): AppHooks[] => {
   const known = ids.filter((id) => FRIEND_MAP[id]);
   // left to right, in your order (the friends bar): a +N after a ×N isn't multiplied, so the order matters
   return known.map((id) => {
     const f = FRIEND_MAP[id];
-    const lvl = levels[id] ?? 1;
-    return { ...guarded(id, f.at(lvl, run).hooks), label: `${f.avatar} ${f.title}${lvl > 1 ? ` Lvl ${lvl}` : ''}` };
+    return { ...guarded(id, f.at(run).hooks), label: `${f.avatar} ${f.title}` };
   });
 };

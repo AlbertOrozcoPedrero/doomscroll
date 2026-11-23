@@ -63,7 +63,7 @@ export interface Ctx {
 }
 
 /** Tonight's boss is off: a friend who stops bosses (Your grandma), or one unfriended tonight to do it (The Wrestler) */
-export const bossOff = (save: SaveData): boolean => save.bossOffDay === save.day || friendHooks(save.friends, save.friendLevels).some((h) => h.noBoss);
+export const bossOff = (save: SaveData): boolean => save.bossOffDay === save.day || friendHooks(save.friends).some((h) => h.noBoss);
 /** Tonight's boss, if it's on */
 export const activeBoss = (save: SaveData): BossId | null => (bossOff(save) ? null : bossFor(save, save.day));
 /** Friends that work tonight: all of them, or only the leftmost few on Group Chat Muted */
@@ -78,7 +78,7 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   catSeen: save.catSeen,
   catLike: save.catLike,
   // the location's always-on effects (none yet) run first, then apps in dock order, then friends
-  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...friendHooks(activeFriends(save), save.friendLevels, run)],
+  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...friendHooks(activeFriends(save), run)],
   installedApps: save.apps,
   appLevels: save.appLevels ?? {},
   boss: activeBoss(save),
@@ -1256,7 +1256,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
   const b = runBalance(save);
   const s = save.stats;
   const gained = Math.max(0, r.total);
-  const saver = r.survivedBy ? friendHooks(save.friends, save.friendLevels).find((h) => h.friendId === r.survivedBy)?.survive : undefined;
+  const saver = r.survivedBy ? friendHooks(save.friends).find((h) => h.friendId === r.survivedBy)?.survive : undefined;
   const counted = bumpCounter(bumpCounter(save, 'postsSeen', r.postsSeen), 'itemsUsed', r.itemsUsed ?? 0);
   // friends who left tonight, and the one who covered for you, are gone; everyone else has one more night with you
   const after = nightPassed({ ...counted, items: r.items }, [...(r.left ?? []), ...(r.survivedBy ? [r.survivedBy] : [])], rngFor(save.seed, 'morning', save.day));

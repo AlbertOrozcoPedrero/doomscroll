@@ -8,7 +8,7 @@ import { FRIEND_MAP, friendHooks, friendText } from '../friends';
 import { allItemKeys, itemInfo } from '../items';
 import { skipNight } from '../run';
 import { countersOf, nightCategory, runInfo } from '../runInfo';
-import { addFriend, closePack, ensureShop, friendLevel, packCost, PACK_MAP, reroll, unfriend } from '../shop';
+import { addFriend, closePack, ensureShop, packCost, PACK_MAP, reroll, unfriend } from '../shop';
 import { NightState, SaveData } from '../types';
 
 const B = getBalance('normal');
@@ -22,7 +22,7 @@ const st = (save: SaveData, night: Partial<NightState> = {}, o: Partial<AppState
   run: runInfo(save),
   ...o,
 });
-const hooksOf = (save: SaveData) => friendHooks(save.friends, save.friendLevels, runInfo(save));
+const hooksOf = (save: SaveData) => friendHooks(save.friends, runInfo(save));
 const BOSS_DAY = 7; // Sunday of week 1
 
 describe('joker friends: values', () => {
@@ -65,7 +65,7 @@ describe('joker friends: values', () => {
     expect(applySeen(hooksOf(s), 100, postOf({ type: 'pets' }), st(s))).toBe(200); // 4 empty slots
     const c = makeSave({ friends: ['cloutchaser', 'pets-see', 'food-see'] });
     expect(applyLike(hooksOf(c), 10, postOf({ type: 'memes' }), st(c))).toBe(19);
-    expect(friendText(FRIEND_MAP.cloutchaser, 1, runInfo(c))).toContain('now 3 friends');
+    expect(friendText(FRIEND_MAP.cloutchaser, runInfo(c))).toContain('now 3 friends');
   });
 
   it('The Planner / Trendsetter love the category of the night (shown in their text)', () => {
@@ -75,7 +75,7 @@ describe('joker friends: values', () => {
     const h = hooksOf(s);
     expect(applyLike(h, 10, postOf({ type: cat }), st(s))).toBe(Math.round((10 + 10) * 1.5));
     expect(applyLike(h, 10, postOf({ type: other }), st(s))).toBe(10);
-    expect(friendText(FRIEND_MAP.planner, 1, runInfo(s))).toContain(`[type:${cat}]`);
+    expect(friendText(FRIEND_MAP.planner, runInfo(s))).toContain(`[type:${cat}]`);
   });
 
   it('The Stan, The Witch, The Picky One, The Shopaholic read run counters', () => {
@@ -178,10 +178,14 @@ describe('joker friends: the run', () => {
     expect(unfriend(makeSave({ day: 2, friends: ['wrestler'] }), 'wrestler').bossOffDay).toBeUndefined();
   });
 
-  it('The Ghost: unfriended after 2 nights, a random friend you have gets +1 level', () => {
+  it('The Ghost: unfriended after 2 nights, a random rare friend you don\'t have takes his place', () => {
     const s = makeSave({ friends: ['ghost', 'pets-see'], friendState: { ghost: { nights: 2, since: 0 }, 'pets-see': { nights: 0, since: 0 } } });
-    expect(friendLevel(unfriend(s, 'ghost'), 'pets-see')).toBe(2);
-    expect(friendLevel(unfriend({ ...s, friendState: { ghost: { nights: 1, since: 0 } } }, 'ghost'), 'pets-see')).toBe(1);
+    const after = unfriend(s, 'ghost');
+    expect(after.friends).toHaveLength(2);
+    expect(after.friends[0]).toBe('pets-see');
+    expect(FRIEND_MAP[after.friends[1]].rarity).toBe('rare');
+    expect(after.friends).not.toContain('ghost');
+    expect(unfriend({ ...s, friendState: { ghost: { nights: 1, since: 0 } } }, 'ghost').friends).toEqual(['pets-see']);
   });
 
   it('friends count nights with you (played or skipped); The Bookworm leaves at 0', () => {

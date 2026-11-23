@@ -9,7 +9,7 @@ import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, 
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { Choice, describeChange, friendLevel, OpenPack, parseCategory } from '../game/shop';
+import { Choice, describeChange, OpenPack, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
@@ -326,7 +326,7 @@ export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startSca
 
 /** What a card does, short: "5 ❤️ per night → 6 ❤️ per night", a friend's effect, an item's text */
 export function choiceEffect(save: SaveData, c: Choice): string {
-  if (c.kind === 'friends') return FRIEND_MAP[c.key] ? friendText(FRIEND_MAP[c.key], save.friends.includes(c.key) ? friendLevel(save, c.key) + 1 : 1) : c.description;
+  if (c.kind === 'friends') return FRIEND_MAP[c.key] ? friendText(FRIEND_MAP[c.key]) : c.description;
   const ch = describeChange(save, c.kind, c.key);
   if (!ch) return c.description;
   if (c.kind === 'category') return `${ch.from} → ${ch.to} 🧠 per ${parseCategory(c.key).action === 'see' ? 'view' : 'like'}`;

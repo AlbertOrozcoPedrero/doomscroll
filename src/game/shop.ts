@@ -5,7 +5,7 @@
  */
 import { APP_MAP, appLevel, appMaxLevel, resolveApps, sum } from './apps';
 import { runBalance } from './locations';
-import { FRIEND_MAP, friendHooks, friendMaxLevel, FRIENDS, friendText } from './friends';
+import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
@@ -132,10 +132,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   }
   if (kind === 'friends') {
     const f = FRIEND_MAP[key];
-    // a friend you already have comes as a level up
-    const owned = save.friends.includes(key);
-    const next = owned ? friendLevel(save, key) + 1 : 1;
-    return { kind, key, icon: f.avatar, title: owned ? `${f.title} · ${levelLabel(next, friendMaxLevel(key))}` : f.title, description: friendText(f, next), rarity: f.rarity };
+    return { kind, key, icon: f.avatar, title: f.title, description: friendText(f), rarity: f.rarity };
   }
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;
@@ -206,7 +203,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
 
 /**
  * A playable ad's prize: `n` different free offers like the shop's singles (no packs).
- * Friends only when there's room for them (or as a level up), so any card can be taken as is.
+ * Friends only when there's room for them, so any card can be taken as is.
  */
 export function prizeChoices(save: SaveData, key: string, n = runBalance(save).playables.winOffers): Choice[] {
   const b = runBalance(save);
@@ -215,9 +212,7 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
     phone: phoneKeys(save),
     feed: feedKeys(save),
     category: categoryKeys(save),
-    friends: friendCandidates(save)
-      .filter((f) => save.friends.includes(f.id) || !friendsFull(save))
-      .map((f) => f.id),
+    friends: friendsFull(save) ? [] : friendCandidates(save).map((f) => f.id),
     items: itemKeysFor(save),
   };
   const kinds = Object.keys(pools) as ShopOfferKind[];
@@ -273,7 +268,7 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     const [type, dir] = offer.key.split(':');
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
-  if (offer.kind === 'friends') return friendsFull(save) && !save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[offerRarity(offer.key)], b);
+  if (offer.kind === 'friends') return friendsFull(save) || save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[offerRarity(offer.key)], b);
   if (offer.kind === 'items') return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
   const { type, action } = parseCategory(offer.key);
   if (categoryLevel(save, type, action) >= b.categoryPerk.maxLevel) return null;
@@ -293,7 +288,7 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
     if (c === null || save.dopamine < c) return save;
     const paid = { ...save, dopamine: save.dopamine - c };
     next = offer.kind === 'friends' ? addFriend(paid, offer.key) : addItem(paid, offer.key);
-    if (next === paid) return save; // couldn't add / level up: don't charge
+    if (next === paid) return save; // couldn't add: don't charge
   } else {
     const { type, action } = parseCategory(offer.key);
     next = buyCategoryPerk(save, type, action);
@@ -303,7 +298,7 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
 }
 
 /** Free refreshes every morning (from friends / apps that say so) */
-export const freeRefreshes = (save: SaveData) => sum([...resolveApps(save.apps, save.appLevels), ...friendHooks(save.friends, save.friendLevels)], 'freeRefreshes');
+export const freeRefreshes = (save: SaveData) => sum([...resolveApps(save.apps, save.appLevels), ...friendHooks(save.friends)], 'freeRefreshes');
 
 /** Each refresh costs +step more than the last; the first `freeRefreshes` of the morning cost nothing. */
 export const rerollCost = (save: SaveData) => {
@@ -331,7 +326,7 @@ export function reroll(save: SaveData): SaveData {
 // ---------- packs ----------
 export function packCost(save: SaveData, packId: string): number {
   const b = runBalance(save);
-  if (PACK_MAP[packId].kind === 'category' && friendHooks(save.friends, save.friendLevels).some((h) => h.freeBoostPacks)) return 0;
+  if (PACK_MAP[packId].kind === 'category' && friendHooks(save.friends).some((h) => h.freeBoostPacks)) return 0;
   return b.shop.free ? 0 : roundPrice(PACK_MAP[packId].baseCost * (1 + b.shop.packPriceGrowthPerNight * (save.day - 1)), b);
 }
 
@@ -429,7 +424,7 @@ export interface OpenPack {
 /** Opening a pack: friends with a chance of a random item (The Dreamer) roll it, each with its own dice */
 function packOpened(save: SaveData, key: string): SaveData {
   let s = save;
-  friendHooks(save.friends, save.friendLevels).forEach((h, i) => {
+  friendHooks(save.friends).forEach((h, i) => {
     if (h.packItemChance && rngFor(save.seed, 'pack-item', save.day, key, i)() < h.packItemChance) s = addItem(s, pick(rngFor(save.seed, 'pack-item-key', save.day, key, i), itemKeysFor(s)));
   });
   return s;
@@ -450,7 +445,7 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
   const choice = op.choices.find((c) => c.key === key);
   if (!choice) return save;
   const next = applyChoice(save, choice, replaceIndex);
-  if (choice.kind === 'friends' && next.friends === save.friends && next.friendLevels === save.friendLevels) return save; // friend couldn't be added / levelled
+  if (choice.kind === 'friends' && next.friends === save.friends) return save; // friend couldn't be added
   const left = op.picksLeft - 1;
   return { ...next, openPack: left <= 0 ? null : { ...op, picksLeft: left, taken: [...op.taken, key] } };
 }
@@ -509,43 +504,38 @@ export function friendOfferWeights(save: SaveData, cands: { id: string }[]): num
   for (const f of cands) n[oddsRarity(f.id)] = (n[oddsRarity(f.id)] ?? 0) + 1;
   return cands.map((f) => w[oddsRarity(f.id)] / n[oddsRarity(f.id)]);
 }
-/** Friends that can be offered: ones you don't have, and ones you have that can still level up. */
-export const friendCandidates = (save: SaveData) =>
-  FRIENDS.filter((f) => !f.starter && (!save.friends.includes(f.id) || friendLevel(save, f.id) < friendMaxLevel(f.id)));
+/** Friends that can be offered: the ones you don't have (you can have each friend once). */
+export const friendCandidates = (save: SaveData) => FRIENDS.filter((f) => !f.starter && !save.friends.includes(f.id));
 
-/** Adds a friend; a friend you already have levels up instead (no slot needed). */
+/** Adds a friend you don't have (in a free slot, or in place of the one at `replaceIndex`). */
 export function addFriend(save: SaveData, id: string, replaceIndex?: number): SaveData {
-  if (!FRIEND_MAP[id] || FRIEND_MAP[id].starter) return save;
-  if (save.friends.includes(id)) {
-    const lvl = friendLevel(save, id);
-    if (lvl >= friendMaxLevel(id)) return save;
-    return { ...save, friendLevels: { ...save.friendLevels, [id]: lvl + 1 } };
-  }
+  if (!FRIEND_MAP[id] || FRIEND_MAP[id].starter || save.friends.includes(id)) return save;
   if (!friendsFull(save)) return syncFriendState({ ...save, friends: [...save.friends, id] });
   if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.friends.length) return save;
   const friends = save.friends.slice();
   const out = friends[replaceIndex];
   if (FRIEND_MAP[out]?.starter) return save;
   friends[replaceIndex] = id;
-  return syncFriendState({ ...save, friends, friendLevels: withoutLevel(save.friendLevels, out) });
+  return syncFriendState({ ...save, friends });
 }
+
 const withoutLevel = (levels: Record<string, number> | undefined, id: string) => {
   const { [id]: _gone, ...rest } = levels ?? {};
   return rest;
 };
 
-/** Removing a friend gives back 🧠: the rarity's value × the friend's level. */
-export const unfriendValue = (save: SaveData, id: string) => FRIEND_MAP[id]?.starter ? 0 : runBalance(save).friends.unfriendValue[offerRarity(id)] * friendLevel(save, id);
+/** Removing a friend gives back 🧠: the rarity's value. */
+export const unfriendValue = (save: SaveData, id: string) => (FRIEND_MAP[id]?.starter ? 0 : runBalance(save).friends.unfriendValue[offerRarity(id)]);
 
 export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;
-  const what = friendHooks([id], save.friendLevels)[0]?.onUnfriend;
-  let s: SaveData = syncFriendState({ ...save, friends: save.friends.filter((f) => f !== id), friendLevels: withoutLevel(save.friendLevels, id), dopamine: save.dopamine + unfriendValue(save, id) });
+  const what = friendHooks([id])[0]?.onUnfriend;
+  let s: SaveData = syncFriendState({ ...save, friends: save.friends.filter((f) => f !== id), dopamine: save.dopamine + unfriendValue(save, id) });
   if (what?.kind === 'bossOff' && isBossNight(save.day)) s = { ...s, bossOffDay: save.day };
-  if (what?.kind === 'clone' && friendStateOf(save, id).nights >= what.afterNights) {
-    // the clone: another copy of a random friend you have, i.e. +1 level (if one can still level up)
-    const can = s.friends.filter((f) => friendLevel(s, f) < friendMaxLevel(f));
-    if (can.length) s = addFriend(s, pick(rngFor(save.seed, 'ghost', save.day, s.friends.length), can));
+  if (what?.kind === 'summon' && friendStateOf(save, id).nights >= what.afterNights) {
+    // a random friend of that rarity you don't have takes the free slot
+    const can = friendCandidates(s).filter((f) => f.rarity === what.rarity && f.id !== id);
+    if (can.length) s = addFriend(s, pick(rngFor(save.seed, 'summon', save.day, id), can).id);
   }
   return s;
 }
@@ -587,8 +577,8 @@ export function describeChange(save: SaveData, kind: PackKind, key: string): { f
 
 // ---------- item grants (Friend Request, Upgrade Token…) ----------
 /**
- * Random friends (Friend Requests odds; a friend you have levels up) or account upgrade levels, added to the save.
- * `repeats`: the same one can come up again (another level). Returns what you got, as "avatar name · Lvl n/max" lines.
+ * Random friends you don't have (Friend Requests odds, while you have room) or account upgrade levels, added to the save.
+ * `repeats` (upgrades): the same upgrade can come up again. Returns what you got, as "avatar name" / "icon name · Lvl n/max" lines.
  */
 export function applyGrant(save: SaveData, grant: import('./items').ItemGrant, rng: Rng): { save: SaveData; got: string[] } {
   const b = runBalance(save);
@@ -597,12 +587,11 @@ export function applyGrant(save: SaveData, grant: import('./items').ItemGrant, r
   let s = save;
   for (let i = 0; i < grant.count; i++) {
     if (grant.kind === 'friends') {
-      const cands = friendCandidates(s).filter((f) => grant.repeats || !taken.has(f.id));
-      if (!cands.length) break;
+      const cands = friendCandidates(s);
+      if (!cands.length || friendsFull(s)) break;
       const f = weightedPick(rng, cands, friendOfferWeights(s, cands));
       s = addFriend(s, f.id);
-      taken.add(f.id);
-      got.push(`${f.avatar} ${f.title} · ${levelLabel(friendLevel(s, f.id), friendMaxLevel(f.id))}`);
+      got.push(`${f.avatar} ${f.title}`);
     } else {
       const cands = UPGRADES.filter((u) => s.upgrades[u.id] < upgradeMaxLevel(u.id, b) && (grant.repeats || !taken.has(u.id)));
       if (!cands.length) break;
