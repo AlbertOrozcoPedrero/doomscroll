@@ -67,6 +67,33 @@ export const MINIGAMES: MinigameDef[] = [
     rules: (b) =>
       `Posts pop out of the holes: whack the good ones to like them, leave [type:ex], [type:ads] and [type:news] alone. Like ${b.playables.whackPost.good} to win. Whacking a bomb or letting a good post hide again is a strike: ${b.playables.whackPost.maxStrikes} and you lose.`,
   },
+  {
+    id: 'feedSort',
+    name: 'Feed Sort',
+    icon: '🧪',
+    glyph: 'menu',
+    colors: ['#0d1b3a', '#2a8fd6'],
+    rules: (b) =>
+      `Your feeds are a mess. Tap a feed, then another, to move its top posts there: only onto an empty feed or onto the same category, and only as many as fit. Get every feed down to one category in ${b.playables.feedSort.seconds} s to win.`,
+  },
+  {
+    id: 'postCrush',
+    name: 'Post Crush',
+    icon: '🍬',
+    glyph: 'grid',
+    colors: ['#3a0d3a', '#ff7a3d'],
+    rules: (b) =>
+      `Swipe a post into its neighbour to swap them. Line up 3 or more of the same category to like them (they pop and new posts fall in). Like ${b.playables.postCrush.goal} posts in ${b.playables.postCrush.seconds} s to win.`,
+  },
+  {
+    id: 'postJam',
+    name: 'Post Jam',
+    icon: '🚪',
+    glyph: 'door',
+    colors: ['#1a1030', '#3d9a6a'],
+    rules: (b) =>
+      `A good post is stuck behind [type:ex], [type:ads] and [type:news]. Drag the posts along their length to clear the way, then drag the good post out through the hole on the right. You have ${b.playables.postJam.seconds} s.`,
+  },
 ];
 
 export const MINIGAME_MAP: Record<string, MinigameDef> = Object.fromEntries(MINIGAMES.map((g) => [g.id, g]));

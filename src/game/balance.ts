@@ -310,6 +310,15 @@ export interface Balance {
       speedMin: number;
       speedMax: number;
     };
+    /** Feed Sort (water-sort puzzle): `kinds` categories × `depth` posts shuffled over the feeds, plus `empty` empty feeds;
+     *  tap a feed, then another, to move its top posts there. Every feed one category within `seconds` = won.
+     *  Boards are rolled until the shortest solution is `minMoves`–`maxMoves` moves */
+    feedSort: { seconds: number; kinds: number; depth: number; empty: number; minMoves: number; maxMoves: number };
+    /** Post Crush (match-3): swap neighbours to line up 3+ of a category; clear `goal` posts within `seconds` */
+    postCrush: { seconds: number; goal: number; cols: number; rows: number; kinds: number };
+    /** Post Jam (Unblock Me): slide the bad posts out of the way and get the good post out through the hole within `seconds`.
+     *  `size` × `size` board, `blocks` bad posts; boards are rolled until the shortest solution is `minMoves`–`maxMoves` slides */
+    postJam: { seconds: number; size: number; blocks: number; minMoves: number; maxMoves: number };
   };
 
   /**
@@ -608,6 +617,10 @@ export const BASE: Balance = {
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
     swipeRight: { goal: 15, maxStrikes: 3, timeStart: 2.4, timeEnd: 1.1, bombChance: 0.4 },
     whackPost: { good: 20, maxStrikes: 3, cols: 3, rows: 3, gapStart: 0.85, gapEnd: 0.42, upStart: 1.5, upEnd: 0.8, maxUp: 3, bombStart: 0.25, bombEnd: 0.4 },
+    // timed puzzles, ~20 s each (good posts only in Feed Sort and Post Crush)
+    feedSort: { seconds: 20, kinds: 3, depth: 4, empty: 2, minMoves: 5, maxMoves: 7 },
+    postCrush: { seconds: 20, goal: 30, cols: 6, rows: 7, kinds: 5 },
+    postJam: { seconds: 20, size: 6, blocks: 8, minMoves: 3, maxMoves: 5 },
   },
 
   // any night can have one (about every other night); set bossNightsOnly to keep them to Saturday / Sunday

@@ -4,7 +4,7 @@
  * like the real thing mid-game.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import type { Balance } from '../../game/balance';
@@ -18,6 +18,12 @@ import { paletteFor, rollType } from './look';
 import { newSwipeCard, ProfileCard } from './SwipeRight';
 import { Mole, WhackBoard } from './WhackPost';
 import { newNinja, sliceNinja, stepNinja } from './ninjaLogic';
+import { CrushBoard, crushLayout } from './PostCrush';
+import { collapse, findLines, newCrush } from './crushLogic';
+import { SortBoard } from './FeedSort';
+import { newSort, pour, pourCount } from './sortLogic';
+import { JamBoard, jamLayout } from './PostJam';
+import { newJam } from './jamLogic';
 
 function RushFrame({ W, H }: { W: number; H: number }) {
   const items = useMemo(() => {
@@ -129,13 +135,59 @@ function WhackFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
   return <WhackBoard still cfg={cfg} cell={cell} left={(W - cell * cfg.cols) / 2} top={Math.max(130, (H - cell * cfg.rows) / 2 + 30)} moles={moles} />;
 }
 
+function SortFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
+  const s = useMemo(() => {
+    const st = newSort(b.playables.feedSort, rngFor(6, 'preview-sort'));
+    // one move in, so it looks mid-game
+    outer: for (let i = 0; i < st.feeds.length; i++)
+      for (let j = 0; j < st.feeds.length; j++)
+        if (st.feeds[j].length && pourCount(st.feeds, st.depth, i, j)) {
+          pour(st, i, j);
+          break outer;
+        }
+    return st;
+  }, [b]);
+  return <SortBoard still s={s} W={W} H={H} sel={0} />;
+}
+
+function CrushFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
+  const cfg = b.playables.postCrush;
+  const s = useMemo(() => {
+    const rng = rngFor(9, 'preview-crush');
+    const st = newCrush(cfg, rng);
+    const l = findLines(st);
+    if (l.length) collapse(st, l, rng);
+    return st;
+  }, [cfg]);
+  const { cell, left, top } = crushLayout(cfg.cols, cfg.rows, W, H);
+  return <CrushBoard still s={s} cell={cell} left={left} top={top} sel={{ r: 3, c: 2 }} />;
+}
+
+function JamFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
+  const s = useMemo(() => newJam(b.playables.postJam, rngFor(2, 'preview-jam')), [b]);
+  const { cell, left, top } = jamLayout(s.size, W, H);
+  return <JamBoard still s={s} cell={cell} left={left} top={top} />;
+}
+
+const FRAMES: Record<string, (p: { W: number; H: number; b: Balance }) => React.ReactElement> = {
+  likeRush: RushFrame,
+  feedNinja: NinjaFrame,
+  frogHop: FrogFrame,
+  swipeRight: SwipeFrame,
+  whackPost: WhackFrame,
+  feedSort: SortFrame,
+  postCrush: CrushFrame,
+  postJam: JamFrame,
+};
+
 export function MinigamePreview({ id, W, H, b }: { id: string; W: number; H: number; b: Balance }) {
   const def = MINIGAME_MAP[id];
+  const Frame = FRAMES[id];
   if (!def) return null;
   return (
     <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} pointerEvents="none" testID={`preview-${id}`}>
       <LinearGradient colors={def.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {id === 'likeRush' ? <RushFrame W={W} H={H} /> : id === 'feedNinja' ? <NinjaFrame W={W} H={H} b={b} /> : id === 'frogHop' ? <FrogFrame W={W} H={H} b={b} /> : id === 'swipeRight' ? <SwipeFrame W={W} H={H} b={b} /> : id === 'whackPost' ? <WhackFrame W={W} H={H} b={b} /> : null}
+      {Frame ? <Frame W={W} H={H} b={b} /> : null}
     </View>
   );
 }

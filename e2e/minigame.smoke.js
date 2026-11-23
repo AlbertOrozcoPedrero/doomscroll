@@ -84,6 +84,48 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
   for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowUp'); await page.waitForTimeout(120); }
   for (let i = 0; i < 40 && !(await page.locator('[data-testid="game-result"]').count()); i++) await page.waitForTimeout(300);
   check('walking into traffic ends it', (await page.locator('[data-testid="game-result"]').count()) > 0);
+
+  // the timed puzzles: Feed Sort, Post Crush, Post Jam
+  const open = async (id) => {
+    if (await page.locator('[data-testid="game-done"]').count()) { await page.locator('[data-testid="game-done"]').click(); await page.waitForTimeout(600); }
+    await page.locator(`[data-testid="minigame-${id}"]`).click(); await page.waitForTimeout(900);
+    check(`${id}: its frame shows behind`, (await page.locator(`[data-testid="preview-${id}"]`).count()) > 0);
+    await page.locator('[data-testid="play-minigame"]').click(); await page.waitForTimeout(800);
+    await page.locator('[data-testid="game-start"]').click(); await page.waitForTimeout(800);
+  };
+  const drag = async (bb, dx, dy) => { await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.mouse.move(bb.x + bb.width / 2 + dx, bb.y + bb.height / 2 + dy, { steps: 6 }); await page.mouse.up(); };
+  await open('feedSort');
+  const sortPosts = await page.locator('[data-testid^="sort-post-"]').count();
+  const sortIcons = await page.locator('[data-testid^="sort-post-"] svg').count();
+  check(`Feed Sort: 5 feeds, 12 posts with icons (${sortPosts} posts, ${sortIcons} icons)`, (await page.locator('[data-testid^="sort-feed-"]').count()) === 5 && sortPosts === 12 && sortIcons === 12);
+  // move the first feed's top onto the first empty feed
+  await page.locator('[data-testid="sort-feed-0"]').click(); await page.waitForTimeout(200);
+  await page.locator('[data-testid="sort-feed-3"]').click(); await page.waitForTimeout(400);
+  check('Feed Sort: tap, tap moves posts to an empty feed', (await page.locator('[data-testid="sort-feed-3"] [data-testid^="sort-post-"]').count()) > 0);
+  if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'sort-play.png') });
+  await page.waitForTimeout(20500);
+  check('Feed Sort: the clock ends it', (await page.locator('[data-testid="game-result"]').count()) > 0);
+
+  await open('postCrush');
+  let crushed = false;
+  for (let r = 0; r < 7 && !crushed; r++) for (let c = 0; c < 5 && !crushed; c++) {
+    await drag(await page.locator(`[data-testid="crush-${r}-${c}"]`).boundingBox(), 40, 0); await page.waitForTimeout(420);
+    crushed = !(await page.locator('[data-testid="crush-liked"]').innerText()).startsWith('0/');
+  }
+  check('Post Crush: a swipe that lines up 3 likes them', crushed);
+  if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'crush-play.png') });
+  for (let i = 0; i < 50 && !(await page.locator('[data-testid="game-result"]').count()); i++) await page.waitForTimeout(500);
+  check('Post Crush: the clock ends it', (await page.locator('[data-testid="game-result"]').count()) > 0);
+
+  await open('postJam');
+  for (const el of await page.locator('[data-testid^="jam-bad-"]').all()) {
+    const bb = await el.boundingBox(); const v = bb.height > bb.width;
+    await drag(bb, v ? 0 : 150, v ? 150 : 0); await page.waitForTimeout(250);
+    await drag(await el.boundingBox(), v ? 0 : -150, v ? -150 : 0); await page.waitForTimeout(250);
+  }
+  check('Post Jam: dragging slides the bad posts', !(await page.locator('[data-testid="jam-moves"]').innerText()).startsWith('0 '));
+  if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'jam-play.png') });
+
   check('no page errors', errors.length === 0); if (errors.length) console.log(errors);
   check('no raw 🧠 emoji in the UI', rawEmoji.size === 0); if (rawEmoji.size) console.log([...rawEmoji]);
   await b.close(); server.close(); process.exit(failed ? 1 : 0);

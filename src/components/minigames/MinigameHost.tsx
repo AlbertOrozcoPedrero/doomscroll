@@ -11,8 +11,11 @@ import { colors } from '../../theme';
 import { RichText } from '../Chips';
 import { Icon, IconName } from '../Icons';
 import { FeedNinja } from './FeedNinja';
+import { FeedSort } from './FeedSort';
 import { FrogHop } from './FrogHop';
 import { LikeRush } from './LikeRush';
+import { PostCrush } from './PostCrush';
+import { PostJam } from './PostJam';
 import { SwipeRight } from './SwipeRight';
 import { WhackPost } from './WhackPost';
 import type { MinigameProps } from './registry';
@@ -24,6 +27,9 @@ export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> =
   frogHop: FrogHop,
   swipeRight: SwipeRight,
   whackPost: WhackPost,
+  feedSort: FeedSort,
+  postCrush: PostCrush,
+  postJam: PostJam,
 };
 
 /** What a playable ad gives / costs, as chip text */

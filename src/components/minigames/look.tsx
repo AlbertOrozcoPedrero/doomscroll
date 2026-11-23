@@ -17,6 +17,23 @@ export const BOMB_COLORS: [string, string] = ['#2a0508', '#0a0a0a'];
 export const BOMB_RIM = colors.danger;
 export const BOMB_ICON = '#ff6b6b';
 
+/**
+ * One clearly different colour per good category, for the puzzles where the colour is the thing you
+ * match (Feed Sort, Post Crush): the category palettes are too close to each other (Pets / Food / Crypto
+ * are all orange). `icon` is the icon colour on it.
+ */
+export const TILE: Partial<Record<TypeId, { colors: [string, string]; icon: string }>> = {
+  pets: { colors: ['#ffa24d', '#ff6a2b'], icon: '#fff' },
+  food: { colors: ['#fff176', '#ffcc1f'], icon: '#7a4b00' },
+  crypto: { colors: ['#4be38a', '#13a35a'], icon: '#fff' },
+  travel: { colors: ['#7ee6ff', '#1aa6f0'], icon: '#fff' },
+  drama: { colors: ['#6f7dff', '#3a2ac2'], icon: '#fff' },
+  memes: { colors: ['#d08bff', '#9b3cf0'], icon: '#fff' },
+  friends: { colors: ['#ff8fc4', '#f2387f'], icon: '#fff' },
+  asmr: { colors: ['#ffffff', '#c9d6e3'], icon: '#4a5a70' },
+};
+export const tileOf = (type: TypeId) => TILE[type] ?? { colors: TYPE_MAP[type].colors[0], icon: '#fff' };
+
 /** A random type: a bomb type or a good one */
 export const rollType = (rng: () => number, bomb: boolean): TypeId => {
   const list = bomb ? BAD_TYPES : GOOD_TYPES;
