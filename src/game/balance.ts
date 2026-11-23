@@ -567,7 +567,7 @@ export const BASE: Balance = {
   },
   streaksEvery: 10,
 
-  target: { base: 30, perNight: 20, accel: 2.2, mult: 1 },
+  target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
 
   shop: {
     free: false,
@@ -691,12 +691,12 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
   normal: { label: 'Normal', description: 'The intended experience.', overrides: {} },
   hard: {
     label: 'Doomscroller',
-    description: 'Harsher bad posts, hungrier battery, pricier upgrades, higher targets, and sleepiness that speeds up the longer you stay awake.',
+    description: 'Harsher bad posts, hungrier battery, pricier upgrades, and sleepiness that speeds up the longer you stay awake.',
     overrides: {
       rewards: { positiveMult: 0.85, negativeMult: 1.5 },
       // Sleep also builds with real time, faster the longer the night goes on.
       sleep: { basePerPost: 2.5, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
-      target: { mult: 1.2 },
+      target: { mult: 1 },
       battery: { perSwipe: 2.5 },
       combo: { chance: 0.25 },
       costs: { growth: 1.6 },
