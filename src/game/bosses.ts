@@ -21,7 +21,7 @@ const times = (m: number) => (m === 2 ? 'twice as fast' : `×${m} as fast`);
 
 export const BOSSES: BossDef[] = [
   // Sunday
-  { id: 'muted', tier: 'major', name: 'Group Chat Muted', icon: '🔇', description: 'Your friends have no effect tonight' },
+  { id: 'muted', tier: 'major', name: 'Group Chat Muted', icon: '🔇', description: `Only your ${X.mutedActive} leftmost friends work tonight (drag the ones you want to the front)` },
   { id: 'lowpower', tier: 'major', name: 'Low Power Mode', icon: '🪫', description: `Battery drains ${times(X.lowPowerBatteryMult)}` },
   { id: 'burnout', tier: 'major', name: 'Sunday Burnout', icon: '😵', description: `Every post: [both] [mult:${X.burnoutMult}] (rounded down)` },
   { id: 'fatigue', tier: 'major', name: 'Algorithm Fatigue', icon: '🥱', description: `[both] −${pct(X.fatiguePerSeen)} per post of that category you saw this week (min ${pct(X.fatigueFloor)})` },

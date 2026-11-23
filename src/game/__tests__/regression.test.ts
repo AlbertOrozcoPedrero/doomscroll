@@ -332,10 +332,13 @@ describe('engine regression checks', () => {
   }
   // bosses
   {
-    const sun = { ...newSave(6), day: 7, friends: ['friends-like'], bossOrder: ['muted', 'lowpower', 'burnout'] as const };
+    const sun = { ...newSave(6), day: 7, friends: ['friends-like', 'pets-like', 'memes-like'], bossOrder: ['muted', 'lowpower', 'burnout'] as const };
     const cx = ctxFromSave({ ...sun, bossOrder: [...sun.bossOrder] });
     assert.equal(cx.boss, 'muted');
-    assert.equal(cx.apps.length, 0, 'muted boss: friends have no effect');
+    assert.deepEqual(cx.shareFriends, ['friends-like', 'pets-like'], 'muted boss: only the 2 leftmost friends work');
+    const fri = ctxFromSave({ ...sun, day: 5, bossOrder: [...sun.bossOrder] });
+    assert.equal(fri.shareFriends.length, 3, 'a normal night: every friend works');
+    assert.ok(cx.apps.length < fri.apps.length, 'muted boss: fewer friend effects');
     const lp = { ...newSave(6), day: 14, bossOrder: ['muted', 'lowpower', 'burnout'] as ('muted' | 'lowpower' | 'burnout')[] };
     let n = startNight(lp);
     const b0 = n.battery;

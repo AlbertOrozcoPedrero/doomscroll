@@ -58,6 +58,9 @@ export interface Ctx {
   script?: PostSpec[];
 }
 
+/** Friends that work tonight: all of them, or only the leftmost few on Group Chat Muted */
+export const activeFriends = (save: SaveData): string[] => (bossFor(save, save.day) === 'muted' ? save.friends.slice(0, runBalance(save).bosses.mutedActive) : save.friends);
+
 export const ctxFromSave = (save: SaveData): Ctx => ({
   b: runBalance(save),
   upgrades: save.upgrades,
@@ -65,13 +68,13 @@ export const ctxFromSave = (save: SaveData): Ctx => ({
   catSeen: save.catSeen,
   catLike: save.catLike,
   // the location's always-on effects (none yet) run first, then apps in dock order, then friends
-  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...(bossFor(save, save.day) === 'muted' ? [] : friendHooks(save.friends, save.friendLevels))],
+  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...friendHooks(activeFriends(save), save.friendLevels)],
   installedApps: save.apps,
   appLevels: save.appLevels ?? {},
   boss: bossFor(save, save.day),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
-  shareFriends: bossFor(save, save.day) === 'muted' || bossFor(save, save.day) === 'quietchat' ? [] : save.friends.filter((id) => FRIEND_MAP[id]),
+  shareFriends: bossFor(save, save.day) === 'quietchat' ? [] : activeFriends(save).filter((id) => FRIEND_MAP[id]),
   script: save.demo && save.demo.scriptDay === save.day ? save.demo.script : undefined,
 });
 

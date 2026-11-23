@@ -119,6 +119,8 @@ export interface Balance {
     /** Overexposed: −x per post of that category liked this week, down to floor */
     overexposedPerLike: number;
     overexposedFloor: number;
+    /** Group Chat Muted: only this many friends (from the left) work tonight */
+    mutedActive: number;
     /** Saturday (minor) bosses */
     adBreakMult: number;
     lateShiftSleep: number;
@@ -496,7 +498,7 @@ export const BASE: Balance = {
     buffBatteryPct: 20,
   },
 
-  bosses: { lowPowerBatteryMult: 2, burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.15, overexposedFloor: 0.25, adBreakMult: 2, lateShiftSleep: 1, slumpMult: 0.75, dimBatteryMult: 1.5 },
+  bosses: { lowPowerBatteryMult: 2, burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, mutedActive: 2, adBreakMult: 2, lateShiftSleep: 1, slumpMult: 0.75, dimBatteryMult: 1.5 },
 
   packs: {
     kinds: {
