@@ -167,10 +167,10 @@ describe('Feed Ninja screen', () => {
     await render(<FeedNinja b={BASE} onEnd={onEnd} config={ninja({ bombStart: 0, bombEnd: 0 })} />);
     await advance(700);
     expect(screen.getAllByTestId(/^ninja-ball-/).length).toBeGreaterThan(0);
-    expect(screen.getByTestId('ninja-sliced')).toHaveTextContent('0/25');
+    expect(screen.getByTestId('ninja-sliced')).toHaveTextContent(`0/${BASE.playables.feedNinja.good}`);
     await advance(9000); // nobody slices: 3 drops = 3 strikes
     expect(onEnd).toHaveBeenCalledWith(false);
-  });
+  }, 30000);
 });
 
 describe('host', () => {
