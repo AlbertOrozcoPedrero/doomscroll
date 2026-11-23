@@ -38,6 +38,13 @@ export const UPGRADES: UpgradeDef[] = [
     maxLevel: (b) => b.ads.maxBlockLevel,
   },
   {
+    id: 'foresee',
+    name: 'Foresight',
+    emoji: '👀',
+    describe: (l, b) => (l === 0 ? 'No upcoming posts' : `See the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')} coming`),
+    maxLevel: (b) => b.foresee.maxLevel,
+  },
+  {
     id: 'algorithm',
     name: 'Algorithm Hack',
     emoji: '📈',
@@ -135,7 +142,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     dopamine: 0,
     lifetimeDopamine: 0,
-    upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0 },
+    upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
     typeBias: defaultTypeRecord(0),
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),

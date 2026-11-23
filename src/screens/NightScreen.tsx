@@ -387,7 +387,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     [A],
   );
   const comboFooter = useMemo(() => <ComboStack combos={night.activeCombos} maxWidth={W - 84} />, [night.activeCombos, W]);
-  // the next 18 posts (worked out again whenever the feed rules change)
+  // the upcoming posts you can foresee (none by default; worked out again whenever the feed rules change)
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
     // eslint-disable-next-line react-hooks/exhaustive-deps

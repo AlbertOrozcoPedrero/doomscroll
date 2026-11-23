@@ -193,6 +193,8 @@ export interface Upgrades {
   coffee: number;
   algorithm: number;
   adblock: number;
+  /** Foresight: +1 upcoming post you can see per level */
+  foresee: number;
 }
 export type UpgradeId = keyof Upgrades;
 

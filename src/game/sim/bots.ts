@@ -24,6 +24,7 @@ import {
   shareBrains,
   shareCurrent,
   shareTargets,
+  foreseeCount,
   upcomingPosts,
   useItem,
 } from '../engine';
@@ -99,15 +100,19 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
     return !off.has('reports') && n.reportsLeft > 0 ? reportCurrent(ctx, n) : n;
   }
   const R = postsLeft(ctx, n);
-  const ahead = st.plan ? upcomingPosts(ctx, n, Math.min(R, 30)) : [];
+  // planners only see what the player can foresee (the Foresight upgrade / friends); what they see stands in for the rest of the night
+  const K = Math.min(R, 30, foreseeCount(ctx));
+  const plan = st.plan && K > 0;
+  const ahead = plan ? upcomingPosts(ctx, n, K) : [];
+  const scale = K > 0 ? Math.max(1, R / K) : 1;
   const value = (q: Post, after: Post[]) => q.likeReward + comboWorth(q, after);
   const v = value(p, ahead);
   // like?
   let like = false;
   if (!off.has('likes') && n.likesLeft > 0 && !p.liked) {
-    if (st.plan) {
+    if (plan) {
       const better = ahead.filter((q, i) => good(q) && value(q, ahead.slice(i + 1)) > v).length;
-      like = better < n.likesLeft;
+      like = better * scale < n.likesLeft;
     } else {
       const seen = n.posts.slice(0, n.index).filter(good);
       const mean = seen.length ? seen.reduce((a, q) => a + q.likeReward, 0) / seen.length : 0;
@@ -120,11 +125,11 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
   const targets = off.has('shares') ? [] : shareTargets(ctx, n);
   if (targets.length) {
     let share = true;
-    if (st.plan) {
+    if (plan) {
       const w = shareWorth(cur(n));
       const left = n.shareCharges ?? 1;
       const better = ahead.filter((q) => q.share && shareTargets(ctx, n, q).length && shareWorth(q) > w).length;
-      share = better < left;
+      share = better * scale < left;
     }
     if (share) n = shareCurrent(ctx, n, targets[0]);
   }

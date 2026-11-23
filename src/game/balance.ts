@@ -12,7 +12,7 @@ export type PlayableEffect =
 
 /** Friend roles with numbers in friendFx (see friends.ts / friendsJoker.ts) */
 export type FriendFxId =
-  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove'
+  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig'
   | 'gambler' | 'icecream' | 'simp' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'hater' | 'screenshotter' | 'grandma'
   | 'minimalist' | 'likesaver' | 'reportsaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
   | 'earlybird' | 'hacker'
@@ -21,9 +21,12 @@ export type FriendFxId =
   | 'situationship' | 'ramen' | 'partyanimal' | 'bookworm' | 'rideordie' | 'wrestler' | 'ghost';
 
 export interface Balance {
-  start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number };
+  /** foresee: how many upcoming posts you can see under the post (0 = none; friends and the Foresight upgrade add to it) */
+  start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
-  perLevel: { likes: number; reports: number; follows: number; saves: number; battery: number };
+  perLevel: { likes: number; reports: number; follows: number; saves: number; battery: number; foresee: number };
+  /** Foresight: at most this many upcoming posts (the strip under the post: 3 rows of 6); the upgrade goes up to maxLevel */
+  foresee: { max: number; maxLevel: number };
   maxUpgradeLevel: number;
 
   tags: {
@@ -487,6 +490,7 @@ export interface Balance {
     coffee: number;
     algorithm: number;
     adblock: number;
+    foresee: number;
     typeBias: number;
     /** Feed tweaks get pricier more gently than other upgrades */
     typeBiasGrowth: number;
@@ -500,8 +504,9 @@ export const UNLIMITED_SLOTS = 99;
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
-  start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100 },
-  perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15 },
+  start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
+  perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
+  foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
 
   tags: { min: 0, max: 3, weights: { own: 3, shared: 2, universal: 1 }, signatureBonus: 2 },
@@ -595,6 +600,9 @@ export const BASE: Balance = {
     // Your dad: ×3 on every good post
     anyMult: 3,
     remove: 0,
+    // The Snoop / The Insider: foresee +N upcoming posts
+    foresee: 2,
+    foreseeBig: 5,
     // ---- Balatro-joker friends (friendsJoker.ts) ----
     gambler: 0.5, // chance of an item on every 8th post
     icecream: 5, // [see] +N on the first post, 1 less each post
@@ -771,6 +779,7 @@ export const BASE: Balance = {
     coffee: 60,
     algorithm: 90,
     adblock: 50,
+    foresee: 40,
     typeBias: 20,
     typeBiasGrowth: 1.25,
     categoryPerk: 50,

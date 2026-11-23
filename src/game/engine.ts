@@ -1008,7 +1008,11 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
  * the rules first (a report, a follow, an item, a friend…): then it's simply worked out again.
  * Already-made posts (the next one, posts pushed down) are used as they are.
  */
-export function upcomingPosts(ctx: Ctx, night: NightState, count = 18): Post[] {
+/** How many upcoming posts you can see: none by default; the Foresight upgrade and friends add to it (capped at balance.foresee.max) */
+export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'apps'>): number =>
+  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.apps, 'foresee')));
+
+export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx)): Post[] {
   const out: Post[] = [];
   for (let j = night.index + 1; out.length < count; j++) out.push(night.posts[j] ?? feedPost(ctx, night, j));
   return out;
