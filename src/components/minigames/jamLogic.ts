@@ -116,13 +116,36 @@ export function jamPath(size: number, blocks: Block[], limit = 40000): [number, 
 /** Shortest solution in slides, or -1 */
 export const solveJam = (size: number, blocks: Block[]) => jamPath(size, blocks)?.length ?? -1;
 
+/**
+ * Is the good post's way out held shut by a chain? True when at least one post in its way can't get off the
+ * exit row in a single slide (something else has to move first). Boards without a chain feel like
+ * "move each blocker once, done", even with many moves.
+ */
+export function chained(s: Pick<JamState, 'size' | 'exitRow' | 'blocks'>): boolean {
+  const good = s.blocks[0];
+  const st = { ...s, moves: 0, par: 0, won: false } as JamState;
+  const inWay = s.blocks.filter((b) => b.dir === 'v' && b.c >= good.c + good.len && b.r <= s.exitRow && b.r + b.len > s.exitRow);
+  return inWay.some((b) => {
+    const [lo, hi] = slideRange(st, b.id);
+    // a start position from lo..hi that doesn't cover the exit row
+    for (let p = lo; p <= hi; p++) if (p > s.exitRow || p + b.len <= s.exitRow) return false;
+    return true;
+  });
+}
+
 export function newJam(cfg: JamConfig, rng: () => number): JamState {
   const size = cfg.size;
   const exitRow = Math.floor((size - 1) / 2);
   const ri = (lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
-  let best: { blocks: Block[]; par: number } | null = null;
-  const dist = (p: number) => (p < cfg.minMoves ? cfg.minMoves - p : Math.max(0, p - cfg.maxMoves));
-  for (let tries = 0; tries < 400; tries++) {
+  // how far a board is from what we want: shortest solution in range, enough different posts to move, a chain
+  const score = (blocks: Block[], path: [number, number][]) => {
+    const par = path.length;
+    const d = par < cfg.minMoves ? cfg.minMoves - par : Math.max(0, par - cfg.maxMoves);
+    const distinct = new Set(path.map((x) => x[0])).size;
+    return d * 2 + Math.max(0, cfg.minDistinct - distinct) + (chained({ size, exitRow, blocks }) ? 0 : 1);
+  };
+  let best: { blocks: Block[]; par: number; score: number } | null = null;
+  for (let tries = 0; tries < 600; tries++) {
     const good: Block = { id: 0, r: exitRow, c: ri(0, 1), len: 2, dir: 'h', good: true, type: GOOD[ri(0, GOOD.length - 1)] };
     const blocks: Block[] = [good];
     for (let k = 0, guard = 0; blocks.length <= cfg.blocks && guard < 200; guard++) {
@@ -138,10 +161,13 @@ export function newJam(cfg: JamConfig, rng: () => number): JamState {
       blocks.push(nb);
     }
     if (blocks.length <= cfg.blocks) continue;
-    const par = solveJam(size, blocks);
-    if (par < 1) continue;
-    if (!best || dist(par) < dist(best.par)) best = { blocks, par };
-    if (dist(par) === 0) break;
+    // cheap filter first: most random boards are far too easy
+    if (!chained({ size, exitRow, blocks }) && best && best.score === 0) continue;
+    const path = jamPath(size, blocks);
+    if (!path || path.length < 1) continue;
+    const sc = score(blocks, path);
+    if (!best || sc < best.score) best = { blocks, par: path.length, score: sc };
+    if (sc === 0) break;
   }
   return { size, exitRow, blocks: best!.blocks, moves: 0, par: best!.par, won: false };
 }

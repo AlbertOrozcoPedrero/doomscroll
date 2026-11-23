@@ -8,7 +8,7 @@ import { rngFor } from '../../game/rng';
 import { badCount, canSwap, collapse, CrushState, findClear, findLines, findMove, hasMove, newCrush, reshuffle, swapCells, swapMatches } from '../../components/minigames/crushLogic';
 import type { TypeId } from '../../game/types';
 import { FeedSort } from '../../components/minigames/FeedSort';
-import { jamPath, newJam, slideRange, slideTo } from '../../components/minigames/jamLogic';
+import { chained, jamPath, newJam, slideRange, slideTo } from '../../components/minigames/jamLogic';
 import { MinigameHost } from '../../components/minigames/MinigameHost';
 import { PostCrush } from '../../components/minigames/PostCrush';
 import { PostJam } from '../../components/minigames/PostJam';
@@ -261,7 +261,20 @@ describe('Post Jam rules', () => {
       expect(s.blocks.slice(1).some((b) => b.dir === 'h' && b.r === s.exitRow)).toBe(false);
       expect(s.par).toBeGreaterThanOrEqual(cfg.minMoves);
       expect(s.par).toBeLessThanOrEqual(cfg.maxMoves);
+      // harder than "move each blocker once": several different posts move, and the way out is chained
+      expect(new Set(jamPath(s.size, s.blocks)!.map(([id]) => id)).size).toBeGreaterThanOrEqual(cfg.minDistinct);
+      expect(chained(s)).toBe(true);
     }
+  });
+
+  it('chained: a post in the way that can clear the exit row in one slide is not a chain', () => {
+    const s = newJam(cfg, rngFor(1, 'jam'));
+    // just the good post and one standing post in its way, free to move
+    const free = { ...s, blocks: [s.blocks[0], { id: 1, r: s.exitRow, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ex' as const }] };
+    expect(chained(free)).toBe(false);
+    // a post above it pins it, one below too: now it can't get off the row
+    const pinned = { ...free, blocks: [...free.blocks, { id: 2, r: 0, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ads' as const }, { id: 3, r: s.exitRow + 2, c: 4, len: 2, dir: 'v' as const, good: false, type: 'news' as const }] };
+    expect(chained(pinned)).toBe(true);
   });
 
   it('blocks slide only along their length and never through each other; the good post at the hole wins', () => {
