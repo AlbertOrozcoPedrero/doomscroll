@@ -188,9 +188,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           if (v) sideways.current = false;
           return v;
         },
-        onMoveShouldSetPanResponder: (_, g) => {
+        onMoveShouldSetPanResponder: (e, g) => {
           // a swipe that starts in the top bar (tabs, the friends bar) never looks away from the phone
-          const h = !A().isPaused() && g.y0 > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
+          // (where it started = where the finger is now minus how far it moved: y0 isn't set yet here)
+          const startY = e.nativeEvent.pageY - g.dy;
+          const h = !A().isPaused() && startY > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
           if (h) sideways.current = true;
           return h;
         },
