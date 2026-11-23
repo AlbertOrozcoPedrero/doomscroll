@@ -1,24 +1,29 @@
 /**
- * How to Play: the guided demo button and 8 short rule cards. Numbers come from balance.ts.
+ * How to Play: the guided demo button and short rule cards (one per topic). Numbers come from balance.ts.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
 import { IconText } from './Icons';
 import { BASE } from '../game/balance';
+import { VOUCHERS_PER_WEEK } from '../game/shop';
 import { colors } from '../theme';
 
 const b = BASE;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const maxSleepBonus = b.night.goSleepBonus[b.night.goSleepBonus.length - 1].pct;
 export const HOW_TO_PLAY: { icon: string; title: string; text: string }[] = [
-  { icon: '🎯', title: 'The goal', text: `Scroll every night until you fall asleep or your phone dies. Earn tonight's 🧠 target or the run ends. Survive ${b.run.weeks} weeks to win.` },
-  { icon: '👀', title: 'Seen and Like', text: 'Every post gives 🧠 when it appears ([see]) and when you like it ([like]). Likes are limited per night.' },
-  { icon: '🔋', title: 'Battery and sleep', text: `Swipes use battery; posts make you sleepy. Go to sleep on purpose for a bonus and a full battery: the sleepier you are, the bigger it gets (up to +${Math.round(b.night.goSleepBonus[b.night.goSleepBonus.length - 1].pct * 100)}%). Falling asleep or a dead phone gives no bonus.` },
-  { icon: '❤️', title: 'Actions', text: 'Like · Share with a friend of that category (your mum takes any post, 🧠 only) · Report (less of it tonight) · Save (show it later) · Follow (its posts come back).' },
-  { icon: '🔗', title: 'Combos and rarity', text: `Some likes start a combo on the next posts of a category. Rare ×${b.rarity.rareMult}, Viral ×${b.rarity.viralMult}.` },
-  { icon: '🫂', title: 'Friends, apps, items', text: 'Friends and apps are always on (apps apply top to bottom). Items are one-use, during a night. Shares (and some likes) give extras: less sleepiness, a boost on the next post of a category, an item or even a free pack. Rare and viral posts give better ones.' },
-  { icon: '🛒', title: 'The shop', text: 'Every morning: Account upgrades, Friends, Items and packs. Only the 🧠 above each night\'s target is banked, for the shop: every night starts again from 0.' },
+  { icon: '🎯', title: 'The goal', text: `Scroll every night until you fall asleep or your phone dies. Hit tonight's 🧠 target or the run ends. Survive ${b.run.weeks} weeks (${b.run.weeks * 7} nights) to win.` },
+  { icon: '👀', title: 'What a post gives', text: `Every post gives 🧠 when it shows up [see], when you like it [like] and when you share it [share]. You get ${b.start.likes} likes and ${b.start.shares} share a night to start, so pick the good ones.` },
+  { icon: '🔋', title: 'Battery and sleep', text: `Swipes use battery; posts make you sleepy. Go to sleep on purpose for a bonus and a full battery: the sleepier you are, the bigger it gets (up to +${pct(maxSleepBonus)}). Falling asleep or a dead phone gives no bonus.` },
+  { icon: '❤️', title: 'Actions', text: `Like · Share with a friend who takes that category · Report: less of that category tonight · Save: it comes back tomorrow night · Follow: its posts keep coming. You start with ${b.start.reports} report and no saves or follows: upgrades add them. Like or share first, then save: once a post is saved or reported, nothing else works on it.` },
+  { icon: '🔗', title: 'Combos and rarity', text: `Some likes start a combo: if the next post is that category, it's worth more. Rare posts are worth ×${b.rarity.rareMult}, Viral ×${b.rarity.viralMult}.` },
+  { icon: '🫂', title: 'Friends', text: `Your friends sit in the bar above the feed (up to ${b.friends.slots}). Their effects add up from left to right: drag them to change the order, tap one to see what it does. You start with none: find them in the shop and in packs. Share a post with a friend of its category for a bonus.` },
+  { icon: '🎒', title: 'Items', text: 'One use each, from your bag at night (bottom right): more battery, less sleepiness, extra likes, a free pack… Shares, some likes and events can give you items or free packs too.' },
+  { icon: '🛒', title: 'The shop', text: `Every morning: ${b.shop.offers} offers (friends, items and Trends: a category shows up more for the rest of the run) and ${b.shop.packOffers} packs (open one, pick your cards; Boost packs level up a category's posts). Each week also brings ${VOUCHERS_PER_WEEK} vouchers: account upgrades like more likes or a bigger battery. Refresh re-rolls the offers; packs and vouchers stay. Only the 🧠 above each night's target is banked for the shop.` },
+  { icon: '🛏️', title: 'Where you scroll', text: `Each run happens somewhere: bed, bathroom, bus, couch or office. Outside bed, on about ${pct(b.locationEvents.chance)} of nights something interrupts you (a knock on the door, the dog, your boss): react in time for 🧠 and a gift, miss it and you pay. Practice them from the main menu.` },
   { icon: '🎮', title: 'Playable ads', text: `Some ads are minigames. Playing gives a small reward; win to pick ${b.playables.winPicks} of ${b.playables.winOffers} free offers, lose and you pay a penalty. Practice them from the main menu.` },
-  { icon: '⚠️', title: 'Weeks and bosses', text: 'Saturday has a minor boss, Sunday a real one. Normal nights can be skipped for a reward.' },
+  { icon: '⚠️', title: 'Weeks and bosses', text: "Saturday has a minor boss, Sunday a real one: tap tonight's effects to see what it does. Any other night can be skipped for a reward, but then there's no shop that morning." },
 ];
 
 export function HowToPlay({ visible, onClose, onDemo }: { visible: boolean; onClose: () => void; onDemo: () => void }) {
