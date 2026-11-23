@@ -91,6 +91,32 @@ const HAPTIC: Record<HapticKind, () => Promise<void>> = {
  * and the engine; this file only owns layout, the swipe pager (native-driven animation) and side
  * effects (ads, haptics, floating rewards).
  */
+/** "Hold on, it's a game": shown while a fast swipe landed on a game post and swiping is locked. */
+function SwipeLockHint({ store, top }: { store: NightStore; top: number }) {
+  const lock = useStore(store, (s) => s.swipeLock);
+  const fill = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!lock) return;
+    fill.setValue(Math.max(0, 1 - (lock.until - Date.now()) / lock.ms));
+    Animated.timing(fill, { toValue: 1, duration: Math.max(0, lock.until - Date.now()), easing: Easing.linear, useNativeDriver: false }).start();
+  }, [lock, fill]);
+  if (!lock) return null;
+  return (
+    <View style={[lockStyles.pill, { top }]} pointerEvents="none" testID="swipe-lock">
+      <IconText style={lockStyles.text}>🎮 A game! Take a look</IconText>
+      <View style={lockStyles.track}>
+        <Animated.View style={[lockStyles.bar, { width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
+      </View>
+    </View>
+  );
+}
+const lockStyles = StyleSheet.create({
+  pill: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(16,14,28,0.92)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
+  text: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
+  bar: { height: 4, borderRadius: 2, backgroundColor: '#ffd23f' },
+});
+
 export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToEvents, store: injected }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
@@ -552,6 +578,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         A().close();
         A().open('exitAsk');
       }} />}
+      {/* scrolled fast onto a game: it holds for a moment, with a bar that fills */}
+      <SwipeLockHint store={store} top={topOffset + 6} />
       {/* how the event went: over everything (when looking around, under the place's card) */}
       {eventToast && !practiceDone && <EventToastView key={`${eventToast.won}${eventToast.text}`} toast={eventToast} top={overlay === 'look' ? insets.top + 200 : topOffset + 6} />}
       {/* practice only: once the event is over, play it again, go back to the Events screen or to the main menu */}

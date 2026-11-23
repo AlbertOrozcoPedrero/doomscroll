@@ -56,6 +56,8 @@ export interface NightDeps {
   adReady?: (placement: 'stay_awake') => boolean;
   /** Change the run's save mid-night (a playable ad's prize). Default: only this store's copy. */
   editSave?: (fn: (s: SaveData) => SaveData) => void;
+  /** Clock (tests pass their own) */
+  now?: () => number;
 }
 
 /** The location event in progress (from its cue until it's won or the timer runs out) */
@@ -108,6 +110,8 @@ export interface NightStoreState {
   /** Tonight's location event, while it runs */
   event: ActiveEvent | null;
   eventToast: EventToast | null;
+  /** Swiping is locked until `until` (ms): you landed on a game post while scrolling fast */
+  swipeLock: { until: number; ms: number } | null;
   /** Tonight's location event once it's over (the scene shows the aftermath: the TV goes dark, a spreadsheet on the screen…) */
   lastEvent: EventResult | null;
 
@@ -234,6 +238,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       fx({ type: 'haptic', kind: won ? 'success' : 'error' });
     };
 
+    const now = deps.now ?? (() => Date.now());
+    /** When the post on screen arrived (to tell a fast swipe) */
+    let arrivedAt = 0;
     return {
       save,
       ctx: ctxFromSave(save),
@@ -247,6 +254,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       prize: null,
       event: null,
       eventToast: null,
+      swipeLock: null,
       lastEvent: null,
 
       isPaused: () => {
@@ -276,10 +284,27 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
 
       swipe: () => {
         if (get().isPaused() || !allows('swipe')) return false;
+        const t = now();
+        const lock = get().swipeLock;
+        // landed on a game while scrolling fast: it holds for a moment (the swipe bounces back)
+        if (lock && t < lock.until) {
+          fx({ type: 'haptic', kind: 'warning' });
+          return false;
+        }
         const before = get().night;
         const wasSeen = !!before.posts[before.index + 1]?.seen;
         const r = act((n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;
+        const pb = get().ctx.b.playables;
+        const fast = arrivedAt > 0 && t - arrivedAt < pb.fastSwipeMs;
+        arrivedAt = t;
+        if (fast && canPlay(r[1])) {
+          const until = t + pb.swipeLockMs;
+          set({ swipeLock: { until, ms: pb.swipeLockMs } });
+          setTimeout(() => {
+            if (get().swipeLock?.until === until) set({ swipeLock: null });
+          }, pb.swipeLockMs);
+        } else if (lock) set({ swipeLock: null });
         notify('swipe');
         get().maybeStartEvent();
         const seen = r[1].posts[r[1].index];
