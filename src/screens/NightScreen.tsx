@@ -178,6 +178,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // vertical drag = next post (captured, so it wins over anything inside); horizontal swipe = look around
   // (not captured: a row's own swipe, like swipe-to-uninstall in the Apps tab, still wins)
   const sideways = useRef(false);
+  // where the top bar ends (posts start): kept current for the gesture handler
+  const topRef = useRef(0);
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -187,7 +189,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           return v;
         },
         onMoveShouldSetPanResponder: (_, g) => {
-          const h = !A().isPaused() && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
+          // a swipe that starts in the top bar (tabs, the friends bar) never looks away from the phone
+          const h = !A().isPaused() && g.y0 > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
           if (h) sideways.current = true;
           return h;
         },
@@ -391,6 +394,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // posts start below the HUD: its measured height (incl. the active-effects banner row), never less than the estimate
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
+  topRef.current = topOffset;
   const total = projectedTotal(ctx, night);
   // 🧠 you'd get for going to sleep right now (shown on the Sleep buttons)
   const sleepGain = Math.round(Math.max(0, night.earned) * goSleepBonusPct(ctx.b, night.sleepiness));
