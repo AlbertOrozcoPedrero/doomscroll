@@ -55,7 +55,7 @@ export interface AppHooks {
   friendId?: string;
   /** Extra save charges per night */
   extraSaves?: number;
-  /** Foresight: you can see this many more upcoming posts */
+  /** Reveal: this many more upcoming posts show in the strip */
   foresee?: number;
   /** Extra times a post's Seen / Like counts, after every friend and boss (a retrigger: 1 = it counts twice) */
   seenRepeat?: (post: Post, s: AppState) => number;

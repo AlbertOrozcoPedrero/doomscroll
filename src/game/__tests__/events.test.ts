@@ -124,7 +124,7 @@ describe('items', () => {
       expect(itemWeight(k, b)).toBe(b.items.rarityWeights[itemInfo(k).rarity]);
     }
     const count = (r: string) => allItemKeys().filter((k) => itemInfo(k).rarity === r).length;
-    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([5, 8, 8, 4]);
+    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([6, 9, 9, 5]);
   });
 
   it('using each item changes the night and logs it', () => {

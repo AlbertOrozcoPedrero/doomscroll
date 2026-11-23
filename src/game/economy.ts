@@ -39,9 +39,9 @@ export const UPGRADES: UpgradeDef[] = [
   },
   {
     id: 'foresee',
-    name: 'Foresight',
-    emoji: '👀',
-    describe: (l, b) => (l === 0 ? 'No upcoming posts' : `See the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')} coming`),
+    name: 'Reveal',
+    emoji: '🗼',
+    describe: (l, b) => (l === 0 ? 'No upcoming posts revealed' : `Reveal the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')}`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
   {

@@ -144,6 +144,8 @@ const pairFriends = PAIRS.flatMap((p) => [
   ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'rare', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
 ]);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/** "[lighthouse] Reveal 5 more upcoming posts" */
+const revealText = (n: number) => `[icon:lighthouse] Reveal ${n} more upcoming ${n === 1 ? 'post' : 'posts'}`;
 const special: FriendDef[] = [
   friend('plug', 'The Plug', '💁🏻‍♀️', '#ffd23f', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:heart] every night`, hooks: { extraLikes: n } })),
   friend('groupchat', 'The Group Chat', '🧑‍🤝‍🧑', '#00c2ff', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:share] every night`, hooks: { extraShares: n } })),
@@ -166,9 +168,11 @@ const special: FriendDef[] = [
   friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', null, 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
   friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', null, 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
   // the "any post" set: +N on every post, like or share (no category)
-  // foresight: you see more of the posts coming (the strip under the post)
-  friend('snoop', 'The Snoop', '🕵🏻', '#8d99ae', 'common', null, 'foresee', (n) => ({ description: `[icon:eye] See ${n} more upcoming ${n === 1 ? 'post' : 'posts'}`, hooks: { foresee: n } })),
-  friend('insider', 'The Insider', '🤫', '#6c63ff', 'uncommon', null, 'foreseeBig', (n) => ({ description: `[icon:eye] See ${n} more upcoming ${n === 1 ? 'post' : 'posts'}`, hooks: { foresee: n } })),
+  // reveal: more of the upcoming posts show in the strip under the post (you see them coming; they aren't seen yet)
+  friend('snoop', 'The Snoop', '🕵🏻', '#8d99ae', 'common', null, 'foresee', (n) => ({ description: revealText(n), hooks: { foresee: n } })),
+  friend('insider', 'The Insider', '🤫', '#6c63ff', 'uncommon', null, 'foreseeBig', (n) => ({ description: revealText(n), hooks: { foresee: n } })),
+  friend('oracle', 'The Oracle', '🔮', '#9d4edd', 'rare', null, 'foreseeRare', (n) => ({ description: revealText(n), hooks: { foresee: n } })),
+  friend('grandpa', 'Your grandpa', '👴🏻', '#c9ada7', 'legend', null, 'foreseeLegend', (n) => ({ description: `${revealText(n)}: he's seen it all before`, hooks: { foresee: n } })),
   friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'uncommon', null, 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
   friend('hypebeast', 'The Hype Beast', '🥳', '#ff4d6d', 'uncommon', null, 'anyAdd', (n) => ({ description: `[like]: [+${n}]`, hooks: { like: (x) => x + n } })),
   friend('reposter', 'The Reposter', '🔁', '#00c2ff', 'uncommon', null, 'anyAdd', (n) => ({

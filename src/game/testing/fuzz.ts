@@ -197,6 +197,8 @@ function randomAction(r: Rng): Action {
       return { kind, rarity: r() < 0.5 ? 'rare' : 'viral' };
     case 'savePost':
       return { kind };
+    case 'reveal':
+      return { kind, amount: Math.round(r() * 20) - 2 };
     case 'leave':
       return { kind, friend: r() < 0.8 ? pick(r, ['situationship', 'pets-see', 'dad']) : 'nobody' };
   }

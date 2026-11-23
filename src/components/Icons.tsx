@@ -22,6 +22,7 @@ export const ICON_COLOR: Partial<Record<IconName, string>> = {
   flame: '#ff4dd2',
   bolt: '#ffd23f',
   link: '#ffffff',
+  lighthouse: '#ffd166',
 };
 
 interface Props {
@@ -66,7 +67,7 @@ const EMOJI_ICON: Record<string, IconName> = {
   '🔁': 'repeat', '🛍️': 'bag', '🏳️': 'flag', '🔇': 'mute', '📵': 'noPhone', '😵': 'dizzy', '🥱': 'yawn', '🛡️': 'shield',
   '⬆️': 'chart', '👤': 'people', '🔌': 'battery', '🥤': 'bolt', '🔦': 'sparkle', '🔅': 'sun', '💤': 'zzz',
   '☕': 'cup', '🎮': 'gamepad', '❓': 'question', '🎁': 'gift', '🎰': 'coin', '📸': 'camera', '🎞️': 'film', '🚪': 'door', '🦵': 'knee',
-  '📈': 'chart', '🫂': 'people', '🏃': 'repeat', '😑': 'faceTired', '😪': 'faceSleepy', '🔘': 'radioOn', '⚪': 'radioOff', '🔗': 'link',
+  '📈': 'chart', '🗼': 'lighthouse', '🫂': 'people', '🏃': 'repeat', '😑': 'faceTired', '😪': 'faceSleepy', '🔘': 'radioOn', '⚪': 'radioOff', '🔗': 'link',
 };
 /** Same emoji with or without the variation selector (U+FE0F). */
 const norm = (e: string) => e.replace(/\uFE0F/g, '');

@@ -193,7 +193,7 @@ export interface Upgrades {
   coffee: number;
   algorithm: number;
   adblock: number;
-  /** Foresight: +1 upcoming post you can see per level */
+  /** Reveal: +1 upcoming post revealed per level */
   foresee: number;
 }
 export type UpgradeId = keyof Upgrades;
@@ -419,6 +419,8 @@ export interface NightState {
   comboSeq?: number;
   /** Items used tonight */
   itemsUsed?: number;
+  /** Extra upcoming posts revealed tonight (items): 1 less each scroll */
+  revealBonus?: number;
   /** Friends who left you tonight: they stop working now and are gone when the night is banked */
   left?: string[];
 }

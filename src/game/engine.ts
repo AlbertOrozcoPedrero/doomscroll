@@ -971,7 +971,9 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
 /** Swipe: move to the next post. Only ever one step forward. */
 export function nextPost(ctx: Ctx, night: NightState): NightState {
   if (night.ended) return night;
-  return seePost(ctx, night, night.index + 1);
+  // a Reveal item wears off: 1 less upcoming post each scroll
+  const n = night.revealBonus ? { ...night, revealBonus: night.revealBonus - 1 } : night;
+  return seePost(ctx, n, night.index + 1);
 }
 
 /** Re-roll the not-yet-seen next post after the feed rules changed (report / follow). */
@@ -1008,11 +1010,14 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
  * the rules first (a report, a follow, an item, a friend…): then it's simply worked out again.
  * Already-made posts (the next one, posts pushed down) are used as they are.
  */
-/** How many upcoming posts you can see: none by default; the Foresight upgrade and friends add to it (capped at balance.foresee.max) */
-export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'apps'>): number =>
-  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.apps, 'foresee')));
+/**
+ * How many upcoming posts are revealed: none by default; the Reveal upgrade and friends add to it for good,
+ * Reveal items for a while tonight (`night.revealBonus`, 1 less each scroll). Capped at balance.foresee.max.
+ */
+export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'apps'>, night?: Pick<NightState, 'revealBonus'>): number =>
+  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.apps, 'foresee') + (night?.revealBonus ?? 0)));
 
-export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx)): Post[] {
+export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx, night)): Post[] {
   const out: Post[] = [];
   for (let j = night.index + 1; out.length < count; j++) out.push(night.posts[j] ?? feedPost(ctx, night, j));
   return out;

@@ -21,7 +21,7 @@ import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
-export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed';
+export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'battery', label: 'Battery' },
   { id: 'sleep', label: 'Sleepiness' },
@@ -32,9 +32,10 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'post', label: 'This post' },
   { id: 'feed', label: 'Your feed' },
+  { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
-export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'type';
+export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'type' | 'lighthouse';
 
 export interface ItemInfo {
   key: string;
@@ -85,6 +86,12 @@ const friends = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) =
   actions: () => [],
   grant: (b) => ({ kind: 'friends', count: n(b), repeats }),
 });
+/** Reveal items: more upcoming posts in the strip tonight, on top of your own; 1 less each scroll */
+const reveal = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number): ItemDef => ({
+  id, family: 'reveal', rarity, badge: 'lighthouse', name,
+  description: (b) => `[icon:lighthouse] Reveal ${n(b)} more upcoming posts, 1 less each scroll`,
+  actions: (b) => [{ kind: 'reveal', amount: n(b) }],
+});
 const upgrades = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
   id, family: 'upgrades', rarity, badge: 'upgrade', name,
   description: (b) => `${n(b) === 1 ? 'A random account upgrade level' : `${n(b)} random account upgrade levels${repeats ? ' (can repeat)' : ''}`}`,
@@ -99,6 +106,7 @@ const DEFS: ItemDef[] = [
   { id: 'espresso', family: 'sleep', rarity: 'common', badge: 'zzz', name: 'Espresso Shot', description: (b) => `−${b.items.espressoSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
   { id: 'likecoupon', family: 'charges', rarity: 'common', badge: 'heart', name: 'Like Coupon', description: (b) => `+${b.items.likeCouponLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeCouponLikes }] },
   pack('mysterypack', 'Mystery Pack', 'common', 'basic', 'pick 1 of 3'),
+  reveal('peek', 'Peek', 'common', (b) => b.items.revealCommon),
   { id: 'dopaminehit', family: 'dopamine', rarity: 'common', badge: 'brain', name: 'Dopamine Hit', description: (b) => `+${Math.round(b.items.dopamineHitPct * 100)}% of tonight's target in 🧠`, actions: (b) => [{ kind: 'dopamineTarget', pct: b.items.dopamineHitPct }] },
   // ---- uncommon ----
   { id: 'charger', family: 'battery', rarity: 'uncommon', badge: 'battery', name: 'Fast Charger', description: (b) => `+${b.items.fastChargerBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.fastChargerBatteryPct }] },
@@ -106,6 +114,7 @@ const DEFS: ItemDef[] = [
   { id: 'likebundle', family: 'charges', rarity: 'uncommon', badge: 'heart', name: 'Like Bundle', description: (b) => `+${b.items.likeBundleLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeBundleLikes }] },
   { id: 'sharepass', family: 'charges', rarity: 'uncommon', badge: 'share', name: 'Share Pass', description: (b) => `+${b.items.sharePassShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.sharePassShares }] },
   pack('trendingpack', 'Trending Pack', 'uncommon', 'trending', 'pick 1 of 5'),
+  reveal('sneakpreview', 'Sneak Preview', 'uncommon', (b) => b.items.revealUncommon),
   { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', badge: 'brain', name: 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
   friends('friendrequest', 'Friend Request', 'uncommon', (b) => b.items.friendsUncommon, false),
   upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
@@ -115,6 +124,7 @@ const DEFS: ItemDef[] = [
   { id: 'bookmark', family: 'charges', rarity: 'rare', badge: 'bookmark', name: 'Bookmark', description: (b) => `+${b.items.bookmarkSaves} [icon:bookmark] tonight`, actions: (b) => [{ kind: 'charges', charge: 'saves', amount: b.items.bookmarkSaves }] },
   { id: 'glowup', family: 'post', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => `The post on screen goes rare ([mult:${b.rarity.rareMult}])`, actions: () => [{ kind: 'postRarity', rarity: 'rare' }] },
   pack('viralpack', 'Viral Pack', 'rare', 'viral', 'pick 2 of 5'),
+  reveal('spoileralert', 'Spoiler Alert', 'rare', (b) => b.items.revealRare),
   { id: 'bigdoubledown', family: 'dopamine', rarity: 'rare', badge: 'brain', name: 'Big Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.bigDoubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.bigDoubleDownMax }] },
   friends('tworequests', 'Two Requests', 'rare', (b) => b.items.friendsRare, false),
   upgrades('upgrade2', 'Upgrade ×2', 'rare', (b) => b.items.upgradesRare, false),
@@ -122,6 +132,7 @@ const DEFS: ItemDef[] = [
   { id: 'goviral', family: 'post', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => `The post on screen goes viral ([mult:${b.rarity.viralMult}])`, actions: () => [{ kind: 'postRarity', rarity: 'viral' }] },
   { id: 'allin', family: 'dopamine', rarity: 'legend', badge: 'brain', name: 'All In', description: () => `Doubles the 🧠 you've earned tonight (no max)`, actions: () => [{ kind: 'doubleEarned', max: 1_000_000 }] },
   friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
+  reveal('crystalball', 'Crystal Ball', 'legend', (b) => b.items.revealLegend),
   upgrades('upgrade3', 'Upgrade ×3', 'legend', (b) => b.items.upgradesLegend, true),
 ];
 const DEF_MAP = Object.fromEntries(DEFS.map((d) => [d.id, d])) as Record<string, ItemDef>;

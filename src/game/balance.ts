@@ -12,7 +12,7 @@ export type PlayableEffect =
 
 /** Friend roles with numbers in friendFx (see friends.ts / friendsJoker.ts) */
 export type FriendFxId =
-  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig'
+  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
   | 'gambler' | 'icecream' | 'simp' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'hater' | 'screenshotter' | 'grandma'
   | 'minimalist' | 'likesaver' | 'reportsaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
   | 'earlybird' | 'hacker'
@@ -21,11 +21,11 @@ export type FriendFxId =
   | 'situationship' | 'ramen' | 'partyanimal' | 'bookworm' | 'rideordie' | 'wrestler' | 'ghost';
 
 export interface Balance {
-  /** foresee: how many upcoming posts you can see under the post (0 = none; friends and the Foresight upgrade add to it) */
+  /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; reports: number; follows: number; saves: number; battery: number; foresee: number };
-  /** Foresight: at most this many upcoming posts (the strip under the post: 3 rows of 6); the upgrade goes up to maxLevel */
+  /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
   foresee: { max: number; maxLevel: number };
   maxUpgradeLevel: number;
 
@@ -105,6 +105,11 @@ export interface Balance {
     upgradesUncommon: number;
     upgradesRare: number;
     upgradesLegend: number;
+    /** Peek / Sneak Preview / Spoiler Alert / Crystal Ball: reveal this many more upcoming posts tonight, 1 less each scroll */
+    revealCommon: number;
+    revealUncommon: number;
+    revealRare: number;
+    revealLegend: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -545,6 +550,10 @@ export const BASE: Balance = {
     upgradesUncommon: 1,
     upgradesRare: 2,
     upgradesLegend: 3,
+    revealCommon: 4,
+    revealUncommon: 8,
+    revealRare: 12,
+    revealLegend: 18,
   },
 
   skip: {
@@ -604,9 +613,11 @@ export const BASE: Balance = {
     // Your dad: ×3 on every good post
     anyMult: 3,
     remove: 0,
-    // The Snoop / The Insider: foresee +N upcoming posts
+    // Reveal friends (The Snoop / The Insider / The Oracle / Your grandpa): reveal +N upcoming posts
     foresee: 2,
     foreseeBig: 5,
+    foreseeRare: 9,
+    foreseeLegend: 18,
     // ---- Balatro-joker friends (friendsJoker.ts) ----
     gambler: 0.5, // chance of an item on every 8th post
     icecream: 5, // [see] +N on the first post, 1 less each post

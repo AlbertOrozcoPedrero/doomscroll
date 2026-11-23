@@ -8,7 +8,7 @@ import type { TypeId } from '../game/types';
 export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
-  | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep';
+  | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep' | 'lighthouse';
 
 export const PATHS: Record<IconName, string> = {
   heart:
@@ -106,6 +106,8 @@ export const PATHS: Record<IconName, string> = {
   faceTired: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7.5 10.5h3M13.5 10.5h3M9 15.5h6',
   faceSleepy: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7.5 10.5q1.5 1.3 3 0M13.5 10.5q1.5 1.3 3 0M10.5 15.8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0',
   faceAsleep: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7.5 10.5q1.5 1.3 3 0M13.5 10.5q1.5 1.3 3 0M9.5 15.5h5M17 2.5h3.5l-3.5 3.5h3.5',
+  // Reveal (upcoming posts): a lighthouse with its beams
+  lighthouse: 'M9.5 5 12 2.8 14.5 5M10 5h4v3h-4zM10.5 8l-1.3 13h5.6L13.5 8M7.5 21h9M10.1 13h3.8M9.7 17h4.6M15.5 5.5l5-1.5M15.5 7.5l5 1.5M8.5 5.5l-5-1.5M8.5 7.5l-5 1.5',
 };
 
 export const TYPE_PATHS: Record<TypeId, string> = {

@@ -64,6 +64,7 @@ function EFFECT_GROUPS(): GroupDef[] {
     { id: 'sleep', label: 'Sleepiness' },
     { id: 'battery', label: 'Battery' },
     { id: 'feed', label: 'Feed' },
+    { id: 'reveal', label: 'Reveal' },
     { id: 'special', label: 'Special' },
   ];
 }
@@ -91,6 +92,7 @@ function effectGroup(h: AppHooks, text: string, special?: boolean): string {
   if (h.batteryMult) return 'battery';
   if (h.extraLikes || h.extraShares || h.extraReports || h.freeRefreshes) return 'charges';
   if (h.typeWeight) return 'feed';
+  if (h.foresee) return 'reveal';
   return 'dopamine';
 }
 

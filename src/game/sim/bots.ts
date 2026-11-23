@@ -100,8 +100,8 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
     return !off.has('reports') && n.reportsLeft > 0 ? reportCurrent(ctx, n) : n;
   }
   const R = postsLeft(ctx, n);
-  // planners only see what the player can foresee (the Foresight upgrade / friends); what they see stands in for the rest of the night
-  const K = Math.min(R, 30, foreseeCount(ctx));
+  // planners only see what the player can foresee (the Reveal upgrade, friends, items); what they see stands in for the rest of the night
+  const K = Math.min(R, 30, foreseeCount(ctx, n));
   const plan = st.plan && K > 0;
   const ahead = plan ? upcomingPosts(ctx, n, K) : [];
   const scale = K > 0 ? Math.max(1, R / K) : 1;

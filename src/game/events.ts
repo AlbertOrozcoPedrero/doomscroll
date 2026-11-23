@@ -70,9 +70,11 @@ export type Action =
   /** The post on screen is saved for free (it may come back tomorrow) */
   | { kind: 'savePost' }
   /** A friend leaves you: they stop working now and are gone when the night is banked */
-  | { kind: 'leave'; friend: string };
+  | { kind: 'leave'; friend: string }
+  /** Reveal this many more upcoming posts tonight (on top of your own); 1 less each scroll */
+  | { kind: 'reveal'; amount: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'savePost', 'leave'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'savePost', 'leave', 'reveal'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -172,6 +174,8 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return 'Saved this post for tomorrow';
     case 'leave':
       return 'Left you';
+    case 'reveal':
+      return `[icon:lighthouse] Reveal ${a.amount} more upcoming posts (1 less each scroll)`;
   }
 }
 
@@ -313,6 +317,9 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       n = { ...night, posts: night.posts.map((q, j) => (j === night.index ? saved : q)), saved: [...night.saved, saved], savedCount: night.savedCount + 1 };
       break;
     }
+    case 'reveal':
+      if (amt(a.amount) && a.amount > 0) n = { ...night, revealBonus: Math.min(b.foresee.max, (night.revealBonus ?? 0) + Math.round(a.amount)) };
+      break;
     case 'leave':
       if (typeof a.friend === 'string' && !(night.left ?? []).includes(a.friend)) n = { ...night, left: [...(night.left ?? []), a.friend] };
       break;
