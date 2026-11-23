@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Anchor, anchorFromPress, Popover } from './Popover';
+import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
 import { Icon, IconText } from './Icons';
@@ -8,7 +8,7 @@ import { describeBuff } from '../game/items';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
-import { tourRef } from '../tour/tour';
+import { tourAllows, tourNotify, tourRef } from '../tour/tour';
 
 /** One active effect: who it's from, the full rule, and a short form for the banner. */
 export interface ActiveEffect {
@@ -130,6 +130,8 @@ const BOSS_COLOR = 'rgb(190,48,45)';
 const MINOR_BOSS_COLOR = 'rgb(196,110,24)';
 
 const styles = StyleSheet.create({
+  tileInner: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tileOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   tile: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
   tileSummary: { flex: 1, maxHeight: 34, overflow: 'hidden' },
   wrap: { zIndex: 20 },
@@ -154,6 +156,7 @@ export function ActiveTile({ night }: { night: NightState }) {
   const { week, tonight, run } = activeEffects(night);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const size = useRef({ w: 0, h: 0 });
+  const ref = useRef<ViewRef>(null);
   if (!week.length && !tonight.length && !run.length) return null;
   const summary = [
     run.length ? `RUN: ${run.map((e) => e.short).join(' · ')}` : '',
@@ -166,19 +169,40 @@ export function ActiveTile({ night }: { night: NightState }) {
   return (
     <>
       <Pressable
-        onPress={(e) => setAnchor(anchorFromPress(e, size.current))}
+        ref={(el) => {
+          ref.current = el;
+          tourRef('active-banner')(el);
+        }}
+        onPress={(e) => {
+          // the tour waits for this the same as for the banner
+          if (!tourAllows('open:active')) return;
+          anchorFor(e, ref, size.current, setAnchor);
+          tourNotify('open:active');
+        }}
         onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-        style={[styles.tile, { backgroundColor: color }]}
+        style={[styles.tile, { backgroundColor: color }, anchor && styles.tileOpen]}
         testID="active-tile"
       >
-        <View style={styles.tileSummary}>
-          <RichText text={summary} size={12} iconTypes />
-        </View>
-        <View style={{ transform: [{ rotate: '90deg' }] }}>
-          <Icon name="arrow" size={14} color="#fff" shadow={false} />
+        {/* (its content takes no touches: the tap must land on the tile itself, so its position is the tile's) */}
+        <View style={styles.tileInner} pointerEvents="none">
+          <View style={styles.tileSummary}>
+            <RichText text={summary} size={12} iconTypes />
+          </View>
+          <View style={{ transform: [{ rotate: anchor ? '-90deg' : '90deg' }] }}>
+            <Icon name="arrow" size={14} color="#fff" shadow={false} />
+          </View>
         </View>
       </Pressable>
-      <Popover anchor={anchor} onClose={() => setAnchor(null)} color={color} testID="active-effects">
+      <Popover
+        anchor={anchor}
+        onClose={() => {
+          setAnchor(null);
+          tourNotify('close');
+        }}
+        color={color}
+        attached
+        testID="active-effects"
+      >
         <Section title="Week" items={week} prefix="week" />
         <Section title="Tonight" items={tonight} prefix="tonight" />
         <Section title="Earned tonight · rest of the run" items={run} prefix="run" />

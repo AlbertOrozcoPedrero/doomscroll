@@ -36,8 +36,12 @@ const check = (name, ok) => { console.log((ok ? '  ✔ ' : '  ✘ ') + name); if
   const act = {
     tap: async () => page.mouse.click(30, 120),
     swipe: async () => { await page.keyboard.press('ArrowDown'); },
-    'open:active': async () => T('active-banner').click(),
-    close: async () => T('active-banner').click(),
+    // classic layout: the bar in the HUD; bento: the tile on the post (its details hang off it)
+    'open:active': async () => ((await T('active-banner').count()) ? T('active-banner') : T('active-tile')).click(),
+    close: async () => {
+      if (await T('active-banner').count()) return T('active-banner').click();
+      const c = await centre('active-tile'); return page.mouse.click(c.x, c.y);
+    },
     effects: async () => T('effects-why').click(),
     like: async () => T('like-button').click(),
     'open:share': async () => T('share-button').click(),
