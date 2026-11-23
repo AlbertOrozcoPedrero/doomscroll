@@ -90,7 +90,7 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !isItemKey(k)).length,
       shop: migrateShop(p.shop),
       openPack,
-      // every run has its starter friends (your mum), old saves included; retired friends are dropped (refunded above)
+      // starter friends (none now: old saves keep your mum if they have her); retired friends are dropped (refunded above)
       friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? []).filter((id) => FRIEND_MAP[id])],
       friendLevels: p.friendLevels ?? {},
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,

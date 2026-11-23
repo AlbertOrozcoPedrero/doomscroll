@@ -232,13 +232,15 @@ describe('engine regression checks', () => {
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
-  assert.equal(w.friends.length, 2, 'friend added (next to your mum)');
-  for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see']) w = addFriend(w, id);
+  assert.equal(w.friends.length, 1, 'friend added (runs start with no friends)');
+  for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see', 'cozy-see']) w = addFriend(w, id);
   assert.equal(w.friends.length, 5, 'at most 5 friends (the story bar)');
-  // your mum: never offered, can't be removed or replaced, doesn't level
-  assert.ok(!friendCandidates(w).some((f) => f.id === 'mum'));
-  assert.equal(unfriend(w, 'mum'), w);
-  assert.equal(addFriend(w, 'mum'), w);
+  // your mum: a legend like your dad, offered and sold like any friend, doesn't level
+  assert.ok(friendCandidates({ ...w, friends: [] }).some((f) => f.id === 'mum'));
+  const withMum = addFriend({ ...w, friends: [] }, 'mum');
+  assert.deepEqual(withMum.friends, ['mum']);
+  assert.equal(unfriend(withMum, 'mum').friends.length, 0);
+  assert.ok(!friendCandidates(withMum).some((f) => f.id === 'mum'), 'she does not level up');
   // friend perks apply: Marta +3 on likes
   const fctx = ctxFromSave({ ...newSave(1), friends: ['friends-like'] });
   const plain = startNight(newSave(1));
@@ -393,9 +395,9 @@ describe('engine regression checks', () => {
     assert.equal(sharesLeft(ctxFS(newSave(5)), q), 1);
     while (!q.posts[q.index].share) q = nP(ctxFS(newSave(5)), { ...q, battery: 100, sleepiness: 0 });
     assert.deepEqual(shareTargets(ctxFS({ ...newSave(5), friends: [] }), q), [], 'no friends → no share');
-    // every run starts with your mum: she takes any category, but only passes on the share's 🧠
-    assert.deepEqual(newSave(5).friends, ['mum']);
-    const cm = ctxFS(newSave(5));
+    // runs start with no friends; your mum (a legend) takes any category, but only passes on the share's 🧠
+    assert.deepEqual(newSave(5).friends, []);
+    const cm = ctxFS({ ...newSave(5), friends: ['mum'] });
     let seenCombo = false, seenNoBrains = false;
     let z = sN(newSave(5));
     for (let i = 0; i < 400 && !(seenCombo && seenNoBrains); i++) {

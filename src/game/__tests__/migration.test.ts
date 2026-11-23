@@ -57,10 +57,9 @@ describe('save migration', () => {
     expect(() => migrateSave({ shop: { day: 1 } } as never)).not.toThrow();
   });
 
-  it('gives old saves your mum (once, first)', () => {
-    const m = migrateSave({ ...old(), friends: ['friends-like'] } as never);
-    expect(m.friends).toEqual(['mum', 'friends-like']);
-    expect(migrateSave(m).friends).toEqual(['mum', 'friends-like']);
+  it('keeps old saves\' friends as they are (your mum is no longer added: she\'s a legend you find)', () => {
+    expect(migrateSave({ ...old(), friends: ['friends-like'] } as never).friends).toEqual(['friends-like']);
+    expect(migrateSave({ ...old(), friends: ['mum', 'friends-like'] } as never).friends).toEqual(['mum', 'friends-like']);
   });
 
   it('is idempotent', () => {

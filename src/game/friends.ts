@@ -13,8 +13,9 @@
  *             uncommon, rare or legend friend you have
  *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
  *   uncommon  The Algorithm / The Hype Beast / The Reposter: [see] / [like] / [share] any post +10 (no category)
- *   legend    Your dad ([see] every post ×3; no category: you can't share with him; offered like a rare)
- *   legend    Your mum (every run starts with her; takes a share of any category)
+ *   legend    Your dad ([see] every post ×3; no category: you can't share with him)
+ *   legend    Your mum (takes a share of any category, only its 🧠)
+ * Legends are offered with balance → friends.rarityWeights.legend and priced / sold like a rare.
  * A share bonus "×2" doubles the 🧠 part of the share.
  */
 import type { AppHooks } from './apps';
@@ -130,12 +131,12 @@ const friend = (
   return { id, title, avatar, color, rarity, type, types: type ? [type] : [], role, at, description: at(1).description, hooks: at(1).hooks, ...extra };
 };
 
-/** Your mum: every run starts with her. She takes a share of any post, and does nothing else. */
+/** Your mum: a legend you can find in packs and the shop. She takes a share of any post, and does nothing else. */
 export const MUM_ID = 'mum';
 const MUM_TEXT = 'You can share any post with her, but only its 🧠 counts: no combos or chains.';
-const mum = friend(MUM_ID, 'Your mum', '👩🏼‍🦳', '#ff9ec4', 'legend', 'friends', 'mum', () => ({ description: MUM_TEXT, hooks: {} }), { anyCategory: true, starter: true });
-/** Friends every run starts with */
-export const STARTER_FRIENDS = [MUM_ID];
+const mum = friend(MUM_ID, 'Your mum', '👩🏼‍🦳', '#ff9ec4', 'legend', 'friends', 'mum', () => ({ description: MUM_TEXT, hooks: {} }), { anyCategory: true });
+/** Friends every run starts with (none: your mum used to be one, now she's a legend you find) */
+export const STARTER_FRIENDS: string[] = [];
 
 const commons = GOOD.flatMap((t) =>
   VALUES.map((v) => friend(`${t}-${v}`, `The ${NOUN[t]} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, COLOR[t], 'common', t, 'catAdd', (n) => addOn(v, [t], n))),
