@@ -241,6 +241,18 @@ function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
   return `[icon:link] [type:${c.type}] ${c.add ? `[+${c.add}]` : `[mult:${c.mult ?? 1}]`}`;
 }
 
+/** A bento box's fill: a dark base with a touch of its tint, ~90% opaque so busy post images never show through the text. */
+const BOX_BASE = [18, 16, 26];
+const BOX_TINT = 0.2;
+const BOX_ALPHA = 'e6'; // 90%
+function boxFill(tint: string): string {
+  const m = /^#([0-9a-f]{6})/i.exec(tint);
+  if (!m) return `#12101a${BOX_ALPHA}`;
+  const n = parseInt(m[1], 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v, i) => Math.round(BOX_BASE[i] + (v - BOX_BASE[i]) * BOX_TINT));
+  return `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}${BOX_ALPHA}`;
+}
+
 /**
  * One box of the effects bento (Seen / Like / Share), stacked one under the other: tinted in its action's
  * colour, on one line the icon and name, a linked effect it starts (its combo, the share's next post), and
@@ -264,7 +276,7 @@ function StatBox({
       ref={ref}
       onPress={(e) => anchorFor(e, ref, size.current, setAnchor)}
       onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
+      style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
       {/* (the line takes no touches: a tap lands on the box itself, so the popover knows where the box is) */}
       <View style={styles.statLine} pointerEvents="none">
         <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
