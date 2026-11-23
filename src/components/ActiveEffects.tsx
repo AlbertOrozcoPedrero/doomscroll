@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Anchor, anchorFromPress, Popover } from './Popover';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
 import { Icon, IconText } from './Icons';
@@ -129,6 +130,8 @@ const BOSS_COLOR = 'rgb(190,48,45)';
 const MINOR_BOSS_COLOR = 'rgb(196,110,24)';
 
 const styles = StyleSheet.create({
+  tile: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 30, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
+  tileSummary: { flex: 1, maxHeight: 34, overflow: 'hidden' },
   wrap: { zIndex: 20 },
   banner: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 10 },
   bannerOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
@@ -142,3 +145,44 @@ const styles = StyleSheet.create({
   item: { gap: 4 },
   itemSource: { color: colors.text, fontWeight: '800', fontSize: 14 },
 });
+
+/**
+ * Bento layout: the same "what's active" banner as a box at the top of the bento (the HUD row goes away and
+ * the post's effects move up). Tapping it opens the same details, as a popover under it.
+ */
+export function ActiveTile({ night }: { night: NightState }) {
+  const { week, tonight, run } = activeEffects(night);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const size = useRef({ w: 0, h: 0 });
+  if (!week.length && !tonight.length && !run.length) return null;
+  const summary = [
+    run.length ? `RUN: ${run.map((e) => e.short).join(' · ')}` : '',
+    week.length ? `WEEK: ${week.map((e) => e.short).join(' · ')}` : '',
+    tonight.length ? `TONIGHT: ${tonight.map((e) => e.short).join(' · ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('  //  ');
+  const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
+  return (
+    <>
+      <Pressable
+        onPress={(e) => setAnchor(anchorFromPress(e, size.current))}
+        onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        style={[styles.tile, { backgroundColor: color }]}
+        testID="active-tile"
+      >
+        <View style={styles.tileSummary}>
+          <RichText text={summary} size={12} iconTypes />
+        </View>
+        <View style={{ transform: [{ rotate: '90deg' }] }}>
+          <Icon name="arrow" size={14} color="#fff" shadow={false} />
+        </View>
+      </Pressable>
+      <Popover anchor={anchor} onClose={() => setAnchor(null)} color={color} testID="active-effects">
+        <Section title="Week" items={week} prefix="week" />
+        <Section title="Tonight" items={tonight} prefix="tonight" />
+        <Section title="Earned tonight · rest of the run" items={run} prefix="run" />
+      </Popover>
+    </>
+  );
+}

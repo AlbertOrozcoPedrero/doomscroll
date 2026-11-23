@@ -68,9 +68,11 @@ interface Props {
   friends?: string[];
   friendSlots?: number;
   onReorderFriends?: (order: string[]) => void;
+  /** bento layout: the 'what's active' banner lives in the post's bento instead */
+  hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -155,9 +157,11 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       {!!friends?.length && <FriendsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} />}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
-      <View style={styles.chips} pointerEvents="box-none">
-        <ActiveBanner night={night} open={activeOpen} onToggle={onActive} />
-      </View>
+      {!hideBanner && (
+        <View style={styles.chips} pointerEvents="box-none">
+          <ActiveBanner night={night} open={activeOpen} onToggle={onActive} />
+        </View>
+      )}
     </View>
   );
 }

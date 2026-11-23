@@ -3,6 +3,7 @@
  * long-press and confirm through the UI (by testID) and check both the store and what's shown.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { usePrefs } from '../../state/prefs';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
@@ -32,7 +33,9 @@ const settle = () =>
   });
 
 describe('NightScreen interactions', () => {
+  afterEach(() => usePrefs.setState({ effectsLayout: 'bento' }));
   it('active banner: tonight\'s buffs in a dropdown; the week\'s boss is not listed on a normal night', async () => {
+    usePrefs.setState({ effectsLayout: 'box' }); // the banner (the bento has a tile instead)
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [{ source: '☕ Test buff', type: 'pets', seenAdd: 7 }], boss: undefined });
     await show(save, store);
@@ -46,6 +49,7 @@ describe('NightScreen interactions', () => {
   });
 
   it('reporting a post adds "Reported <category>" to tonight\'s active effects', async () => {
+    usePrefs.setState({ effectsLayout: 'box' }); // the banner (the bento has a tile instead)
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'r', type: 'drama' }), buffs: [], boss: undefined, reportsLeft: 1 });
     await show(save, store);

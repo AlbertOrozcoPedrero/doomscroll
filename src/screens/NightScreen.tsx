@@ -26,6 +26,7 @@ import { appLevel, appMaxLevel } from '../game/apps';
 import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { flyItem, ItemFlyLayer } from '../components/ItemFly';
 import { usePrefs } from '../state/prefs';
+import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
@@ -353,6 +354,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // any item you get tonight (a share, an event, a game, an item…) flies into the bag button;
   // prize packs in the floating layout already fly their own
   const packLayout = usePrefs((p) => p.packLayout);
+  // bento layout: the 'what's active' banner becomes the bento's first tile (the HUD row goes away)
+  const effectsLayout = usePrefs((p) => p.effectsLayout);
+  const activeTile = useMemo(() => (effectsLayout === 'bento' ? <ActiveTile night={night} /> : undefined), [effectsLayout, night]);
   const prevItems = useRef(night.items);
   useEffect(() => {
     const before = prevItems.current;
@@ -433,6 +437,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             key={p.id}
             post={p}
             upcoming={role === 'current' ? nextPosts : undefined}
+            activeTile={role === 'current' ? activeTile : undefined}
             width={W}
             height={H}
             topOffset={topOffset}
@@ -517,6 +522,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             tab={tab}
             friendsCount={save.friends.length}
             friends={save.friends}
+            hideBanner={effectsLayout === 'bento'}
             friendSlots={ctx.b.friends.slots}
             onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
             followingCount={night.followed.length}

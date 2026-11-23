@@ -18,6 +18,7 @@ import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { usePrefs } from '../state/prefs';
+import { Anchor, anchorFromPress, Popover } from './Popover';
 import { colors, fmt, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
@@ -49,6 +50,8 @@ interface Props {
   onFollow: () => void;
   onUnfollow: () => void;
   onSave: () => void;
+  /** Bento layout: the 'what's active' tile at the top of the bento (only on the post on screen) */
+  activeTile?: React.ReactNode;
   /** The next posts (only on the post on screen): shown under the big icon */
   upcoming?: Post[];
   onInstall?: () => void;
@@ -245,13 +248,21 @@ function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
  * the maths shown) a tap opens its own breakdown.
  */
 function StatBox({
-  icon, label, value, base, done, tint, hits = [], link, steps, open, onToggle, children, testID,
+  icon, label, value, base, done, tint, hits = [], link, steps, children, testID,
 }: {
-  icon: IconName; label: string; value: number; base?: number; done: boolean; tint: string; hits?: Combo[]; link?: string;
-  steps?: Step[]; open?: boolean; onToggle?: () => void; children?: React.ReactNode; testID?: string;
+  icon: IconName; label: string; value: number; base?: number; done: boolean; tint: string; hits?: Combo[]; link?: React.ReactNode;
+  /** the maths shown: tapping the box opens its breakdown in a popover */
+  steps?: Step[]; children?: React.ReactNode; testID?: string;
 }) {
+  const size = useRef({ w: 0, h: 0 });
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const canOpen = !!steps?.length;
   return (
-    <Pressable disabled={!onToggle} onPress={onToggle} style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
+    <Pressable
+      disabled={!canOpen}
+      onPress={(e) => setAnchor(anchorFromPress(e, size.current))}
+      onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={[styles.statBox, { backgroundColor: `${tint}2e`, borderColor: `${tint}${done ? 'cc' : '59'}` }]} testID={testID}>
       <View style={styles.statLine}>
         <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
         <Text style={[styles.statLabel, { color: tint }]}>{label}</Text>
@@ -261,7 +272,7 @@ function StatBox({
             <Icon name="bolt" size={14} color={colors.dopamine} fill={colors.dopamine} />
           </View>
         )}
-        <View style={styles.statLink}>{!!link && <RichText text={link} size={12} iconTypes />}</View>
+        <View style={{ flex: 1 }} />
         {base !== undefined && base !== value && (
           <>
             <Text style={styles.baseValue}>{fmt(base)}</Text>
@@ -271,8 +282,14 @@ function StatBox({
         <Text style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
         <Brain size={18} />
       </View>
+      {/* the linked effect it starts, in full, on its own line */}
+      {!!link && <View style={styles.statLinkLine}>{link}</View>}
       {children}
-      {open && steps && <Breakdown steps={steps} hits={hits} />}
+      {canOpen && (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} border={tint} testID={`${testID}-maths`}>
+          <Breakdown steps={steps!} hits={hits} />
+        </Popover>
+      )}
     </Pressable>
   );
 }
@@ -341,7 +358,6 @@ function PostCardBase(p: Props) {
   const layout = usePrefs((pr) => pr.effectsLayout);
   const showCalc = usePrefs((pr) => pr.calcMode) === 'show';
   const [breakdown, setBreakdown] = useState(false);
-  const [openBox, setOpenBox] = useState<'seen' | 'like' | null>(null);
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   // Linked lines sit right under the row they belong to (Seen / Like / Share); status lines go last.
@@ -479,7 +495,7 @@ function PostCardBase(p: Props) {
         {!promo && (
           // The box never grows past the right-column buttons: past that its content scrolls
           // (a drag that starts on it then scrolls it instead of swiping to the next post).
-          <View style={[styles.effects, { width: width - 24, maxHeight: boxMax }]}>
+          <View style={[styles.effects, layout === 'bento' && styles.effectsBare, { width: width - 24, maxHeight: boxMax }]}>
           <ScrollView
             // flexShrink lets the ScrollView be squeezed by the box's maxHeight (otherwise it
             // grows to its content, gets clipped, and has nothing to scroll)
@@ -506,22 +522,23 @@ function PostCardBase(p: Props) {
               const likeBase = showCalc ? post.baseLike ?? post.likeReward : likeVal;
               const shareVal = post.share ? shareBrains(post.share, post.shareUp ?? 0) : 0;
               if (layout === 'bento') {
-                const comboLink = (c: Combo | null | undefined) => (c && c.match.kind === 'type' ? linkText({ type: c.match.id as TypeId, mult: c.mult, add: c.add }) : undefined);
+                const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
                 const nextOf = (e: ShareEffect | null | undefined) => (e?.kind === 'next' && e.next ? e.next : e?.also?.kind === 'next' && e.also.next ? e.also.next : null);
                 const shareNext = nextOf(post.share);
-                const toggle = (k: 'seen' | 'like') => (showCalc ? () => setOpenBox(openBox === k ? null : k) : undefined);
                 return (
                   <View style={styles.bento}>
-                    <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={viewSteps} open={openBox === 'seen'} onToggle={viewSteps.length ? toggle('seen') : undefined} testID="box-seen">
+                    {/* what's active tonight: the HUD banner moves here in the bento */}
+                    {p.activeTile}
+                    <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={showCalc ? viewSteps : undefined} testID="box-seen">
                       {extras(seenExtras, true)}
                     </StatBox>
                     {interactive && (
-                      <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={likeSteps} open={openBox === 'like'} onToggle={likeSteps.length ? toggle('like') : undefined} testID="box-like">
+                      <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
                         {extras(likeExtras, true)}
                       </StatBox>
                     )}
                     {interactive && post.share && (
-                      <StatBox icon="share" label="Share" tint={ICON_COLOR.share ?? '#5ec8ff'} value={shareVal} done={post.shared} link={shareNext ? linkText(shareNext) : undefined} testID="box-share">
+                      <StatBox icon="share" label="Share" tint={ICON_COLOR.share ?? '#5ec8ff'} value={shareVal} done={post.shared} link={shareNext ? <ComboText combo={{ match: { kind: 'type', id: shareNext.type }, mult: shareNext.mult ?? 1, add: shareNext.add, window: 1, untilHit: true }} size={13} iconTypes /> : undefined} testID="box-share">
                         {extras(shareExtras, true)}
                       </StatBox>
                     )}
@@ -670,6 +687,9 @@ const styles = StyleSheet.create({
   textEmoji: { fontSize: 44, marginBottom: 8 },
   textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
   effectsInner: { gap: 6 },
+  // the bento: no grey box around it (its boxes are enough)
+  effectsBare: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0, shadowOpacity: 0 },
+  statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
   statBox: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 7, gap: 4 },
   statLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
