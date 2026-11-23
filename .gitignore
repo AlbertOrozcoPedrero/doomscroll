@@ -52,3 +52,6 @@ Claude outputs/
 scripts/sim-dashboard.html
 scripts/jokers-page.html
 scripts/friend-picker.html
+
+# Internal design docs (local only, never committed)
+docs/
