@@ -121,11 +121,10 @@ describe('items', () => {
     for (const k of allItemKeys()) {
       expect(itemActions(k, b).length > 0 || !!itemGrant(k, b)).toBe(true);
       expect(itemInfo(k).name).not.toBe(k);
-      // Trends are rarer one by one (8 of them)
-      expect(itemWeight(k, b)).toBe(b.items.rarityWeights[itemInfo(k).rarity] * (k.startsWith('trend-') ? 0.25 : 1));
+      expect(itemWeight(k, b)).toBe(b.items.rarityWeights[itemInfo(k).rarity]);
     }
     const count = (r: string) => allItemKeys().filter((k) => itemInfo(k).rarity === r).length;
-    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([5 + 8, 8, 8, 4]); // + 8 Trends
+    expect([count('common'), count('uncommon'), count('rare'), count('legend')]).toEqual([5, 8, 8, 4]);
   });
 
   it('using each item changes the night and logs it', () => {
@@ -350,18 +349,21 @@ describe('account upgrades as weekly vouchers', () => {
   });
 });
 
-describe('Trend items', () => {
-  it('[Category] Trend: +10% of that category for the rest of the run, stacking with each one used', () => {
-    const s = { ...newSave(13), items: ['trend-pets', 'trend-pets'] };
-    const ctx = ctxFromSave(s);
-    const before = typeWeight(ctx, startNight(s), 'pets');
-    let n = startNight(s);
-    n = useItem(ctx, n, 0);
-    n = useItem(ctx, n, 0);
-    expect(n.runDelta?.typeBias?.pets).toBe(2 * getBalance().items.trendLevels);
-    expect(typeWeight(ctx, n, 'pets')).toBeGreaterThan(before);
-    const after = applyResult(s, finishNight(ctx, n));
-    expect(after.typeBias.pets).toBe(2 * getBalance().items.trendLevels);
+describe('Trends', () => {
+  it('a [Category] Trend offer is used right away: that category +10% for the rest of the run, stacking', () => {
+    const { ensureShop, buyOffer, describeChoice } = require('../shop');
+    const base = ensureShop({ ...newSave(13), dopamine: 100000, day: 2 });
+    const offer = { id: 'tr', kind: 'feed', key: 'pets:1', sold: false };
+    const s = { ...base, shop: { ...base.shop, offers: [offer] } };
+    expect(describeChoice('feed', 'pets:1', s).title).toBe('Pets Trend');
+    const ctx0 = ctxFromSave(s);
+    const before = typeWeight(ctx0, startNight(s), 'pets');
+    let t = buyOffer(s, 'tr');
+    expect(t.typeBias.pets).toBe(1);
+    expect(t.items).toEqual(s.items); // not an item: used right away
+    t = buyOffer({ ...t, shop: { ...t.shop, offers: [{ ...offer, id: 'tr2' }] } }, 'tr2');
+    expect(t.typeBias.pets).toBe(2);
+    expect(typeWeight(ctxFromSave(t), startNight(t), 'pets')).toBeGreaterThan(before);
   });
 });
 

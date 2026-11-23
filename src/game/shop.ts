@@ -94,8 +94,8 @@ function feedKeys(save: SaveData): string[] {
   for (const t of TYPES) {
     if (t.id === 'ads') continue;
     const lvl = save.typeBias[t.id];
+    // [Category] Trends: only "more", only good categories (no "less" for now)
     if (lvl < b.typeBias.maxLevel && !NEGATIVE.includes(t.id)) out.push(`${t.id}:1`);
-    if (lvl > -b.typeBias.maxLevel) out.push(`${t.id}:-1`);
   }
   return out;
 }
@@ -145,7 +145,9 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   if (kind === 'feed') {
     const [type, dir] = key.split(':') as [TypeId, string];
     const t = TYPE_MAP[type];
-    return { kind, key, icon: t.icon, title: `${dir === '1' ? 'Show more' : 'Show less'} ${t.label}`, description: `Frequency ${dir === '1' ? '+' : '−'}${Math.round(b.typeBias.stepPct * 100)}%` };
+    return dir === '1'
+      ? { kind, key, icon: t.icon, title: `${t.label} Trend`, description: `[type:${type}] shows up +${Math.round(b.typeBias.stepPct * 100)}% for the rest of the run (stacks)` }
+      : { kind, key, icon: t.icon, title: `Show less ${t.label}`, description: `Frequency −${Math.round(b.typeBias.stepPct * 100)}%` };
   }
   if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: 'Going Viral', description: 'Every good category: +1 post level', rarity: 'rare' };
   const { type } = parseCategory(key);

@@ -92,8 +92,6 @@ export interface Balance {
     upgradesUncommon: number;
     upgradesRare: number;
     upgradesLegend: number;
-    /** [Category] Trend: feed levels it adds for the run (× typeBias.stepPct each) */
-    trendLevels: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -485,7 +483,6 @@ export const BASE: Balance = {
     upgradesUncommon: 1,
     upgradesRare: 2,
     upgradesLegend: 3,
-    trendLevels: 2,
   },
 
   skip: {
@@ -577,7 +574,8 @@ export const BASE: Balance = {
     offers: 3,
     // category upgrades are off for now (weight 0)
     // feed tweaks are off for now too (weight 0)
-    offerKindWeights: { phone: 2, feed: 0, category: 0, friends: 3, items: 2.5 },
+    // feed = [Category] Trend offers (used right away)
+    offerKindWeights: { phone: 2, feed: 1.5, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
     friendPrice: { common: 35, uncommon: 55, rare: 80 },
     itemPrice: { common: 15, uncommon: 30, rare: 60, legend: 120 },
@@ -654,7 +652,8 @@ export const BASE: Balance = {
 
   report: { factor: 0.5, min: 0.1 },
 
-  typeBias: { stepPct: 0.05, maxLevel: 20, minWeight: 0.05 },
+  // [Category] Trend offers: +10% of that category per one used, up to 10 (+100%)
+  typeBias: { stepPct: 0.1, maxLevel: 10, minWeight: 0.05 },
 
   categoryPerk: { seenPerLevel: 2, likePerLevel: 3, sharePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
 

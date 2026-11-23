@@ -20,7 +20,7 @@ import { TourOverlay } from '../tour/TourOverlay';
 /** Card colour per offer kind (matches the pack colours). */
 export const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
   phone: { from: '#3a5bd9', to: '#1d2770', label: 'ACCOUNT' },
-  feed: { from: '#e8833a', to: '#a3264f', label: 'FEED' },
+  feed: { from: '#e8833a', to: '#a3264f', label: 'TREND' },
   category: { from: '#24a878', to: '#0e5446', label: 'CATEGORY' },
   friends: { from: '#d64f8e', to: '#4b2bb0', label: 'FRIEND' },
   items: { from: '#9d5ce8', to: '#43198c', label: 'ITEM' },
@@ -70,7 +70,7 @@ export function shortName(kind: ShopOffer['kind'], key: string): string {
   if (kind === 'phone') return UPGRADES.find((u) => u.id === key)?.name ?? key;
   if (kind === 'feed') {
     const [type, dir] = key.split(':') as [TypeId, string];
-    return `${dir === '1' ? 'More' : 'Less'} ${TYPE_MAP[type].label}`;
+    return dir === '1' ? `${TYPE_MAP[type].label} Trend` : `Less ${TYPE_MAP[type].label}`;
   }
   const { type, action } = parseCategory(key);
   return `${TYPE_MAP[type].label} ${action === 'see' ? 'Seen' : 'Like'}`;

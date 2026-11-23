@@ -10,8 +10,6 @@
  *   rare      Like Storm, Share Spree, Bookmark, Glow Up, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
- *   + one [Category] Trend per good category (common, rarer as a group): that category shows up +10% for the
- *     rest of the run, stacking with every one you use (Balatro's suit-changing tarots)
  *
  * Every item shows the same bag icon on a square tile: the rarity on the border + a letter (top left)
  * and a badge for what it does (bottom right).
@@ -126,14 +124,6 @@ const DEFS: ItemDef[] = [
   friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
   upgrades('upgrade3', 'Upgrade ×3', 'legend', (b) => b.items.upgradesLegend, true),
 ];
-// [Category] Trend: the category shows up more for the rest of the run (feed levels; stacks with each one used)
-for (const t of TYPES.filter((x) => x.positive)) {
-  DEFS.push({
-    id: `trend-${t.id}`, family: 'feed', rarity: 'common', badge: 'type', type: t.id, name: `${t.label} Trend`, weight: 0.25,
-    description: (b) => `[type:${t.id}] shows up +${Math.round(b.items.trendLevels * b.typeBias.stepPct * 100)}% for the rest of the run (stacks)`,
-    actions: (b) => [{ kind: 'feedLevel', type: t.id, amount: b.items.trendLevels }],
-  });
-}
 const DEF_MAP = Object.fromEntries(DEFS.map((d) => [d.id, d])) as Record<string, ItemDef>;
 
 function parse(key: string): { def: ItemDef } | null {

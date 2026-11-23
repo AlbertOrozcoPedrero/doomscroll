@@ -24,7 +24,7 @@ const ND = Platform.OS !== 'web';
 const SHOWN_SCALE = 1.4;
 /** how far the card floats up / down */
 const BOB = 3;
-const KIND_TITLE: Record<string, string> = { friends: 'Friend suggestion', items: 'Item', phone: 'Account upgrade', feed: 'Feed tweak', category: 'Category upgrade' };
+const KIND_TITLE: Record<string, string> = { friends: 'Friend suggestion', items: 'Item', phone: 'Account upgrade', feed: 'Trend', category: 'Post upgrade' };
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -75,11 +75,13 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
     setUsing({ to: bag.rect ?? bagSpotFallback(width, height, insets.bottom), real: bag.real, bobY });
   };
 
+  // Trends are used right away (they crumble), so their button says Use
+  const verb = offer.kind === 'friends' ? (owned ? 'Level up' : 'Add') : offer.kind === 'feed' ? 'Use' : 'Buy';
   const label = offer.sold
-    ? owned ? 'Levelled up' : 'Sold'
+    ? owned ? 'Levelled up' : offer.kind === 'feed' ? 'Used' : 'Sold'
     : cost === null
       ? offer.kind === 'friends' ? 'Friends full' : 'Full'
-      : `${offer.kind === 'friends' ? (owned ? 'Level up' : 'Add') : 'Buy'} · 🧠 ${cost}`;
+      : `${verb} · 🧠 ${cost}`;
   const effect = <RichText text={choiceEffect(save, c)} size={10} color={colors.textDim} center iconTypes />;
   const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-BOB, BOB] });
   const scale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, SHOWN_SCALE] });

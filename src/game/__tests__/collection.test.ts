@@ -42,8 +42,7 @@ describe('collection', () => {
     expect(v).toContain('cozy-like'); // Food + ASMR
     expect(v).not.toContain('pets-see');
     // items name no category now: none match
-    // the only Pets item: its Trend
-    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries).map((e) => e.id)).toEqual(['trend-pets']);
+    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries)).toHaveLength(0);
   });
 
   it('filters by value (Seen / Like / Share)', () => {
