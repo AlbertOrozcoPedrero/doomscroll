@@ -597,40 +597,40 @@ export const BASE: Balance = {
     remove: 0,
     // ---- Balatro-joker friends (friendsJoker.ts) ----
     gambler: 0.5, // chance of an item on every 8th post
-    icecream: 10, // [see] +N on the first post, 1 less each post
+    icecream: 5, // [see] +N on the first post, 1 less each post
     simp: 1, // +1 like per report you'd have, no reports
-    mathnerd: 6, // [like] +N on Fibonacci posts
+    mathnerd: 5, // [like] +N on Fibonacci posts
     regular: 2, // every 6th like ×N
     stargazer: 0.25, // chance a like levels its category
     glowguru: 0, // rare posts go viral
-    doomer: 2, // [see] +N per bad post seen tonight
+    doomer: 1, // [see] +N per bad post seen tonight
     tarot: 1, // items every night
     psychic: 1, // legend item for the 6th post liked + shared
-    loner: 0.25, // ×(1 + N per empty friend slot)
-    stuntkid: 12, // [see] +N, −2 likes
-    hater: 1, // first report: +N like level to the most-liked category
+    loner: 0.35, // ×(1 + N per empty friend slot)
+    stuntkid: 6, // [see] +N, −2 likes
+    hater: 2, // first report: +N like level to the most-liked category
     screenshotter: 1, // first like saves the post
     grandma: 0, // no bosses
-    minimalist: 3, // [like] +N per like left
-    likesaver: 6, // +N 🧠 per like left at night end
-    reportsaver: 6, // per report left
-    sharesaver: 6, // per share left
-    sponsor: 15, // +N 🧠 at night end
+    minimalist: 1, // [like] +N per like left
+    likesaver: 10, // +N 🧠 per like left at night end
+    reportsaver: 10, // per report left
+    sharesaver: 10, // per share left
+    sponsor: 8, // +N 🧠 at night end
     planner: 10, // [like] +N on the category of the night
     trendsetter: 1.5, // ×N on the category of the night
-    earlybird: 2, // the first post counts its Seen N more times
+    earlybird: 1, // the first post counts its Seen N more times
     hacker: 1, // posts 2–5 count their Seen N more times
-    stan: 2, // [like] +N per like of that category this run
+    stan: 1, // [like] +N per like of that category this run
     witch: 1, // [like] +N per item used this run
-    picky: 3, // [like] +N per pack closed without picking
+    picky: 5, // [like] +N per pack closed without picking
     shopaholic: 2, // [like] +N per shop refresh
-    nostalgic: 0.25, // ×(1 + N per skipped night)
-    dreamer: 0.5, // chance of an item when you open a pack
+    nostalgic: 0.5, // ×(1 + N per skipped night)
+    dreamer: 1, // chance of an item when you open a pack
     coach: 0, // Boost packs free
     littlebro: 0, // copies an item every morning
-    situationship: 15, // [like] +N, may leave
-    ramen: 2, // [see] ×N, drops per post
-    partyanimal: 10, // the next N posts count ×2
+    situationship: 8, // [like] +N, may leave
+    ramen: 1.3, // [see] ×N, drops per post
+    partyanimal: 4, // the next N posts count ×2
     bookworm: 5, // +N saves, 1 fewer each night
     rideordie: 0, // covers a missed target once
     wrestler: 0, // unfriend on a boss night: no boss

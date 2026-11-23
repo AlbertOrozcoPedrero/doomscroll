@@ -13,6 +13,7 @@ import { NightState, SaveData } from '../types';
 
 const B = getBalance('normal');
 const R = B.friendRules;
+const V = B.friendFx;
 const st = (save: SaveData, night: Partial<NightState> = {}, o: Partial<AppState> = {}): AppState => ({
   seenCount: 0,
   likedCount: 0,
@@ -36,35 +37,35 @@ describe('joker friends: values', () => {
     }
   });
 
-  it('The Ice Cream Kid: +10 on the first post, 1 less each post', () => {
+  it('The Ice Cream Kid: +N on the first post, 1 less each post', () => {
     const s = makeSave({ friends: ['icecream'] });
     const h = hooksOf(s);
     const p = postOf({ type: 'pets' });
-    expect(applySeen(h, 5, p, st(s, {}, { seenCount: 0 }))).toBe(15);
-    expect(applySeen(h, 5, p, st(s, {}, { seenCount: 4 }))).toBe(11);
+    expect(applySeen(h, 5, p, st(s, {}, { seenCount: 0 }))).toBe(5 + V.icecream);
+    expect(applySeen(h, 5, p, st(s, {}, { seenCount: 2 }))).toBe(5 + V.icecream - 2);
     expect(applySeen(h, 5, p, st(s, {}, { seenCount: 30 }))).toBe(5);
   });
 
   it('The Math Nerd likes Fibonacci posts; The Regular doubles every 6th like', () => {
     const s = makeSave({ friends: ['mathnerd', 'regular'] });
     const h = hooksOf(s);
-    expect(applyLike(h, 10, postOf({ type: 'pets', index: 4 }), st(s))).toBe(16); // post 5
+    expect(applyLike(h, 10, postOf({ type: 'pets', index: 4 }), st(s))).toBe(10 + V.mathnerd); // post 5
     expect(applyLike(h, 10, postOf({ type: 'pets', index: 3 }), st(s))).toBe(10); // post 4
-    expect(applyLike(h, 10, postOf({ type: 'pets', index: 3 }), st(s, {}, { likedCount: 5 }))).toBe(20); // 6th like
+    expect(applyLike(h, 10, postOf({ type: 'pets', index: 3 }), st(s, {}, { likedCount: 5 }))).toBe(10 * V.regular); // 6th like
   });
 
   it('The Doomer counts bad posts seen tonight; The Minimalist counts likes left', () => {
     const s = makeSave({ friends: ['doomer', 'minimalist'] });
     const h = hooksOf(s);
-    expect(applySeen(h, 5, postOf({ type: 'pets' }), st(s, { typeSeen: { news: 2, ads: 1, pets: 4 } }))).toBe(5 + 2 * 3);
-    expect(applyLike(h, 5, postOf({ type: 'pets' }), st(s, { likesLeft: 4 }))).toBe(5 + 3 * 4);
+    expect(applySeen(h, 5, postOf({ type: 'pets' }), st(s, { typeSeen: { news: 2, ads: 1, pets: 4 } }))).toBe(5 + V.doomer * 3);
+    expect(applyLike(h, 5, postOf({ type: 'pets' }), st(s, { likesLeft: 4 }))).toBe(5 + V.minimalist * 4);
   });
 
   it('The Loner: ×(1 + 0.25 per empty slot); The Clout Chaser: +3 per friend', () => {
     const s = makeSave({ friends: ['loner'] });
-    expect(applySeen(hooksOf(s), 100, postOf({ type: 'pets' }), st(s))).toBe(200); // 4 empty slots
+    expect(applySeen(hooksOf(s), 100, postOf({ type: 'pets' }), st(s))).toBe(Math.round(100 * (1 + V.loner * 4))); // 4 empty slots
     const c = makeSave({ friends: ['cloutchaser', 'pets-see', 'food-see'] });
-    expect(applyLike(hooksOf(c), 10, postOf({ type: 'memes' }), st(c))).toBe(19);
+    expect(applyLike(hooksOf(c), 10, postOf({ type: 'memes' }), st(c))).toBe(10 + 3 * V.perFriend);
     expect(friendText(FRIEND_MAP.cloutchaser, runInfo(c))).toContain('now 3 friends');
   });
 
@@ -73,14 +74,14 @@ describe('joker friends: values', () => {
     const cat = nightCategory(s.seed, s.day);
     const other = cat === 'pets' ? 'food' : 'pets';
     const h = hooksOf(s);
-    expect(applyLike(h, 10, postOf({ type: cat }), st(s))).toBe(Math.round((10 + 10) * 1.5));
+    expect(applyLike(h, 10, postOf({ type: cat }), st(s))).toBe(Math.round((10 + V.planner) * V.trendsetter));
     expect(applyLike(h, 10, postOf({ type: other }), st(s))).toBe(10);
     expect(friendText(FRIEND_MAP.planner, runInfo(s))).toContain(`[type:${cat}]`);
   });
 
   it('The Stan, The Witch, The Picky One, The Shopaholic read run counters', () => {
     const s = makeSave({ friends: ['stan', 'witch', 'picky', 'shopaholic'], runCounts: { seen: {}, liked: { pets: 5 }, shared: {} }, runCounters: { itemsUsed: 2, refreshes: 3, packsSkipped: 1, postsSeen: 0 } });
-    expect(applyLike(hooksOf(s), 0, postOf({ type: 'pets' }), st(s, { typeLiked: { pets: 1 }, itemsUsed: 1 }))).toBe(2 * 6 + 1 * 3 + 3 * 1 + 2 * 3);
+    expect(applyLike(hooksOf(s), 0, postOf({ type: 'pets' }), st(s, { typeLiked: { pets: 1 }, itemsUsed: 1 }))).toBe(V.stan * 6 + V.witch * 3 + V.picky * 1 + V.shopaholic * 3);
   });
 });
 
@@ -96,24 +97,24 @@ describe('joker friends: in a night', () => {
   it('The Stunt Kid costs 2 likes; The Bookworm gives saves that run out', () => {
     expect(startNight(makeSave({ friends: ['stuntkid'] })).likesLeft).toBe(startNight(makeSave({ friends: [] })).likesLeft - R.stuntLikes);
     const s = makeSave({ friends: ['bookworm'], friendState: { bookworm: { nights: 2, since: 0 } } });
-    expect(startNight(s).savesLeft).toBe(startNight(makeSave({ friends: [] })).savesLeft + 3);
+    expect(startNight(s).savesLeft).toBe(startNight(makeSave({ friends: [] })).savesLeft + V.bookworm - 2);
   });
 
-  it('The Early Bird: the first post counts its Seen 3 times', () => {
+  it('The Early Bird: the first post counts its Seen again', () => {
     const plain = startNight(makeSave({ friends: [] }));
     const bird = startNight(makeSave({ friends: ['earlybird'] }));
     const v = plain.posts[0].viewReward;
-    expect(bird.posts[0].viewReward).toBe(v > 0 ? v * 3 : v);
+    expect(bird.posts[0].viewReward).toBe(v > 0 ? v * (1 + V.earlybird) : v);
   });
 
   it('night-end friends add to the total (and to what counts for the target)', () => {
     const s = makeSave({ friends: ['sponsor', 'likesaver'] });
     const ctx = ctxFromSave(s);
     const n = { ...makeNight(s), ended: 'asleep' as const, likesLeft: 2 };
-    expect(projectedTotal(ctx, n)).toBe(n.earned + 15 + 12);
+    expect(projectedTotal(ctx, n)).toBe(n.earned + V.sponsor + 2 * V.likesaver);
     const r = finishNight(ctx, n);
-    expect(r.total).toBe(n.earned + 15 + 12);
-    expect(r.endBonus?.map((e) => e.amount)).toEqual([15, 12]);
+    expect(r.total).toBe(n.earned + V.sponsor + 2 * V.likesaver);
+    expect(r.endBonus?.map((e) => e.amount)).toEqual([V.sponsor, 2 * V.likesaver]);
   });
 
   it('The Ride-or-Die covers a near miss once, then leaves; you start the next night 50% sleepy', () => {
@@ -137,7 +138,7 @@ describe('joker friends: in a night', () => {
     const n = dispatch(ctx, ctx.apps, makeNight(s), { type: 'like', post: postOf({ type: 'pets' }), firstOfType: true });
     const left = { ...n, left: ['situationship'] };
     expect(applyLike(ctx.apps, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: left })).toBe(10);
-    expect(applyLike(ctx.apps, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n.left ? n : { ...n, left: [] } })).toBe(n.left?.length ? 10 : 25);
+    expect(applyLike(ctx.apps, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n.left ? n : { ...n, left: [] } })).toBe(n.left?.length ? 10 : 10 + V.situationship);
     expect(applyResult(s, { ...finishNight(ctx, { ...left, ended: 'asleep' }), passed: true }).friends).toEqual([]);
   });
 
@@ -198,15 +199,15 @@ describe('joker friends: the run', () => {
     expect(s.friends).not.toContain('bookworm');
   });
 
-  it('The Ramen Guy fades with posts seen and leaves at ×1; The Party Animal lasts 10 posts', () => {
-    const s = makeSave({ friends: ['ramen', 'partyanimal'], friendState: { ramen: { nights: 0, since: 0 }, partyanimal: { nights: 0, since: 0 } }, runCounters: { itemsUsed: 0, refreshes: 0, packsSkipped: 0, postsSeen: 50 } });
+  it('The Ramen Guy fades with posts seen and leaves at ×1; The Party Animal lasts N posts', () => {
+    const s = makeSave({ friends: ['ramen', 'partyanimal'], friendState: { ramen: { nights: 0, since: 0 }, partyanimal: { nights: 0, since: 0 } }, runCounters: { itemsUsed: 0, refreshes: 0, packsSkipped: 0, postsSeen: 20 } });
     const h = hooksOf(s);
-    expect(applySeen(h, 100, postOf({ type: 'pets' }), st(s, { seenCount: 0 }))).toBe(150);
+    expect(applySeen(h, 100, postOf({ type: 'pets' }), st(s, { seenCount: 0 }))).toBe(Math.round(100 * (V.ramen - R.ramenDecay * 20)));
     const ctx = ctxFromSave(s);
     const n = { ...makeNight(s), ended: 'asleep' as const, seenCount: 60 };
     const next = applyResult(s, { ...finishNight(ctx, n), passed: true });
-    expect(next.friends).toEqual([]); // ramen at ×1 after 110 posts, party animal done
-    expect(countersOf(next).postsSeen).toBe(110);
+    expect(next.friends).toEqual([]); // ramen at ×1 after 80 posts, party animal done
+    expect(countersOf(next).postsSeen).toBe(80);
   });
 
   it('counters: refreshes, packs closed without a card, items used', () => {

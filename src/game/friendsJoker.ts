@@ -72,7 +72,7 @@ export function jokerFriends(friend: MakeFriend): FriendDef[] {
       description: '[post:rare] posts go [post:viral] when they show up',
       hooks: { on: { seen: (e) => (e.post.rarity === 'rare' ? [{ kind: 'postRarity', rarity: 'viral' } as Action] : []) } },
     })),
-    friend('doomer', 'The Doomer', '🗿', '#8a8f9e', 'uncommon', null, 'doomer', (v) => ({
+    friend('doomer', 'The Doomer', '🗿', '#8a8f9e', 'rare', null, 'doomer', (v) => ({
       description: `[see]: [+${v}] for each bad post you've seen tonight`,
       hooks: { seen: (x, _p, s) => x + v * badSeen(s.night) },
     })),
@@ -151,7 +151,7 @@ export function jokerFriends(friend: MakeFriend): FriendDef[] {
 
     // ---------- posts that count again ----------
     friend('earlybird', 'The Early Bird', '🐦', '#ffd23f', 'common', null, 'earlybird', (v) => ({
-      description: `Your first post each night counts its [see] ${v + 1} times`,
+      description: `Your first post each night counts its [see] ${v === 1 ? 'twice' : `${v + 1} times`}`,
       hooks: { seenRepeat: (_p, s) => (s.seenCount === 0 ? v : 0) },
     })),
     friend('hacker', 'The Hacker', '👨🏻‍💻', '#00c853', 'uncommon', null, 'hacker', (v) => ({
@@ -164,7 +164,7 @@ export function jokerFriends(friend: MakeFriend): FriendDef[] {
       description: `[like]: [+${v}] for each post of its category you've liked this run`,
       hooks: { like: (x, p, s) => x + v * ((s.run?.counts.liked[p.type] ?? 0) + (s.night?.typeLiked[p.type] ?? 0)) },
     })),
-    friend('witch', 'The Witch', '🧙🏻‍♀️', '#6a4c93', 'common', null, 'witch', (v, run) => ({
+    friend('witch', 'The Witch', '🧙🏻‍♀️', '#6a4c93', 'rare', null, 'witch', (v, run) => ({
       description: `[like]: [+${v}] for each item you've used this run${run ? ` (now ${run.counters.itemsUsed})` : ''}`,
       hooks: { like: (x, _p, s) => x + v * ((s.run?.counters.itemsUsed ?? 0) + (s.night?.itemsUsed ?? 0)) },
     })),
@@ -183,7 +183,7 @@ export function jokerFriends(friend: MakeFriend): FriendDef[] {
 
     // ---------- mornings and the shop ----------
     friend('dreamer', 'The Dreamer', '💭', '#b8c0ff', 'common', null, 'dreamer', (v) => ({
-      description: `Open a pack in the shop: ${pct(v)} chance of a random item`,
+      description: v >= 1 ? 'Open a pack in the shop: a random item' : `Open a pack in the shop: ${pct(v)} chance of a random item`,
       hooks: { packItemChance: v },
     })),
     friend('coach', 'The Coach', '🏋🏻', '#ff9f1c', 'uncommon', null, 'coach', () => ({
