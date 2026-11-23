@@ -5,7 +5,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BASE } from '../../game/balance';
 import { rngFor } from '../../game/rng';
-import { collapse, findLines, findMove, hasMove, newCrush, reshuffle, swapCells, swapMatches } from '../../components/minigames/crushLogic';
+import { badCount, canSwap, collapse, CrushState, findClear, findLines, findMove, hasMove, newCrush, reshuffle, swapCells, swapMatches } from '../../components/minigames/crushLogic';
+import type { TypeId } from '../../game/types';
 import { FeedSort } from '../../components/minigames/FeedSort';
 import { jamPath, newJam, slideRange, slideTo } from '../../components/minigames/jamLogic';
 import { MinigameHost } from '../../components/minigames/MinigameHost';
@@ -37,12 +38,13 @@ describe('Feed Sort rules', () => {
       expect(new Set(all.map((p) => p.type)).size).toBe(cfg.kinds);
       expect(s.par).toBeGreaterThanOrEqual(cfg.minMoves);
       expect(s.par).toBeLessThanOrEqual(cfg.maxMoves);
-      expect(isSorted(s.feeds, s.depth)).toBe(false);
+      expect(isSorted(s.feeds, s.depth, s.want)).toBe(false);
+      expect(s.want.filter(Boolean)).toHaveLength(cfg.kinds);
     }
   });
 
   it('pouring: only onto an empty feed or the same category, the whole top run as far as it fits', () => {
-    const s = { depth: 4, moves: 0, par: 0, feeds: [['pets', 'food', 'food'], ['memes', 'food'], ['pets'], []].map((f, k) => f.map((type, i) => ({ id: k * 10 + i, type: type as 'pets' }))) };
+    const s = { depth: 4, moves: 0, par: 0, want: [], feeds: [['pets', 'food', 'food'], ['memes', 'food'], ['pets'], []].map((f, k) => f.map((type, i) => ({ id: k * 10 + i, type: type as 'pets' }))) };
     expect(pourCount(s.feeds, 4, 0, 2)).toBe(0); // food onto pets
     expect(pourCount(s.feeds, 4, 0, 1)).toBe(2); // both foods onto food
     expect(pourCount(s.feeds, 4, 0, 3)).toBe(2); // onto an empty feed
@@ -56,8 +58,17 @@ describe('Feed Sort rules', () => {
 
   it("following the solver's path sorts every feed", () => {
     const s = newSort(cfg, rngFor(3, 'sort'));
-    for (const [a, b] of sortPath(sortTypes(s), s.depth)!) expect(pour(s, a, b)).toBeGreaterThan(0);
-    expect(isSorted(s.feeds, s.depth)).toBe(true);
+    for (const [a, b] of sortPath(sortTypes(s), s.depth, s.want)!) expect(pour(s, a, b)).toBeGreaterThan(0);
+    expect(isSorted(s.feeds, s.depth, s.want)).toBe(true);
+    // each category ended up in its own feed, spares empty
+    s.feeds.forEach((f, i) => expect(f.map((p) => p.type)).toEqual(s.want[i] ? Array(s.depth).fill(s.want[i]) : []));
+  });
+
+  it("a feed full of one category isn't done unless it's that category's feed", () => {
+    const want = ['pets', 'food', null] as const;
+    expect(isSorted([['food', 'food'], ['pets', 'pets'], []], 2, [...want])).toBe(false);
+    expect(isSorted([['pets', 'pets'], ['food', 'food'], []], 2, [...want])).toBe(true);
+    expect(isSorted([['pets', 'pets'], [], ['food', 'food']], 2, [...want])).toBe(false);
   });
 });
 
@@ -67,13 +78,15 @@ describe('Feed Sort screen', () => {
   it('tap a feed, then another: solving it in time wins', async () => {
     const onEnd = jest.fn();
     await render(<FeedSort b={BASE} onEnd={onEnd} rng={rngFor(7, 'sort-ui')} />);
-    const path = sortPath(sortTypes(newSort(cfg, rngFor(7, 'sort-ui'))), cfg.depth)!;
+    const twin = newSort(cfg, rngFor(7, 'sort-ui'));
+    const path = sortPath(sortTypes(twin), cfg.depth, twin.want)!;
     for (const [a, b] of path) {
       await fireEvent(screen.getByTestId(`sort-feed-${a}`), 'responderGrant');
       await fireEvent(screen.getByTestId(`sort-feed-${b}`), 'responderGrant');
     }
     expect(screen.getByTestId('sort-done')).toHaveTextContent(`${cfg.kinds}/${cfg.kinds}`);
-    await advance(600);
+    for (const t of twin.want) if (t) expect(screen.getByTestId(`sort-want-${t}`)).toBeTruthy();
+    await advance(1200);
     expect(onEnd).toHaveBeenCalledWith(true);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
@@ -92,11 +105,14 @@ describe('Feed Sort screen', () => {
 describe('Post Crush rules', () => {
   const cfg = BASE.playables.postCrush;
 
-  it('a new board: good posts only, no lines, at least one move', () => {
+  it('a new board: good posts of `kinds` categories plus `badStart` bad posts, no lines, at least one move', () => {
     for (let i = 0; i < 40; i++) {
       const s = newCrush(cfg, rngFor(i, 'crush'));
       expect(s.kinds).toHaveLength(cfg.kinds);
-      expect(s.grid.flat().every((g) => GOOD.includes(g.type))).toBe(true);
+      const all = s.grid.flat();
+      expect(all.filter((g) => !g.bad).every((g) => s.kinds.includes(g.type))).toBe(true);
+      expect(all.filter((g) => g.bad).every((g) => ['ex', 'ads', 'news'].includes(g.type))).toBe(true);
+      expect(badCount(s)).toBe(cfg.badStart);
       expect(findLines(s)).toEqual([]);
       expect(hasMove(s)).toBe(true);
     }
@@ -121,19 +137,62 @@ describe('Post Crush rules', () => {
     expect(fresh.every((g) => g.from < 0)).toBe(true);
   });
 
-  it('beatable in 20 s: a player making one move every ~2 s (animations included) gets there', () => {
+  it('beatable in 20 s: a player taking the first move they see, one every ~2 s (animations included), mostly gets there', () => {
     const results = Array.from({ length: 60 }, (_, i) => {
       const rng = rngFor(i, 'crush-bot');
       const s = newCrush(cfg, rng);
       for (let m = 0; m < Math.floor(cfg.seconds / 2); m++) {
         const [a, b] = findMove(s)!;
         swapCells(s, a, b);
-        for (let l = findLines(s); l.length; l = findLines(s)) collapse(s, l, rng);
+        for (let c = findClear(s); c.cells.length; c = findClear(s)) collapse(s, c.cells, rng);
         if (!hasMove(s)) reshuffle(s, rng);
+        expect(badCount(s)).toBeLessThanOrEqual(cfg.badMax);
       }
       return s.cleared >= cfg.goal;
     });
-    expect(results.filter(Boolean).length).toBeGreaterThanOrEqual(50);
+    expect(results.filter(Boolean).length).toBeGreaterThanOrEqual(45);
+  });
+
+  /** a hand-made board: letters are posts (p pets, f food, m memes, t travel, d drama), X is a bad post (Your ex) */
+  const board = (rows: string[]): CrushState => {
+    const T: Record<string, TypeId> = { p: 'pets', f: 'food', m: 'memes', t: 'travel', d: 'drama', X: 'ex' };
+    let id = 0;
+    const grid = rows.map((row, r) => [...row].map((ch) => ({ id: id++, type: T[ch], bad: ch === 'X', from: r })));
+    return { rows: rows.length, cols: rows[0].length, kinds: ['pets', 'food', 'memes', 'travel', 'drama'], grid, nextId: id, cleared: 0, badChance: 0, badMax: 4 };
+  };
+
+  it("bad posts can't be swapped or matched", () => {
+    const s = board(['mftd', 'XXXm', 'dmft', 'ftdm']);
+    expect(canSwap(s, { r: 0, c: 0 }, { r: 1, c: 0 })).toBe(false);
+    expect(canSwap(s, { r: 0, c: 0 }, { r: 0, c: 1 })).toBe(true);
+    expect(findLines(s)).toEqual([]); // three bad posts in a row are not a line
+  });
+
+  it('a line next to a bad post blows it up: the 3 × 3 around it goes, a bad post in the blast blows up too, all of it counts', () => {
+    const s = board([
+      'mftdm', //
+      'pppft', // the line (row 1, cols 0–2)
+      'dXmdf', // a bad post right under it
+      'ftXmd', // another, inside the first blast: chain
+      'mdftm',
+    ]);
+    const clear = findClear(s);
+    expect(clear.lines).toHaveLength(3);
+    expect(clear.blasts).toEqual([{ r: 2, c: 1 }, { r: 3, c: 2 }]);
+    const got = new Set(clear.cells.map((p) => `${p.r},${p.c}`));
+    // first blast: rows 1–3, cols 0–2; second: rows 2–4, cols 1–3
+    for (const k of ['1,0', '3,0', '1,2', '2,2', '4,1', '4,3', '2,3', '3,3']) expect(got.has(k)).toBe(true);
+    expect(got.has('0,0')).toBe(false);
+    expect(got.has('2,4')).toBe(false);
+    expect(clear.cells).toHaveLength(14); // 9 + 9, 4 shared
+    collapse(s, clear.cells, rngFor(1, 'x'));
+    expect(s.cleared).toBe(14);
+    expect(badCount(s)).toBe(0);
+  });
+
+  it('a bad post only diagonal to a line stays', () => {
+    const s = board(['mftdm', 'pppft', 'dmmXf', 'ftdmd']);
+    expect(findClear(s).blasts).toEqual([]);
   });
 });
 

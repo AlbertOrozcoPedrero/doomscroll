@@ -1,8 +1,9 @@
 /**
  * Post Crush (match-3 with posts): swipe a post into its neighbour (or tap one, then the other) to swap them.
  * 3+ of a category in a line get liked and cleared, the rest fall, new posts drop in, new lines clear too.
- * A swap that lines nothing up swaps back. Like `goal` posts before the clock runs out = won.
- * Only good posts. The rules live in crushLogic.ts; this animates them.
+ * A swap that lines nothing up swaps back. Bad posts (bomb look) can't be moved: a line right next to one
+ * blows it up, clearing the 3 × 3 around it (chains), and all of it counts. Like `goal` posts before the
+ * clock runs out = won. The rules live in crushLogic.ts; this animates them.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -10,12 +11,14 @@ import { Animated, Easing, GestureResponderEvent, StyleSheet, useWindowDimension
 import { Icon, TypeIcon } from '../Icons';
 import { NATIVE } from '../scenes/forever';
 import { TimedHud, useClock } from './clock';
-import { adjacent, Cell, collapse, CrushConfig, CrushState, findLines, Gem, hasMove, newCrush, reshuffle, swapCells, swapMatches } from './crushLogic';
-import { tileOf } from './look';
+import { adjacent, canSwap, Cell, collapse, CrushConfig, CrushState, findClear, Gem, hasMove, newCrush, reshuffle, swapCells, swapMatches } from './crushLogic';
+import { BOMB_COLORS, BOMB_ICON, BOMB_RIM, SkullBadge, tileOf } from './look';
 import type { MinigameProps } from './registry';
 
 const SWAP_MS = 170;
 const POP_MS = 200;
+/** a bad post blowing up: a bit longer, so the blast reads */
+const BOOM_MS = 320;
 const FALL_MS = 260;
 
 export function PostCrush({ b, onEnd, config, rng = Math.random }: MinigameProps & { config?: CrushConfig; rng?: () => number }) {
@@ -25,6 +28,8 @@ export function PostCrush({ b, onEnd, config, rng = Math.random }: MinigameProps
   const [, setFrame] = useState(0);
   const [sel, setSel] = useState<Cell | null>(null);
   const [popping, setPopping] = useState<Set<number>>(new Set());
+  const [booms, setBooms] = useState<{ id: number; r: number; c: number }[]>([]);
+  const boomId = useRef(0);
   const busy = useRef(false);
   const done = useRef(false);
   const alive = useRef(true);
@@ -43,7 +48,7 @@ export function PostCrush({ b, onEnd, config, rng = Math.random }: MinigameProps
 
   const trySwap = async (a: Cell, c: Cell) => {
     if (busy.current || done.current) return;
-    if (c.r < 0 || c.c < 0 || c.r >= s.rows || c.c >= s.cols || !adjacent(a, c)) return;
+    if (!canSwap(s, a, c)) return;
     busy.current = true;
     setSel(null);
     const ok = swapMatches(s, a, c);
@@ -59,18 +64,20 @@ export function PostCrush({ b, onEnd, config, rng = Math.random }: MinigameProps
       busy.current = false;
       return;
     }
-    let lines = findLines(s);
-    while (lines.length) {
-      setPopping(new Set(lines.map((p) => s.grid[p.r][p.c].id)));
-      await wait(POP_MS);
+    let clear = findClear(s);
+    while (clear.cells.length) {
+      setPopping(new Set(clear.cells.map((p) => s.grid[p.r][p.c].id)));
+      if (clear.blasts.length) setBooms(clear.blasts.map((p) => ({ id: boomId.current++, ...p })));
+      await wait(clear.blasts.length ? BOOM_MS : POP_MS);
       if (!alive.current) return;
-      collapse(s, lines, rng);
+      collapse(s, clear.cells, rng);
       setPopping(new Set());
+      setBooms([]);
       redraw();
       if (s.cleared >= cfg.goal) return finish(true);
       await wait(FALL_MS);
       if (!alive.current || done.current) return;
-      lines = findLines(s);
+      clear = findClear(s);
     }
     if (!hasMove(s)) {
       reshuffle(s, rng);
@@ -80,7 +87,7 @@ export function PostCrush({ b, onEnd, config, rng = Math.random }: MinigameProps
   };
 
   const tap = (p: Cell) => {
-    if (busy.current || done.current) return;
+    if (busy.current || done.current || s.grid[p.r][p.c].bad) return;
     if (sel && adjacent(sel, p)) return void trySwap(sel, p);
     setSel(sel && sel.r === p.r && sel.c === p.c ? null : p);
   };
@@ -88,7 +95,7 @@ export function PostCrush({ b, onEnd, config, rng = Math.random }: MinigameProps
   const { cell, left, top } = crushLayout(cfg.cols, cfg.rows, W, H);
   return (
     <View style={StyleSheet.absoluteFill} testID="post-crush">
-      <CrushBoard s={s} cell={cell} left={left} top={top} sel={sel} popping={popping} onSwipe={(a, c) => void trySwap(a, c)} onTap={tap} />
+      <CrushBoard s={s} cell={cell} left={left} top={top} sel={sel} popping={popping} booms={booms} onSwipe={(a, c) => void trySwap(a, c)} onTap={tap} />
       <TimedHud left={clock.left} seconds={cfg.seconds} icon="heart" label={`${Math.min(s.cleared, cfg.goal)}/${cfg.goal}`} testID="crush-liked" />
     </View>
   );
@@ -106,13 +113,15 @@ interface BoardProps {
   top: number;
   sel?: Cell | null;
   popping?: Set<number>;
+  /** bad posts blowing up right now */
+  booms?: { id: number; r: number; c: number }[];
   onSwipe?: (a: Cell, b: Cell) => void;
   onTap?: (p: Cell) => void;
   still?: boolean;
 }
 
 /** The grid of posts (also drawn still for the minigames screen) */
-export function CrushBoard({ s, cell, left, top, sel, popping, onSwipe, onTap, still }: BoardProps) {
+export function CrushBoard({ s, cell, left, top, sel, popping, booms, onSwipe, onTap, still }: BoardProps) {
   return (
     <View style={[styles.board, { left: left - 6, top: top - 6, width: cell * s.cols + 12, height: cell * s.rows + 12 }]}>
       {/* checkerboard */}
@@ -122,7 +131,28 @@ export function CrushBoard({ s, cell, left, top, sel, popping, onSwipe, onTap, s
           <Tile key={g.id} g={g} r={r} c={c} cell={cell} selected={!!sel && sel.r === r && sel.c === c} popping={!!popping?.has(g.id)} onSwipe={onSwipe} onTap={onTap} still={still} />
         )),
       )}
+      {booms?.map((b) => <Boom key={b.id} r={b.r} c={b.c} cell={cell} />)}
     </View>
+  );
+}
+
+/** A blast: a ring growing over the 3 × 3 square around the bad post */
+function Boom({ r, c, cell }: { r: number; c: number; cell: number }) {
+  const [t] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: BOOM_MS, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }).start();
+  }, [t]);
+  const size = cell * 3;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      testID="crush-boom"
+      style={[
+        styles.boom,
+        { left: 6 + (c - 1) * cell, top: 6 + (r - 1) * cell, width: size, height: size, borderRadius: size / 2 },
+        { opacity: t.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.95, 0.8, 0] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1.15] }) }] },
+      ]}
+    />
   );
 }
 
@@ -161,7 +191,8 @@ const Tile = memo(function Tile({ g, r, c, cell, selected, popping, onSwipe, onT
   return (
     <Animated.View
       style={[styles.tile, { width: cell, height: cell, padding: pad, transform: [{ translateX: x }, { translateY: y }, { scale }] }]}
-      testID={still ? undefined : `crush-${r}-${c}`}
+      testID={still ? undefined : `crush-${r}-${c}${g.bad ? '-bad' : ''}`}
+      accessibilityLabel={g.bad ? `${g.type} (bad post)` : g.type}
       onStartShouldSetResponder={() => !!onTap}
       onResponderGrant={(e) => {
         start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, used: false };
@@ -173,14 +204,19 @@ const Tile = memo(function Tile({ g, r, c, cell, selected, popping, onSwipe, onT
       }}
       onResponderTerminationRequest={() => false}
     >
-      <View style={[styles.gem, selected && styles.selected]}>
-        <LinearGradient colors={t.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: cell * 0.2 }]} />
+      <View style={[styles.gem, g.bad && styles.bad, selected && styles.selected]}>
+        <LinearGradient colors={g.bad ? BOMB_COLORS : t.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: cell * 0.2 }]} />
         <View style={styles.center} pointerEvents="none">
-          <TypeIcon type={g.type} size={cell * 0.52} color={t.icon} strokeWidth={2.3} />
+          <TypeIcon type={g.type} size={cell * 0.5} color={g.bad ? BOMB_ICON : t.icon} strokeWidth={g.bad ? 2.4 : 2.3} />
         </View>
+        {g.bad && !popping && (
+          <View style={styles.skull} pointerEvents="none">
+            <SkullBadge size={Math.max(14, cell * 0.28)} />
+          </View>
+        )}
         {popping && (
           <View style={styles.center} pointerEvents="none">
-            <Icon name="heart" size={cell * 0.6} fill="#ff3b5c" color="#fff" />
+            {g.bad ? <Icon name="burst" size={cell * 0.75} color="#ffd23f" strokeWidth={2.6} /> : <Icon name="heart" size={cell * 0.6} fill="#ff3b5c" color="#fff" />}
           </View>
         )}
       </View>
@@ -194,5 +230,8 @@ const styles = StyleSheet.create({
   tile: { position: 'absolute', left: 6, top: 6 },
   gem: { flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' },
   selected: { borderColor: '#fff', borderWidth: 3.5, transform: [{ scale: 1.08 }] },
+  bad: { borderColor: BOMB_RIM, borderWidth: 2.5 },
+  skull: { position: 'absolute', top: 1, right: 1 },
+  boom: { position: 'absolute', backgroundColor: 'rgba(255,150,40,0.45)', borderWidth: 4, borderColor: '#ffd23f' },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });

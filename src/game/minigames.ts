@@ -74,7 +74,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'menu',
     colors: ['#0d1b3a', '#2a8fd6'],
     rules: (b) =>
-      `Your feeds are a mess. Tap a feed, then another, to move its top posts there: only onto an empty feed or onto the same category, and only as many as fit. Get every feed down to one category in ${b.playables.feedSort.seconds} s to win.`,
+      `Your feeds are a mess. Each feed is for one category (its icon on top), the dashed ones are spares. Tap a feed, then another, to move its top posts there: only onto an empty feed or onto the same category, and only as many as fit. Get every category into its own feed in ${b.playables.feedSort.seconds} s to win.`,
   },
   {
     id: 'postCrush',
@@ -83,7 +83,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'grid',
     colors: ['#3a0d3a', '#ff7a3d'],
     rules: (b) =>
-      `Swipe a post into its neighbour to swap them. Line up 3 or more of the same category to like them (they pop and new posts fall in). Like ${b.playables.postCrush.goal} posts in ${b.playables.postCrush.seconds} s to win.`,
+      `Swipe a post into its neighbour to swap them. Line up 3 or more of the same category to like them (they pop and new posts fall in). [type:ex], [type:ads] and [type:news] can't be moved: make a line right next to one and it blows up, clearing everything around it, and all of it counts. Like ${b.playables.postCrush.goal} posts in ${b.playables.postCrush.seconds} s to win.`,
   },
   {
     id: 'postJam',
