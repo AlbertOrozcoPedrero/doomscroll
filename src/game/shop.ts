@@ -188,7 +188,9 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
         ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight))
         : kind === 'items'
           ? weightedPick(rng, pools.items, pools.items.map((k) => itemWeight(k, b)))
-          : pick(rng, pools[kind]);
+          : kind === 'friends'
+            ? weightedPick(rng, pools.friends, friendOfferWeights(save, pools.friends.map((id) => ({ id }))))
+            : pick(rng, pools[kind]);
     pools[kind] = pools[kind].filter((k) => k !== key);
     offers.push({ id: `of${rerolls}-${i}`, kind, key, sold: false });
   }
@@ -228,7 +230,9 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
         ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight))
         : kind === 'items'
           ? weightedPick(rng, pools.items, pools.items.map((k) => itemWeight(k, b)))
-          : pick(rng, pools[kind]);
+          : kind === 'friends'
+            ? weightedPick(rng, pools.friends, friendOfferWeights(save, pools.friends.map((id) => ({ id }))))
+            : pick(rng, pools[kind]);
     pools[kind] = pools[kind].filter((k) => k !== key);
     out.push(describeChoice(kind, key, save));
   }
@@ -332,7 +336,12 @@ export function packCost(save: SaveData, packId: string): number {
 /** The cards inside a pack (keys of its kind), rolled with `rng`. */
 export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
   const b = runBalance(save);
-  if (pack.kind === 'friends') return sample(rng, friendCandidates(save), pack.size, (f) => b.friends.rarityWeights[offerRarity(f.id)]).map((f) => f.id);
+  if (pack.kind === 'friends') {
+    const cands = friendCandidates(save);
+    const ws = friendOfferWeights(save, cands);
+    const w = new Map(cands.map((f, i) => [f.id, ws[i]]));
+    return sample(rng, cands, pack.size, (f) => w.get(f.id) ?? 0).map((f) => f.id);
+  }
   if (pack.kind === 'phone') return sample(rng, phoneKeys(save), pack.size);
   if (pack.kind === 'feed') return sample(rng, feedKeys(save), pack.size, feedWeight);
   // the Item pack offers the same items, with the same odds, as single item offers
@@ -472,10 +481,22 @@ export function reorderApps(save: SaveData, order: string[]): SaveData {
 }
 
 // ---------- friends ----------
-/** A friend's rarity for prices / odds / refunds. Your mum is never offered or sold; your dad (legend) is priced and offered like a rare. */
+/** A friend's rarity for prices and refunds: legends (your mum, your dad) are priced and sold like a rare. */
 const offerRarity = (id: string): AppRarity => (FRIEND_MAP[id].rarity === 'legend' ? 'rare' : (FRIEND_MAP[id].rarity as AppRarity));
 export const friendsFull = (save: SaveData) => save.friends.length >= runBalance(save).friends.slots;
 export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
+/** A friend's rarity for offer odds (legends are their own tier) */
+const oddsRarity = (id: string) => FRIEND_MAP[id].rarity;
+/**
+ * Offer odds for these candidate friends: first a rarity (balance → friends.rarityWeights is each rarity's share),
+ * then any candidate of that rarity with the same chance. Rarities with no candidate drop out.
+ */
+export function friendOfferWeights(save: SaveData, cands: { id: string }[]): number[] {
+  const w = runBalance(save).friends.rarityWeights;
+  const n: Record<string, number> = {};
+  for (const f of cands) n[oddsRarity(f.id)] = (n[oddsRarity(f.id)] ?? 0) + 1;
+  return cands.map((f) => w[oddsRarity(f.id)] / n[oddsRarity(f.id)]);
+}
 /** Friends that can be offered: ones you don't have, and ones you have that can still level up. */
 export const friendCandidates = (save: SaveData) =>
   FRIENDS.filter((f) => !f.starter && (!save.friends.includes(f.id) || friendLevel(save, f.id) < friendMaxLevel(f.id)));
@@ -558,7 +579,7 @@ export function applyGrant(save: SaveData, grant: import('./items').ItemGrant, r
     if (grant.kind === 'friends') {
       const cands = friendCandidates(s).filter((f) => grant.repeats || !taken.has(f.id));
       if (!cands.length) break;
-      const f = weightedPick(rng, cands, cands.map((x) => b.friends.rarityWeights[offerRarity(x.id)]));
+      const f = weightedPick(rng, cands, friendOfferWeights(s, cands));
       s = addFriend(s, f.id);
       taken.add(f.id);
       got.push(`${f.avatar} ${f.title} · ${levelLabel(friendLevel(s, f.id), friendMaxLevel(f.id))}`);

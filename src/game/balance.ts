@@ -211,8 +211,12 @@ export interface Balance {
   /** sellValue is per level (like unfriending). maxLevel: the same app again levels it up to this. */
   apps: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
 
-  /** unfriendValue is per level: removing a Lv 3 friend gives 3× it. Another copy of a friend you have levels it up (to maxLevel). */
-  friends: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
+  /**
+   * unfriendValue is per level: removing a Lv 3 friend gives 3× it. Another copy of a friend you have levels it up (to maxLevel).
+   * rarityWeights: the share of friend offers (packs, shop, grants) each rarity gets; within a rarity every friend has the same chance,
+   * so adding friends to a rarity never changes how often that rarity shows up.
+   */
+  friends: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number; legend: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
 
   /**
    * Promoted-app posts in the feed. Installing one plays a real rewarded ad, then the app
@@ -319,8 +323,9 @@ export interface Balance {
      *  `badStart` on the board at the start; new posts are bad at `badChance`, at most `badMax` at once */
     postCrush: { seconds: number; goal: number; cols: number; rows: number; kinds: number; badStart: number; badChance: number; badMax: number };
     /** Post Jam (Unblock Me): slide the bad posts out of the way and get the good post out through the hole within `seconds`.
-     *  `size` × `size` board, `blocks` bad posts; boards are rolled until the shortest solution is `minMoves`–`maxMoves` slides */
-    postJam: { seconds: number; size: number; blocks: number; minMoves: number; maxMoves: number };
+     *  `size` × `size` board, `blocks` bad posts; boards are rolled until the shortest solution is `minMoves`–`maxMoves` slides.
+     *  Also: at least `minDistinct` different posts have to move, and the way out is chained (a post in the way can't clear it in one slide) */
+    postJam: { seconds: number; size: number; blocks: number; minMoves: number; maxMoves: number; minDistinct: number };
   };
 
   /**
@@ -599,7 +604,8 @@ export const BASE: Balance = {
   apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
 
   // 5 friends at most: they all sit in the story bar on top of the feed
-  friends: { slots: 5, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  // rarity shares kept from the old per-friend weights (24 commons ×0.6, 18 uncommons ×0.3, 18 rares ×0.1, your dad as a rare)
+  friends: { slots: 5, maxLevel: 5, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
@@ -623,7 +629,7 @@ export const BASE: Balance = {
     // timed puzzles, ~20 s each (good posts only in Feed Sort and Post Crush)
     feedSort: { seconds: 20, kinds: 3, depth: 4, empty: 2, minMoves: 6, maxMoves: 8 },
     postCrush: { seconds: 20, goal: 50, cols: 6, rows: 7, kinds: 5, badStart: 3, badChance: 0.06, badMax: 4 },
-    postJam: { seconds: 20, size: 6, blocks: 8, minMoves: 3, maxMoves: 5 },
+    postJam: { seconds: 20, size: 6, blocks: 8, minMoves: 4, maxMoves: 6, minDistinct: 4 },
   },
 
   // any night can have one (about every other night); set bossNightsOnly to keep them to Saturday / Sunday
