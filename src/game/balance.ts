@@ -10,9 +10,15 @@ export type PlayableEffect =
   | { kind: 'sleep'; amount: number }
   | { kind: 'likes'; amount: number };
 
-/** Friend roles with numbers in friendFx (see friends.ts) */
+/** Friend roles with numbers in friendFx (see friends.ts / friendsJoker.ts) */
 export type FriendFxId =
-  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove';
+  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove'
+  | 'gambler' | 'icecream' | 'simp' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'hater' | 'screenshotter' | 'grandma'
+  | 'minimalist' | 'likesaver' | 'reportsaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
+  | 'earlybird' | 'hacker'
+  | 'stan' | 'witch' | 'picky' | 'shopaholic' | 'nostalgic'
+  | 'dreamer' | 'coach' | 'littlebro'
+  | 'situationship' | 'ramen' | 'partyanimal' | 'bookworm' | 'rideordie' | 'wrestler' | 'ghost';
 
 export interface Balance {
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number };
@@ -168,8 +174,33 @@ export interface Balance {
    *   charge   +N likes / shares / reports every night   perFriend +N per friend you have
    *   anyAdd   uncommon: [see] / [like] / [share] any post +N                 anyMult   legend (your dad): [see] every post ×N
    *   remove   rare: a bad category never shows up
+   * The Balatro-joker friends (friendsJoker.ts) have one role each, named after the friend; their other fixed numbers are in friendRules.
    */
   friendFx: Record<FriendFxId, { base: number; perLevel: number }>;
+  /** Fixed numbers of the Balatro-joker friends (what levels up is in friendFx) */
+  friendRules: {
+    /** The Gambler: every Nth post */
+    gamblerEvery: number;
+    /** The Regular: every Nth like */
+    regularEvery: number;
+    /** The Psychic: the post of the night to like and share */
+    psychicSlot: number;
+    /** The Stunt Kid: likes it costs every night */
+    stuntLikes: number;
+    /** The Hacker: posts first..last count their Seen twice */
+    hackerSlots: [number, number];
+    /** The Situationship: chance to leave after each like */
+    situationshipLeave: number;
+    /** The Ramen Guy: his × drops this much per post seen since he came; leaves at ×1 */
+    ramenDecay: number;
+    /** The Party Animal: × on Seen and Like of the posts he lasts */
+    partyMult: number;
+    /** The Ride-or-Die: covers for you with at least this share of the target; next night starts at this sleepiness */
+    bonesMinPct: number;
+    bonesSleep: number;
+    /** The Ghost: nights before unfriending him clones a friend */
+    ghostNights: number;
+  };
 
   /**
    * App effects, by app id (see apps.ts for what each one does), like friends: value at level L is
@@ -564,7 +595,49 @@ export const BASE: Balance = {
     // Your dad: ×3 on every good post: very strong, so it doesn't level
     anyMult: { base: 3, perLevel: 0 },
     remove: { base: 0, perLevel: 0 },
+    // ---- Balatro-joker friends (friendsJoker.ts) ----
+    gambler: { base: 0.5, perLevel: 0.1 }, // chance of an item on every 8th post
+    icecream: { base: 10, perLevel: 3 }, // [see] +N on the first post, 1 less each post
+    simp: { base: 1, perLevel: 0 }, // +1 like per report you'd have, no reports
+    mathnerd: { base: 6, perLevel: 2 }, // [like] +N on Fibonacci posts
+    regular: { base: 2, perLevel: 0.5 }, // every 6th like ×N
+    stargazer: { base: 0.25, perLevel: 0.05 }, // chance a like levels its category
+    glowguru: { base: 0, perLevel: 0 }, // rare posts go viral
+    doomer: { base: 2, perLevel: 1 }, // [see] +N per bad post seen tonight
+    tarot: { base: 1, perLevel: 0 }, // items every night
+    psychic: { base: 1, perLevel: 0 }, // legend item for the 6th post liked + shared
+    loner: { base: 0.25, perLevel: 0.1 }, // ×(1 + N per empty friend slot)
+    stuntkid: { base: 12, perLevel: 4 }, // [see] +N, −2 likes
+    hater: { base: 1, perLevel: 0 }, // first report: +N like level to the most-liked category
+    screenshotter: { base: 1, perLevel: 0 }, // first like saves the post
+    grandma: { base: 0, perLevel: 0 }, // no bosses
+    minimalist: { base: 3, perLevel: 1 }, // [like] +N per like left
+    likesaver: { base: 6, perLevel: 2 }, // +N 🧠 per like left at night end
+    reportsaver: { base: 6, perLevel: 2 }, // per report left
+    sharesaver: { base: 6, perLevel: 2 }, // per share left
+    sponsor: { base: 15, perLevel: 5 }, // +N 🧠 at night end
+    planner: { base: 10, perLevel: 4 }, // [like] +N on the category of the night
+    trendsetter: { base: 1.5, perLevel: 0.25 }, // ×N on the category of the night
+    earlybird: { base: 2, perLevel: 1 }, // the first post counts its Seen N more times
+    hacker: { base: 1, perLevel: 0 }, // posts 2–5 count their Seen N more times
+    stan: { base: 2, perLevel: 1 }, // [like] +N per like of that category this run
+    witch: { base: 1, perLevel: 1 }, // [like] +N per item used this run
+    picky: { base: 3, perLevel: 1 }, // [like] +N per pack closed without picking
+    shopaholic: { base: 2, perLevel: 1 }, // [like] +N per shop refresh
+    nostalgic: { base: 0.25, perLevel: 0.1 }, // ×(1 + N per skipped night)
+    dreamer: { base: 0.5, perLevel: 0.1 }, // chance of an item when you open a pack
+    coach: { base: 0, perLevel: 0 }, // Boost packs free
+    littlebro: { base: 0, perLevel: 0 }, // copies an item every morning
+    situationship: { base: 15, perLevel: 5 }, // [like] +N, may leave
+    ramen: { base: 2, perLevel: 0.25 }, // [see] ×N, drops per post
+    partyanimal: { base: 10, perLevel: 5 }, // the next N posts count ×2
+    bookworm: { base: 5, perLevel: 1 }, // +N saves, 1 fewer each night
+    rideordie: { base: 0, perLevel: 0 }, // covers a missed target once
+    wrestler: { base: 0, perLevel: 0 }, // unfriend on a boss night: no boss
+    ghost: { base: 0, perLevel: 0 }, // unfriend after 2 nights: clone a friend
   },
+
+  friendRules: { gamblerEvery: 8, regularEvery: 6, psychicSlot: 6, stuntLikes: 2, hackerSlots: [2, 5], situationshipLeave: 1 / 6, ramenDecay: 0.01, partyMult: 2, bonesMinPct: 0.75, bonesSleep: 0.5, ghostNights: 2 },
 
   appFx: {
     snappy: { base: 3, perLevel: 2 }, // +🧠 Seen on travel

@@ -21,6 +21,7 @@ import type { AppHooks } from './apps';
 import { BASE, FriendFxId } from './balance';
 import type { Action } from './events';
 import { AppRarity, Post, RunInfo, ShareEffect, TypeId } from './types';
+import { jokerFriends } from './friendsJoker';
 
 /** What a friend does, by kind (its numbers live in balance.ts → friendFx[role]) */
 export type FriendRole = FriendFxId | 'mum';
@@ -180,7 +181,7 @@ const special: FriendDef[] = [
   })),
 ];
 
-export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special];
+export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special, ...jokerFriends(friend)];
 export const FRIEND_MAP = Object.fromEntries(FRIENDS.map((f) => [f.id, f])) as Record<string, FriendDef>;
 
 /** Highest level this friend can reach (1 if its role doesn't scale) */
