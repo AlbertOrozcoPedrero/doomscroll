@@ -99,6 +99,8 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     const id = b === 0 ? `offer-${o.id}` : `offer-${o.id}-b${b}`;
     return (
       <Pressable
+        // bought (sold / sent / used): it doesn't open anymore, like an opened pack
+        disabled={o.sold}
         onPress={() => onOffer(o.id)}
         onLongPress={() => onPeek(o.id)}
         onPressOut={() => onPeek(null)}

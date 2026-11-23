@@ -51,6 +51,9 @@ describe('shop', () => {
     await settle(3000);
     expect(useRunStore.getState().save!.shop!.offers[0].sold).toBe(true);
     expect(screen.queryByTestId('offer-sheet')).toBeNull();
+    // bought: tapping it again opens nothing
+    await fireEvent.press(screen.getByTestId(`offer-${offer.id}`));
+    expect(screen.queryByTestId('offer-sheet')).toBeNull();
   });
 
   it('open a pack, pick a card: it leaves the carousel and the pack closes after the last pick', async () => {
