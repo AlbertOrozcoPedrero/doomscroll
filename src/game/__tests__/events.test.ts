@@ -326,12 +326,10 @@ describe('post upgrades (Boost pack)', () => {
   });
 });
 
-describe('account upgrades as weekly vouchers (setting)', () => {
-  it('vouchers mode: no account offers or packs, 2 vouchers a week kept until bought; packs mode: none', () => {
+describe('account upgrades as weekly vouchers', () => {
+  it('no account offers or packs, 2 vouchers a week kept until bought', () => {
     const { ensureShop, buyVoucher, PACK_MAP } = require('../shop');
     const base = { ...newSave(12), dopamine: 100000, day: 2 };
-    const p = ensureShop({ ...base, upgradeMode: 'packs' });
-    expect(p.vouchers).toBeUndefined();
     for (let d = 2; d <= 6; d++) {
       const v = ensureShop({ ...base, day: d, upgradeMode: 'vouchers', shop: null });
       expect(v.shop.offers.some((o: { kind: string }) => o.kind === 'phone')).toBe(false);

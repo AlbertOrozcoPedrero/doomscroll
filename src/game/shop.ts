@@ -64,8 +64,8 @@ const packWeight = (p: PackDef, b: ReturnType<typeof getBalance>) => {
   return b.packs.kinds[p.kind].weight * b.packs.tiers[tierId].weightMult;
 };
 
-/** Account upgrades as weekly vouchers (a setting) instead of offers and the Account pack */
-export const usesVouchers = (save: Pick<SaveData, 'upgradeMode'>) => save.upgradeMode === 'vouchers';
+/** Account upgrades come as weekly vouchers (Balatro): never as offers or Account packs */
+export const usesVouchers = (_save?: unknown) => true;
 /** Vouchers offered each week */
 export const VOUCHERS_PER_WEEK = 2;
 
