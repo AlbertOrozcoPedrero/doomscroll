@@ -154,7 +154,8 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       </View>
 
       {/* your friends as story avatars (tap: their card; drag: reorder) */}
-      {!!friends?.length && <FriendsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} />}
+      {/* (no friends yet: the bar still holds their places, as dashed rings) */}
+      {!!friends && <FriendsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} />}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (

@@ -98,6 +98,8 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
   const [order, setOrder] = useState(friends);
   const [tip, setTip] = useState<{ id: string; a: Anchor } | null>(null);
   const dragId = useRef<string | null>(null);
+  /** the avatar in your hand: its place in the bar shows a dashed ring while it's away */
+  const [held, setHeld] = useState<string | null>(null);
   const before = useRef<string[]>(friends);
 
   // the save changed (a new friend, an unfriend, another screen's reorder): follow it, unless mid-drag
@@ -109,10 +111,12 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
   const inside = (barX: number, dy: number) => barX >= 0 && barX <= shown * SLOT && Math.abs(dy) <= SLOT * 0.8;
   return (
     <View style={[styles.bar, { height: SLOT, width: shown * SLOT }]} ref={tourRef('friends-bar')} testID="friends-bar">
-      {/* empty slots: dashed rings */}
-      {Array.from({ length: Math.max(0, shown - order.length) }, (_, i) => (
-        <View key={`empty-${i}`} style={[styles.slot, styles.empty, { transform: [{ translateX: (order.length + i) * SLOT }] }]} />
-      ))}
+      {/* dashed rings: every free slot, and the place of the avatar you're dragging */}
+      {Array.from({ length: shown }, (_, i) => i)
+        .filter((i) => i >= order.length || order[i] === held)
+        .map((i) => (
+          <View key={`empty-${i}`} style={[styles.slot, styles.empty, { transform: [{ translateX: i * SLOT }] }]} testID={`bar-empty-${i}`} />
+        ))}
       {order.map((id) => (
         <Avatar
           key={id}
@@ -121,6 +125,7 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
           onTap={(a) => setTip({ id, a })}
           onStart={() => {
             dragId.current = id;
+            setHeld(id);
             before.current = order;
           }}
           onMove={(barX, dy) => {
@@ -136,6 +141,7 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
           }}
           onEnd={(barX, dy) => {
             dragId.current = null;
+            setHeld(null);
             if (inside(barX, dy)) {
               if (order.join() !== before.current.join()) onReorder(order);
             } else setOrder(before.current); // dropped outside the bar: cancel
