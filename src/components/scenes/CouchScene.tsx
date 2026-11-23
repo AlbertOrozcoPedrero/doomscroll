@@ -4,8 +4,9 @@
  * floor lamp, a window with the weather outside.
  * Night: dark purple room, warm lamp, the TV on (a nature show: sunset at sea, a boat going by) flickering
  * blue light.
- * Events: "Still watching?" pauses the show and puts the prompt on the TV (handled: the show goes on; missed:
- * the TV is off for the rest of the night). "Fetch!": the dog is awake. "Pet fight": the dog and the cat leave
+ * Events: "Still watching?" cuts the show to a black screen with the prompt (handled: the show comes back; missed:
+ * the TV is off for the rest of the night). "Pet the dog": the dog sits up and puts its head on your lap, eyes
+ * up, tongue out, tail going (handled: blissed out, hearts, for a moment). "Pet fight": the dog and the cat leave
  * their spots and brawl in a dust cloud on the rug (handled: back in their spots, both sulking for a moment;
  * missed: your mug is on the floor for the rest of the night).
  * Morning: daylight, sunbeam through the window, TV and lamp off.
@@ -29,6 +30,9 @@ const WIN = { x: 40, y: 112, w: 116, h: 200 };
 const TV = { x: 182, y: 352, w: 146, h: 92 };
 /** the pet fight's dust cloud, on the rug in front of you (the event's tap spot is its centre) */
 const FIGHT = { x: 196, y: 556 };
+/** "Pet the dog": where its head lands on your lap (before the dog's DOG_LIFT), and how long it's blissed out after */
+const PET_HEAD = { x: 198, y: 712 };
+const BLISS_MS = 4000;
 /** after a pet fight you split up, both sulk this long */
 const SULK_MS = 4000;
 const MUG = { x: 252, y: 574 };
@@ -41,8 +45,9 @@ const NIGHT = { wall: ['#2b2244', '#1b1630'], floor: '#1a1424', rug: '#43285a', 
 const DAY = { wall: ['#f6e7d2', '#ead6bc'], floor: '#c79f78', rug: '#d9845a', couch: ['#6f8fd0', '#4f6fb3'], couchTop: '#89a6e0', blanket: ['#58c4b8', '#3a9a90'], table: '#8a6040', tableTop: '#a8774f', frame: '#ffffff', sky: ['#7cc7ff', '#d6f0ff'], curtain: '#e88aa8', dog: '#d79a5c', dogDark: '#a8703c', cat: '#4a4a5a', catLight: '#ffffff' };
 
 export function CouchScene({ width, height, weather = 'clear', time = 'night', animate = false, event = null, eventResult = null }: { width: number; height: number; weather?: Weather; time?: TimeOfDay; animate?: boolean; event?: string | null; eventResult?: EventResult | null }) {
-  // "Fetch!": the dog is wide awake, staring at you (and the ball)
-  const fetch = event === 'couch.fetch';
+  // "Pet the dog": its head is on your lap, begging for scratches; scratched enough, it's blissed out for a bit
+  const pet = event === 'couch.pet';
+  const bliss = useAfterEvent(eventResult, 'couch.pet', true, BLISS_MS);
   // "Pet fight": they're both in the dust cloud on the rug; split up, they sulk for a bit; missed, the mug's on the floor
   const fight = event === 'couch.fight';
   const sulk = useAfterEvent(eventResult, 'couch.fight', true, SULK_MS);
@@ -78,8 +83,8 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
     const t = (v: Animated.Value, toValue: number, duration: number, easing = Easing.inOut(Easing.sin)) => Animated.timing(v, { toValue, duration, easing, useNativeDriver: NATIVE });
     const loops = [
       forever(Animated.sequence([t(breathe, 1, 1500), t(breathe, 0, 1700)])),
-      // a burst of wagging every few seconds (dreaming of treats)
-      forever(Animated.sequence([Animated.delay(2600), ...Array.from({ length: 4 }, () => [t(wag, 1, 130), t(wag, -1, 130)]).flat(), t(wag, 0, 160), Animated.delay(1800)])),
+      // a burst of wagging every few seconds (dreaming of treats); nonstop while it begs for scratches
+      pet || bliss ? forever(Animated.sequence([t(wag, 1, 110), t(wag, -1, 110)])) : forever(Animated.sequence([Animated.delay(2600), ...Array.from({ length: 4 }, () => [t(wag, 1, 130), t(wag, -1, 130)]).flat(), t(wag, 0, 160), Animated.delay(1800)])),
       forever(Animated.sequence([t(swish, 1, 900), t(swish, -1, 1100), t(swish, 0, 800), Animated.delay(1200)])),
       // the cat opens its eyes now and then, looks at you, and goes back to sleep
       forever(Animated.sequence([Animated.delay(5200), t(catEyes, 1, 160), Animated.delay(1400), t(catEyes, 0, 220), Animated.delay(2400)])),
@@ -102,7 +107,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
       loops.push(forever(Animated.sequence([Animated.delay(2200), t(flash, 1, 60, Easing.linear), t(flash, 0.2, 90, Easing.linear), t(flash, 0.9, 50, Easing.linear), t(flash, 0, 450, Easing.linear), Animated.delay(2400)])));
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
-  }, [animate, day, weather, wet, fight, asking, tvOff, breathe, wag, swish, catEyes, steam, tv, zz, drift, rain, flash, boat, brawl, pop]);
+  }, [animate, day, weather, wet, fight, asking, tvOff, pet, bliss, breathe, wag, swish, catEyes, steam, tv, zz, drift, rain, flash, boat, brawl, pop]);
 
   const svg = (children: React.ReactNode, defs?: React.ReactNode) => (
     <Svg width={W} height={H} viewBox={`0 0 ${SCENE_W} ${SCENE_H}`} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
@@ -154,15 +159,16 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
           <Rect x="248" y="444" width="14" height="14" fill="#0b0b10" />
           <Rect x={TV.x - 6} y={TV.y - 6} width={TV.w + 12} height={TV.h + 12} rx="5" fill="#0b0b10" />
           <Rect x={TV.x} y={TV.y} width={TV.w} height={TV.h} fill={tvOff ? (day ? '#141820' : '#07070b') : '#1d3a7a'} />
-          {!tvOff && <TvShow />}
+          {!tvOff && !asking && <TvShow />}
           {!tvOff && asking && (
             <G>
-              <Rect x={TV.x} y={TV.y} width={TV.w} height={TV.h} fill="#0a1230" opacity={0.72} />
+              {/* the show cut to black, just the question */}
+              <Rect x={TV.x} y={TV.y} width={TV.w} height={TV.h} fill="#000000" />
               <SvgText x={TV.x + TV.w / 2} y={TV.y + 38} fontSize="11" fontWeight="bold" fill="#ffffff" textAnchor="middle">
                 Are you still watching?
               </SvgText>
               <Rect x={TV.x + 26} y={TV.y + 52} width="42" height="16" rx="3" fill="#ffffff" opacity={0.9} />
-              <SvgText x={TV.x + 47} y={TV.y + 64} fontSize="9" fontWeight="bold" fill="#1d3a7a" textAnchor="middle">
+              <SvgText x={TV.x + 47} y={TV.y + 64} fontSize="9" fontWeight="bold" fill="#000000" textAnchor="middle">
                 Yes
               </SvgText>
               <Rect x={TV.x + 78} y={TV.y + 52} width="42" height="16" rx="3" fill="#ffffff" opacity={0.3} />
@@ -227,8 +233,8 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         </>,
       )}
 
-      {/* the TV's light on the room (night, while it's on) */}
-      {!tvOff && (
+      {/* the TV's light on the room (night, while the show is on; not on the black "still watching?" screen) */}
+      {!tvOff && !asking && (
         <Piece W={W} H={H} box={{ x: 40, y: 280, w: 430, h: 420 }} opacity={tv.interpolate({ inputRange: [0, 1], outputRange: [0, 0.55] })}>
           <Defs>
             <RadialGradient id="cTv" cx="0.5" cy="0.5" r="0.5">
@@ -310,6 +316,9 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Ellipse cx="70" cy="748" rx="54" ry="22" fill={c.dogDark} opacity={0.35} />
         <Ellipse cx="38" cy="760" rx="22" ry="12" fill={c.dog} />
       </Piece>
+      {pet || bliss ? (
+        <PettedHead W={W} H={H} c={c} bliss={bliss} />
+      ) : (
       <Piece W={W} H={H} box={{ x: 110, y: 668, w: 100, h: 100 }}>
         {/* paws */}
         <Ellipse cx="160" cy="752" rx="26" ry="10" fill={c.dog} />
@@ -320,7 +329,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
         <Ellipse cx="197" cy="724" rx="6" ry="5" fill="#2a1a10" />
         {/* floppy ear */}
         <Path d="M136 696 Q120 712 128 742 Q140 744 146 724 Z" fill={c.dogDark} />
-        {fetch || sulk ? (
+        {sulk ? (
           // wide awake, staring at you
           <>
             <Circle cx="169" cy="706" r="6" fill="#ffffff" />
@@ -332,6 +341,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
           <Path d="M162 708 q7 5 14 0" stroke="#2a1a10" strokeWidth="2.6" fill="none" strokeLinecap="round" />
         )}
       </Piece>
+      )}
 
       </View>}
       {/* The cat, curled up on the armrest: body (breathes), tail tip (swishes), eyes (open now and then) */}
@@ -366,7 +376,7 @@ export function CouchScene({ width, height, weather = 'clear', time = 'night', a
       {fight && <PetFight W={W} H={H} c={c} brawl={brawl} pop={pop} />}
 
       {/* the dog's z's (night; not while it's awake) */}
-      {!day && !fetch && !fight && !sulk && (
+      {!day && !pet && !bliss && !fight && !sulk && (
         <Animated.View
           pointerEvents="none"
           style={{
@@ -492,5 +502,52 @@ function PetFight({ W, H, c, brawl, pop }: { W: number; H: number; c: Colors; br
         </Piece>
       ))}
     </>
+  );
+}
+
+/**
+ * "Pet the dog": the dog has sat up on its cushion and dropped its head on your lap (on the blanket): neck, paws on
+ * your knee, big eyes looking up, tongue out. `bliss` (scratched enough): eyes shut happy, tongue lolling, hearts.
+ * Drawn inside the dog's lifted layer, like the sleeping head.
+ */
+function PettedHead({ W, H, c, bliss }: { W: number; H: number; c: Colors; bliss: boolean }) {
+  const { x, y } = PET_HEAD;
+  return (
+    <Piece W={W} H={H} box={{ x: 110, y: 640, w: 160, h: 120 }}>
+      {/* neck from the cushion, paws on your knee */}
+      <Path d={`M120 738 Q150 700 ${x - 16} ${y + 2} L${x - 6} ${y + 24} Q156 742 132 760 Z`} fill={c.dog} />
+      <Ellipse cx={x - 14} cy={y + 34} rx="18" ry="8" fill={c.dog} />
+      <Ellipse cx={x + 16} cy={y + 36} rx="16" ry="8" fill={c.dog} />
+      {/* head, snout, nose */}
+      <Ellipse cx={x} cy={y} rx="30" ry="26" fill={c.dog} />
+      <Ellipse cx={x + 4} cy={y + 16} rx="17" ry="12" fill={c.dog} />
+      <Ellipse cx={x + 4} cy={y + 18} rx="13" ry="8" fill={c.dogDark} opacity={0.25} />
+      <Ellipse cx={x + 4} cy={y + 10} rx="6" ry="4.5" fill="#2a1a10" />
+      {/* floppy ears */}
+      <Path d={`M${x - 22} ${y - 18} Q${x - 42} ${y - 4} ${x - 34} ${y + 22} Q${x - 22} ${y + 22} ${x - 18} ${y} Z`} fill={c.dogDark} />
+      <Path d={`M${x + 22} ${y - 18} Q${x + 42} ${y - 4} ${x + 34} ${y + 22} Q${x + 22} ${y + 22} ${x + 18} ${y} Z`} fill={c.dogDark} />
+      {bliss ? (
+        <>
+          {/* eyes shut, happy, tongue lolling */}
+          <Path d={`M${x - 16} ${y - 4} q6 -6 12 0 M${x + 6} ${y - 4} q6 -6 12 0`} stroke="#2a1a10" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+          <Path d={`M${x + 2} ${y + 22} q4 14 12 8 q2 -6 -2 -10 Z`} fill="#ff7a9a" />
+          {[[-34, -40, 1], [24, -46, 0.8], [-4, -58, 0.65]].map(([dx, dy, sc], i) => (
+            <Path key={i} d={`M${x + dx} ${y + dy + 4 * sc} c${-6 * sc} ${-8 * sc} ${-14 * sc} 0 0 ${10 * sc} c${14 * sc} ${-10 * sc} ${6 * sc} ${-18 * sc} 0 ${-10 * sc} Z`} fill="#ff5a8a" />
+          ))}
+        </>
+      ) : (
+        <>
+          {/* puppy eyes looking up at you, tongue out */}
+          <Circle cx={x - 10} cy={y - 4} r="6.5" fill="#ffffff" />
+          <Circle cx={x + 12} cy={y - 4} r="6.5" fill="#ffffff" />
+          <Circle cx={x - 10} cy={y - 7} r="4" fill="#2a1a10" />
+          <Circle cx={x + 12} cy={y - 7} r="4" fill="#2a1a10" />
+          <Circle cx={x - 9} cy={y - 8.5} r="1.3" fill="#ffffff" />
+          <Circle cx={x + 13} cy={y - 8.5} r="1.3" fill="#ffffff" />
+          <Path d={`M${x - 18} ${y - 14} q6 -5 12 -2 M${x + 6} ${y - 16} q6 -3 12 2`} stroke="#2a1a10" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <Path d={`M${x - 2} ${y + 22} q4 10 10 4 q0 -4 -2 -6 Z`} fill="#ff7a9a" />
+        </>
+      )}
+    </Piece>
   );
 }

@@ -547,7 +547,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       )}
       {/* location event: the warning while you're on the phone, and how it went */}
       {event && overlay !== 'look' && phase === 'playing' && LOCATION_EVENT_MAP[event.id] && <EventCue key={event.id} def={LOCATION_EVENT_MAP[event.id]} event={event} top={topOffset + 6} />}
-      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} event={event && LOCATION_EVENT_MAP[event.id] ? { def: LOCATION_EVENT_MAP[event.id], state: event, onTap: () => A().eventTap() } : null} onBack={() => A().close()} onMainMenu={() => {
+      {overlay === 'look' && <LookAround location={locationOf(save)} side={lookDir} width={W} height={H} event={event && LOCATION_EVENT_MAP[event.id] ? { def: LOCATION_EVENT_MAP[event.id], state: event, onTap: () => A().eventTap(), onLift: () => A().eventLift() } : null} onBack={() => A().close()} onMainMenu={() => {
         setMenuFromLook(lookDir);
         A().close();
         A().open('exitAsk');

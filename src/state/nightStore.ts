@@ -140,6 +140,8 @@ export interface NightStoreState {
   forceEvent(id: string): void;
   /** Touch the event's spot in the room (only while looking around) */
   eventTap(): void;
+  /** A 'rub' spot: the finger was lifted before the end, the strokes start again from 0 */
+  eventLift(): void;
   /** Called often by the screen: ends the event when its time is up */
   eventCheck(): void;
   clearEventToast(): void;
@@ -413,6 +415,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         fx({ type: 'haptic', kind: 'light' });
         if (taps >= s.event.need) endEvent(true);
         else set({ event: { ...s.event, taps } });
+      },
+      eventLift: () => {
+        const s = get();
+        if (!s.event || s.overlay !== 'look' || s.event.taps === 0) return;
+        set({ event: { ...s.event, taps: 0 } });
+        fx({ type: 'haptic', kind: 'warning' });
       },
       eventCheck: () => {
         const s = get();

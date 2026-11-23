@@ -12,7 +12,7 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
   const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
   const before = await (async () => { await page.goto('http://localhost:8800/'); await page.waitForTimeout(1500); return page.evaluate(() => localStorage.getItem('doomscroll/save/v3')); })();
   // the new ones: look up to the left and to the right (office: keyboard on one side, mouse on the other)
-  const extra = [['bus.stop', 'ArrowRight'], ['bus.stop', 'ArrowLeft'], ['bus.ticket', 'ArrowRight'], ['bus.ticket', 'ArrowLeft'], ['couch.fetch', 'ArrowRight'], ['couch.fetch', 'ArrowLeft'], ['couch.fight', 'ArrowRight'], ['couch.fight', 'ArrowLeft'], ['couch.still', 'ArrowLeft'], ['office.boss', 'ArrowRight'], ['office.boss', 'ArrowLeft']];
+  const extra = [['bus.stop', 'ArrowRight'], ['bus.stop', 'ArrowLeft'], ['bus.ticket', 'ArrowRight'], ['bus.ticket', 'ArrowLeft'], ['couch.pet', 'ArrowRight'], ['couch.pet', 'ArrowLeft'], ['couch.fight', 'ArrowRight'], ['couch.fight', 'ArrowLeft'], ['couch.still', 'ArrowLeft'], ['office.boss', 'ArrowRight'], ['office.boss', 'ArrowLeft']];
   for (const [id, key] of extra) {
     if (!(await page.locator('[data-testid="events-screen"]').count())) { await page.locator('[data-testid="menu-events"]').click(); await page.waitForTimeout(900); }
     await page.locator(`[data-testid="event-${id}"]`).click(); await page.waitForTimeout(300);
@@ -23,7 +23,16 @@ let failed = false; const check = (name, ok) => { console.log((ok ? '  ✔ ' : '
     const tag = `${id} (${key === 'ArrowLeft' ? 'phone left' : 'phone right'})`;
     if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-${key}.png`) });
     const swipe = page.locator('[data-testid="event-swipe"]');
-    if (await swipe.count()) {
+    const rub = page.locator('[data-testid="event-rub"]');
+    if (await rub.count()) {
+      // scratch: finger down, back and forth fast; lifting once in the middle starts the count again
+      const a = await rub.boundingBox(); const cx = a.x + a.width / 2, cy = a.y + a.height / 2;
+      const scratch = async (n) => { await page.mouse.move(cx, cy); await page.mouse.down(); for (let i = 0; i < n; i++) await page.mouse.move(cx + (i % 2 ? -30 : 30), cy, { steps: 3 }); };
+      await scratch(4); await page.mouse.up(); await page.waitForTimeout(100);
+      check(`${tag}: lifting the finger resets the scratches`, (await page.getByText('Don’t lift! Start again').count()) > 0);
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${id}-${key}-lift.png`) });
+      await scratch(22); await page.mouse.up();
+    } else if (await swipe.count()) {
       const a = await swipe.boundingBox();
       const t = page.locator('[data-testid="event-swipe-target"]');
       const sx = a.x + a.width / 2, sy = a.y + a.height / 2;

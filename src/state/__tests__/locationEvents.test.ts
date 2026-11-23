@@ -138,6 +138,21 @@ describe('playing an event', () => {
     expect(st2.getState().lastEvent?.at).toBeGreaterThan(0);
   });
 
+  it('pet the dog: each scratch counts; lifting the finger starts again from 0', () => {
+    jest.useFakeTimers();
+    const st = practice('couch.pet');
+    st.getState().maybeStartEvent();
+    st.getState().look('left');
+    const need = BASE.locationEvents.events['couch.pet'].taps;
+    for (let i = 0; i < 5; i++) st.getState().eventTap();
+    expect(st.getState().event?.taps).toBe(5);
+    st.getState().eventLift();
+    expect(st.getState().event?.taps).toBe(0);
+    for (let i = 0; i < need; i++) st.getState().eventTap();
+    expect(st.getState().eventToast?.won).toBe(true);
+    expect(st.getState().lastEvent).toMatchObject({ id: 'couch.pet', won: true });
+  });
+
   it('not before its post', () => {
     const save = makeSave({ location: 'bathroom' });
     const st = makeNightStore(save, { locEvent: { id: 'bathroom.knock', at: 5 } });

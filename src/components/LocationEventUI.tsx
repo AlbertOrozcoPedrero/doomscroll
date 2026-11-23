@@ -6,6 +6,7 @@
  *     Both say how to look up (swipe ← or →) and show the time left.
  *   - EventSpot: once you've looked up, a pulsing ring on the spot to touch, with "Tap!" / "Tap fast! 3/12".
  *   - EventSwipe: a spot you drag from (the ball, your ticket, the mouse), toward a target when there is one.
+ *   - EventRub: a spot you scratch: finger down, swipe back and forth fast without lifting (the dog).
  *   - EventCard: replaces the "You are in…" card while an event runs (what to do + time left).
  *   - EventToastView: how it went (won / lost and what it gave or took).
  */
@@ -243,6 +244,99 @@ export function EventSwipe({ x, y, to, prop, label, onDone }: { x: number; y: nu
   );
 }
 
+/** how far (px) the finger has to travel before turning back for it to count as a scratch */
+const RUB_MIN = 14;
+
+/**
+ * A spot you scratch: put a finger on it and swipe back and forth fast without lifting. The direction is set by
+ * the first move (any direction works); each time the finger turns back after RUB_MIN px it's one stroke. Lifting
+ * the finger before the event is over calls onLift (the count starts again) and says so for a moment.
+ */
+export function EventRub({ x, y, label, event, onStroke, onLift }: { x: number; y: number; label: string; event: ActiveEvent; onStroke: () => void; onLift: () => void }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  const drag = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const [lifted, setLifted] = useState(false);
+  const [down, setDown] = useState(false);
+  useEffect(() => {
+    const l = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE }));
+    l.start();
+    return () => l.stop();
+  }, [pulse]);
+  useEffect(() => {
+    if (!lifted) return;
+    const t = setTimeout(() => setLifted(false), 1100);
+    return () => clearTimeout(t);
+  }, [lifted]);
+  const cb = useRef({ onStroke, onLift });
+  cb.current = { onStroke, onLift };
+  // the stroke being drawn: its axis (unit vector, set by the first move), where it started and how far it got
+  const st = useRef({ ax: 0, ay: 0, dir: 0, anchor: 0, peak: 0, strokes: 0 });
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        st.current = { ax: 0, ay: 0, dir: 0, anchor: 0, peak: 0, strokes: 0 };
+        setDown(true);
+        setLifted(false);
+      },
+      onPanResponderMove: (_e, g) => {
+        drag.setValue({ x: Math.max(-40, Math.min(40, g.dx)), y: Math.max(-40, Math.min(40, g.dy)) });
+        const s = st.current;
+        if (!s.ax && !s.ay) {
+          const d = Math.hypot(g.dx, g.dy);
+          if (d < RUB_MIN) return;
+          s.ax = g.dx / d;
+          s.ay = g.dy / d;
+          s.dir = 1;
+          s.peak = d;
+          return;
+        }
+        const p = g.dx * s.ax + g.dy * s.ay;
+        if (s.dir > 0 ? p > s.peak : p < s.peak) s.peak = p;
+        else if (Math.abs(s.peak - p) >= RUB_MIN) {
+          // turned back: one scratch
+          s.dir = -s.dir;
+          s.anchor = s.peak;
+          s.peak = p;
+          s.strokes++;
+          cb.current.onStroke();
+        }
+      },
+      onPanResponderRelease: () => end(),
+      onPanResponderTerminate: () => end(),
+    }),
+  ).current;
+  function end() {
+    setDown(false);
+    Animated.spring(drag, { toValue: { x: 0, y: 0 }, friction: 6, useNativeDriver: NATIVE }).start();
+    if (st.current.strokes > 0) {
+      setLifted(true);
+      cb.current.onLift();
+    }
+  }
+  const R = 58;
+  return (
+    <View style={[styles.spot, { left: x - R, top: y - R, width: R * 2, height: R * 2 }]} testID="event-spot">
+      <Animated.View pointerEvents="none" style={[styles.ring, { width: R * 2, height: R * 2, borderRadius: R, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.3] }) }] }]} />
+      {/* the whole ring is the scratching area; the finger badge follows the finger a bit */}
+      <View {...pan.panHandlers} style={{ width: R * 2, height: R * 2, alignItems: 'center', justifyContent: 'center' }} testID="event-rub">
+        <Animated.View pointerEvents="none" style={[styles.core, styles.rubCore, down && { backgroundColor: 'rgba(255,255,255,0.55)' }, { transform: drag.getTranslateTransform() }]}>
+          <Svg width={34} height={22} viewBox="0 0 34 22">
+            <Path d="M3 11 L31 11 M3 11 L10 4 M3 11 L10 18 M31 11 L24 4 M31 11 L24 18" stroke="#111" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          </Svg>
+        </Animated.View>
+      </View>
+      <View style={[styles.label, { bottom: -10 }, lifted && { borderColor: colors.danger }]} pointerEvents="none">
+        <Text style={[styles.labelText, lifted && { color: colors.danger }]} testID="event-rub-label">
+          {lifted ? 'Don’t lift! Start again' : `${label} ${event.taps}/${event.need}`}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 export function EventToastView({ toast, top }: { toast: EventToast; top: number }) {
   const a = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -291,6 +385,8 @@ const styles = StyleSheet.create({
   spot: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', borderWidth: 4, borderColor: colors.dopamine },
   spotBtn: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
+  // see-through, so the dog's head shows under your finger
+  rubCore: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,210,63,0.4)' },
   core: { width: 58, height: 58, borderRadius: 29, backgroundColor: colors.dopamine, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff' },
   label: { position: 'absolute', bottom: -18, backgroundColor: '#111', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 3, borderWidth: 1.5, borderColor: colors.dopamine },
   labelText: { color: colors.dopamine, fontWeight: '900', fontSize: 13 },

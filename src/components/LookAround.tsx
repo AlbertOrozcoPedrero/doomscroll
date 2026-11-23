@@ -11,7 +11,7 @@ import { colors } from '../theme';
 import { RichText } from './Chips';
 import { Icon } from './Icons';
 import { sceneToScreen } from './BedroomScene';
-import { EventCard, EventSpot, EventSwipe } from './LocationEventUI';
+import { EventCard, EventRub, EventSpot, EventSwipe } from './LocationEventUI';
 import type { LocationEventDef } from '../game/locationEvents';
 import type { ActiveEvent } from '../state/nightStore';
 
@@ -24,7 +24,7 @@ interface Props {
   onBack: () => void;
   onMainMenu: () => void;
   /** A location event running: its card replaces the place's, and its spot shows in the room */
-  event?: { def: LocationEventDef; state: ActiveEvent; onTap: () => void } | null;
+  event?: { def: LocationEventDef; state: ActiveEvent; onTap: () => void; onLift?: () => void } | null;
 }
 
 export function LookAround({ location, side, width: W, height: H, onBack, onMainMenu, event }: Props) {
@@ -88,7 +88,9 @@ export function LookAround({ location, side, width: W, height: H, onBack, onMain
       )}
       {event &&
         spot &&
-        (spot.d.action === 'swipe' ? (
+        (spot.d.action === 'rub' ? (
+          <EventRub x={spot.x} y={spot.y} label={spot.d.label ?? event.def.spotLabel} event={event.state} onStroke={event.onTap} onLift={() => event.onLift?.()} />
+        ) : spot.d.action === 'swipe' ? (
           <EventSwipe key={`${spot.d.x},${spot.d.y}`} x={spot.x} y={spot.y} to={spot.to} prop={spot.d.prop} label={spot.d.label ?? event.def.spotLabel} onDone={event.onTap} />
         ) : (
           <EventSpot x={spot.x} y={spot.y} label={spot.d.label ?? event.def.spotLabel} event={event.state} onTap={event.onTap} />

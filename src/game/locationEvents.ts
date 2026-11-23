@@ -17,11 +17,13 @@ import { pick, randInt, rngFor } from './rng';
 /**
  * One place to act in the room. 'tap' (default): tap it (`taps` times). 'swipe': drag from it, toward `to` when set
  * (at least most of the way), any direction otherwise. `prop` is what you drag (drawn on the spot).
+ * 'rub': put a finger on it and swipe back and forth fast without lifting: every change of direction is one of
+ * the `taps` strokes; lifting the finger before the end starts the count again.
  */
 export interface EventSpotDef {
   x: number;
   y: number;
-  action?: 'tap' | 'swipe';
+  action?: 'tap' | 'swipe' | 'rub';
   to?: { x: number; y: number };
   prop?: 'ball' | 'ticket';
   /** overrides the event's `spotLabel` here (one event can be a tap on one side, a swipe on the other) */
@@ -121,22 +123,23 @@ export const LOCATION_EVENTS: LocationEventDef[] = [
     lostText: 'Too slow: a fine. Very expensive scrolling.',
   },
   {
-    id: 'couch.fetch',
+    id: 'couch.pet',
     location: 'couch',
-    name: 'Fetch!',
-    icon: '🎾',
-    glyph: 'gift',
+    name: 'Pet the dog',
+    icon: '🐶',
+    glyph: 'heart',
     source: 'world',
-    title: 'SQUEAK SQUEAK!',
-    text: 'Your dog dropped a slobbery ball on you. It won’t stop staring.',
-    task: 'Swipe the ball away to throw it',
-    spotLabel: 'Throw!',
+    title: 'SNIFF SNIFF!',
+    text: 'Your dog shoved its head onto your lap. It wants scratches. Now.',
+    task: 'Scratch the dog: swipe back and forth fast, don’t lift your finger',
+    spotLabel: 'Scratch!',
+    // the dog's head on your lap (CouchScene PET_HEAD): whichever side of it the lowered phone isn't covering
     spots: [
-      { x: 178, y: 700, action: 'swipe', prop: 'ball', to: { x: 230, y: 560 } },
-      { x: 238, y: 700, action: 'swipe', prop: 'ball', to: { x: 170, y: 560 } },
+      { x: 174, y: 684, action: 'rub' },
+      { x: 224, y: 684, action: 'rub' },
     ],
-    wonText: 'Fetch! The dog bolts after it. The excitement woke you up a bit.',
-    lostText: 'The dog sat on your arm until you gave in. The ball is now in your lap. Wet.',
+    wonText: 'Good dog. Its back leg is kicking like crazy. Your brain liked that too.',
+    lostText: 'You stopped. The dog let out the saddest sigh in history and lay on your feet.',
   },
   {
     id: 'couch.fight',
