@@ -9,7 +9,7 @@ import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
-import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel } from './economy';
+import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
 import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
@@ -87,7 +87,7 @@ const NEGATIVE: TypeId[] = TYPES.filter((t) => !t.positive && t.id !== 'ads').ma
 
 function phoneKeys(save: SaveData): UpgradeId[] {
   const b = runBalance(save);
-  return UPGRADES.filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b)).map((u) => u.id);
+  return offeredUpgrades(b).filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b)).map((u) => u.id);
 }
 function feedKeys(save: SaveData): string[] {
   const b = runBalance(save);
@@ -600,7 +600,7 @@ export function applyGrant(save: SaveData, grant: import('./items').ItemGrant, r
       s = addFriend(s, f.id);
       got.push(`${f.avatar} ${f.title}`);
     } else {
-      const cands = UPGRADES.filter((u) => s.upgrades[u.id] < upgradeMaxLevel(u.id, b) && (grant.repeats || !taken.has(u.id)));
+      const cands = offeredUpgrades(b).filter((u) => s.upgrades[u.id] < upgradeMaxLevel(u.id, b) && (grant.repeats || !taken.has(u.id)));
       if (!cands.length) break;
       const u = pick(rng, cands);
       s = applyChoice(s, { kind: 'phone', key: u.id, icon: u.emoji, title: u.name, description: '' });

@@ -16,7 +16,7 @@ import { AppsSection, FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
-import { categoryLevel, UPGRADES, levelLabel, upgradeMaxLevel } from '../game/economy';
+import { categoryLevel, levelLabel, offeredUpgrades, upgradeMaxLevel } from '../game/economy';
 import { FollowingList } from '../components/Following';
 import { ctxFromSave, followSlots, nightTarget } from '../game/engine';
 import { itemInfo, itemStacks } from '../game/items';
@@ -241,7 +241,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             <Text style={styles.help}>Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.</Text>
             <IconText style={styles.section}>👤 Account</IconText>
             <View style={styles.box}>
-              {UPGRADES.map((u) => (
+              {offeredUpgrades(b).map((u) => (
                 <View key={u.id} style={styles.perkRow}>
                   <UpgradeGlyph emoji={u.emoji} size={18} />
                   <RichText text={`${u.name} · ${levelLabel(save.upgrades[u.id], upgradeMaxLevel(u.id, b))} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />

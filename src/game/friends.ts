@@ -17,6 +17,9 @@
  * Legends are offered with balance → friends.rarityWeights.legend and priced / sold like a rare.
  * You can have each friend once: friends don't level up, so a friend you have is never offered again.
  * A share bonus "×2" doubles the 🧠 part of the share.
+ *
+ * Deck redesign (Nov 2026): category friends only for the 4 suits ([see] / [like]); pair friends, Spammers, your mum and
+ * the friends about reports, shares, saves, follows and category weights are removed (see "the roster" below).
  */
 import type { AppHooks } from './apps';
 import { BASE, FriendFxId } from './balance';
@@ -94,10 +97,13 @@ function multOn(value: Value, types: TypeId[], v: number): { description: string
 }
 
 // ---------- the roster ----------
-const GOOD: TypeId[] = ['pets', 'memes', 'food', 'travel', 'friends', 'drama', 'crypto', 'asmr'];
+// Deck redesign (Nov 2026): only the deck's suits have category friends, and only [see] / [like] ones (Share is
+// off); friends that read removed things (category weights, reports, shares, saves, follows, removed
+// categories, pairs with them) were removed. The list gets reworked later.
+const GOOD: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
 /** what the commons of a category are called: "The Pet Lurker" */
-const NOUN: Record<string, string> = { pets: 'Pet', memes: 'Meme', food: 'Foodie', travel: 'Travel', friends: 'Bestie', drama: 'Drama', crypto: 'Crypto', asmr: 'ASMR' };
-const COLOR: Record<string, string> = { pets: '#ff9a5a', memes: '#a18cd1', food: '#f9d423', travel: '#4facfe', friends: '#ff7eb6', drama: '#9b23ea', crypto: '#3ddc84', asmr: '#5ec8ff' };
+const NOUN: Record<string, string> = { pets: 'Pet', fitness: 'Fitness', food: 'Foodie', travel: 'Travel' };
+const COLOR: Record<string, string> = { pets: '#ff9a5a', fitness: '#ff5f6d', food: '#f9d423', travel: '#4facfe' };
 /** 4 category pairs that make sense together and cover the 8 good categories once each; every pair friend uses the same pair */
 export const PAIRS: { id: string; name: string; types: [TypeId, TypeId]; color: string }[] = [
   { id: 'wholesome', name: 'Wholesome', types: ['pets', 'friends'], color: '#7ee081' },
@@ -115,7 +121,8 @@ const VALUE_ROLE: Record<Value, { add: string; mult: string; avatar: string; mul
   like: { add: 'Fan', mult: 'Superfan', avatar: '😍', multAvatar: '🤩' },
   share: { add: 'Spammer', mult: 'Influencer', avatar: '🤳', multAvatar: '💁' },
 };
-const VALUES: Value[] = ['see', 'like', 'share'];
+/** Values category friends work on: [see] and [like] (no Spammer: Share is off) */
+const VALUES: Value[] = ['see', 'like'];
 
 const friend = (
   id: string,
@@ -142,7 +149,8 @@ export const STARTER_FRIENDS: string[] = [];
 const commons = GOOD.flatMap((t) =>
   VALUES.map((v) => friend(`${t}-${v}`, `The ${NOUN[t]} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, COLOR[t], 'common', t, 'catAdd', (n) => addOn(v, [t], n))),
 );
-const pairFriends = PAIRS.flatMap((p) => [
+/** (removed with the deck redesign: every pair had a category that left the deck) */
+export const pairFriendsOff = () => PAIRS.flatMap((p) => [
   ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n), { types: [...p.types] })),
   ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'rare', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
 ]);
@@ -151,8 +159,6 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const revealText = (n: number) => `[icon:lighthouse] Reveal ${n} more upcoming ${n === 1 ? 'post' : 'posts'}`;
 const special: FriendDef[] = [
   friend('plug', 'The Plug', '💁🏻‍♀️', '#ffd23f', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:heart] every night`, hooks: { extraLikes: n } })),
-  friend('groupchat', 'The Group Chat', '🧑‍🤝‍🧑', '#00c2ff', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:share] every night`, hooks: { extraShares: n } })),
-  friend('hallmonitor', 'The Hall Monitor', '👮🏽', '#5f72bd', 'uncommon', null, 'charge', (n) => ({ description: `+${n} [icon:flag] every night`, hooks: { extraReports: n } })),
   // no category (like your dad): the charge, per-friend and remover friends can't be shared with, for now
   // they count every friend you have (themselves included)
   friend('networker', 'The Networker', '🤝', '#ffcc33', 'rare', null, 'perFriend', (n, run) => ({
@@ -163,13 +169,6 @@ const special: FriendDef[] = [
     description: `[like]: [+${n}] for each friend you have${run ? ` (now ${plural(run.friends, 'friend')})` : ''}`,
     hooks: { like: (x, _p, s) => x + n * (s.run?.friends ?? run?.friends ?? 0) },
   })),
-  friend('connector', 'The Connector', '🫶', '#ff6b9a', 'rare', null, 'perFriend', (n, run) => ({
-    description: `[share]: [+${n}] for each friend you have${run ? ` (now ${plural(run.friends, 'friend')})` : ''}`,
-    hooks: { on: { share: (_e, st) => { const v = n * (st.run?.friends ?? run?.friends ?? 0); return v > 0 ? [{ kind: 'dopamine', amount: v } as Action] : []; } } },
-  })),
-  friend('zen', 'The Zen One', '🧘🏻‍♂️', '#5ec8ff', 'rare', null, 'remove', () => ({ description: '[type:news] never shows up again', hooks: { typeWeight: (t) => (t === 'news' ? 0 : 1) } })),
-  friend('premium', 'The Premium One', '🧑🏻‍💼', '#ffcc33', 'rare', null, 'remove', () => ({ description: '[type:ads] never show up again', hooks: { typeWeight: (t) => (t === 'ads' ? 0 : 1) } })),
-  friend('therapist', 'The Therapist', '🧑🏾‍⚕️', '#7ee081', 'rare', null, 'remove', () => ({ description: '[type:ex] never shows up again', hooks: { typeWeight: (t) => (t === 'ex' ? 0 : 1) } })),
   // the "any post" set: +N on every post, like or share (no category)
   // reveal: more of the upcoming posts show in the strip under the post (you see them coming; they aren't seen yet)
   friend('snoop', 'The Snoop', '🕵🏻', '#8d99ae', 'common', null, 'foresee', (n) => ({ description: revealText(n), hooks: { foresee: n } })),
@@ -178,10 +177,6 @@ const special: FriendDef[] = [
   friend('grandpa', 'Your grandpa', '👴🏻', '#c9ada7', 'legend', null, 'foreseeLegend', (n) => ({ description: `${revealText(n)}: he's seen it all before`, hooks: { foresee: n } })),
   friend('algorithm', 'The Algorithm', '🤖', '#7c5cff', 'uncommon', null, 'anyAdd', (n) => ({ description: `[see]: [+${n}]`, hooks: { seen: (x) => x + n } })),
   friend('hypebeast', 'The Hype Beast', '🥳', '#ff4d6d', 'uncommon', null, 'anyAdd', (n) => ({ description: `[like]: [+${n}]`, hooks: { like: (x) => x + n } })),
-  friend('reposter', 'The Reposter', '🔁', '#00c2ff', 'uncommon', null, 'anyAdd', (n) => ({
-    description: `[share]: [+${n}]`,
-    hooks: { on: { share: () => [{ kind: 'dopamine', amount: n } as Action] } },
-  })),
   // a legend you can find in packs and the shop: no category (you can't share with him)
   friend('dad', 'Your dad', '👨🏼‍🦳', '#7fb2ff', 'legend', null, 'anyMult', (n) => ({
     description: `[see] [all]: [mult:${n}]`,
@@ -223,17 +218,6 @@ const moreFriends: FriendDef[] = [
     description: `[see]: [+${v}] on your first post, 1 less on each post after it (every night)`,
     hooks: { seen: (x, _p, s) => x + Math.max(0, v - s.seenCount) },
   })),
-  friend('simp', 'The Simp', '🥺', '#ff8fb1', 'uncommon', null, 'simp', (v) => ({
-    description: `Every night your [icon:flag] turn into [icon:heart]: +${v} [icon:heart] per report, no reports`,
-    hooks: {
-      on: {
-        nightStart: (_e, st) => {
-          const r = st.night.reportsLeft;
-          return r > 0 ? [{ kind: 'charges', charge: 'likes', amount: r * v } as Action, { kind: 'charges', charge: 'reports', amount: -r } as Action] : [];
-        },
-      },
-    },
-  })),
   friend('mathnerd', 'The Math Nerd', '🤓', '#7aa2ff', 'uncommon', null, 'mathnerd', (v) => ({
     description: `[like] posts 1, 2, 3, 5, 8, 13, 21… of the night: [+${v}]`,
     hooks: { like: (x, p) => (FIB.has(slot(p)) ? x + v : x) },
@@ -258,13 +242,6 @@ const moreFriends: FriendDef[] = [
     description: v === 1 ? 'A random item every night' : `${v} random items every night`,
     hooks: { on: { nightStart: (_e, st) => Array.from({ length: v }, () => ({ kind: 'item', key: randomItemKey(st.rng) }) as Action) } },
   })),
-  friend('psychic', 'The Psychic', '👁️', '#6c4ab6', 'uncommon', null, 'psychic', () => {
-    const won = (p: Post, st: { rng: () => number }) => (slot(p) === R.psychicSlot ? [{ kind: 'item', key: pick(st.rng, legendItems()) } as Action] : []);
-    return {
-      description: `Like and share post ${R.psychicSlot} of the night: a [rarity:legend] item`,
-      hooks: { on: { like: (e, st) => (e.post.shared ? won(e.post, st) : []), share: (e, st) => (e.post.liked ? won(e.post, st) : []) } },
-    };
-  }),
   friend('loner', 'The Loner', '🧍', '#6b7a8f', 'uncommon', null, 'loner', (v, run) => ({
     description: `[see] and [like]: ×(1 + ${v} per empty friend slot)${run ? ` (now [mult:${r2(1 + v * run.emptySlots)}])` : ''}`,
     hooks: { seen: (x, _p, s) => times(x, 1 + v * (s.run?.emptySlots ?? 0)), like: (x, _p, s) => times(x, 1 + v * (s.run?.emptySlots ?? 0)) },
@@ -272,22 +249,6 @@ const moreFriends: FriendDef[] = [
   friend('stuntkid', 'The Stunt Kid', '🛹', '#ff5c39', 'rare', null, 'stuntkid', (v) => ({
     description: `[see]: [+${v}], −${R.stuntLikes} [icon:heart] every night`,
     hooks: { seen: (x) => x + v, extraLikes: -R.stuntLikes },
-  })),
-  friend('hater', 'The Hater', '😤', '#d6453d', 'rare', null, 'hater', (v) => ({
-    description: `Your first report each night: +${v} [like] level to the category you've liked most tonight`,
-    hooks: {
-      on: {
-        report: (_e, st) => {
-          if (st.night.reportedCount !== 1) return [];
-          const top = (Object.entries(st.night.typeLiked) as [TypeId, number][]).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1])[0];
-          return top ? [{ kind: 'categoryLevel', type: top[0], action: 'like', amount: v } as Action] : [];
-        },
-      },
-    },
-  })),
-  friend('screenshotter', 'The Screenshotter', '📸', '#34c3eb', 'rare', null, 'screenshotter', () => ({
-    description: 'Your first like each night also saves that post, free: it may come back tomorrow',
-    hooks: { on: { like: (_e, st) => (st.night.likedCount === 1 ? [{ kind: 'savePost' } as Action] : []) } },
   })),
   friend('grandma', 'Your grandma', '👵🏻', '#c9a0dc', 'legend', null, 'grandma', () => ({
     description: 'Boss nights have no boss',
@@ -302,14 +263,6 @@ const moreFriends: FriendDef[] = [
   friend('likesaver', 'The Like Saver', '🐷', '#ff9ec4', 'common', null, 'likesaver', (v) => ({
     description: `When the night ends: [+${v}] for each [icon:heart] left`,
     hooks: { endBrains: (n) => v * n.likesLeft },
-  })),
-  friend('reportsaver', 'The Report Saver', '🐷', '#8fb3ff', 'common', null, 'reportsaver', (v) => ({
-    description: `When the night ends: [+${v}] for each [icon:flag] left`,
-    hooks: { endBrains: (n) => v * n.reportsLeft },
-  })),
-  friend('sharesaver', 'The Share Saver', '🐷', '#7ee0c3', 'common', null, 'sharesaver', (v) => ({
-    description: `When the night ends: [+${v}] for each [icon:share] left`,
-    hooks: { endBrains: (n) => v * (n.shareCharges ?? 0) },
   })),
   friend('sponsor', 'The Sponsor', '💰', '#3ddc84', 'common', null, 'sponsor', (v) => ({
     description: `When the night ends: [+${v}]`,
@@ -398,13 +351,6 @@ const moreFriends: FriendDef[] = [
       hooks: { seenRepeat: (_p, s) => on(s), likeRepeat: (_p, s) => on(s), leavesWhen: (st, r) => r.counters.postsSeen - st.since >= v },
     };
   }),
-  friend('bookworm', 'The Bookworm', '🔖', '#9c6644', 'uncommon', null, 'bookworm', (v, run) => {
-    const left = Math.max(0, v - (run?.friendState.bookworm?.nights ?? 0));
-    return {
-      description: `+${left} [icon:bookmark] every night, 1 fewer each night; leaves at 0`,
-      hooks: { extraSaves: left, leavesWhen: (st) => v - st.nights <= 0 },
-    };
-  }),
   friend('rideordie', 'The Ride-or-Die', '💀', '#d9d9d9', 'uncommon', null, 'rideordie', () => ({
     description: `Miss the target with at least ${pct(R.bonesMinPct)} of it: you survive (the next night starts ${pct(R.bonesSleep)} sleepy), then they leave`,
     hooks: { survive: { minPct: R.bonesMinPct, sleepPct: R.bonesSleep } },
@@ -422,7 +368,9 @@ const moreFriends: FriendDef[] = [
   }),
 ];
 
-export const FRIENDS: FriendDef[] = [mum, ...commons, ...pairFriends, ...special, ...moreFriends];
+// your mum (she only took shares) and the pair friends are out with the deck redesign; their code stays
+void mum;
+export const FRIENDS: FriendDef[] = [...commons, ...special, ...moreFriends];
 export const FRIEND_MAP = Object.fromEntries(FRIENDS.map((f) => [f.id, f])) as Record<string, FriendDef>;
 
 /** The friend's number (balance → friendFx) */

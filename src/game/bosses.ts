@@ -36,9 +36,12 @@ export const BOSSES: BossDef[] = [
 export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Record<BossId, BossDef>;
 
 /** Random boss order for a run (each boss of that tier once, one per week). */
+/** Bosses no longer rolled (deck redesign): Ad Break (ads more often) and Friends Busy (no sharing); their code stays */
+export const OFF_BOSSES: BossId[] = ['adbreak', 'quietchat'];
+
 export function bossOrderFor(seed: number, weeks = BASE.run.weeks, tier: BossTier = 'major'): BossId[] {
   const rng = rngFor(seed, tier === 'major' ? 'bosses' : 'minor-bosses');
-  const ids = BOSSES.filter((b) => b.tier === tier).map((b) => b.id);
+  const ids = BOSSES.filter((b) => b.tier === tier && !OFF_BOSSES.includes(b.id)).map((b) => b.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];

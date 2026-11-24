@@ -5,11 +5,13 @@
  * applies those to your save). Odds and prices go by rarity (balance → items.rarityWeights, shop.itemPrice):
  *
  *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
- *   uncommon  Fast Charger, Energy Drink, Like Bundle, Share Pass, Trending Pack, Double Down,
+ *   uncommon  Fast Charger, Energy Drink, Like Bundle, Trending Pack, Double Down,
  *             Friend Request, Upgrade Token, Rebrand: [Suit] (one per deck suit)
- *   rare      Like Storm, Share Spree, Bookmark, Glow Up, Viral Pack, Big Double Down,
+ *   rare      Like Storm, Glow Up, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
+ *
+ * Share Pass, Share Spree and Bookmark are removed (Share and Save are off).
  *
  * Deck items (tarot style, family 'deck'): using one shows balance.deck.choices random posts of your deck
  * (never ads); you pick up to balance.deck.picks and they change for the rest of the run: Glow Up → rare,
@@ -133,7 +135,6 @@ const DEFS: ItemDef[] = [
   { id: 'charger', family: 'battery', rarity: 'uncommon', badge: 'battery', name: 'Fast Charger', description: (b) => `+${b.items.fastChargerBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.fastChargerBatteryPct }] },
   { id: 'energydrink', family: 'sleep', rarity: 'uncommon', badge: 'zzz', name: 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
   { id: 'likebundle', family: 'charges', rarity: 'uncommon', badge: 'heart', name: 'Like Bundle', description: (b) => `+${b.items.likeBundleLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeBundleLikes }] },
-  { id: 'sharepass', family: 'charges', rarity: 'uncommon', badge: 'share', name: 'Share Pass', description: (b) => `+${b.items.sharePassShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.sharePassShares }] },
   pack('trendingpack', 'Trending Pack', 'uncommon', 'trending', 'pick 1 of 5'),
   reveal('sneakpreview', 'Sneak Preview', 'uncommon', (b) => b.items.revealUncommon),
   { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', badge: 'brain', name: 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
@@ -142,8 +143,6 @@ const DEFS: ItemDef[] = [
   ...SUITS.map(rebrand),
   // ---- rare ----
   { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
-  { id: 'sharespree', family: 'charges', rarity: 'rare', badge: 'share', name: 'Share Spree', description: (b) => `+${b.items.shareSpreeShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.shareSpreeShares }] },
-  { id: 'bookmark', family: 'charges', rarity: 'rare', badge: 'bookmark', name: 'Bookmark', description: (b) => `+${b.items.bookmarkSaves} [icon:bookmark] tonight`, actions: (b) => [{ kind: 'charges', charge: 'saves', amount: b.items.bookmarkSaves }] },
   { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] ([mult:${b.rarity.rareMult}])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },
   pack('viralpack', 'Viral Pack', 'rare', 'viral', 'pick 2 of 5'),
   reveal('spoileralert', 'Spoiler Alert', 'rare', (b) => b.items.revealRare),

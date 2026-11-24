@@ -74,6 +74,21 @@ export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.cate
 
 /** The one way a level is written everywhere (upgrades, friends, apps): "Lvl 2/5" */
 export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
+/**
+ * Account upgrades that are offered (vouchers, Upgrade items, the Account list): not the ones of a feature that's off
+ * (More Reports / Follows, Save for Later) nor the ones the deck made pointless (Algorithm Hack: rare / viral odds,
+ * Ad Blocker: ad frequency). Their code stays.
+ */
+export const DECK_RETIRED_UPGRADES: UpgradeId[] = ['algorithm', 'adblock'];
+export function upgradeOffered(id: UpgradeId, b: Balance): boolean {
+  if (DECK_RETIRED_UPGRADES.includes(id)) return false;
+  if (id === 'reports') return b.features.report;
+  if (id === 'follows') return b.features.follow;
+  if (id === 'saves') return b.features.save;
+  return true;
+}
+export const offeredUpgrades = (b: Balance) => UPGRADES.filter((u) => upgradeOffered(u.id, b));
+
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
 
 export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {

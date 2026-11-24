@@ -3,16 +3,16 @@
  * posts seen), how long each friend has been with you, empty friend slots and tonight's
  * "category of the night". Built from the save; the engine hands it to hooks as `s.run`.
  */
-import { TYPES } from './content';
+import { SUITS } from './deck';
 import { fancyCount, FRIEND_MAP, friendHooks } from './friends';
 import { runBalance } from './locations';
 import { nightSeed, pick, Rng, rngFor } from './rng';
 import { FriendNotice, FriendState, RunCounters, RunInfo, SaveData, TypeId } from './types';
 import { itemInfo } from './items';
 
-const GOOD: TypeId[] = TYPES.filter((t) => t.positive).map((t) => t.id);
+const GOOD: TypeId[] = SUITS;
 
-/** Tonight's category of the night: one good category, the same for everyone on that run's night */
+/** Tonight's category of the night: one of the deck's suits, the same for everyone on that run's night */
 export const nightCategory = (seed: number, day: number): TypeId => pick(rngFor(nightSeed(seed, day), 'night-category'), GOOD);
 
 export const emptyCounters = (): RunCounters => ({ itemsUsed: 0, refreshes: 0, packsSkipped: 0, postsSeen: 0 });
