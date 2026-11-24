@@ -1,0 +1,144 @@
+/**
+ * The deck on screen: a card tile (category colours + icon, a rarity badge), the deck view (by suit, ads
+ * last; the Deck tab of the night options and between nights) and the pick sheet of deck items
+ * (Glow Up, Go Viral, Rebrand: pick up to N of the posts shown).
+ */
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { TYPE_MAP } from '../game/content';
+import { changes, DeckChange, deckBySuit, deckRarities } from '../game/deck';
+import { itemDeckChange, itemInfo } from '../game/items';
+import { getBalance } from '../game/balance';
+import { DeckCard, TypeId } from '../game/types';
+import { colors } from '../theme';
+import { BottomSheet } from './BottomSheet';
+import { Icon, TypeIcon } from './Icons';
+import { RichText } from './Chips';
+
+/** Rare / viral, as on a post's rarity chip */
+const RARITY_TINT = { common: null, rare: colors.gold, viral: '#ff4dd2' } as const;
+
+/** One post of the deck: its category (colours + icon) and, when rare / viral, a badge. */
+export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card: Pick<DeckCard, 'type' | 'rarity'>; size?: number; dim?: boolean; selected?: boolean; testID?: string }) {
+  const t = TYPE_MAP[card.type];
+  const tint = RARITY_TINT[card.rarity];
+  return (
+    <View style={[{ width: size, height: size * 1.3, opacity: dim ? 0.35 : 1 }, selected && styles.selected]} testID={testID}>
+      <LinearGradient colors={t.colors[0]} style={[styles.card, tint ? { borderColor: tint, borderWidth: 2 } : null]}>
+        <TypeIcon type={card.type} size={Math.round(size * 0.48)} strokeWidth={2.2} />
+      </LinearGradient>
+      {tint && (
+        <View style={[styles.badge, { backgroundColor: tint }]}>
+          <Icon name={card.rarity === 'viral' ? 'flame' : 'sparkle'} size={11} color="#1a1426" strokeWidth={2.8} shadow={false} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Your deck: how many posts, rare / viral counts, then every suit with its cards (ads last). */
+export function DeckView({ deck, testID }: { deck: DeckCard[]; testID?: string }) {
+  const r = deckRarities(deck);
+  return (
+    <View style={{ gap: 12 }} testID={testID}>
+      <Text style={styles.summary} testID={testID ? `${testID}-summary` : undefined}>
+        {deck.length} posts · {r.rare} rare · {r.viral} viral
+      </Text>
+      {deckBySuit(deck).map((g) => (
+        <View key={g.type} style={{ gap: 6 }} testID={testID ? `${testID}-${g.type}` : undefined}>
+          <View style={styles.suitHead}>
+            <TypeIcon type={g.type} size={16} strokeWidth={2.2} />
+            <Text style={styles.suitName}>{TYPE_MAP[g.type].label}</Text>
+            <Text style={styles.suitCount}>×{g.cards.length}</Text>
+          </View>
+          <View style={styles.row}>
+            {g.cards.map((c) => (
+              <DeckCardTile key={c.id} card={c} size={30} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const after = (card: DeckCard, ch: DeckChange): Pick<DeckCard, 'type' | 'rarity'> =>
+  ch.kind === 'rarity' ? { type: card.type, rarity: ch.rarity } : { type: ch.type as TypeId, rarity: card.rarity };
+
+/** A deck item's pick: the posts it shows, tap up to N; Use changes them, closing keeps the item. */
+export function DeckPickSheet({
+  visible,
+  itemKey,
+  deck,
+  choices,
+  picked,
+  onToggle,
+  onConfirm,
+  onClose,
+}: {
+  visible: boolean;
+  itemKey: string | null;
+  deck: DeckCard[];
+  choices: string[];
+  picked: string[];
+  onToggle: (id: string) => void;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const ch = itemKey ? itemDeckChange(itemKey) : null;
+  const info = itemKey ? itemInfo(itemKey) : null;
+  const max = getBalance().deck.picks;
+  const footer = (
+    <Pressable style={[styles.use, !picked.length && styles.useOff]} disabled={!picked.length} onPress={onConfirm} testID="deck-pick-use">
+      <Text style={styles.useText}>{picked.length ? `Use on ${picked.length} ${picked.length === 1 ? 'post' : 'posts'}` : `Pick up to ${max}`}</Text>
+    </Pressable>
+  );
+  return (
+    <BottomSheet visible={visible} onClose={onClose} footer={footer} testID="deck-pick">
+      {info && ch && (
+        <View style={{ gap: 12 }}>
+          <Text style={styles.title}>{info.name}</Text>
+          <RichText text={info.description} size={13} />
+          <View style={styles.choices}>
+            {choices.map((id) => {
+              const card = deck.find((c) => c.id === id);
+              if (!card) return null;
+              const can = changes(card, ch);
+              const on = picked.includes(id);
+              return (
+                <Pressable key={id} disabled={!can} onPress={() => onToggle(id)} style={styles.choice} testID={`deck-pick-${id}`} accessibilityState={{ selected: on, disabled: !can }}>
+                  <DeckCardTile card={on ? after(card, ch) : card} size={52} dim={!can} selected={on} />
+                  <Text style={styles.choiceLabel} numberOfLines={1}>
+                    {!can ? 'No change' : on ? 'Picked' : TYPE_MAP[card.type].label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={styles.hint}>
+            {picked.length}/{max} picked · closing keeps the item
+          </Text>
+        </View>
+      )}
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  selected: { transform: [{ translateY: -6 }] },
+  badge: { position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  summary: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  suitHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  suitName: { color: colors.text, fontWeight: '900', fontSize: 14 },
+  suitCount: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  title: { color: colors.text, fontWeight: '900', fontSize: 20 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center', paddingTop: 8 },
+  choice: { alignItems: 'center', gap: 6, width: 72 },
+  choiceLabel: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  hint: { color: colors.textDim, fontSize: 12, textAlign: 'center' },
+  use: { backgroundColor: colors.accent, borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
+  useOff: { backgroundColor: colors.surface2 },
+  useText: { color: colors.text, fontWeight: '900', fontSize: 17 },
+});

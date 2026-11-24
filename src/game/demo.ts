@@ -35,7 +35,7 @@ const demoShop = (day: number): ShopState => ({
   offers: [
     { id: 'demo-of-0', kind: 'friends', key: 'travel-like', sold: false },
     { id: 'demo-of-1', kind: 'items', key: 'charger', sold: false },
-    { id: 'demo-of-2', kind: 'items', key: 'tunein-travel', sold: false },
+    { id: 'demo-of-2', kind: 'items', key: 'rebrand-travel', sold: false },
   ],
   packs: [
     { id: 'demo-pack-0', packId: 'friends', sold: false },

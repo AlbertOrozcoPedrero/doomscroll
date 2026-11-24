@@ -32,6 +32,7 @@ import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
 import { ItemsTray } from '../components/ItemsTray';
+import { DeckPickSheet } from '../components/DeckCards';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
@@ -347,6 +348,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
   // ---- playable ads ----
   const prize = useStore(store, (s) => s.prize);
+  const deckPick = useStore(store, (s) => s.deckPick);
   // a free pack right after a sheet closed (share, items): iOS can't present a modal while another is
   // dismissing, so the pack opens a moment later (one pack after another stays on screen: no wait)
   const [shownPrize, setShownPrize] = useState<typeof prize>(null);
@@ -686,6 +688,16 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       </Modal>
 
       <ItemsTray visible={overlay === 'items'} items={night.items} slots={ctx.b.items.slots} onUse={(i) => A().useItem(i)} onClose={() => A().close()} />
+      <DeckPickSheet
+        visible={overlay === 'deckPick' && !!deckPick}
+        itemKey={deckPick?.key ?? null}
+        deck={night.deck ?? []}
+        choices={deckPick?.choices ?? []}
+        picked={deckPick?.picked ?? []}
+        onToggle={(id) => A().toggleDeckPick(id)}
+        onConfirm={() => A().confirmDeckPick()}
+        onClose={() => A().close()}
+      />
 
 
       {phase === 'prompt' && prompt && (

@@ -8,9 +8,9 @@ import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
-import { itemActions, itemInfo, itemKeysWith, itemPost, itemWeight } from './items';
+import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight } from './items';
 import { PACK_NAMES } from './packNames';
-import { deckCardAt } from './deck';
+import { applyDeckChange, changes, deckCardAt, deckChoices } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
@@ -487,11 +487,53 @@ function settle(ctx: Ctx, before: NightState, out: NightState): NightState {
   return feedChanged && !next.ended && next.posts.length > next.index + 1 ? refreshUpcoming(ctx, next) : next;
 }
 
+/**
+ * A deck item's choices tonight: `balance.deck.choices` random posts of tonight's deck (never ads).
+ * Deterministic (the night, the item, how many items you've used): closing the pick and using it again shows the same ones.
+ */
+export function deckItemChoices(ctx: Ctx, night: NightState, index: number): string[] {
+  const key = night.items[index];
+  if (!key || !itemDeckChange(key) || !night.deck?.length) return [];
+  return deckChoices(night.deck, rngFor(night.seed, 'deckpick', key, night.itemsUsed ?? 0), ctx.b.deck.choices);
+}
+
+/**
+ * Use the deck item at `index` on the posts you picked (up to `balance.deck.picks`, among its choices; posts it
+ * wouldn't change are ignored): they change in tonight's deck (saved with the night) and the item is used up.
+ * The post on screen stays as it is; the upcoming one is dealt again from the new deck.
+ */
+export function useDeckItem(ctx: Ctx, night: NightState, index: number, picked: string[]): NightState {
+  const key = night.items[index];
+  const ch = key ? itemDeckChange(key) : null;
+  if (!key || !ch || night.ended || !night.deck) return night;
+  const allowed = deckItemChoices(ctx, night, index);
+  const ids = [...new Set(picked)].filter((id) => allowed.includes(id) && night.deck!.some((c) => c.id === id && changes(c, ch))).slice(0, ctx.b.deck.picks);
+  if (!ids.length) return night;
+  const info = itemInfo(key, ctx.b);
+  const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : `[type:${ch.type}]`;
+  const log = [...(night.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `${ids.length === 1 ? '1 post' : `${ids.length} posts`} of your deck: ${what}`, at: night.seenCount }];
+  const n: NightState = {
+    ...night,
+    deck: applyDeckChange(night.deck, ids, ch, night.seed, ctx.b),
+    items: night.items.filter((_, i) => i !== index),
+    itemsUsed: (night.itemsUsed ?? 0) + 1,
+    eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)),
+  };
+  const dealt = n.posts.length > n.index + 1 ? refreshUpcoming(ctx, n) : n;
+  return fire(ctx, dealt, { type: 'item', key });
+}
+
 /** Use the item at `index` in your bag (tonight): runs its actions, then the "item" event. */
 /** `got`: what a friend / upgrade grant gave (the night store applies those to the save), logged under Triggered */
 export function useItem(ctx: Ctx, night: NightState, index: number, got: string[] = []): NightState {
   const key = night.items[index];
   if (!key || night.ended) return night;
+  // a deck item used without the pick (bots, fuzz): the first choices it would change
+  const ch = itemDeckChange(key);
+  if (ch) {
+    const auto = deckItemChoices(ctx, night, index).filter((id) => night.deck?.some((c) => c.id === id && changes(c, ch)));
+    return useDeckItem(ctx, night, index, auto);
+  }
   const info = itemInfo(key, ctx.b);
   const gotLog = got.map((text) => ({ source: info.name, text, at: night.seenCount }));
   const log = [...(night.eventLog ?? []), ...gotLog];

@@ -6,22 +6,27 @@
  *
  *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
  *   uncommon  Fast Charger, Energy Drink, Like Bundle, Share Pass, Trending Pack, Double Down,
- *             Friend Request, Upgrade Token, Tune In: [Category] (one per good category: the next post is that category)
+ *             Friend Request, Upgrade Token, Rebrand: [Suit] (one per deck suit)
  *   rare      Like Storm, Share Spree, Bookmark, Glow Up, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
+ *
+ * Deck items (tarot style, family 'deck'): using one shows balance.deck.choices random posts of your deck
+ * (never ads); you pick up to balance.deck.picks and they change for the rest of the run: Glow Up → rare,
+ * Go Viral → viral, Rebrand: [Suit] → that category. (Tune In items are retired: no more random feed.)
  *
  * Every item shows the same bag icon on a square tile: the rarity on the border + a letter (top left)
  * and a badge for what it does (bottom right).
  */
 import { Balance, BASE } from './balance';
 import { runBalance } from './locations';
-import { TYPES, TYPE_MAP } from './content';
+import { TYPE_MAP } from './content';
 import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
+import { DeckChange, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
-export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal';
+export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal' | 'deck';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'battery', label: 'Battery' },
   { id: 'sleep', label: 'Sleepiness' },
@@ -30,6 +35,7 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'packs', label: 'Free packs' },
   { id: 'friends', label: 'Friends' },
   { id: 'upgrades', label: 'Upgrades' },
+  { id: 'deck', label: 'Your deck' },
   { id: 'post', label: 'This post' },
   { id: 'feed', label: 'Your feed' },
   { id: 'reveal', label: 'Reveal' },
@@ -46,8 +52,10 @@ export interface ItemInfo {
   rarity: ItemRarity;
   family: ItemFamily;
   badge: ItemBadge;
-  /** the category (Tune In items): shown on the badge */
+  /** the category (Rebrand items): shown on the badge */
   type?: TypeId;
+  /** Deck items: what they do to the posts you pick */
+  deck?: DeckChange;
 }
 
 /** Friend / upgrade grants: random friends (Friend Requests odds) or account upgrade levels, added to your save */
@@ -68,11 +76,14 @@ interface ItemDef {
   actions: (b: Balance) => Action[];
   grant?: (b: Balance) => ItemGrant;
   type?: TypeId;
-  /** offer weight × this (Tune In items use balance → items.tuneInWeight) */
+  /** offer weight × this (Rebrand items use balance → items.rebrandWeight) */
   weight?: number;
+  /** Deck items: what they do to the posts you pick from your deck */
+  deck?: DeckChange;
 }
 
-export const GOOD_TYPES = TYPES.filter((t) => t.positive).map((t) => t.id);
+/** The good categories that matter now: the deck's suits (pets, fitness, food, travel) */
+export const GOOD_TYPES: TypeId[] = [...SUITS];
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const pack = (id: string, name: string, rarity: ItemRarity, tier: 'basic' | 'trending' | 'viral', what: string): ItemDef => ({
@@ -92,11 +103,14 @@ const reveal = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) =>
   description: (b) => `[icon:lighthouse] Reveal ${n(b)} more upcoming posts, 1 less each scroll`,
   actions: (b) => [{ kind: 'reveal', amount: n(b) }],
 });
-/** Tune In: the next post is this category (stack them to tune the posts after it too) */
-const tuneIn = (t: TypeId): ItemDef => ({
-  id: `tunein-${t}`, family: 'feed', rarity: 'uncommon', badge: 'type', type: t, name: `Tune In: ${TYPE_MAP[t].label}`,
-  description: () => `The next post is [type:${t}]`,
-  actions: () => [{ kind: 'tuneIn', type: t }],
+/** "Pick up to 3 of 6 posts from your deck: …" */
+const pickText = (b: Balance, what: string) => `Pick up to ${b.deck.picks} of ${b.deck.choices} posts from your deck: ${what} for the rest of the run`;
+/** Rebrand: the posts you pick from your deck become this category (Balatro's suit tarots) */
+const rebrand = (t: TypeId): ItemDef => ({
+  id: `rebrand-${t}`, family: 'deck', rarity: 'uncommon', badge: 'type', type: t, name: `Rebrand: ${TYPE_MAP[t].label}`,
+  description: (b) => pickText(b, `they become [type:${t}]`),
+  actions: () => [],
+  deck: { kind: 'type', type: t },
 });
 const upgrades = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
   id, family: 'upgrades', rarity, badge: 'upgrade', name,
@@ -124,19 +138,19 @@ const DEFS: ItemDef[] = [
   { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', badge: 'brain', name: 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
   friends('friendrequest', 'Friend Request', 'uncommon', (b) => b.items.friendsUncommon, false),
   upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
-  ...GOOD_TYPES.map(tuneIn),
+  ...SUITS.map(rebrand),
   // ---- rare ----
   { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
   { id: 'sharespree', family: 'charges', rarity: 'rare', badge: 'share', name: 'Share Spree', description: (b) => `+${b.items.shareSpreeShares} [icon:share] tonight`, actions: (b) => [{ kind: 'charges', charge: 'shares', amount: b.items.shareSpreeShares }] },
   { id: 'bookmark', family: 'charges', rarity: 'rare', badge: 'bookmark', name: 'Bookmark', description: (b) => `+${b.items.bookmarkSaves} [icon:bookmark] tonight`, actions: (b) => [{ kind: 'charges', charge: 'saves', amount: b.items.bookmarkSaves }] },
-  { id: 'glowup', family: 'post', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => `The post on screen goes rare ([mult:${b.rarity.rareMult}])`, actions: () => [{ kind: 'postRarity', rarity: 'rare' }] },
+  { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] ([mult:${b.rarity.rareMult}])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },
   pack('viralpack', 'Viral Pack', 'rare', 'viral', 'pick 2 of 5'),
   reveal('spoileralert', 'Spoiler Alert', 'rare', (b) => b.items.revealRare),
   { id: 'bigdoubledown', family: 'dopamine', rarity: 'rare', badge: 'brain', name: 'Big Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.bigDoubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.bigDoubleDownMax }] },
   friends('tworequests', 'Two Requests', 'rare', (b) => b.items.friendsRare, false),
   upgrades('upgrade2', 'Upgrade ×2', 'rare', (b) => b.items.upgradesRare, false),
   // ---- legend ----
-  { id: 'goviral', family: 'post', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => `The post on screen goes viral ([mult:${b.rarity.viralMult}])`, actions: () => [{ kind: 'postRarity', rarity: 'viral' }] },
+  { id: 'goviral', family: 'deck', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => pickText(b, `they go [post:viral] ([mult:${b.rarity.viralMult}])`), actions: () => [], deck: { kind: 'rarity', rarity: 'viral' } },
   { id: 'allin', family: 'dopamine', rarity: 'legend', badge: 'brain', name: 'All In', description: () => `Doubles the 🧠 you've earned tonight (no max)`, actions: () => [{ kind: 'doubleEarned', max: 1_000_000 }] },
   friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
   reveal('crystalball', 'Crystal Ball', 'legend', (b) => b.items.revealLegend),
@@ -159,7 +173,7 @@ export function itemInfo(key: string, b: Balance = BASE): ItemInfo {
   const p = parse(key);
   if (!p) return { key, icon: ITEM_ICON, name: key, description: key, rarity: 'common', family: 'charges', badge: 'heart' };
   const { def } = p;
-  return { key, icon: ITEM_ICON, name: def.name, description: def.description(b), rarity: def.rarity, family: def.family, badge: def.badge, type: def.type };
+  return { key, icon: ITEM_ICON, name: def.name, description: def.description(b), rarity: def.rarity, family: def.family, badge: def.badge, type: def.type, ...(def.deck ? { deck: def.deck } : {}) };
 }
 
 /** Post makers are retired (kept so old code paths compile): never a post. */
@@ -171,6 +185,11 @@ export function itemPost(_key: string): { type: TypeId; rarity: Rarity } | null 
 export function itemActions(key: string, b: Balance = BASE): Action[] {
   const p = parse(key);
   return p ? p.def.actions(b) : [];
+}
+
+/** A deck item's change (null for every other item). */
+export function itemDeckChange(key: string): DeckChange | null {
+  return parse(key)?.def.deck ?? null;
 }
 
 /** A friend / upgrade grant (null for every other item). */
@@ -195,7 +214,7 @@ export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: 
 /** Offer weight: by rarity (balance → items.rarityWeights). */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
-  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.family === 'feed' ? b.items.tuneInWeight : p.def.weight ?? 1) : 0;
+  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.family === 'feed' ? b.items.tuneInWeight : p.def.id.startsWith('rebrand-') ? b.items.rebrandWeight : p.def.weight ?? 1) : 0;
 }
 
 /** A random item (shop odds) */
@@ -208,7 +227,7 @@ export function randomItemKey(rng: () => number, b: Balance = BASE): string {
 }
 
 /** Items grouped by family (for docs / the inventory). */
-export const itemsByFamily = () => ITEM_FAMILIES.map((f) => ({ ...f, defs: DEFS.filter((d) => d.family === f.id) }));
+export const itemsByFamily = () => ITEM_FAMILIES.map((f) => ({ ...f, defs: DEFS.filter((d) => d.family === f.id) })).filter((f) => f.defs.length > 0);
 
 export const itemsFull = (save: SaveData) => save.items.length >= runBalance(save).items.slots;
 

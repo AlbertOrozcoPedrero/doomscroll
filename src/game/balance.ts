@@ -133,8 +133,10 @@ export interface Balance {
     revealUncommon: number;
     revealRare: number;
     revealLegend: number;
-    /** Tune In items (one per good category, uncommon): offer weight × this each, so the 8 together are about as likely as 2 other uncommons */
+    /** (retired) Tune In items: offer weight × this each */
     tuneInWeight: number;
+    /** Rebrand items (one per deck suit, uncommon): offer weight × this each, so the 4 together are about as likely as 2 other uncommons */
+    rebrandWeight: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -584,6 +586,7 @@ export const BASE: Balance = {
     revealRare: 12,
     revealLegend: 18,
     tuneInWeight: 0.25,
+    rebrandWeight: 0.5,
   },
 
   skip: {
