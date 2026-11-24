@@ -31,6 +31,7 @@ export const TILE: Partial<Record<TypeId, { colors: [string, string]; icon: stri
   memes: { colors: ['#d08bff', '#9b3cf0'], icon: '#fff' },
   friends: { colors: ['#ff8fc4', '#f2387f'], icon: '#fff' },
   asmr: { colors: ['#ffffff', '#c9d6e3'], icon: '#4a5a70' },
+  fitness: { colors: ['#ff6b6b', '#d7263d'], icon: '#fff' },
 };
 export const tileOf = (type: TypeId) => TILE[type] ?? { colors: TYPE_MAP[type].colors[0], icon: '#fff' };
 

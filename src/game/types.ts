@@ -11,7 +11,8 @@ export type TypeId =
   | 'ads'
   | 'crypto'
   | 'asmr'
-  | 'ex';
+  | 'ex'
+  | 'fitness';
 
 export type TagId =
   | 'funny'
@@ -37,7 +38,8 @@ export type TagId =
   | 'sponsored'
   | 'tothemoon'
   | 'tingles'
-  | 'situationship';
+  | 'situationship'
+  | 'gains';
 
 export type PostKind = 'text' | 'photo' | 'video';
 export type Rarity = 'common' | 'rare' | 'viral';

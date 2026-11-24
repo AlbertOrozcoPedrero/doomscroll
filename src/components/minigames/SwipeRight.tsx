@@ -28,6 +28,7 @@ const BIOS: Partial<Record<TypeId, string[]>> = {
   drama: ['Lives for the tea.', 'No drama. (Lie.)'],
   crypto: ['Down 80%. Still bullish on us.', 'Not financial advice. Just love.'],
   asmr: ["I'll whisper sweet nothings. Literally.", 'Tap tap tap… still there?'],
+  fitness: ['Spot me? Emotionally too.', 'Looking for my gym partner in crime.'],
   ex: ['u up?', "I've changed. (I haven't.)"],
   ads: ['Limited time offer. Just for you.', 'Swipe up for 20% off my heart.'],
   news: ['BREAKING: everything is fine.', 'Here to ruin your night.'],

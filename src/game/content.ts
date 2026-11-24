@@ -37,6 +37,7 @@ export const TAGS: TagDef[] = [
   { id: 'tothemoon', label: '#tothemoon', color: '#8affc1' },
   { id: 'tingles', label: '#tingles', color: '#b5f0ff' },
   { id: 'situationship', label: '#situationship', color: '#ff7a9c' },
+  { id: 'gains', label: '#gains', color: '#ff6b4a' },
 ];
 
 /**
@@ -331,6 +332,36 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
     },
     handleRoots: ['the.ex', 'not.thinking.of.u'],
     channelCount: 1,
+  },
+  {
+    id: 'fitness',
+    label: 'Fitness',
+    icon: '💪',
+    emojis: ['💪', '🏋️', '🏃', '🚴', '🥊', '🤸', '🧘'],
+    colors: [['#ff5f6d', '#ffc371'], ['#f857a6', '#ff5858'], ['#00c9ff', '#92fe9d']],
+    kinds: [1, 3, 4],
+    ownTag: 'gains',
+    sharedTags: ['motivation', 'satisfying'],
+    positive: true,
+    captions: ['5am club. what’s your excuse?', 'PR attempt — wait for it', 'leg day? never heard of her', 'rest day but make it cardio'],
+    templates: [
+      'day {n} of {challenge} 💪',
+      'my {lift} PR went up by {n} kg',
+      'POV: you skipped {day} for {n} weeks',
+      '{n}-minute {workout} you can do in bed',
+      'gym bro rates my {thing} {n}/10',
+      'gym crush saw me {fail}',
+    ],
+    words: {
+      challenge: ['75 hard', 'running every morning', 'no sugar', 'cold showers', 'push-ups before bed'],
+      lift: ['deadlift', 'squat', 'bench', 'pull-up'],
+      day: ['leg day', 'cardio', 'stretching', 'the gym'],
+      workout: ['ab burner', 'HIIT', 'yoga flow', 'mobility routine'],
+      thing: ['form', 'pre-workout', 'meal prep', 'gym fit'],
+      fail: ['drop the bar', 'fall off the treadmill', 'grunt too loud'],
+    },
+    handleRoots: ['gains', 'lift', 'swole', 'cardio', 'reps', 'protein', 'grind'],
+    channelCount: 6,
   },
 ];
 /** Rewards, sleep and frequency per category come from balance.ts → categories. */

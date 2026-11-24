@@ -57,12 +57,12 @@ function migrateOpenPack(op: SaveData['openPack']): SaveData['openPack'] {
 }
 
 /** Brings any older save up to date (fields added later get defaults; tag stuff is dropped). */
-/** Categories that no longer exist (Fitness was removed): their keys, posts, follows, buffs and offers are dropped from old saves */
+/** Categories that no longer exist: their keys, posts, follows, buffs and offers are dropped from old saves (Fitness is back since the deck redesign) */
 const isKnownType = (t: unknown) => typeof t === 'string' && !!TYPE_MAP[t as TypeId];
 const knownKeys = <T,>(r: Partial<Record<string, T>> | undefined) => Object.fromEntries(Object.entries(r ?? {}).filter(([k]) => isKnownType(k))) as Record<TypeId, T>;
 /** an offer / card key that names a category ("fitness", "fitness:see", "more:fitness"…) */
 const keyMentionsRetiredType = (key: string) => key.split(/[:|]/).some((part) => RETIRED_TYPES.includes(part));
-const RETIRED_TYPES = ['fitness'];
+const RETIRED_TYPES: string[] = [];
 
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   {

@@ -172,7 +172,7 @@ export interface Balance {
    * post (on top of sleep.basePerPost; negative wakes you up) and how often it shows up.
    */
   categories: Record<
-    'pets' | 'memes' | 'food' | 'travel' | 'friends' | 'drama' | 'news' | 'ads' | 'crypto' | 'asmr' | 'ex',
+    'pets' | 'memes' | 'food' | 'travel' | 'friends' | 'drama' | 'news' | 'ads' | 'crypto' | 'asmr' | 'ex' | 'fitness',
     { view: [number, number]; like: [number, number]; sleep: number; weight: number }
   >;
 
@@ -602,6 +602,7 @@ export const BASE: Balance = {
     crypto: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
     asmr: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
     ex: { view: [-8, -4], like: [-10, -6], sleep: -5, weight: 0.35 },
+    fitness: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
   },
 
   friendFx: {
