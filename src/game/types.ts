@@ -129,6 +129,18 @@ export interface Channel {
   signatureTags: TagId[];
 }
 
+/**
+ * One post of your deck (deck.ts): what the post IS. Everything else (channel, caption, values, the combo
+ * on its like) is rolled when it's shown.
+ */
+export interface DeckCard {
+  id: string;
+  type: TypeId;
+  rarity: Rarity;
+  /** flavour only: nothing reads them */
+  tags: TagId[];
+}
+
 export interface Post {
   id: string;
   index: number;
@@ -184,6 +196,8 @@ export interface Post {
   saved: boolean;
   /** A post you saved last night, back in the feed */
   comeback?: boolean;
+  /** The deck card this post was dealt from (none: an interruption, or a night without a deck) */
+  card?: string;
 }
 
 export interface Upgrades {
@@ -262,6 +276,10 @@ export interface PostSpec {
   /** Base values (before rarity) */
   view?: number;
   like?: number;
+  /** Flavour tags (a deck card's) instead of rolled ones */
+  tags?: TagId[];
+  /** Dealt from this deck card: the rest (combo, seen-combo, values) is rolled as for any post */
+  card?: string;
 }
 
 /** The guided demo's overrides (never in a real save). */
@@ -282,7 +300,10 @@ export interface DemoConfig {
 }
 
 export interface SaveData {
-  version: 3;
+  /** 4: the deck redesign (older saves start a new run) */
+  version: 4;
+  /** Your deck (deck.ts): the posts every night deals, shuffled */
+  deck: DeckCard[];
   /** Set only in the guided demo */
   demo?: DemoConfig;
   /** Practice (main menu → Try an event): this location event happens on the first post */
@@ -431,6 +452,8 @@ export interface NightState {
   tunedIn?: Record<number, TypeId>;
   /** Friends who left you tonight: they stop working now and are gone when the night is banked */
   left?: string[];
+  /** Tonight's copy of your deck (deck items change it now; it's saved when the night is banked). None: the old random feed */
+  deck?: DeckCard[];
 }
 
 /** Permanent changes earned during a night (from items or event actions). */
@@ -488,6 +511,8 @@ export interface NightResult {
   left?: string[];
   /** Missed the target but a friend covered for you (its label): the run goes on */
   survivedBy?: string;
+  /** The deck as the night left it (deck items used tonight) */
+  deck?: DeckCard[];
 }
 
 /** A followed account: saved exactly as it was when you followed it (channel, category and tags). */

@@ -4,6 +4,7 @@ import { TAG_IDS, TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { STARTER_FRIENDS } from './friends';
 import { newPlayerSeed } from './rng';
+import { startingDeck } from './deck';
 import { SaveData, TagId, TypeId, UpgradeId } from './types';
 
 export interface UpgradeDef {
@@ -135,7 +136,8 @@ export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
 
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
-    version: 3,
+    version: 4,
+    deck: startingDeck(seed),
     seed,
     location: DEFAULT_LOCATION,
     day: 1,

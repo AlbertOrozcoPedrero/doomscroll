@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bossOrderFor } from './bosses';
 import { BASE } from './balance';
-import { defaultTypeRecord, newSave } from './economy';
+import { defaultTypeRecord, newRun, newSave } from './economy';
+import { startingDeck } from './deck';
 import { FRIEND_MAP, STARTER_FRIENDS } from './friends';
 
 /** The old friend roster (Nov 2026) was replaced: a friend that no longer exists gives back 30 🧠 per level */
@@ -14,7 +15,7 @@ import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { isItemKey } from './items';
 import { PACK_MAP } from './shop';
 import { TYPE_MAP } from './content';
-import { SaveData, ShopState, TypeId } from './types';
+import { DeckCard, SaveData, ShopState, TypeId } from './types';
 
 const KEY = 'doomscroll/save/v3';
 
@@ -64,7 +65,25 @@ const knownKeys = <T,>(r: Partial<Record<string, T>> | undefined) => Object.from
 const keyMentionsRetiredType = (key: string) => key.split(/[:|]/).some((part) => RETIRED_TYPES.includes(part));
 const RETIRED_TYPES: string[] = [];
 
+/** A saved deck, cards of retired categories dropped; a missing / empty one is the run's starting deck */
+function migrateDeck(deck: unknown, seed: number): DeckCard[] {
+  const ok = (Array.isArray(deck) ? deck : []).filter(
+    (c): c is DeckCard => !!c && typeof c === 'object' && typeof (c as DeckCard).id === 'string' && isKnownType((c as DeckCard).type) && ['common', 'rare', 'viral'].includes((c as DeckCard).rarity),
+  );
+  return ok.length ? ok.map((c) => ({ ...c, tags: Array.isArray(c.tags) ? c.tags : [] })) : startingDeck(seed);
+}
+
+/**
+ * Brings any save up to date. Saves from before the deck redesign (version < 4) start a new run
+ * (meta stats, difficulty and location kept, like after a game over).
+ */
 export function migrateSave(raw: Partial<SaveData>): SaveData {
+  const before = (raw as { version?: number }).version ?? 0;
+  const save = migrateFields(raw);
+  return before < 4 ? newRun(save) : save;
+}
+
+function migrateFields(raw: Partial<SaveData>): SaveData {
   {
     // tag perks are gone (category upgrades replaced them)
     const { tagPerks: _tp, likePerks: _lp, ...p } = raw as Partial<SaveData> & { tagPerks?: unknown; likePerks?: unknown };
@@ -108,7 +127,8 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
       // older saves start counting from now
       runCounts: { seen: knownKeys(p.runCounts?.seen), liked: knownKeys(p.runCounts?.liked), shared: knownKeys(p.runCounts?.shared) },
       meta: { ...base.meta, ...p.meta },
-      version: 3,
+      deck: migrateDeck(p.deck, p.seed ?? base.seed),
+      version: 4,
     };
   }
 }

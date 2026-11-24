@@ -10,6 +10,7 @@ import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWei
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemInfo, itemKeysWith, itemPost, itemWeight } from './items';
 import { PACK_NAMES } from './packNames';
+import { deckCardAt } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
@@ -194,6 +195,8 @@ export function generatePost(
     const t = weightedPick(rng, pool, weights);
     if (!tags.includes(t)) tags.push(t);
   }
+  // A deck card brings its own (flavour) tags.
+  if (spec?.tags) tags = [...spec.tags];
   // A followed account always carries exactly the tags it had when you followed it.
   if (account) tags = [...account.tags];
   const followedAs = account ?? (!b.features.follow ? undefined : feed.followed.find((a) => a.channelId === channel.id && sameTags(a.tags, tags))) ?? null;
@@ -230,9 +233,10 @@ export function generatePost(
   const rollCombo = (r: () => number): Combo => {
     let match: ComboMatch;
     const m = r();
-    // tags are flavour only: combos always target a category: its own, or its pair partner (Pets ↔ Friends…)
-    if (m < b.combo.sameTypeChance) match = { kind: 'type', id: def.id };
-    else match = { kind: 'type', id: pairPartner(def.id) };
+    // tags are flavour only: combos always target a category. Deck redesign: always the post's own
+    // (the old pair partners left the deck). The roll stays so the rest of the post doesn't shift.
+    void m;
+    match = { kind: 'type', id: def.id };
     const isAdd = r() < b.combo.addChance;
     return isAdd ? { match, mult: 1, add: pick(r, b.combo.adds), window: pick(r, b.combo.windows) } : { match, mult: pick(r, b.combo.mults), window: pick(r, b.combo.windows) };
   };
@@ -260,7 +264,7 @@ export function generatePost(
   // Seen-combo: off by default; some friends give good posts a small chance of one.
   const seenChance = def.positive ? sum(ctx.apps, 'seenComboChance') : 0;
   const sr = rngFor(feed.seed, 'seencombo', index);
-  const seenCombo = !spec && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
+  const seenCombo = (!spec || !!spec.card) && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
 
   // 6. Share effect (own rng stream so it doesn't shift anything else)
   const shr = rngFor(feed.seed, 'share', index);
@@ -295,6 +299,7 @@ export function generatePost(
     fromFollowed: followedAs?.id ?? null,
     share,
     ...(likeBonus ? { likeBonus } : {}),
+    ...(spec?.card ? { card: spec.card } : {}),
     shared: false,
     seen: false,
     liked: false,
@@ -940,6 +945,8 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     eventLog: [],
     eventActions: 0,
     eventSeq: 0,
+    // tonight's copy of the deck (an empty / missing deck = the old random feed)
+    ...(save.deck?.length ? { deck: save.deck.map((c) => ({ ...c, tags: [...c.tags] })) } : {}),
   };
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
@@ -1027,13 +1034,20 @@ export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(
   return out;
 }
 
-/** The post for feed slot `j`: a saved post coming back, or a new one. */
+/**
+ * The post for feed slot `j`: a saved post coming back, the demo's script, a random interruption
+ * (app promo, playable ad), or the next card of tonight's shuffled deck (deck.ts). Without a deck: a random post.
+ */
 function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   // Tune In: this slot is that category (the rest of the post is rolled as usual)
   const tuned = n.tunedIn?.[j];
   if (tuned) return generatePost(ctx, n, j, { type: tuned });
   const p = n.comebacks?.[j];
-  if (!p) return generatePost(ctx, n, j);
+  if (!p) {
+    const card = ctx.script?.[j] ? null : deckCardAt(n, j);
+    // the card is what the post is (category, rarity, flavour tags); the rest is rolled when it's shown
+    return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.tags, card: card.id }) : generatePost(ctx, n, j);
+  }
   return {
     ...p,
     ...(p.gen ?? {}),
@@ -1266,6 +1280,7 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     typeLiked: night.typeLiked,
     typeShared: night.typeShared ?? {},
     runDelta: night.runDelta ?? {},
+    ...(night.deck ? { deck: night.deck } : {}),
   };
 }
 
@@ -1311,6 +1326,8 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
     batteryPct: r.reason === 'battery' ? b.night.deadRecharge : r.wentToSleep ? Math.max(r.batteryLeft, b.night.sleepRecharge) : Math.min(100, r.batteryLeft + b.night.recharge),
     sleepPct: saver ? Math.round(saver.sleepPct * 100) : r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
     saved: r.savedPosts,
+    // deck items used tonight changed it for good
+    deck: r.deck ?? save.deck,
     stats: {
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,

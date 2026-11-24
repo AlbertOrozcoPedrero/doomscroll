@@ -39,6 +39,11 @@ export interface Features {
 export interface Balance {
   /** Feature flags (see Features) */
   features: Features;
+  /**
+   * The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run.
+   * Deck items (Glow Up, Go Viral, Rebrand) show `choices` random posts of the deck; you pick up to `picks`.
+   */
+  deck: { perSuit: number; ads: number; choices: number; picks: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
@@ -535,6 +540,8 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
   features: { share: false, report: false, follow: false, save: false, likeBonus: false },
+  // 4 × 13 + 12 ads = 64 posts
+  deck: { perSuit: 13, ads: 12, choices: 6, picks: 3 },
   start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
