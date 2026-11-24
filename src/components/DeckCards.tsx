@@ -1,6 +1,7 @@
 /**
  * The deck on screen: a card tile (category colours + icon, a rarity badge), the deck view (by suit, ads
- * last; the Deck tab of the night options and between nights) and the pick sheet of deck items
+ * last; the Feed tab of the night options and between nights) and the pick sheet of deck items
+ * (players never see the word "deck": it's "your feed" on screen)
  * (Glow Up, Go Viral, Rebrand: pick up to N of the posts shown).
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';

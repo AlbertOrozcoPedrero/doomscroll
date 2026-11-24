@@ -1,4 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { BottomSheet } from '../components/BottomSheet';
+import { DeckView } from '../components/DeckCards';
+import { deckRarities } from '../game/deck';
 import { locationOf, runBalance } from '../game/locations';
 import { LOCATION_ICON } from '../components/scenes/LocationScene';
 import { setTourScene } from '../tour/tour';
@@ -72,6 +75,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const tonightBoss = bossFor(save, day);
   const reward = describeSkipReward(skipRewardFor(save));
   const target = nightTarget(save, day);
+  const [deckOpen, setDeckOpen] = useState(false);
+  const rar = deckRarities(save.deck ?? []);
 
   return (
     <View style={styles.root}>
@@ -145,6 +150,18 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       )}
 
 
+      {/* Your deck, "Your feed" in the UI (between nights too): tap to see it */}
+      {!!save.deck?.length && (
+        <Pressable style={[styles.card, styles.deckCard]} onPress={() => setDeckOpen(true)} testID="week-deck">
+          <Icon name="cards" size={22} color={colors.text} shadow={false} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.cardKicker}>Your feed</Text>
+            <Text style={styles.cardText}>{save.deck.length} posts · {rar.rare} rare · {rar.viral} viral</Text>
+          </View>
+          <Text style={styles.deckSee}>See</Text>
+        </Pressable>
+      )}
+
       {/* This weekend's bosses (tonight's is highlighted) */}
       <View style={[styles.card, { gap: 8 }]} testID="boss-card">
         <Text style={styles.cardKicker}>This weekend</Text>
@@ -163,6 +180,10 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           </View>
         </Pressable>
       </View>
+      <BottomSheet visible={deckOpen} onClose={() => setDeckOpen(false)} testID="week-deck-sheet">
+        <Text style={styles.deckTitle}>Your feed</Text>
+        <DeckView deck={save.deck ?? []} testID="week-deck-view" />
+      </BottomSheet>
       <FriendNoticeLayer />
       <ItemFlyLayer />
     </View>
@@ -210,4 +231,7 @@ const styles = StyleSheet.create({
   playRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   skip: { backgroundColor: 'rgba(124,92,255,0.22)', borderRadius: 26, paddingVertical: 12, alignItems: 'center', marginTop: 6, borderWidth: 2, borderColor: colors.accent2 },
   skipText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  deckCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  deckSee: { color: colors.accent, fontWeight: '900', fontSize: 14 },
+  deckTitle: { color: colors.text, fontWeight: '900', fontSize: 20, marginBottom: 10 },
 });

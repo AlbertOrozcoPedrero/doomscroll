@@ -511,7 +511,7 @@ export function useDeckItem(ctx: Ctx, night: NightState, index: number, picked: 
   if (!ids.length) return night;
   const info = itemInfo(key, ctx.b);
   const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : `[type:${ch.type}]`;
-  const log = [...(night.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `${ids.length === 1 ? '1 post' : `${ids.length} posts`} of your deck: ${what}`, at: night.seenCount }];
+  const log = [...(night.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `${ids.length === 1 ? '1 post' : `${ids.length} posts`} of your feed: ${what}`, at: night.seenCount }];
   const n: NightState = {
     ...night,
     deck: applyDeckChange(night.deck, ids, ch, night.seed, ctx.b),

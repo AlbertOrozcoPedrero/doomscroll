@@ -4,6 +4,7 @@ import { BottomSheet } from './BottomSheet';
 import { Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { boxFill } from './boxFill';
 import { CategoryGrid } from './CategoryGrid';
+import { DeckView } from './DeckCards';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
 import { addRunCounts } from '../game/engine';
@@ -20,7 +21,12 @@ interface Props {
   onMainMenu: () => void;
 }
 
-type Tab = 'tonight' | 'run';
+type Tab = 'tonight' | 'run' | 'deck';
+const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'tonight', label: 'Tonight', icon: 'moon' },
+  { id: 'run', label: 'This run', icon: 'repeat' },
+  { id: 'deck', label: 'Feed', icon: 'cards' },
+];
 
 const TINT = { brain: '#ff6fae', eye: ICON_COLOR.eye!, heart: ICON_COLOR.heart!, share: ICON_COLOR.share!, bolt: ICON_COLOR.bolt!, boss: '#ff7a45' };
 
@@ -43,7 +49,7 @@ const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOS
 
 /**
  * "⋯" from the post rail: Tonight / This run as tabs over the same bento (only the numbers change),
- * the category grid, and Main menu fixed at the bottom.
+ * the category grid, a Feed tab (your deck, called "feed" in the UI, as tonight left it: deck items change it), and Main menu fixed at the bottom.
  */
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
   const [tab, setTab] = useState<Tab>('tonight');
@@ -78,10 +84,10 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
         };
   const header = (
     <View style={styles.tabs} accessibilityRole="tablist">
-      {(['tonight', 'run'] as Tab[]).map((t) => (
+      {TABS.map(({ id: t, label, icon }) => (
         <Pressable key={t} onPress={() => setTab(t)} style={[styles.tabBtn, tab === t && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} testID={`opt-tab-${t}`}>
-          <Icon name={t === 'tonight' ? 'moon' : 'repeat'} size={16} color={tab === t ? colors.text : colors.textDim} shadow={false} />
-          <Text style={[styles.tabText, tab === t && styles.tabTextOn]}>{t === 'tonight' ? 'Tonight' : 'This run'}</Text>
+          <Icon name={icon} size={16} color={tab === t ? colors.text : colors.textDim} shadow={false} />
+          <Text style={[styles.tabText, tab === t && styles.tabTextOn]}>{label}</Text>
         </Pressable>
       ))}
     </View>
@@ -97,6 +103,11 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
   );
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={header} footer={footer} testID="night-options">
+      {tab === 'deck' ? (
+        <View testID="opt-deck">
+          <DeckView deck={night.deck ?? save.deck} testID="deck-view" />
+        </View>
+      ) : (
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>
         <View style={styles.bento}>
           <Tile emoji="🧠" label="Dopamine" value={d.brain} sub={d.brainSub} tint={TINT.brain} wide testID="opt-brain" />
@@ -111,6 +122,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} shared={d.grid.shared} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
         </View>
       </View>
+      )}
     </BottomSheet>
   );
 }

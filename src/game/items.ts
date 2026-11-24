@@ -35,9 +35,9 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'packs', label: 'Free packs' },
   { id: 'friends', label: 'Friends' },
   { id: 'upgrades', label: 'Upgrades' },
-  { id: 'deck', label: 'Your deck' },
+  { id: 'deck', label: 'Your feed' },
   { id: 'post', label: 'This post' },
-  { id: 'feed', label: 'Your feed' },
+  { id: 'feed', label: 'Feed tweaks' },
   { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
@@ -103,8 +103,9 @@ const reveal = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) =>
   description: (b) => `[icon:lighthouse] Reveal ${n(b)} more upcoming posts, 1 less each scroll`,
   actions: (b) => [{ kind: 'reveal', amount: n(b) }],
 });
-/** "Pick up to 3 of 6 posts from your deck: …" */
-const pickText = (b: Balance, what: string) => `Pick up to ${b.deck.picks} of ${b.deck.choices} posts from your deck: ${what} for the rest of the run`;
+/** "Pick up to 3 of 6 posts from your feed: …" (the deck is "your feed" in the UI) */
+// players call the deck "your feed"
+const pickText = (b: Balance, what: string) => `Pick up to ${b.deck.picks} of ${b.deck.choices} posts from your feed: ${what} for the rest of the run`;
 /** Rebrand: the posts you pick from your deck become this category (Balatro's suit tarots) */
 const rebrand = (t: TypeId): ItemDef => ({
   id: `rebrand-${t}`, family: 'deck', rarity: 'uncommon', badge: 'type', type: t, name: `Rebrand: ${TYPE_MAP[t].label}`,
