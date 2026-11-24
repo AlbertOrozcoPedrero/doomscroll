@@ -164,7 +164,7 @@ export function generatePost(
   let channel = pick(rng, channelsOfType(type));
   // A followed account of this category shows up now and then (own rng stream).
   const fr = rngFor(feed.seed, 'follow', index);
-  const mine = feed.followed.filter((a) => a.type === type);
+  const mine = b.features.follow ? feed.followed.filter((a) => a.type === type) : [];
   const account = spec
     ? spec.followed && mine.length ? mine[0] : null
     : mine.length && fr() < b.follow.chance ? mine[Math.floor(fr() * mine.length)] : null;
@@ -196,7 +196,7 @@ export function generatePost(
   }
   // A followed account always carries exactly the tags it had when you followed it.
   if (account) tags = [...account.tags];
-  const followedAs = account ?? feed.followed.find((a) => a.channelId === channel.id && sameTags(a.tags, tags)) ?? null;
+  const followedAs = account ?? (!b.features.follow ? undefined : feed.followed.find((a) => a.channelId === channel.id && sameTags(a.tags, tags))) ?? null;
   if (followedAs) tags = [...followedAs.tags];
 
   // 4. Rewards
@@ -242,8 +242,9 @@ export function generatePost(
   // 5b. A like's extra (some good posts, never with a combo; own rng stream). Rare / viral: more often, better, sometimes two.
   const lr = rngFor(feed.seed, 'likebonus', index);
   const likeChance = (rarity === 'common' ? b.likeBonus.chance : b.rareBonus.likeChance[rarity]) + sum(ctx.apps, 'likeBonusChance');
-  const likeBonus =
-    spec && 'likeBonus' in spec
+  const likeBonus = !b.features.likeBonus
+    ? null // feature flag: likes carry no extra
+    : spec && 'likeBonus' in spec
       ? spec.likeBonus ? bonusOf(ctx, spec.likeBonus, baseLike, lr, def.id, 'like') : null
       : spec && !forced
         ? null // the demo's scripted posts only carry what they say
@@ -264,7 +265,8 @@ export function generatePost(
   // 6. Share effect (own rng stream so it doesn't shift anything else)
   const shr = rngFor(feed.seed, 'share', index);
   const share =
-    def.id === 'ads' ? null : spec && 'share' in spec ? (spec.share ? bonusOf(ctx, spec.share, baseLike, shr, def.id, 'share') : null) : rollBonus(ctx, shr, baseLike, def.id, 'share', rarity);
+    !b.features.share ? null // feature flag: no share bonus (and no Share button)
+    : def.id === 'ads' ? null : spec && 'share' in spec ? (spec.share ? bonusOf(ctx, spec.share, baseLike, shr, def.id, 'share') : null) : rollBonus(ctx, shr, baseLike, def.id, 'share', rarity);
 
   return {
     id: `n${feed.seed}-p${index}`,
@@ -423,8 +425,8 @@ function describeOneBonus(e: ShareEffect): string {
 
 /** Friends who'd take this post: same category (your mum takes any), not shared with yet tonight. Any-category friends come last. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
-  // a reported post can't be shared (a save rules out nothing)
-  if (!post || !post.share || post.shared || post.reported || sharesLeft(ctx, night) <= 0) return [];
+  // a reported post can't be shared (a save rules out nothing); nothing to share with the feature off
+  if (!ctx.b.features.share || !post || !post.share || post.shared || post.reported || sharesLeft(ctx, night) <= 0) return [];
   // your mum (any category) only passes on the share's 🧠, so she can't take a share that has none
   const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id) && (!FRIEND_MAP[id].anyCategory || shareBrains(post) > 0));
   return [...ok.filter((id) => !FRIEND_MAP[id].anyCategory), ...ok.filter((id) => FRIEND_MAP[id].anyCategory)];
@@ -908,7 +910,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     reportWeights: defaultTypeRecord(1),
     followed: [...save.followed],
     saved: [],
-    comebacks: rollComebacks(b, seed, save),
+    comebacks: b.features.save ? rollComebacks(b, seed, save) : {},
     activeCombos: [],
     bestPost: null,
     ended: null,
@@ -1079,7 +1081,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
 export function reportCurrent(ctx: Ctx, night: NightState): NightState {
   const post = current(night);
   // a report rules out everything else on the post (so it can't come after a like, a save or a share)
-  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.shared || night.reportsLeft <= 0) return night;
+  if (!ctx.b.features.report || night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.shared || night.reportsLeft <= 0) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, reported: true };
   const { factor, min } = ctx.b.report;
@@ -1124,7 +1126,7 @@ export function unfollowCurrent(ctx: Ctx, night: NightState): NightState {
 }
 
 export function followCurrent(ctx: Ctx, night: NightState): NightState {
-  if (!canFollow(night)) return night;
+  if (!ctx.b.features.follow || !canFollow(night)) return night;
   const post = current(night);
   // Saved exactly as it is: same channel, category and tags for the rest of the run.
   const account: FollowedAccount = { id: post.id, channelId: post.channelId, user: post.user, avatar: post.avatar, type: post.type, tags: [...post.tags] };
@@ -1144,7 +1146,7 @@ export function saveCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
   // a save only needs the post not reported: you can like / share a good post and still save it for tomorrow
   // a save rules out nothing; a post that came back from last night can't be saved again
-  if (night.ended || !post || !isInteractive(post) || post.reported || post.saved || post.comeback || night.savesLeft <= 0) return night;
+  if (!ctx.b.features.save || night.ended || !post || !isInteractive(post) || post.reported || post.saved || post.comeback || night.savesLeft <= 0) return night;
   const saved: Post = { ...post, saved: true };
   const posts = night.posts.slice();
   posts[night.index] = saved;

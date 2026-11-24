@@ -339,6 +339,7 @@ function PostCardBase(p: Props) {
 
   // like: not after a report or a save · report: rules out everything else · save: only not after a report
   // (share: not after a report or a save, worked out in shareTargets)
+  const features = getBalance().features;
   const canLike = interactive && !post.liked && !post.reported && counts.likes > 0;
   const canReport = interactive && !post.reported && !post.liked && !post.shared && counts.reports > 0;
   const canSave = interactive && !post.saved && !post.reported && !post.comeback && counts.saves > 0;
@@ -600,17 +601,18 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like, share, report (per-night actions), then save and items (used up for good), then options */}
+      {/* Right column: like, share, report (per-night actions), then save and items (used up for good), then options.
+          Share, Report, Save and Follow only show with their feature flag on (balance → features). */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
-            <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? FRIEND_MAP[MUM_ID].avatar : undefined} label="Share" testID="share-button" />
-            <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />
+            {features.share && <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? FRIEND_MAP[MUM_ID].avatar : undefined} label="Share" testID="share-button" />}
+            {features.report && <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />}
           </>
         )}
         {/* hidden on ads, like the other post actions */}
-        {interactive && (
+        {interactive && features.save && (
           <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave && !post.saved} onPress={p.onSave} label="Save for later" testID="save-button" />
         )}
         <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
@@ -626,7 +628,7 @@ function PostCardBase(p: Props) {
           <Text style={styles.handle} numberOfLines={1}>
             {interactive ? post.user : post.appAd ? 'Sponsored · App' : post.playable ? 'Sponsored · Game' : 'Sponsored'}
           </Text>
-          {interactive &&
+          {interactive && features.follow &&
             (p.isFollowing ? (
               // tap again to unfollow (frees the follow)
               <Pressable onPress={p.onUnfollow} style={[styles.followBtn, styles.followingBtn]} testID="unfollow-button">

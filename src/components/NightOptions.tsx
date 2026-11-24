@@ -7,6 +7,7 @@ import { CategoryGrid } from './CategoryGrid';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
 import { addRunCounts } from '../game/engine';
+import { getBalance } from '../game/balance';
 import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
 
@@ -101,7 +102,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <Tile emoji="🧠" label="Dopamine" value={d.brain} sub={d.brainSub} tint={TINT.brain} wide testID="opt-brain" />
           <Tile icon="eye" label="Seen" value={d.seen} tint={TINT.eye} testID="opt-seen" />
           <Tile icon="heart" label="Liked" value={d.liked} tint={TINT.heart} testID="opt-liked" />
-          <Tile icon="share" label="Shared" value={d.shared} tint={TINT.share} testID="opt-shared" />
+          {getBalance().features.share && <Tile icon="share" label="Shared" value={d.shared} tint={TINT.share} testID="opt-shared" />}
           <Tile icon="bolt" label="Combos hit" value={d.combos} tint={TINT.bolt} testID="opt-combos" />
           <Tile icon="warning" label="Boss" value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
         </View>

@@ -5,15 +5,17 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
+import { getBalance } from '../game/balance';
 import { colors, short } from '../theme';
 import { Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 
 type Counts = Partial<Record<TypeId, number>>;
 
+// the Shared column only with the Share feature on (balance → features)
 const STATS: { key: 'seen' | 'liked' | 'shared'; icon: IconName }[] = [
   { key: 'seen', icon: 'eye' },
   { key: 'liked', icon: 'heart' },
-  { key: 'shared', icon: 'share' },
+  ...(getBalance().features.share ? [{ key: 'shared' as const, icon: 'share' as IconName }] : []),
 ];
 
 /** The category with the most of a stat (null when it's all zero or a tie for first). */

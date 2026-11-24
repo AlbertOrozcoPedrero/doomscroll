@@ -20,7 +20,25 @@ export type FriendFxId =
   | 'dreamer' | 'coach' | 'littlebro'
   | 'situationship' | 'ramen' | 'partyanimal' | 'bookworm' | 'rideordie' | 'wrestler' | 'ghost';
 
+/**
+ * Feature flags: a feature that's off is hidden (its button) and never rolled (its bonus); its code stays.
+ *   share      the Share button and every post's share bonus
+ *   report     the Report button
+ *   follow     the Follow button (and followed accounts in the feed)
+ *   save       the Save-for-later button (and saved posts coming back)
+ *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
+ */
+export interface Features {
+  share: boolean;
+  report: boolean;
+  follow: boolean;
+  save: boolean;
+  likeBonus: boolean;
+}
+
 export interface Balance {
+  /** Feature flags (see Features) */
+  features: Features;
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
@@ -515,6 +533,8 @@ export const UNLIMITED_SLOTS = 99;
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
+  // deck redesign (Nov 2026): off for now, the code stays
+  features: { share: false, report: false, follow: false, save: false, likeBonus: false },
   start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
