@@ -85,6 +85,7 @@ export function upgradeOffered(id: UpgradeId, b: Balance): boolean {
   if (id === 'reports') return b.features.report;
   if (id === 'follows') return b.features.follow;
   if (id === 'saves') return b.features.save;
+  if (id === 'battery') return b.features.battery;
   return true;
 }
 export const offeredUpgrades = (b: Balance) => UPGRADES.filter((u) => upgradeOffered(u.id, b));

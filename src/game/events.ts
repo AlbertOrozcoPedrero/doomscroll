@@ -214,7 +214,8 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (amt(a.amount)) n = { ...night, earned: night.earned + Math.round(a.amount) };
       break;
     case 'battery':
-      if (amt(a.pct)) n = { ...night, battery: clamp(Math.round(night.battery + (night.batteryMax * a.pct) / 100), 0, night.batteryMax) };
+      // no battery (feature flag): nothing to charge or drain
+      if (amt(a.pct) && b.features.battery) n = { ...night, battery: clamp(Math.round(night.battery + (night.batteryMax * a.pct) / 100), 0, night.batteryMax) };
       break;
     case 'sleep':
       if (amt(a.amount)) n = { ...night, sleepiness: clamp(night.sleepiness + Math.round(a.amount), 0, 100) };

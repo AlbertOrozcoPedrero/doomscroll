@@ -206,18 +206,23 @@ export function itemGrant(key: string, b: Balance = BASE): ItemGrant | null {
   return parse(key)?.def.grant?.(b) ?? null;
 }
 
-/** Every item that can be offered. */
+/** Every item (offered or not). */
 export function allItemKeys(): string[] {
   return DEFS.map((d) => d.id);
 }
 
-/** Items that can show up for this save (all of them, for now) */
-export function itemKeysFor(_save: Pick<SaveData, 'difficulty' | 'catSeen'>): string[] {
-  return allItemKeys();
+/** Items that can be offered / given: all but the battery ones while the battery is off (feature flag) */
+export function offeredItemKeys(b: Balance = BASE): string[] {
+  return DEFS.filter((d) => b.features.battery || d.family !== 'battery').map((d) => d.id);
+}
+
+/** Items that can show up for this save */
+export function itemKeysFor(save: Pick<SaveData, 'difficulty' | 'catSeen'> & Partial<Pick<SaveData, 'location'>>): string[] {
+  return offeredItemKeys(runBalance(save as SaveData));
 }
 /** Same, for the engine (no save) */
-export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: number): string[] {
-  return allItemKeys();
+export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: number, b: Balance = BASE): string[] {
+  return offeredItemKeys(b);
 }
 
 /** Offer weight: by rarity (balance → items.rarityWeights). */
@@ -237,7 +242,7 @@ export function randomDeckItemKey(rng: () => number, b: Balance = BASE): string 
 
 /** A random item (shop odds) */
 export function randomItemKey(rng: () => number, b: Balance = BASE): string {
-  const keys = allItemKeys();
+  const keys = offeredItemKeys(b);
   const w = keys.map((k) => itemWeight(k, b));
   let r = rng() * w.reduce((a, x) => a + x, 0);
   for (let i = 0; i < keys.length; i++) if ((r -= w[i]) < 0) return keys[i];

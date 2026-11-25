@@ -91,7 +91,7 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
             {met ? ' ✓' : ''}
           </IconText>
         </View>
-        <Battery pct={batteryPct} />
+        {getBalance().features.battery && <Battery pct={batteryPct} />}
       </View>
 
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}

@@ -248,7 +248,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       const r = act((n, ctx) => resolveLocationEvent(ctx, n, won));
       const gift = r?.[1].locEvent?.gift;
       const giftText = gift?.item ? `${itemInfo(gift.item).icon} ${itemInfo(gift.item).name}` : gift?.pack ? `📦 a free ${PACK_NAMES[gift.pack] ?? 'pack'}` : '';
-      const effect = !t ? '' : won ? [...t.reward.map((e) => describePlayable(eventRoll(e, s.night.target))), giftText].filter(Boolean).join(' + ') : describePlayable(eventRoll(t.penalty, s.night.target));
+      const effect = !t ? '' : won ? [...t.reward.map((e) => describePlayable(eventRoll(e, s.night.target, s.ctx.b))), giftText].filter(Boolean).join(' + ') : describePlayable(eventRoll(t.penalty, s.night.target, s.ctx.b));
       set({ eventToast: { won, text: won ? def?.wonText ?? 'Done!' : def?.lostText ?? 'Too late!', effect } });
       get().openNextPack();
       if (r && r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });

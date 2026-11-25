@@ -39,9 +39,14 @@ export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Reco
 /** Bosses no longer rolled (deck redesign): Ad Break (ads more often) and Friends Busy (no sharing); their code stays */
 export const OFF_BOSSES: BossId[] = ['adbreak', 'quietchat'];
 
+/** Bosses about the battery (Low Power Mode, Dim Screen): not rolled while the battery is off (feature flag).
+ *  With fewer bosses than weeks, they repeat (bossFor goes round the order). */
+export const BATTERY_BOSSES: BossId[] = ['lowpower', 'dimscreen'];
+
 export function bossOrderFor(seed: number, weeks = BASE.run.weeks, tier: BossTier = 'major'): BossId[] {
   const rng = rngFor(seed, tier === 'major' ? 'bosses' : 'minor-bosses');
-  const ids = BOSSES.filter((b) => b.tier === tier && !OFF_BOSSES.includes(b.id)).map((b) => b.id);
+  const off = [...OFF_BOSSES, ...(BASE.features.battery ? [] : BATTERY_BOSSES)];
+  const ids = BOSSES.filter((b) => b.tier === tier && !off.includes(b.id)).map((b) => b.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];

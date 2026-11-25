@@ -345,7 +345,7 @@ function sameBonus(a: ShareEffect, b: ShareEffect): boolean {
 
 /** A random item that would do something now (same odds as the shop's item offers) */
 export function rollItemKey(ctx: Pick<Ctx, 'b' | 'catSeen'>, rng: Rng): string {
-  const keys = itemKeysWith(ctx.catSeen, ctx.b.categoryPerk.maxLevel);
+  const keys = itemKeysWith(ctx.catSeen, ctx.b.categoryPerk.maxLevel, ctx.b);
   return weightedPick(rng, keys, keys.map((k) => itemWeight(k, ctx.b)));
 }
 
@@ -605,7 +605,9 @@ function appAdPost(ctx: Ctx, seed: number, index: number, forced?: string): Post
 }
 
 /** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
-function rollPlayable(rng: Rng, list: PlayableEffect[], target: number): PlayableRoll {
+function rollPlayable(rng: Rng, all: PlayableEffect[], target: number, b?: Balance): PlayableRoll {
+  // no battery (feature flag): battery rewards / penalties are left out
+  const list = b && !b.features.battery && all.some((x) => x.kind !== 'battery') ? all.filter((x) => x.kind !== 'battery') : all;
   const e = pick(rng, list);
   if (e.kind === 'dopamine') return { kind: 'dopamine', amount: -Math.max(1, Math.round(target * e.targetPct)) };
   if (e.kind === 'battery') return { kind: 'battery', amount: e.pct };
@@ -657,7 +659,7 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     combo: null,
     boost: 1,
     fromFollowed: null,
-    playable: { game: game.id, play: rollPlayable(rng, pb.play, target), lose: rollPlayable(rng, pb.lose, target) },
+    playable: { game: game.id, play: rollPlayable(rng, pb.play, target, ctx.b), lose: rollPlayable(rng, pb.lose, target, ctx.b) },
     seen: false,
     liked: false,
     reported: false,
@@ -666,7 +668,9 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
 }
 
 /** A reward / penalty as a roll (dopamine: a share of tonight's target, keeping its sign: + gives, − takes) */
-export function eventRoll(e: PlayableEffect, target: number): PlayableRoll {
+export function eventRoll(e: PlayableEffect, target: number, b?: Balance): PlayableRoll {
+  // no battery (feature flag): a battery reward / penalty becomes the same amount of sleepiness (−15% battery → +15 sleepiness)
+  if (b && !b.features.battery && e.kind === 'battery') return { kind: 'sleep', amount: -e.pct };
   if (e.kind === 'dopamine') return { kind: 'dopamine', amount: Math.sign(e.targetPct) * Math.max(1, Math.round(target * Math.abs(e.targetPct))) };
   if (e.kind === 'battery') return { kind: 'battery', amount: e.pct };
   return { kind: e.kind, amount: e.amount };
@@ -687,7 +691,7 @@ export function locationGift(ctx: Pick<Ctx, 'b' | 'catSeen'>, seed: number, id: 
 export function describeEventReward(b: Balance, id: string, target: number): string {
   const t = b.locationEvents.events[id];
   if (!t) return '';
-  const parts = t.reward.map((e) => describePlayable(eventRoll(e, target)));
+  const parts = t.reward.map((e) => describePlayable(eventRoll(e, target, b)));
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const gift = [t.gift.item > 0 ? `a random item (${pct(t.gift.item)})` : '', t.gift.pack > 0 ? `a free pack (${pct(t.gift.pack)})` : ''].filter(Boolean).join(' or ');
   return [parts.join(', '), gift].filter(Boolean).join(' + ');
@@ -702,8 +706,8 @@ export function resolveLocationEvent(ctx: Ctx, night: NightState, won: boolean):
   const gift = won ? locationGift(ctx, night.seed, ev.id) : {};
   const n: NightState = { ...night, locEvent: { ...ev, result: won ? 'won' : 'lost', ...(won ? { gift } : {}) } };
   const actions: Action[] = won
-    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target))), ...(gift.item ? [{ kind: 'item', key: gift.item } as Action] : []), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
-    : [playableAction(eventRoll(t.penalty, night.target))];
+    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target, ctx.b))), ...(gift.item ? [{ kind: 'item', key: gift.item } as Action] : []), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
+    : [playableAction(eventRoll(t.penalty, night.target, ctx.b))];
   return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { ...OPTS, log: false }));
 }
 
@@ -753,7 +757,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const post = night.posts[i];
   if (!post) return night;
   const drained = (n: NightState) =>
-    i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
+    // no battery (feature flag): it never drains
+    !b.features.battery || i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
   if (post.seen) {
     // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
     // linked effects still count this post (they just can't land on it)

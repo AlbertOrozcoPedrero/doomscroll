@@ -29,6 +29,7 @@ function Row({ label, value, color, icon }: { label: string; value: string; colo
 }
 
 export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun, onMenu }: Props) {
+  const features = getBalance().features;
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
@@ -99,10 +100,11 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
-        <Row icon="flag" label="Reported" value={`${result.reported}`} />
-        <Row label="➕ Followed" value={`${result.followed}`} />
-        <Row icon="bookmark" label="Saved" value={`${result.saved}`} />
-        <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />
+        {/* only the features that are on (balance → features) */}
+        {features.report && <Row icon="flag" label="Reported" value={`${result.reported}`} />}
+        {features.follow && <Row label="➕ Followed" value={`${result.followed}`} />}
+        {features.save && <Row icon="bookmark" label="Saved" value={`${result.saved}`} />}
+        {features.battery && <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />}
       </View>
 
       {result.bestPost && (
