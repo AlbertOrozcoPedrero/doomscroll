@@ -40,7 +40,7 @@ const packIdNow = (id: string) => (id ?? '').replace(/-jumbo$/, '-trending').rep
 /** Shop offers / packs from older versions (tag perks, retired items) are dropped. */
 function migrateShop(shop: ShopState | null | undefined): ShopState | null {
   if (!shop) return null;
-  const kinds = ['phone', 'feed', 'category', 'friends', 'items'];
+  const kinds = ['phone', 'category', 'friends', 'items'];
   return {
     ...shop,
     offers: (shop.offers ?? []).filter((o) => kinds.includes(o.kind) && (o.kind !== 'items' || liveItem(o.key)) && !keyMentionsRetiredType(o.key)),
@@ -101,7 +101,6 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       ...base,
       ...p,
       upgrades: { ...base.upgrades, ...p.upgrades },
-      typeBias: { ...defaultTypeRecord(0), ...knownKeys(p.typeBias) },
       catSeen: { ...defaultTypeRecord(0), ...knownKeys(p.catSeen) },
       catLike: { ...defaultTypeRecord(0), ...knownKeys(p.catLike) },
       stats: { ...base.stats, ...p.stats },

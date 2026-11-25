@@ -176,7 +176,7 @@ export interface Balance {
    * basic (no prefix), trending (more cards), viral (keep 2).
    */
   packs: {
-    kinds: Record<'friends' | 'phone' | 'feed' | 'category' | 'items', { price: number; weight: number }>;
+    kinds: Record<'friends' | 'phone' | 'category' | 'items', { price: number; weight: number }>;
     tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
   };
 
@@ -241,12 +241,10 @@ export interface Balance {
     free: boolean;
     /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
     priceStep: number;
-    /** Feed offers: weight of "Show more <good>", "Show less <bad>", "Show less <good>" */
-    feedOfferWeights: { more: number; lessBad: number; lessGood: number };
-    /** Random single offers of any kind (account / feed / category / friend / item) */
+    /** Random single offers of any kind (account / category / friend / item) */
     offers: number;
     /** How likely each kind is to fill an offer slot */
-    offerKindWeights: { phone: number; feed: number; category: number; friends: number; items: number };
+    offerKindWeights: { phone: number; category: number; friends: number; items: number };
     /** Random packs (any kind, any tier) */
     packOffers: number;
     /** Price of single friend / item offers by rarity */
@@ -433,9 +431,6 @@ export interface Balance {
   /** Free packs (events, prizes): how likely each tier is (kinds use packs.kinds weights) */
   giftPacks: { tierWeights: { basic: number; trending: number; viral: number } };
 
-  /** "Show more / less <type>": each level is ±stepPct frequency (linear, e.g. 5% per level) */
-  typeBias: { stepPct: number; maxLevel: number; /** a category is never rarer than this × normal */ minWeight: number };
-
   /** Category upgrades: flat 🧠 per level on posts of that category, when SEEN or when LIKED (good categories only) */
   /** Post upgrades (Boost pack): per level of a category, on its posts */
   categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number; goingViralWeight: number };
@@ -445,9 +440,6 @@ export interface Balance {
     likes: number;
     coffee: number;
     foresee: number;
-    typeBias: number;
-    /** Feed tweaks get pricier more gently than other upgrades */
-    typeBiasGrowth: number;
     categoryPerk: number;
   };
 }
@@ -527,7 +519,6 @@ export const BASE: Balance = {
       // prices in clout (Balatro-like: packs 4 / 6 / 8)
       friends: { price: 4, weight: 2 },
       phone: { price: 4, weight: 1 }, // (off in the vouchers system: account upgrades come as weekly vouchers)
-      feed: { price: 4, weight: 0 }, // feed tweaks are off for now
       category: { price: 4, weight: 1 }, // the Boost pack: post upgrades
       items: { price: 4, weight: 1 },
     },
@@ -606,12 +597,9 @@ export const BASE: Balance = {
   shop: {
     free: false,
     priceStep: 1,
-    feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
     // category upgrades are off for now (weight 0)
-    // feed tweaks are off for now too (weight 0)
-    // feed = [Category] Trend offers: retired (weight 0; Tune In items do the job). The +% code stays for old saves / events.
-    offerKindWeights: { phone: 2, feed: 0, category: 0, friends: 3, items: 2.5 },
+    offerKindWeights: { phone: 2, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
     friendPrice: { common: 4, uncommon: 6, rare: 8 },
     itemPrice: { common: 2, uncommon: 3, rare: 5, legend: 8 },
@@ -686,9 +674,6 @@ export const BASE: Balance = {
   giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
 
-  // [Category] Trend offers: +10% of that category per one used, up to 10 (+100%)
-  typeBias: { stepPct: 0.1, maxLevel: 10, minWeight: 0.05 },
-
   categoryPerk: { seenPerLevel: 2, likePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
 
   // in clout (Balatro vouchers are $10)
@@ -697,8 +682,6 @@ export const BASE: Balance = {
     likes: 9,
     coffee: 12,
     foresee: 8,
-    typeBias: 4,
-    typeBiasGrowth: 1.25,
     categoryPerk: 10,
   },
 };

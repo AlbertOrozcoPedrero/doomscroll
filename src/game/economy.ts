@@ -43,10 +43,6 @@ export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffe
 const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(base * Math.pow(b.costs.growth, level), b));
 
 export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
-/** Moving a type bias one step further from 0 (either direction) */
-export const typeBiasCost = (level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(b.costs.typeBias * Math.pow(b.costs.typeBiasGrowth, Math.abs(level)), b));
-/** Frequency multiplier for a feed level: 1 + level × stepPct (e.g. +5% per level). */
-export const typeBiasWeight = (level: number, b: Balance) => Math.max(b.typeBias.minWeight, 1 + level * b.typeBias.stepPct);
 export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
 
 /** The one way a level is written everywhere (upgrades, friends): "Lvl 2/5" */
@@ -62,21 +58,6 @@ export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
   const c = upgradeCost(id, level, b);
   if (level >= upgradeMaxLevel(id, b) || save.clout < c) return save;
   return { ...save, clout: save.clout - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
-}
-
-/** dir = +1 "show more", −1 "show less". Moving back toward 0 is free. */
-export function typeBiasStepCost(save: SaveData, type: TypeId, dir: 1 | -1): number | null {
-  const b = runBalance(save);
-  const level = save.typeBias[type];
-  const next = level + dir;
-  if (Math.abs(next) > b.typeBias.maxLevel) return null;
-  return Math.abs(next) < Math.abs(level) ? 0 : typeBiasCost(level, b);
-}
-
-export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveData {
-  const c = typeBiasStepCost(save, type, dir);
-  if (c === null || save.clout < c) return save;
-  return { ...save, clout: save.clout - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
 }
 
 /**
@@ -120,7 +101,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
     upgrades: { likes: 0, coffee: 0, foresee: 0 },
-    typeBias: defaultTypeRecord(0),
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),
     sleepPct: 0,

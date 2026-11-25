@@ -14,7 +14,6 @@ import { PackDef, PackKind, packTier } from '../game/shop';
 export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
   friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friends' },
   phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Account' },
-  feed: { from: '#ffb03a', to: '#e8336f', label: 'Feed' },
   category: { from: '#4fe39a', to: '#11806a', label: 'Boost' },
   items: { from: '#c084fc', to: '#5b21b6', label: 'Items' },
 };

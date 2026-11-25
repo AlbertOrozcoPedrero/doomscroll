@@ -66,8 +66,6 @@ export interface NightBuff {
   type?: TypeId;
   /** Added to the base Seen value of matching posts */
   seenAdd?: number;
-  /** Multiplies how often `type` shows up tonight (1.5 = +50%) */
-  weightMult?: number;
   likes?: number;
 }
 
@@ -195,7 +193,7 @@ export interface Stats {
 export type FriendRarity = 'common' | 'uncommon' | 'rare';
 
 /** 'phone' = Account upgrades (shown as "Account"); 'category' = category upgrades */
-export type ShopOfferKind = 'phone' | 'feed' | 'category' | 'friends' | 'items';
+export type ShopOfferKind = 'phone' | 'category' | 'friends' | 'items';
 export interface ShopOffer {
   id: string;
   kind: ShopOfferKind;
@@ -261,8 +259,6 @@ export interface SaveData {
   lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; total: number };
   lifetimeDopamine: number;
   upgrades: Upgrades;
-  /** Shop "show more / less": −max..+max */
-  typeBias: Record<TypeId, number>;
   /** Category upgrade levels: bonus 🧠 when a post of that category is SEEN */
   catSeen: Record<TypeId, number>;
   /** Category upgrade levels: bonus 🧠 when a post of that category is LIKED */
@@ -357,7 +353,6 @@ export interface NightState {
   itemsUsed?: number;
   /** Extra upcoming posts revealed tonight (items): 1 less each scroll */
   revealBonus?: number;
-  /** Tune In: feed slot → the category that slot will be (set by items; survives re-rolls) */
   /** Friends who left you tonight: they stop working now and are gone when the night is banked */
   left?: string[];
   /** Tonight's copy of your deck (deck items change it now; it's saved when the night is banked). None: the old random feed */
@@ -378,7 +373,6 @@ export interface NightState {
 export interface RunDelta {
   catSeen?: Partial<Record<TypeId, number>>;
   catLike?: Partial<Record<TypeId, number>>;
-  typeBias?: Partial<Record<TypeId, number>>;
 }
 
 export interface EventLogEntry {

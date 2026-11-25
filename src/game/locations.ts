@@ -8,7 +8,7 @@
  *     Every rule reads the run's balance through `runBalance(save)`, so this reaches the feed, sleep,
  *     shop prices, targets…
  *   - `hooks`: always-on effects, the same shape as an app / friend effect (seen / like dopamine, sleepMult,
- *     typeWeight, extra likes…) and event triggers (`on`, see events.ts).
+ *     extra likes…) and event triggers (`on`, see events.ts).
  *
  * Mutations are listed on the New run screen (and their text can use the usual chips: [type:x] [see] …).
  */

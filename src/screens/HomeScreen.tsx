@@ -92,7 +92,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             kind={o.kind}
             keyId={o.key}
             fallback={c.description}
-            stepPct={b.typeBias.stepPct}
             seeAmount={b.categoryPerk.seenPerLevel}
             likeAmount={b.categoryPerk.likePerLevel}
             change={o.sold ? null : describeChange(save, o.kind, o.key)}
@@ -223,16 +222,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
                 </View>
               ))}
             </View>
-            {/* feed tweaks are off for now: only listed if an old run has some */}
-            {TYPES.some((t) => save.typeBias[t.id] !== 0) && (<>
-            <IconText style={styles.section}>🎯 Feed</IconText>
-            <View style={styles.box}>
-              {TYPES.filter((t) => t.id !== 'ads' && save.typeBias[t.id] !== 0).map((t) => (
-                <RichText key={t.id} size={14} text={`[type:${t.id}] frequency ${save.typeBias[t.id] > 0 ? '+' : '−'}${Math.round(Math.abs(save.typeBias[t.id]) * b.typeBias.stepPct * 100)}%`} />
-              ))}
-              {TYPES.every((t) => save.typeBias[t.id] === 0) && <Text style={styles.help}>Default feed.</Text>}
-            </View>
-            </>)}
             {/* category upgrades are off for now: only listed if an old run has some */}
             {TYPES.some((t) => categoryLevel(save, t.id, 'see') > 0 || categoryLevel(save, t.id, 'like') > 0) && (<>
             <IconText style={styles.section}>⬆️ Category upgrades</IconText>

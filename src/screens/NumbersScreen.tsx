@@ -106,7 +106,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
   const packKindShare = shares(Object.fromEntries(packKinds.map(([k, v]) => [k, v.weight])) as Record<string, number>);
   const tierShare = shares(Object.fromEntries(Object.entries(b.packs.tiers).map(([k, v]) => [k, v.weightMult])) as Record<string, number>);
   const KIND_NAME: Record<string, string> = { friends: 'Friend Requests', phone: 'Account Pack', feed: 'Feed Pack', items: 'Item Pack', category: 'Boost Pack' };
-  const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', feed: 'Feed tweak', category: 'Post upgrade', friends: 'Friend', items: 'Item' };
+  const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', category: 'Post upgrade', friends: 'Friend', items: 'Item' };
 
   const pe = b.playables;
   const firstPlayable = pe.chances[0] ?? 0;
@@ -126,7 +126,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, gap: 14 }}>
         <Section title="Categories">
           <Table head={['Category', 'Shows up', 'Seen', 'Like', 'Sleepiness']} flex={[1.5, 1, 1, 1, 1]} rows={feedRows} />
-          <Note text={`"Shows up": share of the feed before upgrades and feed tweaks. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own. A feed tweak moves a category ±${pct(b.typeBias.stepPct)} per level (max ±${b.typeBias.maxLevel}).`} />
+          <Note text={`"Shows up": share of a feed rolled without a deck. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own.`} />
           <Note text="Linked effects (a post's combo, Next [X] post) only point at the post's own category or its pair partner." />
         </Section>
         <Section title="Post upgrades (Boost pack)">

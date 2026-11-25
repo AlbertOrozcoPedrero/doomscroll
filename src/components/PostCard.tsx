@@ -169,7 +169,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
 }
 
 /** What a pack's cards are, for "5 items, pick 1" */
-const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', phone: 'account upgrades', feed: 'feed tweaks', category: 'category upgrades' };
+const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', phone: 'account upgrades', category: 'category upgrades' };
 
 /** A linked effect, compact: [link] [Pets] ×2 (or +3) */
 function linkText(c: { type: TypeId; mult?: number; add?: number }): string {

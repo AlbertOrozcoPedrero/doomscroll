@@ -124,7 +124,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
         )}
         {o.sold && (
           <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <Text style={styles.stamp}>{o.kind === 'friends' ? 'SENT' : o.kind === 'feed' ? 'USED' : 'SOLD'}</Text>
+            <Text style={styles.stamp}>{o.kind === 'friends' ? 'SENT' : 'SOLD'}</Text>
           </View>
         )}
       </Pressable>

@@ -61,7 +61,6 @@ function EFFECT_GROUPS(): GroupDef[] {
     { id: 'combos', label: 'Combos' },
     { id: 'charges', label: 'Charges & shop' },
     { id: 'sleep', label: 'Sleepiness' },
-    { id: 'feed', label: 'Feed' },
     { id: 'reveal', label: 'Reveal' },
     { id: 'special', label: 'Special' },
   ];
@@ -87,7 +86,6 @@ function effectGroup(h: Hooks, text: string, special?: boolean): string {
   if (h.comboBonus || h.seenComboChance) return 'combos';
   if (h.sleepMult || h.sleepFlat) return 'sleep';
   if (h.extraLikes || h.freeRefreshes) return 'charges';
-  if (h.typeWeight) return 'feed';
   if (h.foresee) return 'reveal';
   return 'dopamine';
 }

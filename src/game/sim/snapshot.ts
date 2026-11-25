@@ -56,7 +56,6 @@ export function catalog(): CatalogEntry[] {
   const good = TYPES.filter((t) => t.positive).map((t) => t.id);
   for (const t of good) entry('category', t);
   entry('category', GOING_VIRAL);
-  for (const t of good) entry('feed', `${t}:1`);
   for (const u of UPGRADES) {
     const b = getBalance('normal');
     out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: plain(`Level 1: ${u.describe(1, b)} · Level 2: ${u.describe(2, b)}`) });

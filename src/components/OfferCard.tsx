@@ -18,7 +18,6 @@ import { FriendAvatar } from './Friends';
 /** Card colour per offer kind (matches the pack colours). */
 export const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
   phone: { from: '#3a5bd9', to: '#1d2770', label: 'ACCOUNT' },
-  feed: { from: '#e8833a', to: '#a3264f', label: 'TREND' },
   category: { from: '#24a878', to: '#0e5446', label: 'CATEGORY' },
   friends: { from: '#d64f8e', to: '#4b2bb0', label: 'FRIEND' },
   items: { from: '#9d5ce8', to: '#43198c', label: 'ITEM' },
@@ -38,17 +37,6 @@ export function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: s
     );
   if (kind === 'items') return <ItemTile itemKey={keyId} size={big * 1.1} />;
   if (kind === 'phone') return <UpgradeGlyph emoji={UPGRADES.find((u) => u.id === keyId)?.emoji ?? '📱'} size={big} />;
-  if (kind === 'feed') {
-    const [type, dir] = keyId.split(':') as [TypeId, string];
-    return (
-      <View>
-        <TypeIcon type={type} size={big} strokeWidth={1.8} />
-        <View style={[styles.badge, { backgroundColor: dir === '1' ? '#2fbf71' : colors.danger }]}>
-          <Text style={styles.badgeText}>{dir === '1' ? '+' : '−'}</Text>
-        </View>
-      </View>
-    );
-  }
   // category upgrade: the category's icon with a Seen / Like badge
   const { type, action } = parseCategory(keyId);
   return (
@@ -66,10 +54,6 @@ export function shortName(kind: ShopOffer['kind'], key: string): string {
   if (kind === 'friends') return FRIEND_MAP[key].title.replace(/^The /, '');
   if (kind === 'items') return itemInfo(key).name;
   if (kind === 'phone') return UPGRADES.find((u) => u.id === key)?.name ?? key;
-  if (kind === 'feed') {
-    const [type, dir] = key.split(':') as [TypeId, string];
-    return dir === '1' ? `${TYPE_MAP[type].label} Trend` : `Less ${TYPE_MAP[type].label}`;
-  }
   const { type, action } = parseCategory(key);
   return `${TYPE_MAP[type].label} ${action === 'see' ? 'Seen' : 'Like'}`;
 }
@@ -161,7 +145,6 @@ export function CardTooltip({ offer, save }: { offer: ShopOffer; save: SaveData 
         kind={offer.kind}
         keyId={offer.key}
         fallback={c.description}
-        stepPct={b.typeBias.stepPct}
         seeAmount={b.categoryPerk.seenPerLevel}
         likeAmount={b.categoryPerk.likePerLevel}
         change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}

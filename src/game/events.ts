@@ -45,10 +45,6 @@ export type Action =
   | { kind: 'combo'; type: TypeId; mult?: number; add?: number; window: number; emoji?: string; untilHit?: boolean }
   /** + base Seen 🧠 on that category tonight */
   | { kind: 'buff'; type: TypeId; seenAdd: number }
-  /** That category shows up × mult as often tonight */
-  | { kind: 'feedTonight'; type: TypeId; mult: number }
-  /** run: Show more / less levels */
-  | { kind: 'feedLevel'; type: TypeId; amount: number }
   /** run: category upgrade levels */
   | { kind: 'categoryLevel'; type: TypeId; action: 'see' | 'like'; amount: number }
   /** An item goes into your bag */
@@ -66,7 +62,7 @@ export type Action =
   /** Reveal this many more upcoming posts tonight (on top of your own); 1 less each scroll */
   | { kind: 'reveal'; amount: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'leave', 'reveal'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'combo', 'buff', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'leave', 'reveal'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -83,7 +79,6 @@ export interface ActionCtx {
   b: Balance;
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
-  typeBias: Record<TypeId, number>;
   /** The run, for handlers that read it */
   run?: RunInfo;
 }
@@ -91,35 +86,29 @@ export interface ActionCtx {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const validType = (t: unknown): t is TypeId => typeof t === 'string' && t in TYPE_MAP;
-/** Category actions never target ads (they'd cancel the ad penalty; ads have the Ad Blocker) */
+/** Category actions never target ads (they'd cancel the ad penalty) */
 const feedType = (t: unknown): t is TypeId => validType(t) && t !== 'ads';
 /** A usable, non-zero amount */
 const amt = (v: unknown): v is number => ok(v) && Math.round(v) !== 0;
 
-/** Actions that change which posts show up (the pre-generated next post must be re-rolled). */
-export const affectsFeed = (a: Action) => a.kind === 'feedTonight' || a.kind === 'feedLevel';
-
 // ---------- run levels (save + tonight's delta) ----------
 export const catLevel = (actx: ActionCtx, d: RunDelta | undefined, which: 'see' | 'like', t: TypeId) =>
   clamp((which === 'see' ? actx.catSeen : actx.catLike)[t] + ((which === 'see' ? d?.catSeen : d?.catLike)?.[t] ?? 0), 0, actx.b.categoryPerk.maxLevel);
-export const biasLevel = (actx: ActionCtx, d: RunDelta | undefined, t: TypeId) =>
-  clamp(actx.typeBias[t] + (d?.typeBias?.[t] ?? 0), -actx.b.typeBias.maxLevel, actx.b.typeBias.maxLevel);
 
 /** Merges a night's run delta into save-like levels (clamped). */
-export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLike: Record<TypeId, number>; typeBias: Record<TypeId, number> }>(
+export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLike: Record<TypeId, number> }>(
   levels: T,
   d: RunDelta | undefined,
   b: Balance,
 ): T {
   if (!d) return levels;
-  const actx: ActionCtx = { b, catSeen: levels.catSeen, catLike: levels.catLike, typeBias: levels.typeBias };
+  const actx: ActionCtx = { b, catSeen: levels.catSeen, catLike: levels.catLike };
   const map = (rec: Record<TypeId, number>, f: (t: TypeId) => number) =>
     Object.fromEntries((Object.keys(rec) as TypeId[]).map((t) => [t, f(t)])) as Record<TypeId, number>;
   return {
     ...levels,
     catSeen: map(levels.catSeen, (t) => catLevel(actx, d, 'see', t)),
     catLike: map(levels.catLike, (t) => catLevel(actx, d, 'like', t)),
-    typeBias: map(levels.typeBias, (t) => biasLevel(actx, d, t)),
   };
 }
 
@@ -144,10 +133,6 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return `If next is [type:${a.type}]${a.window === 1 ? '' : ` (×${a.window})`}: ${a.add ? `[see] [+${a.add}]` : `[both] [mult:${a.mult ?? 1}]`}`;
     case 'buff':
       return `[see] [type:${a.type}] [+${a.seenAdd}] tonight`;
-    case 'feedTonight':
-      return `[type:${a.type}] ${a.mult >= 1 ? '+' : '−'}${Math.round(Math.abs(a.mult - 1) * 100)}% frequency tonight`;
-    case 'feedLevel':
-      return `Show ${a.amount >= 0 ? 'more' : 'less'} [type:${a.type}] ${signed(a.amount)} level`;
     case 'categoryLevel':
       return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
     case 'item':
@@ -218,16 +203,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     }
     case 'buff':
       if (feedType(a.type) && amt(a.seenAdd)) n = { ...night, buffs: [...night.buffs, { source, type: a.type, seenAdd: Math.round(a.seenAdd) } as NightBuff] };
-      break;
-    case 'feedTonight':
-      if (feedType(a.type) && ok(a.mult) && a.mult >= 0 && a.mult !== 1) n = { ...night, buffs: [...night.buffs, { source, type: a.type, weightMult: Math.min(a.mult, 10) }] };
-      break;
-    case 'feedLevel':
-      if (feedType(a.type) && amt(a.amount)) {
-        const m = b.typeBias.maxLevel;
-        const d = addDelta(night.runDelta.typeBias, a.type, actx.typeBias[a.type], Math.round(a.amount), -m, m);
-        if (d) n = { ...night, runDelta: { ...night.runDelta, typeBias: d } };
-      }
       break;
     case 'categoryLevel': {
       if (!feedType(a.type) || !amt(a.amount)) break;

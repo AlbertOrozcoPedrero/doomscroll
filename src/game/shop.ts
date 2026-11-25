@@ -1,6 +1,6 @@
 /**
  * Morning shop: a random selection each day (single offers of any kind + packs).
- * Kinds: Account upgrades (id 'phone'), feed tweaks, category upgrades, friends, items.
+ * Kinds: Account upgrades (id 'phone'), category upgrades, friends, items.
  * Packs: open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
 import { sum } from './hooks';
@@ -9,7 +9,7 @@ import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
-import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
+import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
 import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
@@ -19,7 +19,7 @@ import { FriendRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState,
 export type PackKind = ShopOfferKind;
 
 /** What each kind is called in the UI ('phone' is the Account) */
-export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', feed: 'Feed', category: 'Boost', friends: 'Friend', items: 'Item' };
+export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', category: 'Boost', friends: 'Friend', items: 'Item' };
 
 export interface PackDef {
   id: string;
@@ -47,7 +47,7 @@ export type PackTier = 'basic' | 'trending' | 'viral';
 /** Tier of a pack, for its look (silver = Trending: more cards, gold = Viral: keep more) */
 export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
   p.picks > BASE.packs.tiers.basic.picks ? 'viral' : p.size > BASE.packs.tiers.basic.size ? 'trending' : 'basic';
-export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'feed', 'category', 'items'];
+export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'category', 'items'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -82,30 +82,10 @@ function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = (
   return out;
 }
 
-/** Categories that are bad for you: the shop only offers "Show less" for them */
-const NEGATIVE: TypeId[] = TYPES.filter((t) => !t.positive && t.id !== 'ads').map((t) => t.id);
-
 function phoneKeys(save: SaveData): UpgradeId[] {
   const b = runBalance(save);
   return offeredUpgrades(b).filter((u) => save.upgrades[u.id] < upgradeMaxLevel(u.id, b)).map((u) => u.id);
 }
-function feedKeys(save: SaveData): string[] {
-  const b = runBalance(save);
-  const out: string[] = [];
-  for (const t of TYPES) {
-    if (t.id === 'ads') continue;
-    const lvl = save.typeBias[t.id];
-    // [Category] Trends: only "more", only good categories (no "less" for now)
-    if (lvl < b.typeBias.maxLevel && !NEGATIVE.includes(t.id)) out.push(`${t.id}:1`);
-  }
-  return out;
-}
-const feedWeight = (key: string) => {
-  const [type, dir] = key.split(':');
-  const neg = NEGATIVE.includes(type as TypeId);
-  const w = BASE.shop.feedOfferWeights;
-  return dir === '1' ? w.more : neg ? w.lessBad : w.lessGood; // mostly "more good stuff" / "less bad stuff"
-};
 /** Category upgrade keys are `${type}:see` or `${type}:like` (good categories only). */
 /** The Boost pack's rare card: every good category +1 post level */
 export const GOING_VIRAL = 'viral';
@@ -137,15 +117,8 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
   if (kind === 'phone') {
     const u = UPGRADES.find((x) => x.id === key)!;
     const lvl = save.upgrades[u.id];
-    // "Ad Blocker · Lvl 2/5": the level you'd get
+    // "Reveal · Lvl 2/5": the level you would get
     return { kind, key, icon: u.emoji, title: `${u.name} · ${levelLabel(lvl + 1, upgradeMaxLevel(u.id, b))}`, description: u.describe(lvl + 1, b) };
-  }
-  if (kind === 'feed') {
-    const [type, dir] = key.split(':') as [TypeId, string];
-    const t = TYPE_MAP[type];
-    return dir === '1'
-      ? { kind, key, icon: t.icon, title: `${t.label} Trend`, description: `[type:${type}] shows up +${Math.round(b.typeBias.stepPct * 100)}% for the rest of the run (stacks)` }
-      : { kind, key, icon: t.icon, title: `Show less ${t.label}`, description: `Frequency −${Math.round(b.typeBias.stepPct * 100)}%` };
   }
   if (key === GOING_VIRAL) return { kind, key, icon: '🔥', title: 'Going Viral', description: 'Every good category: +1 post level', rarity: 'rare' };
   const { type } = parseCategory(key);
@@ -170,7 +143,6 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   const pools: Record<ShopOfferKind, string[]> = {
     // vouchers mode: account upgrades only as the week's vouchers
     phone: usesVouchers(save) ? [] : phoneKeys(save),
-    feed: feedKeys(save),
     category: categoryKeys(save),
     friends: friendCandidates(save).map((f) => f.id),
     items: itemKeysFor(save),
@@ -182,9 +154,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
     if (!avail.length) break;
     const kind = weightedPick(rng, avail, avail.map((k) => b.shop.offerKindWeights[k]));
     const key =
-      kind === 'feed'
-        ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight))
-        : kind === 'items'
+      kind === 'items'
           ? weightedPick(rng, pools.items, pools.items.map((k) => itemWeight(k, b)))
           : kind === 'friends'
             ? weightedPick(rng, pools.friends, friendOfferWeights(save, pools.friends.map((id) => ({ id }))))
@@ -210,7 +180,6 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
   const rng = rngFor(save.seed, 'prize', save.day, key);
   const pools: Record<ShopOfferKind, string[]> = {
     phone: phoneKeys(save),
-    feed: feedKeys(save),
     category: categoryKeys(save),
     friends: friendsFull(save) ? [] : friendCandidates(save).map((f) => f.id),
     items: itemKeysFor(save),
@@ -222,9 +191,7 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
     if (!avail.length) break;
     const kind = weightedPick(rng, avail, avail.map((k) => b.shop.offerKindWeights[k]));
     const key =
-      kind === 'feed'
-        ? weightedPick(rng, pools.feed, pools.feed.map(feedWeight))
-        : kind === 'items'
+      kind === 'items'
           ? weightedPick(rng, pools.items, pools.items.map((k) => itemWeight(k, b)))
           : kind === 'friends'
             ? weightedPick(rng, pools.friends, friendOfferWeights(save, pools.friends.map((id) => ({ id }))))
@@ -263,10 +230,6 @@ export function buyVoucher(save: SaveData, id: string): SaveData {
 export function offerCost(save: SaveData, offer: ShopOffer): number | null {
   const b = runBalance(save);
   if (offer.kind === 'phone') return upgradeCost(offer.key as UpgradeId, save.upgrades[offer.key as UpgradeId], b);
-  if (offer.kind === 'feed') {
-    const [type, dir] = offer.key.split(':');
-    return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
-  }
   if (offer.kind === 'friends') return friendsFull(save) || save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[offerRarity(offer.key)], b);
   // a full bag (3 items) can't take another: "Full"
   if (offer.kind === 'items') return itemsFull(save) ? null : b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
@@ -280,10 +243,7 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
   if (!offer || offer.sold) return save;
   let next = save;
   if (offer.kind === 'phone') next = buyUpgrade(save, offer.key as UpgradeId);
-  else if (offer.kind === 'feed') {
-    const [type, dir] = offer.key.split(':');
-    next = shiftTypeBias(save, type as TypeId, Number(dir) as 1 | -1);
-  } else if (offer.kind === 'friends' || offer.kind === 'items') {
+  else if (offer.kind === 'friends' || offer.kind === 'items') {
     const c = offerCost(save, offer);
     if (c === null || save.clout < c) return save;
     const paid = { ...save, clout: save.clout - c };
@@ -340,7 +300,6 @@ export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
     return sample(rng, cands, pack.size, (f) => w.get(f.id) ?? 0).map((f) => f.id);
   }
   if (pack.kind === 'phone') return sample(rng, phoneKeys(save), pack.size);
-  if (pack.kind === 'feed') return sample(rng, feedKeys(save), pack.size, feedWeight);
   // the Item pack offers the same items, with the same odds, as single item offers
   if (pack.kind === 'items') return sample(rng, itemKeysFor(save), pack.size, (k) => itemWeight(k, b));
   return sample(rng, categoryKeys(save), pack.size, categoryWeight(b));
@@ -395,11 +354,6 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
     case 'phone':
       next = buyUpgrade(free, choice.key as UpgradeId);
       break;
-    case 'feed': {
-      const [type, dir] = choice.key.split(':');
-      next = shiftTypeBias(free, type as TypeId, Number(dir) as 1 | -1);
-      break;
-    }
     default: {
       if (choice.key === GOING_VIRAL) next = levelUpPosts(free, GOOD_TYPES);
       else {
@@ -527,15 +481,6 @@ export function describeChange(save: SaveData, kind: PackKind, key: string): { f
     const l = save.upgrades[u.id];
     // the first level just says what it does; after that, "now → next"
     return l === 0 ? null : { from: u.describe(l, b), to: u.describe(l + 1, b) };
-  }
-  if (kind === 'feed') {
-    const [type, dir] = key.split(':');
-    const l = save.typeBias[type as TypeId];
-    const pct = (lv: number) => {
-      const v = Math.round(lv * b.typeBias.stepPct * 100);
-      return v === 0 ? '0%' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`;
-    };
-    return { from: pct(l), to: pct(l + Number(dir)) };
   }
   if (kind === 'category') {
     // post upgrades say it all in their description (Seen / Like at the new level)

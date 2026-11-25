@@ -1,4 +1,4 @@
-import { Hooks, HookState, applyTraced, product, sleepFlat, sum, typeWeightMult } from './hooks';
+import { Hooks, HookState, applyTraced, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -6,8 +6,8 @@ import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
-import { defaultTypeRecord, sleepMultiplier, typeBiasWeight } from './economy';
-import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
+import { defaultTypeRecord, sleepMultiplier } from './economy';
+import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, randomDeckItemKey } from './items';
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, FILTERS, postIs } from './deck';
 import { rollGiftPack } from './shop';
@@ -38,7 +38,6 @@ import {
 export interface Ctx {
   b: Balance;
   upgrades: Upgrades;
-  typeBias: Record<TypeId, number>;
   /** Category upgrade levels (Seen / Like) */
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
@@ -64,7 +63,6 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   return {
   b: runBalance(save),
   upgrades: save.upgrades,
-  typeBias: save.typeBias,
   catSeen: save.catSeen,
   catLike: save.catLike,
   // the location's always-on effects (none yet) run first, then friends
@@ -90,12 +88,9 @@ export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location'>, day
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
 
-export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
-  const hooks = typeWeightMult(ctx.hooks, type);
-  if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight;
-  // tonight's Spotlight / Mute (items or event actions)
-  const tonight = (feed.buffs ?? []).reduce((acc, bf) => (bf.type === type && bf.weightMult !== undefined ? acc * Math.max(0, bf.weightMult) : acc), 1);
-  return hooks * tonight * TYPE_MAP[type].baseWeight * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
+/** How often a category shows up in a post rolled without a deck card (balance → categories weight) */
+export function typeWeight(_ctx: Ctx, _feed: FeedState, type: TypeId): number {
+  return TYPE_MAP[type].baseWeight;
 }
 
 /** Ads can't be liked. */
@@ -252,18 +247,15 @@ export function rollItemKey(ctx: Pick<Ctx, 'b' | 'catSeen'>, rng: Rng): string {
 const OPTS = { itemName: (k: string) => itemInfo(k).name };
 
 /**
- * Sends an event to friends and applies what they do. If it changed the feed rules,
- * the pre-generated next post is re-rolled; if it filled the sleep bar, the night ends.
+ * Sends an event to friends and applies what they do; if it filled the sleep bar, the night ends.
  */
 function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
   const out = dispatch(ctx, ctx.hooks, n, event, OPTS);
   return settle(ctx, n, out);
 }
-/** After actions ran: re-roll the upcoming post if the feed changed, then check the end. */
-function settle(ctx: Ctx, before: NightState, out: NightState): NightState {
-  const feedChanged = out.runDelta?.typeBias !== before.runDelta?.typeBias || out.buffs.some((bf, k) => bf.weightMult !== undefined && before.buffs[k] !== bf);
-  const next = checkEnd(out);
-  return feedChanged && !next.ended && next.posts.length > next.index + 1 ? refreshUpcoming(ctx, next) : next;
+/** After actions ran: check the end. */
+function settle(_ctx: Ctx, _before: NightState, out: NightState): NightState {
+  return checkEnd(out);
 }
 
 /**
@@ -989,10 +981,10 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
     runCounts: addRunCounts(save.runCounts, r),
     nextNightBuffs: [],
     items: save.items,
-    // category / feed levels earned tonight (items, events)
+    // category levels earned tonight (items, events)
     ...(() => {
-      const { catSeen, catLike, typeBias } = applyRunDelta(save, r.runDelta, b);
-      return { catSeen, catLike, typeBias };
+      const { catSeen, catLike } = applyRunDelta(save, r.runDelta, b);
+      return { catSeen, catLike };
     })(),
     shop: null,
     // clout: tonight's pay (only if you passed), interest on what you held, #motivation likes

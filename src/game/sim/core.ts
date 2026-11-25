@@ -206,14 +206,12 @@ export interface RunRecord {
 export const levelsOf = (s: SaveData) =>
   Object.values(s.catSeen).reduce((a, v) => a + v, 0) +
   Object.values(s.catLike).reduce((a, v) => a + v, 0) +
-  Object.values(s.typeBias).reduce((a, v) => a + Math.abs(v), 0) +
   Object.values(s.upgrades).reduce((a, v) => a + v, 0);
 
 /** Is a pack / offer / card of this kind allowed with these components off? */
 export function kindAllowed(kind: string, off: Set<Component>): boolean {
   if (kind === 'friends') return !off.has('friends');
   if (kind === 'items') return !off.has('items');
-  if (kind === 'feed') return true; // Trend offers are retired (weight 0)
   if (kind === 'category') return !off.has('boosts');
   if (kind === 'phone') return !off.has('vouchers');
   return true;

@@ -498,7 +498,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           )}
         </View>
         <View style={styles.cardText}>
-          <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} stepPct={b.typeBias.stepPct} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={change} />
+          <ChoiceDetail kind={c.kind} keyId={c.key} fallback={c.description} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={change} />
         </View>
         <View style={{ height: 14 }} />
         {taken && (

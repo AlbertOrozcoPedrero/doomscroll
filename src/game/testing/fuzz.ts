@@ -22,7 +22,7 @@ import {
   tick,
   useItem,
 } from '../engine';
-import { Action, ACTION_KINDS, catLevel, biasLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
+import { Action, ACTION_KINDS, catLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
 import { FRIENDS } from '../friends';
 import { allItemKeys, isItemKey } from '../items';
 import { pick, rngFor, Rng } from '../rng';
@@ -93,7 +93,6 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   if (n.posts.some((p, i) => p.index !== i)) fail('post indices out of order', where);
   for (const p of n.posts) if (!Number.isInteger(p.viewReward) || !Number.isInteger(p.likeReward)) fail(`post ${p.id} reward not integer`, where);
   for (const c of n.activeCombos) if (c.remaining < 1 || c.mult < 1) fail(`combo ${c.key} remaining ${c.remaining} mult ${c.mult}`, where);
-  for (const bf of n.buffs) if (bf.weightMult !== undefined && bf.weightMult < 0) fail('negative weight buff', where);
   const keys = new Set(n.activeCombos.map((c) => c.key));
   if (keys.size !== n.activeCombos.length) fail(`duplicate combo keys ${n.activeCombos.map((c) => c.key).join(',')}`, where);
   // effective run levels (save + tonight) stay in range, and so does the stored delta
@@ -102,8 +101,6 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
       const raw = (w === 'see' ? ctx.catSeen : ctx.catLike)[t.id] + ((w === 'see' ? n.runDelta.catSeen : n.runDelta.catLike)?.[t.id] ?? 0);
       if (raw < 0 || raw > b.categoryPerk.maxLevel || raw !== catLevel(ctx, n.runDelta, w, t.id)) fail(`run level ${w} ${t.id} = ${raw}`, where);
     }
-    const bias = ctx.typeBias[t.id] + (n.runDelta.typeBias?.[t.id] ?? 0);
-    if (Math.abs(bias) > b.typeBias.maxLevel || bias !== biasLevel(ctx, n.runDelta, t.id)) fail(`run bias ${t.id} = ${bias}`, where);
   }
 }
 
@@ -121,7 +118,6 @@ export function checkSave(s: SaveData, where: string) {
   if (s.clout < 0) fail(`dopamine ${s.clout}`, where);
   for (const u of UPGRADES) if (s.upgrades[u.id] < 0 || s.upgrades[u.id] > upgradeMaxLevel(u.id, b)) fail(`upgrade ${u.id} ${s.upgrades[u.id]}`, where);
   for (const t of TYPES) {
-    if (Math.abs(s.typeBias[t.id]) > b.typeBias.maxLevel) fail(`typeBias ${t.id} ${s.typeBias[t.id]}`, where);
     for (const rec of [s.catSeen, s.catLike]) if (rec[t.id] < 0 || rec[t.id] > b.categoryPerk.maxLevel) fail(`category level ${t.id} ${rec[t.id]}`, where);
   }
   if (new Set(s.friends).size !== s.friends.length) fail(`a friend twice: ${s.friends.join(',')}`, where);
@@ -161,10 +157,6 @@ function randomAction(r: Rng): Action {
       return r() < 0.5 ? { kind, type: t, mult: 1 + Math.floor(r() * 3), window: 1 + Math.floor(r() * 3) } : { kind, type: t, add: 1 + Math.floor(r() * 10), window: 1 + Math.floor(r() * 3) };
     case 'buff':
       return { kind, type: t, seenAdd: amt };
-    case 'feedTonight':
-      return { kind, type: t, mult: Math.round(r() * 300) / 100 };
-    case 'feedLevel':
-      return { kind, type: t, amount: Math.round((r() - 0.5) * 4) };
     case 'categoryLevel':
       return { kind, type: t, action: r() < 0.5 ? 'see' : 'like', amount: Math.round((r() - 0.4) * 4) };
     case 'item':
@@ -197,7 +189,6 @@ export function chaosListeners(count = 2): Hooks[] {
           out.push(
             { kind: 'dopamine', amount: NaN } as Action,
             { kind: 'combo', type: 'pets', mult: 1e9, window: -4 },
-            { kind: 'feedTonight', type: 'food', mult: 1e9 },
             { kind: 'charges', charge: 'likes' } as unknown as Action,
             { kind: 'item', key: 'tagboost:cute' },
             { kind: 'buff', type: 'nope' as TypeId, seenAdd: 3 },
@@ -301,5 +292,5 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
     if (save.runWon) break;
     save = morning(save, r);
   }
-  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike, save.typeBias, save.items, save.friends]) };
+  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike, save.items, save.friends]) };
 }

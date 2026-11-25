@@ -9,7 +9,7 @@ import { FRIEND_MAP, FRIENDS } from '../friends';
 import { breakdownLines } from '../breakdown';
 import { ctxFromSave as ctxFS, startNight as sN, nextPost as nP } from '../engine';
 import { skipNight } from '../run';
-import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
+import { buyUpgrade, newSave, upgradeCost } from '../economy';
 import { addFriend, applyChoice, friendCandidates, unfriend, buyOffer, ensureShop, friendsFull, offerCost, openPack, PACK_MAP, packCost, reroll } from '../shop';
 import {
   applyResult,
@@ -138,11 +138,6 @@ describe('engine regression checks', () => {
   s = buyUpgrade(s, 'likes');
   assert.equal(s.upgrades.likes, 1);
   assert.equal(s.clout, 10000 - upgradeCost('likes', 0, getBalance('normal')));
-  s = shiftTypeBias(s, 'travel', 1);
-  assert.equal(s.typeBias.travel, 1);
-  const before = s.clout;
-  s = shiftTypeBias(s, 'travel', -1);
-  assert.equal(s.clout, before, 'moving bias back to 0 is free');
   // ads: no interactions, always bad; battery only drains on swipe
   let ad = startNight(save);
   for (let i = 0; i < 300 && ad.posts[ad.index].type !== 'ads'; i++) ad = nextPost(ctx, { ...ad, sleepiness: 0 });

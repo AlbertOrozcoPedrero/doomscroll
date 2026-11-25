@@ -93,21 +93,9 @@ describe('run changes (runDelta)', () => {
     let n = startNight(save);
     n = applyAction(ctx, n, { kind: 'categoryLevel', type: 'food', action: 'like', amount: 99 }, 't');
     n = applyAction(ctx, n, { kind: 'categoryLevel', type: 'fitness', action: 'see', amount: -5 }, 't');
-    n = applyAction(ctx, n, { kind: 'feedLevel', type: 'ads', amount: -99 }, 't');
     const after = applyResult(save, finishNight(ctx, { ...n, ended: 'asleep' }));
     expect(after.catLike.food).toBe(ctx.b.categoryPerk.maxLevel);
     expect(after.catSeen.fitness).toBe(0);
-    expect(after.typeBias.ads).toBe(-ctx.b.typeBias.maxLevel);
-  });
-
-  it('feed actions change the odds and re-roll the upcoming post', () => {
-    const ctx = ctxFromSave(save);
-    const n = startNight(save);
-    const w0 = typeWeight(ctx, n, 'food');
-    const muted = applyAction(ctx, n, { kind: 'feedTonight', type: 'food', mult: 0.5 }, 't');
-    expect(typeWeight(ctx, muted, 'food')).toBeCloseTo(w0 * 0.5);
-    const lit = applyAction(ctx, n, { kind: 'feedTonight', type: 'food', mult: 1.5 }, 't');
-    expect(typeWeight(ctx, lit, 'food')).toBeCloseTo(w0 * 1.5);
   });
 });
 

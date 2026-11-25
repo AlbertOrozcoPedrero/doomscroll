@@ -15,7 +15,7 @@
  *
  * Deck items (tarot style, family 'deck'): using one shows balance.deck.choices random posts of your deck
  * (never ads); you pick up to balance.deck.picks and they change for the rest of the run: Glow Up → rare,
- * Go Viral → viral, Rebrand: [Suit] → that category. (Tune In items are retired: no more random feed.)
+ * Go Viral → viral, Rebrand: [Suit] → that category.
  *
  * Every item shows the same bag icon on a square tile: the rarity on the border + a letter (top left)
  * and a badge for what it does (bottom right).
@@ -277,7 +277,6 @@ const pct = (m: number) => Math.round(Math.abs(m - 1) * 100);
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
-  if (b.weightMult !== undefined && b.type) parts.push(`[type:${b.type}] ${b.weightMult >= 1 ? '+' : '−'}${pct(b.weightMult)}% frequency`);
   if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
   return parts.join(', ');
 }

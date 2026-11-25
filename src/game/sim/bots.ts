@@ -141,7 +141,7 @@ function gainOf(save: SaveData, after: SaveData, kind: string, night: Policy, en
 /** Quick order for cards picked mid-night (no what-ifs there) */
 function quickCardScore(save: SaveData, c: Choice, taste: Taste): number {
   const r = { common: 1, uncommon: 2, rare: 3, legend: 4 }[c.rarity ?? 'common'] ?? 1;
-  const base = c.kind === 'friends' ? 6 : c.kind === 'category' ? 5 : c.kind === 'phone' ? 4 : c.kind === 'feed' ? 3 : 2;
+  const base = c.kind === 'friends' ? 6 : c.kind === 'category' ? 5 : c.kind === 'phone' ? 4 : 2;
   return (base + r) * taste(save, c.kind, c.key);
 }
 
@@ -259,13 +259,12 @@ export const lookaheadBot = makeSmart('lookahead', 'Lookahead', true, { skip: 1 
 
 /** The category a specialist plays: the good one it has most levels in (a seeded one at first) */
 const petOf = (s: SaveData): TypeId => {
-  const lv = (t: TypeId) => (s.catSeen[t] ?? 0) + (s.catLike[t] ?? 0) + Math.max(0, s.typeBias[t] ?? 0);
+  const lv = (t: TypeId) => (s.catSeen[t] ?? 0) + (s.catLike[t] ?? 0);
   const best = [...GOOD_TYPES].sort((a, z) => lv(z) - lv(a))[0];
   return lv(best) > 0 ? best : GOOD_TYPES[s.seed % GOOD_TYPES.length];
 };
 const keyType = (kind: string, key: string): TypeId | null => {
   if (kind === 'category') return key === 'viral' ? null : parseCategory(key).type;
-  if (kind === 'feed') return key.split(':')[0] as TypeId;
   return null;
 };
 export const specialistBot = makeSmart('specialist', 'Specialist', true, {

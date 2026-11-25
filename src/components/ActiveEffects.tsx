@@ -34,11 +34,9 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
   for (const t of TYPES) {
     const see = d.catSeen?.[t.id] ?? 0;
     const like = d.catLike?.[t.id] ?? 0;
-    const bias = d.typeBias?.[t.id] ?? 0;
     const sg = (v: number) => (v > 0 ? `+${v}` : `−${-v}`);
     if (see) run.push({ source: 'Category upgrade', text: `[see] [type:${t.id}] ${sg(see)} level`, short: `[see] [type:${t.id}] ${sg(see)}` });
     if (like) run.push({ source: 'Category upgrade', text: `[like] [type:${t.id}] ${sg(like)} level`, short: `[like] [type:${t.id}] ${sg(like)}` });
-    if (bias) run.push({ source: 'Feed', text: `[type:${t.id}] frequency ${sg(bias)} level`, short: `[type:${t.id}] ${sg(bias)}` });
   }
   // what triggers did tonight, newest first
   const log = (night.eventLog ?? []).slice(-8).reverse().map((e) => ({ source: e.source, text: e.text, short: e.text }));

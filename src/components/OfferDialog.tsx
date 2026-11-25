@@ -73,9 +73,9 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
   };
 
   // Trends are used right away (they crumble), so their button says Use
-  const verb = offer.kind === 'friends' ? 'Add' : offer.kind === 'feed' ? 'Use' : 'Buy';
+  const verb = offer.kind === 'friends' ? 'Add' : 'Buy';
   const label = offer.sold
-    ? owned ? 'Added' : offer.kind === 'feed' ? 'Used' : 'Sold'
+    ? owned ? 'Added' : 'Sold'
     : cost === null
       ? offer.kind === 'friends' ? (owned ? 'Already your friend' : 'Friends full') : 'Full'
       : `${verb} · 👑 ${cost}`;
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   packTier: { color: colors.textDim, fontWeight: '700', fontSize: 13, textAlign: 'center', marginTop: -10 },
 });
 
-const PACK_WHAT: Record<string, string> = { friends: 'friend suggestions', phone: 'account upgrades', feed: 'feed tweaks', category: 'category upgrades', items: 'items' };
+const PACK_WHAT: Record<string, string> = { friends: 'friend suggestions', phone: 'account upgrades', category: 'category upgrades', items: 'items' };
 
 /**
  * Tapping a pack: the same kind of confirm screen as an offer, with the pack itself floating in the

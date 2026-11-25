@@ -237,9 +237,6 @@ const styles = StyleSheet.create({
   title: { color: '#fff', fontWeight: '800', fontSize: 15 },
   detail: { color: '#fff', fontSize: 13, marginTop: 2 },
   gain: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },
-  sign: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  signH: { position: 'absolute', width: 11, height: 2.6, borderRadius: 1.5, backgroundColor: '#fff' },
-  signV: { position: 'absolute', width: 2.6, height: 11, borderRadius: 1.5, backgroundColor: '#fff' },
   from: { color: 'rgba(255,255,255,0.55)', fontWeight: '700' },
   arrow: { color: 'rgba(255,255,255,0.55)', fontWeight: '900' },
   to: { fontWeight: '900' },
@@ -271,28 +268,8 @@ const ACTION_LOOK = {
   like: { icon: 'heart', border: '#ff6b9a', color: '#ff8fb1', fill: '#ff8fb1', label: 'Like' },
 } as const;
 
-/** Green + / red − badge for "show more / less". */
-export function SignBadge({ dir }: { dir: 1 | -1 }) {
-  return (
-    <View style={[styles.sign, { backgroundColor: dir > 0 ? '#2fbf71' : '#ff4d4d' }]}>
-      {/* drawn, not a glyph, so it's perfectly centred on every platform */}
-      <View style={styles.signH} />
-      {dir > 0 && <View style={styles.signV} />}
-    </View>
-  );
-}
-
 /** Title for a shop offer / pack card, with categories and tags boxed like everywhere else. */
 export function ChoiceTitle({ kind, keyId, fallback, level }: { kind: string; keyId: string; fallback: string; level?: number }) {
-  if (kind === 'feed') {
-    const [type, dir] = keyId.split(':') as [TypeId, string];
-    return (
-      <View style={styles.inline}>
-        <SignBadge dir={dir === '1' ? 1 : -1} />
-        <TypeChip type={type} />
-      </View>
-    );
-  }
   // post upgrades / Going Viral: their title says it ("Pets posts · Lvl 2")
   if (kind === 'category' && !keyId.includes(':')) return <Text style={styles.title}>{fallback}</Text>;
   if (kind === 'category') {
@@ -313,7 +290,6 @@ export function ChoiceDetail({
   kind,
   keyId,
   fallback,
-  stepPct,
   seeAmount,
   likeAmount,
   change,
@@ -321,16 +297,14 @@ export function ChoiceDetail({
   kind: string;
   keyId: string;
   fallback: string;
-  stepPct: number;
   seeAmount: number;
   likeAmount: number;
   /** "now → after" (shop). Without it, the plain effect is shown (pack cards from old code paths). */
   change?: { from: string; to: string } | null;
 }) {
   if (change) {
-    const good = kind !== 'feed' || keyId.endsWith(':1');
-    const toColor = kind === 'phone' ? '#fff' : good ? '#3ddc84' : '#ff5c5c';
-    const lead = kind === 'feed' ? 'Frequency ' : '';
+    const toColor = kind === 'phone' ? '#fff' : '#3ddc84';
+    const lead = '';
     const tail = kind === 'category' ? (keyId.endsWith(':like') ? ' 🧠 per like' : ' 🧠 per view') : '';
     // category upgrades: "+2 → +4 🧠 per view" (the title already says Seen / Like and the category)
     if (kind === 'category')
@@ -357,15 +331,6 @@ export function ChoiceDetail({
         <Text style={styles.arrow}> → </Text>
         <Text style={[styles.to, { color: toColor }]}>{change.to}</Text>
         {tail}
-      </Text>
-    );
-  }
-  if (kind === 'feed') {
-    const more = keyId.endsWith(':1');
-    const pct = Math.round(stepPct * 100);
-    return (
-      <Text style={styles.detail}>
-        Frequency <Text style={{ color: more ? '#3ddc84' : '#ff5c5c', fontWeight: '900' }}>{`${more ? '+' : '−'}${pct}%`}</Text>
       </Text>
     );
   }

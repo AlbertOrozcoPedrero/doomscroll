@@ -78,7 +78,7 @@ function MiniArt({ c, size }: { c: Choice; size: number }) {
   );
 }
 
-/** "Ad Blocker", not "Ad Blocker · Lvl 2/5" (the effect line says what changes) */
+/** "Reveal", not "Reveal · Lvl 2/5" (the effect line says what changes) */
 const shortName = (c: Choice) => (c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title.split(' · ')[0]);
 
 /** The card itself: rarity edge (gold when selected), name, icon, effect */
