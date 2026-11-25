@@ -58,7 +58,7 @@ describe('dealing a night', () => {
   });
 
   it('interruption slots (app promos, playable ads) deal no card', () => {
-    const n = { seed: 5, appAdSlots: [4], playableSlots: [2], deck };
+    const n = { seed: 5, playableSlots: [2], deck };
     expect(deckCardAt(n, 2)).toBeNull();
     expect(deckCardAt(n, 4)).toBeNull();
     expect(deckPosition(n, 5)).toBe(3);
@@ -115,7 +115,7 @@ describe('dealing a night', () => {
 
 describe('scrolled by this pass (Feed view greys them out)', () => {
   const deck = startingDeck(1);
-  const n = (index: number, o: { appAdSlots?: number[]; playableSlots?: number[] } = {}) => ({ seed: 8, appAdSlots: [], playableSlots: [], deck, index, ...o });
+  const n = (index: number, o: { playableSlots?: number[] } = {}) => ({ seed: 8, playableSlots: [], deck, index, ...o });
 
   it('the post on screen and every card before it in this pass', () => {
     expect(dealtThisPass(n(0))).toEqual(new Set([deck[deckOrder(deck, 8, 0)[0]].id]));
@@ -123,7 +123,7 @@ describe('scrolled by this pass (Feed view greys them out)', () => {
   });
 
   it('interruption slots don\'t count', () => {
-    expect(dealtThisPass(n(9, { playableSlots: [3], appAdSlots: [5] })).size).toBe(8);
+    expect(dealtThisPass(n(9, { playableSlots: [3] })).size).toBe(8);
   });
 
   it('the whole deck at the end of a pass; a reshuffle starts again from the first card of the new pass', () => {
@@ -132,7 +132,7 @@ describe('scrolled by this pass (Feed view greys them out)', () => {
   });
 
   it('no deck: nothing', () => {
-    expect(dealtThisPass({ seed: 1, appAdSlots: [], index: 5 }).size).toBe(0);
+    expect(dealtThisPass({ seed: 1, index: 5 }).size).toBe(0);
   });
 });
 

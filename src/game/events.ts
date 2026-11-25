@@ -1,9 +1,9 @@
 /**
- * Event triggers. Apps, friends and items can react to what happens in a night through a CLOSED
+ * Event triggers. Friends and items can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
  *   event (seen / like / share / report / save / follow / combo / item / nightStart)
- *     → handlers on apps (dock order) then friends (`AppHooks.on`)
+ *     → handlers on friends, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
  * Rules that keep it solid:
@@ -299,7 +299,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       const post = night.posts[i];
       const rank = { common: 0, rare: 1, trending: 2, viral: 3 } as const;
       // only a good, ordinary post (no ads / promos / playable ads) that isn't already that rare
-      if (!post || post.appAd || post.playable || !TYPE_MAP[post.type]?.positive || !(a.rarity in rank) || rank[a.rarity] <= rank[post.rarity]) break;
+      if (!post || post.playable || !TYPE_MAP[post.type]?.positive || !(a.rarity in rank) || rank[a.rarity] <= rank[post.rarity]) break;
       // a post already seen: the new edition's effect goes on top of what it's worth now
       const ed = b.editions;
       const k = a.rarity === 'trending' ? 1 + ed.trendingMult : a.rarity === 'viral' ? ed.viralXMult : 1;
@@ -321,7 +321,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     }
     case 'savePost': {
       const post = night.posts[night.index];
-      if (!post || post.saved || post.reported || post.appAd || post.playable || post.type === 'ads') break;
+      if (!post || post.saved || post.reported || post.playable || post.type === 'ads') break;
       const saved: Post = { ...post, saved: true };
       n = { ...night, posts: night.posts.map((q, j) => (j === night.index ? saved : q)), saved: [...night.saved, saved], savedCount: night.savedCount + 1 };
       break;
@@ -363,7 +363,7 @@ function readOnly(n: NightState): NightState {
   return Object.freeze(n);
 }
 
-/** Anything that can react to events: apps (in dock order) and friends. */
+/** Anything that can react to events: friends (in order). */
 export interface EventListener {
   label?: string;
   on?: EventHandlers;

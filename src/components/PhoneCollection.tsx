@@ -1,31 +1,16 @@
-import { levelLabel } from '../game/economy';
 import { UNLIMITED_SLOTS } from '../game/balance';
-import { ReactNode } from 'react';
 import { IconText } from './Icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { APP_MAP, appLevel, appMaxLevel } from '../game/apps';
-import { useRunStore } from '../state/runStore';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { colors, RARITY } from '../theme';
-import { AppIcon } from './AppsDock';
+import { colors } from '../theme';
 import { RichText } from './Chips';
-import { DraggableList } from './DraggableList';
-import { SwipeToRemove } from './SwipeToRemove';
 
-/** Swipe-to-remove only where removing is allowed (not during the night). */
-function Removable({ enabled, children, ...rest }: { enabled: boolean; children: ReactNode; label: string; sub: string; onRemove: () => void; testID: string }) {
-  return enabled ? <SwipeToRemove {...rest}>{children}</SwipeToRemove> : <>{children}</>;
-}
 import { FriendRow, RemoveFriendButton } from './Friends';
 
 /**
- * Apps / Friends as vertical lists: picture on the left, effect on the right, ≡ to drag.
- * (The horizontal "quick view" dock lives in AppsDock / FriendsRow; it's unused for now.)
+ * Friends as a vertical list: picture on the left, effect on the right, ≡ to drag.
  */
 
-const RARITY_COLOR = { common: RARITY.common.color, uncommon: RARITY.uncommon.color, rare: RARITY.rare.color } as const;
-const ROW_H = 84;
-const FRIEND_ROW_H = 112;
 
 function Header({ title, count, slots }: { title: string; count: number; slots: number }) {
   return (
@@ -40,64 +25,6 @@ function Empty({ slots, text }: { slots: number; text: string }) {
     <View style={styles.emptyBox}>
       <Text style={styles.emptyText}>{text}</Text>
       {slots < UNLIMITED_SLOTS && <Text style={styles.emptySub}>{slots} free slots</Text>}
-    </View>
-  );
-}
-
-// ---------------- Apps ----------------
-interface AppsProps {
-  apps: string[];
-  slots: number;
-  width?: number;
-  sellValue?: (id: string) => number;
-  onReorder: (order: string[]) => void;
-  /** Omit to hide (e.g. during the night) */
-  onUninstall?: (id: string) => void;
-  onDragStateChange?: (dragging: boolean) => void;
-  help?: string;
-}
-
-export function AppsSection({ apps, slots, sellValue, onReorder, onUninstall, onDragStateChange, help }: AppsProps) {
-  const levels = useRunStore((s) => s.save?.appLevels);
-  return (
-    <View style={styles.section} testID="apps-section">
-      <Header title="📲 Apps" count={apps.length} slots={slots} />
-      <Text style={styles.help}>{help ?? 'They apply in order, top → bottom. Put flat bonuses (+) before multipliers (×). Drag ≡ to reorder, swipe ← to uninstall. New apps come from promoted posts in your feed.'}</Text>
-      {apps.length === 0 ? (
-        <Empty slots={slots} text="No apps installed yet" />
-      ) : (
-        <DraggableList
-          items={apps}
-          rowHeight={ROW_H}
-          onReorder={onReorder}
-          onDragStateChange={onDragStateChange}
-          testID="apps-list"
-          renderRow={(id, _i, handle, dragging) => {
-            const a = APP_MAP[id];
-            return (
-              <Removable enabled={!!(onUninstall && sellValue)} label="Uninstall" sub={sellValue ? `+${sellValue(id)} 🧠` : ''} onRemove={() => onUninstall?.(id)} testID={`uninstall-${id}`}>
-              <View style={[styles.row, dragging && styles.rowDragging]} testID={`app-row-${id}`}>
-                <AppIcon id={id} size={46} showName={false} badge />
-                <View style={{ flex: 1 }}>
-                  <View style={styles.nameRow}>
-                    <Text style={[styles.name, { flexShrink: 1 }]} numberOfLines={1}>
-                      {a.name}
-                    </Text>
-                    {appLevel(levels, id) > 1 && (
-                      <Text style={styles.level} testID={`app-level-${id}`}>
-                        {levelLabel(appLevel(levels, id), appMaxLevel(id))}
-                      </Text>
-                    )}
-                  </View>
-                  <RichText text={a.at(appLevel(levels, id)).description} size={12} />
-                </View>
-                {handle}
-              </View>
-              </Removable>
-            );
-          }}
-        />
-      )}
     </View>
   );
 }

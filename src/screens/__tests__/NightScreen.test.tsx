@@ -179,11 +179,10 @@ describe('NightScreen interactions', () => {
   });
 
   it('empty tabs do nothing', async () => {
-    const save = makeSave({ friends: [], apps: [] });
+    const save = makeSave({ friends: [] });
     const store = makeNightStore(save);
     await show(save, store);
     await fireEvent.press(screen.getByTestId('tab-friends'));
-    expect(screen.queryByTestId('tab-apps')).toBeNull(); // apps are off for now
     expect(store.getState().tab).toBe('foryou');
   });
 

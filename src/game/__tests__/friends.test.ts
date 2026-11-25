@@ -1,7 +1,7 @@
 /** Friends: you can have each one once (no levels), unfriending gives back the rarity value, order matters. */
 import { makeSave, postOf } from '../../../test/fixtures';
 import { getBalance } from '../balance';
-import { applyLike, applySeen } from '../apps';
+import { applyLike, applySeen } from '../hooks';
 import { FRIEND_MAP, friendHooks, friendText } from '../friends';
 import { addFriend, buyOffer, ensureShop, friendCandidates, offerCost, unfriend, unfriendValue } from '../shop';
 

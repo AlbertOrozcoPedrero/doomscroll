@@ -1,4 +1,4 @@
-import { APPS, APPS_ENABLED, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
+import { Hooks, HookState, applyTraced, product, sleepFlat, sum, typeWeightMult } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, pairPartner, takesShareOf, friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -47,10 +47,8 @@ export interface Ctx {
   /** Category upgrade levels (Seen / Like) */
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
-  /** Apps (in dock order) followed by friends. They also listen to events (`on`). */
-  apps: AppHooks[];
-  installedApps: string[];
-  appLevels: Record<string, number>;
+  /** The location's hooks, then friends (in order). They also listen to events (`on`). */
+  hooks: Hooks[];
   /** Tonight's Sunday boss, if any */
   boss: BossId | null;
   weekSeen: Partial<Record<TypeId, number>>;
@@ -76,10 +74,8 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   typeBias: save.typeBias,
   catSeen: save.catSeen,
   catLike: save.catLike,
-  // the location's always-on effects (none yet) run first, then apps in dock order, then friends
-  apps: [...locationHooks(save), ...(APPS_ENABLED ? resolveApps(save.apps, save.appLevels) : []), ...friendHooks(activeFriends(save), run)],
-  installedApps: save.apps,
-  appLevels: save.appLevels ?? {},
+  // the location's always-on effects (none yet) run first, then friends
+  hooks: [...locationHooks(save), ...friendHooks(activeFriends(save), run)],
   boss: activeBoss(save),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
@@ -103,17 +99,17 @@ export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location'>, day
 export type FeedState = Pick<NightState, 'reportWeights'> & Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
 
 export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
-  const apps = typeWeightMult(ctx.apps, type);
-  if (type === 'ads') return apps * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock) * (ctx.boss === 'adbreak' ? ctx.b.bosses.adBreakMult : 1);
+  const hooks = typeWeightMult(ctx.hooks, type);
+  if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock) * (ctx.boss === 'adbreak' ? ctx.b.bosses.adBreakMult : 1);
   // tonight's Spotlight / Mute (items or event actions)
   const tonight = (feed.buffs ?? []).reduce((acc, bf) => (bf.type === type && bf.weightMult !== undefined ? acc * Math.max(0, bf.weightMult) : acc), 1);
-  return apps * tonight * TYPE_MAP[type].baseWeight * feed.reportWeights[type] * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
+  return hooks * tonight * TYPE_MAP[type].baseWeight * feed.reportWeights[type] * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
 }
 
 /** Ads can't be liked, reported, saved or followed. */
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 /** App promos and playable ads: no Seen value, no sleepiness, nothing reacts to them */
-export const isSponsored = (post: Pick<Post, 'appAd' | 'playable'>) => !!post.appAd || !!post.playable;
+export const isSponsored = (post: Pick<Post, 'playable'>) => !!post.playable;
 
 /** How many accounts you can follow at once (follows are slots: unfollowing frees one). */
 export function followSlots(ctx: Ctx): number {
@@ -128,7 +124,7 @@ const sameTags = (a: TagId[], b: TagId[]) => a.length === b.length && a.every((t
  */
 export function generatePost(
   ctx: Ctx,
-  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed' | 'appAdSlots'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
+  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
   index: number,
   /** Force some of it (a deck card: category, edition, seal, filter) */
   forced?: PostSpec,
@@ -136,15 +132,6 @@ export function generatePost(
   const { b } = ctx;
   const rng = rngFor(feed.seed, 'post', index);
   const spec: PostSpec | undefined = forced;
-  if (spec?.appAd) {
-    const ad = appAdPost(ctx, feed.seed, index, spec.appAd);
-    if (ad) return ad;
-  }
-  // The first post of a night is never an ad (neither a regular ad nor an app promo).
-  if (!spec && index > 0 && feed.appAdSlots.includes(index)) {
-    const ad = appAdPost(ctx, feed.seed, index);
-    if (ad) return ad;
-  }
   if (spec?.playable || (!spec && index > 0 && feed.playableSlots?.includes(index))) {
     return playablePost(ctx, feed.seed, index, feed.target ?? 100, spec?.playable);
   }
@@ -242,7 +229,7 @@ export function generatePost(
   if (spec && 'combo' in spec) combo = spec.combo ?? null;
   // 5b. A like's extra (some good posts, never with a combo; own rng stream). Rare / viral: more often, better, sometimes two.
   const lr = rngFor(feed.seed, 'likebonus', index);
-  const likeChance = (rarity === 'common' ? b.likeBonus.chance : b.rareBonus.likeChance[rarity]) + sum(ctx.apps, 'likeBonusChance');
+  const likeChance = (rarity === 'common' ? b.likeBonus.chance : b.rareBonus.likeChance[rarity]) + sum(ctx.hooks, 'likeBonusChance');
   const likeBonus = !b.features.likeBonus
     ? null // feature flag: likes carry no extra
     : spec && 'likeBonus' in spec
@@ -259,7 +246,7 @@ export function generatePost(
     sl2 = scaleTraced(likeBase);
   }
   // Seen-combo: off by default; some friends give good posts a small chance of one.
-  const seenChance = def.positive ? sum(ctx.apps, 'seenComboChance') : 0;
+  const seenChance = def.positive ? sum(ctx.hooks, 'seenComboChance') : 0;
   const sr = rngFor(feed.seed, 'seencombo', index);
   const seenCombo = (!spec || !!spec.card) && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
 
@@ -472,11 +459,11 @@ export function shareActions(_ctx: Ctx, post: Post, emoji = '⚡'): Action[] {
 const OPTS = { itemName: (k: string) => itemInfo(k).name };
 
 /**
- * Sends an event to apps and friends and applies what they do. If it changed the feed rules,
+ * Sends an event to friends and applies what they do. If it changed the feed rules,
  * the pre-generated next post is re-rolled; if it drained the battery / sleep, the night ends.
  */
 function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
-  const out = dispatch(ctx, ctx.apps, n, event, OPTS);
+  const out = dispatch(ctx, ctx.hooks, n, event, OPTS);
   return settle(ctx, n, out);
 }
 /** After actions ran: re-roll the upcoming post if the feed changed, then check the end. */
@@ -559,46 +546,6 @@ export function makePost(ctx: Ctx, night: NightState, type: TypeId, rarity: Rari
   const fresh: Post = { ...made, id: `${made.id}-made` };
   const posts = [...night.posts.slice(0, i), fresh, ...night.posts.slice(i)].map((q, k) => (q.index === k ? q : { ...q, index: k }));
   return seePost(ctx, { ...night, posts, index: i }, i);
-}
-
-/** A promoted app. Installing it (via a real rewarded ad) adds it to your dock. */
-function appAdPost(ctx: Ctx, seed: number, index: number, forced?: string): Post | null {
-  const rng = rngFor(seed, 'appad', index);
-  // apps you don't have, and ones you have that can still level up
-  const avail = APPS.filter((a) => !ctx.installedApps.includes(a.id) || appLevel(ctx.appLevels, a.id) < appMaxLevel(a.id));
-  if (!avail.length) return null;
-  const app = avail.find((a) => a.id === forced) ?? weightedPick(rng, avail, avail.map((a) => ctx.b.apps.rarityWeights[a.rarity]));
-  return {
-    id: `n${seed}-p${index}`,
-    index,
-    channelId: 'app-ad',
-    user: 'Sponsored · App',
-    avatar: '📲',
-    type: 'ads',
-    kind: 'photo',
-    tags: [],
-    share: null,
-    shared: false,
-    caption: `New app: ${app.name}`, // the effect itself is shown (with chips) in the post body
-    emoji: app.icon,
-    colors: ['#1f1c2c', app.color],
-    rarity: 'common',
-    viewReward: 0,
-    likeReward: 0,
-    baseView: 0,
-    baseLike: 0,
-    viewSteps: [],
-    likeSteps: [],
-    sleepDelta: 0,
-    combo: null,
-    boost: 1,
-    fromFollowed: null,
-    appAd: app.id,
-    seen: false,
-    liked: false,
-    reported: false,
-    saved: false,
-  };
 }
 
 /** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
@@ -755,7 +702,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   if (!post) return night;
   const drained = (n: NightState) =>
     // no battery (feature flag): it never drains
-    !b.features.battery || i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.apps, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
+    !b.features.battery || i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.hooks, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
   if (post.seen) {
     // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
     // linked effects still count this post (they just can't land on it)
@@ -851,7 +798,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     // post upgrades also add to the Share (its 🧠), at the category's post level
     shareUp = isInteractive(post) && post.share ? Math.min(catLevel(ctx, night.runDelta, 'see', post.type), catLevel(ctx, night.runDelta, 'like', post.type)) * b.categoryPerk.sharePerLevel : 0;
   }
-  const comboBonus = sum(ctx.apps, 'comboBonus');
+  const comboBonus = sum(ctx.hooks, 'comboBonus');
 
   // Combos waiting for this post.
   let boost = 1;
@@ -910,9 +857,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Apps (in dock order), then friends.
   if (!isSponsored(post)) {
-    const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
-    const tv = applyTraced(ctx.apps, 'seen', viewReward, post, st);
-    const tl = applyTraced(ctx.apps, 'like', likeReward, post, st);
+    const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
+    const tv = applyTraced(ctx.hooks, 'seen', viewReward, post, st);
+    const tl = applyTraced(ctx.hooks, 'like', likeReward, post, st);
     viewReward = tv.value;
     likeReward = tl.value;
     viewSteps.push(...tv.steps);
@@ -947,8 +894,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Retriggers: a post that "counts twice" adds its final Seen / Like again (after every friend and boss)
   if (!isSponsored(post)) {
-    const st: AppState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
-    for (const h of ctx.apps) {
+    const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
+    for (const h of ctx.hooks) {
       const rs = h.seenRepeat ? Math.max(0, Math.round(h.seenRepeat(post, st))) : 0;
       const rl = h.likeRepeat ? Math.max(0, Math.round(h.likeRepeat(post, st))) : 0;
       if (rs && viewReward > 0) viewReward = multStep(viewReward, 1 + rs, `${h.label ?? 'Friend'} (counts ${rs + 1}×)`, viewSteps);
@@ -976,9 +923,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
-    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.apps, post) + (ctx.boss === 'lateshift' ? b.bosses.lateShiftSleep : 0)) *
+    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.hooks, post) + (ctx.boss === 'lateshift' ? b.bosses.lateShiftSleep : 0)) *
       sleepMultiplier(ctx.upgrades.coffee, b) *
-      product(ctx.apps, 'sleepMult');
+      product(ctx.hooks, 'sleepMult');
   // shown on the post ("Sleepiness +5.7%") for categories that change it a lot
   seen.sleepGain = Math.round(sleepGain * 10) / 10;
 
@@ -1005,8 +952,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // Events (before the next post is generated, so feed changes already apply to it).
   if (!isSponsored(post)) {
     const before = next;
-    if (hits > 0) next = dispatch(ctx, ctx.apps, next, { type: 'combo', post: seen, hits }, OPTS);
-    next = dispatch(ctx, ctx.apps, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
+    if (hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits }, OPTS);
+    next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
     // an upcoming post that already exists (after a saved post was shown) follows the new feed rules
     next = settle(ctx, before, next);
   }
@@ -1028,12 +975,12 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     batteryMax: max,
     forgotToCharge: forgot,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
-    likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.apps, 'extraLikes'),
-    reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.apps, 'extraReports'),
+    likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
+    reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.hooks, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
-    savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.apps, 'extraSaves'),
-    shareCharges: (b.start.shares ?? 0) + sum(ctx.apps, 'extraShares'),
+    savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.hooks, 'extraSaves'),
+    shareCharges: (b.start.shares ?? 0) + sum(ctx.hooks, 'extraShares'),
     earned: 0,
     posts: [],
     index: 0,
@@ -1054,18 +1001,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     ended: null,
     target: nightTarget(save, save.day),
     revivesLeft: b.monetization.revivesPerNight,
-    appAdSlots: (() => {
-      const r = rngFor(seed, 'appads');
-      const { chances, slotMin, slotMax } = b.appAds;
-      const slots: number[] = [];
-      if (!APPS_ENABLED) return slots; // apps are off: no app promos
-      for (const c of chances) {
-        if (r() >= c) break;
-        const at = randInt(r, slotMin, slotMax);
-        if (!slots.includes(at)) slots.push(at);
-      }
-      return slots;
-    })(),
     playableSlots: [],
     elapsed: 0,
     items: [...save.items],
@@ -1094,18 +1029,18 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   // Boss nights: something happens where you are (practice: on the very first post)
   const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
   if (ev) base.locEvent = ev;
-  // Playable ads: their own slots, never on an app promo's
+  // Playable ads: their own slots
   {
     const r = rngFor(seed, 'playables');
     const { chances, slotMin, slotMax } = b.playables;
     for (const c of chances) {
       if (r() >= c) break;
       const at = randInt(r, slotMin, slotMax);
-      if (!base.playableSlots!.includes(at) && !base.appAdSlots.includes(at)) base.playableSlots!.push(at);
+      if (!base.playableSlots!.includes(at)) base.playableSlots!.push(at);
     }
   }
   // nightStart can't end the night before it begins: the first post's checks do that
-  const started = dispatch(ctx, ctx.apps, base, { type: 'nightStart' }, OPTS);
+  const started = dispatch(ctx, ctx.hooks, base, { type: 'nightStart' }, OPTS);
   const first = { ...started, posts: [feedPost(ctx, started, 0)] };
   return seePost(ctx, first, 0);
 }
@@ -1170,8 +1105,8 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
  * How many upcoming posts are revealed: none by default; the Reveal upgrade and friends add to it for good,
  * Reveal items for a while tonight (`night.revealBonus`, 1 less each scroll). Capped at balance.foresee.max.
  */
-export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'apps'>, night?: Pick<NightState, 'revealBonus'>): number =>
-  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.apps, 'foresee') + (night?.revealBonus ?? 0)));
+export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'hooks'>, night?: Pick<NightState, 'revealBonus'>): number =>
+  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.hooks, 'foresee') + (night?.revealBonus ?? 0)));
 
 export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx, night)): Post[] {
   const out: Post[] = [];
@@ -1216,7 +1151,7 @@ function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: 
 
 const current = (n: NightState) => n.posts[n.index];
 
-/** Like the post on screen (apps / friends can react to it through events). */
+/** Like the post on screen (friends can react to it through events). */
 export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
   if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || night.likesLeft <= 0) return night;
@@ -1366,14 +1301,14 @@ export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
   if (night.ended) return night;
   const { idlePerSec, timeRampPerMinute } = ctx.b.sleep;
   const rate = idlePerSec + timeRampPerMinute * (night.elapsed / 60);
-  const gain = rate * seconds * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.apps, 'sleepMult');
+  const gain = rate * seconds * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
   return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
 }
 
 /** 🧠 friends add when the night ends (from the night as it is now), by friend */
 export function endBonus(ctx: Ctx, night: NightState): { source: string; amount: number }[] {
   const out: { source: string; amount: number }[] = [];
-  for (const h of ctx.apps) {
+  for (const h of ctx.hooks) {
     const v = h.endBrains ? Math.round(h.endBrains(night, ctx.run)) : 0;
     if (v) out.push({ source: h.label ?? 'Friend', amount: v });
   }
@@ -1404,7 +1339,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const bonus = nightBonus(ctx.b, night);
   const total = earned + bonus;
   // missed the target: a friend who covers for you (not one who left tonight) keeps the run going
-  const saver = total < night.target ? ctx.apps.find((h) => h.survive && !(h.friendId && night.left?.includes(h.friendId)) && total >= night.target * h.survive.minPct) : undefined;
+  const saver = total < night.target ? ctx.hooks.find((h) => h.survive && !(h.friendId && night.left?.includes(h.friendId)) && total >= night.target * h.survive.minPct) : undefined;
   return {
     ...(ends.length ? { endBonus: ends } : {}),
     ...(night.itemsUsed ? { itemsUsed: night.itemsUsed } : {}),

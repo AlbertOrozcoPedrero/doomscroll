@@ -37,7 +37,7 @@ describe('locations', () => {
       expect(nightTarget(save, 3)).toBeGreaterThan(nightTarget({ ...save, location: 'bed' }, 3));
       const ctx = ctxFromSave(save);
       expect(ctx.b).toBe(b);
-      expect(ctx.apps[0]).toMatchObject({ sleepMult: 1.5, label: 'Bus' });
+      expect(ctx.hooks[0]).toMatchObject({ sleepMult: 1.5, label: 'Bus' });
       expect(startNight(save).likesLeft).toBe(startNight({ ...save, location: 'bed' }).likesLeft + 1);
     } finally {
       bus.mutations = keep;

@@ -1,7 +1,7 @@
 /**
- * Collection (main menu): every friend, app, item, upgrade and boss in the game.
+ * Collection (main menu): every friend, item, upgrade and boss in the game.
  *
- *   tabs      Friends · Apps · Items · Upgrades · Bosses (with counts)
+ *   tabs      Friends · Items · Upgrades · Bosses (with counts)
  *   group     one chip per group (what kind of effect), with counts; tap again to clear
  *   category  icon-only category chips: show what mentions any of the picked categories
  *   value     Seen / Like / Share chips: show what touches any of them
@@ -15,7 +15,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
 import { FriendAvatar, FriendRow, RarityBadge } from '../components/Friends';
-import { AppGlyph, Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
+import { Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
 import { TYPES_DISPLAY } from '../game/content';
@@ -24,7 +24,6 @@ import { colors } from '../theme';
 
 const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
-  { id: 'apps', label: 'Apps' },
   { id: 'items', label: 'Items' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'bosses', label: 'Bosses' },
@@ -165,7 +164,6 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
 
 function EntryLook({ e }: { e: CollectionEntry }) {
   if (e.look.kind === 'friend') return <FriendAvatar id={e.look.id} size={40} showName={false} badge />;
-  if (e.look.kind === 'app') return <AppGlyph id={e.look.id} size={40} />;
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'item') return <ItemTile itemKey={e.look.id} size={40} />;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);

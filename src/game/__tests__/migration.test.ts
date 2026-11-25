@@ -1,4 +1,3 @@
-import { BASE } from '../balance';
 import { newSave } from '../economy';
 import { migrateSave } from '../storage';
 import { PACK_MAP } from '../shop';
@@ -13,7 +12,7 @@ const old = () => {
     dopamine: 10,
     tagPerks: { cute: 2 },
     likePerks: { cute: 1 },
-    apps: ['snappy', 'tagcloud'],
+    apps: ['snappy', 'tagcloud'], // apps are gone: dropped
     items: ['powerbank', 'tagboost:cute', 'hype:pets', 'garbage'],
     nextNightBuffs: [{ source: 'x', tag: 'cute', seenAdd: 5 }, { source: 'y', likes: 2 }],
     shop: {
@@ -39,9 +38,9 @@ describe('save migration', () => {
     const m = migrateSave(old() as never);
     expect((m as unknown as Record<string, unknown>).tagPerks).toBeUndefined();
     expect(m.catSeen.pets).toBe(0);
-    expect(m.apps).toEqual(['snappy']);
-    // Tag Cloud refunded; retired items (tag boost, Hype, garbage) dropped, 15 back each
-    expect(m.clout).toBe(10 + BASE.apps.sellValue.uncommon + 3 * 15);
+    expect((m as unknown as Record<string, unknown>).apps).toBeUndefined();
+    // retired items (tag boost, Hype, garbage) dropped
+    expect(m.clout).toBe(10 + 3 * 15);
     expect(m.items).toEqual(['powerbank']);
     expect(m.nextNightBuffs).toEqual([{ source: 'y', likes: 2 }]);
     expect(m.shop!.offers.map((o) => o.id)).toEqual(['c']);

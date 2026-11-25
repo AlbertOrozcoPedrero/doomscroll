@@ -219,9 +219,9 @@ export interface Balance {
     tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
   };
 
-  /** Event triggers (apps / friends / items reacting to what you do): safety caps */
+  /** Event triggers (friends / items reacting to what you do): safety caps */
   events: {
-    /** Actions one event can cause in total (all apps + friends together) */
+    /** Actions one event can cause in total (all friends together) */
     maxActionsPerEvent: number;
     /** Actions a whole night can cause */
     maxActionsPerNight: number;
@@ -274,19 +274,6 @@ export interface Balance {
     ghostNights: number;
   };
 
-  /**
-   * App effects, by app id (see apps.ts for what each one does), like friends: value at level L is
-   * base + perLevel × (L − 1); the same app from another promoted post levels it up (to apps.maxLevel).
-   * Apps not listed here (Ex-Blocker, Lofi Radio, Mirror) don't level. Fractions: −15% = 0.15.
-   */
-  appFx: Record<
-    | 'snappy' | 'threadly' | 'memedex' | 'pawprint' | 'doomshield' | 'foodiecam' | 'nightmode' | 'batterysaver'
-    | 'raredar' | 'streaks' | 'likefarm' | 'hypehouse' | 'hodl' | 'snitch' | 'combocoach' | 'doubletap' | 'repost' | 'wishlist',
-    { base: number; perLevel: number }
-  >;
-  /** Streaks: +1 more every this many posts tonight */
-  streaksEvery: number;
-
   /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
   target: { base: number; perNight: number; accel: number; mult: number };
 
@@ -309,14 +296,11 @@ export interface Balance {
     itemPrice: { common: number; uncommon: number; rare: number; legend: number };
     rerollBase: number;
     rerollStep: number;
-    /** Refreshes allowed per morning (friends/apps can add more) */
+    /** Refreshes allowed per morning (friends can add more) */
     maxRefreshes: number;
     /** Pack prices grow this much per night */
     packPriceGrowthPerNight: number;
   };
-
-  /** sellValue is per level (like unfriending). maxLevel: the same app again levels it up to this. */
-  apps: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
 
   /**
    * unfriendValue: clout back when you remove a friend, by rarity (legends like rares). You can have each friend once.
@@ -325,11 +309,6 @@ export interface Balance {
    */
   friends: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number; legend: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
 
-  /**
-   * Promoted-app posts in the feed. Installing one plays a real rewarded ad, then the app
-   * lands in your dock. `chances[i]` is the chance of an (i+1)-th app ad that night.
-   */
-  appAds: { chances: number[]; slotMin: number; slotMax: number };
 
   /**
    * Playable ads: a minigame post (no Seen value). Playing it gives `play` (one rolled at random),
@@ -754,28 +733,6 @@ export const BASE: Balance = {
 
   friendRules: { gamblerEvery: 8, regularEvery: 6, psychicSlot: 6, stuntLikes: 2, hackerSlots: [2, 5], situationshipLeave: 1 / 6, ramenDecay: 0.01, partyMult: 2, bonesMinPct: 0.75, bonesSleep: 0.5, ghostNights: 2 },
 
-  appFx: {
-    snappy: { base: 3, perLevel: 2 }, // +🧠 Seen on travel
-    threadly: { base: 3, perLevel: 2 }, // +🧠 Seen on drama
-    memedex: { base: 1.5, perLevel: 0.25 }, // Seen Mult on memes
-    pawprint: { base: 4, perLevel: 2 }, // +🧠 Seen on pets
-    doomshield: { base: 3, perLevel: 1 }, // + on bad posts (never above 0)
-    foodiecam: { base: 2, perLevel: 0.5 }, // Like Mult on food
-    nightmode: { base: 0.15, perLevel: 0.05 }, // −sleepiness per post
-    batterysaver: { base: 0.25, perLevel: 0.05 }, // −battery per swipe
-    raredar: { base: 1.5, perLevel: 0.25 }, // Mult on rare/viral
-    streaks: { base: 1, perLevel: 1 }, // +🧠 per post (+1 every streaksEvery)
-    likefarm: { base: 2, perLevel: 1 }, // +likes per night
-    hypehouse: { base: 4, perLevel: 2 }, // +🧠 per like
-    hodl: { base: 1.5, perLevel: 0.25 }, // crypto like Mult
-    snitch: { base: 1, perLevel: 1 }, // +reports per night
-    combocoach: { base: 1, perLevel: 1 }, // +combo Mult
-    doubletap: { base: 1.25, perLevel: 0.1 }, // Seen Mult on good posts
-    repost: { base: 1.5, perLevel: 0.25 }, // Seen Mult on posts you make with items
-    wishlist: { base: 0.25, perLevel: 0.1 }, // chance a share also gives a random item
-  },
-  streaksEvery: 10,
-
   target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
 
   shop: {
@@ -793,14 +750,10 @@ export const BASE: Balance = {
     // unlimited refreshes, each one +5 more (friends can make the first ones free)
     rerollBase: 3, rerollStep: 1, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
 
-  // no max apps/friends by default (99 = unlimited; the UI hides the limit)
-  apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 2, uncommon: 3, rare: 5 } },
-
   // 6 friends at most: they all sit in the story bar on top of the feed
   // rarity shares kept from the old per-friend weights (24 commons ×0.6, 18 uncommons ×0.3, 18 rares ×0.1, your dad as a rare)
   friends: { slots: 6, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 2, uncommon: 3, rare: 5 } },
 
-  appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
   comebacks: { slotMin: 2, slotMax: 15 },
   playables: {

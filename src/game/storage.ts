@@ -34,9 +34,6 @@ export async function loadSave(): Promise<SaveData> {
   }
 }
 
-/** Apps that no longer exist (they read tags): removed, and you get their sell value back. */
-const RETIRED_APPS: Record<string, number> = { tagcloud: BASE.apps.sellValue.uncommon, loopz: BASE.apps.sellValue.common };
-
 /** Old pack tier ids (jumbo / mega) → trending / viral */
 const packIdNow = (id: string) => (id ?? '').replace(/-jumbo$/, '-trending').replace(/-mega$/, '-viral');
 
@@ -96,10 +93,8 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
 function migrateFields(raw: Partial<SaveData>): SaveData {
   {
     // tag perks are gone (category upgrades replaced them)
-    const { tagPerks: _tp, likePerks: _lp, ...p } = raw as Partial<SaveData> & { tagPerks?: unknown; likePerks?: unknown };
+    const { tagPerks: _tp, likePerks: _lp, apps: _a, appLevels: _al, ...p } = raw as Partial<SaveData> & { tagPerks?: unknown; likePerks?: unknown; apps?: unknown; appLevels?: unknown };
     const base = newSave();
-    const oldApps = p.apps ?? [];
-    const refund = oldApps.reduce((acc, a) => acc + (RETIRED_APPS[a] ?? 0), 0);
     const openPack = migrateOpenPack(p.openPack);
     // Merge so fields added in later versions get defaults.
     return {
@@ -116,8 +111,6 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       saved: (p.saved ?? []).filter((post) => isKnownType(post.type)),
       batteryPct: p.batteryPct ?? 100,
       sleepPct: p.sleepPct ?? 0,
-      apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
-      appLevels: p.appLevels ?? {},
       // retired items and the ones that are off are dropped: 2 clout back each (older saves start a new run anyway)
       clout: (p.clout ?? base.clout) + 2 * (p.items ?? []).filter((k) => !liveItem(k)).length,
       shop: migrateShop(p.shop),

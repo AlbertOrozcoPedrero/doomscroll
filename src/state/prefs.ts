@@ -8,7 +8,7 @@ import { create } from 'zustand';
 export type PackLayout = 'carousel' | 'floating';
 /** The post's effects: 3 tinted boxes stacked (Seen · Like · Share), or the classic single box with rows */
 export type EffectsLayout = 'bento' | 'box';
-/** Show the maths (what you actually get, and every step: friends, apps, combos…) or only what the post gives (Balatro) */
+/** Show the maths (what you actually get, and every step: friends, combos…) or only what the post gives (Balatro) */
 export type CalcMode = 'show' | 'hide';
 
 interface PrefValues {

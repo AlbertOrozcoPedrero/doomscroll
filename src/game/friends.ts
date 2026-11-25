@@ -21,11 +21,11 @@
  * Deck redesign (Nov 2026): category friends only for the 4 suits ([see] / [like]); pair friends, Spammers, your mum and
  * the friends about reports, shares, saves, follows and category weights are removed (see "the roster" below).
  */
-import type { AppHooks } from './apps';
+import type { Hooks } from './hooks';
 import { BASE, FriendFxId } from './balance';
 import type { Action } from './events';
-import { AppRarity, NightState, Post, RunInfo, ShareEffect, TypeId } from './types';
-import type { AppState } from './apps';
+import { FriendRarity, NightState, Post, RunInfo, ShareEffect, TypeId } from './types';
+import type { HookState } from './hooks';
 import { TYPE_MAP } from './content';
 import { postIs } from './deck';
 import { allItemKeys, itemInfo, randomItemKey } from './items';
@@ -40,7 +40,7 @@ export interface FriendDef {
   color: string;
   title: string;
   /** 'legend': your mum (starter) and your dad (offered with rare odds / prices) */
-  rarity: AppRarity | 'legend';
+  rarity: FriendRarity | 'legend';
   /** Their main category; null = no category (your dad): you can't share with him and category effects never touch him */
   type: TypeId | null;
   /** Categories you can share with them (one post per night): `type`, plus the second one for pair friends; none for your dad */
@@ -48,9 +48,9 @@ export interface FriendDef {
   role: FriendRole;
   /** Effect at level 1 (see `at` for other levels) */
   description: string;
-  hooks: AppHooks;
+  hooks: Hooks;
   /** Effect; `run` = the run tonight (friends you have, category of the night…) for the friends that read it */
-  at: (run?: RunInfo) => { description: string; hooks: AppHooks };
+  at: (run?: RunInfo) => { description: string; hooks: Hooks };
   /** Takes a share of any category (not just `type`) */
   anyCategory?: boolean;
   /** Every run starts with them; never offered, can't be removed */
@@ -70,7 +70,7 @@ type Value = 'see' | 'like' | 'share';
 const chips = (types: TypeId[]) => types.map((t) => `[type:${t}]`).join(' ');
 
 /** "+N 🧠" on posts of these categories, when seen / liked / shared */
-function addOn(value: Value, types: TypeId[], v: number): { description: string; hooks: AppHooks } {
+function addOn(value: Value, types: TypeId[], v: number): { description: string; hooks: Hooks } {
   const has = (p: Post) => types.some((t) => postIs(p, t));
   const description = `[${value}] ${chips(types)}: [+${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? x + v : x) } };
@@ -79,7 +79,7 @@ function addOn(value: Value, types: TypeId[], v: number): { description: string;
 }
 
 /** "×N" on posts of these categories (positive values only); on a share it multiplies the share's 🧠 */
-function multOn(value: Value, types: TypeId[], v: number): { description: string; hooks: AppHooks } {
+function multOn(value: Value, types: TypeId[], v: number): { description: string; hooks: Hooks } {
   const has = (p: Post) => types.some((t) => postIs(p, t));
   const description = `[${value}] ${chips(types)}: [mult:${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
@@ -133,7 +133,7 @@ const friend = (
   rarity: FriendDef['rarity'],
   type: TypeId | null,
   role: FriendRole,
-  effect: (v: number, run?: RunInfo) => { description: string; hooks: AppHooks },
+  effect: (v: number, run?: RunInfo) => { description: string; hooks: Hooks },
   extra: Partial<FriendDef> = {},
 ): FriendDef => {
   const at = (run?: RunInfo) => effect(roleValue(role), run);
@@ -201,7 +201,7 @@ const legendItems = () => allItemKeys().filter((k) => itemInfo(k).rarity === 'le
 const badSeen = (n?: NightState) => Object.entries(n?.typeSeen ?? {}).reduce((a, [t, c]) => a + (TYPE_MAP[t as TypeId]?.positive ? 0 : c ?? 0), 0);
 const tonight = (run?: RunInfo) => (run ? ` (tonight: [type:${run.nightCategory}])` : '');
 /** Posts seen since this friend came (before tonight's, plus tonight's so far) */
-const postsWith = (id: string, s: Pick<AppState, 'run' | 'night'>) => {
+const postsWith = (id: string, s: Pick<HookState, 'run' | 'night'>) => {
   const st = s.run?.friendState[id];
   return st ? Math.max(0, (s.run?.counters.postsSeen ?? 0) - st.since) + (s.night?.seenCount ?? 0) : s.night?.seenCount ?? 0;
 };
@@ -346,7 +346,7 @@ const moreFriends: FriendDef[] = [
     };
   }),
   friend('partyanimal', 'The Party Animal', '🥂', '#ffd166', 'uncommon', null, 'partyanimal', (v) => {
-    const on = (s: AppState) => (postsWith('partyanimal', s) < v ? R.partyMult - 1 : 0);
+    const on = (s: HookState) => (postsWith('partyanimal', s) < v ? R.partyMult - 1 : 0);
     return {
       description: `The next ${v} posts you see: [see] and [like] count ×${R.partyMult}, then he leaves`,
       hooks: { seenRepeat: (_p, s) => on(s), likeRepeat: (_p, s) => on(s), leavesWhen: (st, r) => r.counters.postsSeen - st.since >= v },
@@ -387,20 +387,20 @@ export const friendText = (f: FriendDef, run?: RunInfo) => f.at(run).description
 export const fancyCount = (ids: string[]) => ids.filter((id) => FRIEND_MAP[id] && FRIEND_MAP[id].rarity !== 'common').length;
 
 /** A friend who left tonight (night.left) stops working: their hooks pass values through and their handlers do nothing. */
-function guarded(id: string, h: AppHooks): AppHooks {
+function guarded(id: string, h: Hooks): Hooks {
   const gone = (n?: { left?: string[] }) => !!n?.left?.includes(id);
-  const out: AppHooks = { ...h, friendId: id };
+  const out: Hooks = { ...h, friendId: id };
   if (h.seen) out.seen = (v, p, s) => (gone(s.night) ? v : h.seen!(v, p, s));
   if (h.like) out.like = (v, p, s) => (gone(s.night) ? v : h.like!(v, p, s));
   if (h.seenRepeat) out.seenRepeat = (p, s) => (gone(s.night) ? 0 : h.seenRepeat!(p, s));
   if (h.likeRepeat) out.likeRepeat = (p, s) => (gone(s.night) ? 0 : h.likeRepeat!(p, s));
   if (h.endBrains) out.endBrains = (n, run) => (gone(n) ? 0 : h.endBrains!(n, run));
-  if (h.on) out.on = Object.fromEntries(Object.entries(h.on).map(([k, fn]) => [k, (e: never, st: { night: { left?: string[] } }) => (gone(st.night) ? [] : (fn as (a: never, b: never) => unknown)(e, st as never))])) as AppHooks['on'];
+  if (h.on) out.on = Object.fromEntries(Object.entries(h.on).map(([k, fn]) => [k, (e: never, st: { night: { left?: string[] } }) => (gone(st.night) ? [] : (fn as (a: never, b: never) => unknown)(e, st as never))])) as Hooks['on'];
   return out;
 }
 
 /** Hooks of your friends; `run` lets friends read the run (friends you have, category of the night…). */
-export const friendHooks = (ids: string[], run?: RunInfo): AppHooks[] => {
+export const friendHooks = (ids: string[], run?: RunInfo): Hooks[] => {
   const known = ids.filter((id) => FRIEND_MAP[id]);
   // left to right, in your order (the friends bar): a +N after a ×N isn't multiplied, so the order matters
   return known.map((id) => {

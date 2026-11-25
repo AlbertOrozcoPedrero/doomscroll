@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { APPS_ENABLED } from '../game/apps';
 import { ItemTile } from '../components/ItemTile';
 import { runBalance } from '../game/locations';
 import { Brain, Clout, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
@@ -12,7 +11,7 @@ import { FriendAvatar } from '../components/Friends';
 import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard } from '../components/OfferCard';
 import { OfferDialog, PackDialog } from '../components/OfferDialog';
 import { PackArt } from '../components/PackArt';
-import { AppsSection, FriendsSection } from '../components/PhoneCollection';
+import { FriendsSection } from '../components/PhoneCollection';
 import { OpenPack, PackModal } from '../components/PackModal';
 import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
@@ -30,15 +29,12 @@ import {
   parseCategory,
   PACK_MAP,
   packCost,
-  reorderApps,
   reorderFriends,
   refreshesLeft,
   reroll,
   rerollCost,
-  sellValue,
   unfriend,
   unfriendValue,
-  uninstallApp,
 } from '../game/shop';
 import { SaveData, ShopOffer } from '../game/types';
 import { colors, short } from '../theme';
@@ -55,7 +51,7 @@ interface Props {
   ready?: boolean;
 }
 
-type Tab = 'shop' | 'friends' | 'apps' | 'items' | 'algorithm';
+type Tab = 'shop' | 'friends' | 'items' | 'algorithm';
 
 
 export function HomeScreen({ save, onStart, ready = true }: Props) {
@@ -148,8 +144,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             [
               ['shop', 'Shop', 'cart'],
               ['friends', `Friends ${save.friends.length}`, 'people'],
-              // (apps are off for now)
-              ...(APPS_ENABLED ? [['apps', `Apps ${save.apps.length}`, 'grid']] : []),
               ['items', `Items ${save.items.length}`, 'bag'],
               ['algorithm', 'Algorithm', 'chart'],
             ] as [Tab, string, IconName][]
@@ -192,17 +186,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             unfriendValue={(id) => unfriendValue(save, id)}
             onUnfriend={(id) => run().unfriend(id)}
             onReorder={(order) => run().reorderFriends(order)}
-            onDragStateChange={setDragging}
-          />
-        )}
-
-        {tab === 'apps' && (
-          <AppsSection
-            apps={save.apps}
-            slots={b.apps.slots}
-            sellValue={(id) => sellValue(save, id)}
-            onReorder={(order) => run().reorderApps(order)}
-            onUninstall={(id) => run().uninstallApp(id)}
             onDragStateChange={setDragging}
           />
         )}
@@ -386,7 +369,6 @@ const styles = StyleSheet.create({
   bagTitle: { color: colors.text, fontWeight: '900' },
   bagItem: { color: colors.text, backgroundColor: colors.surface2, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, fontWeight: '700', fontSize: 12 },
   pack: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 10, alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: colors.border },
-  packApps: { borderColor: colors.accent },
   packIcon: { fontSize: 32 },
   packName: { color: colors.text, fontWeight: '900', fontSize: 13, textAlign: 'center' },
   packDesc: { color: colors.textDim, fontSize: 11 },

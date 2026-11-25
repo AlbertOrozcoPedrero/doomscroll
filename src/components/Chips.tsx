@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AppGlyph, Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
+import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 import { colors, RARITY, RarityName } from '../theme';
@@ -162,7 +162,6 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'post' && (v === 'rare' || v === 'trending' || v === 'viral')) return <PostRarityChip key={i} rarity={v} />;
         if (k === 'see' || k === 'like' || k === 'share') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
-        if (k === 'app') return <AppGlyph key={i} id={v} size={Math.round(size * 1.35)} />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) return <GainChip key={i} value={k} />;
         return (

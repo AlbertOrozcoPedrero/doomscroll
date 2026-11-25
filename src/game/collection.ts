@@ -1,5 +1,5 @@
 /**
- * The Collection: every friend, app, item, upgrade and boss in the game, as one flat list of entries
+ * The Collection: every friend, item, upgrade and boss in the game, as one flat list of entries
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
@@ -7,7 +7,7 @@
  *   types   the categories it mentions ([type:x] in its text, and a friend's share category)
  *   values  which value it touches: Seen, Like and/or Share
  */
-import { APPS, APPS_ENABLED, AppHooks } from './apps';
+import { Hooks } from './hooks';
 import { BASE, Balance } from './balance';
 import { BOSSES, bossInGame } from './bosses';
 import { TYPE_MAP, TYPES } from './content';
@@ -16,7 +16,7 @@ import { FRIENDS } from './friends';
 import { GOOD_TYPES, ITEM_FAMILIES, itemInfo, offeredItemKeys } from './items';
 import { TypeId } from './types';
 
-export type CollectionTab = 'friends' | 'apps' | 'items' | 'upgrades' | 'bosses';
+export type CollectionTab = 'friends' | 'items' | 'upgrades' | 'bosses';
 export type ValueTag = 'see' | 'like' | 'share';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -31,8 +31,8 @@ export interface CollectionEntry {
   group: string;
   types: TypeId[];
   values: ValueTag[];
-  /** what to draw: a friend avatar, an app icon, the item icon, an upgrade / boss emoji (drawn as icons) */
-  look: { kind: 'friend' | 'app' | 'item' | 'emoji' | 'type' | 'upgrade'; id: string };
+  /** what to draw: a friend avatar, the item icon, an upgrade / boss emoji (drawn as icons) */
+  look: { kind: 'friend' | 'item' | 'emoji' | 'type' | 'upgrade'; id: string };
 }
 
 export interface GroupDef {
@@ -43,7 +43,6 @@ export interface GroupDef {
 /** Groups per tab, in display order */
 export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   friends: EFFECT_GROUPS(),
-  apps: EFFECT_GROUPS(),
   items: ITEM_FAMILIES.map((f) => ({ id: f.id, label: f.label })),
   upgrades: [
     { id: 'account', label: 'Account' },
@@ -72,7 +71,7 @@ function EFFECT_GROUPS(): GroupDef[] {
 const typesIn = (text: string): TypeId[] => [...new Set([...text.matchAll(/\[type:(\w+)\]/g)].map((m) => m[1] as TypeId))].filter((t) => t in TYPE_MAP);
 
 /** Which value(s) a text talks about: [see] [like] [both] (and shares, from what it reacts to) */
-function valuesIn(text: string, hooks?: AppHooks): ValueTag[] {
+function valuesIn(text: string, hooks?: Hooks): ValueTag[] {
   const out = new Set<ValueTag>();
   if (/\[see\]|\[both\]/.test(text)) out.add('see');
   if (/\[like\]|\[both\]/.test(text)) out.add('like');
@@ -84,7 +83,7 @@ function valuesIn(text: string, hooks?: AppHooks): ValueTag[] {
 }
 
 /** What kind of effect a friend / app has, from its hooks */
-function effectGroup(h: AppHooks, text: string, special?: boolean): string {
+function effectGroup(h: Hooks, text: string, special?: boolean): string {
   if (special) return 'special';
   if (h.on?.item || h.likeBonusChance || /item/i.test(text)) return 'gifts';
   if (h.comboBonus || h.seenComboChance) return 'combos';
@@ -112,19 +111,6 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
       types: f.anyCategory ? typesIn(description) : [...new Set([...f.types, ...typesIn(description)])],
       values: valuesIn(description, hooks),
       look: { kind: 'friend', id: f.id },
-    });
-  }
-  for (const a of APPS_ENABLED ? APPS : []) {
-    out.push({
-      id: a.id,
-      tab: 'apps',
-      name: a.name,
-      description: a.description,
-      rarity: a.rarity,
-      group: effectGroup(a.hooks, a.description, a.mirror),
-      types: typesIn(a.description),
-      values: valuesIn(a.description, a.hooks),
-      look: { kind: 'app', id: a.id },
     });
   }
   for (const key of offeredItemKeys(b)) {

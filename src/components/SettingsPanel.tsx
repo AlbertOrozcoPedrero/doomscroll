@@ -11,7 +11,7 @@ const EFFECTS_LAYOUTS: { id: EffectsLayout; label: string; desc: string }[] = [
   { id: 'box', label: 'Classic box', desc: 'One box with a row each for Seen, Like and Share.' },
 ];
 const CALC_MODES: { id: CalcMode; label: string; desc: string }[] = [
-  { id: 'show', label: 'Show the maths', desc: 'What you actually get, and every step behind it (friends, apps, combos, bosses). Tap to see why.' },
+  { id: 'show', label: 'Show the maths', desc: 'What you actually get, and every step behind it (friends, combos, bosses). Tap to see why.' },
   { id: 'hide', label: 'Hide the maths', desc: 'Only what the post itself gives; figure out the total yourself (like Balatro).' },
 ];
 
@@ -34,7 +34,7 @@ export function SettingsPanel({ save, onNewRun }: { save: SaveData; onNewRun?: (
   const confirmNewRun = () => {
     if (!onNewRun) return;
     if (Platform.OS === 'web') return onNewRun();
-    Alert.alert('Start a new run?', 'You lose this run’s dopamine, apps and upgrades. Best stats are kept.', [
+    Alert.alert('Start a new run?', 'You lose this run’s clout, friends and upgrades. Best stats are kept.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'New run', style: 'destructive', onPress: onNewRun },
     ]);

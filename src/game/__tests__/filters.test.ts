@@ -101,7 +101,7 @@ describe('filter effects', () => {
     const ctx = ctxFromSave(save);
     const base = startNight(save, 21, ctx);
     // put Spotlight on the cards dealt 2 and 3 slots after the next one
-    const n0: NightState = { ...base, appAdSlots: [], playableSlots: [] };
+    const n0: NightState = { ...base, playableSlots: [] };
     const ids = [3, 4].map((j) => deckCardAt(n0, j)!.id);
     const deck = applyDeckChange(n0.deck!, ids, { kind: 'filter', filter: 'spotlight' });
     const night = { ...n0, deck, posts: [n0.posts[0], postOf({ id: 'nx', type: 'pets', viewReward: 4, likeReward: 6, index: 1 })], streak: undefined };

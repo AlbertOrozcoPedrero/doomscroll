@@ -2,7 +2,6 @@ import { Fragment, isValidElement, ReactElement, ReactNode } from 'react';
 import { StyleSheet, Text, TextStyle, View } from 'react-native';
 import type { TypeId } from '../game/types';
 import { TYPES } from '../game/content';
-import { APP_GLYPH, APP_MAP } from '../game/apps';
 import Svg, { Path } from 'react-native-svg';
 import { BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from './iconPaths';
 export type { IconName } from './iconPaths';
@@ -104,17 +103,6 @@ export function UpgradeGlyph({ emoji, size }: { emoji: string; size: number }) {
       </View>
     </View>
   );
-}
-
-/** An app's icon: its line icon, white, on a rounded square in the app's colour. */
-export function AppGlyph({ id, size, radius, bare }: { id: string; size: number; radius?: number; /** just the line icon (the caller draws the square) */ bare?: boolean }) {
-  const a = APP_MAP[id];
-  if (!a) return null;
-  const g = APP_GLYPH[id] ?? 'phone';
-  const inner = size * 0.62;
-  const icon = g.startsWith('type:') ? <TypeIcon type={g.slice(5) as TypeId} size={inner} strokeWidth={2.2} /> : <Icon name={g as IconName} size={inner} color="#fff" strokeWidth={2.2} shadow={false} />;
-  if (bare) return icon;
-  return <View style={{ width: size, height: size, borderRadius: radius ?? size * 0.26, backgroundColor: a.color, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>;
 }
 
 // ---------------- category icons ----------------

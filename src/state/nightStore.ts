@@ -44,10 +44,10 @@ import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, applyGrant, giftPack, itemSellValue, OpenPack, PRIZE_PACK, prizeChoices, unfriend, unfriendValue } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
-export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
+export type NightTab = 'foryou' | 'friends' | 'following';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'replaceApp' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
+export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
 
 /** A deck item being used (overlay 'deckPick'): its bag index, the posts it shows and the ones you picked */
 export interface DeckPick {
@@ -111,8 +111,6 @@ export interface NightStoreState {
   prompt: NightEnd | null;
   overlay: NightOverlay;
   tab: NightTab;
-  /** app waiting to replace one in a full dock */
-  replaceApp: string | null;
   /** Looking around (overlay 'look'): the side the phone was moved to */
   lookDir: 'left' | 'right';
   /** A won playable ad's offers or a free pack (overlay 'prize') */
@@ -157,7 +155,6 @@ export interface NightStoreState {
   open(o: Exclude<NightOverlay, null>): void;
   close(): void;
   setTab(t: NightTab): void;
-  askReplace(appId: string): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
   look(dir: 'left' | 'right'): void;
   /** Start tonight's location event if its post has come (called after the intro and each swipe) */
@@ -192,7 +189,7 @@ export interface NightStoreState {
 export type NightStore = StoreApi<NightStoreState>;
 
 const tabCount = (s: Pick<NightStoreState, 'tab' | 'save' | 'night'>) =>
-  s.tab === 'friends' ? s.save.friends.length : s.tab === 'apps' ? s.save.apps.length : s.tab === 'following' ? s.night.followed.length : 1;
+  s.tab === 'friends' ? s.save.friends.length : s.tab === 'following' ? s.night.followed.length : 1;
 
 export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Partial<Pick<NightStoreState, 'night' | 'phase' | 'overlay' | 'tab'>>): NightStore {
   const fx = deps.fx ?? (() => {});
@@ -271,7 +268,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       prompt: null,
       overlay: init?.overlay ?? null,
       tab: init?.tab ?? 'foryou',
-      replaceApp: null,
       lookDir: 'right',
       prize: null,
       deckPick: null,
@@ -465,7 +461,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
       close: () => {
         // closing a deck pick keeps the item
-        set({ overlay: null, replaceApp: null, deckPick: null });
+        set({ overlay: null, deckPick: null });
         afterOverlay();
       },
       setTab: (t) => {
@@ -476,7 +472,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         set({ tab: t });
         if (t === 'foryou') afterOverlay();
       },
-      askReplace: (appId) => set({ overlay: 'replaceApp', replaceApp: appId }),
       look: (dir) => {
         const s = get();
         if (s.phase !== 'playing' || s.night.ended || s.overlay) return;

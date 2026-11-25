@@ -3,7 +3,7 @@
  * Kinds: Account upgrades (id 'phone'), feed tweaks, category upgrades, friends, items.
  * Packs: open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
-import { APP_MAP, appLevel, appMaxLevel, resolveApps, sum } from './apps';
+import { sum } from './hooks';
 import { runBalance } from './locations';
 import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
@@ -14,7 +14,7 @@ import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO } from './packNames';
 import { bumpCounter, countersOf, friendStateOf, notify, syncFriendState } from './runInfo';
-import { AppRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
+import { FriendRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 export type PackKind = ShopOfferKind;
 
@@ -297,8 +297,8 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
   return { ...next, shop: { ...next.shop!, offers: next.shop!.offers.map((o) => (o.id === offerId ? { ...o, sold: true } : o)) } };
 }
 
-/** Free refreshes every morning (from friends / apps that say so) */
-export const freeRefreshes = (save: SaveData) => sum([...resolveApps(save.apps, save.appLevels), ...friendHooks(save.friends)], 'freeRefreshes');
+/** Free refreshes every morning (from friends that say so) */
+export const freeRefreshes = (save: SaveData) => sum(friendHooks(save.friends), 'freeRefreshes');
 
 /** Each refresh costs +step more than the last; the first `freeRefreshes` of the morning cost nothing. */
 export const rerollCost = (save: SaveData) => {
@@ -459,41 +459,9 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
 export const closePack = (save: SaveData): SaveData =>
   save.openPack ? { ...(save.openPack.taken.length === 0 ? bumpCounter(save, 'packsSkipped') : save), openPack: null } : save;
 
-// ---------- apps ----------
-export const appsFull = (save: SaveData) => save.apps.length >= runBalance(save).apps.slots;
-
-/** Installs an app; an app you already have levels up instead (no slot needed). */
-export function installApp(save: SaveData, appId: string, replaceIndex?: number): SaveData {
-  if (!APP_MAP[appId]) return save;
-  if (save.apps.includes(appId)) {
-    const lvl = appLevel(save.appLevels, appId);
-    if (lvl >= appMaxLevel(appId)) return save;
-    return { ...save, appLevels: { ...save.appLevels, [appId]: lvl + 1 } };
-  }
-  if (!appsFull(save)) return { ...save, apps: [...save.apps, appId] };
-  if (replaceIndex === undefined || replaceIndex < 0 || replaceIndex >= save.apps.length) return save;
-  const apps = save.apps.slice();
-  const out = apps[replaceIndex];
-  apps[replaceIndex] = appId;
-  return { ...save, apps, appLevels: withoutLevel(save.appLevels, out) };
-}
-
-/** Uninstalling gives back 🧠: the rarity's value × the app's level. */
-export const sellValue = (save: SaveData, appId: string) => runBalance(save).apps.sellValue[APP_MAP[appId].rarity] * appLevel(save.appLevels, appId);
-
-export function uninstallApp(save: SaveData, appId: string): SaveData {
-  if (!save.apps.includes(appId)) return save;
-  return { ...save, apps: save.apps.filter((a) => a !== appId), appLevels: withoutLevel(save.appLevels, appId), clout: save.clout + sellValue(save, appId) };
-}
-
-export function reorderApps(save: SaveData, order: string[]): SaveData {
-  if (order.length !== save.apps.length || order.some((a) => !save.apps.includes(a))) return save;
-  return { ...save, apps: order };
-}
-
 // ---------- friends ----------
 /** A friend's rarity for prices and refunds: legends (your mum, your dad) are priced and sold like a rare. */
-const offerRarity = (id: string): AppRarity => (FRIEND_MAP[id].rarity === 'legend' ? 'rare' : (FRIEND_MAP[id].rarity as AppRarity));
+const offerRarity = (id: string): FriendRarity => (FRIEND_MAP[id].rarity === 'legend' ? 'rare' : (FRIEND_MAP[id].rarity as FriendRarity));
 export const friendsFull = (save: SaveData) => save.friends.length >= runBalance(save).friends.slots;
 export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
 /** A friend's rarity for offer odds (legends are their own tier) */
@@ -522,11 +490,6 @@ export function addFriend(save: SaveData, id: string, replaceIndex?: number): Sa
   friends[replaceIndex] = id;
   return syncFriendState({ ...save, friends });
 }
-
-const withoutLevel = (levels: Record<string, number> | undefined, id: string) => {
-  const { [id]: _gone, ...rest } = levels ?? {};
-  return rest;
-};
 
 /** Removing a friend gives back 🧠: the rarity's value. */
 /** What an item sells for (Balatro: half its price, rounded down, at least 1 clout) */

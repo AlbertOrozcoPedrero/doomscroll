@@ -8,10 +8,9 @@ import { tagScope, tagsForType, TYPES } from '../content';
 import { FRIEND_MAP, FRIENDS } from '../friends';
 import { breakdownLines } from '../breakdown';
 import { ctxFromSave as ctxFS, shareBrains, shareCurrent, shareTargets, sharesLeft, startNight as sN, nextPost as nP } from '../engine';
-import { applySeen, resolveApps } from '../apps';
 import { skipNight } from '../run';
 import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
-import { addFriend, applyChoice, friendCandidates, unfriend, buyOffer, ensureShop, friendsFull, installApp, offerCost, openPack, PACK_MAP, packCost, reorderApps, reroll } from '../shop';
+import { addFriend, applyChoice, friendCandidates, unfriend, buyOffer, ensureShop, friendsFull, offerCost, openPack, PACK_MAP, packCost, reroll } from '../shop';
 import {
   applyResult,
   canFollow,
@@ -32,7 +31,7 @@ import {
 } from '../engine';
 import { NightState, SaveData } from '../types';
 
-// a plain ctx (no apps / friends): these checks are about the rules, not about event listeners
+// a plain ctx (no friends): these checks are about the rules, not about event listeners
 const plainCtx = () => ctxFromSave(newSave(1));
 const likeCurrent = (n: NightState) => likeC(n, plainCtx());
 const saveCurrent = (n: NightState) => saveC(n, plainCtx());
@@ -91,7 +90,7 @@ describe('engine regression checks', () => {
   // the first post of a night is never an ad
   for (let sd = 1; sd <= 300; sd++) {
     const f = startNight({ ...save, seed: sd }).posts[0];
-    assert.ok(f.type !== 'ads' && !f.appAd, `first post is not an ad (seed ${sd})`);
+    assert.ok(f.type !== 'ads', `first post is not an ad (seed ${sd})`);
   }
     // starting resources
   { const st = getBalance('normal').start;
@@ -249,23 +248,6 @@ describe('engine regression checks', () => {
   let fn = startNight({ ...newSave(1), friends: [likeFriend] });
   if (FRIEND_MAP[likeFriend]) assert.equal(fn.posts[0].likeReward, plain.posts[0].likeReward + 4, 'friend like bonus');
   void fctx; void fn;
-  // app ads appear in some nights
-  let adNights = 0;
-  for (let d = 1; d <= 40; d++) if (startNight({ ...newSave(9), day: d }).appAdSlots.length) adNights++;
-  // apps are off for now: no app promos at all
-  assert.equal(adNights, 0, 'no app promos while apps are off');
-  // no max apps by default: a 6th just installs; replacing a slot still works
-  for (const id of ['snappy', 'hypehouse', 'threadly', 'memedex', 'pawprint']) w = installApp(w, id);
-  assert.equal(w.apps.length, 5);
-  assert.equal(installApp(w, 'doubletap').apps.length, 6, 'no max apps');
-  assert.equal(installApp(w, 'doubletap', 0).apps.at(-1), 'doubletap', 'not full: it just installs');
-  // order matters: +2 then x1.25 vs x1.25 then +2
-  const post = { ...startNight(newSave(1)).posts[0], viewReward: 8, type: 'travel' as const };
-  const st = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };
-  const a1 = applySeen(resolveApps(['snappy', 'doubletap']), 8, post, st);
-  const a2 = applySeen(resolveApps(['doubletap', 'snappy']), 8, post, st);
-  assert.ok(a1 > a2, `order matters (${a1} vs ${a2})`);
-  assert.equal(applySeen(resolveApps(['mirror', 'snappy']), 8, post, st), 14, 'mirror copies right neighbour');
   // revive
   const ctx = ctxFromSave(newSave(3));
   let n = startNight(newSave(3));
@@ -308,12 +290,12 @@ describe('engine regression checks', () => {
   }
   // breakdown adds up: base + steps = final
   {
-    const sv = { ...newSave(8), apps: ['snappy', 'raredar', 'doubletap'], friends: ['friends-like'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
+    const sv = { ...newSave(8), friends: ['friends-like'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
     for (let i = 0; i < 60; i++) {
       const p = n.posts[n.index];
-      if (!p.appAd) {
+      {
         assert.equal(p.baseView + p.viewSteps.reduce((a, st) => a + st.delta, 0), p.viewReward, `view breakdown adds up (${p.id})`);
         assert.equal(p.baseLike + p.likeSteps.reduce((a, st) => a + st.delta, 0), p.likeReward, `like breakdown adds up (${p.id})`);
       }
@@ -339,7 +321,7 @@ describe('engine regression checks', () => {
     assert.deepEqual(cx.shareFriends, ['friends-like', 'pets-like'], 'muted boss: only the 2 leftmost friends work');
     const fri = ctxFromSave({ ...sun, day: 5, bossOrder: [...sun.bossOrder] });
     assert.equal(fri.shareFriends.length, 3, 'a normal night: every friend works');
-    assert.ok(cx.apps.length < fri.apps.length, 'muted boss: fewer friend effects');
+    assert.ok(cx.hooks.length < fri.hooks.length, 'muted boss: fewer friend effects');
     const lp = { ...newSave(6), day: 14, bossOrder: ['muted', 'lowpower', 'burnout'] as ('muted' | 'lowpower' | 'burnout')[] };
     let n = startNight(lp);
     const b0 = n.battery;
@@ -461,7 +443,7 @@ describe('engine regression checks', () => {
   {
     const sv3 = newSave(4); const base = ctxFS(sv3); let q = sN(sv3);
     for (let i = 0; i < 200 && !q.ended; i++) { assert.ok(!q.posts[q.index].seenCombo, 'no seen combos by default'); q = nP(base, { ...q, battery: 100, sleepiness: 0 }); }
-    const boosted = { ...base, apps: [...base.apps, { seenComboChance: 1 }] };
+    const boosted = { ...base, hooks: [...base.hooks, { seenComboChance: 1 }] };
     let z = { ...sN(sv3), activeCombos: [] as typeof q.activeCombos };
     let found = false;
     for (let i = 0; i < 60 && !z.ended; i++) {

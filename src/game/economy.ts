@@ -75,7 +75,7 @@ export const typeBiasCost = (level: number, b: Balance) => (b.shop.free ? 0 : ro
 export const typeBiasWeight = (level: number, b: Balance) => Math.max(b.typeBias.minWeight, 1 + level * b.typeBias.stepPct);
 export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
 
-/** The one way a level is written everywhere (upgrades, friends, apps): "Lvl 2/5" */
+/** The one way a level is written everywhere (upgrades, friends): "Lvl 2/5" */
 export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
 /**
  * Account upgrades that are offered (vouchers, Upgrade items, the Account list): not the ones of a feature that's off
@@ -184,8 +184,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
       phoneDied: 0,
       bestNight: 0,
     },
-    apps: [],
-    appLevels: {},
     friends: [...STARTER_FRIENDS],
     shop: null,
     items: [],

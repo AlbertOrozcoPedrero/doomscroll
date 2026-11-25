@@ -19,12 +19,11 @@ const playable = (o: Partial<NonNullable<Post['playable']>> = {}): Post =>
   });
 
 describe('engine', () => {
-  it('nights roll playable slots (never on an app promo) and those posts are playable ads', () => {
+  it('nights roll playable slots and those posts are playable ads', () => {
     let found = 0;
     for (let d = 1; d <= 40; d++) {
       const n = startNight({ ...makeSave(), day: d });
       for (const s of n.playableSlots ?? []) {
-        expect(n.appAdSlots).not.toContain(s);
         const p = generatePost(ctxFromSave(makeSave()), n, s);
         expect(MINIGAMES.map((g) => g.id)).toContain(p.playable?.game);
         found++;
@@ -36,7 +35,7 @@ describe('engine', () => {
   it('a playable ad has no Seen value and no sleepiness', () => {
     const save = makeSave();
     const ctx = ctxFromSave(save);
-    const feed = { seed: 9, reportWeights: defaultTypeRecord(1), followed: [], appAdSlots: [], playableSlots: [3], target: 200 };
+    const feed = { seed: 9, reportWeights: defaultTypeRecord(1), followed: [], playableSlots: [3], target: 200 };
     const p = generatePost(ctx, feed, 3);
     expect(p.playable).toBeDefined();
     expect(p.viewReward).toBe(0);

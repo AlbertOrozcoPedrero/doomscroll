@@ -4,7 +4,7 @@
  * path the shop / week screens use). The last test fails if any friend in FRIEND_MAP has no effect test.
  */
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
-import { applyLike, applySeen, AppState } from '../../game/apps';
+import { applyLike, applySeen, HookState } from '../../game/hooks';
 import { getBalance } from '../../game/balance';
 import { TYPES } from '../../game/content';
 import { activeBoss, ctxFromSave, finishNight, foreseeCount, likeCurrent, nextPost, startNight, upcomingPosts } from '../../game/engine';
@@ -24,7 +24,7 @@ const cover = (...ids: string[]) => ids.forEach((id) => covered.add(id));
 
 const GOOD = TYPES.filter((t) => t.positive).map((t) => t.id) as TypeId[];
 const save = (friends: string[] = [], o: Partial<SaveData> = {}) => makeSave({ friends, items: [], ...o });
-const stateOf = (s: SaveData, night: Partial<NightState> = {}, o: Partial<AppState> = {}): AppState => ({
+const stateOf = (s: SaveData, night: Partial<NightState> = {}, o: Partial<HookState> = {}): HookState => ({
   seenCount: 0,
   likedCount: 0,
   activeCombos: [],
@@ -34,13 +34,13 @@ const stateOf = (s: SaveData, night: Partial<NightState> = {}, o: Partial<AppSta
   ...o,
 });
 /** Seen / Like of a post worth 10, with these friends (and this night / state) */
-const seenOf = (s: SaveData, p: Post, night: Partial<NightState> = {}, o: Partial<AppState> = {}) => applySeen(friendHooks(s.friends, runInfo(s)), 10, p, stateOf(s, night, o));
-const likeOf = (s: SaveData, p: Post, night: Partial<NightState> = {}, o: Partial<AppState> = {}) => applyLike(friendHooks(s.friends, runInfo(s)), 10, p, stateOf(s, night, o));
+const seenOf = (s: SaveData, p: Post, night: Partial<NightState> = {}, o: Partial<HookState> = {}) => applySeen(friendHooks(s.friends, runInfo(s)), 10, p, stateOf(s, night, o));
+const likeOf = (s: SaveData, p: Post, night: Partial<NightState> = {}, o: Partial<HookState> = {}) => applyLike(friendHooks(s.friends, runInfo(s)), 10, p, stateOf(s, night, o));
 /** 🧠 a share of this post gives through friends' share handlers */
 const shareGain = (s: SaveData, p: Post) => {
   const ctx = ctxFromSave(s);
   const n = makeNight(s);
-  return dispatch(ctx, ctx.apps, n, { type: 'share', post: p, friend: 'x' }).earned - n.earned;
+  return dispatch(ctx, ctx.hooks, n, { type: 'share', post: p, friend: 'x' }).earned - n.earned;
 };
 const sharePost = (type: TypeId) => postOf({ type, share: { kind: 'dopamine', amount: 10 } });
 const other = (types: TypeId[]) => GOOD.find((t) => !types.includes(t))!;
@@ -48,7 +48,7 @@ const other = (types: TypeId[]) => GOOD.find((t) => !types.includes(t))!;
 const trials = (s: SaveData, night: Partial<NightState>, ev: Parameters<typeof dispatch>[3], hit: (n: NightState) => boolean, k = 60) => {
   const ctx = ctxFromSave(s);
   let c = 0;
-  for (let i = 0; i < k; i++) if (hit(dispatch(ctx, ctx.apps, { ...makeNight(s), ...night, eventSeq: i }, ev))) c++;
+  for (let i = 0; i < k; i++) if (hit(dispatch(ctx, ctx.hooks, { ...makeNight(s), ...night, eventSeq: i }, ev))) c++;
   return c;
 };
 const store = (s: SaveData) => {
@@ -110,7 +110,7 @@ describe('the other friends of the first roster', () => {
   it('The Zen One / Premium One / Therapist: Doom news / Ads / Your ex never show up', () => {
     cover('zen', 'premium', 'therapist');
     // feed posts only: playable-ad (game) posts are sponsored, not the Ads category
-    const types = (s: SaveData) => new Set(upcomingPosts(ctxFromSave(s), makeNight(s), 400).filter((p) => !p.playable && !p.appAd).map((p) => p.type));
+    const types = (s: SaveData) => new Set(upcomingPosts(ctxFromSave(s), makeNight(s), 400).filter((p) => !p.playable).map((p) => p.type));
     const plain = types(save());
     for (const [id, t] of [['zen', 'news'], ['premium', 'ads'], ['therapist', 'ex']] as const) {
       expect(plain.has(t)).toBe(true);
@@ -198,7 +198,7 @@ describe('friends that read the night', () => {
     const go = (s: SaveData) => {
       const ctx = ctxFromSave(s);
       const n = makeNight(s, { current: rare });
-      return dispatch(ctx, ctx.apps, n, { type: 'seen', post: n.posts[n.index], firstOfType: true }).posts[n.index].rarity;
+      return dispatch(ctx, ctx.hooks, n, { type: 'seen', post: n.posts[n.index], firstOfType: true }).posts[n.index].rarity;
     };
     expect(go(save(['glowguru']))).toBe('viral');
     expect(go(save())).toBe('rare');
@@ -222,7 +222,7 @@ describe('friends that read the night', () => {
     const p = postOf({ type: 'pets', index: R.psychicSlot - 1, liked: true, shared: true, share: { kind: 'dopamine', amount: 5 } });
     const got = (s: SaveData) => {
       const ctx = ctxFromSave(s);
-      return dispatch(ctx, ctx.apps, makeNight(s, { items: [] }), { type: 'share', post: p, friend: 'x' }).items;
+      return dispatch(ctx, ctx.hooks, makeNight(s, { items: [] }), { type: 'share', post: p, friend: 'x' }).items;
     };
     expect(got(save(['psychic'])).map((k) => itemInfo(k).rarity)).toEqual(['legend']);
     expect(got(save())).toEqual([]);
@@ -243,7 +243,7 @@ describe('friends that read the night', () => {
     cover('hater');
     const go = (s: SaveData) => {
       const ctx = ctxFromSave(s);
-      return dispatch(ctx, ctx.apps, { ...makeNight(s), reportedCount: 1, typeLiked: { food: 2, pets: 1 } }, { type: 'report', post: postOf({ type: 'news' }) }).runDelta.catLike?.food ?? 0;
+      return dispatch(ctx, ctx.hooks, { ...makeNight(s), reportedCount: 1, typeLiked: { food: 2, pets: 1 } }, { type: 'report', post: postOf({ type: 'news' }) }).runDelta.catLike?.food ?? 0;
     };
     expect(go(save(['hater']))).toBe(V.hater);
     expect(go(save())).toBe(0);

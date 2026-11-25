@@ -5,7 +5,7 @@
  *
  * Used by src/game/__tests__/fuzz.test.ts (a few seeds) and `npm run fuzz` (many seeds).
  */
-import { AppHooks } from '../apps';
+import { Hooks } from '../hooks';
 import { runBalance } from '../locations';
 import { Difficulty, getBalance } from '../balance';
 import { TYPES } from '../content';
@@ -34,14 +34,12 @@ import {
 import { Action, ACTION_KINDS, catLevel, biasLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
 import { FRIENDS } from '../friends';
 import { allItemKeys, isItemKey } from '../items';
-import { APPS } from '../apps';
 import { pick, rngFor, Rng } from '../rng';
 import { isBossNight, skipNight, totalNights } from '../run';
 import {
   buyOffer,
   closePack,
   ensureShop,
-  installApp,
   offerCost,
   packCost,
   pickFromPack,
@@ -49,7 +47,6 @@ import {
   rerollCost,
   startPack,
   unfriend,
-  uninstallApp,
 } from '../shop';
 import { NightState, SaveData, TypeId } from '../types';
 import { UPGRADES, upgradeMaxLevel } from '../economy';
@@ -59,7 +56,7 @@ export interface FuzzOpts {
   difficulty?: Difficulty;
   /** Add synthetic listeners that fire random actions on every event */
   chaos?: boolean;
-  /** Start with random apps / friends / levels / items */
+  /** Start with random friends / levels / items */
   loaded?: boolean;
   maxNights?: number;
   /** Steps per night before forcing sleep */
@@ -138,7 +135,6 @@ export function checkSave(s: SaveData, where: string) {
     for (const rec of [s.catSeen, s.catLike]) if (rec[t.id] < 0 || rec[t.id] > b.categoryPerk.maxLevel) fail(`category level ${t.id} ${rec[t.id]}`, where);
   }
   if (new Set(s.friends).size !== s.friends.length) fail(`a friend twice: ${s.friends.join(',')}`, where);
-  if (new Set(s.apps).size !== s.apps.length) fail('duplicate apps', where);
   if (new Set(s.friends).size !== s.friends.length) fail('duplicate friends', where);
   if (s.items.length > b.items.slots) fail(`items ${s.items.length}`, where);
   if (s.items.some((k) => !isItemKey(k))) fail(`bad item ${s.items}`, where);
@@ -207,7 +203,7 @@ function randomAction(r: Rng): Action {
 }
 
 /** Listeners that answer every event with 0–4 random actions (and sometimes junk). */
-export function chaosListeners(count = 2): AppHooks[] {
+export function chaosListeners(count = 2): Hooks[] {
   return Array.from({ length: count }, (_, i) => {
     const on: EventHandlers = {};
     for (const ev of EVENT_TYPES) {
@@ -239,7 +235,6 @@ export function chaosListeners(count = 2): AppHooks[] {
 // ---------- the run ----------
 function loadUp(save: SaveData, r: Rng): SaveData {
   let s = { ...save, clout: 100000 };
-  for (const a of APPS) if (r() < 0.3) s = installApp(s, a.id);
   for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id] };
   for (let i = 0; i < 15; i++) s = buyUpgrade(s, pick(r, UPGRADES).id);
   const b = runBalance(s);
@@ -251,7 +246,7 @@ function loadUp(save: SaveData, r: Rng): SaveData {
 
 function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; events: number; actions: number }): NightState {
   const ctx = ctxFromSave(save);
-  if (o.chaos) ctx.apps = [...ctx.apps, ...chaosListeners()];
+  if (o.chaos) ctx.hooks = [...ctx.hooks, ...chaosListeners()];
   const maxSteps = o.maxSteps ?? 250;
   let n = deepFreeze(startNight(save, undefined, ctx));
   checkNight(n, ctx, `night ${save.day} start`);
@@ -299,7 +294,6 @@ function morning(save: SaveData, r: Rng): SaveData {
     } else if (roll < 0.35 && s.shop!.offers.length) s = buyOffer(s, pick(r, s.shop!.offers).id);
     else if (roll < 0.6 && s.shop!.packs.length) s = startPack(s, pick(r, s.shop!.packs).id);
     else if (roll < 0.7) s = reroll(s);
-    else if (roll < 0.75 && s.apps.length) s = uninstallApp(s, pick(r, s.apps));
     else if (roll < 0.78 && s.friends.length) s = unfriend(s, pick(r, s.friends));
     checkSave(s, `morning ${s.day} action ${i}`);
   }
@@ -334,5 +328,5 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
     if (save.runWon) break;
     save = morning(save, r);
   }
-  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike, save.typeBias, save.items, save.apps, save.friends]) };
+  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike, save.typeBias, save.items, save.friends]) };
 }

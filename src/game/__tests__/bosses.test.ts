@@ -36,7 +36,7 @@ describe('weekend bosses', () => {
     const qc = at('quietchat');
     const withFriend = { ...qc, friends: ['food-see'] };
     expect(ctxFromSave(withFriend).shareFriends).toEqual([]);
-    expect(ctxFromSave(withFriend).apps.length).toBe(1); // friends still work
+    expect(ctxFromSave(withFriend).hooks.length).toBe(1); // friends still work
     const dim = at('dimscreen');
     const n0 = startNight(dim);
     const n1 = nextPost(ctxFromSave(dim), n0);

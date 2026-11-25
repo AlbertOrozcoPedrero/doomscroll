@@ -1,13 +1,13 @@
 /**
  * What's coming: the next posts as small category icons (3 rows of 6), right under the post's big icon.
- * A post you saved last night wears a bookmark badge; app promos show the app, playable ads a gamepad.
+ * A post you saved last night wears a bookmark badge; playable ads show a gamepad.
  * Always visible for now (later it'll be something items / friends unlock).
  */
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TYPE_MAP } from '../game/content';
 import { Post } from '../game/types';
-import { AppGlyph, Icon, ICON_COLOR, TypeIcon } from './Icons';
+import { Icon, ICON_COLOR, TypeIcon } from './Icons';
 
 const RARE: Record<string, string> = { rare: '#ffcc33', viral: '#ff4dd2' };
 
@@ -15,13 +15,9 @@ function Cell({ p, size }: { p: Post; size: number }) {
   const inner = size * 0.62;
   return (
     <View style={{ width: size, height: size }} testID="upcoming-cell">
-      {p.appAd ? (
-        <AppGlyph id={p.appAd} size={size} radius={size * 0.28} />
-      ) : (
-        <View style={[styles.cell, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: p.playable ? '#3b2a6b' : TYPE_MAP[p.type].colors[0][1] }, RARE[p.rarity] && { borderWidth: 2, borderColor: RARE[p.rarity] }]}>
-          {p.playable ? <Icon name="gamepad" size={inner} color="#fff" strokeWidth={2.2} shadow={false} /> : <TypeIcon type={p.type} size={inner} strokeWidth={2.2} />}
-        </View>
-      )}
+      <View style={[styles.cell, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: p.playable ? '#3b2a6b' : TYPE_MAP[p.type].colors[0][1] }, RARE[p.rarity] && { borderWidth: 2, borderColor: RARE[p.rarity] }]}>
+        {p.playable ? <Icon name="gamepad" size={inner} color="#fff" strokeWidth={2.2} shadow={false} /> : <TypeIcon type={p.type} size={inner} strokeWidth={2.2} />}
+      </View>
       {p.comeback && (
         <View style={styles.saved} testID="upcoming-saved">
           <Icon name="bookmark" size={9} color="#1a1300" fill={ICON_COLOR.bookmark} strokeWidth={2.4} shadow={false} />

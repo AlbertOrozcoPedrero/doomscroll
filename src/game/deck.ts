@@ -7,7 +7,7 @@
  *     values, the combo on its like) is rolled when it's shown, as before.
  *   - Every night the deck is shuffled with the night's seed and dealt in order; if the night outlasts it,
  *     it's reshuffled and dealt again (loop 1, 2…). The first post of a night is never an ad.
- *   - Random interruptions (app promos, playable ads) take their own feed slots, outside the deck.
+ *   - Random interruptions (playable ads) take their own feed slots, outside the deck.
  *   - Tags are seals (Balatro style, see SEALS): one per post at most, from seal items.
  *   - Filters (Balatro's Enhancements, see FILTERS): one per post at most, from filter items.
  */
@@ -84,19 +84,19 @@ export function deckOrder(deck: DeckCard[], seed: number, loop: number): number[
   return order;
 }
 
-/** Feed slots that are random interruptions (app promos, playable ads): they don't deal a card */
-export const isInterruption = (n: Pick<NightState, 'appAdSlots'> & Partial<Pick<NightState, 'playableSlots'>>, j: number) =>
-  j > 0 && (n.appAdSlots.includes(j) || !!n.playableSlots?.includes(j));
+/** Feed slots that are random interruptions (playable ads): they don't deal a card */
+export const isInterruption = (n: Partial<Pick<NightState, 'playableSlots'>>, j: number) =>
+  j > 0 && (!!n.playableSlots?.includes(j));
 
 /** How many cards were dealt before feed slot `j` (interruption slots don't count) */
-export function deckPosition(n: Pick<NightState, 'appAdSlots'> & Partial<Pick<NightState, 'playableSlots'>>, j: number): number {
+export function deckPosition(n: Partial<Pick<NightState, 'playableSlots'>>, j: number): number {
   let k = j;
-  for (const s of new Set([...n.appAdSlots, ...(n.playableSlots ?? [])])) if (s > 0 && s < j) k--;
+  for (const s of new Set(n.playableSlots ?? [])) if (s > 0 && s < j) k--;
   return k;
 }
 
 /** The card dealt on feed slot `j` tonight (null: no deck, or the slot is an interruption) */
-export function deckCardAt(n: Pick<NightState, 'seed' | 'appAdSlots'> & Partial<Pick<NightState, 'playableSlots' | 'deck'>>, j: number): DeckCard | null {
+export function deckCardAt(n: Pick<NightState, 'seed'> & Partial<Pick<NightState, 'playableSlots' | 'deck'>>, j: number): DeckCard | null {
   const deck = n.deck;
   if (!deck?.length || isInterruption(n, j)) return null;
   const k = deckPosition(n, j);
@@ -108,7 +108,7 @@ export function deckCardAt(n: Pick<NightState, 'seed' | 'appAdSlots'> & Partial<
  * The cards already scrolled by in the current pass of tonight's deck (the post on screen included):
  * greyed out in the Feed view. A new pass (reshuffle) starts with none.
  */
-export function dealtThisPass(n: Pick<NightState, 'seed' | 'appAdSlots' | 'index'> & Partial<Pick<NightState, 'playableSlots' | 'deck'>>): Set<string> {
+export function dealtThisPass(n: Pick<NightState, 'seed' | 'index'> & Partial<Pick<NightState, 'playableSlots' | 'deck'>>): Set<string> {
   const deck = n.deck;
   if (!deck?.length) return new Set();
   const dealt = deckPosition(n, n.index + 1); // cards dealt on slots 0..index

@@ -1,6 +1,6 @@
 /** Friend effects and the engine pieces they use. */
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
-import { applyLike, applySeen, AppState } from '../apps';
+import { applyLike, applySeen, HookState } from '../hooks';
 import { getBalance } from '../balance';
 import { activeBoss, applyResult, ctxFromSave, finishNight, likeCurrent, projectedTotal, startNight } from '../engine';
 import { dispatch } from '../events';
@@ -14,7 +14,7 @@ import { NightState, SaveData } from '../types';
 const B = getBalance('normal');
 const R = B.friendRules;
 const V = B.friendFx;
-const st = (save: SaveData, night: Partial<NightState> = {}, o: Partial<AppState> = {}): AppState => ({
+const st = (save: SaveData, night: Partial<NightState> = {}, o: Partial<HookState> = {}): HookState => ({
   seenCount: 0,
   likedCount: 0,
   activeCombos: [],
@@ -135,10 +135,10 @@ describe('friends: in a night', () => {
   it('The Situationship may leave after a like: they stop working at once and are gone in the morning', () => {
     const s = makeSave({ friends: ['situationship'] });
     const ctx = ctxFromSave(s);
-    const n = dispatch(ctx, ctx.apps, makeNight(s), { type: 'like', post: postOf({ type: 'pets' }), firstOfType: true });
+    const n = dispatch(ctx, ctx.hooks, makeNight(s), { type: 'like', post: postOf({ type: 'pets' }), firstOfType: true });
     const left = { ...n, left: ['situationship'] };
-    expect(applyLike(ctx.apps, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: left })).toBe(10);
-    expect(applyLike(ctx.apps, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n.left ? n : { ...n, left: [] } })).toBe(n.left?.length ? 10 : 10 + V.situationship);
+    expect(applyLike(ctx.hooks, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: left })).toBe(10);
+    expect(applyLike(ctx.hooks, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n.left ? n : { ...n, left: [] } })).toBe(n.left?.length ? 10 : 10 + V.situationship);
     expect(applyResult(s, { ...finishNight(ctx, { ...left, ended: 'asleep' }), passed: true }).friends).toEqual([]);
   });
 
@@ -147,7 +147,7 @@ describe('friends: in a night', () => {
     const ctx = ctxFromSave(s);
     let n = startNight(s);
     let guard = 0;
-    while ((!n.posts[n.index] || n.posts[n.index].type === 'ads' || n.posts[n.index].appAd || n.posts[n.index].playable) && guard++ < 30) n = { ...n, index: n.index + 1 };
+    while ((!n.posts[n.index] || n.posts[n.index].type === 'ads' || n.posts[n.index].playable) && guard++ < 30) n = { ...n, index: n.index + 1 };
     const liked = likeCurrent(n, ctx);
     if (liked.likedCount === 1) {
       expect(liked.saved.length).toBe(1);
@@ -159,11 +159,11 @@ describe('friends: in a night', () => {
     const s = makeSave({ friends: ['psychic'] });
     const ctx = ctxFromSave(s);
     const p6 = postOf({ type: 'pets', index: R.psychicSlot - 1, liked: true, shared: true });
-    const n = dispatch(ctx, ctx.apps, makeNight(s, { items: [] }), { type: 'share', post: p6, friend: 'x' });
+    const n = dispatch(ctx, ctx.hooks, makeNight(s, { items: [] }), { type: 'share', post: p6, friend: 'x' });
     expect(n.items.length).toBe(1);
     expect(itemInfo(n.items[0]).rarity).toBe('legend');
     const p5 = { ...p6, index: 4 };
-    expect(dispatch(ctx, ctx.apps, makeNight(s, { items: [] }), { type: 'share', post: p5, friend: 'x' }).items.length).toBe(0);
+    expect(dispatch(ctx, ctx.hooks, makeNight(s, { items: [] }), { type: 'share', post: p5, friend: 'x' }).items.length).toBe(0);
   });
 });
 

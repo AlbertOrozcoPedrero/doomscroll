@@ -1,5 +1,5 @@
 import { ComboStack } from '../components/ComboStack';
-import { appsFull, itemSellValue, sellValue, unfriendValue } from '../game/shop';
+import { itemSellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
@@ -11,18 +11,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStore } from 'zustand';
-import { APP_MAP } from '../game/apps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
-import { AppIcon } from '../components/AppsDock';
-import { AppsPanel, FriendsPanel } from '../components/NightPanels';
+import { FriendsPanel } from '../components/NightPanels';
 import { FollowingPanel } from '../components/Following';
 import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
 import { SleepBonusBar } from '../components/SleepBonusBar';
-import { appLevel, appMaxLevel } from '../game/apps';
 import { flyItem, ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { usePrefs } from '../state/prefs';
@@ -142,12 +139,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const prompt = useStore(store, (s) => s.prompt);
   const overlay = useStore(store, (s) => s.overlay);
   const tab = useStore(store, (s) => s.tab);
-  const replaceApp = useStore(store, (s) => s.replaceApp);
   const lookDir = useStore(store, (s) => s.lookDir);
   const [menuFromLook, setMenuFromLook] = useState<'left' | 'right' | null>(null);
   const run = useRunStore.getState;
 
-  // the run's save can change mid-night (install / uninstall / unfriend / reorder)
+  // the run's save can change mid-night (unfriend / reorder)
   useEffect(() => {
     if (A().save !== save) A().setSave(save);
   }, [save, A]);
@@ -204,7 +200,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   }, [night.index, cardY]);
 
   // vertical drag = next post (captured, so it wins over anything inside); horizontal swipe = look around
-  // (not captured: a row's own swipe, like swipe-to-uninstall in the Apps tab, still wins)
+  // (not captured: a row's own swipe still wins)
   const sideways = useRef(false);
   // where the top bar ends (posts start): kept current for the gesture handler
   const topRef = useRef(0);
@@ -290,32 +286,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       sub.remove();
     };
   }, [A, idleClock]);
-
-  // ---- promoted apps: GET → real rewarded ad → app goes to the dock ----
-  // promos you already claimed tonight (the app is installed / levelled up)
-  const [claimedPromos, setClaimed] = useState<string[]>([]);
-  const replacePost = useRef('');
-  const doInstall = async (appId: string, postId: string, replaceIndex?: number) => {
-    A().close();
-    A().open('ad');
-    const ok = await ads.showRewarded('install_app');
-    A().close();
-    if (ok) {
-      run().installApp(appId, replaceIndex);
-      setClaimed((c) => [...c, postId]);
-      haptic(HAPTIC.success);
-    }
-  };
-  const onInstall = (appId: string, postId: string) => {
-    if (claimedPromos.includes(postId)) return;
-    const owned = save.apps.includes(appId);
-    if (owned && appLevel(save.appLevels, appId) >= appMaxLevel(appId)) return;
-    if (!owned && appsFull(save)) {
-      replacePost.current = postId;
-      A().askReplace(appId);
-    }
-    else doInstall(appId, postId);
-  };
 
   // ---- location events (boss nights) ----
   const event = useStore(store, (s) => s.event);
@@ -483,9 +453,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             footer={comboFooter}
             onOpenItems={postActions.items}
             onOptions={postActions.options}
-            appInstalled={!!p.appAd && claimedPromos.includes(p.id)}
-            appLevel={p.appAd && save.apps.includes(p.appAd) ? appLevel(save.appLevels, p.appAd) : 0}
-            onInstall={p.appAd ? () => onInstall(p.appAd!, p.id) : undefined}
             onPlay={p.playable ? () => A().play() : undefined}
           />
         )}
@@ -524,17 +491,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             />
           )}
           {tab === 'following' && <FollowingPanel accounts={night.followed} slots={followSlots(ctx)} topOffset={topOffset} />}
-          {tab === 'apps' && (
-            <AppsPanel
-              apps={save.apps}
-              slots={ctx.b.apps.slots}
-              width={W}
-              topOffset={topOffset}
-              onReorder={(o) => run().reorderApps(o)}
-              onUninstall={(id) => run().uninstallApp(id)}
-              sellValue={(id) => sellValue(save, id)}
-            />
-          )}
           {/* tap outside the active-effects dropdown to close it */}
           {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
           {/* a feed item's pick: blocks the night under the HUD (its friends / items bar stays usable) */}
@@ -565,7 +521,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friendValue={(id) => unfriendValue(save, id)}
             pickOpen={overlay === 'deckPick'}
             followingCount={night.followed.length}
-            appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}
             onSleep={() => A().open('sleepAsk')}
             sleepBonus={sleepGain}
@@ -677,25 +632,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         onDone={() => A().closePrize()}
       />
 
-      <Modal visible={overlay === 'replaceApp' && !!replaceApp} transparent animationType="fade" onRequestClose={() => A().close()}>
-        <View style={styles.replaceBg}>
-          <View style={styles.replaceBox} testID="replace-app">
-            <Text style={styles.replaceTitle}>Your dock is full</Text>
-            <Text style={styles.replaceText}>Which app should {replaceApp ? APP_MAP[replaceApp]?.name : ''} replace?</Text>
-            <View style={styles.replaceRow}>
-              {save.apps.map((id, i) => (
-                <Pressable key={id} onPress={() => replaceApp && doInstall(replaceApp, replacePost.current, i)} testID={`replace-app-${id}`}>
-                  <AppIcon id={id} size={46} />
-                </Pressable>
-              ))}
-            </View>
-            <Pressable onPress={() => A().close()}>
-              <Text style={styles.giveUp}>Cancel</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
       <ItemsTray visible={overlay === 'items'} items={night.items} slots={ctx.b.items.slots} onUse={(i) => A().useItem(i)} onClose={() => A().close()} />
 
 
@@ -750,11 +686,6 @@ const styles = StyleSheet.create({
   endQuip: { color: '#ddd', fontSize: 16, textAlign: 'center', marginTop: 16, lineHeight: 22 },
   wakeBtn: { marginTop: 36, backgroundColor: colors.dopamine, paddingHorizontal: 32, paddingVertical: 14, borderRadius: 28 },
   wakeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 18 },
-  replaceBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 20 },
-  replaceBox: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, alignItems: 'center', gap: 8 },
-  replaceTitle: { color: '#fff', fontSize: 20, fontWeight: '900' },
-  replaceText: { color: colors.textDim, textAlign: 'center' },
-  replaceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 6 },
   promptBox: { position: 'absolute', left: 24, right: 24, top: '30%', alignItems: 'center', gap: 10 },
   promptEmoji: { fontSize: 64 },
   promptTitle: { color: '#fff', fontSize: 26, fontWeight: '900' },

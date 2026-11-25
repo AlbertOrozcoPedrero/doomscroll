@@ -12,7 +12,7 @@
  *
  * Mutations are listed on the New run screen (and their text can use the usual chips: [type:x] [see] …).
  */
-import type { AppHooks } from './apps';
+import type { Hooks } from './hooks';
 import { Balance, getBalance } from './balance';
 import type { SaveData } from './types';
 
@@ -25,7 +25,7 @@ export interface Mutation {
   /** Change the run's balance (must return a new object, never edit `b`) */
   balance?: (b: Balance) => Balance;
   /** Always-on effects for the whole run, like an app or friend */
-  hooks?: AppHooks;
+  hooks?: Hooks;
 }
 
 export interface LocationDef {
@@ -126,7 +126,7 @@ export function runBalance(save: Pick<SaveData, 'difficulty' | 'location'>): Bal
 }
 
 /** The location's always-on effects, labelled for breakdowns ("🚌 Bus: …"). */
-export const locationHooks = (save: Pick<SaveData, 'location'>): AppHooks[] => {
+export const locationHooks = (save: Pick<SaveData, 'location'>): Hooks[] => {
   const loc = locationOf(save);
   return loc.mutations.filter((m) => m.hooks).map((m) => ({ ...m.hooks, label: m.hooks!.label ?? loc.name }));
 };

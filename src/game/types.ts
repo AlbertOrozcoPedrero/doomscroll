@@ -197,7 +197,7 @@ export interface Post {
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
   /** What the post itself gives (base × rarity, plus its category's post upgrades): what the effects box shows.
-   *  Friends, apps, combos, items and bosses change what you actually get, but aren't shown on the post. */
+   *  Friends, combos, items and bosses change what you actually get, but aren't shown on the post. */
   ownView?: number;
   ownLike?: number;
   /** 🧠 a share adds from its category's post upgrades */
@@ -206,8 +206,6 @@ export interface Post {
   gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
   /** Id of the followed account this post comes from (null = not followed) */
   fromFollowed: string | null;
-  /** Promoted app: installing it plays a real rewarded ad */
-  appAd?: string;
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
   /** Bonus for sharing this post with a friend of its category */
@@ -266,7 +264,7 @@ export interface Stats {
   bestNight: number;
 }
 
-export type AppRarity = 'common' | 'uncommon' | 'rare';
+export type FriendRarity = 'common' | 'uncommon' | 'rare';
 
 /** 'phone' = Account upgrades (shown as "Account"); 'category' = category upgrades */
 export type ShopOfferKind = 'phone' | 'feed' | 'category' | 'friends' | 'items';
@@ -306,8 +304,6 @@ export interface PostSpec {
   share?: BonusKind | null;
   /** null = no like extra; leave out to roll */
   likeBonus?: BonusKind | null;
-  /** A promoted-app post for this app */
-  appAd?: string;
   /** A playable ad with this minigame */
   playable?: string;
   /** From one of your followed accounts of this category */
@@ -358,10 +354,6 @@ export interface SaveData {
   /** Sleepiness you start the next night with */
   sleepPct: number;
   saved: Post[];
-  /** Installed apps, in order (left → right = order of effect) */
-  apps: string[];
-  /** App levels (missing = 1). The same app again (from a promoted post) levels it up. */
-  appLevels?: Record<string, number>;
   /** Friends (max 5), order doesn't matter */
   friends: string[];
   /** (old saves only: friends used to level up; cleared when a save is loaded) */
@@ -441,8 +433,6 @@ export interface NightState {
   ended: NightEnd | null;
   target: number;
   revivesLeft: number;
-  /** Feed indices of tonight's promoted-app posts */
-  appAdSlots: number[];
   /** Tonight's location event: which one, the post it starts on, how it went, and the gift it gave (won) */
   locEvent?: { id: string; at: number; result?: 'won' | 'lost'; gift?: { item?: string; pack?: string } };
   /** Free packs won tonight that haven't been opened yet (they open as soon as nothing else is on screen) */

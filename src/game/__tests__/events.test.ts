@@ -70,7 +70,7 @@ describe('event dispatch', () => {
   it('engine fires events from player actions (like → handler) without chaining', () => {
     const ctx = ctxFromSave(save);
     let likes = 0;
-    ctx.apps = [...ctx.apps, listener({ like: () => (likes++, [{ kind: 'dopamine', amount: 7 }]) })];
+    ctx.hooks = [...ctx.hooks, listener({ like: () => (likes++, [{ kind: 'dopamine', amount: 7 }]) })];
     let n = startNight(save);
     for (let i = 0; i < 30 && n.posts[n.index].type === 'ads'; i++) n = nextPost(ctx, n);
     const before = n.earned;
@@ -131,7 +131,7 @@ describe('items', () => {
     const ctx = ctxFromSave(save);
     let base: NightState = { ...startNight(save), battery: 50, sleepiness: 50, earned: 20 };
     // a good, ordinary post on screen (for Glow Up / Go Viral)
-    for (let i = 0; i < 40 && (!TYPE_MAP[base.posts[base.index].type].positive || base.posts[base.index].rarity !== 'common' || base.posts[base.index].appAd || base.posts[base.index].playable); i++) base = nextPost(ctx, base);
+    for (let i = 0; i < 40 && (!TYPE_MAP[base.posts[base.index].type].positive || base.posts[base.index].rarity !== 'common' || base.posts[base.index].playable); i++) base = nextPost(ctx, base);
     for (const k of allItemKeys()) {
       const got = itemGrant(k, ctx.b) ? ['🤖 someone · Lvl 2/5'] : [];
       const n = useItem(ctx, { ...base, items: [k] }, 0, got);
@@ -151,7 +151,7 @@ describe('items', () => {
   it('Glow Up / Go Viral make the post on screen rarer (Seen difference now, Like when you like it)', () => {
     const ctx = ctxFromSave(save);
     let n = startNight(save);
-    for (let i = 0; i < 40 && (!TYPE_MAP[n.posts[n.index].type].positive || n.posts[n.index].rarity !== 'common' || n.posts[n.index].appAd || n.posts[n.index].playable); i++) n = nextPost(ctx, n);
+    for (let i = 0; i < 40 && (!TYPE_MAP[n.posts[n.index].type].positive || n.posts[n.index].rarity !== 'common' || n.posts[n.index].playable); i++) n = nextPost(ctx, n);
     const p = n.posts[n.index];
     const r = useItem(ctx, { ...n, items: ['glowup'] }, 0);
     expect(r.posts[r.index].rarity).toBe('rare');

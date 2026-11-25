@@ -1,7 +1,6 @@
 /**
- * Collection: every friend, app, item, upgrade and boss; grouped, filtered and sorted.
+ * Collection: every friend, item, upgrade and boss; grouped, filtered and sorted.
  */
-import { APPS } from '../apps';
 import { BOSSES } from '../bosses';
 import { collectionEntries, GROUPS, viewCollection } from '../collection';
 import { UPGRADES } from '../economy';
@@ -14,7 +13,6 @@ const base = { group: null, types: [], values: [], sort: 'group' as const };
 describe('collection', () => {
   it('lists everything in the game', () => {
     expect(all.filter((e) => e.tab === 'friends')).toHaveLength(FRIENDS.length);
-    expect(all.filter((e) => e.tab === 'apps')).toHaveLength(APPS.length);
     // Level Up items and category upgrades are off for now: not listed
     expect(all.filter((e) => e.tab === 'items')).toHaveLength(allItemKeys().filter((k) => !k.startsWith('levelup')).length);
     expect(all.filter((e) => e.tab === 'upgrades')).toHaveLength(UPGRADES.length);
@@ -31,8 +29,6 @@ describe('collection', () => {
     expect(g('plug')).toBe('charges');
     expect(g('zen')).toBe('feed');
     expect(g('mum')).toBe('special');
-    expect(g('snappy')).toBe('dopamine');
-    expect(g('mirror')).toBe('special');
     expect(g('espresso')).toBe('sleep');
   });
 
@@ -46,9 +42,6 @@ describe('collection', () => {
   });
 
   it('filters by value (Seen / Like / Share)', () => {
-    const like = viewCollection(all, { ...base, tab: 'apps', values: ['like'] }).flatMap((s) => s.entries.map((e) => e.id));
-    expect(like).toContain('hypehouse');
-    expect(like).not.toContain('snappy');
     const share = viewCollection(all, { ...base, tab: 'friends', values: ['share'] }).flatMap((s) => s.entries.map((e) => e.id));
     expect(share).toContain('connector');
     expect(share).toContain('pets-share');
@@ -60,7 +53,7 @@ describe('collection', () => {
     expect(byGroup.map((s) => s.key)).toEqual(GROUPS.items.map((g) => g.id).filter((id) => byGroup.some((s) => s.key === id)));
     const byRarity = viewCollection(all, { ...base, tab: 'friends', sort: 'rarity' });
     expect(byRarity[0].key).toBe('legend'); // your mum first
-    const az = viewCollection(all, { ...base, tab: 'apps', sort: 'name' });
+    const az = viewCollection(all, { ...base, tab: 'friends', sort: 'name' });
     expect(az).toHaveLength(1);
     const names = az[0].entries.map((e) => e.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));

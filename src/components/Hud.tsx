@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { APPS_ENABLED } from '../game/apps';
 import { getBalance } from '../game/balance';
 import { FriendsItemsBar } from './FriendsItemsBar';
 import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
@@ -62,7 +61,6 @@ interface Props {
   activeOpen?: boolean;
   /** the HUD's real height (status bar, sleep bar, tabs and the banner row): posts start below it */
   onHeight?: (h: number) => void;
-  appsCount: number;
   onTab: (tab: NightTab) => void;
   /** your friends, shown as story avatars under the tabs (drag to reorder) */
   friends?: string[];
@@ -81,7 +79,7 @@ interface Props {
   hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -150,17 +148,6 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
               <Text style={[styles.tab, tab === 'following' && styles.tabActive]}>Following</Text>
               <View style={styles.countBadge}>
                 <Text style={styles.countText}>{followingCount}</Text>
-              </View>
-            </View>
-          </Pressable>
-        )}
-        {/* (apps are off for now) */}
-        {APPS_ENABLED && (
-        <Pressable onPress={() => onTab('apps')} disabled={appsCount === 0} hitSlop={8} testID="tab-apps">
-            <View style={[styles.friendsTab, appsCount === 0 && styles.tabOff]}>
-              <Text style={[styles.tab, tab === 'apps' && styles.tabActive]}>Apps</Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countText}>{appsCount}</Text>
               </View>
             </View>
           </Pressable>

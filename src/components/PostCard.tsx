@@ -1,11 +1,9 @@
 import { boxFill } from './boxFill';
-import { levelLabel } from '../game/economy';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lockPagerScroll } from './scrollLock';
-import { APP_MAP, appMaxLevel } from '../game/apps';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { itemInfo } from '../game/items';
@@ -24,8 +22,7 @@ import { breakdownLines, lineText } from '../game/breakdown';
 import { usePrefs } from '../state/prefs';
 import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { colors, fmt, RARITY } from '../theme';
-import { AppIcon } from './AppsDock';
-import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
+import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
@@ -44,10 +41,6 @@ interface Props {
   counts: Counts;
   canFollow: boolean;
   isFollowing: boolean;
-  /** this promo was already claimed (installed / levelled up) */
-  appInstalled?: boolean;
-  /** your level of the promoted app (0 = you don't have it): a promo for an app you have levels it up */
-  appLevel?: number;
   onLike: () => void;
   onReport: () => void;
   onFollow: () => void;
@@ -57,7 +50,6 @@ interface Props {
   activeTile?: React.ReactNode;
   /** The next posts (only on the post on screen): shown under the big icon */
   upcoming?: Post[];
-  onInstall?: () => void;
   /** Playable ad: open its minigame */
   onPlay?: () => void;
   /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
@@ -132,23 +124,16 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
   );
 }
 
-/** A friend / app this breakdown line comes from, as a tappable chip (its effect at that level in the tooltip) */
+/** A friend this breakdown line comes from, as a tappable chip (the friend's card in the tooltip) */
 function sourceChip(source: string): ReactNode | null {
-  const lv = source.match(/^(.*?)(?: Lvl (\d+))?$/);
-  const base = lv?.[1] ?? source;
-  const level = lv?.[2] ? Number(lv[2]) : 1;
-  const app = base.match(/^\[app:([a-z0-9]+)\] (.+)$/);
-  if (app && APP_MAP[app[1]]) {
-    const a = APP_MAP[app[1]];
-    return <TipChip icon={<AppGlyph id={a.id} size={16} />} label={app[2]} title={`${a.name}${level > 1 ? ` · Lvl ${level}` : ''}`} text={a.at(level).description} />;
-  }
+  const base = source.replace(/ Lvl \d+$/, '');
   const f = FRIENDS.find((x) => `${x.avatar} ${x.title}` === base);
   // the tooltip is the friend item itself (avatar, rarity, categories, effect), as everywhere else
   if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} card={<FriendRow id={f.id} style={{ paddingVertical: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }} />} />;
   return null;
 }
 
-/** One breakdown line; a friend or an app is a chip you can tap */
+/** One breakdown line; a friend is a chip you can tap */
 function SourceLine({ line }: { line: ReturnType<typeof breakdownLines>[number] }) {
   const chip = sourceChip(line.source);
   if (!chip) return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
@@ -322,10 +307,9 @@ function PostCardBase(p: Props) {
   const { post, width, height, topOffset, bottomInset, counts } = p;
   const def = TYPE_MAP[post.type];
   const interactive = isInteractive(post);
-  const app = post.appAd ? APP_MAP[post.appAd] : null;
   const game = post.playable ? MINIGAME_MAP[post.playable.game] : null;
-  // app promos and playable ads have their own body (no art, no effects box)
-  const promo = !!app || !!game;
+  // playable ads have their own body (no art, no effects box)
+  const promo = !!game;
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
@@ -484,31 +468,12 @@ function PostCardBase(p: Props) {
       {/* Effects, in front of the art */}
       <View style={[styles.center, promo ? { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 } : { justifyContent: 'flex-start', paddingTop: topOffset + 14, paddingHorizontal: 12 }]} pointerEvents="box-none">
 
-        {app ? (
-          <View style={styles.appAd} testID="app-ad">
-            <AppIcon id={app.id} size={104} showName={false} badge />
-            <Text style={styles.appName}>{app.name}</Text>
-            {(p.appLevel ?? 0) > 0 && (
-              <Text style={styles.appLevelUp}>{p.appInstalled ? levelLabel(p.appLevel ?? 1, appMaxLevel(app.id)) : `LEVEL UP · ${levelLabel((p.appLevel ?? 0) + 1, appMaxLevel(app.id))}`}</Text>
-            )}
-            <RichText text={app.at(p.appInstalled ? p.appLevel || 1 : (p.appLevel ?? 0) + 1).description} size={15} />
-            <Pressable
-              onPress={p.onInstall}
-              disabled={p.appInstalled}
-              style={[styles.getBtn, p.appInstalled && styles.getBtnDone]} testID="install-app"
-            >
-              <IconText style={styles.getText}>{p.appInstalled ? (p.appLevel && p.appLevel > 1 ? '✓ Levelled up' : '✓ Installed') : (p.appLevel ?? 0) > 0 ? 'LEVEL UP' : 'GET'}</IconText>
-            </Pressable>
-            <Text style={styles.appNote}>{p.appInstalled ? 'See it in the Apps tab' : (p.appLevel ?? 0) > 0 ? 'You have it: getting it again makes it stronger (plays a short ad)' : 'Installing plays a short ad'}</Text>
-          </View>
-        ) : null}
-
         {game && post.playable ? (
-          <View style={styles.appAd} testID="playable-ad">
+          <View style={styles.promoBox} testID="playable-ad">
             <View style={{ marginBottom: 4 }}>
               <Icon name={game.glyph} size={84} color="#fff" strokeWidth={1.8} />
             </View>
-            <Text style={styles.appName}>{game.name}</Text>
+            <Text style={styles.promoName}>{game.name}</Text>
             <RichText text={game.rules(getBalance())} size={15} iconTypes center />
             <View style={styles.stakes}>
               <View style={styles.stakeRow}>
@@ -530,7 +495,7 @@ function PostCardBase(p: Props) {
             <Pressable onPress={p.onPlay} disabled={!!post.playable.result} style={[styles.getBtn, styles.playBtn, !!post.playable.result && styles.getBtnDone]} testID="play-ad">
               <Text style={styles.getText}>{post.playable.result === 'won' ? '✓ Won' : post.playable.result === 'lost' ? 'Lost' : 'PLAY'}</Text>
             </Pressable>
-            <Text style={styles.appNote}>{post.playable.result ? 'One play per ad' : 'No ad to watch: the game is the ad'}</Text>
+            <Text style={styles.promoNote}>{post.playable.result ? 'One play per ad' : 'No ad to watch: the game is the ad'}</Text>
           </View>
         ) : null}
 
@@ -552,7 +517,7 @@ function PostCardBase(p: Props) {
             onTouchCancel={() => lockPagerScroll(false)}
             onScrollEndDrag={() => lockPagerScroll(false)}
           >
-          {/* what the post itself gives (Balatro-style: friends, apps and combos aren't added in; the number that pops up is what you got) */}
+          {/* what the post itself gives (Balatro-style: friends and combos aren't added in; the number that pops up is what you got) */}
           <View style={styles.effectsInner} testID="effects">
             {(() => {
               const hits = post.hitCombos ?? [];
@@ -656,7 +621,7 @@ function PostCardBase(p: Props) {
             <Text style={styles.avatarText}>{post.avatar}</Text>
           </View>
           <Text style={styles.handle} numberOfLines={1}>
-            {interactive ? post.user : post.appAd ? 'Sponsored · App' : post.playable ? 'Sponsored · Game' : 'Sponsored'}
+            {interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored'}
           </Text>
           {interactive && features.follow &&
             (p.isFollowing ? (
@@ -671,7 +636,7 @@ function PostCardBase(p: Props) {
             ))}
         </View>
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
-        {!app && (
+        {!promo && (
           <View style={styles.categoryRow} testID="post-type">
             {special && (
               <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
@@ -790,16 +755,15 @@ const styles = StyleSheet.create({
   stakeLabel: { color: '#fff', fontWeight: '800', fontSize: 14, width: 38 },
   stakeText: { color: '#fff', fontSize: 14, flexShrink: 1 },
   playBtn: { backgroundColor: colors.accent },
-  appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
-  appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
+  promoBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
+  promoName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
   editionText: { color: '#1a1426', fontWeight: '900', fontSize: 13 },
-  appLevelUp: { color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   appDesc: { color: '#fff', fontSize: 15, textAlign: 'center' },
   getBtn: { marginTop: 8, backgroundColor: '#0a84ff', paddingHorizontal: 34, paddingVertical: 10, borderRadius: 20 },
   getBtnDone: { backgroundColor: 'rgba(255,255,255,0.25)' },
   getText: { color: '#fff', fontWeight: '900', fontSize: 16 },
-  appNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
+  promoNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
   leftRail: { position: 'absolute', left: 14, alignItems: 'center', minWidth: RAIL_W },
   leftRailLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 3, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },

@@ -1,5 +1,5 @@
 /**
- * Run store: the save (the whole run: weeks, friends, apps, upgrades, saved posts, shop, open pack)
+ * Run store: the save (the whole run: weeks, friends, upgrades, saved posts, shop, open pack)
  * and which screen you're on. Every change goes through an action that reads the *latest* save
  * (never a stale prop), and the save is written to storage by a single subscription.
  */
@@ -12,14 +12,12 @@ import {
   buyOffer,
   closePack,
   ensureShop,
-  installApp,
   pickFromPack,
-  reorderApps,
   reorderFriends,
   reroll,
   startPack,
   unfriend,
-  uninstallApp, buyVoucher } from '../game/shop';
+  buyVoucher } from '../game/shop';
 import { Difficulty } from '../game/balance';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { MINOR_BOSS_WEEKDAY } from '../game/run';
@@ -80,9 +78,6 @@ export interface RunState {
   buyVoucher(id: string): void;
 
   // phone
-  installApp(appId: string, replaceIndex?: number): void;
-  uninstallApp(appId: string): void;
-  reorderApps(order: string[]): void;
   reorderFriends(order: string[]): void;
   unfriend(id: string): void;
   /** A friend notice was shown (toast + item flight) */
@@ -173,9 +168,6 @@ export const useRunStore = create<RunState>()((set, get) => {
     setDifficulty: (d) => edit((s) => (s.difficulty === d ? s : { ...s, difficulty: d })),
     buyVoucher: (id) => edit((s) => buyVoucher(s, id)),
 
-    installApp: (id, i) => edit((s) => installApp(s, id, i)),
-    uninstallApp: (id) => edit((s) => uninstallApp(s, id)),
-    reorderApps: (o) => edit((s) => reorderApps(s, o)),
     reorderFriends: (o) => edit((s) => reorderFriends(s, o)),
     unfriend: (id) => edit((s) => unfriend(s, id)),
     dismissNotice: (id) => edit((s) => dismissNotice(s, id)),
