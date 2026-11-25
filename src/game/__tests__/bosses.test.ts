@@ -37,3 +37,34 @@ describe('weekend bosses', () => {
     expect(n.posts.some((p) => p.viewSteps.some((s) => s.source.includes('Slump')))).toBe(true);
   });
 });
+
+describe('bosses are data (bosses.ts → effect)', () => {
+  const { BOSSES, bossEffect } = require('../bosses');
+  const { BASE } = require('../balance');
+  const { readFileSync } = require('fs');
+  const { join } = require('path');
+
+  it('the engine never checks a boss by id', () => {
+    const src: string = readFileSync(join(__dirname, '..', 'engine.ts'), 'utf8');
+    for (const b of BOSSES) expect(src).not.toContain(`'${b.id}'`);
+  });
+
+  it('every boss has an effect: hooks and / or rules', () => {
+    for (const b of BOSSES) {
+      const e = bossEffect(b.id, BASE, newSave(1));
+      expect(!!e.hooks || e.friendsActive !== undefined).toBe(true);
+    }
+    expect(bossEffect(null, BASE, newSave(1))).toEqual({});
+  });
+
+  it('Muted: only the leftmost friends work; Late Shift: more sleepiness per post', () => {
+    expect(bossEffect('muted', BASE, newSave(1)).friendsActive).toBe(BASE.bosses.mutedActive);
+    expect(bossEffect('lateshift', BASE, newSave(1)).hooks.sleepFlat()).toBe(BASE.bosses.lateShiftSleep);
+  });
+
+  it('Burnout / Slump round down positive gains only', () => {
+    const h = bossEffect('burnout', BASE, newSave(1)).hooks;
+    expect(h.seen(9)).toBe(Math.floor(9 * BASE.bosses.burnoutMult));
+    expect(h.like(-4)).toBe(-4);
+  });
+});

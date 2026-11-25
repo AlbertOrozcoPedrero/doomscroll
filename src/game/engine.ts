@@ -2,6 +2,7 @@ import { Hooks, HookState, applyTraced, product, sleepFlat, sum } from './hooks'
 import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
+import { bossEffect } from './bosses';
 import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
@@ -41,12 +42,10 @@ export interface Ctx {
   /** Category upgrade levels (Seen / Like) */
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
-  /** The location's hooks, then friends (in order). They also listen to events (`on`). */
+  /** The location's hooks, then friends (in order), then tonight's boss. They also listen to events (`on`). */
   hooks: Hooks[];
-  /** Tonight's Sunday boss, if any */
+  /** Tonight's boss, if any (its effect is already in `hooks` / the active friends) */
   boss: BossId | null;
-  weekSeen: Partial<Record<TypeId, number>>;
-  weekLiked: Partial<Record<TypeId, number>>;
   /** The run as friends see it tonight (counters, empty slots, category of the night…) */
   run?: RunInfo;
 }
@@ -55,21 +54,25 @@ export interface Ctx {
 export const bossOff = (save: SaveData): boolean => save.bossOffDay === save.day || friendHooks(save.friends).some((h) => h.noBoss);
 /** Tonight's boss, if it's on */
 export const activeBoss = (save: SaveData): BossId | null => (bossOff(save) ? null : bossFor(save, save.day));
-/** Friends that work tonight: all of them, or only the leftmost few on Group Chat Muted */
-export const activeFriends = (save: SaveData): string[] => (activeBoss(save) === 'muted' ? save.friends.slice(0, runBalance(save).bosses.mutedActive) : save.friends);
+/** Tonight's boss effect (bosses.ts): its hooks and rules */
+export const tonightBoss = (save: SaveData) => bossEffect(activeBoss(save), runBalance(save), save);
+/** Friends that work tonight: all of them, or only the leftmost few if the boss says so */
+export const activeFriends = (save: SaveData): string[] => {
+  const n = tonightBoss(save).friendsActive;
+  return n === undefined ? save.friends : save.friends.slice(0, n);
+};
 
 export const ctxFromSave = (save: SaveData): Ctx => {
   const run = runInfo(save, activeFriends(save));
+  const boss = tonightBoss(save);
   return {
   b: runBalance(save),
   upgrades: save.upgrades,
   catSeen: save.catSeen,
   catLike: save.catLike,
-  // the location's always-on effects (none yet) run first, then friends
-  hooks: [...locationHooks(save), ...friendHooks(activeFriends(save), run)],
+  // the location's always-on effects (none yet) run first, then friends, then tonight's boss
+  hooks: [...locationHooks(save), ...friendHooks(activeFriends(save), run), ...(boss.hooks ? [boss.hooks] : [])],
   boss: activeBoss(save),
-  weekSeen: save.weekSeen ?? {},
-  weekLiked: save.weekLiked ?? {},
   run,
   };
 };
@@ -600,7 +603,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     }
   }
 
-  // Apps (in dock order), then friends.
+  // The location, friends (in order), then tonight's boss (bosses.ts).
   if (!isSponsored(post)) {
     const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
     const tv = applyTraced(ctx.hooks, 'seen', viewReward, post, st);
@@ -609,32 +612,6 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = tl.value;
     viewSteps.push(...tv.steps);
     likeSteps.push(...tl.steps);
-  }
-
-  // Bosses that remember your week.
-  if (ctx.boss === 'fatigue') {
-    const m = Math.max(ctx.b.bosses.fatigueFloor, 1 - ctx.b.bosses.fatiguePerSeen * ((ctx.weekSeen[post.type] ?? 0) + seenBefore));
-    viewReward = multStep(viewReward, m, '🥱 Algorithm Fatigue', viewSteps);
-    likeReward = multStep(likeReward, m, '🥱 Algorithm Fatigue', likeSteps);
-  }
-  if (ctx.boss === 'overexposed') {
-    const m = Math.max(ctx.b.bosses.overexposedFloor, 1 - ctx.b.bosses.overexposedPerLike * ((ctx.weekLiked[post.type] ?? 0) + (night.typeLiked[post.type] ?? 0)));
-    viewReward = multStep(viewReward, m, '📵 Overexposed', viewSteps);
-    likeReward = multStep(likeReward, m, '📵 Overexposed', likeSteps);
-  }
-
-  // Boss: Sunday Burnout halves everything you gain, Saturday Slump takes a quarter (rounded down).
-  if (ctx.boss === 'burnout' || ctx.boss === 'slump') {
-    const m = ctx.boss === 'burnout' ? ctx.b.bosses.burnoutMult : ctx.b.bosses.slumpMult;
-    const label = ctx.boss === 'burnout' ? '😵 Sunday Burnout' : '😑 Saturday Slump';
-    const half = (v: number, steps: Step[]) => {
-      if (v <= 0) return v;
-      const next = Math.floor(v * m);
-      steps.push({ source: label, delta: next - v, mult: m });
-      return next;
-    };
-    viewReward = half(viewReward, viewSteps);
-    likeReward = half(likeReward, likeSteps);
   }
 
   // Retriggers: a post that "counts twice" adds its final Seen / Like again (after every friend and boss)
@@ -668,7 +645,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
-    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.hooks, post) + (ctx.boss === 'lateshift' ? b.bosses.lateShiftSleep : 0)) *
+    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.hooks, post)) *
       sleepMultiplier(ctx.upgrades.coffee, b) *
       product(ctx.hooks, 'sleepMult');
   // shown on the post ("Sleepiness +5.7%") for categories that change it a lot

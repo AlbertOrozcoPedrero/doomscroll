@@ -50,7 +50,7 @@ function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; l
         {boss.icon} {boss.name}
       </IconText>
       <RichText text={boss.description} size={13} />
-      {(id === 'fatigue' || id === 'overexposed') && <WeekMemory save={save} liked={id === 'overexposed'} />}
+      {boss.memory && <WeekMemory save={save} liked={boss.memory === 'liked'} />}
     </View>
   );
 }
