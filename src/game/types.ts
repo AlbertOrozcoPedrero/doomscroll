@@ -242,8 +242,8 @@ export interface PostSpec {
 }
 
 export interface SaveData {
-  /** 5: clout (the shop's money) apart from dopamine; 4: the deck redesign. Older saves start a new run */
-  version: 5;
+  /** 6: the cleanup (no apps, shares, saves, battery, old categories); 5: clout; 4: the deck. Older saves start a new run */
+  version: 6;
   /** Your deck (deck.ts): the posts every night deals, shuffled */
   deck: DeckCard[];
   /** Practice (main menu → Try an event): this location event happens on the first post */
@@ -265,10 +265,8 @@ export interface SaveData {
   catLike: Record<TypeId, number>;
   /** Sleepiness you start the next night with */
   sleepPct: number;
-  /** Friends (max 5), order doesn't matter */
+  /** Friends (max balance friends.slots), left to right in the friends bar */
   friends: string[];
-  /** (old saves only: friends used to level up; cleared when a save is loaded) */
-  friendLevels?: Record<string, number>;
   shop: ShopState | null;
   /** a bought pack whose cards you haven't finished picking */
   openPack?: import('./shop').OpenPack | null;

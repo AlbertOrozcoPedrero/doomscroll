@@ -105,7 +105,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
   const packKinds = Object.entries(b.packs.kinds).filter(([, v]) => v.weight > 0) as [string, { price: number; weight: number }][];
   const packKindShare = shares(Object.fromEntries(packKinds.map(([k, v]) => [k, v.weight])) as Record<string, number>);
   const tierShare = shares(Object.fromEntries(Object.entries(b.packs.tiers).map(([k, v]) => [k, v.weightMult])) as Record<string, number>);
-  const KIND_NAME: Record<string, string> = { friends: 'Friend Requests', phone: 'Account Pack', feed: 'Feed Pack', items: 'Item Pack', category: 'Boost Pack' };
+  const KIND_NAME: Record<string, string> = { friends: 'Friend Requests', phone: 'Account Pack', items: 'Item Pack', category: 'Boost Pack' };
   const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', category: 'Post upgrade', friends: 'Friend', items: 'Item' };
 
   const pe = b.playables;

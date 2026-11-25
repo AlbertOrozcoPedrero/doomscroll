@@ -417,7 +417,6 @@ export const closePack = (save: SaveData): SaveData =>
 /** A friend's rarity for prices and refunds: legends (your mum, your dad) are priced and sold like a rare. */
 const offerRarity = (id: string): FriendRarity => (FRIEND_MAP[id].rarity === 'legend' ? 'rare' : (FRIEND_MAP[id].rarity as FriendRarity));
 export const friendsFull = (save: SaveData) => save.friends.length >= runBalance(save).friends.slots;
-export const friendLevel = (save: Pick<SaveData, 'friendLevels'>, id: string) => save.friendLevels?.[id] ?? 1;
 /** A friend's rarity for offer odds (legends are their own tier) */
 const oddsRarity = (id: string) => FRIEND_MAP[id].rarity;
 /**
