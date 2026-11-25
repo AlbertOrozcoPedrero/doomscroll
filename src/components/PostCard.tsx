@@ -395,7 +395,7 @@ function PostCardBase(p: Props) {
     statusExtras.push({ icon: 'flame', color: '#ff7a3d', node: line(`Streak: ${post.streak} [type:${post.type}] in a row, +${Math.min(sb.maxMult, (post.streak - 1) * sb.perPost)} Mult`) });
   }
   // its seal (a hashtag, Balatro style): what it does
-  if (post.seal) statusExtras.push({ icon: 'hash', color: '#7ee081', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
+  if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)

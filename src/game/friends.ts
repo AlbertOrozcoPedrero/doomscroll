@@ -103,7 +103,7 @@ function multOn(value: Value, types: TypeId[], v: number): { description: string
 const GOOD: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
 /** what the commons of a category are called: "The Pet Lurker" */
 const NOUN: Record<string, string> = { pets: 'Pet', fitness: 'Fitness', food: 'Foodie', travel: 'Travel' };
-const COLOR: Record<string, string> = { pets: '#ff9a5a', fitness: '#ff5f6d', food: '#f9d423', travel: '#4facfe' };
+const COLOR: Record<string, string> = { pets: '#ff8a3d', fitness: '#2fbf71', food: '#ff4d7a', travel: '#4a8cff' };
 /** 4 category pairs that make sense together and cover the 8 good categories once each; every pair friend uses the same pair */
 export const PAIRS: { id: string; name: string; types: [TypeId, TypeId]; color: string }[] = [
   { id: 'wholesome', name: 'Wholesome', types: ['pets', 'friends'], color: '#7ee081' },

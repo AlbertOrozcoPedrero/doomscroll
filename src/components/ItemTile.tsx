@@ -35,7 +35,7 @@ const ICON_BADGE: Partial<Record<ItemBadge, { icon: IconName; color: string; fil
   sparkle: { icon: 'sparkle', color: '#ffd23f', fill: true },
   flame: { icon: 'flame', color: '#ff4dd2', fill: true },
   bolt: { icon: 'bolt', color: '#4fd1ff', fill: true },
-  hash: { icon: 'hash', color: '#7ee081' },
+  hash: { icon: 'hash', color: '#c6a7ff' },
   lighthouse: { icon: 'lighthouse', color: '#ffd166' },
 };
 

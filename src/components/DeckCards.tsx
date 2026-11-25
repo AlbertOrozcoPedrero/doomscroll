@@ -134,7 +134,7 @@ export function DeckPickSheet({
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   selected: { transform: [{ translateY: -6 }] },
-  seal: { position: 'absolute', bottom: -4, left: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: '#2f9e5b', borderWidth: 1.5, borderColor: '#0b0b12', alignItems: 'center', justifyContent: 'center' },
+  seal: { position: 'absolute', bottom: -4, left: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: '#2a2a3a', borderWidth: 1.5, borderColor: '#0b0b12', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   summary: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
   suitHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
