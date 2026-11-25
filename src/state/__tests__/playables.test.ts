@@ -15,7 +15,7 @@ const playable = (o: Partial<NonNullable<Post['playable']>> = {}): Post =>
     type: 'ads',
     viewReward: 0,
     likeReward: 0,
-    playable: { game: 'likeRush', play: { kind: 'battery', amount: 6 }, lose: { kind: 'dopamine', amount: -10 }, ...o },
+    playable: { game: 'likeRush', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 }, ...o },
   });
 
 describe('engine', () => {
@@ -55,7 +55,6 @@ describe('engine', () => {
     const n = st.getState().night;
     const won = finishMinigame(ctx, n, true);
     expect(won.earned).toBe(50);
-    expect(won.battery).toBeGreaterThan(n.battery - 1);
     expect(won.posts[won.index].playable?.result).toBe('won');
     expect(finishMinigame(ctx, won, false)).toBe(won);
     const lost = finishMinigame(ctx, n, false);

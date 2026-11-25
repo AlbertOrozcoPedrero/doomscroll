@@ -13,7 +13,7 @@ const friendLevelsRefund = (ids: string[] | undefined, levels: Record<string, nu
   (ids ?? []).filter((id) => FRIEND_MAP[id]).reduce((acc, id) => acc + 15 * Math.max(0, (levels?.[id] ?? 1) - 1), 0);
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { isItemKey, offeredItemKeys } from './items';
-/** An item that's in the game now (known and offered: not the battery ones while the battery is off) */
+/** An item that's in the game now (known and offered) */
 const liveItem = (k: string) => isItemKey(k) && offeredItemKeys().includes(k);
 import { PACK_MAP } from './shop';
 import { TYPE_MAP } from './content';
@@ -105,7 +105,6 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       catSeen: { ...defaultTypeRecord(0), ...knownKeys(p.catSeen) },
       catLike: { ...defaultTypeRecord(0), ...knownKeys(p.catLike) },
       stats: { ...base.stats, ...p.stats },
-      batteryPct: p.batteryPct ?? 100,
       sleepPct: p.sleepPct ?? 0,
       // retired items and the ones that are off are dropped: 2 clout back each (older saves start a new run anyway)
       clout: (p.clout ?? base.clout) + 2 * (p.items ?? []).filter((k) => !liveItem(k)).length,
@@ -115,7 +114,7 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? []).filter((id) => FRIEND_MAP[id])],
       friendLevels: undefined,
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,
-      // retired items and the ones that are off (battery) leave the bag (2 clout back each, above)
+      // retired items leave the bag (2 clout back each, above)
       items: (p.items ?? []).filter(liveItem),
       // tag buffs are gone
       nextNightBuffs: (p.nextNightBuffs ?? []).filter((b) => !(b as { tag?: string }).tag && (!b.type || isKnownType(b.type))),

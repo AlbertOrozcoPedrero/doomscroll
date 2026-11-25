@@ -23,7 +23,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const UPGRADES: UpgradeDef[] = [
   { id: 'likes', name: 'More Likes', emoji: '❤️', describe: (l, b) => `${b.start.likes + l * b.perLevel.likes} [icon:heart] per night` },
-  { id: 'battery', name: 'Bigger Battery', emoji: '🔋', describe: (l, b) => `Max battery ${b.start.battery + l * b.perLevel.battery}%` },
   {
     id: 'coffee',
     name: 'Late Coffee',
@@ -55,7 +54,6 @@ export const UPGRADES: UpgradeDef[] = [
   },
 ];
 
-export const batteryMax = (l: number, b: Balance) => b.start.battery + l * b.perLevel.battery;
 export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
 export const rarityOdds = (l: number, b: Balance) => ({
   rare: b.rarity.rare + l * b.rarity.rarePerAlgoLevel,
@@ -81,7 +79,6 @@ export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
 export const DECK_RETIRED_UPGRADES: UpgradeId[] = ['algorithm', 'adblock'];
 export function upgradeOffered(id: UpgradeId, b: Balance): boolean {
   if (DECK_RETIRED_UPGRADES.includes(id)) return false;
-  if (id === 'battery') return b.features.battery;
   return true;
 }
 export const offeredUpgrades = (b: Balance) => UPGRADES.filter((u) => upgradeOffered(u.id, b));
@@ -151,11 +148,10 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
-    upgrades: { battery: 0, likes: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
+    upgrades: { likes: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
     typeBias: defaultTypeRecord(0),
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),
-    batteryPct: 100,
     sleepPct: 0,
     stats: {
       nights: 0,
@@ -163,7 +159,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
       likes: 0,
       combos: 0,
       fellAsleep: 0,
-      phoneDied: 0,
       bestNight: 0,
     },
     friends: [...STARTER_FRIENDS],

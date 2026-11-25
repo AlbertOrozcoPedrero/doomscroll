@@ -8,15 +8,15 @@ import { ctxFromSave, generatePost, likeCurrent, makePost, nextPost, useItem } f
 import { allItemKeys, itemInfo, itemPost, itemStacks } from '../../game/items';
 import { giftPack } from '../../game/shop';
 
-const save = makeSave({ friends: ['mum', 'food-see'] });
+const save = makeSave({ friends: ['food-see'] });
 
 describe('"the next [X] post"', () => {
   it('waits however long it takes, lands once, then it is gone', () => {
     const ctx = ctxFromSave(save);
-    let n = makeNight(save, { activeCombos: [combo({ kind: 'type', id: 'food' }, 1, { untilHit: true, mult: 3 })], battery: 100, sleepiness: 0 });
+    let n = makeNight(save, { activeCombos: [combo({ kind: 'type', id: 'food' }, 1, { untilHit: true, mult: 3 })], sleepiness: 0 });
     let landed = false;
     for (let i = 0; i < 80 && !landed; i++) {
-      n = nextPost(ctx, { ...n, battery: 100, sleepiness: 0 });
+      n = nextPost(ctx, { ...n, sleepiness: 0 });
       const p = n.posts[n.index];
       if (p.type === 'food') {
         expect(p.hitCombos?.length).toBe(1);

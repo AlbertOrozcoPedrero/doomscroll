@@ -83,7 +83,7 @@ describe('playing an event', () => {
   it('numb legs: needs many taps; time runs out → penalty', () => {
     jest.useFakeTimers();
     const st = practice('bathroom.legs');
-    const battery = st.getState().night.battery;
+    const sleepiness = st.getState().night.sleepiness;
     st.getState().maybeStartEvent();
     st.getState().look('left');
     for (let i = 0; i < 5; i++) st.getState().eventTap();
@@ -92,7 +92,7 @@ describe('playing an event', () => {
     st.getState().eventCheck();
     expect(st.getState().event).toBeNull();
     expect(st.getState().eventToast?.won).toBe(false);
-    expect(st.getState().night.battery).toBeLessThan(battery);
+    expect(st.getState().night.sleepiness).toBeGreaterThan(sleepiness);
     expect(st.getState().night.locEvent?.result).toBe('lost');
   });
 

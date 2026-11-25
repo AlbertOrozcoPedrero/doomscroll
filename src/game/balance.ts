@@ -6,7 +6,6 @@
 /** One possible Play / Lose effect of a playable ad */
 export type PlayableEffect =
   | { kind: 'dopamine'; targetPct: number }
-  | { kind: 'battery'; pct: number }
   | { kind: 'sleep'; amount: number }
   | { kind: 'likes'; amount: number };
 
@@ -20,19 +19,7 @@ export type FriendFxId =
   | 'dreamer' | 'coach' | 'littlebro'
   | 'situationship' | 'ramen' | 'partyanimal' | 'rideordie' | 'wrestler' | 'ghost';
 
-/**
- * Feature flags: a feature that's off is hidden (its button) and never rolled (its bonus); its code stays.
- *   battery    the phone's battery: swipes drain it, 0% ends the night. Off: no battery at all (hidden, never drains,
- *              battery items / upgrade / bosses / skip reward not offered; battery rewards in minigames are
- *              left out and battery penalties of location events become sleepiness instead)
- */
-export interface Features {
-  battery: boolean;
-}
-
 export interface Balance {
-  /** Feature flags (see Features) */
-  features: Features;
   /**
    * Clout: the shop's money (Balatro's $), apart from dopamine (the night's score). Every night you pass pays
    * perNight (by night: a weekday, Saturday's minor boss, Sunday's boss), + perUnusedLike for each like left,
@@ -69,9 +56,9 @@ export interface Balance {
   /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
-  start: { likes: number; battery: number; foresee: number };
+  start: { likes: number; foresee: number };
   /** Gained per upgrade level */
-  perLevel: { likes: number; battery: number; foresee: number };
+  perLevel: { likes: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
   foresee: { max: number; maxLevel: number };
   maxUpgradeLevel: number;
@@ -126,9 +113,6 @@ export interface Balance {
     slots: number;
     /** How often an item of each rarity shows up in item offers / packs / skip rewards / gifts (per item) */
     rarityWeights: { common: number; uncommon: number; rare: number; legend: number };
-    /** Battery: Power Bank / Fast Charger, +% of max battery */
-    powerBankBatteryPct: number;
-    fastChargerBatteryPct: number;
     /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
     espressoSleep: number;
     energyDrinkSleep: number;
@@ -170,13 +154,10 @@ export interface Balance {
     /** "Next night" buff options (one is picked at random) */
     buffSeenAdd: [number, number];
     buffLikes: number;
-    buffBatteryPct: number;
   };
 
   /** Weekend bosses (Saturday minor, Sunday major) */
   bosses: {
-    /** Low Power Mode: battery per swipe × this */
-    lowPowerBatteryMult: number;
     /** Sunday Burnout: every 🧠 gain × this (rounded down) */
     burnoutMult: number;
     /** Algorithm Fatigue: −x per post of that category seen this week, down to floor */
@@ -188,10 +169,8 @@ export interface Balance {
     /** Group Chat Muted: only this many friends (from the left) work tonight */
     mutedActive: number;
     /** Saturday (minor) bosses */
-    adBreakMult: number;
     lateShiftSleep: number;
     slumpMult: number;
-    dimBatteryMult: number;
   };
 
   /**
@@ -417,11 +396,7 @@ export interface Balance {
     /** Rewarded "stay awake" per night (offered only if the target isn't met) */
     revivesPerNight: number;
     reviveSleep: number;
-    reviveBatteryPct: number;
   };
-
-  /** Battery only drains when you swipe to the next post. */
-  battery: { perSwipe: number };
 
   /** Ads: always bad, can't be interacted with. Ad Blocker multiplies their frequency per level. */
   ads: { blockFactorPerLevel: number; maxBlockLevel: number };
@@ -446,16 +421,7 @@ export interface Balance {
     viralPerAlgoLevel: number;
   };
 
-  /** recharge: % of battery the phone gains between nights (battery carries over) */
-  /**
-   * Between nights: recharge = battery % gained after falling asleep (the phone wasn't on the charger),
-   * sleepRecharge = battery % after Go sleep (you put it on the charger), deadSleepRecover = sleepiness
-   * points you recover when the phone died (it charges to deadRecharge but you slept badly).
-   */
   night: {
-    forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number;
-    /** Battery % after the phone died (it charged all night) */
-    deadRecharge: number;
     /** Sleepiness carried into a night is capped here */
     maxCarrySleep: number;
   };
@@ -487,7 +453,6 @@ export interface Balance {
 
   costs: {
     growth: number;
-    battery: number;
     likes: number;
     coffee: number;
     algorithm: number;
@@ -506,8 +471,6 @@ export const UNLIMITED_SLOTS = 99;
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
-  // deck redesign (Nov 2026): off for now, the code stays
-  features: { battery: false },
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
@@ -522,8 +485,8 @@ export const BASE: Balance = {
     spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
   },
-  start: { likes: 5, battery: 100, foresee: 0 },
-  perLevel: { likes: 1, battery: 15, foresee: 1 },
+  start: { likes: 5, foresee: 0 },
+  perLevel: { likes: 1, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
 
@@ -540,8 +503,6 @@ export const BASE: Balance = {
     slots: 3, // Balatro-like: 3 items at most (a full bag takes no more)
     // per item, by rarity: about 54% common, 34% uncommon, 11% rare, 1.6% legend (5 / 8 / 8 / 4 items)
     rarityWeights: { common: 8, uncommon: 4, rare: 1.5, legend: 0.4 },
-    powerBankBatteryPct: 15,
-    fastChargerBatteryPct: 30,
     espressoSleep: 15,
     energyDrinkSleep: 30,
     likeCouponLikes: 1,
@@ -571,10 +532,9 @@ export const BASE: Balance = {
     kindWeights: { clout: 25, item: 25, category: 0, buff: 30 },
     buffSeenAdd: [4, 8],
     buffLikes: 2,
-    buffBatteryPct: 20,
   },
 
-  bosses: { lowPowerBatteryMult: 2, burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, mutedActive: 2, adBreakMult: 2, lateShiftSleep: 1, slumpMult: 0.75, dimBatteryMult: 1.5 },
+  bosses: { burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, mutedActive: 2, lateShiftSleep: 1, slumpMult: 0.75 },
 
   packs: {
     kinds: {
@@ -692,8 +652,8 @@ export const BASE: Balance = {
     chances: [0.55, 0.2],
     slotMin: 4,
     slotMax: 28,
-    play: [{ kind: 'sleep', amount: -6 }, { kind: 'battery', pct: 6 }, { kind: 'likes', amount: 1 }],
-    lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'battery', pct: -12 }, { kind: 'sleep', amount: 12 }],
+    play: [{ kind: 'sleep', amount: -6 }, { kind: 'likes', amount: 1 }],
+    lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'sleep', amount: 12 }],
     winOffers: 5,
     winPicks: 2,
     // not timed: like 25 good posts; a bomb or a post that gets away is a strike (3 = lost); it speeds up as you go
@@ -718,8 +678,8 @@ export const BASE: Balance = {
     slotMax: 14,
     events: {
       'bathroom.knock': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
-      'bathroom.legs': { seconds: 6, taps: 12, reward: [{ kind: 'sleep', amount: -12 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'battery', pct: -15 } },
-      'bus.stop': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'battery', pct: -12 } },
+      'bathroom.legs': { seconds: 6, taps: 12, reward: [{ kind: 'sleep', amount: -12 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'sleep', amount: 15 } },
+      'bus.stop': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
       'bus.ticket': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
       // taps = scratches (changes of direction without lifting the finger)
       'couch.pet': { seconds: 7, taps: 16, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.08 } },
@@ -729,10 +689,9 @@ export const BASE: Balance = {
     },
   },
 
-  // revivesPerNight 0: running out of sleep or battery never offers an ad to keep going (the revive code stays, off)
-  monetization: { revivesPerNight: 0, reviveSleep: 10, reviveBatteryPct: 10 },
+  // revivesPerNight 0: falling asleep never offers an ad to keep going (the revive code stays, off)
+  monetization: { revivesPerNight: 0, reviveSleep: 10 },
 
-  battery: { perSwipe: 2.2 },
 
   ads: { blockFactorPerLevel: 0.7, maxBlockLevel: 5 },
 
@@ -743,8 +702,7 @@ export const BASE: Balance = {
   // (rareMult / viralMult: the old flat ×2 / ×5, unused since editions)
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
-  night: {
-    forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 100, deadSleepRecover: 50, deadRecharge: 100, maxCarrySleep: 95 },
+  night: { maxCarrySleep: 95 },
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
@@ -759,7 +717,6 @@ export const BASE: Balance = {
   // in clout (Balatro vouchers are $10)
   costs: {
     growth: 1.5,
-    battery: 7,
     likes: 9,
     coffee: 12,
     algorithm: 18,
@@ -787,13 +744,12 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
   normal: { label: 'Normal', description: 'The intended experience.', overrides: {} },
   hard: {
     label: 'Doomscroller',
-    description: 'Harsher bad posts, hungrier battery, pricier upgrades, and sleepiness that speeds up the longer you stay awake.',
+    description: 'Harsher bad posts, pricier upgrades, and sleepiness that speeds up the longer you stay awake.',
     overrides: {
       rewards: { positiveMult: 0.85, negativeMult: 1.5 },
       // Sleep also builds with real time, faster the longer the night goes on.
       sleep: { basePerPost: 2.5, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
       target: { mult: 1 },
-      battery: { perSwipe: 2.5 },
       combo: { chance: 0.25 },
       costs: { growth: 1.6 },
     },

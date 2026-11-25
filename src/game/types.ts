@@ -47,7 +47,8 @@ export type PostKind = 'text' | 'photo' | 'video';
  * Viral (Polychrome) ×Mult applied last. A post has one; better ones replace it (common < rare < trending < viral).
  */
 export type Rarity = 'common' | 'rare' | 'trending' | 'viral';
-export type NightEnd = 'asleep' | 'battery';
+/** How a night ends: you fall asleep (the sleep bar fills up) */
+export type NightEnd = 'asleep';
 
 export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId };
 
@@ -87,12 +88,11 @@ export interface NightBuff {
   /** Multiplies how often `type` shows up tonight (1.5 = +50%) */
   weightMult?: number;
   likes?: number;
-  batteryPct?: number;
 }
 
 /** Sunday (major) bosses, then Saturday (minor, easier) bosses */
-export type MajorBossId = 'muted' | 'lowpower' | 'burnout' | 'fatigue' | 'overexposed';
-export type MinorBossId = 'adbreak' | 'lateshift' | 'slump' | 'dimscreen';
+export type MajorBossId = 'muted' | 'burnout' | 'fatigue' | 'overexposed';
+export type MinorBossId = 'lateshift' | 'slump';
 export type BossId = MajorBossId | MinorBossId;
 export type BossTier = 'minor' | 'major';
 export type DayRecord = 'played' | 'skipped';
@@ -195,7 +195,6 @@ export interface Post {
 }
 
 export interface Upgrades {
-  battery: number;
   likes: number;
   coffee: number;
   algorithm: number;
@@ -211,7 +210,6 @@ export interface Stats {
   likes: number;
   combos: number;
   fellAsleep: number;
-  phoneDied: number;
   bestNight: number;
 }
 
@@ -290,8 +288,6 @@ export interface SaveData {
   catSeen: Record<TypeId, number>;
   /** Category upgrade levels: bonus 🧠 when a post of that category is LIKED */
   catLike: Record<TypeId, number>;
-  /** Battery % the phone has at the start of the next night (it carries over; +recharge between nights) */
-  batteryPct: number;
   /** Sleepiness you start the next night with */
   sleepPct: number;
   /** Friends (max 5), order doesn't matter */
@@ -339,9 +335,6 @@ export interface SaveData {
 export interface NightState {
   seed: number;
   day: number;
-  battery: number;
-  batteryMax: number;
-  forgotToCharge: boolean;
   sleepiness: number;
   likesLeft: number;
   earned: number;
@@ -431,8 +424,6 @@ export interface NightResult {
   postsSeen: number;
   liked: number;
   comboHits: number;
-  batteryLeft: number;
-  forgotToCharge: boolean;
   bestPost: NightState['bestPost'];
   target: number;
   passed: boolean;
@@ -459,7 +450,7 @@ export interface NightResult {
 }
 
 /** A rolled Play / Lose effect: what it does and how it reads */
-export type PlayableRoll = { kind: 'dopamine' | 'battery' | 'sleep' | 'likes'; amount: number };
+export type PlayableRoll = { kind: 'dopamine' | 'sleep' | 'likes'; amount: number };
 
 export interface PlayableAd {
   /** minigame id (see minigames.ts) */

@@ -4,8 +4,8 @@
  * Each one is a list of event actions (events.ts), except the friend / upgrade grants (the night store
  * applies those to your save). Odds and prices go by rarity (balance → items.rarityWeights, shop.itemPrice):
  *
- *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
- *   uncommon  Fast Charger, Energy Drink, Like Bundle, Trending Pack, Double Down,
+ *   common    Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
+ *   uncommon  Energy Drink, Like Bundle, Trending Pack, Double Down,
  *             Friend Request, Upgrade Token, Rebrand: [Suit] (one per deck suit)
  *   rare      Like Storm, Glow Up, Hype It, On Repeat, Sponsored Content, Bedtime Story, Plot Twist, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
@@ -28,9 +28,8 @@ import { NightBuff, Rarity, SaveData, TypeId } from './types';
 import { DeckChange, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
-export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal' | 'deck';
+export type ItemFamily = 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal' | 'deck';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
-  { id: 'battery', label: 'Battery' },
   { id: 'sleep', label: 'Sleepiness' },
   { id: 'charges', label: 'Charges (tonight)' },
   { id: 'dopamine', label: 'Dopamine' },
@@ -43,7 +42,7 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
-export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'camera' | 'type' | 'lighthouse';
+export type ItemBadge = 'zzz' | 'heart' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'camera' | 'type' | 'lighthouse';
 
 export interface ItemInfo {
   key: string;
@@ -139,14 +138,12 @@ const upgrades = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) 
 // Amounts live in balance.ts → items.
 const DEFS: ItemDef[] = [
   // ---- common ----
-  { id: 'powerbank', family: 'battery', rarity: 'common', badge: 'battery', name: 'Power Bank', description: (b) => `+${b.items.powerBankBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.powerBankBatteryPct }] },
   { id: 'espresso', family: 'sleep', rarity: 'common', badge: 'zzz', name: 'Espresso Shot', description: (b) => `−${b.items.espressoSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
   { id: 'likecoupon', family: 'charges', rarity: 'common', badge: 'heart', name: 'Like Coupon', description: (b) => `+${b.items.likeCouponLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeCouponLikes }] },
   pack('mysterypack', 'Mystery Pack', 'common', 'basic', 'pick 1 of 3'),
   reveal('peek', 'Peek', 'common', (b) => b.items.revealCommon),
   { id: 'dopaminehit', family: 'dopamine', rarity: 'common', badge: 'brain', name: 'Dopamine Hit', description: (b) => `+${Math.round(b.items.dopamineHitPct * 100)}% of tonight's target in 🧠`, actions: (b) => [{ kind: 'dopamineTarget', pct: b.items.dopamineHitPct }] },
   // ---- uncommon ----
-  { id: 'charger', family: 'battery', rarity: 'uncommon', badge: 'battery', name: 'Fast Charger', description: (b) => `+${b.items.fastChargerBatteryPct}% battery right now`, actions: (b) => [{ kind: 'battery', pct: b.items.fastChargerBatteryPct }] },
   { id: 'energydrink', family: 'sleep', rarity: 'uncommon', badge: 'zzz', name: 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
   { id: 'likebundle', family: 'charges', rarity: 'uncommon', badge: 'heart', name: 'Like Bundle', description: (b) => `+${b.items.likeBundleLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeBundleLikes }] },
   pack('trendingpack', 'Trending Pack', 'uncommon', 'trending', 'pick 1 of 5'),
@@ -219,9 +216,9 @@ export function allItemKeys(): string[] {
   return DEFS.map((d) => d.id);
 }
 
-/** Items that can be offered / given: all but the battery ones while the battery is off (feature flag) */
-export function offeredItemKeys(b: Balance = BASE): string[] {
-  return DEFS.filter((d) => b.features.battery || d.family !== 'battery').map((d) => d.id);
+/** Items that can be offered / given (all of them) */
+export function offeredItemKeys(_b: Balance = BASE): string[] {
+  return DEFS.map((d) => d.id);
 }
 
 /** Items that can show up for this save */
@@ -289,6 +286,5 @@ export function describeBuff(b: NightBuff): string {
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
   if (b.weightMult !== undefined && b.type) parts.push(`[type:${b.type}] ${b.weightMult >= 1 ? '+' : '−'}${pct(b.weightMult)}% frequency`);
   if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
-  if (b.batteryPct) parts.push(`+${b.batteryPct}% battery`);
   return parts.join(', ');
 }

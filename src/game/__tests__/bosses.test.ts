@@ -30,17 +30,10 @@ describe('weekend bosses', () => {
       for (let s = 1; s < 500; s++) if (bossFor(newSave(s), 6) === id) return { ...newSave(s), day: 6 };
       throw new Error(id);
     };
-    const ad = at('adbreak');
-    const normal = { ...ad, day: 5 };
-    expect(typeWeight(ctxFromSave(ad), startNight(ad), 'ads')).toBeCloseTo(typeWeight(ctxFromSave(normal), startNight(normal), 'ads') * ctxFromSave(ad).b.bosses.adBreakMult);
-    const dim = at('dimscreen');
-    const n0 = startNight(dim);
-    const n1 = nextPost(ctxFromSave(dim), n0);
-    expect(n0.battery - n1.battery).toBeCloseTo(ctxFromSave(dim).b.battery.perSwipe * ctxFromSave(dim).b.bosses.dimBatteryMult, 1);
     const sl = at('slump');
     let n = startNight(sl);
     const c = ctxFromSave(sl);
-    for (let i = 0; i < 40; i++) n = nextPost(c, { ...n, sleepiness: 0, battery: 100 });
+    for (let i = 0; i < 40; i++) n = nextPost(c, { ...n, sleepiness: 0 });
     expect(n.posts.some((p) => p.viewSteps.some((s) => s.source.includes('Slump')))).toBe(true);
   });
 });

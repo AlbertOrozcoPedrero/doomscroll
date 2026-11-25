@@ -3,13 +3,13 @@
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
- *   group   what kind of effect it is (🧠 boosts, sleepiness, battery, charges, items…)
+ *   group   what kind of effect it is (🧠 boosts, sleepiness, charges, items…)
  *   types   the categories it mentions ([type:x] in its text, and a friend's category)
  *   values  which value it touches: Seen and/or Like
  */
 import { Hooks } from './hooks';
 import { BASE, Balance } from './balance';
-import { BOSSES, bossInGame } from './bosses';
+import { BOSSES } from './bosses';
 import { TYPE_MAP, TYPES } from './content';
 import { offeredUpgrades, levelLabel, upgradeMaxLevel } from './economy';
 import { FRIENDS } from './friends';
@@ -61,7 +61,6 @@ function EFFECT_GROUPS(): GroupDef[] {
     { id: 'combos', label: 'Combos' },
     { id: 'charges', label: 'Charges & shop' },
     { id: 'sleep', label: 'Sleepiness' },
-    { id: 'battery', label: 'Battery' },
     { id: 'feed', label: 'Feed' },
     { id: 'reveal', label: 'Reveal' },
     { id: 'special', label: 'Special' },
@@ -87,7 +86,6 @@ function effectGroup(h: Hooks, text: string, special?: boolean): string {
   if (h.on?.item || /item/i.test(text)) return 'gifts';
   if (h.comboBonus || h.seenComboChance) return 'combos';
   if (h.sleepMult || h.sleepFlat) return 'sleep';
-  if (h.batteryMult) return 'battery';
   if (h.extraLikes || h.freeRefreshes) return 'charges';
   if (h.typeWeight) return 'feed';
   if (h.foresee) return 'reveal';
@@ -135,7 +133,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
     out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
   }
-  for (const bo of BOSSES.filter((x) => bossInGame(x.id, b))) {
+  for (const bo of BOSSES) {
     out.push({ id: bo.id, tab: 'bosses', name: bo.name, description: bo.description, group: bo.tier, types: typesIn(bo.description), values: valuesIn(bo.description), look: { kind: 'emoji', id: bo.icon } });
   }
   return out;

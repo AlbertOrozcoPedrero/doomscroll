@@ -33,19 +33,16 @@ const good = (p: Post) => isInteractive(p) && !!TYPE_MAP[p.type]?.positive;
 const cur = (n: NightState) => n.posts[n.index];
 const GOOD_TYPES = TYPES.filter((t) => t.positive).map((t) => t.id);
 
-/** Posts left tonight (battery / sleepiness), roughly */
-function postsLeft(ctx: Ctx, n: NightState): number {
-  const per = ctx.b.battery.perSwipe || 2;
-  const byBattery = n.battery / per;
+/** Posts left tonight (sleepiness), roughly */
+function postsLeft(_ctx: Ctx, n: NightState): number {
   const sleepPer = Math.max(0.5, n.sleepiness / Math.max(1, n.index + 1));
-  const bySleep = (100 - n.sleepiness) / sleepPer;
-  return Math.max(1, Math.floor(Math.min(byBattery, bySleep)));
+  return Math.max(1, Math.floor((100 - n.sleepiness) / sleepPer));
 }
 
 /** Is the night about to end (the next swipe or two)? */
-function ending(ctx: Ctx, n: NightState): boolean {
+function ending(_ctx: Ctx, n: NightState): boolean {
   const sleepPer = Math.max(0.5, n.sleepiness / Math.max(1, n.index + 1));
-  return n.sleepiness + 1.6 * sleepPer >= 100 || n.battery - 1.6 * (ctx.b.battery.perSwipe || 2) <= 0;
+  return n.sleepiness + 1.6 * sleepPer >= 100;
 }
 
 /** A combo's worth on a post: the first matching post in its window (in `after`) */
@@ -81,8 +78,7 @@ function useItems(ctx: Ctx, n: NightState, env: Env, willLike: boolean): NightSt
       continue;
     }
     const use =
-      fam === 'battery' ? n.battery < n.batteryMax * 0.25
-      : fam === 'sleep' ? n.sleepiness > 75
+      fam === 'sleep' ? n.sleepiness > 75
       : fam === 'dopamine' ? end
       : fam === 'post' ? willLike && good(cur(n)) && cur(n).rarity === 'common'
       : true; // charges, packs, friends, upgrades: right away

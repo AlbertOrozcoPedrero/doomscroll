@@ -400,7 +400,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     onFinish(result);
   }, [runOver, result, onFinish]);
   // the bedroom animation keeps its outro pose while the end card is up
-  const stagePhase: StagePhase = phase === 'end' ? (night.ended === 'battery' ? 'outro-battery' : 'outro-asleep') : phase === 'prompt' ? 'playing' : phase;
+  const stagePhase: StagePhase = phase === 'end' ? 'outro-asleep' : phase === 'prompt' ? 'playing' : phase;
 
   const card = (p: typeof current, role: 'current' | 'next') =>
     p && (
@@ -438,7 +438,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // Falling asleep / the phone dying happens where you are (with that place's lines); going to sleep on
   // purpose means you went home to bed: the outro shows the bed and has its own lines.
   const place = locationOf(save);
-  const quips = night.ended === 'battery' ? place.quips.battery : place.quips.asleep;
+  const quips = place.quips.asleep;
   const stageLocation = place.id;
   // Main menu pressed while looking around: the phone stays down behind the "Leave tonight?" confirm
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
@@ -588,18 +588,18 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
       {phase === 'prompt' && prompt && (
         <View style={StyleSheet.absoluteFill} testID="stay-awake-prompt">
-          {prompt === 'asleep' ? <Eyelids width={W} height={H} openness={halfOpen} /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.85)' }]} />}
+          <Eyelids width={W} height={H} openness={halfOpen} />
           <View style={styles.promptBox}>
-            <IconText style={styles.promptEmoji}>{prompt === 'asleep' ? '😪' : '🪫'}</IconText>
-            <Text style={styles.promptTitle}>{prompt === 'asleep' ? 'You’re dozing off…' : 'Battery at 0%…'}</Text>
+            <IconText style={styles.promptEmoji}>😪</IconText>
+            <Text style={styles.promptTitle}>You’re dozing off…</Text>
             <RichText center color="#ddd" size={15} text={`Tonight’s target is 🧠 ${night.target} and you have 🧠 ${total}. Miss it and the run is over.`} />
             <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
               <IconText style={styles.watchText}>
-                📺 Watch an ad · {prompt === 'asleep' ? `stay awake (−${ctx.b.monetization.reviveSleep}% sleep)` : `quick charge (+${ctx.b.monetization.reviveBatteryPct}%)`}
+                📺 Watch an ad · stay awake (−{ctx.b.monetization.reviveSleep}% sleep)
               </IconText>
             </Pressable>
             <Pressable onPress={() => A().giveUp()} testID="give-up">
-              <Text style={styles.giveUp}>{prompt === 'asleep' ? 'Let me sleep' : 'Put the phone down'}</Text>
+              <Text style={styles.giveUp}>Let me sleep</Text>
             </Pressable>
           </View>
         </View>
@@ -607,7 +607,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
       {phase === 'end' && night.ended && !runOver && (
         <View style={styles.endOverlay} testID="night-end">
-          <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
+          <Text style={styles.endTitle}>You fell asleep</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
           <Pressable
             style={styles.wakeBtn}

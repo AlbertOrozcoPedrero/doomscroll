@@ -21,7 +21,7 @@ describe('like', () => {
 
 describe('items', () => {
   it('Friend Request / Upgrade Token change your save right away and say who you got', () => {
-    const st = makeNightStore(makeSave({ friends: ['mum'] }), { items: ['friendrequest', 'upgradetoken'] });
+    const st = makeNightStore(makeSave({ friends: [] }), { items: ['friendrequest', 'upgradetoken'] });
     st.getState().open('items');
     st.getState().useItem(0);
     expect(st.getState().save.friends.length).toBe(2);
@@ -69,38 +69,27 @@ describe('pausing', () => {
 });
 
 describe('end of the night', () => {
-  it('no stay-awake ad: running out of battery / sleep below the target goes straight to the outro', () => {
-    const st = makeNightStore(makeSave(), { battery: 1, earned: 0 }, { adReady: true });
+  it('no stay-awake ad: falling asleep below the target goes straight to the outro', () => {
+    const st = makeNightStore(makeSave(), { sleepiness: 99.99, earned: 0 }, { adReady: true });
     st.getState().swipe();
-    expect(st.getState().phase).toBe('outro-battery');
+    expect(st.getState().phase).toBe('outro-asleep');
     expect(st.getState().prompt).toBe(null);
   });
 
   it('(revive kept in code, off by default) with a revive left: stay-awake offer → watch the ad → keep playing', () => {
-    const st = makeNightStore(makeSave(), { battery: 1, earned: 0, revivesLeft: 1 }, { adReady: true });
+    const st = makeNightStore(makeSave(), { sleepiness: 99.99, earned: 0, revivesLeft: 1 }, { adReady: true });
     st.getState().swipe();
     expect(st.getState().phase).toBe('prompt');
-    expect(st.getState().prompt).toBe('battery');
+    expect(st.getState().prompt).toBe('asleep');
     expect(st.getState().swipe()).toBe(false);
     st.getState().stayAwake(true);
     expect(st.getState().phase).toBe('playing');
     expect(st.getState().night.ended).toBe(null);
-    expect(st.getState().night.battery).toBeGreaterThan(0);
-  });
-
-  it('battery dies, no ad: phone-died outro → next night 100% battery and −50 sleepiness', () => {
-    const save = makeSave();
-    const st = makeNightStore(save, { battery: 1, earned: 9999, sleepiness: 70 });
-    st.getState().swipe();
-    expect(st.getState().phase).toBe('outro-battery');
-    st.getState().outroDone();
-    const next = applyResult(save, st.getState().finish());
-    expect(next.batteryPct).toBe(100);
-    expect(next.sleepPct).toBeLessThanOrEqual(30) // 70 + the last post's sleepiness − 50;
+    expect(st.getState().night.sleepiness).toBeLessThan(100);
   });
 
   it('nothing can be done once the night is over', () => {
-    const st = makeNightStore(makeSave(), { current: postOf({ type: 'pets' }), battery: 1, earned: 9999 });
+    const st = makeNightStore(makeSave(), { current: postOf({ type: 'pets' }), sleepiness: 99.99, earned: 9999 });
     st.getState().swipe();
     st.getState().like();
     st.getState().open('items');

@@ -6,9 +6,9 @@
  *
  *   - `balance(b)`: change any balance number for the whole run (e.g. +1 like per night, sleepiness ×1.2).
  *     Every rule reads the run's balance through `runBalance(save)`, so this reaches the feed, sleep,
- *     battery, shop prices, targets…
+ *     shop prices, targets…
  *   - `hooks`: always-on effects, the same shape as an app / friend effect (seen / like dopamine, sleepMult,
- *     batteryMult, typeWeight, extra likes…) and event triggers (`on`, see events.ts).
+ *     typeWeight, extra likes…) and event triggers (`on`, see events.ts).
  *
  * Mutations are listed on the New run screen (and their text can use the usual chips: [type:x] [see] …).
  */
@@ -35,8 +35,8 @@ export interface LocationDef {
   blurb: string;
   /** The week screen's start-the-night button ("Go to bed" in the bed) */
   goLabel: string;
-  /** End-of-night lines when you fall asleep / the phone dies HERE */
-  quips: { asleep: string[]; battery: string[] };
+  /** End-of-night lines when you fall asleep HERE */
+  quips: { asleep: string[] };
   mutations: Mutation[];
 }
 
@@ -48,7 +48,6 @@ export const LOCATIONS: LocationDef[] = [
     goLabel: 'Go to bed',
     quips: {
       asleep: ['You drifted off mid-scroll. The phone landed on your face. Worth it.', 'Out like a light. The algorithm will miss you.', 'Sleep won. For now.'],
-      battery: ['Your phone died before you did. Charger was 2 m away.', '1%… 0%. Darkness. Just you and your thoughts now. Terrifying.', 'Battery: 0%. Regret: 100%.'],
     },
     mutations: [],
   },
@@ -59,7 +58,6 @@ export const LOCATIONS: LocationDef[] = [
     goLabel: 'Lock the bathroom door',
     quips: {
       asleep: ['You fell asleep on the toilet. Your legs may never come back.', 'Someone knocked. Twice. You were asleep on the toilet.', 'You woke up with the toilet seat printed on your thighs.'],
-      battery: ['Phone died on the toilet. Now it’s just you and the shampoo bottle’s ingredients.', '0%. No charger in the bathroom. Rookie mistake.', 'Dead phone, numb legs, no way out. Classic.'],
     },
     mutations: [],
   },
@@ -70,7 +68,6 @@ export const LOCATIONS: LocationDef[] = [
     goLabel: 'Catch the night bus',
     quips: {
       asleep: ['You fell asleep on the bus. We hope your phone doesn’t get stolen.', 'Missed your stop. And the next five.', 'You woke up at the depot. The driver is not amused.'],
-      battery: ['Phone died on the night bus. Good luck spotting your stop now.', '0%. Time to stare out of the window like it’s 1995.', 'No battery, no map, no idea where this bus is going.'],
     },
     mutations: [],
   },
@@ -81,7 +78,6 @@ export const LOCATIONS: LocationDef[] = [
     goLabel: 'Claim the couch',
     quips: {
       asleep: ['You fell asleep on the couch. The dog took the blanket. The cat took your spot.', 'Out cold on the sofa. The TV is still asking if you’re watching.', 'You woke up with a cat on your chest and a dog on your feet. Can’t move. Won’t move.'],
-      battery: ['Phone died on the couch. The charger is under the dog.', '0%. The cat watched it happen and did nothing.', 'Dead phone. The TV’s still on, though. Small mercies.'],
     },
     mutations: [],
   },
@@ -92,7 +88,6 @@ export const LOCATIONS: LocationDef[] = [
     goLabel: 'Stay late at the office',
     quips: {
       asleep: ['You fell asleep at your desk. The cleaner put a blanket on you.', 'Asleep on the keyboard: 4,000 pages of “jjjjjjj” in the report.', 'Face down on the desk. Security has you on camera. Twice.'],
-      battery: ['Phone died at the office. You could charge it… or just do some work. No.', '0%. The screensaver keeps bouncing. It never hits the corner.', 'Dead phone, empty office, motion-sensor lights going off. Cozy.'],
     },
     mutations: [],
   },

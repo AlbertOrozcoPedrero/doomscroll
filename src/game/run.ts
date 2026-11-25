@@ -65,7 +65,6 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const buffs: NightBuff[] = [
     { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
     { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
-    ...(b.features.battery ? [{ source: '⏭ Skip bonus', batteryPct: b.skip.buffBatteryPct }] : []),
   ];
   return { kind: 'buff', buff: pick(rng, buffs) };
 }
@@ -101,8 +100,6 @@ export function skipNight(save: SaveData): SaveData {
   return {
     ...next,
     day: next.day + 1,
-    // a night without the phone still only charges a bit
-    batteryPct: Math.min(100, (next.batteryPct ?? 100) + runBalance(next).night.recharge),
     sleepPct: 0,
     history: [...next.history, 'skipped'],
     shop: null,

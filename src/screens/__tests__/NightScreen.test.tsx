@@ -147,7 +147,7 @@ describe('NightScreen interactions', () => {
 
   it('missed the target: no Wake up card, straight to game over', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { earned: 0, battery: 1 });
+    const store = makeNightStore(save, { earned: 0, sleepiness: 99.99 });
     const { onFinish } = await show(save, store);
     // the next swipe kills the phone below the target
     await act(async () => {

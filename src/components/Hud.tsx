@@ -16,7 +16,7 @@ export const HUD_HEIGHT = 100;
 
 /**
  * The device status bar is hidden at night, so on notch / Dynamic Island iPhones the
- * 🧠 + battery row sits up in the "ears" beside the cutout (like the real status bar),
+ * 🧠 row sits up in the "ears" beside the cutout (like the real status bar),
  * and only the rest of the HUD goes below the safe area.
  */
 const EARS_TOP = 14;
@@ -28,21 +28,6 @@ export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(top
 /** Sleep stages, one per quarter of the bar. */
 const SLEEP_FACES: IconName[] = ['faceAwake', 'faceTired', 'faceSleepy', 'faceAsleep'];
 export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
-
-/** The game's battery: bigger than the real iOS one, coloured, with the % inside. */
-function Battery({ pct }: { pct: number }) {
-  const p = Math.max(0, Math.min(100, pct));
-  const fill = p <= 20 ? '#ff4d4d' : p <= 50 ? '#ffc93c' : '#3ddc84';
-  return (
-    <View style={styles.batteryRow} testID="hud-battery">
-      <View style={styles.batteryBody}>
-        <View style={[styles.batteryFill, { width: `${p * 0.92}%`, backgroundColor: fill }]} />
-        <Text style={styles.batteryPct}>{Math.round(p)}%</Text>
-      </View>
-      <View style={styles.batteryCap} />
-    </View>
-  );
-}
 
 interface Props {
   night: NightState;
@@ -75,10 +60,9 @@ interface Props {
 
 export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
-  const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
     <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
-      {/* Phone-style status bar: dopamine left, battery right (pulled in from the rounded corners) */}
+      {/* Phone-style status bar: dopamine on the left (pulled in from the rounded corners) */}
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
@@ -91,7 +75,6 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, on
             {met ? ' ✓' : ''}
           </IconText>
         </View>
-        {getBalance().features.battery && <Battery pct={batteryPct} />}
       </View>
 
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
@@ -171,11 +154,6 @@ const styles = StyleSheet.create({
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
-  batteryRow: { flexDirection: 'row', alignItems: 'center' },
-  batteryBody: { width: 54, height: 24, borderRadius: 7, borderWidth: 2, borderColor: 'rgba(255,255,255,0.9)', padding: 2, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center' },
-  batteryFill: { position: 'absolute', left: 2, top: 2, bottom: 2, borderRadius: 4 },
-  batteryPct: { color: '#fff', fontWeight: '900', fontSize: 12, textAlign: 'center', fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.85)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } },
-  batteryCap: { width: 3, height: 9, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)', marginLeft: 1 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIconBox: { width: 20, alignItems: 'center' },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },

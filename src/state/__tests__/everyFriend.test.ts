@@ -214,7 +214,7 @@ describe('friends that read the night', () => {
     let seed = 1;
     const second = (s: SaveData) => {
       const ctx = ctxFromSave(s);
-      return nextPost(ctx, { ...startNight(s), battery: 100, sleepiness: 0 }).posts[1].viewReward;
+      return nextPost(ctx, { ...startNight(s), sleepiness: 0 }).posts[1].viewReward;
     };
     while (second(save([], { seed })) <= 0) seed++;
     expect(second(save(['hacker'], { seed }))).toBe(second(save([], { seed })) * (1 + V.hacker));

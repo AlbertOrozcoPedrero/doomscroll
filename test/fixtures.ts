@@ -67,7 +67,7 @@ export type NightOverrides = Partial<NightState> & {
 /** A real startNight(), then overrides: every NightState field stays valid as the type grows. */
 export function makeNight(save: SaveData, o: NightOverrides = {}): NightState {
   const { current, next, ...rest } = o;
-  let night: NightState = { ...startNight(save), forgotToCharge: false, ...rest };
+  let night: NightState = { ...startNight(save), ...rest };
   const posts = night.posts.slice();
   if (current) posts[night.index] = { ...current, index: night.index, seen: true };
   if (next) posts[night.index + 1] = { ...next, index: night.index + 1, seen: false };

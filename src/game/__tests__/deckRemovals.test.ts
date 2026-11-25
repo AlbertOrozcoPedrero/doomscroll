@@ -7,7 +7,7 @@ import { FRIEND_MAP, FRIENDS } from '../friends';
 import { allItemKeys } from '../items';
 import { BASE } from '../balance';
 import { offeredUpgrades, upgradeOffered } from '../economy';
-import { BOSSES, bossOrderFor, OFF_BOSSES } from '../bosses';
+import { BOSSES, bossOrderFor } from '../bosses';
 import { nightCategory } from '../runInfo';
 import { SUITS } from '../deck';
 import { ensureVouchers } from '../shop';
@@ -55,13 +55,10 @@ describe('account upgrades', () => {
 });
 
 describe('bosses', () => {
-  it('Ad Break and Friends Busy are never rolled (still defined)', () => {
-    expect(OFF_BOSSES).toEqual(['adbreak', 'quietchat']);
-    for (const id of OFF_BOSSES) expect(BOSSES.some((b) => b.id === id)).toBe(true);
+  it('Ad Break, Friends Busy and the battery bosses are gone', () => {
+    for (const id of ['adbreak', 'quietchat', 'lowpower', 'dimscreen']) expect(BOSSES.some((b) => b.id === id)).toBe(false);
     for (let seed = 0; seed < 100; seed++) {
-      const minor = bossOrderFor(seed, BASE.run.weeks, 'minor');
-      expect(minor).toHaveLength(BASE.run.weeks);
-      for (const id of OFF_BOSSES) expect(minor).not.toContain(id);
+      for (const id of bossOrderFor(seed, BASE.run.weeks, 'minor')) expect(['lateshift', 'slump']).toContain(id);
     }
   });
 });

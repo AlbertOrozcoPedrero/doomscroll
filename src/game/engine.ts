@@ -6,7 +6,7 @@ import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
-import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
+import { defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight, randomDeckItemKey } from './items';
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, FILTERS, postIs } from './deck';
@@ -92,7 +92,7 @@ export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
 
 export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
   const hooks = typeWeightMult(ctx.hooks, type);
-  if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock) * (ctx.boss === 'adbreak' ? ctx.b.bosses.adBreakMult : 1);
+  if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
   // tonight's Spotlight / Mute (items or event actions)
   const tonight = (feed.buffs ?? []).reduce((acc, bf) => (bf.type === type && bf.weightMult !== undefined ? acc * Math.max(0, bf.weightMult) : acc), 1);
   return hooks * tonight * TYPE_MAP[type].baseWeight * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
@@ -253,7 +253,7 @@ const OPTS = { itemName: (k: string) => itemInfo(k).name };
 
 /**
  * Sends an event to friends and applies what they do. If it changed the feed rules,
- * the pre-generated next post is re-rolled; if it drained the battery / sleep, the night ends.
+ * the pre-generated next post is re-rolled; if it filled the sleep bar, the night ends.
  */
 function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
   const out = dispatch(ctx, ctx.hooks, n, event, OPTS);
@@ -329,7 +329,7 @@ export function useItem(ctx: Ctx, night: NightState, index: number, got: string[
 
 /**
  * Post maker items: a new post of that category and rarity goes on screen now, like showing a saved
- * post (seen fresh, so active combos can land on it; the post you were on is pushed down). No battery.
+ * post (seen fresh, so active combos can land on it; the post you were on is pushed down).
  */
 export function makePost(ctx: Ctx, night: NightState, type: TypeId, rarity: Rarity): NightState {
   if (night.ended) return night;
@@ -342,24 +342,20 @@ export function makePost(ctx: Ctx, night: NightState, type: TypeId, rarity: Rari
 }
 
 /** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
-function rollPlayable(rng: Rng, all: PlayableEffect[], target: number, b?: Balance): PlayableRoll {
-  // no battery (feature flag): battery rewards / penalties are left out
-  const list = b && !b.features.battery && all.some((x) => x.kind !== 'battery') ? all.filter((x) => x.kind !== 'battery') : all;
-  const e = pick(rng, list);
+function rollPlayable(rng: Rng, all: PlayableEffect[], target: number): PlayableRoll {
+  const e = pick(rng, all);
   if (e.kind === 'dopamine') return { kind: 'dopamine', amount: -Math.max(1, Math.round(target * e.targetPct)) };
-  if (e.kind === 'battery') return { kind: 'battery', amount: e.pct };
   return { kind: e.kind, amount: e.amount };
 }
 
 /** The action a Play / Lose roll applies. */
 export function playableAction(r: PlayableRoll): Action {
   if (r.kind === 'dopamine') return { kind: 'dopamine', amount: r.amount };
-  if (r.kind === 'battery') return { kind: 'battery', pct: r.amount };
   if (r.kind === 'sleep') return { kind: 'sleep', amount: r.amount };
   return { kind: 'charges', charge: 'likes', amount: r.amount };
 }
 
-/** Chip text for a Play / Lose roll ("+6% battery", "[-12] …"). */
+/** Chip text for a Play / Lose roll ("−6% sleepiness", "[-12] …"). */
 export function describePlayable(r: PlayableRoll): string {
   if (r.kind === 'dopamine') return `[${r.amount >= 0 ? '+' : ''}${r.amount}]`;
   if (r.kind === 'likes') return `${r.amount >= 0 ? '+' : '−'}${Math.abs(r.amount)} [icon:heart] tonight`;
@@ -393,18 +389,15 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     sleepDelta: 0,
     combo: null,
     boost: 1,
-    playable: { game: game.id, play: rollPlayable(rng, pb.play, target, ctx.b), lose: rollPlayable(rng, pb.lose, target, ctx.b) },
+    playable: { game: game.id, play: rollPlayable(rng, pb.play, target), lose: rollPlayable(rng, pb.lose, target) },
     seen: false,
     liked: false,
   };
 }
 
 /** A reward / penalty as a roll (dopamine: a share of tonight's target, keeping its sign: + gives, − takes) */
-export function eventRoll(e: PlayableEffect, target: number, b?: Balance): PlayableRoll {
-  // no battery (feature flag): a battery reward / penalty becomes the same amount of sleepiness (−15% battery → +15 sleepiness)
-  if (b && !b.features.battery && e.kind === 'battery') return { kind: 'sleep', amount: -e.pct };
+export function eventRoll(e: PlayableEffect, target: number): PlayableRoll {
   if (e.kind === 'dopamine') return { kind: 'dopamine', amount: Math.sign(e.targetPct) * Math.max(1, Math.round(target * Math.abs(e.targetPct))) };
-  if (e.kind === 'battery') return { kind: 'battery', amount: e.pct };
   return { kind: e.kind, amount: e.amount };
 }
 
@@ -423,7 +416,7 @@ export function locationGift(ctx: Pick<Ctx, 'b' | 'catSeen'>, seed: number, id: 
 export function describeEventReward(b: Balance, id: string, target: number): string {
   const t = b.locationEvents.events[id];
   if (!t) return '';
-  const parts = t.reward.map((e) => describePlayable(eventRoll(e, target, b)));
+  const parts = t.reward.map((e) => describePlayable(eventRoll(e, target)));
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   const gift = [t.gift.item > 0 ? `a random item (${pct(t.gift.item)})` : '', t.gift.pack > 0 ? `a free pack (${pct(t.gift.pack)})` : ''].filter(Boolean).join(' or ');
   return [parts.join(', '), gift].filter(Boolean).join(' + ');
@@ -438,8 +431,8 @@ export function resolveLocationEvent(ctx: Ctx, night: NightState, won: boolean):
   const gift = won ? locationGift(ctx, night.seed, ev.id) : {};
   const n: NightState = { ...night, locEvent: { ...ev, result: won ? 'won' : 'lost', ...(won ? { gift } : {}) } };
   const actions: Action[] = won
-    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target, ctx.b))), ...(gift.item ? [{ kind: 'item', key: gift.item } as Action] : []), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
-    : [playableAction(eventRoll(t.penalty, night.target, ctx.b))];
+    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target))), ...(gift.item ? [{ kind: 'item', key: gift.item } as Action] : []), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
+    : [playableAction(eventRoll(t.penalty, night.target))];
   return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { ...OPTS, log: false }));
 }
 
@@ -469,11 +462,10 @@ export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'
   match.kind === 'type' ? postIs(post, match.id) : post.tags.includes(match.id);
 
 function checkEnd(n: NightState): NightState {
-  // always keep the meters in range (a swipe can drain the battery below 0 on the post that also puts you to sleep)
-  const clamped = n.battery < 0 || n.sleepiness > 100 ? { ...n, battery: Math.max(0, n.battery), sleepiness: Math.min(100, n.sleepiness) } : n;
+  // always keep the sleep bar in range
+  const clamped = n.sleepiness > 100 ? { ...n, sleepiness: 100 } : n;
   if (clamped.ended) return clamped;
   if (clamped.sleepiness >= 100) return { ...clamped, sleepiness: 100, ended: 'asleep' };
-  if (clamped.battery <= 0) return { ...clamped, battery: 0, ended: 'battery' };
   return clamped;
 }
 
@@ -488,14 +480,11 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const { b } = ctx;
   const post = night.posts[i];
   if (!post) return night;
-  const drained = (n: NightState) =>
-    // no battery (feature flag): it never drains
-    !b.features.battery || i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.hooks, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
   if (post.seen) {
-    // A post pushed down by an inserted one: you scroll past it again (costs battery, no rewards twice).
+    // A post pushed down by an inserted one: you scroll past it again (no rewards twice).
     // linked effects still count this post (they just can't land on it)
     const counted = night.activeCombos.filter((c) => c.untilHit || c.remaining > 1).map((c) => (c.untilHit ? c : { ...c, remaining: c.remaining - 1 }));
-    let again: NightState = checkEnd({ ...night, index: i, battery: drained(night), activeCombos: counted });
+    let again: NightState = checkEnd({ ...night, index: i, activeCombos: counted });
     if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, feedPost(ctx, again, i + 1)] };
     return again;
   }
@@ -721,8 +710,6 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ...night,
     posts,
     index: i,
-    // Battery only drains from scrolling (the first post is already on screen).
-    battery: drained(night),
     sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
     earned: night.earned + viewReward,
     seenCount: night.seenCount + 1,
@@ -750,15 +737,10 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 /** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
 export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day), ctx: Ctx = ctxFromSave(save)): NightState {
   const { b } = ctx;
-  const max = batteryMax(save.upgrades.battery, b);
-  const forgot = save.day > 1 && rngFor(seed, 'charge')() < b.night.forgotChargeChance;
   const lvl = save.upgrades;
   const base: NightState = {
     seed,
     day: save.day,
-    battery: forgot ? Math.round(max * b.night.forgotChargeLevel) : Math.max(1, Math.round((max * Math.min(100, save.batteryPct ?? 100)) / 100)),
-    batteryMax: max,
-    forgotToCharge: forgot,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
     earned: 0,
@@ -789,11 +771,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
     if (bf.likes) base.likesLeft += bf.likes;
-    if (bf.batteryPct) {
-      const extra = Math.round((base.batteryMax * bf.batteryPct) / 100);
-      base.batteryMax += extra;
-      base.battery += extra;
-    }
   }
   // Boss nights: something happens where you are (practice: on the very first post)
   const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
@@ -954,8 +931,7 @@ export function projectedTotal(ctx: Ctx, night: NightState): number {
 export function revive(ctx: Ctx, night: NightState): NightState {
   if (!night.ended || night.revivesLeft <= 0) return night;
   const m = ctx.b.monetization;
-  if (night.ended === 'asleep') return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, sleepiness: 100 - m.reviveSleep };
-  return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, battery: Math.round((night.batteryMax * m.reviveBatteryPct) / 100) };
+  return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, sleepiness: 100 - m.reviveSleep };
 }
 
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
@@ -983,8 +959,6 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     liked: night.likedCount,
     likesLeft: night.likesLeft,
     comboHits: night.comboHits,
-    batteryLeft: Math.max(0, Math.round((night.battery / night.batteryMax) * 100)),
-    forgotToCharge: night.forgotToCharge,
     bestPost: night.bestPost,
     target: night.target,
     passed: total >= night.target || !!saver,
@@ -1057,9 +1031,8 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       bestNight: Math.max(save.meta.bestNight, r.total),
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
-    // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → charged to sleepRecharge and rested; fell asleep → +recharge and rested.
-    batteryPct: r.reason === 'battery' ? b.night.deadRecharge : Math.min(100, r.batteryLeft + b.night.recharge),
-    sleepPct: saver ? Math.round(saver.sleepPct * 100) : r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
+    // you slept: the next night starts rested (a friend who covered for you: at their sleepiness)
+    sleepPct: saver ? Math.round(saver.sleepPct * 100) : 0,
     // deck items used tonight changed it for good
     deck: r.deck ?? save.deck,
     stats: {
@@ -1068,7 +1041,6 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       likes: s.likes + r.liked,
       combos: s.combos + r.comboHits,
       fellAsleep: s.fellAsleep + (r.reason === 'asleep' ? 1 : 0),
-      phoneDied: s.phoneDied + (r.reason === 'battery' ? 1 : 0),
       bestNight: Math.max(s.bestNight, r.total),
     },
   };

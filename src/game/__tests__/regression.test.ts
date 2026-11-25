@@ -56,7 +56,7 @@ describe('engine regression checks', () => {
       let n = startNight(sv);
       for (let i = 0; i < 80 && !n.ended; i++) {
         if (n.posts[n.index].combo && n.likesLeft > 0) n = likeCurrent(n);
-        n = nextPost(cx, { ...n, battery: 100, sleepiness: 0 });
+        n = nextPost(cx, { ...n, sleepiness: 0 });
         const q = n.posts[n.index];
         if (!q.hitCombos?.length) continue;
         const seenLines = breakdownLines(q.viewSteps, q.hitCombos).filter((l) => l.source.includes('If next is'));
@@ -102,17 +102,9 @@ describe('engine regression checks', () => {
   assert.equal(likeCurrent(liked), liked);
 
   {
-    // between nights: phone died → 100% battery, keeps half the sleepiness; Go sleep → +20%, rested; fell asleep → +10%, rested
-    const base = { ...newSave(3), batteryPct: 100 };
-    const mk = (reason: 'battery' | 'asleep', went: boolean, batt: number, sleep: number) =>
-      applyResult(base, { ...finishNight(ctx, startNight(base)), reason, batteryLeft: batt, sleepiness: sleep, passed: true });
-    const dead = mk('battery', false, 0, 60);
-    assert.equal(dead.batteryPct, 100); assert.equal(dead.sleepPct, 10, 'dead phone: recover 50 sleepiness');
-    assert.ok(startNight(dead).sleepiness >= 10, "next night starts partly rested");
-    const went = mk('asleep', true, 40, 30);
-    assert.equal(went.batteryPct, 100, 'go sleep: phone charges to 100%'); assert.equal(went.sleepPct, 0);
-    const fell = mk('asleep', false, 40, 100);
-    assert.equal(fell.batteryPct, 50); assert.equal(fell.sleepPct, 0);
+    // between nights: you slept, the next night starts rested
+    const fell = applyResult(newSave(3), { ...finishNight(ctx, startNight(newSave(3))), sleepiness: 100, passed: true });
+    assert.equal(fell.sleepPct, 0);
   }
 
 
@@ -120,14 +112,14 @@ describe('engine regression checks', () => {
 
   // combos: force one
   let cn = startNight(save);
-  for (let i = 0; i < 200 && !cn.posts[cn.index].combo; i++) cn = nextPost(ctx, { ...cn, sleepiness: 0, battery: 100 });
+  for (let i = 0; i < 200 && !cn.posts[cn.index].combo; i++) cn = nextPost(ctx, { ...cn, sleepiness: 0 });
   assert.ok(cn.posts[cn.index].combo, 'found a combo post');
   const active = likeCurrent(cn);
   assert.equal(active.activeCombos.length, 1);
   {
     // ×N lasts N posts: a hit doesn't consume it, it just counts down like a miss
     const c0 = { ...active.activeCombos[0], window: 3, remaining: 3 };
-    let w = { ...active, activeCombos: [c0], sleepiness: 0, battery: 100 };
+    let w = { ...active, activeCombos: [c0], sleepiness: 0 };
     for (let i = 0; i < 3; i++) {
       w = nextPost(ctx, w);
       const left = w.activeCombos.find((c) => c.key === c0.key);
@@ -153,16 +145,14 @@ describe('engine regression checks', () => {
   assert.equal(s.clout, before, 'moving bias back to 0 is free');
   // ads: no interactions, always bad; battery only drains on swipe
   let ad = startNight(save);
-  for (let i = 0; i < 300 && ad.posts[ad.index].type !== 'ads'; i++) ad = nextPost(ctx, { ...ad, sleepiness: 0, battery: 100 });
+  for (let i = 0; i < 300 && ad.posts[ad.index].type !== 'ads'; i++) ad = nextPost(ctx, { ...ad, sleepiness: 0 });
   const adPost = ad.posts[ad.index];
   assert.equal(adPost.type, 'ads');
   assert.ok(adPost.viewReward < 0, 'ads take dopamine');
   const adWithCharges = { ...ad, likesLeft: 1 };
   assert.equal(likeCurrent(adWithCharges), adWithCharges, 'cannot like ads');
-  assert.equal(a.battery, a.batteryMax, 'first post costs no battery');
-  assert.equal(n1.battery, a.battery - getBalance('normal').battery.perSwipe, 'one swipe = one battery tick');
   // ad blocker reduces ad frequency
-  const countAds = (s: SaveData) => { let n = startNight(s), c = 0; const cx = ctxFromSave(s); for (let i = 0; i < 400; i++) { n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 }); if (n.posts[n.index].type === 'ads') c++; } return c; };
+  const countAds = (s: SaveData) => { let n = startNight(s), c = 0; const cx = ctxFromSave(s); for (let i = 0; i < 400; i++) { n = nextPost(cx, { ...n, sleepiness: 0 }); if (n.posts[n.index].type === 'ads') c++; } return c; };
   const adsNormal = countAds(save), adsBlocked = countAds({ ...save, upgrades: { ...save.upgrades, adblock: 5 } });
   assert.ok(adsBlocked < adsNormal * 0.5, `ad blocker works (${adsNormal} → ${adsBlocked})`);
   });
@@ -185,11 +175,11 @@ describe('engine regression checks', () => {
   for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see', 'cozy-see']) w = addFriend(w, id);
   assert.equal(w.friends.length, 5, 'at most 5 friends (the story bar)');
   // your mum: a legend like your dad, offered and sold like any friend
-  assert.ok(friendCandidates({ ...w, friends: [] }).some((f) => f.id === 'mum'));
-  const withMum = addFriend({ ...w, friends: [] }, 'mum');
-  assert.deepEqual(withMum.friends, ['mum']);
-  assert.equal(unfriend(withMum, 'mum').friends.length, 0);
-  assert.ok(!friendCandidates(withMum).some((f) => f.id === 'mum'), 'a friend you have is never offered again');
+  assert.ok(friendCandidates({ ...w, friends: [] }).some((f) => f.id === 'dad'));
+  const withDad = addFriend({ ...w, friends: [] }, 'dad');
+  assert.deepEqual(withDad.friends, ['dad']);
+  assert.equal(unfriend(withDad, 'dad').friends.length, 0);
+  assert.ok(!friendCandidates(withDad).some((f) => f.id === 'dad'), 'a friend you have is never offered again');
   // friend perks apply: Marta +3 on likes
   const fctx = ctxFromSave({ ...newSave(1), friends: ['friends-like'] });
   const plain = startNight(newSave(1));
@@ -201,7 +191,7 @@ describe('engine regression checks', () => {
   // revive
   const ctx = ctxFromSave(newSave(3));
   let n = startNight(newSave(3));
-  while (!n.ended) n = nextPost(ctx, { ...n, battery: 100 });
+  while (!n.ended) n = nextPost(ctx, { ...n });
   assert.equal(n.revivesLeft, 0, 'no stay-awake ad by default (monetization.revivesPerNight = 0)');
   const rv = revive(ctx, { ...n, revivesLeft: 1 });
   assert.equal(rv.ended, null); assert.equal(rv.revivesLeft, 0); assert.ok(rv.sleepiness <= 90);
@@ -218,12 +208,12 @@ describe('engine regression checks', () => {
     const base = newSave(77);
     let n0 = startNight(base);
     const c0 = ctxFromSave(base);
-    for (let i = 0; i < 100 && n0.posts[n0.index].type === 'ads'; i++) n0 = nextPost(c0, { ...n0, sleepiness: 0, battery: 100 });
+    for (let i = 0; i < 100 && n0.posts[n0.index].type === 'ads'; i++) n0 = nextPost(c0, { ...n0, sleepiness: 0 });
     const type = n0.posts[n0.index].type;
     const withPerk = { ...base, catLike: { ...base.catLike, [type]: 2 } };
     let n1 = startNight(withPerk);
     const c1 = ctxFromSave(withPerk);
-    for (let i = 0; i < n0.index; i++) n1 = nextPost(c1, { ...n1, sleepiness: 0, battery: 100 });
+    for (let i = 0; i < n0.index; i++) n1 = nextPost(c1, { ...n1, sleepiness: 0 });
     const diff = n1.posts[n1.index].likeReward - n0.posts[n0.index].likeReward;
     assert.ok(diff >= 2 * getBalance('normal').categoryPerk.likePerLevel, `category upgrade adds to like reward (+${diff})`);
   }
@@ -238,43 +228,36 @@ describe('engine regression checks', () => {
         assert.equal(p.baseView + p.viewSteps.reduce((a, st) => a + st.delta, 0), p.viewReward, `view breakdown adds up (${p.id})`);
         assert.equal(p.baseLike + p.likeSteps.reduce((a, st) => a + st.delta, 0), p.likeReward, `like breakdown adds up (${p.id})`);
       }
-      n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 });
+      n = nextPost(cx, { ...n, sleepiness: 0 });
     }
   }
   // items: power bank, espresso
   {
-    const sv = { ...newSave(4), items: ['powerbank', 'espresso'] };
+    const sv = { ...newSave(4), items: ['espresso'] };
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
-    n = { ...n, battery: 50, sleepiness: 40 };
+    n = { ...n, sleepiness: 40 };
     n = useItem(cx, n, 0);
-    assert.equal(n.battery, 65, 'power bank +15%');
-    n = useItem(cx, n, 0); // items shift after each use: espresso is now first
     assert.equal(n.sleepiness, 25, 'espresso −15');
   }
   // bosses
   {
-    const sun = { ...newSave(6), day: 7, friends: ['friends-like', 'pets-like', 'memes-like'], bossOrder: ['muted', 'lowpower', 'burnout'] as const };
+    const sun = { ...newSave(6), day: 7, friends: ['friends-like', 'pets-like', 'memes-like'], bossOrder: ['muted', 'burnout'] as const };
     const cx = ctxFromSave({ ...sun, bossOrder: [...sun.bossOrder] });
     assert.equal(cx.boss, 'muted');
     const fri = ctxFromSave({ ...sun, day: 5, bossOrder: [...sun.bossOrder] });
     assert.ok(cx.hooks.length < fri.hooks.length, 'muted boss: fewer friend effects');
-    const lp = { ...newSave(6), day: 14, bossOrder: ['muted', 'lowpower', 'burnout'] as ('muted' | 'lowpower' | 'burnout')[] };
-    let n = startNight(lp);
-    const b0 = n.battery;
-    n = nextPost(ctxFromSave(lp), n);
-    assert.ok(Math.abs(b0 - n.battery - getBalance('normal').battery.perSwipe * 2) < 0.01, 'low power: double drain');
-    const bo = { ...newSave(6), day: 21, bossOrder: ['muted', 'lowpower', 'burnout'] as ('muted' | 'lowpower' | 'burnout')[] };
+    const bo = { ...newSave(6), day: 14, bossOrder: ['muted', 'burnout'] as ('muted' | 'burnout')[] };
     const bn = startNight(bo);
     if (bn.posts[0].viewReward > 0) assert.ok(bn.posts[0].viewSteps.some((st) => st.source.includes('Burnout')), 'burnout halves');
   }
   // week-memory bosses
   {
-    const base = { ...newSave(6), day: 7, bossOrder: ['fatigue', 'lowpower', 'burnout'] as ('fatigue' | 'lowpower' | 'burnout')[] };
-    const n0 = startNight({ ...base, bossOrder: ['lowpower', 'fatigue', 'burnout'] }); // not a memory boss on day 7
+    const base = { ...newSave(6), day: 7, bossOrder: ['fatigue', 'muted', 'burnout'] as ('fatigue' | 'muted' | 'burnout')[] };
+    const n0 = startNight({ ...base, bossOrder: ['muted', 'fatigue', 'burnout'] }); // not a memory boss on day 7
     const heavy = startNight({ ...base, weekSeen: { [n0.posts[0].type]: 10 } });
     if (heavy.posts[0].baseView > 0) assert.ok(heavy.posts[0].viewSteps.some((st) => st.source.includes('Fatigue')), 'fatigue applies');
-    const ov = startNight({ ...base, bossOrder: ['overexposed', 'lowpower', 'burnout'], weekLiked: { [n0.posts[0].type]: 3 } });
+    const ov = startNight({ ...base, bossOrder: ['overexposed', 'muted', 'burnout'], weekLiked: { [n0.posts[0].type]: 3 } });
     if (ov.posts[0].baseView > 0) assert.ok(ov.posts[0].viewSteps.some((st) => st.source.includes('Overexposed')), 'overexposed applies');
     // memory resets on Monday
     const sv = { ...newSave(3), day: 7, weekSeen: { pets: 4 } };
@@ -303,7 +286,7 @@ describe('engine regression checks', () => {
       const sc = tagScope(t);
       if (sc.kind === 'own') assert.equal(sc.type, p.type);
     }
-    n = nP(cx, { ...n, battery: 100, sleepiness: 0 });
+    n = nP(cx, { ...n, sleepiness: 0 });
   }
   // like with a combo gives less than the same post without one
   {
@@ -314,18 +297,18 @@ describe('engine regression checks', () => {
         const plain = Math.round(p.baseLike / getBalance('normal').combo.likeFactor);
         assert.ok(p.baseLike < plain || p.baseLike === 1, 'combo like is reduced');
       }
-      q = nP(c3, { ...q, battery: 100, sleepiness: 0 });
+      q = nP(c3, { ...q, sleepiness: 0 });
     }
   }
   // seen-combos: none by default; a friend with seenComboChance makes them appear and start on sight
   {
     const sv3 = newSave(4); const base = ctxFS(sv3); let q = sN(sv3);
-    for (let i = 0; i < 200 && !q.ended; i++) { assert.ok(!q.posts[q.index].seenCombo, 'no seen combos by default'); q = nP(base, { ...q, battery: 100, sleepiness: 0 }); }
+    for (let i = 0; i < 200 && !q.ended; i++) { assert.ok(!q.posts[q.index].seenCombo, 'no seen combos by default'); q = nP(base, { ...q, sleepiness: 0 }); }
     const boosted = { ...base, hooks: [...base.hooks, { seenComboChance: 1 }] };
     let z = { ...sN(sv3), activeCombos: [] as typeof q.activeCombos };
     let found = false;
     for (let i = 0; i < 60 && !z.ended; i++) {
-      z = nP(boosted, { ...z, battery: 100, sleepiness: 0 });
+      z = nP(boosted, { ...z, sleepiness: 0 });
       const p = z.posts[z.index];
       if (p.seenCombo) { assert.ok(z.activeCombos.some((c) => c.key === `${p.id}-seen`), 'seen combo starts on sight'); found = true; break; }
     }

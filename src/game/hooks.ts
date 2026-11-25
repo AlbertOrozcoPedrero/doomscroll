@@ -31,8 +31,6 @@ export interface Hooks {
   sleepMult?: number;
   /** Extra sleepiness delta for a post (before multipliers) */
   sleepFlat?: (post: Post) => number;
-  /** Multiplies battery used per swipe */
-  batteryMult?: number;
   /** Multiplies how often a type appears */
   typeWeight?: (type: TypeId) => number;
   /** Added to every combo's multiplier when it fires */
@@ -70,7 +68,7 @@ export interface Hooks {
 
 export const applySeen = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
-export const product = (hooks: Hooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
+export const product = (hooks: Hooks[], key: 'sleepMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
 export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: Hooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: Hooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);

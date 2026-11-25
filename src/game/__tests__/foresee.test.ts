@@ -45,7 +45,7 @@ describe('reveal', () => {
     expect(n.revealBonus).toBe(B.items.revealUncommon);
     expect(foreseeCount(ctx, n)).toBe(1 + B.items.revealUncommon);
     expect(upcomingPosts(ctx, n)).toHaveLength(1 + B.items.revealUncommon);
-    n = nextPost(ctx, { ...n, battery: 100, sleepiness: 0 });
+    n = nextPost(ctx, { ...n, sleepiness: 0 });
     expect(foreseeCount(ctx, n)).toBe(B.items.revealUncommon);
     expect(['peek', 'sneakpreview', 'spoileralert', 'crystalball'].map((k) => itemInfo(k).rarity)).toEqual(['common', 'uncommon', 'rare', 'legend']);
   });

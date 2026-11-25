@@ -254,5 +254,5 @@ const styles = StyleSheet.create({
   flying: { position: 'absolute', left: 0, top: 0, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 0, height: 4 } },
   center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   glow: { borderColor: '#fff', borderWidth: 3, shadowColor: '#fff', shadowOpacity: 0.8, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
-  doneBadge: { position: 'absolute', bottom: -12, alignSelf: 'center', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.battery, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  doneBadge: { position: 'absolute', bottom: -12, alignSelf: 'center', width: 24, height: 24, borderRadius: 12, backgroundColor: colors.success, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
 });

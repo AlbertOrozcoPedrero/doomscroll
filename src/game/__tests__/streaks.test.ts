@@ -20,7 +20,7 @@ function run(types: TypeId[], start: TypeId = 'food', o: Partial<Post> = {}, lik
   types.forEach((t, k) => {
     const posts = n.posts.slice();
     posts[n.index + 1] = postOf({ id: `s${k}`, type: t, index: n.index + 1, viewReward: t === 'ads' ? -3 : 4, likeReward: t === 'ads' ? 0 : 6, ...o });
-    n = nextPost(ctx, { ...n, posts, sleepiness: 0, battery: n.batteryMax, likesLeft: 99 });
+    n = nextPost(ctx, { ...n, posts, sleepiness: 0, likesLeft: 99 });
     if (like(k)) n = likeCurrent(n, ctx);
     seen.push(n.posts[n.index]);
   });

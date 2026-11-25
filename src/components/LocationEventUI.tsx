@@ -345,12 +345,12 @@ export function EventToastView({ toast, top }: { toast: EventToast; top: number 
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.toast, { top, borderColor: toast.won ? colors.battery : colors.danger, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
+      style={[styles.toast, { top, borderColor: toast.won ? colors.success : colors.danger, opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}
       testID={toast.won ? 'event-won' : 'event-lost'}
     >
       <View style={styles.toastRow}>
-        <Icon name={toast.won ? 'check' : 'close'} size={20} color={toast.won ? colors.battery : colors.danger} shadow={false} />
-        <Text style={[styles.toastTitle, { color: toast.won ? colors.battery : colors.danger }]}>{toast.won ? 'Handled it!' : 'Too late!'}</Text>
+        <Icon name={toast.won ? 'check' : 'close'} size={20} color={toast.won ? colors.success : colors.danger} shadow={false} />
+        <Text style={[styles.toastTitle, { color: toast.won ? colors.success : colors.danger }]}>{toast.won ? 'Handled it!' : 'Too late!'}</Text>
         {!!toast.effect && <RichText text={toast.effect} size={14} iconTypes />}
       </View>
       <Text style={styles.toastText}>{toast.text}</Text>
@@ -420,11 +420,11 @@ export function PracticeDone({ won, name, toast, menuSide, onAgain, onEvents, on
   }, [a]);
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.doneBg, { opacity: a }]} pointerEvents={ready ? 'auto' : 'none'} testID="practice-done">
-      <View style={[styles.doneCard, { borderColor: won ? colors.battery : colors.danger }]}>
+      <View style={[styles.doneCard, { borderColor: won ? colors.success : colors.danger }]}>
         <Text style={styles.kicker}>PRACTICE · {name.toUpperCase()}</Text>
         <View style={styles.toastRow}>
-          <Icon name={won ? 'check' : 'close'} size={26} color={won ? colors.battery : colors.danger} shadow={false} />
-          <Text style={[styles.doneTitle, { color: won ? colors.battery : colors.danger }]}>{won ? 'Handled it!' : 'Too late!'}</Text>
+          <Icon name={won ? 'check' : 'close'} size={26} color={won ? colors.success : colors.danger} shadow={false} />
+          <Text style={[styles.doneTitle, { color: won ? colors.success : colors.danger }]}>{won ? 'Handled it!' : 'Too late!'}</Text>
         </View>
         {toast ? (
           <>

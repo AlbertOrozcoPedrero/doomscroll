@@ -28,7 +28,6 @@ describe('collection', () => {
     expect(g('pets-see')).toBe('dopamine');
     expect(g('plug')).toBe('charges');
     expect(g('zen')).toBe('feed');
-    expect(g('mum')).toBe('special');
     expect(g('espresso')).toBe('sleep');
   });
 

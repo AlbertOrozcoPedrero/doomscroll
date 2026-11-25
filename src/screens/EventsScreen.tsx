@@ -119,7 +119,7 @@ export function EventsScreen({ b, target, onPlay, onBack, initial }: Props) {
               <View style={styles.row}>
                 <Icon name="skull" size={16} color={colors.danger} shadow={false} />
                 <Text style={styles.rowLabel}>Lose</Text>
-                <RichText text={describePlayable(eventRoll(t.penalty, target, b))} size={14} iconTypes />
+                <RichText text={describePlayable(eventRoll(t.penalty, target))} size={14} iconTypes />
               </View>
             </>
           )}

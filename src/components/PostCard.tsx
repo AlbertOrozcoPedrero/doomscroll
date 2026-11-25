@@ -271,7 +271,6 @@ function PostCardBase(p: Props) {
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
   // like: once
-  const features = getBalance().features;
   const canLike = interactive && !post.liked && counts.likes > 0;
 
   const like = () => {

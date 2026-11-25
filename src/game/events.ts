@@ -38,8 +38,6 @@ export const CHARGES: Charge[] = ['likes'];
 /** Everything an event (or an item) can do. Tonight-only unless it says "run". */
 export type Action =
   | { kind: 'dopamine'; amount: number }
-  /** ± % of max battery */
-  | { kind: 'battery'; pct: number }
   /** ± sleepiness points */
   | { kind: 'sleep'; amount: number }
   | { kind: 'charges'; charge: Charge; amount: number }
@@ -70,7 +68,7 @@ export type Action =
   /** The next post is this category: the first upcoming feed slot not already tuned (Tune In items) */
   | { kind: 'tuneIn'; type: TypeId };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'leave', 'reveal', 'tuneIn'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'leave', 'reveal', 'tuneIn'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -139,8 +137,6 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
   switch (a.kind) {
     case 'dopamine':
       return a.amount >= 0 ? `[+${a.amount}]` : `−${Math.abs(a.amount)} 🧠`;
-    case 'battery':
-      return `${signed(a.pct)}% battery`;
     case 'sleep':
       return `${signed(a.amount)}% sleepiness`;
     case 'charges':
@@ -204,10 +200,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
   switch (a.kind) {
     case 'dopamine':
       if (amt(a.amount)) n = { ...night, earned: night.earned + Math.round(a.amount) };
-      break;
-    case 'battery':
-      // no battery (feature flag): nothing to charge or drain
-      if (amt(a.pct) && b.features.battery) n = { ...night, battery: clamp(Math.round(night.battery + (night.batteryMax * a.pct) / 100), 0, night.batteryMax) };
       break;
     case 'sleep':
       if (amt(a.amount)) n = { ...night, sleepiness: clamp(night.sleepiness + Math.round(a.amount), 0, 100) };

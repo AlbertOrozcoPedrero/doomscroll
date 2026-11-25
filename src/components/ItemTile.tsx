@@ -25,7 +25,6 @@ export function UpArrowBadge({ size }: { size: number }) {
 }
 
 const ICON_BADGE: Partial<Record<ItemBadge, { icon: IconName; color: string; fill?: boolean }>> = {
-  battery: { icon: 'battery', color: '#3ddc84' },
   zzz: { icon: 'zzz', color: '#b9a8ff' },
   heart: { icon: 'heart', color: ICON_COLOR.heart ?? '#ff3b5c', fill: true },
   pack: { icon: 'pack', color: '#fff' },

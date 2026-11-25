@@ -5,7 +5,7 @@
  * Later: AdMob (react-native-google-mobile-ads) or AppLovin. See docs/ADS.md.
  *
  * Placements used by the game (all opt-in rewarded ads):
- *  - 'stay_awake'   −sleepiness / +battery (balance monetization.reviveSleep / reviveBatteryPct) when you'd fail the night's target
+ *  - 'stay_awake'   −sleepiness (balance monetization.reviveSleep) when you'd fail the night's target
  *  - 'install_app'  installing a promoted app from the feed puts it in your dock
  */
 

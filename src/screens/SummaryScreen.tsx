@@ -5,7 +5,6 @@ import { RichText } from '../components/Chips';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
-import { getBalance } from '../game/balance';
 import { NightResult, SaveData } from '../game/types';
 import { FRIEND_MAP } from '../game/friends';
 import { colors, fmt } from '../theme';
@@ -29,11 +28,10 @@ function Row({ label, value, color, icon }: { label: string; value: string; colo
 }
 
 export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun, onMenu }: Props) {
-  const features = getBalance().features;
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
-  const how = result.reason === 'asleep' ? 'you fell asleep' : 'your phone died';
+  const how = 'you fell asleep';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
   const who = (id: string) => (FRIEND_MAP[id] ? `${FRIEND_MAP[id].avatar} ${FRIEND_MAP[id].title}` : id);
@@ -71,7 +69,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
       </Text>
 
-      <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.battery }]} testID="summary-target">
+      <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.success }]} testID="summary-target">
         <IconText style={styles.targetText}>
           {over ? `Target 🧠 ${result.target} missed: the run is over` : result.survivedBy ? `Target 🧠 ${result.target} missed, but ${who(result.survivedBy)} covered for you` : `Target 🧠 ${result.target} reached ✓`}
         </IconText>
@@ -105,12 +103,9 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Row key={`left-${id}`} label={`${who(id)} left you`} value="gone" color={colors.textDim} />
         ))}
         {result.survivedBy && <Row label={`${who(result.survivedBy)} left you`} value="gone" color={colors.textDim} />}
-        {result.reason === 'battery' && <Row label="🪫 Phone died: no sleep bonus" value="0" color={colors.textDim} />}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
-        {/* only the features that are on (balance → features) */}
-        {features.battery && <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />}
       </View>
 
       {result.bestPost && (

@@ -57,11 +57,9 @@ describe('event dispatch', () => {
     expect(c.earned - a.earned).not.toBe(a.earned - n.earned);
   });
 
-  it('clamps battery, sleepiness and charges', () => {
+  it('clamps sleepiness and charges', () => {
     const { ctx, n } = fresh();
-    let m = applyAction(ctx, n, { kind: 'battery', pct: 500 }, 't');
-    expect(m.battery).toBe(m.batteryMax);
-    m = applyAction(ctx, m, { kind: 'sleep', amount: -500 }, 't');
+    let m = applyAction(ctx, n, { kind: 'sleep', amount: -500 }, 't');
     expect(m.sleepiness).toBe(0);
   });
 
@@ -84,7 +82,7 @@ describe('run changes (runDelta)', () => {
     let n = startNight(save);
     n = applyAction(ctx, n, { kind: 'categoryLevel', type: 'pets', action: 'see', amount: 2 }, 't');
     expect(n.runDelta.catSeen?.pets).toBe(2);
-    for (let i = 0; i < 120 && n.posts[n.index].type !== 'pets'; i++) n = nextPost(ctx, { ...n, sleepiness: 0, battery: 100 });
+    for (let i = 0; i < 120 && n.posts[n.index].type !== 'pets'; i++) n = nextPost(ctx, { ...n, sleepiness: 0 });
     expect(n.posts[n.index].viewSteps.some((s) => s.source.includes('Pets upgrade') && s.delta === 2 * ctx.b.categoryPerk.seenPerLevel)).toBe(true);
     const after = applyResult(save, finishNight(ctx, { ...n, ended: 'asleep' }));
     expect(after.catSeen.pets).toBe(2);
@@ -127,7 +125,7 @@ describe('items', () => {
 
   it('using each item changes the night and logs it', () => {
     const ctx = ctxFromSave(save);
-    let base: NightState = { ...startNight(save), battery: 50, sleepiness: 50, earned: 20 };
+    let base: NightState = { ...startNight(save), sleepiness: 50, earned: 20 };
     // a good, ordinary post on screen (for Glow Up / Go Viral)
     for (let i = 0; i < 40 && (!TYPE_MAP[base.posts[base.index].type].positive || base.posts[base.index].rarity !== 'common' || base.posts[base.index].playable); i++) base = nextPost(ctx, base);
     for (const k of allItemKeys()) {
@@ -201,37 +199,27 @@ describe('category counts', () => {
 });
 
 describe('upcoming posts', () => {
-  it('the preview is exactly what comes next (saved posts included), and changes when the rules do', () => {
-    const { upcomingPosts, reportCurrent } = require('../engine');
+  it('the preview is exactly what comes next', () => {
+    const { upcomingPosts } = require('../engine');
     for (const seed of [1, 2, 3, 4, 5]) {
-      const kept = { ...startNight(newSave(seed)).posts[0], saved: true, seen: true };
-      const s = { ...newSave(seed), day: 2, saved: [kept] };
+      const s = { ...newSave(seed), day: 2 };
       const ctx = ctxFromSave(s);
-      let n = { ...startNight(s), battery: 1000, sleepiness: 0 };
+      let n = { ...startNight(s), sleepiness: 0 };
       const preview = upcomingPosts(ctx, n, 18);
       expect(preview).toHaveLength(18);
-      expect(preview.filter((p: { comeback?: boolean }) => p.comeback)).toHaveLength(1);
       const seen: string[] = [];
       for (let i = 0; i < 18 && !n.ended; i++) {
-        n = nextPost(ctx, { ...n, battery: 1000, sleepiness: 0 });
+        n = nextPost(ctx, { ...n, sleepiness: 0 });
         seen.push(`${n.posts[n.index].type}:${n.posts[n.index].id}`);
       }
       expect(seen).toEqual(preview.slice(0, seen.length).map((p: { type: string; id: string }) => `${p.type}:${p.id}`));
     }
-    // a report changes the rules: the preview is worked out again
-    const s = newSave(9);
-    const ctx = ctxFromSave(s);
-    let n = startNight(s);
-    for (let i = 0; i < 30 && !['news', 'drama', 'ex', 'crypto'].includes(n.posts[n.index].type); i++) n = nextPost(ctx, n);
-    const before = upcomingPosts(ctx, n, 18).map((p: { type: string }) => p.type);
-    const after = upcomingPosts(ctx, reportCurrent(ctx, { ...n, reportsLeft: 1 }), 18).map((p: { type: string }) => p.type);
-    expect(after.filter((t: string) => t === n.posts[n.index].type).length).toBeLessThanOrEqual(before.filter((t: string) => t === n.posts[n.index].type).length);
   });
 });
 
 describe('effects box values', () => {
   it('a post shows what it gives itself (base × rarity + its post upgrades), not your friends\' multipliers', () => {
-    const s = { ...newSave(4), friends: ['mum', 'dad'], catSeen: { ...newSave(4).catSeen } };
+    const s = { ...newSave(4), friends: ['dad'], catSeen: { ...newSave(4).catSeen } };
     const ctx = ctxFromSave(s);
     let n = startNight(s);
     for (let i = 0; i < 30 && !(TYPE_MAP[n.posts[n.index].type].positive && n.posts[n.index].viewReward > 0); i++) n = nextPost(ctx, n);

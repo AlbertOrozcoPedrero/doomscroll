@@ -187,9 +187,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         </Section>
 
         <Section title="The night">
-          <Line label="You start with" value={`${b.start.likes} [icon:heart] · ${b.start.battery}% battery`} />
-          <Line label="Each swipe" value={`−${b.battery.perSwipe}% battery`} />
-          <Line label="Between nights" value={`fell asleep +${b.night.recharge}% battery · went to sleep ${b.night.sleepRecharge}% · phone died ${b.night.deadRecharge}% (−${b.night.deadSleepRecover} sleepiness)`} />
+          <Line label="You start with" value={`${b.start.likes} [icon:heart]`} />
           <Table
             head={['Night', ...[1, 2, 3, 5, 7, 10, 14, 21].map(String)]}
             rows={[['Target', ...[1, 2, 3, 5, 7, 10, 14, 21].map((d) => `${targetFor(b, d)}`)]]}

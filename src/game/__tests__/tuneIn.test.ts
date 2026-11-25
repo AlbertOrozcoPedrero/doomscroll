@@ -22,7 +22,7 @@ describe('Tune In', () => {
     const s = makeSave({ friends: [] });
     const ctx = ctxFromSave(s);
     for (const t of GOOD_TYPES) {
-      let n = makeNight(s, { items: [`tunein-${t}`, `tunein-${t}`], battery: 100, sleepiness: 0 });
+      let n = makeNight(s, { items: [`tunein-${t}`, `tunein-${t}`], sleepiness: 0 });
       n = useItem(ctx, n, 0);
       expect(n.items).toHaveLength(1);
       expect(n.posts[n.index + 1].type).toBe(t);

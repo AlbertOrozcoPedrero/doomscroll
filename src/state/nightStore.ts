@@ -37,7 +37,7 @@ import { applyChoice, applyGrant, giftPack, itemSellValue, OpenPack, PRIZE_PACK,
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
 export type NightTab = 'foryou' | 'friends';
-export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
+export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'end';
 /** Only one thing can be open over the feed at a time. */
 export type NightOverlay = null | 'items' | 'options' | 'active' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
 
@@ -195,7 +195,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           patch.phase = 'prompt';
           patch.prompt = out.reason;
         } else {
-          patch.phase = out.reason === 'battery' ? 'outro-battery' : 'outro-asleep';
+          patch.phase = 'outro-asleep';
           fx({ type: 'haptic', kind: 'error' });
         }
       }
@@ -236,7 +236,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       const r = act((n, ctx) => resolveLocationEvent(ctx, n, won));
       const gift = r?.[1].locEvent?.gift;
       const giftText = gift?.item ? `${itemInfo(gift.item).icon} ${itemInfo(gift.item).name}` : gift?.pack ? `📦 a free ${PACK_NAMES[gift.pack] ?? 'pack'}` : '';
-      const effect = !t ? '' : won ? [...t.reward.map((e) => describePlayable(eventRoll(e, s.night.target, s.ctx.b))), giftText].filter(Boolean).join(' + ') : describePlayable(eventRoll(t.penalty, s.night.target, s.ctx.b));
+      const effect = !t ? '' : won ? [...t.reward.map((e) => describePlayable(eventRoll(e, s.night.target))), giftText].filter(Boolean).join(' + ') : describePlayable(eventRoll(t.penalty, s.night.target));
       set({ eventToast: { won, text: won ? def?.wonText ?? 'Done!' : def?.lostText ?? 'Too late!', effect } });
       get().openNextPack();
       if (r && r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
@@ -535,10 +535,10 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const s = get();
         if (s.phase !== 'prompt' || !s.prompt) return;
         fx({ type: 'haptic', kind: 'error' });
-        set({ phase: s.prompt === 'battery' ? 'outro-battery' : 'outro-asleep', prompt: null });
+        set({ phase: 'outro-asleep', prompt: null });
       },
       outroDone: () => {
-        if (get().phase === 'outro-asleep' || get().phase === 'outro-battery') set({ phase: 'end' });
+        if (get().phase === 'outro-asleep') set({ phase: 'end' });
       },
       finish: () => finishNight(get().ctx, get().night),
     };

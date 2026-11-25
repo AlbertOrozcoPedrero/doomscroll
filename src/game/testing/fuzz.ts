@@ -83,7 +83,6 @@ function allFinite(v: unknown, path: string, where: string, seen = new Set<unkno
 export function checkNight(n: NightState, ctx: Ctx, where: string) {
   const { b } = ctx;
   allFinite(n, 'night', where);
-  if (n.battery < 0 || n.battery > n.batteryMax + 1e-9) fail(`battery ${n.battery}/${n.batteryMax}`, where);
   if (n.sleepiness < 0 || n.sleepiness > 100) fail(`sleepiness ${n.sleepiness}`, where);
   for (const k of ['likesLeft'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
   if (!Number.isInteger(n.earned)) fail(`earned not an integer: ${n.earned}`, where);
@@ -156,8 +155,6 @@ function randomAction(r: Rng): Action {
   switch (kind) {
     case 'dopamine':
       return { kind, amount: amt };
-    case 'battery':
-      return { kind, pct: r() < 0.2 ? amt + r() : amt };
     case 'sleep':
       return { kind, amount: r() < 0.2 ? amt + r() : amt };
     case 'charges':
@@ -203,7 +200,6 @@ export function chaosListeners(count = 2): Hooks[] {
         if (s.rng() < 0.05)
           out.push(
             { kind: 'dopamine', amount: NaN } as Action,
-            { kind: 'battery', pct: Infinity },
             { kind: 'combo', type: 'pets', mult: 1e9, window: -4 },
             { kind: 'feedTonight', type: 'food', mult: 1e9 },
             { kind: 'charges', charge: 'likes' } as unknown as Action,
