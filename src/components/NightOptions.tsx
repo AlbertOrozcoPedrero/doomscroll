@@ -5,6 +5,7 @@ import { Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { boxFill } from './boxFill';
 import { CategoryGrid } from './CategoryGrid';
 import { DeckView } from './DeckCards';
+import { dealtThisPass } from '../game/deck';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
 import { addRunCounts } from '../game/engine';
@@ -22,10 +23,11 @@ interface Props {
 }
 
 type Tab = 'tonight' | 'run' | 'deck';
+// the Feed comes first (and opens first)
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'deck', label: 'Feed', icon: 'cards' },
   { id: 'tonight', label: 'Tonight', icon: 'moon' },
   { id: 'run', label: 'This run', icon: 'repeat' },
-  { id: 'deck', label: 'Feed', icon: 'cards' },
 ];
 
 const TINT = { brain: '#ff6fae', eye: ICON_COLOR.eye!, heart: ICON_COLOR.heart!, share: ICON_COLOR.share!, bolt: ICON_COLOR.bolt!, boss: '#ff7a45' };
@@ -49,10 +51,10 @@ const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOS
 
 /**
  * "⋯" from the post rail: Tonight / This run as tabs over the same bento (only the numbers change),
- * the category grid, a Feed tab (your deck, called "feed" in the UI, as tonight left it: deck items change it), and Main menu fixed at the bottom.
+ * the category grid, a Feed tab first (your deck, called "feed" in the UI, as tonight left it: deck items change it), and Main menu fixed at the bottom.
  */
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
-  const [tab, setTab] = useState<Tab>('tonight');
+  const [tab, setTab] = useState<Tab>('deck');
   const run = addRunCounts(save.runCounts, night);
   const week = weekOf(save.day);
   const saturday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 2);
@@ -105,7 +107,8 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={header} footer={footer} testID="night-options">
       {tab === 'deck' ? (
         <View testID="opt-deck">
-          <DeckView deck={night.deck ?? save.deck} testID="deck-view" />
+          {/* posts already scrolled by this pass are greyed out */}
+          <DeckView deck={night.deck ?? save.deck} seen={dealtThisPass(night)} testID="deck-view" />
         </View>
       ) : (
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>

@@ -43,8 +43,8 @@ export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card:
   );
 }
 
-/** Your deck: how many posts, rare / viral counts, then every suit with its cards (ads last). */
-export function DeckView({ deck, testID }: { deck: DeckCard[]; testID?: string }) {
+/** Your deck: how many posts, edition / seal counts, then every suit with its cards (ads last). `seen`: posts scrolled by this pass, greyed out */
+export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<string>; testID?: string }) {
   const r = deckRarities(deck);
   return (
     <View style={{ gap: 12 }} testID={testID}>
@@ -60,7 +60,7 @@ export function DeckView({ deck, testID }: { deck: DeckCard[]; testID?: string }
           </View>
           <View style={styles.row}>
             {g.cards.map((c) => (
-              <DeckCardTile key={c.id} card={c} size={30} />
+              <DeckCardTile key={c.id} card={c} size={30} dim={seen?.has(c.id)} testID={testID ? `${testID}-card-${c.id}` : undefined} />
             ))}
           </View>
         </View>

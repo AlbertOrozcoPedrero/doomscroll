@@ -4,6 +4,8 @@
  * (Written with the deck redesign; not run yet: a test cleanup comes later.)
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { dealtThisPass } from '../../game/deck';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
@@ -32,6 +34,27 @@ describe('Deck tab (night options)', () => {
     expect(screen.getByTestId('opt-deck')).toBeTruthy();
     expect(screen.getByTestId('deck-view-summary').props.children.join('')).toContain('64 posts · 0 rare · 1 viral');
     for (const t of ['pets', 'fitness', 'food', 'travel', 'ads']) expect(screen.getByTestId(`deck-view-${t}`)).toBeTruthy();
+  });
+});
+
+describe('Feed tab: first, opens first, scrolled-by posts greyed out', () => {
+  it('is the first tab and the one that opens', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, {}, { overlay: 'options' });
+    await show(save, store);
+    expect(screen.getByTestId('opt-deck')).toBeTruthy();
+    const tabs = screen.getAllByRole('tab').map((t) => t.props.testID);
+    expect(tabs).toEqual(['opt-tab-deck', 'opt-tab-tonight', 'opt-tab-run']);
+  });
+
+  it('posts already scrolled by this pass are greyed out, the rest are not', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, {}, { overlay: 'options' });
+    await show(save, store);
+    const night = store.getState().night;
+    const seen = dealtThisPass(night);
+    const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`deck-view-card-${id}`).props.style).opacity;
+    for (const c of night.deck!) expect(opacity(c.id)).toBe(seen.has(c.id) ? 0.35 : 1);
   });
 });
 

@@ -3,7 +3,7 @@
  * (Written with the deck redesign; not run yet: a test cleanup comes later.)
  */
 import { BASE } from '../balance';
-import { applyDeckChange, changes, deckBySuit, deckCardAt, deckChoices, deckOrder, deckPosition, deckRarities, startingDeck, SUITS } from '../deck';
+import { applyDeckChange, changes, deckBySuit, deckCardAt, deckChoices, deckOrder, deckPosition, deckRarities, dealtThisPass, startingDeck, SUITS } from '../deck';
 import { applyResult, ctxFromSave, finishNight, startNight, upcomingPosts } from '../engine';
 import { newSave } from '../economy';
 import { migrateSave } from '../storage';
@@ -110,6 +110,29 @@ describe('dealing a night', () => {
     const night = startNight(save, 1);
     expect(night.deck).toBeUndefined();
     expect(night.posts[0].card).toBeUndefined();
+  });
+});
+
+describe('scrolled by this pass (Feed view greys them out)', () => {
+  const deck = startingDeck(1);
+  const n = (index: number, o: { appAdSlots?: number[]; playableSlots?: number[] } = {}) => ({ seed: 8, appAdSlots: [], playableSlots: [], deck, index, ...o });
+
+  it('the post on screen and every card before it in this pass', () => {
+    expect(dealtThisPass(n(0))).toEqual(new Set([deck[deckOrder(deck, 8, 0)[0]].id]));
+    expect(dealtThisPass(n(9)).size).toBe(10);
+  });
+
+  it('interruption slots don\'t count', () => {
+    expect(dealtThisPass(n(9, { playableSlots: [3], appAdSlots: [5] })).size).toBe(8);
+  });
+
+  it('the whole deck at the end of a pass; a reshuffle starts again from the first card of the new pass', () => {
+    expect(dealtThisPass(n(63)).size).toBe(64);
+    expect(dealtThisPass(n(64))).toEqual(new Set([deck[deckOrder(deck, 8, 1)[0]].id]));
+  });
+
+  it('no deck: nothing', () => {
+    expect(dealtThisPass({ seed: 1, appAdSlots: [], index: 5 }).size).toBe(0);
   });
 });
 

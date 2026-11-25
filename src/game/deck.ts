@@ -78,6 +78,20 @@ export function deckCardAt(n: Pick<NightState, 'seed' | 'appAdSlots'> & Partial<
   return deck[deckOrder(deck, n.seed, loop)[k % deck.length]];
 }
 
+/**
+ * The cards already scrolled by in the current pass of tonight's deck (the post on screen included):
+ * greyed out in the Feed view. A new pass (reshuffle) starts with none.
+ */
+export function dealtThisPass(n: Pick<NightState, 'seed' | 'appAdSlots' | 'index'> & Partial<Pick<NightState, 'playableSlots' | 'deck'>>): Set<string> {
+  const deck = n.deck;
+  if (!deck?.length) return new Set();
+  const dealt = deckPosition(n, n.index + 1); // cards dealt on slots 0..index
+  if (dealt <= 0) return new Set();
+  const loop = Math.floor((dealt - 1) / deck.length);
+  const order = deckOrder(deck, n.seed, loop);
+  return new Set(order.slice(0, dealt - loop * deck.length).map((i) => deck[i].id));
+}
+
 /** The deck by suit (ads last): for the deck view */
 export function deckBySuit(deck: DeckCard[]): { type: TypeId; cards: DeckCard[] }[] {
   const types = [...SUITS, ...[...new Set(deck.map((c) => c.type))].filter((t) => !SUITS.includes(t) && t !== 'ads'), 'ads' as TypeId];
