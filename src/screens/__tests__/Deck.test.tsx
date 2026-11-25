@@ -51,12 +51,12 @@ describe('deck item pick', () => {
 });
 
 describe('feature flags on screen', () => {
-  it('no Share, Report, Save or Follow buttons; Like is still there', async () => {
+  it('no Share, Report, Save, Follow or Go to sleep buttons; Like is still there', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets' }) });
     await show(save, store);
     expect(rail('like-button')).toBeTruthy();
-    for (const id of ['share-button', 'report-button', 'save-button', 'follow-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
+    for (const id of ['share-button', 'report-button', 'save-button', 'follow-button', 'go-to-sleep']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
   });
 });
 

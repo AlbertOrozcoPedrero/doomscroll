@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APPS_ENABLED } from '../game/apps';
+import { getBalance } from '../game/balance';
 import { FriendsBar } from './FriendsBar';
 import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
@@ -112,11 +113,13 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
             <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
           </View>
         </View>
-        {/* Go to sleep (asks first) */}
+        {/* Go to sleep (asks first), only with the goSleep feature on (balance → features) */}
         {/* only once tonight's target is met (before that, sleeping would just end the run) */}
-        <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
-          <IconText style={styles.sleepBtnText}>{`Sleep: +${sleepBonus} 🧠`}</IconText>
-        </Pressable>
+        {getBalance().features.goSleep && (
+          <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
+            <IconText style={styles.sleepBtnText}>{`Sleep: +${sleepBonus} 🧠`}</IconText>
+          </Pressable>
+        )}
       </View>
 
       {/* Instagram-style tabs */}

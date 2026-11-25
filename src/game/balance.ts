@@ -27,6 +27,7 @@ export type FriendFxId =
  *   follow     the Follow button (and followed accounts in the feed)
  *   save       the Save-for-later button (and saved posts coming back)
  *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
+ *   goSleep    the "Sleep: +N 🧠" button (go to sleep on purpose for a bonus once the target is met)
  */
 export interface Features {
   share: boolean;
@@ -34,6 +35,7 @@ export interface Features {
   follow: boolean;
   save: boolean;
   likeBonus: boolean;
+  goSleep: boolean;
 }
 
 export interface Balance {
@@ -553,7 +555,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
-  features: { share: false, report: false, follow: false, save: false, likeBonus: false },
+  features: { share: false, report: false, follow: false, save: false, likeBonus: false, goSleep: false },
   // 4 × 13 + 12 ads = 64 posts
   // seal items pick 1 of the 6 (seals are stronger than editions)
   deck: { perSuit: 13, ads: 12, choices: 6, picks: 3, sealPicks: 1 },
