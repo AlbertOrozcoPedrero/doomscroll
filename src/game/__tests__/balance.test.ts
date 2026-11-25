@@ -44,7 +44,6 @@ describe('Test difficulty', () => {
     const n = startNight(s);
     const normal = startNight({ ...s, difficulty: 'normal' });
     expect(n.likesLeft).toBe(normal.likesLeft + 1);
-    expect(n.savesLeft).toBe(normal.savesLeft + 1);
     expect(n.shareCharges ?? getBalance('test').start.shares).toBe((normal.shareCharges ?? getBalance('normal').start.shares) + 1);
   });
 });

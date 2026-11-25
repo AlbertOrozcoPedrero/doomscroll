@@ -2,7 +2,7 @@
  * Event triggers. Friends and items can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
- *   event (seen / like / share / save / combo / item / nightStart)
+ *   event (seen / like / share / combo / item / nightStart)
  *     → handlers on friends, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
@@ -25,17 +25,16 @@ export type GameEvent =
   | { type: 'seen'; post: Post; firstOfType: boolean }
   | { type: 'like'; post: Post; firstOfType: boolean }
   | { type: 'share'; post: Post; friend: string }
-  | { type: 'save'; post: Post }
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
   /** You used an item */
   | { type: 'item'; key: string };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'save', 'combo', 'item'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'combo', 'item'];
 
-export type Charge = 'likes' | 'saves' | 'shares';
-export const CHARGES: Charge[] = ['likes', 'saves', 'shares'];
+export type Charge = 'likes' | 'shares';
+export const CHARGES: Charge[] = ['likes', 'shares'];
 
 /** Everything an event (or an item) can do. Tonight-only unless it says "run". */
 export type Action =
@@ -65,8 +64,6 @@ export type Action =
   | { kind: 'postRarity'; rarity: 'rare' | 'trending' | 'viral' }
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
   | { kind: 'doubleEarned'; max: number }
-  /** The post on screen is saved for free (it may come back tomorrow) */
-  | { kind: 'savePost' }
   /** A friend leaves you: they stop working now and are gone when the night is banked */
   | { kind: 'leave'; friend: string }
   /** Reveal this many more upcoming posts tonight (on top of your own); 1 less each scroll */
@@ -74,7 +71,7 @@ export type Action =
   /** The next post is this category: the first upcoming feed slot not already tuned (Tune In items) */
   | { kind: 'tuneIn'; type: TypeId };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'savePost', 'leave', 'reveal', 'tuneIn'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'battery', 'sleep', 'charges', 'combo', 'buff', 'feedTonight', 'feedLevel', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'leave', 'reveal', 'tuneIn'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
@@ -135,7 +132,7 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
 export const RANDOM_PACK_NAME: Record<string, string> = { 'random-basic': 'Mystery Pack', 'random-trending': 'Trending Mystery Pack', 'random-viral': 'Viral Mystery Pack' };
 
 // ---------- describing ----------
-const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', saves: 'bookmark', shares: 'share' };
+const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', shares: 'share' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
 
 /** Token text for an action ("[see] [type:pets] [+10] tonight"). */
@@ -170,8 +167,6 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return `This post went ${a.rarity}`;
     case 'doubleEarned':
       return `Tonight's 🧠 doubled (max [+${a.max}])`;
-    case 'savePost':
-      return 'Saved this post for tomorrow';
     case 'leave':
       return 'Left you';
     case 'reveal':
@@ -222,7 +217,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (!amt(a.amount)) break;
       const v = Math.round(a.amount);
       if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v) };
-      else if (a.charge === 'saves') n = { ...night, savesLeft: Math.max(0, night.savesLeft + v) };
       else if (a.charge === 'shares') n = { ...night, shareCharges: Math.max(0, (night.shareCharges ?? 0) + v) };
       break;
     }
@@ -315,13 +309,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       n = { ...night, earned: night.earned + seenExtra, posts: night.posts.map((q, j) => (j === i ? next : q)) };
       break;
     }
-    case 'savePost': {
-      const post = night.posts[night.index];
-      if (!post || post.saved || post.playable || post.type === 'ads') break;
-      const saved: Post = { ...post, saved: true };
-      n = { ...night, posts: night.posts.map((q, j) => (j === night.index ? saved : q)), saved: [...night.saved, saved], savedCount: night.savedCount + 1 };
-      break;
-    }
     case 'reveal':
       if (amt(a.amount) && a.amount > 0) n = { ...night, revealBonus: Math.min(b.foresee.max, (night.revealBonus ?? 0) + Math.round(a.amount)) };
       break;
@@ -330,7 +317,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       // the first upcoming slot that isn't seen, tuned already or a saved post coming back
       const tuned = night.tunedIn ?? {};
       let j = night.index + 1;
-      while (night.posts[j]?.seen || tuned[j] || night.comebacks?.[j]) j++;
+      while (night.posts[j]?.seen || tuned[j]) j++;
       n = { ...night, tunedIn: { ...tuned, [j]: a.type } };
       break;
     }

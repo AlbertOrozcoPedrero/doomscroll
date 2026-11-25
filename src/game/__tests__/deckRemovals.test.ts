@@ -44,18 +44,14 @@ describe('items', () => {
 });
 
 describe('account upgrades', () => {
-  it('Saves (feature off), Algorithm Hack and Ad Blocker are not offered', () => {
-    for (const id of ['saves', 'algorithm', 'adblock'] as const) expect(upgradeOffered(id, BASE)).toBe(false);
+  it('Algorithm Hack and Ad Blocker are not offered', () => {
+    for (const id of ['algorithm', 'adblock'] as const) expect(upgradeOffered(id, BASE)).toBe(false);
     expect(offeredUpgrades(BASE).map((u) => u.id).sort()).toEqual(['battery', 'coffee', 'foresee', 'likes']);
   });
 
   it('weekly vouchers only offer those', () => {
     const v = ensureVouchers(makeSave()).vouchers!;
     for (const o of v.offers) expect(['battery', 'coffee', 'foresee', 'likes']).toContain(o.key);
-  });
-
-  it('a feature turned back on offers its upgrade again', () => {
-    expect(upgradeOffered('saves', { ...BASE, features: { ...BASE.features, save: true } })).toBe(true);
   });
 });
 

@@ -17,7 +17,6 @@ import {
   Ctx,
   isInteractive,
   likeCurrent,
-  saveCurrent,
   shareBrains,
   shareCurrent,
   shareTargets,
@@ -147,9 +146,6 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
     }
     if (share) n = shareCurrent(ctx, n, targets[0]);
   }
-  // save it for tomorrow (after like / share: a save rules those out)?
-  const q = cur(n);
-  if (!off.has('saves') && n.savesLeft > 0 && !q.saved && !q.comeback && (q.rarity !== 'common' || v >= 2 * (q.gen?.likeReward ?? q.likeReward))) n = saveCurrent(n, ctx);
   return n;
 }
 
@@ -284,7 +280,6 @@ export const randomBot: Policy = {
     if (!off.has('likes') && r() < 0.5) n = likeCurrent(n, ctx);
     const t = off.has('shares') ? [] : shareTargets(ctx, n);
     if (t.length && r() < 0.5) n = shareCurrent(ctx, n, pick(r, t));
-    if (!off.has('saves') && r() < 0.1) n = saveCurrent(n, ctx);
     return n;
   },
   pickCards(save, choices, picks, env) {

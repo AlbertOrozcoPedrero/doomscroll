@@ -105,7 +105,7 @@ export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
   return hooks * tonight * TYPE_MAP[type].baseWeight * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
 }
 
-/** Ads can't be liked or saved. */
+/** Ads can't be liked. */
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 /** App promos and playable ads: no Seen value, no sleepiness, nothing reacts to them */
 export const isSponsored = (post: Pick<Post, 'playable'>) => !!post.playable;
@@ -256,7 +256,6 @@ export function generatePost(
     baseLike: likeBase,
     viewSteps: sv.steps,
     likeSteps: sl2.steps,
-    gen: { viewReward, likeReward: sl2.value, viewSteps: sv.steps, likeSteps: sl2.steps },
     sleepDelta: def.sleep,
     combo,
     seenCombo,
@@ -269,7 +268,6 @@ export function generatePost(
     shared: false,
     seen: false,
     liked: false,
-    saved: false,
   };
 }
 
@@ -584,7 +582,6 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     playable: { game: game.id, play: rollPlayable(rng, pb.play, target, ctx.b), lose: rollPlayable(rng, pb.lose, target, ctx.b) },
     seen: false,
     liked: false,
-    saved: false,
   };
 }
 
@@ -681,7 +678,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     // no battery (feature flag): it never drains
     !b.features.battery || i === 0 || i === night.index ? n.battery : Math.round((n.battery - b.battery.perSwipe * product(ctx.hooks, 'batteryMult') * (ctx.boss === 'lowpower' ? b.bosses.lowPowerBatteryMult : ctx.boss === 'dimscreen' ? b.bosses.dimBatteryMult : 1)) * 10) / 10;
   if (post.seen) {
-    // A post pushed down by a saved one: you scroll past it again (costs battery, no rewards twice).
+    // A post pushed down by an inserted one: you scroll past it again (costs battery, no rewards twice).
     // linked effects still count this post (they just can't land on it)
     const counted = night.activeCombos.filter((c) => c.untilHit || c.remaining > 1).map((c) => (c.untilHit ? c : { ...c, remaining: c.remaining - 1 }));
     let again: NightState = checkEnd({ ...night, index: i, battery: drained(night), activeCombos: counted });
@@ -906,7 +903,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // shown on the post ("Sleepiness +5.7%") for categories that change it a lot
   seen.sleepGain = Math.round(sleepGain * 10) / 10;
 
-  // keep anything queued after it (posts pushed down by a saved post)
+  // keep anything queued after it (posts pushed down by an inserted one)
   const posts = night.posts.slice();
   posts[i] = seen;
   let next: NightState = {
@@ -931,7 +928,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     const before = next;
     if (hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits }, OPTS);
     next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
-    // an upcoming post that already exists (after a saved post was shown) follows the new feed rules
+    // an upcoming post that already exists follows the new feed rules
     next = settle(ctx, before, next);
   }
   next = checkEnd(next);
@@ -953,19 +950,14 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     forgotToCharge: forgot,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
-    // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
-    savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.hooks, 'extraSaves'),
     shareCharges: (b.start.shares ?? 0) + sum(ctx.hooks, 'extraShares'),
     earned: 0,
     posts: [],
     index: 0,
     seenCount: 0,
     likedCount: 0,
-    savedCount: 0,
     comboHits: 0,
     typeSeen: {},
-    saved: [],
-    comebacks: b.features.save ? rollComebacks(b, seed, save) : {},
     activeCombos: [],
     bestPost: null,
     ended: null,
@@ -1047,24 +1039,6 @@ function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
 }
 
 /**
- * Last night's saved posts: every one comes back tonight on its own random slot of the feed (the demo
- * puts them on a fixed slot). It's a fresh copy: seen again, so Seen effects trigger again. If the night
- * ends before its slot, it's gone.
- */
-function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number, Post> {
-  const out: Record<number, Post> = {};
-  const r = rngFor(seed, 'comebacks');
-  const { slotMin, slotMax } = b.comebacks;
-  const fixed: number | undefined = undefined;
-  for (const p of save.saved ?? []) {
-    let at = fixed ?? randInt(r, slotMin, slotMax);
-    while (out[at]) at++;
-    out[at] = p;
-  }
-  return out;
-}
-
-/**
  * The next `count` posts after the one on screen, as the feed would make them right now. The feed is
  * deterministic (seed + slot + the feed rules), so this is exactly what's coming unless something changes
  * the rules first (an item, a friend…): then it's simply worked out again.
@@ -1084,32 +1058,15 @@ export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(
 }
 
 /**
- * The post for feed slot `j`: a saved post coming back, the demo's script, a random interruption
- * (app promo, playable ad), or the next card of tonight's shuffled deck (deck.ts). Without a deck: a random post.
+ * The post for feed slot `j`: a random interruption (playable ad), or the next card of tonight's shuffled deck (deck.ts). Without a deck: a random post.
  */
 function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   // Tune In: this slot is that category (the rest of the post is rolled as usual)
   const tuned = n.tunedIn?.[j];
   if (tuned) return generatePost(ctx, n, j, { type: tuned });
-  const p = n.comebacks?.[j];
-  if (!p) {
-    const card = deckCardAt(n, j);
-    // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
-    return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id }) : generatePost(ctx, n, j);
-  }
-  return {
-    ...p,
-    ...(p.gen ?? {}),
-    id: `${p.id}-back${n.day}`,
-    index: j,
-    saved: false,
-    liked: false,
-    shared: false,
-    seen: false,
-    hitCombos: undefined,
-    boost: 1,
-    comeback: true,
-  };
+  const card = deckCardAt(n, j);
+  // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
+  return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id }) : generatePost(ctx, n, j);
 }
 
 function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {
@@ -1151,43 +1108,6 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   // the like's extra (sleep, next post, item, pack): shown on the post, so not in the Triggered log
   const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
   return fire(ctx, extra, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
-}
-
-export function saveCurrent(night: NightState, ctx: Ctx): NightState {
-  const post = current(night);
-  // a save rules out nothing; a post that came back from last night can't be saved again
-  if (!ctx.b.features.save || night.ended || !post || !isInteractive(post) || post.saved || post.comeback || night.savesLeft <= 0) return night;
-  const saved: Post = { ...post, saved: true };
-  const posts = night.posts.slice();
-  posts[night.index] = saved;
-  const n: NightState = {
-    ...night,
-    posts,
-    saved: [...night.saved, saved],
-    savesLeft: night.savesLeft - 1,
-    savedCount: night.savedCount + 1,
-  };
-  return fire(ctx, n, { type: 'save', post: saved });
-}
-
-/** Tap the bookmark again on the same post: unsave it and get the save back. */
-export function unsaveCurrent(night: NightState): NightState {
-  const post = current(night);
-  if (night.ended || !post || !post.saved) return night;
-  const posts = night.posts.slice();
-  posts[night.index] = { ...post, saved: false };
-  return {
-    ...night,
-    posts,
-    saved: night.saved.filter((p) => p.id !== post.id),
-    savesLeft: night.savesLeft + 1,
-    savedCount: Math.max(0, night.savedCount - 1),
-  };
-}
-
-/** Bookmark tap: save the post on screen, or unsave it if it's already saved. */
-export function toggleSave(night: NightState, ctx: Ctx): NightState {
-  return current(night)?.saved ? unsaveCurrent(night) : saveCurrent(night, ctx);
 }
 
 /** What happens once a night has ended: offer "stay awake" (rewarded ad) or go straight to the outro. */
@@ -1256,12 +1176,10 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     postsSeen: night.seenCount,
     liked: night.likedCount,
     likesLeft: night.likesLeft,
-    saved: night.savedCount,
     comboHits: night.comboHits,
     batteryLeft: Math.max(0, Math.round((night.battery / night.batteryMax) * 100)),
     forgotToCharge: night.forgotToCharge,
     bestPost: night.bestPost,
-    savedPosts: night.saved,
     target: night.target,
     passed: total >= night.target || !!saver,
     items: night.items,
@@ -1337,14 +1255,12 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
     // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → charged to sleepRecharge and rested; fell asleep → +recharge and rested.
     batteryPct: r.reason === 'battery' ? b.night.deadRecharge : Math.min(100, r.batteryLeft + b.night.recharge),
     sleepPct: saver ? Math.round(saver.sleepPct * 100) : r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
-    saved: r.savedPosts,
     // deck items used tonight changed it for good
     deck: r.deck ?? save.deck,
     stats: {
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,
       likes: s.likes + r.liked,
-      saves: s.saves + r.saved,
       combos: s.combos + r.comboHits,
       fellAsleep: s.fellAsleep + (r.reason === 'asleep' ? 1 : 0),
       phoneDied: s.phoneDied + (r.reason === 'battery' ? 1 : 0),

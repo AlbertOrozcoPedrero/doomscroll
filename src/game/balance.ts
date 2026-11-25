@@ -13,17 +13,16 @@ export type PlayableEffect =
 /** Friend roles with numbers in friendFx (see friends.ts) */
 export type FriendFxId =
   | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
-  | 'gambler' | 'icecream' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'screenshotter' | 'grandma'
+  | 'gambler' | 'icecream' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'grandma'
   | 'minimalist' | 'likesaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
   | 'earlybird' | 'hacker'
   | 'stan' | 'witch' | 'picky' | 'shopaholic' | 'nostalgic'
   | 'dreamer' | 'coach' | 'littlebro'
-  | 'situationship' | 'ramen' | 'partyanimal' | 'bookworm' | 'rideordie' | 'wrestler' | 'ghost';
+  | 'situationship' | 'ramen' | 'partyanimal' | 'rideordie' | 'wrestler' | 'ghost';
 
 /**
  * Feature flags: a feature that's off is hidden (its button) and never rolled (its bonus); its code stays.
  *   share      the Share button and every post's share bonus
- *   save       the Save-for-later button (and saved posts coming back)
  *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
  *   battery    the phone's battery: swipes drain it, 0% ends the night. Off: no battery at all (hidden, never drains,
  *              battery items / upgrade / bosses / skip reward not offered; battery rewards in minigames are
@@ -31,7 +30,6 @@ export type FriendFxId =
  */
 export interface Features {
   share: boolean;
-  save: boolean;
   likeBonus: boolean;
   battery: boolean;
 }
@@ -75,9 +73,9 @@ export interface Balance {
   /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
-  start: { likes: number; saves: number; shares: number; battery: number; foresee: number };
+  start: { likes: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
-  perLevel: { likes: number; saves: number; battery: number; foresee: number };
+  perLevel: { likes: number; battery: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
   foresee: { max: number; maxLevel: number };
   maxUpgradeLevel: number;
@@ -138,13 +136,12 @@ export interface Balance {
     /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
     espressoSleep: number;
     energyDrinkSleep: number;
-    /** Charges, tonight: Like Coupon / Like Bundle / Like Storm, Share Pass / Share Spree, Bookmark */
+    /** Charges, tonight: Like Coupon / Like Bundle / Like Storm, Share Pass / Share Spree */
     likeCouponLikes: number;
     likeBundleLikes: number;
     likeStormLikes: number;
     sharePassShares: number;
     shareSpreeShares: number;
-    bookmarkSaves: number;
     /** Dopamine Hit: + this share of tonight's target */
     dopamineHitPct: number;
     /** Double Down / Big Double Down: doubles tonight's 🧠 so far, adding at most this (All In: no max) */
@@ -308,8 +305,6 @@ export interface Balance {
    * winning lets you pick `winPicks` of `winOffers` free shop offers, losing costs one rolled `lose`.
    * Dopamine amounts are a share of tonight's target (`targetPct`).
    */
-  /** Saved posts: each one comes back the next night as a fresh copy, on a random slot (if you're still awake) */
-  comebacks: { slotMin: number; slotMax: number };
   playables: {
     /** Fast scrolling past a game: arriving on a game post less than `fastSwipeMs` after the last swipe locks swiping for `swipeLockMs` (feature flag: `swipeLock`) */
     swipeLock: boolean;
@@ -530,7 +525,6 @@ export interface Balance {
     growth: number;
     battery: number;
     likes: number;
-    saves: number;
     coffee: number;
     algorithm: number;
     adblock: number;
@@ -549,7 +543,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
-  features: { share: false, save: false, likeBonus: false, battery: false },
+  features: { share: false, likeBonus: false, battery: false },
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
@@ -564,8 +558,8 @@ export const BASE: Balance = {
     spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
   },
-  start: { likes: 5, saves: 0, shares: 1, battery: 100, foresee: 0 },
-  perLevel: { likes: 1, saves: 1, battery: 15, foresee: 1 },
+  start: { likes: 5, shares: 1, battery: 100, foresee: 0 },
+  perLevel: { likes: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
 
@@ -591,7 +585,6 @@ export const BASE: Balance = {
     likeStormLikes: 3,
     sharePassShares: 1,
     shareSpreeShares: 2,
-    bookmarkSaves: 1,
     dopamineHitPct: 0.1,
     doubleDownMax: 50,
     bigDoubleDownMax: 100,
@@ -684,7 +677,6 @@ export const BASE: Balance = {
     psychic: 1, // legend item for the 6th post liked + shared
     loner: 0.35, // ×(1 + N per empty friend slot)
     stuntkid: 6, // [see] +N, −2 likes
-    screenshotter: 1, // first like saves the post
     grandma: 0, // no bosses
     minimalist: 1, // [like] +N per like left
     likesaver: 10, // +N 🧠 per like left at night end
@@ -705,7 +697,6 @@ export const BASE: Balance = {
     situationship: 8, // [like] +N, may leave
     ramen: 1.3, // [see] ×N, drops per post
     partyanimal: 4, // the next N posts count ×2
-    bookworm: 5, // +N saves, 1 fewer each night
     rideordie: 0, // covers a missed target once
     wrestler: 0, // unfriend on a boss night: no boss
     ghost: 0, // unfriend after 2 nights: clone a friend
@@ -735,7 +726,6 @@ export const BASE: Balance = {
   friends: { slots: 6, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 2, uncommon: 3, rare: 5 } },
 
 
-  comebacks: { slotMin: 2, slotMax: 15 },
   playables: {
     // feature flag: off for now (tried and not liked); true brings the hold-on-a-game lock back
     swipeLock: false,
@@ -818,7 +808,6 @@ export const BASE: Balance = {
     growth: 1.5,
     battery: 7,
     likes: 9,
-    saves: 18,
     coffee: 12,
     algorithm: 18,
     adblock: 10,
@@ -863,7 +852,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
     overrides: {
       shop: { free: true, maxRefreshes: 99 },
-      start: { likes: BASE.start.likes + 1, saves: BASE.start.saves + 1, shares: BASE.start.shares + 1 },
+      start: { likes: BASE.start.likes + 1, shares: BASE.start.shares + 1 },
     },
   },
 };

@@ -105,7 +105,6 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       catSeen: { ...defaultTypeRecord(0), ...knownKeys(p.catSeen) },
       catLike: { ...defaultTypeRecord(0), ...knownKeys(p.catLike) },
       stats: { ...base.stats, ...p.stats },
-      saved: (p.saved ?? []).filter((post) => isKnownType(post.type)),
       batteryPct: p.batteryPct ?? 100,
       sleepPct: p.sleepPct ?? 0,
       // retired items and the ones that are off are dropped: 2 clout back each (older saves start a new run anyway)

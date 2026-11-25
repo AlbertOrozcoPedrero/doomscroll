@@ -19,7 +19,6 @@ import {
   nextPost,
   projectedTotal,
   revive,
-  saveCurrent as saveC,
   startNight,
   tick,
   useItem,
@@ -29,7 +28,6 @@ import { NightState, SaveData } from '../types';
 // a plain ctx (no friends): these checks are about the rules, not about event listeners
 const plainCtx = () => ctxFromSave(newSave(1));
 const likeCurrent = (n: NightState) => likeC(n, plainCtx());
-const saveCurrent = (n: NightState) => saveC(n, plainCtx());
 
 
 
@@ -89,7 +87,7 @@ describe('engine regression checks', () => {
   }
     // starting resources
   { const st = getBalance('normal').start;
-    assert.equal(a.likesLeft, st.likes); assert.equal(a.savesLeft, st.saves); }
+    assert.equal(a.likesLeft, st.likes); }
 
   // tags within 0..3
   for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
@@ -103,10 +101,6 @@ describe('engine regression checks', () => {
   assert.equal(liked.likesLeft, 4);
   assert.equal(likeCurrent(liked), liked);
 
-  { const z = { ...n1, savesLeft: 0 }; assert.equal(saveCurrent(z), z, 'no save charges → blocked'); }
-  const withSave = { ...n1, savesLeft: 1 };
-  const saved = saveCurrent(withSave);
-  assert.equal(saved.saved.length, 1);
   {
     // between nights: phone died → 100% battery, keeps half the sleepiness; Go sleep → +20%, rested; fell asleep → +10%, rested
     const base = { ...newSave(3), batteryPct: 100 };
@@ -115,12 +109,6 @@ describe('engine regression checks', () => {
     const dead = mk('battery', false, 0, 60);
     assert.equal(dead.batteryPct, 100); assert.equal(dead.sleepPct, 10, 'dead phone: recover 50 sleepiness');
     assert.ok(startNight(dead).sleepiness >= 10, "next night starts partly rested");
-    // saves refill every night (1 + upgrade levels); saved posts carry over
-    const usedUp = applyResult(base, { ...finishNight(ctx, { ...startNight(base), savesLeft: 0, ended: 'asleep' }), passed: true });
-    const st0 = getBalance('normal').start.saves, perLvl = getBalance('normal').perLevel.saves;
-    assert.equal(startNight(usedUp).savesLeft, st0, 'saves refill each night');
-    const bought = buyUpgrade({ ...usedUp, clout: 9999 }, 'saves');
-    assert.equal(startNight(bought).savesLeft, st0 + perLvl, 'upgrade: +1 save per night');
     const went = mk('asleep', true, 40, 30);
     assert.equal(went.batteryPct, 100, 'go sleep: phone charges to 100%'); assert.equal(went.sleepPct, 0);
     const fell = mk('asleep', false, 40, 100);
@@ -169,9 +157,8 @@ describe('engine regression checks', () => {
   const adPost = ad.posts[ad.index];
   assert.equal(adPost.type, 'ads');
   assert.ok(adPost.viewReward < 0, 'ads take dopamine');
-  const adWithCharges = { ...ad, savesLeft: 1 };
+  const adWithCharges = { ...ad, likesLeft: 1 };
   assert.equal(likeCurrent(adWithCharges), adWithCharges, 'cannot like ads');
-  assert.equal(saveCurrent(adWithCharges), adWithCharges, 'cannot save ads');
   assert.equal(a.battery, a.batteryMax, 'first post costs no battery');
   assert.equal(n1.battery, a.battery - getBalance('normal').battery.perSwipe, 'one swipe = one battery tick');
   // ad blocker reduces ad frequency

@@ -27,7 +27,6 @@ import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
-  saves: number;
 }
 
 interface Props {
@@ -38,7 +37,6 @@ interface Props {
   bottomInset: number;
   counts: Counts;
   onLike: () => void;
-  onSave: () => void;
   /** Bento layout: the 'what's active' tile at the top of the bento (only on the post on screen) */
   activeTile?: React.ReactNode;
   /** The next posts (only on the post on screen): shown under the big icon */
@@ -204,7 +202,6 @@ function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; 
       out.push({ icon: 'plus', node: <TipChip icon={<Icon name="pack" size={14} color="#fff" shadow={false} />} label={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} text={tip} testID={`gift-pack-${x.pack}`} /> });
     }
     if (x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
-    // old saved posts can still carry these
     if (x.kind === 'battery') out.push({ icon: 'battery', node: <RichText size={14} text={`+${x.amount}% battery`} iconTypes /> });
     if (x.kind === 'likes') out.push({ icon: 'heart', node: <RichText size={14} text={`+${x.amount} [icon:heart] tonight`} iconTypes /> });
   });
@@ -316,10 +313,9 @@ function PostCardBase(p: Props) {
   // Scroll only when the content is taller than the visible scroll area.
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
-  // like: once · save: not a post that came back (share: worked out in shareTargets)
+  // like: once (share: worked out in shareTargets)
   const features = getBalance().features;
   const canLike = interactive && !post.liked && counts.likes > 0;
-  const canSave = interactive && !post.saved && !post.comeback && counts.saves > 0;
 
   const like = () => {
     if (!canLike) return;
@@ -341,7 +337,6 @@ function PostCardBase(p: Props) {
     } else lastTap.current = now;
   };
 
-  // (older saved posts may lack breakdown data)
   const viewSteps = post.viewSteps ?? [];
   const likeSteps = post.likeSteps ?? [];
   const special = post.rarity !== 'common';
@@ -374,7 +369,6 @@ function PostCardBase(p: Props) {
   }
   // its seal (a hashtag, Balatro style): what it does
   if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
-  if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)
   const gain = post.sleepGain ?? def.sleep;
@@ -586,18 +580,14 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like, share (per-night actions), then save and items (used up for good), then options.
-          Share and Save only show with their feature flag on (balance → features). */}
+      {/* Right column: like, share (per-night actions), then items (used up for good), then options.
+          Share only shows with its feature flag on (balance → features). */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
             {features.share && <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? FRIEND_MAP[MUM_ID].avatar : undefined} label="Share" testID="share-button" />}
           </>
-        )}
-        {/* hidden on ads, like the other post actions */}
-        {interactive && features.save && (
-          <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave && !post.saved} onPress={p.onSave} label="Save for later" testID="save-button" />
         )}
         {/* (items moved to the bar under the HUD, next to friends: FriendsItemsBar) */}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />

@@ -23,8 +23,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const UPGRADES: UpgradeDef[] = [
   { id: 'likes', name: 'More Likes', emoji: '❤️', describe: (l, b) => `${b.start.likes + l * b.perLevel.likes} [icon:heart] per night` },
-  // saves refill every night; saved posts stay saved across nights until you show them
-  { id: 'saves', name: 'Save for Later', emoji: '🔖', describe: (l, b) => `${b.start.saves + l * b.perLevel.saves} [icon:bookmark] per night` },
   { id: 'battery', name: 'Bigger Battery', emoji: '🔋', describe: (l, b) => `Max battery ${b.start.battery + l * b.perLevel.battery}%` },
   {
     id: 'coffee',
@@ -77,13 +75,12 @@ export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.cate
 export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
 /**
  * Account upgrades that are offered (vouchers, Upgrade items, the Account list): not the ones of a feature that's off
- * (Save for Later) nor the ones the deck made pointless (Algorithm Hack: rare / viral odds,
+ * the ones the deck made pointless (Algorithm Hack: rare / viral odds,
  * Ad Blocker: ad frequency). Their code stays.
  */
 export const DECK_RETIRED_UPGRADES: UpgradeId[] = ['algorithm', 'adblock'];
 export function upgradeOffered(id: UpgradeId, b: Balance): boolean {
   if (DECK_RETIRED_UPGRADES.includes(id)) return false;
-  if (id === 'saves') return b.features.save;
   if (id === 'battery') return b.features.battery;
   return true;
 }
@@ -154,18 +151,16 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
-    upgrades: { battery: 0, likes: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
+    upgrades: { battery: 0, likes: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
     typeBias: defaultTypeRecord(0),
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),
     batteryPct: 100,
     sleepPct: 0,
-    saved: [],
     stats: {
       nights: 0,
       postsSeen: 0,
       likes: 0,
-      saves: 0,
       combos: 0,
       fellAsleep: 0,
       phoneDied: 0,

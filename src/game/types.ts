@@ -201,8 +201,6 @@ export interface Post {
   ownLike?: number;
   /** 🧠 a share adds from its category's post upgrades */
   shareUp?: number;
-  /** Rewards as generated, before seeing it (a saved post coming back starts from these) */
-  gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
   /** Bonus for sharing this post with a friend of its category */
@@ -212,9 +210,6 @@ export interface Post {
   shared: boolean;
   seen: boolean;
   liked: boolean;
-  saved: boolean;
-  /** A post you saved last night, back in the feed */
-  comeback?: boolean;
   /** The deck card this post was dealt from (none: an interruption, or a night without a deck) */
   card?: string;
   /** Its seal (from its deck card) */
@@ -236,7 +231,6 @@ export interface Post {
 export interface Upgrades {
   battery: number;
   likes: number;
-  saves: number;
   coffee: number;
   algorithm: number;
   adblock: number;
@@ -249,7 +243,6 @@ export interface Stats {
   nights: number;
   postsSeen: number;
   likes: number;
-  saves: number;
   combos: number;
   fellAsleep: number;
   phoneDied: number;
@@ -339,7 +332,6 @@ export interface SaveData {
   batteryPct: number;
   /** Sleepiness you start the next night with */
   sleepPct: number;
-  saved: Post[];
   /** Friends (max 5), order doesn't matter */
   friends: string[];
   /** (old saves only: friends used to level up; cleared when a save is loaded) */
@@ -390,22 +382,16 @@ export interface NightState {
   forgotToCharge: boolean;
   sleepiness: number;
   likesLeft: number;
-  savesLeft: number;
   earned: number;
   /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
   posts: Post[];
   index: number;
   seenCount: number;
   likedCount: number;
-  savedCount: number;
   comboHits: number;
   typeSeen: Partial<Record<TypeId, number>>;
   /** Share charges left tonight (each share also needs a friend of the post's category) */
   shareCharges: number;
-  /** Posts saved tonight (each may come back tomorrow) */
-  saved: Post[];
-  /** Last night's saved posts that come back tonight, by feed slot */
-  comebacks?: Record<number, Post>;
   activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
   ended: NightEnd | null;
@@ -488,12 +474,10 @@ export interface NightResult {
   total: number;
   postsSeen: number;
   liked: number;
-  saved: number;
   comboHits: number;
   batteryLeft: number;
   forgotToCharge: boolean;
   bestPost: NightState['bestPost'];
-  savedPosts: Post[];
   target: number;
   passed: boolean;
   items: string[];

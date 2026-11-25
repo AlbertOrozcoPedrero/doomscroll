@@ -25,7 +25,6 @@ import {
   shareTargets,
   startNight,
   tick,
-  toggleSave,
   useItem,
   useDeckItem,
   deckItemChoices,
@@ -130,7 +129,6 @@ export interface NightStoreState {
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
-  toggleSave(): void;
   shareTo(friendId: string): void;
   useItem(index: number): void;
   /** Use an item straight from the items bar (next to friends): same as useItem, without the items sheet */
@@ -330,11 +328,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (!r) return;
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
-      },
-      toggleSave: () => {
-        if (act((n, ctx) => toggleSave(n, ctx))) {
-          fx({ type: 'haptic', kind: 'light' });
-        }
       },
       shareTo: (friendId) => {
         if (get().overlay !== 'share') return; // the sheet is closing (or was never open): ignore stray taps

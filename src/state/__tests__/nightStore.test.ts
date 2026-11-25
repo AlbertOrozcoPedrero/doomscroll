@@ -20,34 +20,6 @@ describe('like', () => {
   });
 });
 
-describe('save for later', () => {
-  it('tap saves, tap again unsaves and gives the save back', () => {
-    const st = makeNightStore(makeSave(), { current: postOf({ id: 'p', type: 'pets' }), savesLeft: 1 });
-    st.getState().toggleSave();
-    expect(st.getState().night.saved.map((p) => p.id)).toEqual(['p']);
-    expect(st.getState().night.savesLeft).toBe(0);
-    st.getState().toggleSave();
-    expect(st.getState().night.saved).toEqual([]);
-    expect(st.getState().night.savesLeft).toBe(1);
-  });
-
-  it('no saves left: tapping does nothing', () => {
-    const st = makeNightStore(makeSave(), { current: postOf({ id: 'p', type: 'pets' }), savesLeft: 0 });
-    st.getState().toggleSave();
-    expect(st.getState().night.saved).toEqual([]);
-  });
-});
-
-describe('saved posts', () => {
-  it('tonight\'s saved posts go to the save (they may come back tomorrow)', () => {
-    const save = makeSave();
-    const st = makeNightStore(save, { current: postOf({ id: 'keep', type: 'pets' }), savesLeft: 1, earned: 9999 });
-    st.getState().toggleSave();
-    const next = applyResult(save, st.getState().finish());
-    expect(next.saved.map((p) => p.id)).toEqual(['keep']);
-  });
-});
-
 describe('share', () => {
   it('needs the share sheet open and a friend of the same category', () => {
     const save = makeSave({ friends: ['food-see'] }); // 'food-see' = food

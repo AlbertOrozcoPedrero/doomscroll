@@ -80,30 +80,10 @@ describe('NightScreen interactions', () => {
 
   it('ads: no like, share, report or save buttons, and no "can\'t be liked" line', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined, share: undefined }), savesLeft: 1 });
+    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined, share: undefined }) });
     await show(save, store);
     for (const id of ['like-button', 'share-button', 'report-button', 'save-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
     expect(screen.queryByText(/can't be liked/)).toBeNull();
-  });
-
-  it('bookmark: tap saves the post (no "comes back" line); tap again unsaves', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'drama', caption: 'current drama' }), savesLeft: 1 });
-    await show(save, store);
-    await fireEvent.press(rail('save-button'));
-    expect(store.getState().night.saved.map((p) => p.id)).toEqual(['cur']);
-    expect(JSON.stringify(screen.toJSON())).not.toMatch(/comes back tomorrow/);
-    // a save rules out nothing: like still works on it
-    expect(rail('like-button').props.accessibilityState?.disabled).not.toBe(true);
-    await fireEvent.press(rail('save-button'));
-    expect(store.getState().night.saved).toEqual([]);
-  });
-
-  it('a saved post coming back is marked', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'back', type: 'pets', comeback: true }) });
-    await show(save, store);
-    expect(JSON.stringify(screen.toJSON())).toMatch(/night/);
   });
 
   it('share: the button opens the friend list, only same-category friends can be picked', async () => {

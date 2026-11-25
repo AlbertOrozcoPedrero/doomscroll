@@ -229,17 +229,6 @@ describe('friends that read the night', () => {
     expect(startNight(save(['stuntkid'])).likesLeft).toBe(startNight(save()).likesLeft - R.stuntLikes);
   });
 
-  it('The Screenshotter: the first like also saves the post, free', () => {
-    cover('screenshotter');
-    const go = (s: SaveData) => {
-      const ctx = ctxFromSave(s);
-      const n = makeNight(s, { current: postOf({ type: 'pets' }), savesLeft: 0 });
-      return likeCurrent(n, ctx).saved.length;
-    };
-    expect(go(save(['screenshotter']))).toBe(1);
-    expect(go(save())).toBe(0);
-  });
-
   it('Your grandma: boss nights have no boss', () => {
     cover('grandma');
     expect(activeBoss(save([], { day: BOSS_DAY }))).not.toBeNull();
@@ -368,19 +357,6 @@ describe('friends that act in the shop, mornings and skips (through the run stor
     const run = store(save(['nostalgic'], { day: 2, history: ['played'] }));
     run().skipNight();
     expect(seenOf(run().save!, postOf({ type: 'pets' }))).toBe(Math.round(10 * (1 + V.nostalgic)));
-  });
-
-  it('The Bookworm: +N saves, 1 fewer each night, leaves at 0 (and says so)', () => {
-    cover('bookworm');
-    expect(startNight(save(['bookworm'])).savesLeft).toBe(startNight(save()).savesLeft + V.bookworm);
-    const run = store(save(['bookworm'], { day: 2, history: ['played'] }));
-    for (let i = 0; i < V.bookworm; i++) {
-      // skip non-boss nights only
-      useRunStore.setState({ save: { ...run().save!, day: 2 } });
-      run().skipNight();
-    }
-    expect(run().save!.friends).not.toContain('bookworm');
-    expect(run().save!.friendNotices?.some((n) => n.friend === 'bookworm' && n.text === 'Left you')).toBe(true);
   });
 
   it('Your little brother: copies an item every morning (and says so)', () => {

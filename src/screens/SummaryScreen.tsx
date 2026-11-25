@@ -110,7 +110,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
         {/* only the features that are on (balance → features) */}
-        {features.save && <Row icon="bookmark" label="Saved" value={`${result.saved}`} />}
         {features.battery && <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />}
       </View>
 

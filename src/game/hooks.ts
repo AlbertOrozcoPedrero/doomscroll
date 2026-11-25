@@ -48,8 +48,6 @@ export interface Hooks {
   on?: EventHandlers;
   /** Set by friendHooks: whose hooks these are (a friend who left tonight stops working) */
   friendId?: string;
-  /** Extra save charges per night */
-  extraSaves?: number;
   /** Reveal: this many more upcoming posts show in the strip */
   foresee?: number;
   /** Extra times a post's Seen / Like counts, after every friend and boss (a retrigger: 1 = it counts twice) */
@@ -76,7 +74,7 @@ export interface Hooks {
 export const applySeen = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: Hooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'extraShares' | 'extraSaves' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'extraShares' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: Hooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: Hooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

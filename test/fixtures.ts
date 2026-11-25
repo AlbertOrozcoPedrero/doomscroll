@@ -43,10 +43,9 @@ export function postOf(o: Partial<Post> & { type: TypeId }): Post {
     shared: false,
     seen: false,
     liked: false,
-    saved: false,
     ...o,
   };
-  return { ...base, gen: o.gen ?? { viewReward: base.viewReward, likeReward: base.likeReward, viewSteps: [], likeSteps: [] } };
+  return base;
 }
 
 /** An active linked effect ("If the next post is [X] (×remaining)"). */

@@ -22,7 +22,6 @@ import {
   shareTargets,
   startNight,
   tick,
-  toggleSave,
   useItem,
 } from '../engine';
 import { Action, ACTION_KINDS, catLevel, biasLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
@@ -88,7 +87,7 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   allFinite(n, 'night', where);
   if (n.battery < 0 || n.battery > n.batteryMax + 1e-9) fail(`battery ${n.battery}/${n.batteryMax}`, where);
   if (n.sleepiness < 0 || n.sleepiness > 100) fail(`sleepiness ${n.sleepiness}`, where);
-  for (const k of ['likesLeft', 'savesLeft', 'shareCharges'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
+  for (const k of ['likesLeft', 'shareCharges'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
   if (!Number.isInteger(n.earned)) fail(`earned not an integer: ${n.earned}`, where);
   if (n.items.length > b.items.slots) fail(`items ${n.items.length} > ${b.items.slots}`, where);
   if (n.eventActions > b.events.maxActionsPerNight) fail(`event actions ${n.eventActions}`, where);
@@ -185,8 +184,6 @@ function randomAction(r: Rng): Action {
       return { kind, pct: r() < 0.2 ? -r() : r() * 0.5 };
     case 'postRarity':
       return { kind, rarity: r() < 0.5 ? 'rare' : 'viral' };
-    case 'savePost':
-      return { kind };
     case 'reveal':
       return { kind, amount: Math.round(r() * 20) - 2 };
     case 'tuneIn':
@@ -253,7 +250,6 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     const before = n;
     if (roll < 0.45) n = nextPost(ctx, n);
     else if (roll < 0.58) n = likeCurrent(n, ctx);
-    else if (roll < 0.67) n = toggleSave(n, ctx);
     else if (roll < 0.76) {
       const t = shareTargets(ctx, n);
       n = t.length ? shareCurrent(ctx, n, pick(r, t)) : n;

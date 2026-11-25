@@ -17,7 +17,7 @@ export const HOW_TO_PLAY: { icon: string; title: string; text: string }[] = [
   b.features.battery
     ? { icon: '🔋', title: 'Battery and sleep', text: 'Swipes use battery; posts make you sleepy. The night ends when you fall asleep or the phone dies.' }
     : { icon: '😴', title: 'Sleep', text: 'Every post makes you a bit sleepier. When the bar is full you fall asleep and the night ends: reach the target before that.' },
-  { icon: '❤️', title: 'Actions', text: `Like · Share with a friend who takes that category · Save: it comes back tomorrow night. You start with no saves: upgrades add them. A post that came back from last night can't be saved again.` },
+  { icon: '❤️', title: 'Actions', text: `Like · Share with a friend who takes that category A post that came back from last night can't be saved again.` },
   { icon: '🔗', title: 'Combos and rarity', text: `Some likes start a combo: if the next post is that category, it's worth more. Every post is Points × Mult. Rare posts get +${b.editions.rarePoints} Points, Trending +${b.editions.trendingMult} Mult, Viral ×${b.editions.viralXMult} after everything else.` },
   { icon: '🫂', title: 'Friends', text: `Your friends sit in the bar above the feed (up to ${b.friends.slots}). Their effects add up from left to right: drag them to change the order, tap one to see what it does. You start with none: find them in the shop and in packs. Share a post with a friend of its category for a bonus.` },
   { icon: '🎒', title: 'Items', text: 'One use each, from your bag at night (bottom right): more battery, less sleepiness, extra likes, a free pack… Shares, some likes and events can give you items or free packs too.' },

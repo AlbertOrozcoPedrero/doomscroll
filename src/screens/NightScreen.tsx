@@ -158,7 +158,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // ---- swipe pager (up = next post) ----
   // One continuous scroll offset (= −index·H + drag). Every *slot* (index) sits at its own fixed
   // position (index·H) for its whole life, so nothing is swapped or reset after a swipe — even when
-  // a saved post is shown in the current slot. (Swapping native-driven values glitched on iOS.)
+  // a post is inserted in the current slot. (Swapping native-driven values glitched on iOS.)
   const scroll = useRef(new Animated.Value(0)).current;
   const base = () => -A().night.index * H;
   const cardY = useRef(new Map<number, Animated.AnimatedAddition>()).current;
@@ -370,7 +370,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
-      save: () => A().toggleSave(),
       share: () => A().open('share'),
       items: () => A().open('items'),
       options: () => A().open('options'),
@@ -382,12 +381,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx, night.index, night.posts, night.buffs, night.runDelta, night.comebacks, night.ended],
+    [ctx, night.index, night.posts, night.buffs, night.runDelta, night.ended],
   );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
-    () => ({ likes: night.likesLeft, saves: night.savesLeft }),
-    [night.likesLeft, night.savesLeft],
+    () => ({ likes: night.likesLeft }),
+    [night.likesLeft],
   );
   // posts start below the HUD: its measured height (incl. the active-effects banner row), never less than the estimate
   const [hudH, setHudH] = useState(0);
@@ -429,7 +428,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            onSave={postActions.save}
             canShare={shareTargets(ctx, night, p).length > 0}
             shareOnlyMum={(() => {
               const t = shareTargets(ctx, night, p);

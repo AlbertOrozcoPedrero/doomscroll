@@ -86,10 +86,8 @@ describe('friends: values', () => {
 });
 
 describe('friends: in a night', () => {
-  it('The Stunt Kid costs 2 likes; The Bookworm gives saves that run out', () => {
+  it('The Stunt Kid costs 2 likes', () => {
     expect(startNight(makeSave({ friends: ['stuntkid'] })).likesLeft).toBe(startNight(makeSave({ friends: [] })).likesLeft - R.stuntLikes);
-    const s = makeSave({ friends: ['bookworm'], friendState: { bookworm: { nights: 2, since: 0 } } });
-    expect(startNight(s).savesLeft).toBe(startNight(makeSave({ friends: [] })).savesLeft + V.bookworm - 2);
   });
 
   it('The Early Bird: the first post counts its Seen again', () => {
@@ -132,19 +130,6 @@ describe('friends: in a night', () => {
     expect(applyLike(ctx.hooks, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: left })).toBe(10);
     expect(applyLike(ctx.hooks, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n.left ? n : { ...n, left: [] } })).toBe(n.left?.length ? 10 : 10 + V.situationship);
     expect(applyResult(s, { ...finishNight(ctx, { ...left, ended: 'asleep' }), passed: true }).friends).toEqual([]);
-  });
-
-  it('The Screenshotter saves the first post you like, for free', () => {
-    const s = makeSave({ friends: ['screenshotter'] });
-    const ctx = ctxFromSave(s);
-    let n = startNight(s);
-    let guard = 0;
-    while ((!n.posts[n.index] || n.posts[n.index].type === 'ads' || n.posts[n.index].playable) && guard++ < 30) n = { ...n, index: n.index + 1 };
-    const liked = likeCurrent(n, ctx);
-    if (liked.likedCount === 1) {
-      expect(liked.saved.length).toBe(1);
-      expect(liked.savesLeft).toBe(n.savesLeft);
-    }
   });
 
   it('The Psychic: like and share post 6 → a legend item', () => {
