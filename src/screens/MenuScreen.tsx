@@ -30,8 +30,6 @@ interface Props {
   onNewRun: (difficulty: Difficulty, location: LocationId) => void;
   /** End the current run without starting a new night */
   onAbandon: () => void;
-  /** Start the guided demo (How to Play) */
-  onDemo?: () => void;
   /** Practice a location event (a throwaway night where it happens right away) */
   onPracticeEvent?: (id: string) => void;
   /** Coming back from a practice night: open the Events screen on this event ('' = the first) */
@@ -39,7 +37,7 @@ interface Props {
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onDemo, onPracticeEvent, openEvents }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onPracticeEvent, openEvents }: Props) {
   const [howTo, setHowTo] = useState(false);
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
@@ -117,10 +115,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       <HowToPlay
         visible={howTo}
         onClose={() => setHowTo(false)}
-        onDemo={() => {
-          setHowTo(false);
-          onDemo?.();
-        }}
       />
 
       <BottomSheet visible={settings} onClose={() => setSettings(false)} testID="settings">

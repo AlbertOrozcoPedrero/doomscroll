@@ -43,7 +43,6 @@ import {
 import { SaveData, ShopOffer } from '../game/types';
 import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
-import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 
@@ -52,14 +51,14 @@ import { FriendNoticeLayer } from '../components/FriendNotice';
 interface Props {
   save: SaveData;
   onStart: () => void;
-  /** false while the morning animation still plays (the demo tour waits for it) */
-  tourReady?: boolean;
+  /** false while the morning animation still plays (friend notices wait for it) */
+  ready?: boolean;
 }
 
 type Tab = 'shop' | 'friends' | 'apps' | 'items' | 'algorithm';
 
 
-export function HomeScreen({ save, onStart, tourReady = true }: Props) {
+export function HomeScreen({ save, onStart, ready = true }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -70,11 +69,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   // a pack you tapped: its confirm screen
   const [packOpen, setPackOpen] = useState<string | null>(null);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
-  // the guided demo's shop steps
-  useEffect(() => {
-    setTourScene(tourReady ? 'shop' : 'other');
-    return () => setTourScene('other');
-  }, [tourReady]);
   const [peek, setPeek] = useState<string | null>(null);
   const [headerH, setHeaderH] = useState(140);
   const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
@@ -138,9 +132,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
           </View>
           {/* on to the next night: always here, next to your brains */}
           <Pressable style={styles.goBtn} onPress={() => {
-            tourNotify('startNight');
             onStart();
-          }} ref={tourRef('start-night')} testID="start-night">
+          }} testID="start-night">
             <Text style={styles.goText}>Night {save.day} ›</Text>
             <View style={styles.goSub}>
               <Text style={styles.goSubText}>target</Text>
@@ -162,10 +155,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             ] as [Tab, string, IconName][]
           ).map(([id, label, icon]) => (
             <Pressable key={id} onPress={() => {
-              if (!tourAllows(`tab:${id}`)) return;
               setTab(id);
-              tourNotify(`tab:${id}`);
-            }} style={styles.tab} ref={tourRef(`tab-${id}`)} testID={`tab-${id}`}>
+            }} style={styles.tab} testID={`tab-${id}`}>
               <View style={[styles.tabRing, tab === id && styles.tabRingOn]}>
                 <View style={[styles.tabCircle, tab === id && styles.tabCircleOn]}>
                   <Icon name={icon} size={22} color={tab === id ? '#fff' : colors.textDim} strokeWidth={2.1} shadow={false} />
@@ -187,7 +178,6 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
           canRefresh={save.clout >= rerollCost(save) && refreshesLeft(save) > 0}
           onOffer={(id) => {
             setOfferOpen(id);
-            tourNotify('offer');
           }}
           onPeek={setPeek}
           onPack={setPackOpen}
@@ -315,11 +305,9 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             if (save.vouchers?.offers.some((o) => o.id === offerOpen)) run().buyVoucher(offerOpen!);
             else run().buyOffer(offerOpen!);
             setOfferOpen(null);
-            tourNotify('buy');
           }}
           onClose={() => {
             setOfferOpen(null);
-            tourNotify('close');
           }}
         />
       )}
@@ -350,7 +338,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
         onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
         onDone={() => run().closePack()}
       />
-      <FriendNoticeLayer paused={!!pack || !tourReady} />
+      <FriendNoticeLayer paused={!!pack || !ready} />
       <ItemFlyLayer />
     </View>
   );

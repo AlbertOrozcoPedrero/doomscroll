@@ -14,8 +14,6 @@ import { SummaryScreen } from './src/screens/SummaryScreen';
 import { WeekScreen } from './src/screens/WeekScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { colors } from './src/theme';
-import { onTourFinish } from './src/tour/tour';
-import { TourOverlay } from './src/tour/TourOverlay';
 
 // Web testing only: ?scene=bus&time=morning&weather=rainy shows a location scene on its own (animated).
 const SCENE_PREVIEW = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -58,10 +56,8 @@ function Game() {
   useEffect(() => {
     const stop = persistRun(writeSave);
     loadSave().then((s) => run().hydrate(s));
-    onTourFinish((choice) => run().endDemo(choice));
     return () => {
       stop();
-      onTourFinish(null);
     };
   }, [run]);
 
@@ -78,7 +74,7 @@ function Game() {
       <StatusBar style="light" />
       <View style={styles.root}>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d, l) => run().newRun(d, l)} onAbandon={() => run().abandon()} onDemo={() => run().startDemo()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
+          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d, l) => run().newRun(d, l)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
         )}
         {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
         {screen.name === 'home' && screen.morning && <MorningScreen save={save} onStart={() => run().toWeek()} />}
@@ -94,7 +90,6 @@ function Game() {
             onNewRun={() => run().newRun()}
           />
         )}
-        <TourOverlay layer="root" />
       </View>
       <AdHost />
     </SafeAreaProvider>

@@ -11,8 +11,6 @@ import * as Haptics from 'expo-haptics';
 import { describeChoice, PackDef, packTier, PACK_MAP } from '../game/shop';
 import { PackOffer, SaveData, ShopOffer } from '../game/types';
 import { colors } from '../theme';
-import { tourRef } from '../tour/tour';
-import { TourOverlay } from '../tour/TourOverlay';
 import { RichText } from './Chips';
 import { IconText } from './Icons';
 import { bagSpotFallback, bagTarget } from './ItemFly';
@@ -33,7 +31,6 @@ export function OfferDialog({ offer, save, cost, onBuy, onClose }: { offer: Shop
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <OfferBody key={offer.id} offer={offer} save={save} cost={cost} onBuy={onBuy} onClose={onClose} />
-      <TourOverlay layer="modal" />
     </Modal>
   );
 }
@@ -98,7 +95,7 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
         </Animated.View>
       )}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
-        <Pressable disabled={!can || !!using} onPress={() => void buy()} style={[styles.buy, (!can || !!using) && { opacity: 0.4 }]} ref={tourRef(`buy-${offer.id}`)} testID={`buy-${offer.id}`} accessibilityLabel={label}>
+        <Pressable disabled={!can || !!using} onPress={() => void buy()} style={[styles.buy, (!can || !!using) && { opacity: 0.4 }]} testID={`buy-${offer.id}`} accessibilityLabel={label}>
           <IconText style={styles.buyText}>{label}</IconText>
         </Pressable>
         <Pressable onPress={onClose} disabled={!!using} style={styles.close} testID="offer-close">
@@ -157,7 +154,6 @@ export function PackDialog({ pack, save, cost, onBuy, onClose }: { pack: PackOff
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <PackBody key={pack.id} def={def} pack={pack} can={!pack.sold && save.clout >= cost} cost={cost} onBuy={onBuy} onClose={onClose} />
-      <TourOverlay layer="modal" />
     </Modal>
   );
 }
@@ -196,7 +192,7 @@ function PackBody({ def, pack, can, cost, onBuy, onClose }: { def: PackDef; pack
         {tier !== 'basic' && <Text style={styles.packTier}>{tier === 'viral' ? 'Viral: you keep more' : 'Trending: more cards to pick from'}</Text>}
       </View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
-        <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} ref={tourRef(`buy-pack-${pack.id}`)} testID={`buy-pack-${pack.id}`}>
+        <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-pack-${pack.id}`}>
           <IconText style={styles.buyText}>{pack.sold ? 'Opened' : `Open · 👑 ${cost}`}</IconText>
         </Pressable>
         <Pressable onPress={onClose} style={styles.close} testID="pack-close">

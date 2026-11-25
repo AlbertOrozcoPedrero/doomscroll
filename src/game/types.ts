@@ -296,7 +296,7 @@ export interface MetaStats {
   lifetimeDopamine: number;
 }
 
-/** A scripted post (demo): anything left out is rolled as usual */
+/** A post forced by a deck card: anything left out is rolled as usual */
 export interface PostSpec {
   type?: TypeId;
   rarity?: Rarity;
@@ -325,30 +325,11 @@ export interface PostSpec {
   card?: string;
 }
 
-/** The guided demo's overrides (never in a real save). */
-export interface DemoConfig {
-  /** Bosses by night */
-  bosses: Partial<Record<number, BossId>>;
-  /** Targets by night */
-  targets: Partial<Record<number, number>>;
-  /** Extra share charges every night */
-  extraShares: number;
-  /** The night whose feed starts with `script` */
-  scriptDay: number;
-  script: PostSpec[];
-  /** Fixed shop for a morning */
-  shop?: ShopState;
-  /** Saved posts always come back on the script night, on this slot */
-  comebackSlot?: number;
-}
-
 export interface SaveData {
   /** 5: clout (the shop's money) apart from dopamine; 4: the deck redesign. Older saves start a new run */
   version: 5;
   /** Your deck (deck.ts): the posts every night deals, shuffled */
   deck: DeckCard[];
-  /** Set only in the guided demo */
-  demo?: DemoConfig;
   /** Practice (main menu → Try an event): this location event happens on the first post */
   practiceEvent?: string;
   seed: number;

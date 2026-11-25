@@ -6,7 +6,6 @@ import { itemInfo, itemStacks } from '../game/items';
 import { UNLIMITED_SLOTS } from '../game/balance';
 import { colors } from '../theme';
 import { RarityChip, RichText } from './Chips';
-import { tourRef } from '../tour/tour';
 
 interface Props {
   visible: boolean;
@@ -42,7 +41,7 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
                 </View>
                 <RichText text={it.description} size={12} />
               </View>
-              <Pressable style={styles.use} onPress={() => onUse(i)} ref={tourRef(`use-item-${i}`)} testID={`use-item-${i}`}>
+              <Pressable style={styles.use} onPress={() => onUse(i)} testID={`use-item-${i}`}>
                 <Text style={styles.useText}>Use</Text>
               </Pressable>
             </View>

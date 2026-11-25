@@ -2,8 +2,6 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
 import { ReactNode } from 'react';
 import { IconText } from './Icons';
-import { tourRef } from '../tour/tour';
-import { TourOverlay } from '../tour/TourOverlay';
 
 interface Props {
   visible: boolean;
@@ -31,13 +29,12 @@ export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabe
             <Pressable style={[styles.btn, styles.cancel]} onPress={onCancel} testID="confirm-cancel">
               <Text style={styles.btnText}>{cancelLabel}</Text>
             </Pressable>
-            <Pressable style={[styles.btn, { backgroundColor: destructive ? colors.danger : colors.accent }]} onPress={onConfirm} ref={tourRef("confirm-ok")} testID="confirm-ok">
+            <Pressable style={[styles.btn, { backgroundColor: destructive ? colors.danger : colors.accent }]} onPress={onConfirm} testID="confirm-ok">
               <IconText style={styles.btnText}>{confirmLabel}</IconText>
             </Pressable>
           </View>
         </Pressable>
       </Pressable>
-      <TourOverlay layer="modal" />
     </Modal>
   );
 }

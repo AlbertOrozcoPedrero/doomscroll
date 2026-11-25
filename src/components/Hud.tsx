@@ -11,7 +11,6 @@ import { colors, short } from '../theme';
 
 export type { NightTab } from '../state/nightStore';
 import type { NightTab } from '../state/nightStore';
-import { tourRef } from '../tour/tour';
 
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 100;
@@ -36,7 +35,7 @@ function Battery({ pct }: { pct: number }) {
   const p = Math.max(0, Math.min(100, pct));
   const fill = p <= 20 ? '#ff4d4d' : p <= 50 ? '#ffc93c' : '#3ddc84';
   return (
-    <View style={styles.batteryRow} ref={tourRef("hud-battery")} testID="hud-battery">
+    <View style={styles.batteryRow} testID="hud-battery">
       <View style={styles.batteryBody}>
         <View style={[styles.batteryFill, { width: `${p * 0.92}%`, backgroundColor: fill }]} />
         <Text style={styles.batteryPct}>{Math.round(p)}%</Text>
@@ -91,7 +90,7 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
-          <View style={styles.earnedRow} ref={tourRef("hud-earned")} testID="hud-earned">
+          <View style={styles.earnedRow} testID="hud-earned">
             <Brain size={19} />
             <Text style={styles.earned}>{short(night.earned)}</Text>
           </View>
@@ -106,7 +105,7 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={[styles.sleepRow, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'} ref={tourRef("hud-sleep")} testID="hud-sleep">
+      <View style={[styles.sleepRow, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'} testID="hud-sleep">
         <View style={styles.sleepIconBox}>
           <Icon name="zzz" size={18} color="#fff" />
         </View>
@@ -125,7 +124,7 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
         {/* Go to sleep (asks first), only with the goSleep feature on (balance → features) */}
         {/* only once tonight's target is met (before that, sleeping would just end the run) */}
         {getBalance().features.goSleep && (
-          <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} ref={tourRef("go-to-sleep")} testID="go-to-sleep">
+          <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} testID="go-to-sleep">
             <IconText style={styles.sleepBtnText}>{`Sleep: +${sleepBonus} 🧠`}</IconText>
           </Pressable>
         )}

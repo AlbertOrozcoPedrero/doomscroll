@@ -57,8 +57,6 @@ export interface Ctx {
   weekLiked: Partial<Record<TypeId, number>>;
   /** Friends you can share with tonight (none on the Muted boss) */
   shareFriends: string[];
-  /** Demo: scripted posts for the first slots of tonight's feed */
-  script?: PostSpec[];
   /** The run as friends see it tonight (counters, empty slots, category of the night…) */
   run?: RunInfo;
 }
@@ -86,7 +84,6 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
   shareFriends: activeBoss(save) === 'quietchat' ? [] : activeFriends(save).filter((id) => FRIEND_MAP[id]),
-  script: save.demo && save.demo.scriptDay === save.day ? save.demo.script : undefined,
   run,
   };
 };
@@ -99,8 +96,8 @@ export function targetFor(b: Balance, day: number): number {
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Tonight's target for a save (the demo can override it). */
-export const nightTarget = (save: Pick<SaveData, 'demo' | 'difficulty' | 'location'>, day: number) => save.demo?.targets[day] ?? targetFor(runBalance(save), day);
+/** Tonight's target for a save */
+export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location'>, day: number) => targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Pick<NightState, 'reportWeights'> & Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -133,13 +130,12 @@ export function generatePost(
   ctx: Ctx,
   feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed' | 'appAdSlots'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
   index: number,
-  /** Force some of it (post maker items); otherwise the demo's script for this slot, if any */
+  /** Force some of it (a deck card: category, edition, seal, filter) */
   forced?: PostSpec,
 ): Post {
   const { b } = ctx;
   const rng = rngFor(feed.seed, 'post', index);
-  // Demo: a scripted slot forces what it says (the rest is rolled as usual)
-  const spec: PostSpec | undefined = forced ?? ctx.script?.[index];
+  const spec: PostSpec | undefined = forced;
   if (spec?.appAd) {
     const ad = appAdPost(ctx, feed.seed, index, spec.appAd);
     if (ad) return ad;
@@ -252,7 +248,7 @@ export function generatePost(
     : spec && 'likeBonus' in spec
       ? spec.likeBonus ? bonusOf(ctx, spec.likeBonus, baseLike, lr, def.id, 'like') : null
       : spec && !forced
-        ? null // the demo's scripted posts only carry what they say
+        ? null
         : def.positive && !combo && lr() < likeChance
         ? rollBonus(ctx, lr, baseLike, def.id, 'like', rarity)
         : null;
@@ -1037,7 +1033,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.apps, 'extraSaves'),
-    shareCharges: (b.start.shares ?? 0) + (save.demo?.extraShares ?? 0) + sum(ctx.apps, 'extraShares'),
+    shareCharges: (b.start.shares ?? 0) + sum(ctx.apps, 'extraShares'),
     earned: 0,
     posts: [],
     index: 0,
@@ -1096,7 +1092,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     }
   }
   // Boss nights: something happens where you are (practice: on the very first post)
-  const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : save.demo ? null : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
+  const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
   if (ev) base.locEvent = ev;
   // Playable ads: their own slots, never on an app promo's
   {
@@ -1155,7 +1151,7 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
   const out: Record<number, Post> = {};
   const r = rngFor(seed, 'comebacks');
   const { slotMin, slotMax } = b.comebacks;
-  const fixed = save.demo && save.demo.scriptDay === save.day ? save.demo.comebackSlot : undefined;
+  const fixed: number | undefined = undefined;
   for (const p of save.saved ?? []) {
     let at = fixed ?? randInt(r, slotMin, slotMax);
     while (out[at]) at++;
@@ -1193,7 +1189,7 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   if (tuned) return generatePost(ctx, n, j, { type: tuned });
   const p = n.comebacks?.[j];
   if (!p) {
-    const card = ctx.script?.[j] ? null : deckCardAt(n, j);
+    const card = deckCardAt(n, j);
     // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
     return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id }) : generatePost(ctx, n, j);
   }

@@ -14,8 +14,6 @@ import { UPGRADES } from '../game/economy';
 import { colors } from '../theme';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { FriendAvatar } from './Friends';
-import { tourRef } from '../tour/tour';
-import { TourOverlay } from '../tour/TourOverlay';
 
 /** Card colour per offer kind (matches the pack colours). */
 export const KIND_LOOK: Record<ShopOffer['kind'], { from: string; to: string; label: string }> = {
@@ -106,7 +104,7 @@ export function MiniCard({
   const look = KIND_LOOK[kind];
   const height = width * CARD_RATIO;
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} delayLongPress={280} disabled={!onPress && !onLongPress} style={{ width, height: height + 10 }} ref={testID ? tourRef(testID) : undefined} testID={testID}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} delayLongPress={280} disabled={!onPress && !onLongPress} style={{ width, height: height + 10 }} testID={testID}>
       <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { width, height, marginTop: 10 }, dim && { opacity: 0.4 }]}>
         <Text style={[styles.kind, { fontSize: Math.max(7, width * 0.1) }]}>{look.label}</Text>
         <View style={styles.art}>

@@ -27,7 +27,6 @@ import { colors, fmt, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
 import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
-import { tourNotify, tourRef } from '../tour/tour';
 
 export interface Counts {
   likes: number;
@@ -94,7 +93,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       disabled={disabled && !onLongPress}
       style={styles.railBtn}
       accessibilityLabel={`${label}, ${count} left`}
-      ref={tourRef(testID)} testID={testID}
+      testID={testID}
       hitSlop={6}
     >
       <View style={disabled && !active ? styles.railBtnDisabled : null}>
@@ -496,8 +495,7 @@ function PostCardBase(p: Props) {
             <Pressable
               onPress={p.onInstall}
               disabled={p.appInstalled}
-              style={[styles.getBtn, p.appInstalled && styles.getBtnDone]}
-              ref={tourRef("install-app")} testID="install-app"
+              style={[styles.getBtn, p.appInstalled && styles.getBtnDone]} testID="install-app"
             >
               <IconText style={styles.getText}>{p.appInstalled ? (p.appLevel && p.appLevel > 1 ? '✓ Levelled up' : '✓ Installed') : (p.appLevel ?? 0) > 0 ? 'LEVEL UP' : 'GET'}</IconText>
             </Pressable>
@@ -555,7 +553,7 @@ function PostCardBase(p: Props) {
             onScrollEndDrag={() => lockPagerScroll(false)}
           >
           {/* what the post itself gives (Balatro-style: friends, apps and combos aren't added in; the number that pops up is what you got) */}
-          <View style={styles.effectsInner} ref={tourRef("effects")} testID="effects">
+          <View style={styles.effectsInner} testID="effects">
             {(() => {
               const hits = post.hitCombos ?? [];
               const likeHits = hits.filter((c) => !c.add);
@@ -616,7 +614,7 @@ function PostCardBase(p: Props) {
                     </>
                   )}
                   {showCalc && viewSteps.length + likeSteps.length > 0 && (
-                    <Pressable onPress={() => { setBreakdown(!breakdown); tourNotify('effects'); }} hitSlop={8} style={{ alignSelf: 'center' }} testID="effects-why">
+                    <Pressable onPress={() => { setBreakdown(!breakdown); }} hitSlop={8} style={{ alignSelf: 'center' }} testID="effects-why">
                       <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>
                     </Pressable>
                   )}
@@ -667,7 +665,7 @@ function PostCardBase(p: Props) {
                 <Text style={styles.followText}>Following</Text>
               </Pressable>
             ) : (
-              <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} ref={tourRef("follow-button")} testID="follow-button">
+              <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} testID="follow-button">
                 <Text style={styles.followText}>{`Follow (${counts.follows})`}</Text>
               </Pressable>
             ))}

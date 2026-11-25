@@ -8,7 +8,6 @@ import { describeBuff } from '../game/items';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
-import { tourAllows, tourNotify, tourRef } from '../tour/tour';
 
 /** One active effect: who it's from, the full rule, and a short form for the banner. */
 export interface ActiveEffect {
@@ -72,7 +71,7 @@ export function ActiveBanner({ night, open, onToggle }: { night: NightState; ope
   const color = night.boss ? (BOSS_MAP[night.boss].tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR) : BANNER_COLOR;
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} ref={tourRef("active-banner")} testID="active-banner">
+      <Pressable onPress={onToggle} style={[styles.banner, { backgroundColor: color }, open && styles.bannerOpen]} testID="active-banner">
         {/* one line only: what doesn't fit is cut at a whole line and ends in "…" */}
         <View style={styles.summary}>
           <View onLayout={(e) => setCut(e.nativeEvent.layout.height > SUMMARY_H + 2)}>
@@ -171,14 +170,8 @@ export function ActiveTile({ night }: { night: NightState }) {
       <Pressable
         ref={(el) => {
           ref.current = el;
-          tourRef('active-banner')(el);
         }}
-        onPress={(e) => {
-          // the tour waits for this the same as for the banner
-          if (!tourAllows('open:active')) return;
-          anchorFor(e, ref, size.current, setAnchor);
-          tourNotify('open:active');
-        }}
+        onPress={(e) => anchorFor(e, ref, size.current, setAnchor)}
         onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={[styles.tile, { backgroundColor: color }, anchor && styles.tileOpen]}
         testID="active-tile"
@@ -197,7 +190,6 @@ export function ActiveTile({ night }: { night: NightState }) {
         anchor={anchor}
         onClose={() => {
           setAnchor(null);
-          tourNotify('close');
         }}
         color={color}
         attached

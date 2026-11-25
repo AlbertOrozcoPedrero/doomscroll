@@ -1,5 +1,5 @@
 /**
- * How to Play: the guided demo button and short rule cards (one per topic). Numbers come from balance.ts.
+ * How to Play: short rule cards (one per topic). Numbers come from balance.ts.
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
@@ -28,15 +28,11 @@ export const HOW_TO_PLAY: { icon: string; title: string; text: string }[] = [
   { icon: '⚠️', title: 'Weeks and bosses', text: "Saturday has a minor boss, Sunday a real one: tap tonight's effects to see what it does. Any other night can be skipped for a reward, but then there's no shop that morning." },
 ];
 
-export function HowToPlay({ visible, onClose, onDemo }: { visible: boolean; onClose: () => void; onDemo: () => void }) {
+export function HowToPlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID="how-to-play">
       <View style={{ gap: 12, paddingBottom: 16 }}>
         <Text style={styles.title}>How to play</Text>
-        <Pressable style={styles.demo} onPress={onDemo} testID="play-demo">
-          <IconText style={styles.demoText}>▶ Play the guided demo</IconText>
-          <Text style={styles.demoSub}>One Saturday night, step by step · ~5 min · your run is not touched</Text>
-        </Pressable>
         {HOW_TO_PLAY.map((c) => (
           <View key={c.title} style={styles.card}>
             <IconText style={styles.cardTitle}>{`${c.icon} ${c.title}`}</IconText>
@@ -50,9 +46,6 @@ export function HowToPlay({ visible, onClose, onDemo }: { visible: boolean; onCl
 
 const styles = StyleSheet.create({
   title: { color: colors.text, fontWeight: '900', fontSize: 22 },
-  demo: { backgroundColor: colors.accent, borderRadius: 20, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', gap: 2 },
-  demoText: { color: '#fff', fontWeight: '900', fontSize: 18 },
-  demoSub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700', textAlign: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 4 },
   cardTitle: { color: colors.text, fontWeight: '900', fontSize: 15 },
 });

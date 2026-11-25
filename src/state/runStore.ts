@@ -21,13 +21,11 @@ import {
   unfriend,
   uninstallApp, buyVoucher } from '../game/shop';
 import { Difficulty } from '../game/balance';
-import { makeDemoSave } from '../game/demo';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { MINOR_BOSS_WEEKDAY } from '../game/run';
 
 /** Practice events happen on Saturday of week 1 (weekdays count from 0 = Monday) */
 const PRACTICE_DAY = MINOR_BOSS_WEEKDAY + 1;
-import { startTour, stopTour, TourEnd } from '../tour/tour';
 import { NightResult, SaveData } from '../game/types';
 import { dismissNotice } from '../game/runInfo';
 
@@ -43,15 +41,12 @@ export type Screen =
 export interface RunState {
   save: SaveData | null;
   screen: Screen;
-  /** The guided demo is running: `save` is the demo's (in memory only) and this is the real one */
+  /** A practice night is running: `save` is the practice one (in memory only) and this is your real run */
   realSave: SaveData | null;
-  inDemo(): boolean;
-  /** How to Play → guided demo (starts the tour) */
-  startDemo(): void;
-  /** Practice a location event: a throwaway night at its place where it happens on the first post (your run is kept aside, like the demo) */
+  /** Practice a location event: a throwaway night at its place where it happens on the first post (your run is kept aside) */
   practiceEvent(id: string): void;
-  /** Tour's final card / skip / leaving the demo */
-  endDemo(choice: TourEnd): void;
+  /** Leave a practice night: your real run comes back */
+  endPractice(): void;
 
   /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
   hydrate(loaded: SaveData): void;
@@ -105,13 +100,6 @@ export const useRunStore = create<RunState>()((set, get) => {
     save: null,
     screen: { name: 'menu' },
     realSave: null,
-    inDemo: () => get().realSave !== null,
-    startDemo: () => {
-      const real = get().realSave ?? get().save;
-      if (!real) return;
-      set({ realSave: real, save: makeDemoSave(), screen: { name: 'night', key: Date.now() } });
-      startTour(0);
-    },
     practiceEvent: (id) => {
       const real = get().realSave ?? get().save;
       const ev = LOCATION_EVENT_MAP[id];
@@ -120,14 +108,10 @@ export const useRunStore = create<RunState>()((set, get) => {
       const practice: SaveData = { ...newRun({ ...real, location: ev.location }), day: PRACTICE_DAY, practiceEvent: id };
       set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
     },
-    endDemo: (choice) => {
-      // 'keep': the tour is over but you keep playing the demo save
-      if (choice === 'keep') return stopTour();
-      stopTour();
+    endPractice: () => {
       const real = get().realSave;
       if (!real) return;
       set({ save: real, realSave: null, screen: { name: 'menu' } });
-      if (choice === 'newRun') get().newRun();
     },
 
     hydrate: (loaded) => {
@@ -151,8 +135,8 @@ export const useRunStore = create<RunState>()((set, get) => {
       else set({ screen: { name: 'home' } });
     },
     toMenu: () => {
-      // leaving the demo puts your real run back
-      if (get().realSave) return get().endDemo('menu');
+      // leaving a practice night puts your real run back
+      if (get().realSave) return get().endPractice();
       set({ screen: { name: 'menu' } });
     },
     backToEvents: () => {
@@ -201,7 +185,7 @@ export const useRunStore = create<RunState>()((set, get) => {
 /** Write every change of the save to storage. Returns the unsubscribe function. */
 export function persistRun(write: (s: SaveData) => void): () => void {
   return useRunStore.subscribe((state, prev) => {
-    // the demo save is never written
+    // a practice save is never written
     if (state.realSave) return;
     if (state.save && state.save !== prev.save) write(state.save);
   });

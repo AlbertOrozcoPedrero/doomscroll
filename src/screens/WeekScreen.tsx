@@ -4,7 +4,6 @@ import { DeckView } from '../components/DeckCards';
 import { deckRarities } from '../game/deck';
 import { locationOf, runBalance } from '../game/locations';
 import { LOCATION_ICON } from '../components/scenes/LocationScene';
-import { setTourScene } from '../tour/tour';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, Icon, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,10 +58,6 @@ function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; l
 /** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then the location's start button ("Go to bed", "Catch the night bus"…). */
 export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const insets = useSafeAreaInsets();
-  useEffect(() => {
-    setTourScene('week');
-    return () => setTourScene('other');
-  }, []);
   const b = runBalance(save);
   const day = save.day;
   const week = weekOf(day);

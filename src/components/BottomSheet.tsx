@@ -2,7 +2,6 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
-import { TourOverlay } from '../tour/TourOverlay';
 
 interface Props {
   visible: boolean;
@@ -131,7 +130,6 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
         {footer && <View style={{ paddingTop: 10, paddingBottom: insets.bottom + 12 }}>{footer}</View>}
       </Animated.View>
       </View>
-      <TourOverlay layer="modal" />
     </Modal>
   );
 }

@@ -43,7 +43,6 @@ import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, applyGrant, giftPack, itemSellValue, OpenPack, PRIZE_PACK, prizeChoices, unfriend, unfriendValue } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
-import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 
 export type NightTab = 'foryou' | 'friends' | 'following' | 'apps';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
@@ -307,7 +306,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       swipe: () => {
-        if (get().isPaused() || !allows('swipe')) return false;
+        if (get().isPaused()) return false;
         const t = now();
         const lock = get().swipeLock;
         // landed on a game while scrolling fast: it holds for a moment (the swipe bounces back)
@@ -329,7 +328,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
             if (get().swipeLock?.until === until) set({ swipeLock: null });
           }, pb.swipeLockMs);
         } else if (lock) set({ swipeLock: null });
-        notify('swipe');
         get().maybeStartEvent();
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
@@ -341,45 +339,34 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       },
 
       like: () => {
-        if (!allows('like')) return;
         const r = act((n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
-        notify('like');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
       report: () => {
-        if (!allows('report')) return;
         if (act((n, ctx) => reportCurrent(ctx, n))) {
           fx({ type: 'haptic', kind: 'heavy' });
-          notify('report');
         }
       },
       follow: () => {
-        if (!allows('follow')) return;
         if (act((n, ctx) => (canFollow(n) ? followCurrent(ctx, n) : n))) {
           fx({ type: 'haptic', kind: 'light' });
-          notify('follow');
         }
       },
       unfollow: () => {
-        if (!allows('unfollow')) return;
         if (act((n, ctx) => unfollowCurrent(ctx, n))) fx({ type: 'haptic', kind: 'light' });
       },
       toggleSave: () => {
-        if (!allows('save')) return;
         if (act((n, ctx) => toggleSave(n, ctx))) {
           fx({ type: 'haptic', kind: 'light' });
-          notify('save');
         }
       },
       shareTo: (friendId) => {
         if (get().overlay !== 'share') return; // the sheet is closing (or was never open): ignore stray taps
         set({ overlay: null });
-        if (!allows('share')) return;
         const r = act((n, ctx) => (shareTargets(ctx, n).includes(friendId) ? shareCurrent(ctx, n, friendId) : n));
         if (!r) return;
-        notify('share');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
         fx({ type: 'haptic', kind: 'success' });
       },
@@ -410,13 +397,13 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       useItemFromBar: (index) => {
         const s = get();
         // only while playing, nothing else open
-        if (s.phase !== 'playing' || s.night.ended || s.overlay !== null || !allows('useItem')) return;
+        if (s.phase !== 'playing' || s.night.ended || s.overlay !== null) return;
         set({ overlay: 'items' });
         get().useItem(index);
         if (get().overlay === 'items') set({ overlay: null });
       },
       useItem: (index) => {
-        if (get().overlay !== 'items' || !allows('useItem')) return;
+        if (get().overlay !== 'items') return;
         const key = get().night.items[index];
         // deck items (Glow Up, Go Viral, Rebrand): show the posts to pick from first; the item is only used on confirm
         if (key && itemDeckChange(key)) {
@@ -424,7 +411,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           const choices = deckItemChoices(ctx, night, index);
           if (!choices.length) return;
           set({ overlay: 'deckPick', deckPick: { index, key, choices, picked: [] } });
-          notify('open:deckPick');
           return;
         }
         set({ overlay: null });
@@ -441,7 +427,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           // who you got / what levelled up (a proper animation comes later)
           for (const g of got) fx({ type: 'float', amount: 0, text: g });
           fx({ type: 'haptic', kind: 'success' });
-          notify('useItem');
         }
       },
       toggleDeckPick: (cardId) => {
@@ -458,33 +443,29 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       confirmDeckPick: () => {
         const s = get();
         const dp = s.deckPick;
-        if (s.overlay !== 'deckPick' || !dp || !dp.picked.length || !allows('useItem')) return;
+        if (s.overlay !== 'deckPick' || !dp || !dp.picked.length) return;
         set({ overlay: null, deckPick: null });
         if (act((n, ctx) => useDeckItem(ctx, n, dp.index, dp.picked))) {
           fx({ type: 'haptic', kind: 'success' });
-          notify('useItem');
         }
         afterOverlay();
       },
       confirmSleep: () => {
-        if (!get().ctx.b.features.goSleep || get().overlay !== 'sleepAsk' || !allows('sleep') || get().night.earned < get().night.target) return;
+        if (!get().ctx.b.features.goSleep || get().overlay !== 'sleepAsk' || get().night.earned < get().night.target) return;
         set({ overlay: null });
-        if (act((n) => goToSleep(n))) notify('sleep');
+        act((n) => goToSleep(n));
       },
 
       open: (o) => {
         const s = get();
-        if (s.phase !== 'playing' || s.night.ended || !allows(`open:${o}`)) return;
+        if (s.phase !== 'playing' || s.night.ended) return;
         // going to sleep on purpose only once tonight's target is met
         if (o === 'sleepAsk' && (!s.ctx.b.features.goSleep || s.night.earned < s.night.target)) return;
         set({ overlay: o });
-        notify(`open:${o}`);
       },
       close: () => {
-        const was = get().overlay;
         // closing a deck pick keeps the item
         set({ overlay: null, replaceApp: null, deckPick: null });
-        if (was) notify('close');
         afterOverlay();
       },
       setTab: (t) => {
@@ -492,17 +473,14 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (t !== 'foryou' && tabCount({ ...s, tab: t }) === 0) return;
         // Following only with the Follow feature on
         if (t === 'following' && !s.ctx.b.features.follow) return;
-        if (!allows(`tab:${t}`)) return;
         set({ tab: t });
-        notify(`tab:${t}`);
         if (t === 'foryou') afterOverlay();
       },
       askReplace: (appId) => set({ overlay: 'replaceApp', replaceApp: appId }),
       look: (dir) => {
         const s = get();
-        if (s.phase !== 'playing' || s.night.ended || s.overlay || !allows('open:look')) return;
+        if (s.phase !== 'playing' || s.night.ended || s.overlay) return;
         set({ overlay: 'look', lookDir: dir });
-        notify('open:look');
       },
 
       maybeStartEvent: () => {
@@ -548,9 +526,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       play: () => {
         const s = get();
         // not while a location event's timer runs
-        if (s.phase !== 'playing' || s.overlay || s.event || !canPlay(s.night) || !allows('play')) return;
+        if (s.phase !== 'playing' || s.overlay || s.event || !canPlay(s.night)) return;
         set({ overlay: 'game' });
-        notify('play');
       },
       endGame: (won) => {
         const s = get();

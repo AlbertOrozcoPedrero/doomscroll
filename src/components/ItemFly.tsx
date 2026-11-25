@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { create } from 'zustand';
-import { measureTarget, Rect } from '../tour/tour';
+export interface Rect { x: number; y: number; w: number; h: number }
 import { ItemTile } from './ItemTile';
 import { Icon } from './Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,19 +14,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const ND = Platform.OS !== 'web';
 type P = { x: number; y: number };
 
-/** Where items go: the bag button on the post (bottom right), where your items are during a run */
-export const ITEM_TARGET = ['open-items'];
-
-/** The bag button's place: measured at night; elsewhere where it sits on the post (right rail, second from the bottom) */
+/**
+ * Where items go: your items now live in the bar under the HUD (the items switch, top right of the night).
+ * No measuring (it was wrong on iOS with native-driven animations): always the layout spot, with a bag drawn there.
+ */
 export async function bagTarget(): Promise<{ rect: Rect | null; real: boolean }> {
-  // only whether the real button is on screen: its place comes from the layout (bagSpotFallback), because
-  // measuring it is wrong on iOS (the feed it sits in scrolls with a native-driven animation)
-  const r = await measureTarget(ITEM_TARGET);
-  return { rect: null, real: !!r };
+  return { rect: null, real: false };
 }
-/** Where the bag button sits on the post (PostCard's rail: right 8, 48 wide; bag right above ⋯) */
-export function bagSpotFallback(width: number, height: number, bottomInset: number): Rect {
-  return { x: width - 8 - 48 + 4, y: height - bottomInset - 14 - 30 - 12 - 48, w: 40, h: 34 };
+/** Where the items switch sits: the right end of the friends / items bar, under the HUD */
+export function bagSpotFallback(width: number, _height: number, _bottomInset: number, topInset = 47): Rect {
+  return { x: width - 18 - 46 + 3, y: topInset + 52, w: 40, h: 40 };
 }
 
 /** The bag icon drawn where the bag button sits during a run (in the shop, where there's no post) */

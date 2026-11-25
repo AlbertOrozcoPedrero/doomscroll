@@ -12,7 +12,6 @@ import { offerCost, packCost, PACK_MAP } from '../game/shop';
 import { rngFor } from '../game/rng';
 import { PackOffer, SaveData, ShopOffer, ShopState, TypeId } from '../game/types';
 import { colors } from '../theme';
-import { tourRef } from '../tour/tour';
 import { Icon, IconText, TypeIcon } from './Icons';
 import { Face, KIND_LOOK, shortName } from './OfferCard';
 import { KIND_STYLE, PackArt } from './PackArt';
@@ -106,7 +105,6 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
         onPressOut={() => onPeek(null)}
         delayLongPress={280}
         style={{ width: cell, height: cell }}
-        ref={b === 0 ? tourRef(id) : undefined}
         testID={id}
       >
         <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.cell, { width: cell, height: cell }, o.sold && { opacity: 0.4 }]}>

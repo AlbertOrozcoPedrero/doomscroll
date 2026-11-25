@@ -23,7 +23,6 @@ import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
 import { SleepBonusBar } from '../components/SleepBonusBar';
 import { appLevel, appMaxLevel } from '../game/apps';
-import { setTourScene, tourAllows, tourNotify, tourRef } from '../tour/tour';
 import { flyItem, ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { usePrefs } from '../state/prefs';
@@ -297,7 +296,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const [claimedPromos, setClaimed] = useState<string[]>([]);
   const replacePost = useRef('');
   const doInstall = async (appId: string, postId: string, replaceIndex?: number) => {
-    if (!tourAllows('install')) return;
     A().close();
     A().open('ad');
     const ok = await ads.showRewarded('install_app');
@@ -306,7 +304,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       run().installApp(appId, replaceIndex);
       setClaimed((c) => [...c, postId]);
       haptic(HAPTIC.success);
-      tourNotify('install');
     }
   };
   const onInstall = (appId: string, postId: string) => {
@@ -443,11 +440,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     handedOff.current = true;
     onFinish(result);
   }, [runOver, result, onFinish]);
-  // the guided demo shows its steps only while you're actually scrolling / on the end card
-  useEffect(() => {
-    setTourScene(phase === 'playing' ? 'night' : phase === 'end' && !runOver ? 'night-end' : 'other');
-    return () => setTourScene('other');
-  }, [phase, runOver]);
   // the bedroom animation keeps its outro pose while the end card is up
   const stagePhase: StagePhase = phase === 'end' ? (night.ended === 'battery' ? 'outro-battery' : 'outro-asleep') : phase === 'prompt' ? 'playing' : phase;
 
@@ -732,11 +724,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : night.wentToSleep ? 'You went to sleep' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
           <Pressable
-            ref={tourRef('wake-button')}
             style={styles.wakeBtn}
             onPress={() => {
-              if (!tourAllows('wake')) return;
-              tourNotify('wake');
               onFinish(A().finish());
             }}
             testID="wake-button"

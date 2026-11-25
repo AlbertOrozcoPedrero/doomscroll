@@ -238,7 +238,6 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
 export function ensureShop(save: SaveData): SaveData {
   const s = ensureVouchers(save);
   if (s.shop && s.shop.day === s.day) return s;
-  if (s.demo?.shop && s.demo.shop.day === s.day) return { ...s, shop: s.demo.shop };
   return { ...s, shop: generateShop(s) };
 }
 
