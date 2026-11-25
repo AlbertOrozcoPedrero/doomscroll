@@ -71,11 +71,18 @@ interface Props {
   onReorderFriends?: (order: string[]) => void;
   /** Use the item at this bag index (from the items bar) */
   onUseItem?: (index: number) => void;
+  /** Sell from the bar (dragged onto SELL), and what they sell for */
+  onSellItem?: (index: number) => void;
+  onSellFriend?: (id: string) => void;
+  itemValue?: (key: string) => number;
+  friendValue?: (id: string) => number;
+  /** A feed item's pick is open: everything but the friends / items bar is blocked (and items can only be sold) */
+  pickOpen?: boolean;
   /** bento layout: the 'what's active' banner lives in the post's bento instead */
   hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, onUseItem, hideBanner = false }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -99,7 +106,7 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={styles.sleepRow} pointerEvents="box-none" ref={tourRef("hud-sleep")} testID="hud-sleep">
+      <View style={[styles.sleepRow, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'} ref={tourRef("hud-sleep")} testID="hud-sleep">
         <View style={styles.sleepIconBox}>
           <Icon name="zzz" size={18} color="#fff" />
         </View>
@@ -125,7 +132,7 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       </View>
 
       {/* Instagram-style tabs */}
-      <View style={styles.tabs} pointerEvents="box-none">
+      <View style={[styles.tabs, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'}>
         <Pressable onPress={() => onTab('foryou')} hitSlop={8} testID="tab-foryou">
           <Text style={[styles.tab, tab === 'foryou' && styles.tabActive]}>DoomScroll</Text>
         </Pressable>
@@ -164,11 +171,25 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
       {/* your friends as story avatars (tap: their card; drag: reorder) */}
       {/* (no friends yet: the bar still holds their places, as dashed rings) */}
       {/* friends, or items: a switch slides between them (FriendsItemsBar) */}
-      {!!friends && <FriendsItemsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} items={night.items} itemSlots={getBalance().items.slots} onUseItem={(i) => onUseItem?.(i)} />}
+      {!!friends && (
+        <FriendsItemsBar
+          friends={friends}
+          slots={friendSlots}
+          onReorder={(o) => onReorderFriends?.(o)}
+          items={night.items}
+          itemSlots={getBalance().items.slots}
+          onUseItem={(i) => onUseItem?.(i)}
+          onSellItem={(i) => onSellItem?.(i)}
+          onSellFriend={(id) => onSellFriend?.(id)}
+          itemValue={(k) => itemValue?.(k) ?? 0}
+          friendValue={(id) => friendValue?.(id) ?? 0}
+          canUse={!pickOpen}
+        />
+      )}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (
-        <View style={styles.chips} pointerEvents="box-none">
+        <View style={[styles.chips, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'}>
           <ActiveBanner night={night} open={activeOpen} onToggle={onActive} />
         </View>
       )}
@@ -177,6 +198,8 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
 }
 
 const styles = StyleSheet.create({
+  // blocked while a feed item's pick is open (only the friends / items bar works)
+  blocked: { opacity: 0.35 },
   exit: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 4 },
   exitText: { color: 'rgba(255,255,255,0.7)', fontWeight: '900', fontSize: 16 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },

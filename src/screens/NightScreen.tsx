@@ -1,5 +1,5 @@
 import { ComboStack } from '../components/ComboStack';
-import { appsFull, sellValue, unfriendValue } from '../game/shop';
+import { appsFull, itemSellValue, sellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
@@ -545,6 +545,17 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           )}
           {/* tap outside the active-effects dropdown to close it */}
           {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
+          {/* a feed item's pick: blocks the night under the HUD (its friends / items bar stays usable) */}
+          <DeckPickSheet
+            visible={overlay === 'deckPick' && !!deckPick}
+            itemKey={deckPick?.key ?? null}
+            deck={night.deck ?? []}
+            choices={deckPick?.choices ?? []}
+            picked={deckPick?.picked ?? []}
+            onToggle={(id) => A().toggleDeckPick(id)}
+            onConfirm={() => A().confirmDeckPick()}
+            onClose={() => A().close()}
+          />
           <Hud
             night={night}
             topInset={insets.top}
@@ -556,6 +567,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friendSlots={ctx.b.friends.slots}
             onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
             onUseItem={(i) => A().useItemFromBar(i)}
+            onSellItem={(i) => A().sellItem(i)}
+            onSellFriend={(id) => A().sellFriend(id)}
+            itemValue={(k) => itemSellValue(save, k)}
+            friendValue={(id) => unfriendValue(save, id)}
+            pickOpen={overlay === 'deckPick'}
             followingCount={night.followed.length}
             appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}
@@ -689,16 +705,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       </Modal>
 
       <ItemsTray visible={overlay === 'items'} items={night.items} slots={ctx.b.items.slots} onUse={(i) => A().useItem(i)} onClose={() => A().close()} />
-      <DeckPickSheet
-        visible={overlay === 'deckPick' && !!deckPick}
-        itemKey={deckPick?.key ?? null}
-        deck={night.deck ?? []}
-        choices={deckPick?.choices ?? []}
-        picked={deckPick?.picked ?? []}
-        onToggle={(id) => A().toggleDeckPick(id)}
-        onConfirm={() => A().confirmDeckPick()}
-        onClose={() => A().close()}
-      />
+
 
 
       {phase === 'prompt' && prompt && (

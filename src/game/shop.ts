@@ -530,6 +530,9 @@ const withoutLevel = (levels: Record<string, number> | undefined, id: string) =>
 };
 
 /** Removing a friend gives back 🧠: the rarity's value. */
+/** What an item sells for (Balatro: half its price, rounded down, at least 1 clout) */
+export const itemSellValue = (save: SaveData, key: string) => Math.max(1, Math.floor(runBalance(save).shop.itemPrice[itemInfo(key).rarity] / 2));
+
 export const unfriendValue = (save: SaveData, id: string) => (FRIEND_MAP[id]?.starter ? 0 : runBalance(save).friends.unfriendValue[offerRarity(id)]);
 
 export function unfriend(save: SaveData, id: string): SaveData {

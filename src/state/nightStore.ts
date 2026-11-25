@@ -41,7 +41,7 @@ import { changes, deckPicks } from '../game/deck';
 import { rngFor } from '../game/rng';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
-import { applyChoice, applyGrant, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
+import { applyChoice, applyGrant, giftPack, itemSellValue, OpenPack, PRIZE_PACK, prizeChoices, unfriend, unfriendValue } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 import { tourAllows as allows, tourNotify as notify } from '../tour/tour';
 
@@ -146,6 +146,10 @@ export interface NightStoreState {
   useItem(index: number): void;
   /** Use an item straight from the items bar (next to friends): same as useItem, without the items sheet */
   useItemFromBar(index: number): void;
+  /** Sell an item from the bar (dragged onto Sell): half its price in clout. Also while a feed item's pick is open */
+  sellItem(index: number): void;
+  /** Sell (unfriend) a friend from the bar (dragged onto Sell): their unfriend value in clout. Also while a pick is open */
+  sellFriend(id: string): void;
   /** Deck item pick: tap a post to pick / unpick it (up to balance.deck.picks; only posts it would change) */
   toggleDeckPick(cardId: string): void;
   /** Use the deck item on the picked posts (the item is used up); closing the pick instead keeps the item */
@@ -377,6 +381,30 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (!r) return;
         notify('share');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
+        fx({ type: 'haptic', kind: 'success' });
+      },
+      sellItem: (index) => {
+        const s = get();
+        const key = s.night.items[index];
+        // while playing: nothing open, or a feed item's pick (you may need the room)
+        if (!key || s.phase !== 'playing' || s.night.ended || (s.overlay !== null && s.overlay !== 'deckPick')) return;
+        // the item you're picking for can't be sold from under the pick
+        if (s.overlay === 'deckPick' && s.deckPick?.index === index) return;
+        const value = itemSellValue(s.save, key);
+        const items = s.night.items.filter((_, i) => i !== index);
+        // the pick points at a bag index: it moves down if the sold item was before it
+        const dp = s.deckPick && s.deckPick.index > index ? { ...s.deckPick, index: s.deckPick.index - 1 } : s.deckPick;
+        set({ night: { ...s.night, items }, deckPick: dp });
+        editSave((sv) => ({ ...sv, clout: sv.clout + value }));
+        fx({ type: 'float', amount: 0, text: `+${value} 👑` });
+        fx({ type: 'haptic', kind: 'success' });
+      },
+      sellFriend: (id) => {
+        const s = get();
+        if (!s.save.friends.includes(id) || s.phase !== 'playing' || s.night.ended || (s.overlay !== null && s.overlay !== 'deckPick')) return;
+        const value = unfriendValue(s.save, id);
+        editSave((sv) => unfriend(sv, id));
+        fx({ type: 'float', amount: 0, text: `+${value} 👑` });
         fx({ type: 'haptic', kind: 'success' });
       },
       useItemFromBar: (index) => {

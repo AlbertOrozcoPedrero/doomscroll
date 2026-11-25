@@ -94,7 +94,23 @@ function Avatar({
   );
 }
 
-export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; slots: number; onReorder: (order: string[]) => void }) {
+/**
+ * `onDrag` / `onDrop`: where a dragged friend is (bar coordinates: x along the bar, y from the bar's middle),
+ * for drop zones outside the bar (Sell). `onDrop` returns true when it took the friend (no snapping back).
+ */
+export function FriendsBar({
+  friends,
+  slots,
+  onReorder,
+  onDrag,
+  onDrop,
+}: {
+  friends: string[];
+  slots: number;
+  onReorder: (order: string[]) => void;
+  onDrag?: (id: string | null, x: number, y: number) => void;
+  onDrop?: (id: string, x: number, y: number) => boolean;
+}) {
   const [order, setOrder] = useState(friends);
   const [tip, setTip] = useState<{ id: string; a: Anchor } | null>(null);
   const dragId = useRef<string | null>(null);
@@ -129,6 +145,7 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
             before.current = order;
           }}
           onMove={(barX, dy) => {
+            onDrag?.(id, barX, dy);
             if (!inside(barX, dy)) return;
             // hovering another avatar: swap (it slides into the empty place)
             const at = Math.max(0, Math.min(order.length - 1, Math.floor(barX / SLOT)));
@@ -142,9 +159,13 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
           onEnd={(barX, dy) => {
             dragId.current = null;
             setHeld(null);
+            onDrag?.(null, 0, 0);
             if (inside(barX, dy)) {
               if (order.join() !== before.current.join()) onReorder(order);
-            } else setOrder(before.current); // dropped outside the bar: cancel
+            } else {
+              setOrder(before.current); // dropped outside the bar: back in place, unless a drop zone took it (Sell)
+              onDrop?.(id, barX, dy);
+            }
           }}
         />
       ))}
