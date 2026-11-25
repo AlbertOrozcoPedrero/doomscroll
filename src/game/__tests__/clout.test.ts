@@ -7,18 +7,12 @@
 import { BASE } from '../balance';
 import { applyResult, ctxFromSave, finishNight, nightPayout, startNight } from '../engine';
 import { CLOUT, newSave } from '../economy';
-import { migrateSave } from '../storage';
 import { skipNight, skipRewardFor } from '../run';
 import { makeSave } from '../../../test/fixtures';
 
 describe('clout', () => {
-  it('a run starts with 4; saves before clout (v4) start a new run', () => {
+  it('a run starts with 4', () => {
     expect(newSave(1).clout).toBe(BASE.clout.start);
-    expect(newSave(1).version).toBe(5);
-    const old = { ...newSave(2), version: 4, day: 7, clout: undefined, dopamine: 900 } as never;
-    const m = migrateSave(old);
-    expect(m.day).toBe(1);
-    expect(m.clout).toBe(BASE.clout.start);
   });
 
   it('pays the night (weekday 3, Saturday 4, Sunday 5), likes left, interest; nothing when you miss', () => {

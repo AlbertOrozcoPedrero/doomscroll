@@ -28,7 +28,7 @@ const BOSS_DAY = 7; // Sunday of week 1
 
 describe('friends: values', () => {
   it('every new friend has a text, a role in balance and no category', () => {
-    for (const id of ['gambler', 'icecream', 'simp', 'mathnerd', 'regular', 'stargazer', 'glowguru', 'doomer', 'tarot', 'psychic', 'loner', 'stuntkid', 'hater', 'screenshotter', 'grandma', 'minimalist', 'likesaver', 'reportsaver', 'sharesaver', 'sponsor', 'planner', 'trendsetter', 'earlybird', 'hacker', 'stan', 'witch', 'picky', 'shopaholic', 'nostalgic', 'dreamer', 'coach', 'littlebro', 'situationship', 'ramen', 'partyanimal', 'bookworm', 'rideordie', 'wrestler', 'ghost']) {
+    for (const id of ['gambler', 'icecream', 'mathnerd', 'regular', 'stargazer', 'glowguru', 'doomer', 'tarot', 'loner', 'stuntkid', 'grandma', 'minimalist', 'likesaver', 'sponsor', 'planner', 'trendsetter', 'earlybird', 'hacker', 'stan', 'witch', 'picky', 'shopaholic', 'nostalgic', 'dreamer', 'coach', 'littlebro', 'situationship', 'ramen', 'partyanimal', 'rideordie', 'wrestler', 'ghost']) {
       const f = FRIEND_MAP[id];
       expect(f).toBeDefined();
       expect(f.description.length).toBeGreaterThan(5);
@@ -63,7 +63,7 @@ describe('friends: values', () => {
 
   it('The Loner: ×(1 + 0.25 per empty slot); The Clout Chaser: +3 per friend', () => {
     const s = makeSave({ friends: ['loner'] });
-    expect(applySeen(hooksOf(s), 100, postOf({ type: 'pets' }), st(s))).toBe(Math.round(100 * (1 + V.loner * 4))); // 4 empty slots
+    expect(applySeen(hooksOf(s), 100, postOf({ type: 'pets' }), st(s))).toBe(Math.round(100 * (1 + V.loner * (B.friends.slots - 1)))); // every other slot is empty
     const c = makeSave({ friends: ['cloutchaser', 'pets-see', 'food-see'] });
     expect(applyLike(hooksOf(c), 10, postOf({ type: 'travel' }), st(c))).toBe(10 + 3 * V.perFriend);
     expect(friendText(FRIEND_MAP.cloutchaser, runInfo(c))).toContain('now 3 friends');
@@ -155,14 +155,12 @@ describe('friends: the run', () => {
     expect(unfriend({ ...s, friendState: { ghost: { nights: 1, since: 0 } } }, 'ghost').friends).toEqual(['pets-see']);
   });
 
-  it('friends count nights with you (played or skipped); The Bookworm leaves at 0', () => {
-    let s = addFriend(makeSave({ day: 2, friends: [] }), 'bookworm');
-    expect(s.friendState?.bookworm.nights).toBe(0);
+  it('friends count nights with you (played or skipped)', () => {
+    let s = addFriend(makeSave({ day: 2, friends: [] }), 'pets-see');
+    expect(s.friendState?.['pets-see'].nights).toBe(0);
     for (let i = 0; i < 4; i++) s = skipNight({ ...s, day: 2 });
-    expect(s.friendState?.bookworm.nights).toBe(4);
-    expect(s.friends).toContain('bookworm');
-    s = skipNight({ ...s, day: 2 });
-    expect(s.friends).not.toContain('bookworm');
+    expect(s.friendState?.['pets-see'].nights).toBe(4);
+    expect(s.friends).toContain('pets-see');
   });
 
   it('The Ramen Guy fades with posts seen and leaves at ×1; The Party Animal lasts N posts', () => {

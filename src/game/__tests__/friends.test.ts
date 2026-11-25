@@ -2,7 +2,7 @@
 import { makeSave, postOf } from '../../../test/fixtures';
 import { getBalance } from '../balance';
 import { applyLike, applySeen } from '../hooks';
-import { FRIEND_MAP, friendHooks, friendText } from '../friends';
+import { FRIEND_MAP, friendHooks, friendText, roleValue } from '../friends';
 import { addFriend, buyOffer, ensureShop, friendCandidates, offerCost, unfriend, unfriendValue } from '../shop';
 
 const s0 = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };
@@ -17,19 +17,20 @@ describe('friends', () => {
 
   it('effects and texts have no level', () => {
     const post = postOf({ type: 'travel' });
-    expect(applyLike(friendHooks(['fitness-like']), 10, post, s0)).toBe(12);
-    expect(applyLike(friendHooks(['fitness-like']), 10, postOf({ type: 'food' }), s0)).toBe(10);
-    expect(applySeen(friendHooks(['food-see']), 2, postOf({ type: 'food' }), s0)).toBe(4);
+    const add = roleValue('catAdd');
+    expect(applyLike(friendHooks(['travel-like']), 10, post, s0)).toBe(10 + add);
+    expect(applyLike(friendHooks(['travel-like']), 10, postOf({ type: 'food' }), s0)).toBe(10);
+    expect(applySeen(friendHooks(['food-see']), 2, postOf({ type: 'food' }), s0)).toBe(2 + add);
     expect(friendText(FRIEND_MAP.plug)).toBe('+1 [icon:heart] every night');
     expect(friendHooks(['plug'])[0].label).toBe(`${FRIEND_MAP.plug.avatar} ${FRIEND_MAP.plug.title}`);
   });
 
   it('unfriending gives back the rarity value (legends like rares)', () => {
     const b = getBalance('normal').friends.unfriendValue;
-    const s = makeSave({ friends: ['jetset-see', 'dad'] });
-    expect(unfriendValue(s, 'jetset-see')).toBe(b.uncommon);
+    const s = makeSave({ friends: ['plug', 'dad'] });
+    expect(unfriendValue(s, 'plug')).toBe(b.uncommon);
     expect(unfriendValue(s, 'dad')).toBe(b.rare);
-    expect(unfriend(s, 'jetset-see').clout).toBe(s.clout + b.uncommon);
+    expect(unfriend(s, 'plug').clout).toBe(s.clout + b.uncommon);
   });
 
   it('a shop offer of a friend you have can\'t be bought', () => {
@@ -43,22 +44,21 @@ describe('friends', () => {
 });
 
 describe('your dad', () => {
-  it('has no category: takes no share of any post', () => {
-    const { takesShareOf } = require('../friends');
-    const { TYPES } = require('../content');
+  it('has no category, and is a legend', () => {
     expect(FRIEND_MAP.dad.type).toBeNull();
     expect(FRIEND_MAP.dad.types).toEqual([]);
     expect(FRIEND_MAP.dad.rarity).toBe('legend');
-    for (const t of TYPES) expect(takesShareOf('dad', t.id)).toBe(false);
   });
 });
 
 describe('friend order', () => {
   it('friends apply left to right, in your order: +N then ×N beats ×N then +N', () => {
     const post = postOf({ type: 'pets' });
-    const addFirst = applySeen(friendHooks(['pets-see', 'wholesome-seex']), 10, post, s0);
-    const multFirst = applySeen(friendHooks(['wholesome-seex', 'pets-see']), 10, post, s0);
-    expect(addFirst).toBe(Math.round((10 + 2) * 1.5));
-    expect(multFirst).toBe(Math.round(10 * 1.5) + 2);
+    const add = roleValue('catAdd');
+    const mult = roleValue('anyMult');
+    const addFirst = applySeen(friendHooks(['pets-see', 'dad']), 10, post, s0);
+    const multFirst = applySeen(friendHooks(['dad', 'pets-see']), 10, post, s0);
+    expect(addFirst).toBe(Math.round((10 + add) * mult));
+    expect(multFirst).toBe(Math.round(10 * mult) + add);
   });
 });

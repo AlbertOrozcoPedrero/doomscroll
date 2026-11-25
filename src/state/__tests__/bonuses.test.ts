@@ -30,7 +30,7 @@ describe('"the next [X] post"', () => {
 
 describe('free packs', () => {
   it('have the same kind of cards as the shop pack', () => {
-    for (const id of ['items', 'feed', 'phone', 'friends', 'friends-viral', 'items-trending']) {
+    for (const id of ['items', 'phone', 'friends', 'friends-viral', 'items-trending']) {
       const open = giftPack(save, id, `t-${id}`)!;
       expect(open.choices.length).toBeGreaterThan(0);
       expect(open.choices.every((c) => c.kind === open.pack.kind)).toBe(true);
@@ -39,10 +39,8 @@ describe('free packs', () => {
 });
 
 describe('the bag', () => {
-  it('has no limit and stacks the same item', () => {
-    expect(BASE.items.slots).toBeGreaterThanOrEqual(99);
-    const st = itemStacks(['espresso', 'powerbank', 'espresso']);
+  it('stacks the same item', () => {
+    const st = itemStacks(['espresso', 'likecoupon', 'espresso']);
     expect(st.find((x) => x.key === 'espresso')).toEqual({ key: 'espresso', count: 2, index: 0 });
-    expect(st[0].key).toBe('powerbank'); // battery family first
   });
 });

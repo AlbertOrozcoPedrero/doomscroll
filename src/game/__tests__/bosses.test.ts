@@ -14,8 +14,12 @@ describe('weekend bosses', () => {
       expect(BOSS_MAP[bossFor(save, sat + 1)!].tier).toBe('major');
       expect(bossFor(save, sat - 1)).toBeNull();
     }
+    // no repeats until every boss of the tier has had its turn (2 Saturday bosses: week 3 brings back week 1's)
     const sats = [6, 13, 20].map((d) => bossFor(save, d));
-    expect(new Set(sats).size).toBe(3); // no repeats in a run
+    expect(new Set(sats.slice(0, 2)).size).toBe(2);
+    expect(sats[2]).toBe(sats[0]);
+    const suns = [7, 14, 21].map((d) => bossFor(save, d));
+    expect(new Set(suns).size).toBe(3);
   });
 
   it("boss nights (both) can't be skipped", () => {

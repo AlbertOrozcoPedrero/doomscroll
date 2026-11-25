@@ -27,17 +27,15 @@ describe('collection', () => {
     const g = (id: string) => all.find((e) => e.id === id)!.group;
     expect(g('pets-see')).toBe('dopamine');
     expect(g('plug')).toBe('charges');
-    expect(g('zen')).toBe('feed');
     expect(g('espresso')).toBe('sleep');
   });
 
-  it('filters by category: anything that mentions it (and friends who take shares of it)', () => {
+  it('filters by category: anything that mentions it', () => {
     const v = viewCollection(all, { ...base, tab: 'friends', types: ['food'] }).flatMap((s) => s.entries.map((e) => e.id));
     expect(v).toContain('food-see'); // The Foodie Lurker
-    expect(v).toContain('cozy-like'); // Food + ASMR
     expect(v).not.toContain('pets-see');
-    // only the Tune In of that category names one
-    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries).map((e) => e.id)).toEqual(['tunein-pets']);
+    // only the Rebrand of that category names one
+    expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries).map((e) => e.id)).toEqual(['rebrand-pets']);
   });
 
   it('sorts into group sections, rarity sections or one A–Z list', () => {

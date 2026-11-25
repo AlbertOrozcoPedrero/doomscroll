@@ -8,7 +8,6 @@ import { BASE } from '../balance';
 import { applyDeckChange, changes, deckPicks, SEAL_IDS, SEALS, startingDeck } from '../deck';
 import { applyResult, ctxFromSave, deckItemChoices, finishNight, likeCurrent, nextPost, startNight, upcomingPosts, useDeckItem } from '../engine';
 import { itemDeckChange, itemInfo } from '../items';
-import { migrateSave } from '../storage';
 import { newSave } from '../economy';
 import { rngFor } from '../rng';
 import { NightState } from '../types';
@@ -68,14 +67,14 @@ describe('seal effects', () => {
     expect(night.posts[night.index].likeReward).toBe(6);
   });
 
-  it('#motivation: a like banks +5 🧠 for the shop, not toward tonight', () => {
+  it('#motivation: a like banks clout for the shop, not toward tonight', () => {
     const { ctx, save, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 6 });
     const liked = likeCurrent(night, ctx);
     expect(liked.sealBank).toBe(BASE.seals.motivationBank);
     expect(liked.earned - night.earned).toBe(6);
     const r = finishNight(ctx, { ...liked, ended: 'asleep' });
-    expect(r.sealBank).toBe(5);
-    expect(applyResult(save, r).clout).toBe(save.clout + (r.banked ?? 0) + 5);
+    expect(r.sealBank).toBe(BASE.seals.motivationBank);
+    expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(BASE.seals.motivationBank);
   });
 
   it('#cozy: the night ends on it: its category +1 post level', () => {
@@ -108,16 +107,5 @@ describe('seal effects', () => {
     expect(got).toBeGreaterThan(5);
     expect(got).toBeLessThan(35);
     void rngFor;
-  });
-});
-
-describe('saves', () => {
-  it('decks from before seals: a seal tag becomes its seal, other tags are dropped', () => {
-    const s = newSave(2);
-    const old = { ...s, deck: s.deck.map((c, i) => ({ ...c, tags: i === 0 ? ['cute', 'cozy'] : ['floof'] })) };
-    const m = migrateSave(old as never);
-    expect(m.deck[0].seal).toBe('cozy');
-    expect(m.deck[1].seal).toBeUndefined();
-    expect((m.deck[0] as { tags?: unknown }).tags).toBeUndefined();
   });
 });

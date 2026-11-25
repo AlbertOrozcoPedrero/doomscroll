@@ -47,18 +47,6 @@ describe('NightScreen interactions', () => {
     expect(store.getState().overlay).toBe(null);
   });
 
-  it('reporting a post adds "Reported <category>" to tonight\'s active effects', async () => {
-    usePrefs.setState({ effectsLayout: 'box' }); // the banner (the bento has a tile instead)
-    const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'r', type: 'travel' }), buffs: [], boss: undefined });
-    await show(save, store);
-    expect(screen.queryByTestId('active-banner')).toBeNull();
-    await fireEvent.press(rail('report-button'));
-    await fireEvent.press(screen.getByTestId('active-banner'));
-    expect(screen.getByTestId('active-tonight-0')).toBeTruthy();
-    expect(screen.getByText('Reported')).toBeTruthy();
-  });
-
   it('active banner: hidden when nothing is active', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [], boss: undefined });
@@ -72,16 +60,6 @@ describe('NightScreen interactions', () => {
     await show(save, store);
     for (const id of ['like-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
     expect(screen.queryByText(/can't be liked/)).toBeNull();
-  });
-
-  it('items: open the bag and use one', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { items: ['likecoupon'], likesLeft: 5 });
-    await show(save, store);
-    await fireEvent.press(rail('open-items'));
-    await fireEvent.press(screen.getByTestId('use-item-0'));
-    expect(store.getState().night.items).toEqual([]);
-    expect(store.getState().night.likesLeft).toBe(6);
   });
 
   it('like from the rail', async () => {

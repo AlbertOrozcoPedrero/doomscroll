@@ -160,7 +160,7 @@ describe('Collection screen', () => {
     expect(screen.queryByTestId('col-entry-food-see')).toBeNull();
     await fireEvent.press(screen.getByTestId('col-tab-items'));
     expect(screen.getByTestId('col-entry-glowup')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('col-section-post'));
+    await fireEvent.press(screen.getByTestId('col-section-deck'));
     expect(screen.queryByTestId('col-entry-glowup')).toBeNull();
     await fireEvent.press(screen.getByTestId('collection-back'));
     expect(onBack).toHaveBeenCalled();

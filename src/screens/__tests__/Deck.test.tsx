@@ -32,7 +32,7 @@ describe('Deck tab (night options)', () => {
     await show(save, store);
     await fireEvent.press(screen.getByTestId('opt-tab-deck'));
     expect(screen.getByTestId('opt-deck')).toBeTruthy();
-    expect(screen.getByTestId('deck-view-summary').props.children.join('')).toContain('64 posts · 0 rare · 1 viral');
+    expect(screen.getByTestId('deck-view-summary').props.children.join('')).toContain('64 posts · 0 rare · 0 trending · 1 viral');
     for (const t of ['pets', 'fitness', 'food', 'travel', 'ads']) expect(screen.getByTestId(`deck-view-${t}`)).toBeTruthy();
   });
 });
@@ -149,7 +149,7 @@ describe('items next to friends (the bar under the HUD)', () => {
     expect(screen.queryAllByTestId('open-items')).toHaveLength(0); // no bag button on the post any more
     await fireEvent.press(screen.getByTestId('bar-switch'));
     expect(screen.getByLabelText('Show friends')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('bar-item-0'));
+    await fireEvent(screen.getByTestId('bar-item-tile-0'), 'accessibilityTap');
     const likes = store.getState().night.likesLeft;
     await fireEvent.press(screen.getByTestId('item-tip-use'));
     expect(store.getState().night.items).toEqual(['likecoupon', 'espresso']);
@@ -163,7 +163,7 @@ describe('items next to friends (the bar under the HUD)', () => {
     const store = makeNightStore(save, { items: ['glowup'] });
     await show(save, store);
     await fireEvent.press(screen.getByTestId('bar-switch'));
-    await fireEvent.press(screen.getByTestId('bar-item-0'));
+    await fireEvent(screen.getByTestId('bar-item-tile-0'), 'accessibilityTap');
     await fireEvent.press(screen.getByTestId('item-tip-use'));
     expect(store.getState().overlay).toBe('deckPick');
   });

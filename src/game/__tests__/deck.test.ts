@@ -6,7 +6,7 @@ import { BASE } from '../balance';
 import { applyDeckChange, changes, deckBySuit, deckCardAt, deckChoices, deckOrder, deckPosition, deckRarities, dealtThisPass, startingDeck, SUITS } from '../deck';
 import { applyResult, ctxFromSave, finishNight, startNight, upcomingPosts } from '../engine';
 import { newSave } from '../economy';
-import { migrateSave } from '../storage';
+import { migrateSave, SAVE_VERSION } from '../storage';
 import { rngFor } from '../rng';
 import { DeckCard, NightState, Post } from '../types';
 import { makeSave } from '../../../test/fixtures';
@@ -36,7 +36,7 @@ describe('starting deck', () => {
 
   it('new saves start with it', () => {
     const s = newSave(7);
-    expect(s.version).toBe(4);
+    expect(s.version).toBe(SAVE_VERSION);
     expect(s.deck).toEqual(startingDeck(7));
   });
 });
@@ -57,8 +57,8 @@ describe('dealing a night', () => {
     for (let seed = 0; seed < 300; seed++) expect(deck[deckOrder(deck, seed, 0)[0]].type).not.toBe('ads');
   });
 
-  it('interruption slots (app promos, playable ads) deal no card', () => {
-    const n = { seed: 5, playableSlots: [2], deck };
+  it('interruption slots (playable ads) deal no card', () => {
+    const n = { seed: 5, playableSlots: [2, 4], deck };
     expect(deckCardAt(n, 2)).toBeNull();
     expect(deckCardAt(n, 4)).toBeNull();
     expect(deckPosition(n, 5)).toBe(3);
@@ -123,7 +123,7 @@ describe('scrolled by this pass (Feed view greys them out)', () => {
   });
 
   it('interruption slots don\'t count', () => {
-    expect(dealtThisPass(n(9, { playableSlots: [3] })).size).toBe(8);
+    expect(dealtThisPass(n(9, { playableSlots: [3, 5] })).size).toBe(8);
   });
 
   it('the whole deck at the end of a pass; a reshuffle starts again from the first card of the new pass', () => {
@@ -191,17 +191,7 @@ describe('the deck lasts the run', () => {
     expect(save.deck[0].rarity).toBe('common');
   });
 
-  it('saves from before the deck (version 3) start a new run, with a deck', () => {
-    const old = { ...newSave(3), version: 3, day: 9, dopamine: 500, meta: { runs: 4, bestDay: 9, bestNight: 300, lifetimeDopamine: 9000 } } as unknown as Parameters<typeof migrateSave>[0];
-    delete (old as { deck?: unknown }).deck;
-    const m = migrateSave(old);
-    expect(m.version).toBe(4);
-    expect(m.day).toBe(1);
-    expect(m.deck).toHaveLength(64);
-    expect(m.meta.runs).toBe(4);
-  });
-
-  it('version 4 saves keep their deck', () => {
+  it('saves of this version keep their deck', () => {
     const s = { ...newSave(3), deck: applyDeckChange(startingDeck(3), ['pets-0'], { kind: 'type', type: 'travel' }, 1) };
     expect(migrateSave(s).deck).toEqual(s.deck);
   });
