@@ -16,7 +16,7 @@ const ed = BASE.editions;
 function see(next: Post, o: Parameters<typeof makeNight>[1] = {}) {
   const save = makeSave();
   const ctx = ctxFromSave(save);
-  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next, ...o });
+  const night = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), next, streak: { type: 'food', count: 1 }, ...o });
   const n = nextPost(ctx, night);
   return n.posts[n.index];
 }

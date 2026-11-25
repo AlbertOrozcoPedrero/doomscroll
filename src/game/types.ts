@@ -215,6 +215,8 @@ export interface Post {
   seal?: SealId;
   /** #chaos: already rolled when you scrolled past it */
   chaosDone?: boolean;
+  /** Seen as the Nth post of its category in a row (streaks); 1 = no streak */
+  streak?: number;
 }
 
 export interface Upgrades {
@@ -475,6 +477,8 @@ export interface NightState {
   deck?: DeckCard[];
   /** 🧠 #motivation posts banked tonight: straight to the shop, not toward tonight's target */
   sealBank?: number;
+  /** Tonight's streak: posts of the same category seen in a row (an ad resets it; promos and playable ads don't count) */
+  streak?: { type: TypeId; count: number };
 }
 
 /** Permanent changes earned during a night (from items or event actions). */

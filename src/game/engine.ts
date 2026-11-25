@@ -787,6 +787,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   //   Rare: +Points first · Trending: +Mult (with the other +Mult) before combos' ×Mult · Viral: ×Mult last
   const ed = b.editions;
   const edited = !isSponsored(post) && isInteractive(post);
+  // Streak: the Nth post of the same category in a row (an ad resets it; promos / playable ads are skipped over)
+  const streak = isSponsored(post) ? night.streak : post.type === 'ads' ? { type: post.type, count: 0 } : { type: post.type, count: night.streak?.type === post.type ? night.streak.count + 1 : 1 };
+  const streakMult = edited && streak && streak.count > 1 ? Math.min(b.streak.maxMult, (streak.count - 1) * b.streak.perPost) : 0;
   if (edited && post.rarity === 'rare') {
     viewReward = addStep(viewReward, ed.rarePoints, '[icon:sparkle] Rare', viewSteps);
     likeReward = addStep(likeReward, ed.rarePoints, '[icon:sparkle] Rare', likeSteps);
@@ -844,10 +847,11 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
   viewReward = addStep(viewReward, comboAdd, '🔗 Combo', viewSteps);
-  // +Mult: Trending (and streaks), added together, before combos' ×Mult
-  const plusMult = edited && post.rarity === 'trending' ? ed.trendingMult : 0;
+  // +Mult: Trending and the streak, added together, before combos' ×Mult
+  const trendMult = edited && post.rarity === 'trending' ? ed.trendingMult : 0;
+  const plusMult = trendMult + streakMult;
   if (plusMult > 0) {
-    const label = `[icon:bolt] Trending +${ed.trendingMult} Mult`;
+    const label = [trendMult ? `[icon:bolt] Trending +${trendMult}` : '', streakMult ? `🔥 Streak ×${streak!.count} +${streakMult}` : ''].filter(Boolean).join(' · ') + ' Mult';
     viewReward = multStep(viewReward, 1 + plusMult, label, viewSteps);
     likeReward = multStep(likeReward, 1 + plusMult, label, likeSteps);
   }
@@ -918,7 +922,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ownLike = ownLike > 0 ? Math.round(ownLike * ownM) : ownLike;
   }
 
-  const seen: Post = { ...post, seen: true, viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(streak && streak.count > 1 ? { streak: streak.count } : {}), viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -942,6 +946,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     seenCount: night.seenCount + 1,
     comboHits: night.comboHits + hits,
     typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
+    ...(streak ? { streak } : {}),
     activeCombos: post.seenCombo ? [...stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : stillActive,
     bestPost: trackBest(night, seen, viewReward),
   };

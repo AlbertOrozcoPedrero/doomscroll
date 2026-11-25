@@ -389,6 +389,11 @@ function PostCardBase(p: Props) {
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
+  // a streak: the Nth post of this category in a row
+  if (post.streak && post.streak > 1) {
+    const sb = getBalance().streak;
+    statusExtras.push({ icon: 'flame', color: '#ff7a3d', node: line(`Streak: ${post.streak} [type:${post.type}] in a row, +${Math.min(sb.maxMult, (post.streak - 1) * sb.perPost)} Mult`) });
+  }
   // its seal (a hashtag, Balatro style): what it does
   if (post.seal) statusExtras.push({ icon: 'hash', color: '#7ee081', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
