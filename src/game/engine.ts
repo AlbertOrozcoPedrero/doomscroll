@@ -1,4 +1,4 @@
-import { Hooks, HookState, applyTraced, product, sleepFlat, sum } from './hooks';
+import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -13,6 +13,7 @@ import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, random
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
+import { aheadOps, editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -467,30 +468,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     return again;
   }
 
-  let viewReward = post.viewReward;
-  let likeReward = post.likeReward;
-  // what the post itself gives (shown on it): as generated, plus its category's upgrades below
-  let ownView = viewReward;
-  let ownLike = likeReward;
-  const viewSteps: Step[] = [...post.viewSteps];
-  const likeSteps: Step[] = [...post.likeSteps];
-  const multStep = (v: number, m: number, source: string, steps: Step[]) => {
-    if (v <= 0 || m === 1) return v;
-    const next = Math.max(ctx.b.rewards.minPositive, Math.round(v * m));
-    if (next !== v) steps.push({ source, delta: next - v, mult: Math.round(m * 100) / 100 });
-    return next;
-  };
-  const addStep = (v: number, add: number, source: string, steps: Step[]) => {
-    if (!add) return v;
-    steps.push({ source, delta: add });
-    return v + add;
-  };
-
-  // 🧠 = Points × Mult. Editions (Balatro style), on good posts only:
-  //   Rare: +Points first · Trending: +Mult (with the other +Mult) before combos' ×Mult · Viral: ×Mult last
-  const ed = b.editions;
+  // 🧠 = Points × Mult, scored in stages (scoring.ts): every source below says what it does as ScoreOps.
+  // Editions, filters and streaks only work on good posts (not ads, not promos).
   const edited = !isSponsored(post) && isInteractive(post);
-  // Filters (Balatro's Enhancements), on good posts only (deck.ts → FILTERS, numbers in balance.filters)
   const filt = edited ? post.filter : undefined;
   const fdef = filt ? FILTERS[filt] : undefined;
   const fcat = filterCategory(filt);
@@ -508,53 +488,17 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // can be liked, so this is known now and already goes in its Like value (the night's count moves on the like).
   const likeCount = !edited || fcat === 'none' ? 0 : night.likeStreak && (night.likeStreak.type === post.type || fcat === 'any') ? night.likeStreak.count + 1 : 1;
   const likeStreakMult = likeCount > 1 ? Math.min(b.streak.like.maxMult, (likeCount - 1) * b.streak.like.perPost) : 0;
-  if (edited && post.rarity === 'rare') {
-    viewReward = addStep(viewReward, ed.rarePoints, '[icon:sparkle] Rare', viewSteps);
-    likeReward = addStep(likeReward, ed.rarePoints, '[icon:sparkle] Rare', likeSteps);
-    ownView += ed.rarePoints;
-    ownLike += ed.rarePoints;
-  }
-  // +Points filters (Sharpen, Black & White)
-  const filterPoints = fdef?.points?.(b) ?? 0;
-  if (filterPoints) {
-    const label = filterLabel(filt!);
-    viewReward = addStep(viewReward, filterPoints, label, viewSteps);
-    likeReward = addStep(likeReward, filterPoints, label, likeSteps);
-    ownView += filterPoints;
-    ownLike += filterPoints;
-  }
   // A filter's luck (Sparkle), rolled once when it's seen: its own dice
   const luck = fdef?.luck?.(b);
   const sr = luck ? rngFor(night.seed, filt!, post.id) : null;
   const sparkleMult = sr && luck && sr() < luck.multChance ? luck.mult : 0;
   const sparkleClout = sr && luck && sr() < luck.cloutChance ? luck.clout : 0;
-
-  // Night buffs (items / skip rewards / events): flat bonus on the base Seen value.
-  for (const bf of night.buffs) {
-    if (!bf.seenAdd) continue;
-    if (bf.type && bf.type === post.type) viewReward = addStep(viewReward, bf.seenAdd, bf.source, viewSteps);
-  }
-
-  // Tolerance: repeated types lose punch (positive values only). Off by default (decay 1).
+  const fops = fdef ? filterOps(fdef, filterLabel(filt!), b, sparkleMult) : { points: [], mult: [], xmult: [] };
+  const eops = edited ? editionOps(post.rarity, b) : [];
   const seenBefore = night.typeSeen[post.type] ?? 0;
-  const tol = isSponsored(post) ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
-  const tolLabel = `😑 ${TYPE_MAP[post.type].label} seen ${seenBefore}× tonight`;
-  viewReward = multStep(viewReward, tol, tolLabel, viewSteps);
-  likeReward = multStep(likeReward, tol, tolLabel, likeSteps);
-
-  // Category upgrades (incl. levels earned tonight). A Black & White post has no category: none.
-  if (!isSponsored(post) && fcat !== 'none') {
-    const label = TYPE_MAP[post.type].label;
-    const upSeen = catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel;
-    const upLike = isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0;
-    viewReward = addStep(viewReward, upSeen, `[icon:eye] ${label} upgrade`, viewSteps);
-    likeReward = addStep(likeReward, upLike, `[icon:heart] ${label} upgrade`, likeSteps);
-    ownView += upSeen;
-    ownLike += upLike;
-  }
-  const comboBonus = sum(ctx.hooks, 'comboBonus');
 
   // Combos waiting for this post.
+  const comboBonus = sum(ctx.hooks, 'comboBonus');
   let boost = 1;
   let comboAdd = 0;
   let hits = 0;
@@ -576,80 +520,57 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     // ×N = the next N posts: hit or miss, the combo keeps going until its window runs out
     if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
-  viewReward = addStep(viewReward, comboAdd, '🔗 Combo', viewSteps);
-  // +Mult pool, before combos' ×Mult: Trending, +Mult filters (Saturate), luck (Sparkle), plus the Seen streak on Seen and the Like streak on Like
-  const trendMult = edited && post.rarity === 'trending' ? ed.trendingMult : 0;
-  const satMult = fdef?.addMult?.(b) ?? 0;
-  const shared = trendMult + satMult + sparkleMult;
-  const pool = (streakLabel: string, streakAdd: number) =>
-    [
-      trendMult ? `[icon:bolt] Trending +${trendMult}` : '',
-      satMult ? `${filterLabel(filt!)} +${satMult}` : '',
-      sparkleMult ? `${filterLabel(filt!)} +${sparkleMult}` : '',
-      streakAdd ? `${streakLabel} +${streakAdd}` : '',
-    ].filter(Boolean).join(' · ') + ' Mult';
-  if (shared + streakMult > 0) viewReward = multStep(viewReward, 1 + shared + streakMult, pool(`🔥 Seen streak ×${streak?.count}`, streakMult), viewSteps);
-  if (shared + likeStreakMult > 0) likeReward = multStep(likeReward, 1 + shared + likeStreakMult, pool(`❤️ Like streak ×${likeCount}`, likeStreakMult), likeSteps);
-  if (boost > 1) {
-    viewReward = multStep(viewReward, boost, '🔗 Combo', viewSteps);
-    likeReward = multStep(likeReward, boost, '🔗 Combo', likeSteps);
-  }
-  // ×Mult filters: on itself (Flash); on the posts just before it (Spotlight: each one among the next few)
-  const selfX = fdef?.xMult?.(b);
-  if (selfX) {
-    viewReward = multStep(viewReward, selfX, filterLabel(filt!), viewSteps);
-    likeReward = multStep(likeReward, selfX, filterLabel(filt!), likeSteps);
-  }
-  if (edited && night.deck) {
-    // every upcoming card whose filter reaches back this far multiplies this post (one step per filter kind)
-    const ahead = new Map<FilterId, number>();
+
+  // every upcoming card whose filter reaches back this far multiplies this post (one step per filter kind)
+  const ahead = new Map<FilterId, number>();
+  if (edited && night.deck)
     for (let k = 1; k <= MAX_AHEAD(b); k++) {
       const f = deckCardAt(night, i + k)?.filter;
       const a = f ? FILTERS[f].aheadXMult?.(b) : undefined;
       if (f && a && k <= a.window) ahead.set(f, (ahead.get(f) ?? 1) * a.mult);
     }
-    for (const [f, m] of ahead) {
-      viewReward = multStep(viewReward, m, `${filterLabel(f)} coming up`, viewSteps);
-      likeReward = multStep(likeReward, m, `${filterLabel(f)} coming up`, likeSteps);
-    }
-  }
 
-  // The location, friends (in order), then tonight's boss (bosses.ts).
-  if (!isSponsored(post)) {
-    const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
-    const tv = applyTraced(ctx.hooks, 'seen', viewReward, post, st);
-    const tl = applyTraced(ctx.hooks, 'like', likeReward, post, st);
-    viewReward = tv.value;
-    likeReward = tl.value;
-    viewSteps.push(...tv.steps);
-    likeSteps.push(...tl.steps);
-  }
-
-  // Retriggers: a post that "counts twice" adds its final Seen / Like again (after every friend and boss)
-  if (!isSponsored(post)) {
-    const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
-    for (const h of ctx.hooks) {
-      const rs = h.seenRepeat ? Math.max(0, Math.round(h.seenRepeat(post, st))) : 0;
-      const rl = h.likeRepeat ? Math.max(0, Math.round(h.likeRepeat(post, st))) : 0;
-      if (rs && viewReward > 0) viewReward = multStep(viewReward, 1 + rs, `${h.label ?? 'Friend'} (counts ${rs + 1}×)`, viewSteps);
-      if (rl && likeReward > 0) likeReward = multStep(likeReward, 1 + rl, `${h.label ?? 'Friend'} (counts ${rl + 1}×)`, likeSteps);
-    }
-    // seals that retrigger (#relatable: its Seen counts twice)
-    const times = post.seal ? SEALS[post.seal].seenTimes ?? 1 : 1;
-    if (times > 1 && viewReward > 0) viewReward = multStep(viewReward, times, `[tag:${post.seal}] (counts ${times}×)`, viewSteps);
-  }
-
-  // Viral: ×Mult, last of all (so it multiplies everything else)
-  if (edited && post.rarity === 'viral') {
-    viewReward = multStep(viewReward, ed.viralXMult, '[icon:flame] Viral', viewSteps);
-    likeReward = multStep(likeReward, ed.viralXMult, '[icon:flame] Viral', likeSteps);
-  }
+  const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
+  // Tolerance: repeated types lose punch (positive values only). Off by default (decay 1).
+  const tol = isSponsored(post) ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
+  // Category upgrades (incl. levels earned tonight). A Black & White post has no category: none.
+  const upgraded = !isSponsored(post) && fcat !== 'none';
+  const catLabel = TYPE_MAP[post.type].label;
+  const ops: ScoreOp[] = [
+    // +Points
+    ...eops.filter((o) => o.stage === 'points'),
+    ...fops.points,
+    ...night.buffs.filter((bf) => bf.seenAdd && bf.type && bf.type === post.type).map((bf): ScoreOp => ({ stage: 'points', side: 'seen', kind: 'add', value: bf.seenAdd!, label: bf.source })),
+    { stage: 'points', side: 'both', kind: 'x', value: tol, label: `😑 ${catLabel} seen ${seenBefore}× tonight` },
+    ...(upgraded
+      ? ([
+          { stage: 'points', side: 'seen', kind: 'add', value: catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, label: `[icon:eye] ${catLabel} upgrade`, own: true },
+          { stage: 'points', side: 'like', kind: 'add', value: isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0, label: `[icon:heart] ${catLabel} upgrade`, own: true },
+        ] as ScoreOp[])
+      : []),
+    { stage: 'points', side: 'seen', kind: 'add', value: comboAdd, label: '🔗 Combo' },
+    // +Mult pool (Trending, Saturate, Sparkle, streaks)
+    ...eops.filter((o) => o.stage === 'mult'),
+    ...fops.mult,
+    ...streakOps(streakMult, streak?.count ?? 0, likeStreakMult, likeCount),
+    // ×Mult: combos, the post's own filter (Flash), filters coming up (Spotlight)
+    ...(boost > 1 ? [{ stage: 'xmult', side: 'both', kind: 'x', value: boost, label: '🔗 Combo' } as ScoreOp] : []),
+    ...fops.xmult,
+    ...aheadOps(ahead, (f) => filterLabel(f as FilterId)),
+    // retriggers: friends first, then the seal
+    ...(isSponsored(post) ? [] : [...retriggerOps(ctx.hooks, post, st), ...sealOps(post.seal ? SEALS[post.seal] : undefined, `[tag:${post.seal}]`)]),
+    // ×Mult last (Viral)
+    ...eops.filter((o) => o.stage === 'last'),
+  ];
+  // the location, friends (in order), then tonight's boss (bosses.ts): between ×Mult and retriggers
+  const scored = runStages(b, { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps }, ops, isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st });
+  const viewReward = scored.view;
+  const likeReward = scored.like;
+  const { viewSteps, likeSteps } = scored;
   // what the post itself gives (shown on it): its Points × its own edition's Mult
-  const ownM = !edited ? 1 : post.rarity === 'trending' ? 1 + ed.trendingMult : post.rarity === 'viral' ? ed.viralXMult : 1;
-  if (ownM !== 1) {
-    ownView = ownView > 0 ? Math.round(ownView * ownM) : ownView;
-    ownLike = ownLike > 0 ? Math.round(ownLike * ownM) : ownLike;
-  }
+  const ownM = edited ? editionOwnMult(post.rarity, b) : 1;
+  const ownView = ownM !== 1 && scored.ownView > 0 ? Math.round(scored.ownView * ownM) : scored.ownView;
+  const ownLike = ownM !== 1 && scored.ownLike > 0 ? Math.round(scored.ownLike * ownM) : scored.ownLike;
 
   // a filter that may break (Flash, Balatro's Glass): deleted from your feed when the night is banked
   const del = fdef?.deleteChance?.(b);
