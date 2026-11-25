@@ -29,7 +29,8 @@ export const SAVE_VERSION = 6;
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   const base = newSave();
   if ((raw as { version?: number }).version === SAVE_VERSION) {
-    return { ...base, ...raw, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
+    const location = isLocationId(raw.location) ? raw.location : DEFAULT_LOCATION;
+    return { ...base, ...raw, location, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
   }
   return newRun({
     ...base,
