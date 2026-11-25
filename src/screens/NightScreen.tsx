@@ -555,6 +555,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             hideBanner={effectsLayout === 'bento'}
             friendSlots={ctx.b.friends.slots}
             onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
+            onUseItem={(i) => A().useItemFromBar(i)}
             followingCount={night.followed.length}
             appsCount={save.apps.length}
             onTab={(t) => A().setTab(t)}

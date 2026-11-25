@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APPS_ENABLED } from '../game/apps';
 import { getBalance } from '../game/balance';
-import { FriendsBar } from './FriendsBar';
+import { FriendsItemsBar } from './FriendsItemsBar';
 import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
 import { ActiveBanner } from './ActiveEffects';
@@ -69,11 +69,13 @@ interface Props {
   friends?: string[];
   friendSlots?: number;
   onReorderFriends?: (order: string[]) => void;
+  /** Use the item at this bag index (from the items bar) */
+  onUseItem?: (index: number) => void;
   /** bento layout: the 'what's active' banner lives in the post's bento instead */
   hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, hideBanner = false }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, appsCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, onUseItem, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -161,7 +163,8 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
 
       {/* your friends as story avatars (tap: their card; drag: reorder) */}
       {/* (no friends yet: the bar still holds their places, as dashed rings) */}
-      {!!friends && <FriendsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} />}
+      {/* friends, or items: a switch slides between them (FriendsItemsBar) */}
+      {!!friends && <FriendsItemsBar friends={friends} slots={friendSlots} onReorder={(o) => onReorderFriends?.(o)} items={night.items} onUseItem={(i) => onUseItem?.(i)} />}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (

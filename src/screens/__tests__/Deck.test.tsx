@@ -141,6 +141,34 @@ describe('filters on screen', () => {
   });
 });
 
+describe('items next to friends (the bar under the HUD)', () => {
+  it('the switch shows items instead of friends and back; tapping an item and Use uses it', async () => {
+    const save = makeSave({ friends: ['pets-see'] });
+    const store = makeNightStore(save, { items: ['likecoupon', 'likecoupon', 'espresso'] });
+    await show(save, store);
+    expect(screen.queryAllByTestId('open-items')).toHaveLength(0); // no bag button on the post any more
+    await fireEvent.press(screen.getByTestId('bar-switch'));
+    expect(screen.getByLabelText('Show friends')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('bar-item-likecoupon'));
+    const likes = store.getState().night.likesLeft;
+    await fireEvent.press(screen.getByTestId('item-tip-use'));
+    expect(store.getState().night.items).toEqual(['likecoupon', 'espresso']);
+    expect(store.getState().night.likesLeft).toBeGreaterThan(likes);
+    await fireEvent.press(screen.getByTestId('bar-switch'));
+    expect(screen.getByLabelText(/Show items/)).toBeTruthy();
+  });
+
+  it('a feed item used from the bar opens its pick', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { items: ['glowup'] });
+    await show(save, store);
+    await fireEvent.press(screen.getByTestId('bar-switch'));
+    await fireEvent.press(screen.getByTestId('bar-item-glowup'));
+    await fireEvent.press(screen.getByTestId('item-tip-use'));
+    expect(store.getState().overlay).toBe('deckPick');
+  });
+});
+
 describe('Following tab (Follow is off)', () => {
   it('is not in the night\'s tab bar and can\'t be opened, even with followed accounts', async () => {
     const save = makeSave();

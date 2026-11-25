@@ -647,7 +647,7 @@ function PostCardBase(p: Props) {
         {interactive && features.save && (
           <RailButton icon="bookmark" activeFill="#ffd23f" count={counts.saves} active={post.saved} disabled={!canSave && !post.saved} onPress={p.onSave} label="Save for later" testID="save-button" />
         )}
-        <RailButton icon="bag" count={p.itemsCount} disabled={p.itemsCount === 0} onPress={p.onOpenItems} label="Items" testID="open-items" />
+        {/* (items moved to the bar under the HUD, next to friends: FriendsItemsBar) */}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 

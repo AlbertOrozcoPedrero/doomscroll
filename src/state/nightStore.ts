@@ -144,6 +144,8 @@ export interface NightStoreState {
   toggleSave(): void;
   shareTo(friendId: string): void;
   useItem(index: number): void;
+  /** Use an item straight from the items bar (next to friends): same as useItem, without the items sheet */
+  useItemFromBar(index: number): void;
   /** Deck item pick: tap a post to pick / unpick it (up to balance.deck.picks; only posts it would change) */
   toggleDeckPick(cardId: string): void;
   /** Use the deck item on the picked posts (the item is used up); closing the pick instead keeps the item */
@@ -376,6 +378,14 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         notify('share');
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
         fx({ type: 'haptic', kind: 'success' });
+      },
+      useItemFromBar: (index) => {
+        const s = get();
+        // only while playing, nothing else open
+        if (s.phase !== 'playing' || s.night.ended || s.overlay !== null || !allows('useItem')) return;
+        set({ overlay: 'items' });
+        get().useItem(index);
+        if (get().overlay === 'items') set({ overlay: null });
       },
       useItem: (index) => {
         if (get().overlay !== 'items' || !allows('useItem')) return;
