@@ -104,7 +104,6 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       typeBias: { ...defaultTypeRecord(0), ...knownKeys(p.typeBias) },
       catSeen: { ...defaultTypeRecord(0), ...knownKeys(p.catSeen) },
       catLike: { ...defaultTypeRecord(0), ...knownKeys(p.catLike) },
-      reportWeights: { ...defaultTypeRecord(1), ...knownKeys(p.reportWeights) },
       stats: { ...base.stats, ...p.stats },
       // followed accounts used to be plain channel ids: drop those
       followed: (p.followed ?? []).filter((a) => typeof a === 'object' && a !== null && isKnownType(a.type)),

@@ -11,7 +11,7 @@ import { BOSSES } from '../bosses';
 import { describeChoice, GOING_VIRAL } from '../shop';
 import { TypeId } from '../types';
 
-const ICON_WORD: Record<string, string> = { flag: 'reports', heart: 'likes', share: 'shares', bookmark: 'saves', report: 'reports', battery: 'battery', zzz: 'sleepiness', brain: '🧠' };
+const ICON_WORD: Record<string, string> = { heart: 'likes', share: 'shares', bookmark: 'saves', battery: 'battery', zzz: 'sleepiness', brain: '🧠' };
 
 /** RichText tokens → plain words: "[type:pets] [see] +2" → "Pets Seen +2" */
 export function plain(text: string): string {

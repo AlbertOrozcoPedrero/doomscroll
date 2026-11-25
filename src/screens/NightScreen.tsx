@@ -371,7 +371,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
-      report: () => A().report(),
       follow: () => A().follow(),
       unfollow: () => A().unfollow(),
       save: () => A().toggleSave(),
@@ -386,12 +385,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx, night.index, night.posts, night.reportWeights, night.buffs, night.runDelta, night.followed, night.comebacks, night.ended],
+    [ctx, night.index, night.posts, night.buffs, night.runDelta, night.followed, night.comebacks, night.ended],
   );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
-    () => ({ likes: night.likesLeft, reports: night.reportsLeft, follows: night.followsLeft, saves: night.savesLeft }),
-    [night.likesLeft, night.reportsLeft, night.followsLeft, night.savesLeft],
+    () => ({ likes: night.likesLeft, follows: night.followsLeft, saves: night.savesLeft }),
+    [night.likesLeft, night.followsLeft, night.savesLeft],
   );
   // posts start below the HUD: its measured height (incl. the active-effects banner row), never less than the estimate
   const [hudH, setHudH] = useState(0);
@@ -435,7 +434,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             canFollow={canFollow(night)}
             isFollowing={!!p.fromFollowed && night.followed.some((a) => a.id === p.fromFollowed)}
             onLike={postActions.like}
-            onReport={postActions.report}
             onFollow={postActions.follow}
             onUnfollow={postActions.unfollow}
             onSave={postActions.save}

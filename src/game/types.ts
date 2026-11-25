@@ -114,7 +114,6 @@ export interface NightBuff {
   /** Multiplies how often `type` shows up tonight (1.5 = +50%) */
   weightMult?: number;
   likes?: number;
-  reports?: number;
   batteryPct?: number;
 }
 
@@ -215,7 +214,6 @@ export interface Post {
   shared: boolean;
   seen: boolean;
   liked: boolean;
-  reported: boolean;
   saved: boolean;
   /** A post you saved last night, back in the feed */
   comeback?: boolean;
@@ -240,7 +238,6 @@ export interface Post {
 export interface Upgrades {
   battery: number;
   likes: number;
-  reports: number;
   follows: number;
   saves: number;
   coffee: number;
@@ -255,7 +252,6 @@ export interface Stats {
   nights: number;
   postsSeen: number;
   likes: number;
-  reports: number;
   follows: number;
   saves: number;
   combos: number;
@@ -345,8 +341,6 @@ export interface SaveData {
   catSeen: Record<TypeId, number>;
   /** Category upgrade levels: bonus 🧠 when a post of that category is LIKED */
   catLike: Record<TypeId, number>;
-  /** Report suppression, 0.1..1, recovers each morning */
-  reportWeights: Record<TypeId, number>;
   /** Accounts you follow this run (exact channel + category + tags) */
   followed: FollowedAccount[];
   /** Battery % the phone has at the start of the next night (it carries over; +recharge between nights) */
@@ -404,7 +398,6 @@ export interface NightState {
   forgotToCharge: boolean;
   sleepiness: number;
   likesLeft: number;
-  reportsLeft: number;
   followsLeft: number;
   savesLeft: number;
   earned: number;
@@ -413,12 +406,10 @@ export interface NightState {
   index: number;
   seenCount: number;
   likedCount: number;
-  reportedCount: number;
   followedCount: number;
   savedCount: number;
   comboHits: number;
   typeSeen: Partial<Record<TypeId, number>>;
-  reportWeights: Record<TypeId, number>;
   followed: FollowedAccount[];
   /** Share charges left tonight (each share also needs a friend of the post's category) */
   shareCharges: number;
@@ -508,14 +499,12 @@ export interface NightResult {
   total: number;
   postsSeen: number;
   liked: number;
-  reported: number;
   followed: number;
   saved: number;
   comboHits: number;
   batteryLeft: number;
   forgotToCharge: boolean;
   bestPost: NightState['bestPost'];
-  reportWeights: Record<TypeId, number>;
   followedChannels: FollowedAccount[];
   savedPosts: Post[];
   target: number;

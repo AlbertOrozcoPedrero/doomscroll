@@ -86,14 +86,6 @@ describe('friends: values', () => {
 });
 
 describe('friends: in a night', () => {
-  it('The Simp turns reports into likes', () => {
-    const s = makeSave({ friends: ['simp'] });
-    const plain = startNight(makeSave({ friends: [] }));
-    const n = startNight(s);
-    expect(n.reportsLeft).toBe(0);
-    expect(n.likesLeft).toBe(plain.likesLeft + plain.reportsLeft);
-  });
-
   it('The Stunt Kid costs 2 likes; The Bookworm gives saves that run out', () => {
     expect(startNight(makeSave({ friends: ['stuntkid'] })).likesLeft).toBe(startNight(makeSave({ friends: [] })).likesLeft - R.stuntLikes);
     const s = makeSave({ friends: ['bookworm'], friendState: { bookworm: { nights: 2, since: 0 } } });

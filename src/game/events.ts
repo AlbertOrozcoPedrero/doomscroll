@@ -2,7 +2,7 @@
  * Event triggers. Friends and items can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
- *   event (seen / like / share / report / save / follow / combo / item / nightStart)
+ *   event (seen / like / share / save / follow / combo / item / nightStart)
  *     → handlers on friends, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
@@ -25,7 +25,6 @@ export type GameEvent =
   | { type: 'seen'; post: Post; firstOfType: boolean }
   | { type: 'like'; post: Post; firstOfType: boolean }
   | { type: 'share'; post: Post; friend: string }
-  | { type: 'report'; post: Post }
   | { type: 'save'; post: Post }
   | { type: 'follow'; post: Post }
   /** One or more combos landed on a post */
@@ -34,10 +33,10 @@ export type GameEvent =
   | { type: 'item'; key: string };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'report', 'save', 'follow', 'combo', 'item'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'save', 'follow', 'combo', 'item'];
 
-export type Charge = 'likes' | 'reports' | 'saves' | 'shares' | 'follows';
-export const CHARGES: Charge[] = ['likes', 'reports', 'saves', 'shares', 'follows'];
+export type Charge = 'likes' | 'saves' | 'shares' | 'follows';
+export const CHARGES: Charge[] = ['likes', 'saves', 'shares', 'follows'];
 
 /** Everything an event (or an item) can do. Tonight-only unless it says "run". */
 export type Action =
@@ -137,7 +136,7 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
 export const RANDOM_PACK_NAME: Record<string, string> = { 'random-basic': 'Mystery Pack', 'random-trending': 'Trending Mystery Pack', 'random-viral': 'Viral Mystery Pack' };
 
 // ---------- describing ----------
-const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', reports: 'flag', saves: 'bookmark', shares: 'share', follows: 'plus' };
+const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', saves: 'bookmark', shares: 'share', follows: 'plus' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
 
 /** Token text for an action ("[see] [type:pets] [+10] tonight"). */
@@ -224,7 +223,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (!amt(a.amount)) break;
       const v = Math.round(a.amount);
       if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v) };
-      else if (a.charge === 'reports') n = { ...night, reportsLeft: Math.max(0, night.reportsLeft + v) };
       else if (a.charge === 'saves') n = { ...night, savesLeft: Math.max(0, night.savesLeft + v) };
       else if (a.charge === 'shares') n = { ...night, shareCharges: Math.max(0, (night.shareCharges ?? 0) + v) };
       else if (a.charge === 'follows') n = { ...night, followsLeft: Math.max(0, night.followsLeft + v) };
@@ -321,7 +319,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     }
     case 'savePost': {
       const post = night.posts[night.index];
-      if (!post || post.saved || post.reported || post.playable || post.type === 'ads') break;
+      if (!post || post.saved || post.playable || post.type === 'ads') break;
       const saved: Post = { ...post, saved: true };
       n = { ...night, posts: night.posts.map((q, j) => (j === night.index ? saved : q)), saved: [...night.saved, saved], savedCount: night.savedCount + 1 };
       break;

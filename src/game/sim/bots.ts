@@ -2,7 +2,7 @@
  * Bots for the simulation lab.
  *
  *  - random     : taps whatever, buys whatever it can afford. The floor: if it wins often, the game is too easy.
- *  - greedy     : sensible taps (likes good posts while it has likes, shares when it can, reports bad posts,
+ *  - greedy     : sensible taps (likes good posts while it has likes, shares when it can,
  *                 sleeps right before the night would end). Shop: buys what helps TONIGHT the most per 🧠
  *                 (a paired what-if of tomorrow night with and without the purchase).
  *  - lookahead  : plans its likes / shares on the upcoming feed (the posts are deterministic), values
@@ -19,7 +19,6 @@ import {
   followCurrent,
   isInteractive,
   likeCurrent,
-  reportCurrent,
   saveCurrent,
   shareBrains,
   shareCurrent,
@@ -114,7 +113,7 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
   if (!isInteractive(p)) return useItems(ctx, n, env, false);
   if (!good(p)) {
     n = useItems(ctx, n, env, false);
-    return !off.has('reports') && n.reportsLeft > 0 ? reportCurrent(ctx, n) : n;
+    return n;
   }
   const R = postsLeft(ctx, n);
   // planners only see what the player can foresee (the Reveal upgrade, friends, items); what they see stands in for the rest of the night
@@ -288,7 +287,6 @@ export const randomBot: Policy = {
     const off = env.off;
     if (!off.has('items') && n.items.length && r() < 0.15) n = useItem(ctx, n, Math.floor(r() * n.items.length));
     if (!off.has('likes') && r() < 0.5) n = likeCurrent(n, ctx);
-    if (!off.has('reports') && r() < 0.15) n = reportCurrent(ctx, n);
     const t = off.has('shares') ? [] : shareTargets(ctx, n);
     if (t.length && r() < 0.5) n = shareCurrent(ctx, n, pick(r, t));
     if (!off.has('saves') && r() < 0.1) n = saveCurrent(n, ctx);

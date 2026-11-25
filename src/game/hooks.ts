@@ -43,7 +43,6 @@ export interface Hooks {
   likeBonusChance?: number;
   /** Extra charges per night */
   extraLikes?: number;
-  extraReports?: number;
   extraShares?: number;
   /** Event triggers: react to what happens in a night with actions (see events.ts) */
   on?: EventHandlers;
@@ -77,7 +76,7 @@ export interface Hooks {
 export const applySeen = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: Hooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'extraReports' | 'extraShares' | 'extraSaves' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'extraShares' | 'extraSaves' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: Hooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: Hooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

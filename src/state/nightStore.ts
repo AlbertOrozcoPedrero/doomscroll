@@ -22,7 +22,6 @@ import {
   followCurrent,
   likeCurrent,
   nextPost,
-  reportCurrent,
   revive,
   shareCurrent,
   shareTargets,
@@ -134,7 +133,6 @@ export interface NightStoreState {
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
-  report(): void;
   follow(): void;
   unfollow(): void;
   toggleSave(): void;
@@ -337,11 +335,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (!r) return;
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
-      },
-      report: () => {
-        if (act((n, ctx) => reportCurrent(ctx, n))) {
-          fx({ type: 'haptic', kind: 'heavy' });
-        }
       },
       follow: () => {
         if (act((n, ctx) => (canFollow(n) ? followCurrent(ctx, n) : n))) {

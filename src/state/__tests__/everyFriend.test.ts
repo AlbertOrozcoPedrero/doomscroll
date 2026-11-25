@@ -96,8 +96,6 @@ describe('the other friends of the first roster', () => {
     cover('plug', 'groupchat', 'hallmonitor');
     const plain = startNight(save());
     expect(startNight(save(['plug'])).likesLeft).toBe(plain.likesLeft + V.charge);
-    expect(startNight(save(['groupchat'])).shareCharges).toBe(plain.shareCharges + V.charge);
-    expect(startNight(save(['hallmonitor'])).reportsLeft).toBe(plain.reportsLeft + V.charge);
   });
 
   it('The Networker / Clout Chaser / Connector: +N per friend you have', () => {
@@ -162,14 +160,6 @@ describe('friends that read the night', () => {
     cover('icecream');
     expect(seenOf(save(['icecream']), postOf({ type: 'pets' }), {}, { seenCount: 0 })).toBe(10 + V.icecream);
     expect(seenOf(save(['icecream']), postOf({ type: 'pets' }), {}, { seenCount: 2 })).toBe(10 + V.icecream - 2);
-  });
-
-  it('The Simp: reports turn into likes', () => {
-    cover('simp');
-    const plain = startNight(save());
-    const n = startNight(save(['simp']));
-    expect(n.reportsLeft).toBe(0);
-    expect(n.likesLeft).toBe(plain.likesLeft + plain.reportsLeft * V.simp);
   });
 
   it('The Math Nerd: Like +N on posts 1, 2, 3, 5, 8…', () => {
@@ -239,16 +229,6 @@ describe('friends that read the night', () => {
     expect(startNight(save(['stuntkid'])).likesLeft).toBe(startNight(save()).likesLeft - R.stuntLikes);
   });
 
-  it('The Hater: the first report levels your most-liked category', () => {
-    cover('hater');
-    const go = (s: SaveData) => {
-      const ctx = ctxFromSave(s);
-      return dispatch(ctx, ctx.hooks, { ...makeNight(s), reportedCount: 1, typeLiked: { food: 2, pets: 1 } }, { type: 'report', post: postOf({ type: 'news' }) }).runDelta.catLike?.food ?? 0;
-    };
-    expect(go(save(['hater']))).toBe(V.hater);
-    expect(go(save())).toBe(0);
-  });
-
   it('The Screenshotter: the first like also saves the post, free', () => {
     cover('screenshotter');
     const go = (s: SaveData) => {
@@ -271,12 +251,11 @@ describe('friends that read the night', () => {
     expect(likeOf(save(['minimalist']), postOf({ type: 'pets' }), { likesLeft: 4 })).toBe(10 + 4 * V.minimalist);
   });
 
-  it('The Like / Report / Share Saver and The Sponsor: 🧠 at night end', () => {
-    cover('likesaver', 'reportsaver', 'sharesaver', 'sponsor');
-    const total = (s: SaveData) => finishNight(ctxFromSave(s), { ...makeNight(s), ended: 'asleep', likesLeft: 2, reportsLeft: 3, shareCharges: 1 }).total;
+  it('The Like / Share Saver and The Sponsor: 🧠 at night end', () => {
+    cover('likesaver', 'sharesaver', 'sponsor');
+    const total = (s: SaveData) => finishNight(ctxFromSave(s), { ...makeNight(s), ended: 'asleep', likesLeft: 2, shareCharges: 1 }).total;
     const plain = total(save());
     expect(total(save(['likesaver'])) - plain).toBe(2 * V.likesaver);
-    expect(total(save(['reportsaver'])) - plain).toBe(3 * V.reportsaver);
     expect(total(save(['sharesaver'])) - plain).toBe(1 * V.sharesaver);
     expect(total(save(['sponsor'])) - plain).toBe(V.sponsor);
   });

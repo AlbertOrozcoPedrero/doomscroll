@@ -21,7 +21,6 @@ import {
   likeCurrent as likeC,
   nextPost,
   projectedTotal,
-  reportCurrent,
   revive,
   saveCurrent as saveC,
   startNight,
@@ -93,7 +92,7 @@ describe('engine regression checks', () => {
   }
     // starting resources
   { const st = getBalance('normal').start;
-    assert.equal(a.likesLeft, st.likes); assert.equal(a.reportsLeft, st.reports); assert.equal(a.followsLeft, st.follows); assert.equal(a.savesLeft, st.saves); }
+    assert.equal(a.likesLeft, st.likes); assert.equal(a.followsLeft, st.follows); assert.equal(a.savesLeft, st.saves); }
 
   // tags within 0..3
   for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
@@ -158,10 +157,6 @@ describe('engine regression checks', () => {
     assert.equal(unfollowCurrent(ctx, f), f, 'can only unfollow from a followed post');
   }
 
-  // report halves weight and re-rolls upcoming post deterministically
-  const r1 = reportCurrent(ctx, n1), r2 = reportCurrent(ctx, n1);
-  assert.equal(r1.reportWeights[n1.posts[1].type], 0.5);
-  assert.equal(r1.posts[2].caption, r2.posts[2].caption);
 
   // combos: force one
   let cn = startNight(save);
@@ -204,7 +199,6 @@ describe('engine regression checks', () => {
   assert.ok(adPost.viewReward < 0, 'ads take dopamine');
   const adWithCharges = { ...ad, savesLeft: 1 };
   assert.equal(likeCurrent(adWithCharges), adWithCharges, 'cannot like ads');
-  assert.equal(reportCurrent(ctx, adWithCharges), adWithCharges, 'cannot report ads');
   assert.equal(saveCurrent(adWithCharges), adWithCharges, 'cannot save ads');
   assert.equal(canFollow(adWithCharges), false, 'cannot follow ads');
   assert.equal(a.battery, a.batteryMax, 'first post costs no battery');
@@ -275,17 +269,6 @@ describe('engine regression checks', () => {
     for (let i = 0; i < n0.index; i++) n1 = nextPost(c1, { ...n1, sleepiness: 0, battery: 100 });
     const diff = n1.posts[n1.index].likeReward - n0.posts[n0.index].likeReward;
     assert.ok(diff >= 2 * getBalance('normal').categoryPerk.likePerLevel, `category upgrade adds to like reward (+${diff})`);
-  }
-  // reports only last the night
-  {
-    const sv = newSave(5);
-    const cx = ctxFromSave(sv);
-    let n = startNight(sv);
-    n = reportCurrent(cx, n);
-    const reportedType = n.posts[n.index].type;
-    assert.equal(n.reportWeights[reportedType], 0.5);
-    const after = applyResult(sv, finishNight(cx, { ...n, ended: 'asleep' }));
-    assert.equal(startNight(after).reportWeights[reportedType], 1, 'reports reset next night');
   }
   // breakdown adds up: base + steps = final
   {

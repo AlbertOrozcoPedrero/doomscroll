@@ -63,8 +63,6 @@ describe('event dispatch', () => {
     expect(m.battery).toBe(m.batteryMax);
     m = applyAction(ctx, m, { kind: 'sleep', amount: -500 }, 't');
     expect(m.sleepiness).toBe(0);
-    m = applyAction(ctx, m, { kind: 'charges', charge: 'reports', amount: -99 }, 't');
-    expect(m.reportsLeft).toBe(0);
   });
 
   it('engine fires events from player actions (like → handler) without chaining', () => {
@@ -379,33 +377,3 @@ describe('refresh', () => {
   });
 });
 
-describe('what rules out what on a post', () => {
-  it('report rules out like / save / share; a save rules out nothing; a post back from last night can\'t be saved', () => {
-    const { reportCurrent, saveCurrent, shareTargets } = require('../engine');
-    const s = { ...newSave(31), friends: ['mum', 'pets-see', 'memes-see', 'food-see', 'travel-see'] };
-    const ctx = ctxFromSave(s);
-    let n = startNight(s);
-    const { GOOD_TYPES: GOOD } = require('../items');
-    for (let i = 0; i < 40 && !(n.posts[n.index].share && GOOD.includes(n.posts[n.index].type)); i++) n = nextPost(ctx, n);
-    n = { ...n, likesLeft: 5, reportsLeft: 5, savesLeft: 5, shareCharges: 5 };
-    // reported: nothing else
-    const r = reportCurrent(ctx, n);
-    expect(r.posts[r.index].reported).toBe(true);
-    expect(likeCurrent(r, ctx)).toBe(r);
-    expect(saveCurrent(r, ctx)).toBe(r);
-    expect(shareTargets(ctx, r)).toEqual([]);
-    // saved: like, report and share all still work
-    const sv = saveCurrent(n, ctx);
-    expect(sv.posts[sv.index].saved).toBe(true);
-    expect(likeCurrent(sv, ctx).posts[sv.index].liked).toBe(true);
-    expect(reportCurrent(ctx, sv).posts[sv.index].reported).toBe(true);
-    expect(shareTargets(ctx, sv).length).toBeGreaterThan(0);
-    // a post that came back from last night can't be saved again
-    const back = { ...n, posts: n.posts.map((p: { index: number }, i: number) => (i === n.index ? { ...p, comeback: true } : p)) };
-    expect(saveCurrent(back, ctx)).toBe(back);
-    // liked: still savable (to see it again tomorrow), not reportable
-    const lk = likeCurrent(n, ctx);
-    expect(reportCurrent(ctx, lk)).toBe(lk);
-    expect(saveCurrent(lk, ctx).posts[lk.index].saved).toBe(true);
-  });
-});

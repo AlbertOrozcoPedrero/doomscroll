@@ -130,7 +130,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, gap: 14 }}>
         <Section title="Categories">
           <Table head={['Category', 'Shows up', 'Seen', 'Like', 'Sleepiness']} flex={[1.5, 1, 1, 1, 1]} rows={feedRows} />
-          <Note text={`"Shows up": share of the feed before upgrades, reports and feed tweaks. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own. A feed tweak moves a category ±${pct(b.typeBias.stepPct)} per level (max ±${b.typeBias.maxLevel}); a report makes it ×${b.report.factor} tonight (never below ×${b.report.min}).`} />
+          <Note text={`"Shows up": share of the feed before upgrades and feed tweaks. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own. A feed tweak moves a category ±${pct(b.typeBias.stepPct)} per level (max ±${b.typeBias.maxLevel}).`} />
           <Line label="Pairs" value={PAIRS.map((p) => `${p.name}: [type:${p.types[0]}] [type:${p.types[1]}]`).join(' · ')} />
           <Note text="Linked effects (a post's combo, Next [X] post) only point at the post's own category or its pair partner." />
         </Section>
@@ -208,7 +208,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         </Section>
 
         <Section title="The night">
-          <Line label="You start with" value={`${b.start.likes} [icon:heart] · ${b.start.reports} [icon:flag] · ${b.start.shares} [icon:share] · ${b.start.saves} [icon:bookmark] · ${b.start.follows} follows · ${b.start.battery}% battery`} />
+          <Line label="You start with" value={`${b.start.likes} [icon:heart] · ${b.start.shares} [icon:share] · ${b.start.saves} [icon:bookmark] · ${b.start.follows} follows · ${b.start.battery}% battery`} />
           <Line label="Each swipe" value={`−${b.battery.perSwipe}% battery`} />
           <Line label="Between nights" value={`fell asleep +${b.night.recharge}% battery · went to sleep ${b.night.sleepRecharge}% · phone died ${b.night.deadRecharge}% (−${b.night.deadSleepRecover} sleepiness)`} />
           <Line label="Followed accounts" value={`${pct(b.follow.chance)} of that category's posts come from one of them`} />

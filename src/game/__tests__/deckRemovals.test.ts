@@ -44,8 +44,8 @@ describe('items', () => {
 });
 
 describe('account upgrades', () => {
-  it('Reports, Follows, Saves (features off), Algorithm Hack and Ad Blocker are not offered', () => {
-    for (const id of ['reports', 'follows', 'saves', 'algorithm', 'adblock'] as const) expect(upgradeOffered(id, BASE)).toBe(false);
+  it('Follows, Saves (features off), Algorithm Hack and Ad Blocker are not offered', () => {
+    for (const id of ['follows', 'saves', 'algorithm', 'adblock'] as const) expect(upgradeOffered(id, BASE)).toBe(false);
     expect(offeredUpgrades(BASE).map((u) => u.id).sort()).toEqual(['battery', 'coffee', 'foresee', 'likes']);
   });
 
@@ -55,7 +55,7 @@ describe('account upgrades', () => {
   });
 
   it('a feature turned back on offers its upgrade again', () => {
-    expect(upgradeOffered('reports', { ...BASE, features: { ...BASE.features, report: true } })).toBe(true);
+    expect(upgradeOffered('saves', { ...BASE, features: { ...BASE.features, save: true } })).toBe(true);
   });
 });
 

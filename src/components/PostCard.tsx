@@ -27,7 +27,6 @@ import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
-  reports: number;
   follows: number;
   saves: number;
 }
@@ -42,7 +41,6 @@ interface Props {
   canFollow: boolean;
   isFollowing: boolean;
   onLike: () => void;
-  onReport: () => void;
   onFollow: () => void;
   onUnfollow: () => void;
   onSave: () => void;
@@ -323,12 +321,10 @@ function PostCardBase(p: Props) {
   // Scroll only when the content is taller than the visible scroll area.
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
-  // like: not after a report or a save · report: rules out everything else · save: only not after a report
-  // (share: not after a report or a save, worked out in shareTargets)
+  // like: once · save: not a post that came back (share: worked out in shareTargets)
   const features = getBalance().features;
-  const canLike = interactive && !post.liked && !post.reported && counts.likes > 0;
-  const canReport = interactive && !post.reported && !post.liked && !post.shared && counts.reports > 0;
-  const canSave = interactive && !post.saved && !post.reported && !post.comeback && counts.saves > 0;
+  const canLike = interactive && !post.liked && counts.likes > 0;
+  const canSave = interactive && !post.saved && !post.comeback && counts.saves > 0;
 
   const like = () => {
     if (!canLike) return;
@@ -373,7 +369,6 @@ function PostCardBase(p: Props) {
   // a like's extra (sleepiness, the next [X] post, an item, a pack) and the share's details
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
-  // a report shows in tonight's active effects (banner), not in the effects box
   // (streaks: shown as badges beside the post's big icon, see StreakFire; the breakdown lists their steps)
   // its filter: what it does (and what Sparkle's luck gave, or that Flash broke)
   if (post.filter) {
@@ -596,14 +591,13 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like, share, report (per-night actions), then save and items (used up for good), then options.
-          Share, Report, Save and Follow only show with their feature flag on (balance → features). */}
+      {/* Right column: like, share (per-night actions), then save and items (used up for good), then options.
+          Share, Save and Follow only show with their feature flag on (balance → features). */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
             {features.share && <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? FRIEND_MAP[MUM_ID].avatar : undefined} label="Share" testID="share-button" />}
-            {features.report && <RailButton icon="flag" activeFill="#ff8a3d" count={counts.reports} active={post.reported} disabled={!canReport} onPress={p.onReport} label="Report" testID="report-button" />}
           </>
         )}
         {/* hidden on ads, like the other post actions */}

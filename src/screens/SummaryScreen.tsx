@@ -33,7 +33,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
-  const suppressed = TYPES.filter((t) => t.id !== 'ads' && result.reportWeights[t.id] < 0.95);
   const newFollows = result.followedChannels.slice(-result.followed);
   const how = result.reason === 'asleep' ? 'you fell asleep' : 'your phone died';
   const ends = result.endBonus ?? [];
@@ -112,7 +111,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
         {/* only the features that are on (balance → features) */}
-        {features.report && <Row icon="flag" label="Reported" value={`${result.reported}`} />}
         {features.follow && <Row label="➕ Followed" value={`${result.followed}`} />}
         {features.save && <Row icon="bookmark" label="Saved" value={`${result.saved}`} />}
         {features.battery && <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />}
@@ -128,14 +126,11 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         </View>
       )}
 
-      {(suppressed.length > 0 || newFollows.length > 0) && (
+      {newFollows.length > 0 && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Your algorithm</Text>
           {newFollows.map((a) => (
             <Row key={a.id} label={`➕ ${a.user}`} value="following" color={colors.battery} />
-          ))}
-          {suppressed.map((t) => (
-            <Row key={t.id} icon="flag" label={t.label} value={`${Math.round(result.reportWeights[t.id] * 100)}% → recovering`} />
           ))}
         </View>
       )}

@@ -44,7 +44,6 @@ export function postOf(o: Partial<Post> & { type: TypeId }): Post {
     shared: false,
     seen: false,
     liked: false,
-    reported: false,
     saved: false,
     ...o,
   };

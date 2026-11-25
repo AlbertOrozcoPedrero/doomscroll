@@ -65,8 +65,6 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const buffs: NightBuff[] = [
     { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
     { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
-    // (+reports only with the Report feature on)
-    ...(b.features.report ? [{ source: '⏭ Skip bonus', reports: b.skip.buffReports }] : []),
     ...(b.features.battery ? [{ source: '⏭ Skip bonus', batteryPct: b.skip.buffBatteryPct }] : []),
   ];
   return { kind: 'buff', buff: pick(rng, buffs) };

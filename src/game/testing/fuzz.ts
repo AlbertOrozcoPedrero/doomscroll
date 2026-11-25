@@ -20,7 +20,6 @@ import {
   followCurrent,
   likeCurrent,
   nextPost,
-  reportCurrent,
   revive,
   shareCurrent,
   shareTargets,
@@ -93,7 +92,7 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   allFinite(n, 'night', where);
   if (n.battery < 0 || n.battery > n.batteryMax + 1e-9) fail(`battery ${n.battery}/${n.batteryMax}`, where);
   if (n.sleepiness < 0 || n.sleepiness > 100) fail(`sleepiness ${n.sleepiness}`, where);
-  for (const k of ['likesLeft', 'reportsLeft', 'savesLeft', 'followsLeft', 'shareCharges'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
+  for (const k of ['likesLeft', 'savesLeft', 'followsLeft', 'shareCharges'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
   if (!Number.isInteger(n.earned)) fail(`earned not an integer: ${n.earned}`, where);
   if (n.items.length > b.items.slots) fail(`items ${n.items.length} > ${b.items.slots}`, where);
   if (n.eventActions > b.events.maxActionsPerNight) fail(`event actions ${n.eventActions}`, where);
@@ -258,7 +257,6 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     const before = n;
     if (roll < 0.45) n = nextPost(ctx, n);
     else if (roll < 0.58) n = likeCurrent(n, ctx);
-    else if (roll < 0.63) n = reportCurrent(ctx, n);
     else if (roll < 0.67) n = toggleSave(n, ctx);
     else if (roll < 0.7) n = canFollow(n) ? followCurrent(ctx, n) : n;
     else if (roll < 0.72) n = canUnfollow(n) ? unfollowCurrent(ctx, n) : n;

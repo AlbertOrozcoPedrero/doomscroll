@@ -96,17 +96,17 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location'>, day: number) => targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
-export type FeedState = Pick<NightState, 'reportWeights'> & Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
+export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
 
 export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
   const hooks = typeWeightMult(ctx.hooks, type);
   if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock) * (ctx.boss === 'adbreak' ? ctx.b.bosses.adBreakMult : 1);
   // tonight's Spotlight / Mute (items or event actions)
   const tonight = (feed.buffs ?? []).reduce((acc, bf) => (bf.type === type && bf.weightMult !== undefined ? acc * Math.max(0, bf.weightMult) : acc), 1);
-  return hooks * tonight * TYPE_MAP[type].baseWeight * feed.reportWeights[type] * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
+  return hooks * tonight * TYPE_MAP[type].baseWeight * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
 }
 
-/** Ads can't be liked, reported, saved or followed. */
+/** Ads can't be liked, saved or followed. */
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 /** App promos and playable ads: no Seen value, no sleepiness, nothing reacts to them */
 export const isSponsored = (post: Pick<Post, 'playable'>) => !!post.playable;
@@ -119,12 +119,12 @@ export function followSlots(ctx: Ctx): number {
 const sameTags = (a: TagId[], b: TagId[]) => a.length === b.length && a.every((t) => b.includes(t));
 
 /**
- * Deterministic: the same (seed, index, report weights, follows, bias) always
+ * Deterministic: the same (seed, index, follows, bias) always
  * gives the same post.
  */
 export function generatePost(
   ctx: Ctx,
-  feed: Pick<NightState, 'seed' | 'reportWeights' | 'followed'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
+  feed: Pick<NightState, 'seed' | 'followed'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
   index: number,
   /** Force some of it (a deck card: category, edition, seal, filter) */
   forced?: PostSpec,
@@ -289,7 +289,6 @@ export function generatePost(
     shared: false,
     seen: false,
     liked: false,
-    reported: false,
     saved: false,
   };
 }
@@ -416,8 +415,8 @@ function describeOneBonus(e: ShareEffect): string {
 
 /** Friends who'd take this post: same category (your mum takes any), not shared with yet tonight. Any-category friends come last. */
 export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
-  // a reported post can't be shared (a save rules out nothing); nothing to share with the feature off
-  if (!ctx.b.features.share || !post || !post.share || post.shared || post.reported || sharesLeft(ctx, night) <= 0) return [];
+  // nothing to share with the feature off
+  if (!ctx.b.features.share || !post || !post.share || post.shared || sharesLeft(ctx, night) <= 0) return [];
   // your mum (any category) only passes on the share's 🧠, so she can't take a share that has none
   const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id) && (!FRIEND_MAP[id].anyCategory || shareBrains(post) > 0));
   return [...ok.filter((id) => !FRIEND_MAP[id].anyCategory), ...ok.filter((id) => FRIEND_MAP[id].anyCategory)];
@@ -606,7 +605,6 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     playable: { game: game.id, play: rollPlayable(rng, pb.play, target, ctx.b), lose: rollPlayable(rng, pb.lose, target, ctx.b) },
     seen: false,
     liked: false,
-    reported: false,
     saved: false,
   };
 }
@@ -976,7 +974,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     forgotToCharge: forgot,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
-    reportsLeft: b.start.reports + lvl.reports * b.perLevel.reports + sum(ctx.hooks, 'extraReports'),
     followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.hooks, 'extraSaves'),
@@ -986,13 +983,10 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     index: 0,
     seenCount: 0,
     likedCount: 0,
-    reportedCount: 0,
     followedCount: 0,
     savedCount: 0,
     comboHits: 0,
     typeSeen: {},
-    // Reports only last for tonight.
-    reportWeights: defaultTypeRecord(1),
     followed: [...save.followed],
     saved: [],
     comebacks: b.features.save ? rollComebacks(b, seed, save) : {},
@@ -1019,7 +1013,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
     if (bf.likes) base.likesLeft += bf.likes;
-    if (bf.reports) base.reportsLeft += bf.reports;
     if (bf.batteryPct) {
       const extra = Math.round((base.batteryMax * bf.batteryPct) / 100);
       base.batteryMax += extra;
@@ -1065,7 +1058,7 @@ function chaosSeal(ctx: Ctx, n: NightState): NightState {
   return applyActions(ctx, marked, [{ kind: 'item', key: randomDeckItemKey(rngFor(n.seed, 'chaos-item', post.id), ctx.b) }], '[tag:chaos]', OPTS);
 }
 
-/** Re-roll the not-yet-seen next post after the feed rules changed (report / follow). */
+/** Re-roll the not-yet-seen next post after the feed rules changed (follow). */
 function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
   // the first not-yet-seen post after the current one (pushed-down posts stay as they are)
   let j = n.index + 1;
@@ -1098,7 +1091,7 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
 /**
  * The next `count` posts after the one on screen, as the feed would make them right now. The feed is
  * deterministic (seed + slot + the feed rules), so this is exactly what's coming unless something changes
- * the rules first (a report, a follow, an item, a friend…): then it's simply worked out again.
+ * the rules first (a follow, an item, a friend…): then it's simply worked out again.
  * Already-made posts (the next one, posts pushed down) are used as they are.
  */
 /**
@@ -1135,7 +1128,6 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
     index: j,
     saved: false,
     liked: false,
-    reported: false,
     shared: false,
     seen: false,
     hitCombos: undefined,
@@ -1154,7 +1146,7 @@ const current = (n: NightState) => n.posts[n.index];
 /** Like the post on screen (friends can react to it through events). */
 export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
-  if (night.ended || !post || !isInteractive(post) || post.liked || post.reported || night.likesLeft <= 0) return night;
+  if (night.ended || !post || !isInteractive(post) || post.liked || night.likesLeft <= 0) return night;
   const posts = night.posts.slice();
   posts[night.index] = { ...post, liked: true };
   const n: NightState = {
@@ -1183,24 +1175,6 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   // the like's extra (sleep, next post, item, pack): shown on the post, so not in the Triggered log
   const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
   return fire(ctx, extra, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
-}
-
-export function reportCurrent(ctx: Ctx, night: NightState): NightState {
-  const post = current(night);
-  // a report rules out everything else on the post (so it can't come after a like, a save or a share)
-  if (!ctx.b.features.report || night.ended || !post || !isInteractive(post) || post.liked || post.reported || post.shared || night.reportsLeft <= 0) return night;
-  const posts = night.posts.slice();
-  posts[night.index] = { ...post, reported: true };
-  const { factor, min } = ctx.b.report;
-  const reportWeights = { ...night.reportWeights, [post.type]: Math.max(min, night.reportWeights[post.type] * factor) };
-  const n = refreshUpcoming(ctx, {
-    ...night,
-    posts,
-    reportWeights,
-    reportsLeft: night.reportsLeft - 1,
-    reportedCount: night.reportedCount + 1,
-  });
-  return fire(ctx, n, { type: 'report', post: posts[night.index] });
 }
 
 export function canFollow(night: NightState): boolean {
@@ -1240,9 +1214,8 @@ export function followCurrent(ctx: Ctx, night: NightState): NightState {
 
 export function saveCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
-  // a save only needs the post not reported: you can like / share a good post and still save it for tomorrow
   // a save rules out nothing; a post that came back from last night can't be saved again
-  if (!ctx.b.features.save || night.ended || !post || !isInteractive(post) || post.reported || post.saved || post.comeback || night.savesLeft <= 0) return night;
+  if (!ctx.b.features.save || night.ended || !post || !isInteractive(post) || post.saved || post.comeback || night.savesLeft <= 0) return night;
   const saved: Post = { ...post, saved: true };
   const posts = night.posts.slice();
   posts[night.index] = saved;
@@ -1342,14 +1315,12 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     postsSeen: night.seenCount,
     liked: night.likedCount,
     likesLeft: night.likesLeft,
-    reported: night.reportedCount,
     followed: night.followedCount,
     saved: night.savedCount,
     comboHits: night.comboHits,
     batteryLeft: Math.max(0, Math.round((night.battery / night.batteryMax) * 100)),
     forgotToCharge: night.forgotToCharge,
     bestPost: night.bestPost,
-    reportWeights: night.reportWeights,
     followedChannels: night.followed,
     savedPosts: night.saved,
     target: night.target,
@@ -1435,7 +1406,6 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,
       likes: s.likes + r.liked,
-      reports: s.reports + r.reported,
       follows: s.follows + r.followed,
       saves: s.saves + r.saved,
       combos: s.combos + r.comboHits,

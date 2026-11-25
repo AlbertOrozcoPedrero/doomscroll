@@ -291,7 +291,6 @@ export function describeBuff(b: NightBuff): string {
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
   if (b.weightMult !== undefined && b.type) parts.push(`[type:${b.type}] ${b.weightMult >= 1 ? '+' : '−'}${pct(b.weightMult)}% frequency`);
   if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
-  if (b.reports) parts.push(`+${b.reports} [icon:flag]`);
   if (b.batteryPct) parts.push(`+${b.batteryPct}% battery`);
   return parts.join(', ');
 }

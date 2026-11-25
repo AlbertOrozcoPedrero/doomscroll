@@ -28,13 +28,6 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
     tonight.push({ source: `${b.icon} ${b.name} · ${b.tier === 'minor' ? 'Saturday boss' : 'boss'}`, text: b.description, short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
-  // reported categories show up less for the rest of tonight
-  for (const t of TYPES) {
-    const w = night.reportWeights[t.id];
-    if (w === undefined || w >= 1) continue;
-    const pct = Math.round((1 - w) * 100);
-    tonight.push({ source: `[icon:flag] Reported ${t.label}`, text: `[type:${t.id}] shows up −${pct}% tonight`, short: `[icon:flag] [type:${t.id}] −${pct}%` });
-  }
   // levels earned tonight (items / events): already active, kept for the rest of the run
   const run: ActiveEffect[] = [];
   const d = night.runDelta ?? {};

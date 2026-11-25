@@ -13,8 +13,8 @@ export type PlayableEffect =
 /** Friend roles with numbers in friendFx (see friends.ts) */
 export type FriendFxId =
   | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
-  | 'gambler' | 'icecream' | 'simp' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'hater' | 'screenshotter' | 'grandma'
-  | 'minimalist' | 'likesaver' | 'reportsaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
+  | 'gambler' | 'icecream' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'screenshotter' | 'grandma'
+  | 'minimalist' | 'likesaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
   | 'earlybird' | 'hacker'
   | 'stan' | 'witch' | 'picky' | 'shopaholic' | 'nostalgic'
   | 'dreamer' | 'coach' | 'littlebro'
@@ -23,7 +23,6 @@ export type FriendFxId =
 /**
  * Feature flags: a feature that's off is hidden (its button) and never rolled (its bonus); its code stays.
  *   share      the Share button and every post's share bonus
- *   report     the Report button
  *   follow     the Follow button (and followed accounts in the feed)
  *   save       the Save-for-later button (and saved posts coming back)
  *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
@@ -33,7 +32,6 @@ export type FriendFxId =
  */
 export interface Features {
   share: boolean;
-  report: boolean;
   follow: boolean;
   save: boolean;
   likeBonus: boolean;
@@ -79,9 +77,9 @@ export interface Balance {
   /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
-  start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
+  start: { likes: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
-  perLevel: { likes: number; reports: number; follows: number; saves: number; battery: number; foresee: number };
+  perLevel: { likes: number; follows: number; saves: number; battery: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
   foresee: { max: number; maxLevel: number };
   maxUpgradeLevel: number;
@@ -183,7 +181,6 @@ export interface Balance {
     /** "Next night" buff options (one is picked at random) */
     buffSeenAdd: [number, number];
     buffLikes: number;
-    buffReports: number;
     buffBatteryPct: number;
   };
 
@@ -241,7 +238,7 @@ export interface Balance {
    * Friends don't level up: you can have each friend once.
    *   catAdd   common: [see] / [like] / [share] +N on one category
    *   pairAdd  uncommon: +N on a pair of categories      pairMult  uncommon: ×N on a pair
-   *   charge   +N likes / shares / reports every night   perFriend +N per friend you have
+   *   charge   +N likes / shares every night   perFriend +N per friend you have
    *   anyAdd   uncommon: [see] / [like] / [share] any post +N                 anyMult   legend (your dad): [see] every post ×N
    *   remove   rare: a bad category never shows up
    * Most friends have one role each, named after the friend; their other fixed numbers are in friendRules.
@@ -526,9 +523,6 @@ export interface Balance {
   /** Free packs (shares, likes, events): how likely each tier is (kinds use packs.kinds weights) */
   giftPacks: { tierWeights: { basic: number; trending: number; viral: number } };
 
-  /** Reports only last for the current night */
-  report: { factor: number; min: number };
-
   /** "Show more / less <type>": each level is ±stepPct frequency (linear, e.g. 5% per level) */
   typeBias: { stepPct: number; maxLevel: number; /** a category is never rarer than this × normal */ minWeight: number };
 
@@ -540,7 +534,6 @@ export interface Balance {
     growth: number;
     battery: number;
     likes: number;
-    reports: number;
     follows: number;
     saves: number;
     coffee: number;
@@ -561,7 +554,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
-  features: { share: false, report: false, follow: false, save: false, likeBonus: false, battery: false },
+  features: { share: false, follow: false, save: false, likeBonus: false, battery: false },
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
@@ -576,8 +569,8 @@ export const BASE: Balance = {
     spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
   },
-  start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
-  perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
+  start: { likes: 5, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
+  perLevel: { likes: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
 
@@ -628,7 +621,6 @@ export const BASE: Balance = {
     kindWeights: { clout: 25, item: 25, category: 0, buff: 30 },
     buffSeenAdd: [4, 8],
     buffLikes: 2,
-    buffReports: 1,
     buffBatteryPct: 20,
   },
 
@@ -688,7 +680,6 @@ export const BASE: Balance = {
     // ---- friends with their own role (friends.ts) ----
     gambler: 0.5, // chance of an item on every 8th post
     icecream: 5, // [see] +N on the first post, 1 less each post
-    simp: 1, // +1 like per report you'd have, no reports
     mathnerd: 5, // [like] +N on Fibonacci posts
     regular: 2, // every 6th like ×N
     stargazer: 0.25, // chance a like levels its category
@@ -698,12 +689,10 @@ export const BASE: Balance = {
     psychic: 1, // legend item for the 6th post liked + shared
     loner: 0.35, // ×(1 + N per empty friend slot)
     stuntkid: 6, // [see] +N, −2 likes
-    hater: 2, // first report: +N like level to the most-liked category
     screenshotter: 1, // first like saves the post
     grandma: 0, // no bosses
     minimalist: 1, // [like] +N per like left
     likesaver: 10, // +N 🧠 per like left at night end
-    reportsaver: 10, // per report left
     sharesaver: 10, // per share left
     sponsor: 8, // +N 🧠 at night end
     planner: 10, // [like] +N on the category of the night
@@ -824,7 +813,6 @@ export const BASE: Balance = {
   next: { mults: [2, 2, 3], adds: [8, 10, 12, 15], addChance: 0.5, sameTypeChance: 0.6 },
   giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
-  report: { factor: 0.5, min: 0.1 },
 
   // [Category] Trend offers: +10% of that category per one used, up to 10 (+100%)
   typeBias: { stepPct: 0.1, maxLevel: 10, minWeight: 0.05 },
@@ -836,7 +824,6 @@ export const BASE: Balance = {
     growth: 1.5,
     battery: 7,
     likes: 9,
-    reports: 7,
     follows: 15,
     saves: 18,
     coffee: 12,
@@ -883,7 +870,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
     overrides: {
       shop: { free: true, maxRefreshes: 99 },
-      start: { likes: BASE.start.likes + 1, reports: BASE.start.reports + 1, follows: BASE.start.follows + 1, saves: BASE.start.saves + 1, shares: BASE.start.shares + 1 },
+      start: { likes: BASE.start.likes + 1, follows: BASE.start.follows + 1, saves: BASE.start.saves + 1, shares: BASE.start.shares + 1 },
     },
   },
 };
