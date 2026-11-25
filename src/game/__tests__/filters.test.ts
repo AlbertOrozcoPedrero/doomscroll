@@ -147,3 +147,14 @@ describe('filter effects', () => {
     }
   });
 });
+
+describe('filters and seals are data (deck.ts → FILTERS / SEALS)', () => {
+  const { FILTER_IDS, SEAL_IDS } = require('../deck');
+  const { readFileSync } = require('fs');
+  const { join } = require('path');
+
+  it('the engine never checks a filter or a seal by id', () => {
+    const src: string = readFileSync(join(__dirname, '..', 'engine.ts'), 'utf8');
+    for (const id of [...FILTER_IDS, ...SEAL_IDS]) expect(src).not.toContain(`'${id}'`);
+  });
+});

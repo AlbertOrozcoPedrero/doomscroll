@@ -15,7 +15,7 @@ import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
 import { FILTERS, SEALS } from '../game/deck';
-import { CrossoverStar, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
+import { CrossoverStar, FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, Step, TypeId } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
@@ -384,9 +384,9 @@ function PostCardBase(p: Props) {
             </View>
             <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]}>
               {/* Gold Hour: a halo bigger than the icon, centred on it */}
-              {post.filter === 'goldhour' && <GoldHalo size={Math.min(width * 0.5, 200) * 1.45} />}
+              {post.filter && FILTER_LOOK[post.filter].halo && <GoldHalo size={Math.min(width * 0.5, 200) * 1.45} />}
               {/* Crossover: a 4-colour star instead of the category icon (it counts as every category) */}
-              {post.filter === 'crossover' ? (
+              {post.filter && FILTER_LOOK[post.filter].star ? (
                 <CrossoverStar size={Math.min(width * 0.5, 200) * 1.1} />
               ) : (
                 <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />

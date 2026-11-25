@@ -10,7 +10,7 @@
  * Only Flash, Gold Hour and Sparkle move: transform / opacity loops on the native driver; still with Reduce
  * Motion on, and always still on small tiles (`still`).
  */
-import { useEffect, useRef } from 'react';
+import { ReactElement, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, G, LinearGradient as SvgLinear, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -23,9 +23,7 @@ const SUIT_COLORS = ['#ffa24d', '#5ee07a', '#ff6b8a', '#5aa9ff'];
 
 /** A filter can replace the post's background colours (Black & White, Gold Hour) */
 export function filterColors(filter: FilterId | undefined, colors: [string, string]): [string, string] {
-  if (filter === 'bw') return ['#d9d9d9', '#5a5a5a'];
-  if (filter === 'goldhour') return ['#ffe08a', '#b8681a'];
-  return colors;
+  return (filter && FILTER_LOOK[filter].colors) || colors;
 }
 
 /** A looping 0 → 1 driver (native), or a fixed value when still */
@@ -214,17 +212,29 @@ export function FilterLook({ filter, width, height, still = false }: { filter?: 
   const h = height;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]} testID={`filter-${filter}`}>
-      {filter === 'sharpen' && <Sharpen w={w} h={h} />}
-      {filter === 'saturate' && <Saturate w={w} h={h} />}
-      {filter === 'crossover' && <Crossover w={w} h={h} />}
-      {filter === 'flash' && <Flash w={w} h={h} still={s} />}
-      {filter === 'spotlight' && <Spotlight w={w} h={h} />}
-      {filter === 'bw' && <BlackWhite w={w} h={h} />}
-      {filter === 'goldhour' && <GoldShine w={w} h={h} still={s} />}
-      {filter === 'sparkle' && <Sparkle w={w} h={h} still={s} />}
+      {(() => {
+        const Motif = FILTER_LOOK[filter].Motif;
+        return <Motif w={w} h={h} still={s} />;
+      })()}
     </View>
   );
 }
+
+type MotifProps = { w: number; h: number; still: boolean };
+/**
+ * How each filter looks, in one place: its motif over the post, background colours (if it replaces them),
+ * a halo behind the big icon, and whether the icon becomes the 4-suit star (it counts as every category).
+ */
+export const FILTER_LOOK: Record<FilterId, { Motif: (p: MotifProps) => ReactElement | null; colors?: [string, string]; halo?: boolean; star?: boolean }> = {
+  sharpen: { Motif: Sharpen },
+  saturate: { Motif: Saturate },
+  crossover: { Motif: Crossover, star: true },
+  flash: { Motif: Flash },
+  spotlight: { Motif: Spotlight },
+  bw: { Motif: BlackWhite, colors: ['#d9d9d9', '#5a5a5a'] },
+  goldhour: { Motif: GoldShine, colors: ['#ffe08a', '#b8681a'], halo: true },
+  sparkle: { Motif: Sparkle },
+};
 
 /** Crossover's icon: a 4-point star, one point per suit colour, instead of the category icon */
 export function CrossoverStar({ size }: { size: number }) {

@@ -9,7 +9,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
 import { changes, DeckChange, deckBySuit, deckFilters, deckPicks, deckRarities, deckSeals, FILTER_IDS, SEAL_IDS } from '../game/deck';
-import { CrossoverStar, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
+import { CrossoverStar, FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TAG_MAP } from '../game/content';
 import { itemDeckChange, itemInfo } from '../game/items';
 import { getBalance } from '../game/balance';
@@ -32,8 +32,8 @@ export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card:
       <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={[styles.card, tint ? { borderColor: tint, borderWidth: 2 } : null]}>
         {/* its filter: the same motif as on the post, small and still */}
         <FilterLook filter={card.filter} width={size} height={size * 1.3} still />
-        {card.filter === 'goldhour' && <GoldHalo size={icon * 1.45} />}
-        {card.filter === 'crossover' ? <CrossoverStar size={Math.round(icon * 1.1)} /> : <TypeIcon type={card.type} size={icon} strokeWidth={2.2} />}
+        {card.filter && FILTER_LOOK[card.filter].halo && <GoldHalo size={icon * 1.45} />}
+        {card.filter && FILTER_LOOK[card.filter].star ? <CrossoverStar size={Math.round(icon * 1.1)} /> : <TypeIcon type={card.type} size={icon} strokeWidth={2.2} />}
       </LinearGradient>
       {/* its seal: a band in the tag's colour (Balatro seal colours) with a # */}
       {card.seal && (

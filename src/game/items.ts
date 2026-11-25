@@ -114,7 +114,7 @@ const sealItem = (seal: (typeof SEAL_IDS)[number]): ItemDef => ({
 });
 /** Filter items (Balatro's Enhancement tarots): pick 1 or 2 of 6 posts from your feed, they get the filter (a new one replaces the old) */
 const filterItem = (f: (typeof FILTER_IDS)[number]): ItemDef => ({
-  id: `filter-${f}`, family: 'deck', rarity: f === 'crossover' || f === 'sparkle' ? 'rare' : 'uncommon', badge: 'camera', name: `${FILTERS[f].name} Filter`,
+  id: `filter-${f}`, family: 'deck', rarity: FILTERS[f].itemRarity, badge: 'camera', name: `${FILTERS[f].name} Filter`,
   description: (b) => `Pick ${FILTERS[f].picks === 1 ? '1' : `up to ${FILTERS[f].picks}`} of ${b.deck.choices} posts from your feed: ${FILTERS[f].picks === 1 ? 'it gets' : 'they get'} the ${FILTERS[f].glyph} ${FILTERS[f].name} filter (${FILTERS[f].text(b)})`,
   actions: () => [],
   deck: { kind: 'filter', filter: f },

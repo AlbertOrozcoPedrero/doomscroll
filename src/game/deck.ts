@@ -20,38 +20,97 @@ import { DeckCard, FilterId, NightState, Rarity, SealId, TypeId } from './types'
 export const SUITS: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
 export const isSuit = (t: TypeId) => SUITS.includes(t);
 
-/** Seals (Balatro style): one hashtag per post, from seal items. Effects in engine.ts; numbers in balance.seals */
+/**
+ * Seals (Balatro style): one hashtag per post, from seal items. Each seal says what it does here; the engine reads
+ * these fields and never checks a seal by id. Numbers in balance.seals.
+ */
+export interface SealDef {
+  item: string;
+  name: string;
+  text: (b: Balance) => string;
+  /** Its Seen counts this many times (a retrigger, after friends and the boss) */
+  seenTimes?: number;
+  /** Liking it pays this much clout (with the night's clout) */
+  likeClout?: (b: Balance) => number;
+  /** The night ends on it: its category gets +1 post level (Seen and Like) */
+  endLevel?: boolean;
+  /** Scrolled past without a like: this chance of a random feed item (once per post) */
+  passItemChance?: (b: Balance) => number;
+}
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'cozy', 'chaos'];
-export const SEALS: Record<SealId, { item: string; name: string; text: (b: Balance) => string }> = {
-  relatable: { item: 'onrepeat', name: 'On Repeat', text: () => 'its [see] counts twice' },
-  motivation: { item: 'sponsoredcontent', name: 'Sponsored Content', text: (b) => `[like] it: +${b.seals.motivationBank} 👑 clout` },
-  cozy: { item: 'bedtimestory', name: 'Bedtime Story', text: () => 'the night ends on it: its category gets +1 post level' },
-  chaos: { item: 'plottwist', name: 'Plot Twist', text: (b) => `scroll past it without a [like]: ${b.seals.chaosChance === 0.5 ? '1 in 2' : `${Math.round(b.seals.chaosChance * 100)}%`} chance of a random feed item` },
+export const SEALS: Record<SealId, SealDef> = {
+  relatable: { item: 'onrepeat', name: 'On Repeat', text: () => 'its [see] counts twice', seenTimes: 2 },
+  motivation: { item: 'sponsoredcontent', name: 'Sponsored Content', text: (b) => `[like] it: +${b.seals.motivationBank} 👑 clout`, likeClout: (b) => b.seals.motivationBank },
+  cozy: { item: 'bedtimestory', name: 'Bedtime Story', text: () => 'the night ends on it: its category gets +1 post level', endLevel: true },
+  chaos: { item: 'plottwist', name: 'Plot Twist', text: (b) => `scroll past it without a [like]: ${b.seals.chaosChance === 0.5 ? '1 in 2' : `${Math.round(b.seals.chaosChance * 100)}%`} chance of a random feed item`, passItemChance: (b) => b.seals.chaosChance },
 };
 /**
- * Filters (Balatro's Enhancements): one per post, from filter items. `picks`: how many posts its item lets you
- * pick (Balatro: 2 for Bonus / Mult / Lucky, else 1). `glyph`: the filter's chip mark. Effects in engine.ts.
+ * Filters (Balatro's Enhancements): one per post, from filter items. Each filter says what it does here, by
+ * scoring stage; the engine reads these fields and never checks a filter by id. Numbers in balance.filters.
+ * `picks`: how many posts its item lets you pick (Balatro: 2 for Bonus / Mult / Lucky, else 1). `glyph`: its chip mark.
  */
+export interface FilterDef {
+  name: string;
+  glyph: string;
+  picks: number;
+  /** Its item's rarity */
+  itemRarity: 'uncommon' | 'rare';
+  text: (b: Balance) => string;
+  /** 'any': counts as every suit (Crossover); 'none': no category at all (Black & White: breaks streaks, no upgrades) */
+  category?: 'any' | 'none';
+  /** +Points on Seen and Like (first, with the editions) */
+  points?: (b: Balance) => number;
+  /** +Mult, in the +Mult pool (before combos' ×Mult) */
+  addMult?: (b: Balance) => number;
+  /** Luck, rolled once when it's seen: a chance of +Mult, a chance of clout */
+  luck?: (b: Balance) => { multChance: number; mult: number; cloutChance: number; clout: number };
+  /** ×Mult on itself, after combos */
+  xMult?: (b: Balance) => number;
+  /** ×Mult on the posts up to `window` before it */
+  aheadXMult?: (b: Balance) => { window: number; mult: number };
+  /** Chance it's deleted from your feed when the night is banked */
+  deleteChance?: (b: Balance) => number;
+  /** The night ends before you reach it (this pass): this much clout */
+  unreachedClout?: (b: Balance) => number;
+}
 export const FILTER_IDS: FilterId[] = ['sharpen', 'saturate', 'crossover', 'flash', 'spotlight', 'bw', 'goldhour', 'sparkle'];
 const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? `1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
-export const FILTERS: Record<FilterId, { name: string; glyph: string; picks: number; text: (b: Balance) => string }> = {
-  sharpen: { name: 'Sharpen', glyph: '◆', picks: 2, text: (b) => `+${b.filters.sharpenPoints} Points on [see] and [like]` },
-  saturate: { name: 'Saturate', glyph: '◉', picks: 2, text: (b) => `+${b.filters.saturateMult} Mult on [see] and [like]` },
-  crossover: { name: 'Crossover', glyph: '★', picks: 1, text: () => 'counts as every category (streaks, combos, friends)' },
-  flash: { name: 'Flash', glyph: '⚡', picks: 1, text: (b) => `[mult:${b.filters.flashXMult}] on [see] and [like]; ${oneIn(b.filters.flashDelete)} chance it's deleted from your feed after tonight` },
-  spotlight: { name: 'Spotlight', glyph: '◎', picks: 1, text: (b) => `the ${b.filters.spotlightWindow} posts before it: [mult:${b.filters.spotlightXMult}]` },
-  bw: { name: 'Black & White', glyph: '◐', picks: 1, text: (b) => `+${b.filters.bwPoints} Points, but no category (breaks streaks, no combos or upgrades)` },
-  goldhour: { name: 'Gold Hour', glyph: '☀', picks: 1, text: (b) => `the night ends before you reach it: +${b.filters.goldHourClout} 👑 clout` },
-  sparkle: { name: 'Sparkle', glyph: '✦', picks: 2, text: (b) => `${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Mult · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout` },
+export const FILTERS: Record<FilterId, FilterDef> = {
+  sharpen: { name: 'Sharpen', glyph: '◆', picks: 2, itemRarity: 'uncommon', text: (b) => `+${b.filters.sharpenPoints} Points on [see] and [like]`, points: (b) => b.filters.sharpenPoints },
+  saturate: { name: 'Saturate', glyph: '◉', picks: 2, itemRarity: 'uncommon', text: (b) => `+${b.filters.saturateMult} Mult on [see] and [like]`, addMult: (b) => b.filters.saturateMult },
+  crossover: { name: 'Crossover', glyph: '★', picks: 1, itemRarity: 'rare', text: () => 'counts as every category (streaks, combos, friends)', category: 'any' },
+  flash: {
+    name: 'Flash', glyph: '⚡', picks: 1, itemRarity: 'uncommon',
+    text: (b) => `[mult:${b.filters.flashXMult}] on [see] and [like]; ${oneIn(b.filters.flashDelete)} chance it's deleted from your feed after tonight`,
+    xMult: (b) => b.filters.flashXMult, deleteChance: (b) => b.filters.flashDelete,
+  },
+  spotlight: {
+    name: 'Spotlight', glyph: '◎', picks: 1, itemRarity: 'uncommon',
+    text: (b) => `the ${b.filters.spotlightWindow} posts before it: [mult:${b.filters.spotlightXMult}]`,
+    aheadXMult: (b) => ({ window: b.filters.spotlightWindow, mult: b.filters.spotlightXMult }),
+  },
+  bw: { name: 'Black & White', glyph: '◐', picks: 1, itemRarity: 'uncommon', text: (b) => `+${b.filters.bwPoints} Points, but no category (breaks streaks, no combos or upgrades)`, category: 'none', points: (b) => b.filters.bwPoints },
+  goldhour: { name: 'Gold Hour', glyph: '☀', picks: 1, itemRarity: 'uncommon', text: (b) => `the night ends before you reach it: +${b.filters.goldHourClout} 👑 clout`, unreachedClout: (b) => b.filters.goldHourClout },
+  sparkle: {
+    name: 'Sparkle', glyph: '✦', picks: 2, itemRarity: 'rare',
+    text: (b) => `${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Mult · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout`,
+    luck: (b) => ({ multChance: b.filters.sparkleMultChance, mult: b.filters.sparkleMult, cloutChance: b.filters.sparkleCloutChance, clout: b.filters.sparkleClout }),
+  },
 };
+/** A filter's chip label: "◆ Sharpen" */
+export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
+/** What a post's filter does to its category: 'any' (Crossover), 'none' (Black & White) or its own */
+export const filterCategory = (f: FilterId | undefined) => (f ? FILTERS[f].category : undefined);
 export const isFilter = (t: unknown): t is FilterId => typeof t === 'string' && (FILTER_IDS as string[]).includes(t);
 
 /**
  * Is this post of that category? Its own category; Crossover counts as every suit; Black & White as none.
  * (Streaks, combos and friends' category effects go through this.)
  */
-export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean =>
-  p.filter === 'bw' ? false : p.type === t || (p.filter === 'crossover' && isSuit(t));
+export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean => {
+  const c = filterCategory(p.filter);
+  return c === 'none' ? false : p.type === t || (c === 'any' && isSuit(t));
+};
 
 export const isSeal = (t: unknown): t is SealId => typeof t === 'string' && (SEAL_IDS as string[]).includes(t);
 
