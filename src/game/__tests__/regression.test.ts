@@ -13,11 +13,8 @@ import { buyUpgrade, newSave, shiftTypeBias, upgradeCost } from '../economy';
 import { addFriend, applyChoice, friendCandidates, unfriend, buyOffer, ensureShop, friendsFull, offerCost, openPack, PACK_MAP, packCost, reroll } from '../shop';
 import {
   applyResult,
-  canFollow,
   ctxFromSave,
   finishNight,
-  followCurrent,
-  unfollowCurrent,
   likeCurrent as likeC,
   nextPost,
   projectedTotal,
@@ -92,7 +89,7 @@ describe('engine regression checks', () => {
   }
     // starting resources
   { const st = getBalance('normal').start;
-    assert.equal(a.likesLeft, st.likes); assert.equal(a.followsLeft, st.follows); assert.equal(a.savesLeft, st.saves); }
+    assert.equal(a.likesLeft, st.likes); assert.equal(a.savesLeft, st.saves); }
 
   // tags within 0..3
   for (const p of x.posts) assert.ok(p.tags.length >= 0 && p.tags.length <= 3, 'tag count in range');
@@ -130,32 +127,7 @@ describe('engine regression checks', () => {
     assert.equal(fell.batteryPct, 50); assert.equal(fell.sleepPct, 0);
   }
 
-  // follow
-  assert.equal(canFollow({ ...n1, followsLeft: 0 }), false, 'no follow without charges');
-  let f: NightState = { ...n1, followsLeft: 1 };
-  while (!canFollow(f)) f = { ...nextPost(ctx, f), followsLeft: 1 };
-  const followed = followCurrent(ctx, f);
-  assert.equal(followed.followed.length, 1); assert.equal(followed.followsLeft, 0);
-  {
-    // the followed account comes back with the same handle, category and tags
-    const acct = followed.followed[0];
-    let g = followed, seen = 0;
-    for (let i = 0; i < 600 && seen < 2; i++) {
-      g = nextPost(ctx, { ...g, battery: 100, sleepiness: 0 });
-      const p = g.posts[g.index];
-      if (p.fromFollowed === acct.id) {
-        assert.equal(p.user, acct.user); assert.equal(p.type, acct.type); assert.deepEqual(p.tags, acct.tags);
-        seen++;
-        if (seen === 2) {
-          // unfollow from its own post: slot comes back
-          const u = unfollowCurrent(ctx, g);
-          assert.equal(u.followed.length, 0); assert.equal(u.followsLeft, 1); assert.equal(u.posts[u.index].fromFollowed, null);
-        }
-      }
-    }
-    assert.equal(seen, 2, 'followed account shows up again');
-    assert.equal(unfollowCurrent(ctx, f), f, 'can only unfollow from a followed post');
-  }
+
 
 
   // combos: force one
@@ -200,10 +172,8 @@ describe('engine regression checks', () => {
   const adWithCharges = { ...ad, savesLeft: 1 };
   assert.equal(likeCurrent(adWithCharges), adWithCharges, 'cannot like ads');
   assert.equal(saveCurrent(adWithCharges), adWithCharges, 'cannot save ads');
-  assert.equal(canFollow(adWithCharges), false, 'cannot follow ads');
   assert.equal(a.battery, a.batteryMax, 'first post costs no battery');
   assert.equal(n1.battery, a.battery - getBalance('normal').battery.perSwipe, 'one swipe = one battery tick');
-  assert.equal(followCurrent(ctx, n1).battery, n1.battery, 'actions do not drain battery');
   // ad blocker reduces ad frequency
   const countAds = (s: SaveData) => { let n = startNight(s), c = 0; const cx = ctxFromSave(s); for (let i = 0; i < 400; i++) { n = nextPost(cx, { ...n, sleepiness: 0, battery: 100 }); if (n.posts[n.index].type === 'ads') c++; } return c; };
   const adsNormal = countAds(save), adsBlocked = countAds({ ...save, upgrades: { ...save.upgrades, adblock: 5 } });

@@ -33,7 +33,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
-  const newFollows = result.followedChannels.slice(-result.followed);
   const how = result.reason === 'asleep' ? 'you fell asleep' : 'your phone died';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
@@ -111,7 +110,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
         {/* only the features that are on (balance → features) */}
-        {features.follow && <Row label="➕ Followed" value={`${result.followed}`} />}
         {features.save && <Row icon="bookmark" label="Saved" value={`${result.saved}`} />}
         {features.battery && <Row label="🔋 Battery left" value={`${result.batteryLeft}%`} />}
       </View>
@@ -123,15 +121,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
             {result.bestPost.emoji} “{result.bestPost.caption}”
           </Text>
           <IconText style={[styles.best, { color: colors.dopamine, fontWeight: '800' }]}>{fmt(result.bestPost.amount)} 🧠</IconText>
-        </View>
-      )}
-
-      {newFollows.length > 0 && (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Your algorithm</Text>
-          {newFollows.map((a) => (
-            <Row key={a.id} label={`➕ ${a.user}`} value="following" color={colors.battery} />
-          ))}
         </View>
       )}
 

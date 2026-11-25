@@ -5,7 +5,7 @@ import { bossFor, bossTier, totalNights, weekOf } from './run';
 import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
-import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
+import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight, randomDeckItemKey } from './items';
@@ -18,7 +18,6 @@ import {
   ActiveCombo,
   Combo,
   ComboMatch,
-  FollowedAccount,
   NightEnd,
   NightResult,
   RunCounts,
@@ -106,25 +105,18 @@ export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
   return hooks * tonight * TYPE_MAP[type].baseWeight * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
 }
 
-/** Ads can't be liked, saved or followed. */
+/** Ads can't be liked or saved. */
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 /** App promos and playable ads: no Seen value, no sleepiness, nothing reacts to them */
 export const isSponsored = (post: Pick<Post, 'playable'>) => !!post.playable;
 
-/** How many accounts you can follow at once (follows are slots: unfollowing frees one). */
-export function followSlots(ctx: Ctx): number {
-  return ctx.b.start.follows + ctx.upgrades.follows * ctx.b.perLevel.follows;
-}
-
-const sameTags = (a: TagId[], b: TagId[]) => a.length === b.length && a.every((t) => b.includes(t));
-
 /**
- * Deterministic: the same (seed, index, follows, bias) always
+ * Deterministic: the same (seed, index, bias) always
  * gives the same post.
  */
 export function generatePost(
   ctx: Ctx,
-  feed: Pick<NightState, 'seed' | 'followed'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
+  feed: Pick<NightState, 'seed'> & Partial<Pick<NightState, 'playableSlots' | 'target'>> & FeedState,
   index: number,
   /** Force some of it (a deck card: category, edition, seal, filter) */
   forced?: PostSpec,
@@ -145,14 +137,7 @@ export function generatePost(
     TYPES.map((t) => (index === 0 && t.id === 'ads' ? 0 : typeWeight(ctx, feed, t.id))),
   );
   const type = spec?.type ?? rolledType;
-  let channel = pick(rng, channelsOfType(type));
-  // A followed account of this category shows up now and then (own rng stream).
-  const fr = rngFor(feed.seed, 'follow', index);
-  const mine = b.features.follow ? feed.followed.filter((a) => a.type === type) : [];
-  const account = spec
-    ? spec.followed && mine.length ? mine[0] : null
-    : mine.length && fr() < b.follow.chance ? mine[Math.floor(fr() * mine.length)] : null;
-  if (account && CHANNEL_MAP[account.channelId]) channel = CHANNEL_MAP[account.channelId];
+  const channel = pick(rng, channelsOfType(type));
   const def = TYPE_MAP[channel.type];
 
   // 2. Format and rarity
@@ -181,10 +166,6 @@ export function generatePost(
   }
   // A deck card brings its own tags: its seal, or none.
   if (spec?.tags) tags = [...spec.tags];
-  // A followed account always carries exactly the tags it had when you followed it.
-  if (account) tags = [...account.tags];
-  const followedAs = account ?? (!b.features.follow ? undefined : feed.followed.find((a) => a.channelId === channel.id && sameTags(a.tags, tags))) ?? null;
-  if (followedAs) tags = [...followedAs.tags];
 
   // 4. Rewards
   const rolledView = randInt(rng, def.view[0], def.view[1]);
@@ -260,8 +241,8 @@ export function generatePost(
     id: `n${feed.seed}-p${index}`,
     index,
     channelId: channel.id,
-    user: followedAs?.user ?? channel.handle,
-    avatar: followedAs?.avatar ?? channel.avatar,
+    user: channel.handle,
+    avatar: channel.avatar,
     type: def.id,
     kind,
     tags,
@@ -280,7 +261,6 @@ export function generatePost(
     combo,
     seenCombo,
     boost: 1,
-    fromFollowed: followedAs?.id ?? null,
     share,
     ...(likeBonus ? { likeBonus } : {}),
     ...(spec?.card ? { card: spec.card } : {}),
@@ -601,7 +581,6 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     sleepDelta: 0,
     combo: null,
     boost: 1,
-    fromFollowed: null,
     playable: { game: game.id, play: rollPlayable(rng, pb.play, target, ctx.b), lose: rollPlayable(rng, pb.lose, target, ctx.b) },
     seen: false,
     liked: false,
@@ -974,7 +953,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     forgotToCharge: forgot,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
-    followsLeft: Math.max(0, b.start.follows + lvl.follows * b.perLevel.follows - save.followed.length),
     // saves refill every night (1 + upgrades); last night's saved posts may come back (comebacks)
     savesLeft: b.start.saves + lvl.saves * b.perLevel.saves + sum(ctx.hooks, 'extraSaves'),
     shareCharges: (b.start.shares ?? 0) + sum(ctx.hooks, 'extraShares'),
@@ -983,11 +961,9 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     index: 0,
     seenCount: 0,
     likedCount: 0,
-    followedCount: 0,
     savedCount: 0,
     comboHits: 0,
     typeSeen: {},
-    followed: [...save.followed],
     saved: [],
     comebacks: b.features.save ? rollComebacks(b, seed, save) : {},
     activeCombos: [],
@@ -1058,7 +1034,7 @@ function chaosSeal(ctx: Ctx, n: NightState): NightState {
   return applyActions(ctx, marked, [{ kind: 'item', key: randomDeckItemKey(rngFor(n.seed, 'chaos-item', post.id), ctx.b) }], '[tag:chaos]', OPTS);
 }
 
-/** Re-roll the not-yet-seen next post after the feed rules changed (follow). */
+/** Re-roll the not-yet-seen next post after the feed rules changed (an item, a friend…). */
 function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
   // the first not-yet-seen post after the current one (pushed-down posts stay as they are)
   let j = n.index + 1;
@@ -1091,7 +1067,7 @@ function rollComebacks(b: Balance, seed: number, save: SaveData): Record<number,
 /**
  * The next `count` posts after the one on screen, as the feed would make them right now. The feed is
  * deterministic (seed + slot + the feed rules), so this is exactly what's coming unless something changes
- * the rules first (a follow, an item, a friend…): then it's simply worked out again.
+ * the rules first (an item, a friend…): then it's simply worked out again.
  * Already-made posts (the next one, posts pushed down) are used as they are.
  */
 /**
@@ -1175,41 +1151,6 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   // the like's extra (sleep, next post, item, pack): shown on the post, so not in the Triggered log
   const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
   return fire(ctx, extra, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
-}
-
-export function canFollow(night: NightState): boolean {
-  const post = current(night);
-  return !!post && !night.ended && night.followsLeft > 0 && !post.fromFollowed && isInteractive(post);
-}
-
-/** Unfollow: only from one of that account's own posts. Frees the follow slot. */
-export function canUnfollow(night: NightState): boolean {
-  const post = current(night);
-  return !!post && !night.ended && !!post.fromFollowed && night.followed.some((a) => a.id === post.fromFollowed);
-}
-
-export function unfollowCurrent(ctx: Ctx, night: NightState): NightState {
-  if (!canUnfollow(night)) return night;
-  const id = current(night).fromFollowed;
-  const posts = night.posts.map((p) => (p.fromFollowed === id ? { ...p, fromFollowed: null } : p));
-  return refreshUpcoming(ctx, { ...night, posts, followed: night.followed.filter((a) => a.id !== id), followsLeft: night.followsLeft + 1 });
-}
-
-export function followCurrent(ctx: Ctx, night: NightState): NightState {
-  if (!ctx.b.features.follow || !canFollow(night)) return night;
-  const post = current(night);
-  // Saved exactly as it is: same channel, category and tags for the rest of the run.
-  const account: FollowedAccount = { id: post.id, channelId: post.channelId, user: post.user, avatar: post.avatar, type: post.type, tags: [...post.tags] };
-  const posts = night.posts.slice();
-  posts[night.index] = { ...post, fromFollowed: account.id };
-  const n = refreshUpcoming(ctx, {
-    ...night,
-    posts,
-    followed: [...night.followed, account],
-    followsLeft: night.followsLeft - 1,
-    followedCount: night.followedCount + 1,
-  });
-  return fire(ctx, n, { type: 'follow', post: posts[night.index] });
 }
 
 export function saveCurrent(night: NightState, ctx: Ctx): NightState {
@@ -1315,13 +1256,11 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     postsSeen: night.seenCount,
     liked: night.likedCount,
     likesLeft: night.likesLeft,
-    followed: night.followedCount,
     saved: night.savedCount,
     comboHits: night.comboHits,
     batteryLeft: Math.max(0, Math.round((night.battery / night.batteryMax) * 100)),
     forgotToCharge: night.forgotToCharge,
     bestPost: night.bestPost,
-    followedChannels: night.followed,
     savedPosts: night.saved,
     target: night.target,
     passed: total >= night.target || !!saver,
@@ -1395,7 +1334,6 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       bestNight: Math.max(save.meta.bestNight, r.total),
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
-    followed: r.followedChannels,
     // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → charged to sleepRecharge and rested; fell asleep → +recharge and rested.
     batteryPct: r.reason === 'battery' ? b.night.deadRecharge : Math.min(100, r.batteryLeft + b.night.recharge),
     sleepPct: saver ? Math.round(saver.sleepPct * 100) : r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
@@ -1406,7 +1344,6 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,
       likes: s.likes + r.liked,
-      follows: s.follows + r.followed,
       saves: s.saves + r.saved,
       combos: s.combos + r.comboHits,
       fellAsleep: s.fellAsleep + (r.reason === 'asleep' ? 1 : 0),

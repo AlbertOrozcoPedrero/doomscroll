@@ -23,7 +23,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const UPGRADES: UpgradeDef[] = [
   { id: 'likes', name: 'More Likes', emoji: '❤️', describe: (l, b) => `${b.start.likes + l * b.perLevel.likes} [icon:heart] per night` },
-  { id: 'follows', name: 'More Follows', emoji: '➕', describe: (l, b) => `Follow up to ${plural(b.start.follows + l * b.perLevel.follows, 'account')}` },
   // saves refill every night; saved posts stay saved across nights until you show them
   { id: 'saves', name: 'Save for Later', emoji: '🔖', describe: (l, b) => `${b.start.saves + l * b.perLevel.saves} [icon:bookmark] per night` },
   { id: 'battery', name: 'Bigger Battery', emoji: '🔋', describe: (l, b) => `Max battery ${b.start.battery + l * b.perLevel.battery}%` },
@@ -78,13 +77,12 @@ export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.cate
 export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
 /**
  * Account upgrades that are offered (vouchers, Upgrade items, the Account list): not the ones of a feature that's off
- * (More Follows, Save for Later) nor the ones the deck made pointless (Algorithm Hack: rare / viral odds,
+ * (Save for Later) nor the ones the deck made pointless (Algorithm Hack: rare / viral odds,
  * Ad Blocker: ad frequency). Their code stays.
  */
 export const DECK_RETIRED_UPGRADES: UpgradeId[] = ['algorithm', 'adblock'];
 export function upgradeOffered(id: UpgradeId, b: Balance): boolean {
   if (DECK_RETIRED_UPGRADES.includes(id)) return false;
-  if (id === 'follows') return b.features.follow;
   if (id === 'saves') return b.features.save;
   if (id === 'battery') return b.features.battery;
   return true;
@@ -140,11 +138,6 @@ export function buyCategoryPerk(save: SaveData, type: TypeId, action: PerkAction
   return { ...save, clout: save.clout - c, [field]: { ...save[field], [type]: level + 1 } };
 }
 
-export const unfollow = (save: SaveData, accountId: string): SaveData => ({
-  ...save,
-  followed: save.followed.filter((a) => a.id !== accountId),
-});
-
 const fill = <K extends string>(keys: K[], v: number) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const defaultTypeRecord = (v: number) => fill(TYPE_IDS, v);
 export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
@@ -161,11 +154,10 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
-    upgrades: { battery: 0, likes: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
+    upgrades: { battery: 0, likes: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
     typeBias: defaultTypeRecord(0),
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),
-    followed: [],
     batteryPct: 100,
     sleepPct: 0,
     saved: [],
@@ -173,7 +165,6 @@ export function newSave(seed = newPlayerSeed()): SaveData {
       nights: 0,
       postsSeen: 0,
       likes: 0,
-      follows: 0,
       saves: 0,
       combos: 0,
       fellAsleep: 0,

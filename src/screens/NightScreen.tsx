@@ -14,7 +14,6 @@ import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
 import { FriendsPanel } from '../components/NightPanels';
-import { FollowingPanel } from '../components/Following';
 import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
@@ -35,7 +34,7 @@ import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
 import { FRIEND_MAP } from '../game/friends';
-import { canFollow, describePlayable, followSlots, projectedTotal, shareTargets, sharesLeft, upcomingPosts } from '../game/engine';
+import { describePlayable, projectedTotal, shareTargets, sharesLeft, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -371,8 +370,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
-      follow: () => A().follow(),
-      unfollow: () => A().unfollow(),
       save: () => A().toggleSave(),
       share: () => A().open('share'),
       items: () => A().open('items'),
@@ -385,12 +382,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ctx, night.index, night.posts, night.buffs, night.runDelta, night.followed, night.comebacks, night.ended],
+    [ctx, night.index, night.posts, night.buffs, night.runDelta, night.comebacks, night.ended],
   );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
-    () => ({ likes: night.likesLeft, follows: night.followsLeft, saves: night.savesLeft }),
-    [night.likesLeft, night.followsLeft, night.savesLeft],
+    () => ({ likes: night.likesLeft, saves: night.savesLeft }),
+    [night.likesLeft, night.savesLeft],
   );
   // posts start below the HUD: its measured height (incl. the active-effects banner row), never less than the estimate
   const [hudH, setHudH] = useState(0);
@@ -431,11 +428,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             topOffset={topOffset}
             bottomInset={insets.bottom}
             counts={counts}
-            canFollow={canFollow(night)}
-            isFollowing={!!p.fromFollowed && night.followed.some((a) => a.id === p.fromFollowed)}
             onLike={postActions.like}
-            onFollow={postActions.follow}
-            onUnfollow={postActions.unfollow}
             onSave={postActions.save}
             canShare={shareTargets(ctx, night, p).length > 0}
             shareOnlyMum={(() => {
@@ -484,7 +477,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
               unfriendValue={(id) => unfriendValue(save, id)}
             />
           )}
-          {tab === 'following' && <FollowingPanel accounts={night.followed} slots={followSlots(ctx)} topOffset={topOffset} />}
           {/* tap outside the active-effects dropdown to close it */}
           {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
           {/* a feed item's pick: blocks the night under the HUD (its friends / items bar stays usable) */}
@@ -514,7 +506,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             itemValue={(k) => itemSellValue(save, k)}
             friendValue={(id) => unfriendValue(save, id)}
             pickOpen={overlay === 'deckPick'}
-            followingCount={night.followed.length}
             onTab={(t) => A().setTab(t)}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}

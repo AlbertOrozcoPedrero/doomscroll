@@ -23,7 +23,6 @@ export type FriendFxId =
 /**
  * Feature flags: a feature that's off is hidden (its button) and never rolled (its bonus); its code stays.
  *   share      the Share button and every post's share bonus
- *   follow     the Follow button (and followed accounts in the feed)
  *   save       the Save-for-later button (and saved posts coming back)
  *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
  *   battery    the phone's battery: swipes drain it, 0% ends the night. Off: no battery at all (hidden, never drains,
@@ -32,7 +31,6 @@ export type FriendFxId =
  */
 export interface Features {
   share: boolean;
-  follow: boolean;
   save: boolean;
   likeBonus: boolean;
   battery: boolean;
@@ -77,9 +75,9 @@ export interface Balance {
   /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
-  start: { likes: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
+  start: { likes: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
-  perLevel: { likes: number; follows: number; saves: number; battery: number; foresee: number };
+  perLevel: { likes: number; saves: number; battery: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
   foresee: { max: number; maxLevel: number };
   maxUpgradeLevel: number;
@@ -491,8 +489,6 @@ export interface Balance {
     sameTypeChance: number;
   };
 
-  /** Followed accounts: chance that a post of their category comes from one of them */
-  follow: { chance: number };
   /**
    * Sharing a post with a friend of its category (one share per friend per night). Every post has one
    * share bonus, rolled with `weights`: 🧠, less sleepiness, "the next [X] post", a free item or a free pack.
@@ -534,7 +530,6 @@ export interface Balance {
     growth: number;
     battery: number;
     likes: number;
-    follows: number;
     saves: number;
     coffee: number;
     algorithm: number;
@@ -554,7 +549,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
-  features: { share: false, follow: false, save: false, likeBonus: false, battery: false },
+  features: { share: false, save: false, likeBonus: false, battery: false },
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
@@ -569,8 +564,8 @@ export const BASE: Balance = {
     spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
   },
-  start: { likes: 5, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
-  perLevel: { likes: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
+  start: { likes: 5, saves: 0, shares: 1, battery: 100, foresee: 0 },
+  perLevel: { likes: 1, saves: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
 
@@ -805,7 +800,6 @@ export const BASE: Balance = {
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
-  follow: { chance: 0.08 },
   share: { weights: { dopamine: 4, sleep: 1.5, next: 2.5, item: 1.5, pack: 0.6 }, dopamineMult: 2, dopamineMin: 10, nextBrainsMult: 0.5, nextBrainsMin: 2, sleep: 15 },
   // about 1 like in 4 on a good post carries an extra (items and packs much rarer than on shares)
   likeBonus: { chance: 0.25, weights: { sleep: 3, next: 2.5, item: 1, pack: 0.2 }, sleep: 8 },
@@ -824,7 +818,6 @@ export const BASE: Balance = {
     growth: 1.5,
     battery: 7,
     likes: 9,
-    follows: 15,
     saves: 18,
     coffee: 12,
     algorithm: 18,
@@ -870,7 +863,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
     overrides: {
       shop: { free: true, maxRefreshes: 99 },
-      start: { likes: BASE.start.likes + 1, follows: BASE.start.follows + 1, saves: BASE.start.saves + 1, shares: BASE.start.shares + 1 },
+      start: { likes: BASE.start.likes + 1, saves: BASE.start.saves + 1, shares: BASE.start.shares + 1 },
     },
   },
 };

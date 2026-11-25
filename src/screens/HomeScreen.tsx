@@ -16,8 +16,7 @@ import { OpenPack, PackModal } from '../components/PackModal';
 import { getBalance } from '../game/balance';
 import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
 import { categoryLevel, levelLabel, offeredUpgrades, upgradeMaxLevel } from '../game/economy';
-import { FollowingList } from '../components/Following';
-import { ctxFromSave, followSlots, nightTarget } from '../game/engine';
+import { ctxFromSave, nightTarget } from '../game/engine';
 import { itemInfo, itemStacks } from '../game/items';
 import {
   applyChoice,
@@ -253,9 +252,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
               )}
             </View>
             </>)}
-            <View style={{ marginTop: 18 }}>
-              <FollowingList accounts={save.followed} slots={followSlots(ctxFromSave(save))} />
-            </View>
           </>
         )}
 

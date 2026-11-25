@@ -137,18 +137,6 @@ describe('NightScreen interactions', () => {
     expect(store.getState().night.likesLeft).toBe(6);
   });
 
-  it('follow (1) → Following → tap again unfollows', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ type: 'travel', tags: ['wanderlust'] }), followsLeft: 1 });
-    await show(save, store);
-    expect(screen.getByText('Follow (1)')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('follow-button'));
-    expect(screen.getByTestId('unfollow-button')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('unfollow-button'));
-    expect(store.getState().night.followed).toHaveLength(0);
-    expect(screen.getByText('Follow (1)')).toBeTruthy();
-  });
-
   it('like from the rail', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ type: 'pets', likeReward: 8 }), earned: 0 });

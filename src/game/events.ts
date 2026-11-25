@@ -2,7 +2,7 @@
  * Event triggers. Friends and items can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
- *   event (seen / like / share / save / follow / combo / item / nightStart)
+ *   event (seen / like / share / save / combo / item / nightStart)
  *     → handlers on friends, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
@@ -26,17 +26,16 @@ export type GameEvent =
   | { type: 'like'; post: Post; firstOfType: boolean }
   | { type: 'share'; post: Post; friend: string }
   | { type: 'save'; post: Post }
-  | { type: 'follow'; post: Post }
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
   /** You used an item */
   | { type: 'item'; key: string };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'save', 'follow', 'combo', 'item'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'save', 'combo', 'item'];
 
-export type Charge = 'likes' | 'saves' | 'shares' | 'follows';
-export const CHARGES: Charge[] = ['likes', 'saves', 'shares', 'follows'];
+export type Charge = 'likes' | 'saves' | 'shares';
+export const CHARGES: Charge[] = ['likes', 'saves', 'shares'];
 
 /** Everything an event (or an item) can do. Tonight-only unless it says "run". */
 export type Action =
@@ -136,7 +135,7 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
 export const RANDOM_PACK_NAME: Record<string, string> = { 'random-basic': 'Mystery Pack', 'random-trending': 'Trending Mystery Pack', 'random-viral': 'Viral Mystery Pack' };
 
 // ---------- describing ----------
-const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', saves: 'bookmark', shares: 'share', follows: 'plus' };
+const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', saves: 'bookmark', shares: 'share' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
 
 /** Token text for an action ("[see] [type:pets] [+10] tonight"). */
@@ -225,7 +224,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v) };
       else if (a.charge === 'saves') n = { ...night, savesLeft: Math.max(0, night.savesLeft + v) };
       else if (a.charge === 'shares') n = { ...night, shareCharges: Math.max(0, (night.shareCharges ?? 0) + v) };
-      else if (a.charge === 'follows') n = { ...night, followsLeft: Math.max(0, night.followsLeft + v) };
       break;
     }
     case 'combo': {

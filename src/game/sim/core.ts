@@ -2,7 +2,7 @@
  * Balance simulation lab: the run player.
  *
  * Plays whole runs (nights + mornings) with a Policy (a bot) making every decision a player makes:
- * per post (like / share / save / follow / items / play), free packs and prizes,
+ * per post (like / share / save / items / play), free packs and prizes,
  * the morning shop (offers, packs, vouchers, refresh) and skipping nights.
  *
  * Every decision is logged as a `Decision` with the same shape real-player telemetry will use later
@@ -66,7 +66,6 @@ export const COMPONENTS = [
   'likes',
   'shares',
   'saves',
-  'follows',
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
@@ -82,7 +81,6 @@ export const COMPONENT_LABEL: Record<Component, string> = {
   likes: 'Likes',
   shares: 'Shares',
   saves: 'Saves',
-  follows: 'Follows',
 };
 
 export interface SimParams {

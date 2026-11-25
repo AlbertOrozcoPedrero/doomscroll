@@ -69,18 +69,6 @@ describe('share', () => {
   });
 });
 
-describe('follow', () => {
-  it('follow (1) → Following, tap again unfollows and gives the follow back', () => {
-    const st = makeNightStore(makeSave(), { current: postOf({ id: 'acc', type: 'travel', tags: ['wanderlust'] }), followsLeft: 1 });
-    st.getState().follow();
-    expect(st.getState().night.followed).toHaveLength(1);
-    expect(st.getState().night.followsLeft).toBe(0);
-    st.getState().unfollow();
-    expect(st.getState().night.followed).toHaveLength(0);
-    expect(st.getState().night.followsLeft).toBe(1);
-  });
-});
-
 describe('items', () => {
   it('Friend Request / Upgrade Token change your save right away and say who you got', () => {
     const st = makeNightStore(makeSave({ friends: ['mum'] }), { items: ['friendrequest', 'upgradetoken'] });

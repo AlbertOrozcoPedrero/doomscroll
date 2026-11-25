@@ -50,7 +50,6 @@ interface Props {
   onOpenItems: () => void;
   tab: NightTab;
   friendsCount: number;
-  followingCount: number;
   /** opens / closes the active-effects dropdown */
   onActive: () => void;
   activeOpen?: boolean;
@@ -74,7 +73,7 @@ interface Props {
   hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -129,17 +128,6 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
             </View>
           </View>
         </Pressable>
-        {/* Following: only with the Follow feature on (balance → features) */}
-        {getBalance().features.follow && (
-          <Pressable onPress={() => onTab('following')} disabled={followingCount === 0} hitSlop={8} testID="tab-following">
-            <View style={[styles.friendsTab, followingCount === 0 && styles.tabOff]}>
-              <Text style={[styles.tab, tab === 'following' && styles.tabActive]}>Following</Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countText}>{followingCount}</Text>
-              </View>
-            </View>
-          </Pressable>
-        )}
       </View>
 
       {/* your friends as story avatars (tap: their card; drag: reorder) */}

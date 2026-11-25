@@ -13,10 +13,8 @@
  */
 import { TYPE_MAP, TYPES } from '../content';
 import {
-  canFollow,
   comboMatches,
   Ctx,
-  followCurrent,
   isInteractive,
   likeCurrent,
   saveCurrent,
@@ -152,9 +150,6 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
   // save it for tomorrow (after like / share: a save rules those out)?
   const q = cur(n);
   if (!off.has('saves') && n.savesLeft > 0 && !q.saved && !q.comeback && (q.rarity !== 'common' || v >= 2 * (q.gen?.likeReward ?? q.likeReward))) n = saveCurrent(n, ctx);
-  // follow?
-  const pet = st.pet?.(save);
-  if (!off.has('follows') && canFollow(n) && (pet ? q.type === pet : q.rarity !== 'common')) n = followCurrent(ctx, n);
   return n;
 }
 
@@ -290,7 +285,6 @@ export const randomBot: Policy = {
     const t = off.has('shares') ? [] : shareTargets(ctx, n);
     if (t.length && r() < 0.5) n = shareCurrent(ctx, n, pick(r, t));
     if (!off.has('saves') && r() < 0.1) n = saveCurrent(n, ctx);
-    if (!off.has('follows') && canFollow(n) && r() < 0.05) n = followCurrent(ctx, n);
     return n;
   },
   pickCards(save, choices, picks, env) {

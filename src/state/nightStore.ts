@@ -9,7 +9,6 @@
  */
 import { createStore, StoreApi } from 'zustand/vanilla';
 import {
-  canFollow,
   canPlay,
   describePlayable,
   eventRoll,
@@ -19,7 +18,6 @@ import {
   ctxFromSave,
   endOutcome,
   finishNight,
-  followCurrent,
   likeCurrent,
   nextPost,
   revive,
@@ -28,7 +26,6 @@ import {
   startNight,
   tick,
   toggleSave,
-  unfollowCurrent,
   useItem,
   useDeckItem,
   deckItemChoices,
@@ -42,7 +39,7 @@ import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, applyGrant, giftPack, itemSellValue, OpenPack, PRIZE_PACK, prizeChoices, unfriend, unfriendValue } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
-export type NightTab = 'foryou' | 'friends' | 'following';
+export type NightTab = 'foryou' | 'friends';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
 export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
@@ -133,8 +130,6 @@ export interface NightStoreState {
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
-  follow(): void;
-  unfollow(): void;
   toggleSave(): void;
   shareTo(friendId: string): void;
   useItem(index: number): void;
@@ -185,7 +180,7 @@ export interface NightStoreState {
 export type NightStore = StoreApi<NightStoreState>;
 
 const tabCount = (s: Pick<NightStoreState, 'tab' | 'save' | 'night'>) =>
-  s.tab === 'friends' ? s.save.friends.length : s.tab === 'following' ? s.night.followed.length : 1;
+  s.tab === 'friends' ? s.save.friends.length : 1;
 
 export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Partial<Pick<NightStoreState, 'night' | 'phase' | 'overlay' | 'tab'>>): NightStore {
   const fx = deps.fx ?? (() => {});
@@ -336,14 +331,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
-      follow: () => {
-        if (act((n, ctx) => (canFollow(n) ? followCurrent(ctx, n) : n))) {
-          fx({ type: 'haptic', kind: 'light' });
-        }
-      },
-      unfollow: () => {
-        if (act((n, ctx) => unfollowCurrent(ctx, n))) fx({ type: 'haptic', kind: 'light' });
-      },
       toggleSave: () => {
         if (act((n, ctx) => toggleSave(n, ctx))) {
           fx({ type: 'haptic', kind: 'light' });
@@ -450,8 +437,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       setTab: (t) => {
         const s = get();
         if (t !== 'foryou' && tabCount({ ...s, tab: t }) === 0) return;
-        // Following only with the Follow feature on
-        if (t === 'following' && !s.ctx.b.features.follow) return;
         set({ tab: t });
         if (t === 'foryou') afterOverlay();
       },

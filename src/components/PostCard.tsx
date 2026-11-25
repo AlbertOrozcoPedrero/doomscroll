@@ -27,7 +27,6 @@ import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
-  follows: number;
   saves: number;
 }
 
@@ -38,11 +37,7 @@ interface Props {
   topOffset: number;
   bottomInset: number;
   counts: Counts;
-  canFollow: boolean;
-  isFollowing: boolean;
   onLike: () => void;
-  onFollow: () => void;
-  onUnfollow: () => void;
   onSave: () => void;
   /** Bento layout: the 'what's active' tile at the top of the bento (only on the post on screen) */
   activeTile?: React.ReactNode;
@@ -592,7 +587,7 @@ function PostCardBase(p: Props) {
 
 
       {/* Right column: like, share (per-night actions), then save and items (used up for good), then options.
-          Share, Save and Follow only show with their feature flag on (balance → features). */}
+          Share and Save only show with their feature flag on (balance → features). */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {interactive && (
           <>
@@ -608,7 +603,7 @@ function PostCardBase(p: Props) {
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 
-      {/* Bottom: avatar + channel + Follow, then a one-line description */}
+      {/* Bottom: avatar + channel, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
         <View style={styles.channelRow}>
           <View style={styles.avatar}>
@@ -617,17 +612,6 @@ function PostCardBase(p: Props) {
           <Text style={styles.handle} numberOfLines={1}>
             {interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored'}
           </Text>
-          {interactive && features.follow &&
-            (p.isFollowing ? (
-              // tap again to unfollow (frees the follow)
-              <Pressable onPress={p.onUnfollow} style={[styles.followBtn, styles.followingBtn]} testID="unfollow-button">
-                <Text style={styles.followText}>Following</Text>
-              </Pressable>
-            ) : (
-              <Pressable onPress={p.onFollow} disabled={!p.canFollow} style={[styles.followBtn, !p.canFollow && styles.followDisabled]} testID="follow-button">
-                <Text style={styles.followText}>{`Follow (${counts.follows})`}</Text>
-              </Pressable>
-            ))}
         </View>
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
@@ -775,12 +759,6 @@ const styles = StyleSheet.create({
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
   avatarText: { fontSize: 18 },
   handle: { color: '#fff', fontWeight: '800', fontSize: 15, flexShrink: 1, ...shadow },
-  followBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderColor: '#fff', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 4 },
-  followingBtn: { borderColor: 'rgba(255,255,255,0.5)' },
-  followDisabled: { opacity: 0.45 },
-  followText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  followCount: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 7, paddingHorizontal: 5 },
-  followCountText: { color: '#fff', fontWeight: '900', fontSize: 11 },
   caption: { color: '#fff', fontSize: 14, ...shadow },
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
 });

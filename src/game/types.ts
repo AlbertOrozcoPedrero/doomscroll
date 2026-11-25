@@ -203,8 +203,6 @@ export interface Post {
   shareUp?: number;
   /** Rewards as generated, before seeing it (a saved post coming back starts from these) */
   gen?: { viewReward: number; likeReward: number; viewSteps: Step[]; likeSteps: Step[] };
-  /** Id of the followed account this post comes from (null = not followed) */
-  fromFollowed: string | null;
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
   /** Bonus for sharing this post with a friend of its category */
@@ -238,7 +236,6 @@ export interface Post {
 export interface Upgrades {
   battery: number;
   likes: number;
-  follows: number;
   saves: number;
   coffee: number;
   algorithm: number;
@@ -252,7 +249,6 @@ export interface Stats {
   nights: number;
   postsSeen: number;
   likes: number;
-  follows: number;
   saves: number;
   combos: number;
   fellAsleep: number;
@@ -302,8 +298,6 @@ export interface PostSpec {
   likeBonus?: BonusKind | null;
   /** A playable ad with this minigame */
   playable?: string;
-  /** From one of your followed accounts of this category */
-  followed?: boolean;
   /** Base values (before rarity) */
   view?: number;
   like?: number;
@@ -341,8 +335,6 @@ export interface SaveData {
   catSeen: Record<TypeId, number>;
   /** Category upgrade levels: bonus 🧠 when a post of that category is LIKED */
   catLike: Record<TypeId, number>;
-  /** Accounts you follow this run (exact channel + category + tags) */
-  followed: FollowedAccount[];
   /** Battery % the phone has at the start of the next night (it carries over; +recharge between nights) */
   batteryPct: number;
   /** Sleepiness you start the next night with */
@@ -398,7 +390,6 @@ export interface NightState {
   forgotToCharge: boolean;
   sleepiness: number;
   likesLeft: number;
-  followsLeft: number;
   savesLeft: number;
   earned: number;
   /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
@@ -406,11 +397,9 @@ export interface NightState {
   index: number;
   seenCount: number;
   likedCount: number;
-  followedCount: number;
   savedCount: number;
   comboHits: number;
   typeSeen: Partial<Record<TypeId, number>>;
-  followed: FollowedAccount[];
   /** Share charges left tonight (each share also needs a friend of the post's category) */
   shareCharges: number;
   /** Posts saved tonight (each may come back tomorrow) */
@@ -499,13 +488,11 @@ export interface NightResult {
   total: number;
   postsSeen: number;
   liked: number;
-  followed: number;
   saved: number;
   comboHits: number;
   batteryLeft: number;
   forgotToCharge: boolean;
   bestPost: NightState['bestPost'];
-  followedChannels: FollowedAccount[];
   savedPosts: Post[];
   target: number;
   passed: boolean;
@@ -530,16 +517,6 @@ export interface NightResult {
   likesLeft?: number;
   /** Clout filters gave tonight (Sparkle, Gold Hour) */
   filterClout?: number;
-}
-
-/** A followed account: saved exactly as it was when you followed it (channel, category and tags). */
-export interface FollowedAccount {
-  id: string;
-  channelId: string;
-  user: string;
-  avatar: string;
-  type: TypeId;
-  tags: TagId[];
 }
 
 /** A rolled Play / Lose effect: what it does and how it reads */
