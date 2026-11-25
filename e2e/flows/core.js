@@ -50,9 +50,18 @@ module.exports = {
     await p.waitFor('confirm-modal');
     await p.tap('confirm-cancel');
     await p.gone('confirm-modal');
-    const before = await p.text('post-type');
-    for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(150); }
-    check('swiping still works after the modals', before !== (await p.text('post-type')));
+    // (by the post's index on screen: two posts in a row often share a category)
+    const onScreen = () => page.evaluate(() => {
+      const top = [...document.querySelectorAll('[data-testid^="post-"]')].filter((e) => /^post-\d+$/.test(e.getAttribute('data-testid'))).find((e) => Math.abs(e.getBoundingClientRect().top) < 120);
+      return top ? Number(top.getAttribute('data-testid').slice(5)) : -1;
+    });
+    const before = await onScreen();
+    for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(200); }
+    await page.waitForFunction((b) => {
+      const top = [...document.querySelectorAll('[data-testid^="post-"]')].filter((e) => /^post-\d+$/.test(e.getAttribute('data-testid'))).find((e) => Math.abs(e.getBoundingClientRect().top) < 120);
+      return top && Number(top.getAttribute('data-testid').slice(5)) > b;
+    }, before, { timeout: 3000 }).catch(() => {});
+    check('swiping still works after the modals', (await onScreen()) > before);
 
     // scroll (liking on the way) until the night ends by itself
     for (let i = 0; i < 200 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {
