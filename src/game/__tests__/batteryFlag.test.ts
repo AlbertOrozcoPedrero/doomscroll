@@ -87,3 +87,23 @@ describe('battery flag', () => {
     for (const f of FRIENDS) expect(f.hooks.batteryMult).toBeUndefined();
   });
 });
+
+describe('what\'s off isn\'t shown anywhere', () => {
+  const { collectionEntries } = require('../collection') as typeof import('../collection');
+  const { migrateSave } = require('../storage') as typeof import('../storage');
+
+  it('the collection lists no battery items, battery upgrade or retired / battery bosses', () => {
+    const ids = collectionEntries().map((e) => `${e.tab}:${e.id}`);
+    for (const id of ['items:powerbank', 'items:charger', 'upgrades:battery', 'upgrades:reports', 'upgrades:algorithm', 'bosses:lowpower', 'bosses:dimscreen', 'bosses:adbreak', 'bosses:quietchat']) expect(ids).not.toContain(id);
+    expect(ids).toContain('items:espresso');
+    expect(ids).toContain('bosses:burnout');
+  });
+
+  it('battery items leave your bag and the shop when a save loads (15 🧠 back each)', () => {
+    const s = makeSave({ items: ['powerbank', 'espresso', 'charger'], dopamine: 0, shop: { day: 1, rerolls: 0, offers: [{ id: 'o', kind: 'items', key: 'powerbank', sold: false }], packs: [] } });
+    const m = migrateSave(s);
+    expect(m.items).toEqual(['espresso']);
+    expect(m.dopamine).toBe(30);
+    expect(m.shop!.offers).toEqual([]);
+  });
+});

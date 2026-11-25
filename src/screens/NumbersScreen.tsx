@@ -14,7 +14,7 @@ import { TYPES_DISPLAY } from '../game/content';
 import { UPGRADES, upgradeMaxLevel } from '../game/economy';
 import { targetFor } from '../game/engine';
 import { PAIRS } from '../game/friends';
-import { allItemKeys, itemInfo, ItemRarity } from '../game/items';
+import { itemInfo, ItemRarity, offeredItemKeys } from '../game/items';
 import { LOCATION_EVENTS } from '../game/locationEvents';
 import { LOCATION_MAP } from '../game/locations';
 import { MINIGAMES } from '../game/minigames';
@@ -101,7 +101,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
 
   // ---- items ----
   const rarities: ItemRarity[] = ['common', 'uncommon', 'rare', 'legend'];
-  const keys = allItemKeys();
+  const keys = offeredItemKeys(b);
   const totalItemW = keys.reduce((a, k) => a + b.items.rarityWeights[itemInfo(k, b).rarity], 0);
 
   // ---- shop ----

@@ -43,10 +43,12 @@ export const OFF_BOSSES: BossId[] = ['adbreak', 'quietchat'];
  *  With fewer bosses than weeks, they repeat (bossFor goes round the order). */
 export const BATTERY_BOSSES: BossId[] = ['lowpower', 'dimscreen'];
 
+/** Is this boss in the game right now (rolled, listed)? Not the retired ones, nor the battery ones with the battery off */
+export const bossInGame = (id: BossId, b = BASE) => !OFF_BOSSES.includes(id) && (b.features.battery || !BATTERY_BOSSES.includes(id));
+
 export function bossOrderFor(seed: number, weeks = BASE.run.weeks, tier: BossTier = 'major'): BossId[] {
   const rng = rngFor(seed, tier === 'major' ? 'bosses' : 'minor-bosses');
-  const off = [...OFF_BOSSES, ...(BASE.features.battery ? [] : BATTERY_BOSSES)];
-  const ids = BOSSES.filter((b) => b.tier === tier && !off.includes(b.id)).map((b) => b.id);
+  const ids = BOSSES.filter((b) => b.tier === tier && bossInGame(b.id)).map((b) => b.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];

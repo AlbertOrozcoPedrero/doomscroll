@@ -7,13 +7,13 @@
  *   types   the categories it mentions ([type:x] in its text, and a friend's share category)
  *   values  which value it touches: Seen, Like and/or Share
  */
-import { APPS, AppHooks } from './apps';
+import { APPS, APPS_ENABLED, AppHooks } from './apps';
 import { BASE, Balance } from './balance';
-import { BOSSES } from './bosses';
+import { BOSSES, bossInGame } from './bosses';
 import { TYPE_MAP, TYPES } from './content';
-import { UPGRADES, levelLabel, upgradeMaxLevel } from './economy';
+import { offeredUpgrades, levelLabel, upgradeMaxLevel } from './economy';
 import { FRIENDS } from './friends';
-import { allItemKeys, ITEM_FAMILIES, itemInfo } from './items';
+import { GOOD_TYPES, ITEM_FAMILIES, itemInfo, offeredItemKeys } from './items';
 import { TypeId } from './types';
 
 export type CollectionTab = 'friends' | 'apps' | 'items' | 'upgrades' | 'bosses';
@@ -96,6 +96,7 @@ function effectGroup(h: AppHooks, text: string, special?: boolean): string {
   return 'dopamine';
 }
 
+/** Everything in the game right now: what's off (feature flags) or retired with the deck redesign isn't listed */
 export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   const out: CollectionEntry[] = [];
   for (const f of FRIENDS) {
@@ -113,7 +114,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
       look: { kind: 'friend', id: f.id },
     });
   }
-  for (const a of APPS) {
+  for (const a of APPS_ENABLED ? APPS : []) {
     out.push({
       id: a.id,
       tab: 'apps',
@@ -126,7 +127,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
       look: { kind: 'app', id: a.id },
     });
   }
-  for (const key of allItemKeys()) {
+  for (const key of offeredItemKeys(b)) {
     const it = itemInfo(key, b);
     out.push({
       id: key,
@@ -140,16 +141,16 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
       look: { kind: 'item', id: key },
     });
   }
-  for (const u of UPGRADES) {
+  for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);
     out.push({ id: u.id, tab: 'upgrades', name: `${u.name} · ${levelLabel(1, upgradeMaxLevel(u.id, b))}`, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.emoji } });
   }
   // category upgrades are off for now (no offers, skip rewards or Level Up items): not listed
-  for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => x.positive) : []) {
+  for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => GOOD_TYPES.includes(x.id)) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
     out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
   }
-  for (const bo of BOSSES) {
+  for (const bo of BOSSES.filter((x) => bossInGame(x.id, b))) {
     out.push({ id: bo.id, tab: 'bosses', name: bo.name, description: bo.description, group: bo.tier, types: typesIn(bo.description), values: valuesIn(bo.description), look: { kind: 'emoji', id: bo.icon } });
   }
   return out;

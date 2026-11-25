@@ -12,7 +12,9 @@ const retiredFriendsRefund = (ids: string[] | undefined, levels: Record<string, 
 const friendLevelsRefund = (ids: string[] | undefined, levels: Record<string, number> | undefined) =>
   (ids ?? []).filter((id) => FRIEND_MAP[id]).reduce((acc, id) => acc + 15 * Math.max(0, (levels?.[id] ?? 1) - 1), 0);
 import { DEFAULT_LOCATION, isLocationId } from './locations';
-import { isItemKey } from './items';
+import { isItemKey, offeredItemKeys } from './items';
+/** An item that's in the game now (known and offered: not the battery ones while the battery is off) */
+const liveItem = (k: string) => isItemKey(k) && offeredItemKeys().includes(k);
 import { PACK_MAP } from './shop';
 import { TYPE_MAP } from './content';
 import { DeckCard, SaveData, ShopState, TypeId } from './types';
@@ -44,7 +46,7 @@ function migrateShop(shop: ShopState | null | undefined): ShopState | null {
   const kinds = ['phone', 'feed', 'category', 'friends', 'items'];
   return {
     ...shop,
-    offers: (shop.offers ?? []).filter((o) => kinds.includes(o.kind) && (o.kind !== 'items' || isItemKey(o.key)) && !keyMentionsRetiredType(o.key)),
+    offers: (shop.offers ?? []).filter((o) => kinds.includes(o.kind) && (o.kind !== 'items' || liveItem(o.key)) && !keyMentionsRetiredType(o.key)),
     packs: (shop.packs ?? []).map((p) => ({ ...p, packId: packIdNow(p.packId) })).filter((p) => PACK_MAP[p.packId]),
   };
 }
@@ -53,7 +55,7 @@ function migrateOpenPack(op: SaveData['openPack']): SaveData['openPack'] {
   if (!op?.pack) return null;
   const pack = PACK_MAP[packIdNow(op.pack.id)];
   if (!pack || pack.kind !== op.pack.kind) return null; // e.g. an old tag perk pack
-  const choices = (op.choices ?? []).filter((c) => c && (c.kind !== 'items' || isItemKey(c.key)) && !keyMentionsRetiredType(c.key));
+  const choices = (op.choices ?? []).filter((c) => c && (c.kind !== 'items' || liveItem(c.key)) && !keyMentionsRetiredType(c.key));
   return choices.length ? { ...op, pack, choices, taken: op.taken ?? [], picksLeft: Math.min(op.picksLeft ?? 1, pack.picks) } : null;
 }
 
@@ -116,14 +118,15 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
       appLevels: p.appLevels ?? {},
       // retired items (Hype, Spotlight, Mute, post makers…) are dropped: 15 🧠 back each
-      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + friendLevelsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !isItemKey(k)).length,
+      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + friendLevelsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !liveItem(k)).length,
       shop: migrateShop(p.shop),
       openPack,
       // starter friends (none now: old saves keep your mum if they have her); retired friends are dropped (refunded above)
       friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? []).filter((id) => FRIEND_MAP[id])],
       friendLevels: undefined,
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,
-      items: (p.items ?? []).filter(isItemKey),
+      // retired items and the ones that are off (battery) leave the bag (15 🧠 back each, above)
+      items: (p.items ?? []).filter(liveItem),
       // tag buffs are gone
       nextNightBuffs: (p.nextNightBuffs ?? []).filter((b) => !(b as { tag?: string }).tag && (!b.type || isKnownType(b.type))),
       bossOrder: p.bossOrder?.length ? p.bossOrder : bossOrderFor(p.seed ?? base.seed),
