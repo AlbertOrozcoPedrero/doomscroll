@@ -215,8 +215,10 @@ export interface Post {
   seal?: SealId;
   /** #chaos: already rolled when you scrolled past it */
   chaosDone?: boolean;
-  /** Seen as the Nth post of its category in a row (streaks); 1 = no streak */
+  /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */
   streak?: number;
+  /** Like streak: liking it makes it the Nth like of its category in a row (already in its Like value; missing = no streak) */
+  likeStreak?: number;
 }
 
 export interface Upgrades {
@@ -479,6 +481,8 @@ export interface NightState {
   sealBank?: number;
   /** Tonight's streak: posts of the same category seen in a row (an ad resets it; promos and playable ads don't count) */
   streak?: { type: TypeId; count: number };
+  /** Tonight's like streak: likes of the same category in a row (liking another category resets it) */
+  likeStreak?: { type: TypeId; count: number };
 }
 
 /** Permanent changes earned during a night (from items or event actions). */

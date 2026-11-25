@@ -389,10 +389,14 @@ function PostCardBase(p: Props) {
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
-  // a streak: the Nth post of this category in a row
+  // streaks: the Nth post of this category seen in a row; the Nth like of it in a row (if you like it)
+  const sb = getBalance().streak;
   if (post.streak && post.streak > 1) {
-    const sb = getBalance().streak;
-    statusExtras.push({ icon: 'flame', color: '#ff7a3d', node: line(`Streak: ${post.streak} [type:${post.type}] in a row, +${Math.min(sb.maxMult, (post.streak - 1) * sb.perPost)} Mult`) });
+    statusExtras.push({ icon: 'flame', color: '#ff7a3d', node: line(`Seen streak: ${post.streak} [type:${post.type}] in a row, [see] +${Math.min(sb.seen.maxMult, (post.streak - 1) * sb.seen.perPost)} Mult`) });
+  }
+  if (post.likeStreak && post.likeStreak > 1) {
+    const add = Math.min(sb.like.maxMult, (post.likeStreak - 1) * sb.like.perPost);
+    statusExtras.push({ icon: 'heart', color: ICON_COLOR.heart, node: line(post.liked ? `Like streak: ${post.likeStreak} [type:${post.type}] likes in a row, [like] +${add} Mult` : `Like it: like streak of ${post.likeStreak} [type:${post.type}], [like] +${add} Mult`) });
   }
   // its seal (a hashtag, Balatro style): what it does
   if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });

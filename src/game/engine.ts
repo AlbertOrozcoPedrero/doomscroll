@@ -794,7 +794,11 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const edited = !isSponsored(post) && isInteractive(post);
   // Streak: the Nth post of the same category in a row (an ad resets it; promos / playable ads are skipped over)
   const streak = isSponsored(post) ? night.streak : post.type === 'ads' ? { type: post.type, count: 0 } : { type: post.type, count: night.streak?.type === post.type ? night.streak.count + 1 : 1 };
-  const streakMult = edited && streak && streak.count > 1 ? Math.min(b.streak.maxMult, (streak.count - 1) * b.streak.perPost) : 0;
+  const streakMult = edited && streak && streak.count > 1 ? Math.min(b.streak.seen.maxMult, (streak.count - 1) * b.streak.seen.perPost) : 0;
+  // Like streak: liking this post would make it the Nth like of its category in a row. Only the post on screen
+  // can be liked, so this is known now and already goes in its Like value (the night's count moves on the like).
+  const likeCount = edited ? (night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1) : 0;
+  const likeStreakMult = likeCount > 1 ? Math.min(b.streak.like.maxMult, (likeCount - 1) * b.streak.like.perPost) : 0;
   if (edited && post.rarity === 'rare') {
     viewReward = addStep(viewReward, ed.rarePoints, '[icon:sparkle] Rare', viewSteps);
     likeReward = addStep(likeReward, ed.rarePoints, '[icon:sparkle] Rare', likeSteps);
@@ -852,14 +856,12 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
   viewReward = addStep(viewReward, comboAdd, '🔗 Combo', viewSteps);
-  // +Mult: Trending and the streak, added together, before combos' ×Mult
+  // +Mult pool, before combos' ×Mult: Trending, plus the Seen streak on Seen and the Like streak on Like
   const trendMult = edited && post.rarity === 'trending' ? ed.trendingMult : 0;
-  const plusMult = trendMult + streakMult;
-  if (plusMult > 0) {
-    const label = [trendMult ? `[icon:bolt] Trending +${trendMult}` : '', streakMult ? `🔥 Streak ×${streak!.count} +${streakMult}` : ''].filter(Boolean).join(' · ') + ' Mult';
-    viewReward = multStep(viewReward, 1 + plusMult, label, viewSteps);
-    likeReward = multStep(likeReward, 1 + plusMult, label, likeSteps);
-  }
+  const pool = (streakLabel: string, streakAdd: number) =>
+    [trendMult ? `[icon:bolt] Trending +${trendMult}` : '', streakAdd ? `${streakLabel} +${streakAdd}` : ''].filter(Boolean).join(' · ') + ' Mult';
+  if (trendMult + streakMult > 0) viewReward = multStep(viewReward, 1 + trendMult + streakMult, pool(`🔥 Seen streak ×${streak?.count}`, streakMult), viewSteps);
+  if (trendMult + likeStreakMult > 0) likeReward = multStep(likeReward, 1 + trendMult + likeStreakMult, pool(`❤️ Like streak ×${likeCount}`, likeStreakMult), likeSteps);
   if (boost > 1) {
     viewReward = multStep(viewReward, boost, '🔗 Combo', viewSteps);
     likeReward = multStep(likeReward, boost, '🔗 Combo', likeSteps);
@@ -927,7 +929,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ownLike = ownLike > 0 ? Math.round(ownLike * ownM) : ownLike;
   }
 
-  const seen: Post = { ...post, seen: true, ...(streak && streak.count > 1 ? { streak: streak.count } : {}), viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(streak && streak.count > 1 ? { streak: streak.count } : {}), ...(likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -1181,6 +1183,8 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
+    // like streak: one more like of this category in a row (another category starts a new one)
+    likeStreak: { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
     earned: night.earned + post.likeReward,
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
