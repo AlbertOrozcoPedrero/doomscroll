@@ -1,6 +1,6 @@
 /**
  * Items: one-use consumables. You get them from item offers, Item packs, skip rewards and gifts,
- * keep as many as you like (`items.slots`), and use them during a night from the bag button.
+ * keep up to `items.slots` (3; a full bag takes no more), and use them during a night from the items bar.
  * Each one is a list of event actions (events.ts), except the friend / upgrade grants (the night store
  * applies those to your save). Odds and prices go by rarity (balance → items.rarityWeights, shop.itemPrice):
  *
@@ -264,12 +264,10 @@ export const itemsByFamily = () => ITEM_FAMILIES.map((f) => ({ ...f, defs: DEFS.
 
 export const itemsFull = (save: SaveData) => save.items.length >= runBalance(save).items.slots;
 
-/** Adds an item; when the bag is full the oldest one is dropped. */
+/** Adds an item; a full bag (items.slots, 3) takes no more (Balatro): nothing changes. */
 export function addItem(save: SaveData, key: string): SaveData {
-  if (!isItemKey(key)) return save;
-  const slots = runBalance(save).items.slots;
-  const items = [...save.items, key];
-  return { ...save, items: items.slice(Math.max(0, items.length - slots)) };
+  if (!isItemKey(key) || itemsFull(save)) return save;
+  return { ...save, items: [...save.items, key] };
 }
 
 const RARITY_ORDER: Record<ItemRarity, number> = { common: 0, uncommon: 1, rare: 2, legend: 3 };

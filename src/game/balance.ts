@@ -615,8 +615,8 @@ export const BASE: Balance = {
   run: { weeks: 3 },
 
   items: {
-    // no limit: the bag holds as many as you get
-    slots: UNLIMITED_SLOTS,
+    // 3 at most (Balatro-like); the items bar shows the empty slots dashed
+    slots: 3, // Balatro-like: 3 items at most (a full bag takes no more)
     // per item, by rarity: about 54% common, 34% uncommon, 11% rare, 1.6% legend (5 / 8 / 8 / 4 items)
     rarityWeights: { common: 8, uncommon: 4, rare: 1.5, legend: 0.4 },
     powerBankBatteryPct: 15,
@@ -796,9 +796,9 @@ export const BASE: Balance = {
   // no max apps/friends by default (99 = unlimited; the UI hides the limit)
   apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 2, uncommon: 3, rare: 5 } },
 
-  // 5 friends at most: they all sit in the story bar on top of the feed
+  // 6 friends at most: they all sit in the story bar on top of the feed
   // rarity shares kept from the old per-friend weights (24 commons ×0.6, 18 uncommons ×0.3, 18 rares ×0.1, your dad as a rare)
-  friends: { slots: 5, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 2, uncommon: 3, rare: 5 } },
+  friends: { slots: 6, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 2, uncommon: 3, rare: 5 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 

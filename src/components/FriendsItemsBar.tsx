@@ -3,38 +3,41 @@
  *   Friends showing: the switch (bag icon) sits static at the right end of the bar.
  *   Tap it: it slides to the left end, the friends slide out to the left and your items slide in after it;
  *   the switch now shows the friends icon. Tap again: back the other way. A quick slide (~220 ms, native driver).
+ * The items: one per slot (3), the free ones as dashed rounded squares (like the friends' dashed rings).
  * Tap an item: its card (name, what it does) with Use; using it works like the items sheet (deck items open
  * their pick). The friends' drag-to-reorder and cards stay as they were (FriendsBar).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FriendsBar } from './FriendsBar';
 import { ItemTile } from './ItemTile';
 import { Icon } from './Icons';
 import { RichText } from './Chips';
-import { itemInfo, itemStacks } from '../game/items';
+import { itemInfo } from '../game/items';
 import { colors } from '../theme';
 
 const SIZE = 36;
-const SLOT = SIZE + 16;
+const SLOT = SIZE + 10; // same as FriendsBar
 const SLIDE_MS = 220;
 
-/** Your items as a row of tiles (stacked: the same item once, with its count) */
-function ItemsRow({ items, onPick }: { items: string[]; onPick: (key: string, index: number) => void }) {
-  if (!items.length) return <Text style={styles.empty}>No items yet</Text>;
+/** Your items, one per slot, and the free slots as dashed rounded squares (like the friends' dashed rings) */
+function ItemsRow({ items, slots, onPick }: { items: string[]; slots: number; onPick: (key: string, index: number) => void }) {
+  const shown = Math.max(items.length, Math.min(slots, 6));
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.itemsRow} testID="bar-items">
-      {itemStacks(items).map(({ key, count, index }) => (
-        <Pressable key={key} onPress={() => onPick(key, index)} style={styles.itemSlot} testID={`bar-item-${key}`} accessibilityLabel={itemInfo(key).name}>
-          <ItemTile itemKey={key} size={SIZE} />
-          {count > 1 && (
-            <View style={styles.count}>
-              <Text style={styles.countText}>×{count}</Text>
-            </View>
-          )}
-        </Pressable>
-      ))}
-    </ScrollView>
+    <View style={styles.itemsRow} testID="bar-items">
+      {Array.from({ length: shown }, (_, i) => {
+        const key = items[i];
+        return key ? (
+          <Pressable key={`i${i}`} onPress={() => onPick(key, i)} style={styles.itemSlot} testID={`bar-item-${i}`} accessibilityLabel={itemInfo(key).name}>
+            <ItemTile itemKey={key} size={SIZE} />
+          </Pressable>
+        ) : (
+          <View key={`e${i}`} style={styles.itemSlot} testID={`bar-item-empty-${i}`}>
+            <View style={styles.emptySlot} />
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -43,12 +46,15 @@ export function FriendsItemsBar({
   slots,
   onReorder,
   items,
+  itemSlots,
   onUseItem,
 }: {
   friends: string[];
   slots: number;
   onReorder: (order: string[]) => void;
   items: string[];
+  /** bag size (balance → items.slots) */
+  itemSlots: number;
   onUseItem: (index: number) => void;
 }) {
   const [mode, setMode] = useState<'friends' | 'items'>('friends');
@@ -75,7 +81,7 @@ export function FriendsItemsBar({
       </Animated.View>
       {/* items: in from the right, after the switch */}
       <Animated.View style={[styles.layer, { width: w - SLOT, opacity: itemsOpacity, transform: [{ translateX: itemsX }] }]} pointerEvents={showItems ? 'auto' : 'none'}>
-        <ItemsRow items={items} onPick={(key, index) => setTip({ key, index })} />
+        <ItemsRow items={items} slots={itemSlots} onPick={(key, index) => setTip({ key, index })} />
       </Animated.View>
       {/* the switch: bag (show items) at the right, friends icon (show friends) at the left */}
       <Animated.View style={[styles.switchWrap, { transform: [{ translateX: switchX }] }]}>
@@ -121,11 +127,10 @@ export function FriendsItemsBar({
 const styles = StyleSheet.create({
   bar: { marginTop: 6, alignSelf: 'stretch' },
   layer: { position: 'absolute', left: 0, top: 0, height: SLOT, flexDirection: 'row', alignItems: 'center' },
-  itemsRow: { alignItems: 'center', paddingLeft: 6, gap: 6 },
-  itemSlot: { width: SIZE + 6, height: SLOT, alignItems: 'center', justifyContent: 'center' },
-  count: { position: 'absolute', right: -2, bottom: 2, backgroundColor: 'rgba(14,12,24,0.9)', borderRadius: 7, paddingHorizontal: 4 },
-  countText: { color: '#fff', fontWeight: '900', fontSize: 10 },
-  empty: { color: 'rgba(255,255,255,0.6)', fontSize: 13, fontWeight: '700', paddingLeft: 10 },
+  itemsRow: { flexDirection: 'row', alignItems: 'center' },
+  itemSlot: { width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
+  // a free slot: a dashed rounded square, the size of an item tile (like the friends' dashed rings)
+  emptySlot: { width: SIZE + 2, height: SIZE + 2, borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)' },
   switchWrap: { position: 'absolute', left: 0, top: 0, width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
   switch: { width: SIZE + 4, height: SIZE + 4, borderRadius: (SIZE + 4) / 2, backgroundColor: 'rgba(14,12,24,0.75)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },

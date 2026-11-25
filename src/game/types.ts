@@ -388,7 +388,7 @@ export interface SaveData {
   shop: ShopState | null;
   /** a bought pack whose cards you haven't finished picking */
   openPack?: import('./shop').OpenPack | null;
-  /** Consumables (no limit by default: items.slots) */
+  /** Consumables (at most items.slots: 3) */
   items: string[];
   /** Buffs waiting for the next night you play */
   nextNightBuffs: NightBuff[];

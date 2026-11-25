@@ -1,6 +1,6 @@
 /**
  * Friends: they sit in the friend bar and change your nights. You get them from Friend Request packs and shop offers
- * (no limit by default: balance friends.slots). Their effects are always on.
+ * (at most balance friends.slots: 6). Their effects are always on.
  * Descriptions use tokens rendered as chips: [type:x] [mult:x] [see] [like] [share] [+N] [rarity:x].
  *
  * The roster is generated from a few rules (numbers in balance.ts → friendFx, by role):

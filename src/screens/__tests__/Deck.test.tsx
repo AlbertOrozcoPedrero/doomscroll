@@ -149,7 +149,7 @@ describe('items next to friends (the bar under the HUD)', () => {
     expect(screen.queryAllByTestId('open-items')).toHaveLength(0); // no bag button on the post any more
     await fireEvent.press(screen.getByTestId('bar-switch'));
     expect(screen.getByLabelText('Show friends')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('bar-item-likecoupon'));
+    await fireEvent.press(screen.getByTestId('bar-item-0'));
     const likes = store.getState().night.likesLeft;
     await fireEvent.press(screen.getByTestId('item-tip-use'));
     expect(store.getState().night.items).toEqual(['likecoupon', 'espresso']);
@@ -163,9 +163,30 @@ describe('items next to friends (the bar under the HUD)', () => {
     const store = makeNightStore(save, { items: ['glowup'] });
     await show(save, store);
     await fireEvent.press(screen.getByTestId('bar-switch'));
-    await fireEvent.press(screen.getByTestId('bar-item-glowup'));
+    await fireEvent.press(screen.getByTestId('bar-item-0'));
     await fireEvent.press(screen.getByTestId('item-tip-use'));
     expect(store.getState().overlay).toBe('deckPick');
+  });
+});
+
+describe('bag of 3, 6 friends', () => {
+  it('the items bar shows a dashed slot for each free one (3 in all)', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { items: ['espresso'] });
+    await show(save, store);
+    await fireEvent.press(screen.getByTestId('bar-switch'));
+    expect(screen.getByTestId('bar-item-0')).toBeTruthy();
+    expect(screen.getByTestId('bar-item-empty-1')).toBeTruthy();
+    expect(screen.getByTestId('bar-item-empty-2')).toBeTruthy();
+    expect(screen.queryByTestId('bar-item-empty-3')).toBeNull();
+  });
+
+  it('the friends bar has 6 slots', async () => {
+    const save = makeSave({ friends: [] });
+    const store = makeNightStore(save);
+    await show(save, store);
+    expect(screen.getByTestId('bar-empty-5')).toBeTruthy();
+    expect(screen.queryByTestId('bar-empty-6')).toBeNull();
   });
 });
 

@@ -6,7 +6,7 @@
 import { APP_MAP, appLevel, appMaxLevel, resolveApps, sum } from './apps';
 import { runBalance } from './locations';
 import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
-import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemWeight } from './items';
+import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, shiftTypeBias, typeBiasStepCost, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
@@ -269,7 +269,8 @@ export function offerCost(save: SaveData, offer: ShopOffer): number | null {
     return typeBiasStepCost(save, type as TypeId, Number(dir) as 1 | -1);
   }
   if (offer.kind === 'friends') return friendsFull(save) || save.friends.includes(offer.key) ? null : b.shop.free ? 0 : roundPrice(b.shop.friendPrice[offerRarity(offer.key)], b);
-  if (offer.kind === 'items') return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
+  // a full bag (3 items) can't take another: "Full"
+  if (offer.kind === 'items') return itemsFull(save) ? null : b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(offer.key).rarity], b);
   const { type, action } = parseCategory(offer.key);
   if (categoryLevel(save, type, action) >= b.categoryPerk.maxLevel) return null;
   return categoryPerkCost(categoryLevel(save, type, action), b);

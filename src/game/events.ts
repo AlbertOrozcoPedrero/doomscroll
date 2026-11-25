@@ -271,8 +271,9 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       // a "Free … Pack" item won at night isn't put in the bag: the pack opens right away instead
       const gift = itemActions(a.key, b).find((x) => x.kind === 'pack');
       if (gift && gift.kind === 'pack') return applyAction(actx, night, gift, source, opts);
-      const items = [...night.items, a.key];
-      n = { ...night, items: items.slice(Math.max(0, items.length - b.items.slots)) };
+      // a full bag takes no more (Balatro): the item is lost
+      if (night.items.length >= b.items.slots) break;
+      n = { ...night, items: [...night.items, a.key] };
       break;
     }
     case 'pack': {

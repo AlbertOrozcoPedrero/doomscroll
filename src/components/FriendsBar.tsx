@@ -13,7 +13,7 @@ import { Anchor, anchorFromPress } from './Popover';
 import { colors } from '../theme';
 
 const SIZE = 36; // avatar
-const SLOT = SIZE + 16; // avatar + ring + gap
+const SLOT = SIZE + 10; // avatar + ring + gap (6 friends + the items switch fit a 375 pt screen)
 const DRAG_START = 6;
 const haptic = (f: () => Promise<void>) => {
   if (Platform.OS !== 'web') f().catch(() => {});
@@ -106,7 +106,7 @@ export function FriendsBar({ friends, slots, onReorder }: { friends: string[]; s
   useEffect(() => {
     if (!dragId.current) setOrder(friends);
   }, [friends]);
-  const shown = Math.max(order.length, Math.min(slots, 5));
+  const shown = Math.max(order.length, Math.min(slots, 6));
   // inside the bar: along it, and not much above / below it (a little slack: the bar is thin)
   const inside = (barX: number, dy: number) => barX >= 0 && barX <= shown * SLOT && Math.abs(dy) <= SLOT * 0.8;
   return (
