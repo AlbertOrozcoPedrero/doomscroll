@@ -197,7 +197,7 @@ export interface Balance {
    * post (on top of sleep.basePerPost; negative wakes you up) and how often it shows up.
    */
   categories: Record<
-    'pets' | 'memes' | 'food' | 'travel' | 'friends' | 'drama' | 'news' | 'ads' | 'crypto' | 'asmr' | 'ex' | 'fitness',
+    'pets' | 'food' | 'travel' | 'ads' | 'fitness',
     { view: [number, number]; like: [number, number]; sleep: number; weight: number }
   >;
 
@@ -555,18 +555,11 @@ export const BASE: Balance = {
   events: { maxActionsPerEvent: 8, maxActionsPerNight: 400, logSize: 40 },
 
   categories: {
-    // every good category is the same for now (their own identities come later); the bad ones stay bad
+    // every suit is the same for now (their own identities come later); ads stay bad
     pets: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    memes: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
     food: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
     travel: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    friends: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    drama: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    news: { view: [-6, -2], like: [0, 2], sleep: -4, weight: 0.9 },
     ads: { view: [-4, -2], like: [0, 0], sleep: 3.5, weight: 1 },
-    crypto: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    asmr: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    ex: { view: [-8, -4], like: [-10, -6], sleep: -5, weight: 0.35 },
     fitness: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
   },
 
@@ -666,7 +659,7 @@ export const BASE: Balance = {
     whackPost: { good: 20, maxStrikes: 3, cols: 3, rows: 3, gapStart: 0.85, gapEnd: 0.42, upStart: 1.5, upEnd: 0.8, maxUp: 3, bombStart: 0.25, bombEnd: 0.4 },
     // timed puzzles, ~20 s each (good posts only in Feed Sort and Post Crush)
     feedSort: { seconds: 20, kinds: 3, depth: 4, empty: 2, minMoves: 6, maxMoves: 8 },
-    postCrush: { seconds: 20, goal: 50, cols: 6, rows: 7, kinds: 5, badStart: 3, badChance: 0.06, badMax: 4 },
+    postCrush: { seconds: 20, goal: 50, cols: 6, rows: 7, kinds: 4, badStart: 3, badChance: 0.06, badMax: 4 },
     postJam: { seconds: 20, size: 6, blocks: 8, minMoves: 4, maxMoves: 6, minDistinct: 4 },
   },
 

@@ -108,8 +108,8 @@ function SwipeFrame({ W, H, b }: { W: number; H: number; b: Balance }) {
   const card = useMemo(() => {
     const rng = rngFor(3, 'preview-swipe');
     let c = newSwipeCard(rng, 0, 0);
-    // a good one: the cozy kind of profile
-    for (let i = 1; c.bomb || c.type === 'crypto'; i++) c = newSwipeCard(rng, i, b.playables.swipeRight.bombChance);
+    // a good one
+    for (let i = 1; c.bomb; i++) c = newSwipeCard(rng, i, b.playables.swipeRight.bombChance);
     return c;
   }, [b]);
   const w = Math.min(340, W * 0.8);

@@ -192,7 +192,7 @@ export function FrogBoard({ s, cell, left, top, hop, still }: { s: FrogState; ce
         >
           {/* you are a like: a big red heart */}
           <View style={[styles.you, { width: cell * 0.78, height: cell * 0.78, borderRadius: cell * 0.39 }, s.result === 'lost' && { backgroundColor: '#444' }]}>
-            {s.result === 'lost' ? <TypeIcon type="ex" size={cell * 0.5} color="#fff" strokeWidth={2.4} /> : <Icon name="heart" size={cell * 0.52} fill="#fff" color="#fff" />}
+            {s.result === 'lost' ? <Icon name="heartBroken" size={cell * 0.5} color="#fff" strokeWidth={2.4} /> : <Icon name="heart" size={cell * 0.52} fill="#fff" color="#fff" />}
           </View>
         </Animated.View>
       </View>

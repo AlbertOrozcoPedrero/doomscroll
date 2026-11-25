@@ -21,17 +21,10 @@ export type SwipeRightConfig = Balance['playables']['swipeRight'];
 /** Their dating-profile bio (the joke): two per category */
 const BIOS: Partial<Record<TypeId, string[]>> = {
   pets: ['Good boy. Will sit for treats.', 'Looking for someone to throw the ball. Forever.'],
-  memes: ['Fluent in sarcasm.', 'Will send you 40 reels at 3 am.'],
   food: ["Swipe right if you'd share your fries.", 'Brunch is my love language.'],
   travel: ['Passport > personality.', "I'm only in town for two days."],
-  friends: ['Just here for the group chat.', 'Plus-one energy.'],
-  drama: ['Lives for the tea.', 'No drama. (Lie.)'],
-  crypto: ['Down 80%. Still bullish on us.', 'Not financial advice. Just love.'],
-  asmr: ["I'll whisper sweet nothings. Literally.", 'Tap tap tap… still there?'],
   fitness: ['Spot me? Emotionally too.', 'Looking for my gym partner in crime.'],
-  ex: ['u up?', "I've changed. (I haven't.)"],
   ads: ['Limited time offer. Just for you.', 'Swipe up for 20% off my heart.'],
-  news: ['BREAKING: everything is fine.', 'Here to ruin your night.'],
 };
 interface Banner {
   title: string;
@@ -41,11 +34,9 @@ interface Banner {
 const MATCH: Banner = { title: "It's a match!", sub: "(with a post. we don't judge)", glow: '#ff3b8a' };
 /** a right "nope": one line per bad post */
 const NOPES: Partial<Record<TypeId, Banner>> = {
-  ex: { title: 'Blocked.', sub: '(you deserve better)', glow: '#e53935' },
   ads: { title: 'Unsubscribed.', sub: '(they will be back)', glow: '#e53935' },
-  news: { title: 'Muted.', sub: '(sleep well)', glow: '#e53935' },
 };
-const NAME: Partial<Record<TypeId, string>> = { ex: 'Your ex', ads: 'Totally Real Person', news: 'Doom News' };
+const NAME: Partial<Record<TypeId, string>> = { ads: 'Totally Real Person' };
 
 export interface SwipeCard {
   id: number;
@@ -70,8 +61,7 @@ export function newSwipeCard(rng: () => number, id: number, bombChance: number):
     bomb,
     colors: paletteFor(rng, type, bomb),
     age: 19 + Math.floor(rng() * 16),
-    // your ex lives way too close
-    km: type === 'ex' ? '0.2' : (1 + rng() * 20).toFixed(0),
+    km: (1 + rng() * 20).toFixed(0),
     bio: bios[Math.floor(rng() * bios.length)],
   };
 }
@@ -144,7 +134,7 @@ export function SwipeRight({ b, onEnd, config, rng = Math.random }: MinigameProp
     if (correct) {
       rightRef.current += 1;
       setRight(rightRef.current);
-      setBanner(likeIt ? MATCH : NOPES[c.type] ?? NOPES.ex!);
+      setBanner(likeIt ? MATCH : NOPES[c.type] ?? NOPES.ads!);
       if (rightRef.current >= cfg.goal) finish(true);
     } else strike();
     const dir = likeIt === null ? 0 : likeIt ? 1 : -1;

@@ -57,7 +57,7 @@ describe('friends: values', () => {
   it('The Doomer counts bad posts seen tonight; The Minimalist counts likes left', () => {
     const s = makeSave({ friends: ['doomer', 'minimalist'] });
     const h = hooksOf(s);
-    expect(applySeen(h, 5, postOf({ type: 'pets' }), st(s, { typeSeen: { news: 2, ads: 1, pets: 4 } }))).toBe(5 + V.doomer * 3);
+    expect(applySeen(h, 5, postOf({ type: 'pets' }), st(s, { typeSeen: { ads: 3, pets: 4 } }))).toBe(5 + V.doomer * 3);
     expect(applyLike(h, 5, postOf({ type: 'pets' }), st(s, { likesLeft: 4 }))).toBe(5 + V.minimalist * 4);
   });
 
@@ -65,7 +65,7 @@ describe('friends: values', () => {
     const s = makeSave({ friends: ['loner'] });
     expect(applySeen(hooksOf(s), 100, postOf({ type: 'pets' }), st(s))).toBe(Math.round(100 * (1 + V.loner * 4))); // 4 empty slots
     const c = makeSave({ friends: ['cloutchaser', 'pets-see', 'food-see'] });
-    expect(applyLike(hooksOf(c), 10, postOf({ type: 'memes' }), st(c))).toBe(10 + 3 * V.perFriend);
+    expect(applyLike(hooksOf(c), 10, postOf({ type: 'travel' }), st(c))).toBe(10 + 3 * V.perFriend);
     expect(friendText(FRIEND_MAP.cloutchaser, runInfo(c))).toContain('now 3 friends');
   });
 

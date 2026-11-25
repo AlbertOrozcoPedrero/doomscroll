@@ -5,7 +5,7 @@
 import type { TypeId } from '../game/types';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
+export type IconName = 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep' | 'lighthouse';
@@ -108,22 +108,17 @@ export const PATHS: Record<IconName, string> = {
   faceAsleep: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7.5 10.5q1.5 1.3 3 0M13.5 10.5q1.5 1.3 3 0M9.5 15.5h5M17 2.5h3.5l-3.5 3.5h3.5',
   // Reveal (upcoming posts): a lighthouse with its beams
   lighthouse: 'M9.5 5 12 2.8 14.5 5M10 5h4v3h-4zM10.5 8l-1.3 13h5.6L13.5 8M7.5 21h9M10.1 13h3.8M9.7 17h4.6M15.5 5.5l5-1.5M15.5 7.5l5 1.5M8.5 5.5l-5-1.5M8.5 7.5l-5 1.5',
+  // a broken heart (the bathroom mat drawing, a lost Frog Hop)
+  heartBroken: 'M12 20.5s-7.6-4.6-9.6-9.3C1 7.9 3.1 4.4 6.7 4.4c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.6 0 5.7 3.5 4.3 6.8-2 4.7-9.6 9.3-9.6 9.3zM12 7.5l-1.8 3.6 3.2 2.1-1.6 3.6',
 };
 
 export const TYPE_PATHS: Record<TypeId, string> = {
   pets: 'M7.8 16c0-2.3 1.9-4 4.2-4s4.2 1.7 4.2 4c0 2.4-1.9 3.8-4.2 3.8S7.8 18.4 7.8 16zM3.4 10.4a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0M7 5.6a1.8 2.2 0 1 0 3.6 0 1.8 2.2 0 1 0-3.6 0M13.4 5.6a1.8 2.2 0 1 0 3.6 0 1.8 2.2 0 1 0-3.6 0M17.2 10.4a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0',
-  memes: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M7.3 10l1.8-1.3 1.8 1.3M13.1 10l1.8-1.3 1.8 1.3M7.5 13.5h9a4.5 4.5 0 0 1-9 0z',
   food: 'M3.5 11.5h17a8.5 7.5 0 0 1-17 0zM9 20h6M13.5 8.5l6-5.5M10.5 8.5l5-6',
   travel: 'M21 15.5 13.5 11V5a1.5 1.5 0 0 0-3 0v6L3 15.5v2l7.5-2.3v3.6l-2 1.5v1.5l3.5-1 3.5 1v-1.5l-2-1.5v-3.6l7.5 2.3z',
-  friends: 'M6 8a3 3 0 1 0 6 0 3 3 0 1 0-6 0M14.2 9a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M3.5 19.5c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5M15.5 14.3c2.8 0 5 2 5 5.2',
-  drama: 'M4.5 9.5h12v4a5.5 5.5 0 0 1-5.5 5.5h-1A5.5 5.5 0 0 1 4.5 13.5zM16.5 10.5h1.3a2.6 2.6 0 0 1 0 5.2h-1.6M8.2 3.5c-.9 1 .9 2 0 3.2M12.2 3.5c-.9 1 .9 2 0 3.2M3.5 21h14',
-  news: 'M4.5 5h11.5v13.5a1.5 1.5 0 0 0 1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5zM16 9h3.5v9.5a1.5 1.5 0 0 1-3 0M7.5 8.5h5.5M7.5 12h5.5M7.5 15.5h3.5',
   ads: 'M3.5 10v4h3l8 4.5v-13l-8 4.5zM6.5 14l1.4 5.5h2.4L9.2 14.6M18 9.5a3.5 3.5 0 0 1 0 5M20.2 7.2a6.5 6.5 0 0 1 0 9.6',
-  crypto: 'M12 2.5c3.4 2.4 4.9 6 4.4 10.4L14.5 15.5h-5l-1.9-2.6C7.1 8.5 8.6 4.9 12 2.5zM10.6 9.5a1.4 1.4 0 1 0 2.8 0 1.4 1.4 0 1 0-2.8 0M9.5 15.5l-2.6 2.6.8 2.4 2.6-1.6M14.5 15.5l2.6 2.6-.8 2.4-2.6-1.6M12 18v3.5',
-  asmr: 'M4 15v-3a8 8 0 0 1 16 0v3M4 14.5h3.2v6H5.5A1.5 1.5 0 0 1 4 19zM20 14.5h-3.2v6h1.7A1.5 1.5 0 0 0 20 19z',
   // a dumbbell
   fitness: 'M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11',
-  ex: 'M12 20.5s-7.6-4.6-9.6-9.3C1 7.9 3.1 4.4 6.7 4.4c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.6 0 5.7 3.5 4.3 6.8-2 4.7-9.6 9.3-9.6 9.3zM12 7.5l-1.8 3.6 3.2 2.1-1.6 3.6',
 };
 
 

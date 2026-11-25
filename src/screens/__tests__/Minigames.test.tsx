@@ -307,7 +307,7 @@ describe('Doom Crossing rules', () => {
     if (s.rows[g.r + 1] === 'fence' || s.rows[g.r + 1] === 'river') s.gaps[g.r + 1] = [g.c];
     hopFrog(s, 'up');
     expect(g.liked).toBe(true);
-    s.cars = [{ id: 9, row: s.frog.r, x: s.frog.c - 2, len: 1, speed: 4, type: 'ex' }];
+    s.cars = [{ id: 9, row: s.frog.r, x: s.frog.c - 2, len: 1, speed: 4, type: 'ads' }];
     for (let i = 0; i < 30 && !s.result; i++) stepFrog(s, 1 / 30);
     expect(s.result).toBe('lost');
   });

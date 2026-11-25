@@ -23,20 +23,20 @@ beforeEach(() => {
 describe('shop', () => {
   it('a friend offer opens as a card with Add; one you already have can\'t be bought; buying plays the card animation, then takes it', async () => {
     const base = useRunStore.getState().save!;
-    useRunStore.setState({ save: { ...base, friends: ['memes-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'friends-like', sold: false }, { id: 'fB', kind: 'friends', key: 'memes-see', sold: false }] } } });
+    useRunStore.setState({ save: { ...base, friends: ['fitness-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'fitness-like', sold: false }, { id: 'fB', kind: 'friends', key: 'fitness-see', sold: false }] } } });
     await render(<App />);
     await fireEvent.press(screen.getByTestId('offer-fA'));
     expect(screen.getByTestId('offer-card-fA')).toBeTruthy();
     expect(screen.getByLabelText(/^Add · /)).toBeTruthy();
     expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('buy-fA'));
-    expect(useRunStore.getState().save!.friends).toEqual(['memes-see']); // not yet: the card is being used
+    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see']); // not yet: the card is being used
     await settle(200); // (it reads where the floating card is first)
     await settle(3000);
-    expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
+    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see', 'fitness-like']);
     await fireEvent.press(screen.getByTestId('offer-fB'));
     expect(screen.getByLabelText('Already your friend')).toBeTruthy();
-    expect(useRunStore.getState().save!.friends).toEqual(['memes-see', 'friends-like']);
+    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see', 'fitness-like']);
   });
 
   it('tap an offer → its card → Buy: the card is used, then sold and the dialog closes', async () => {
@@ -139,7 +139,7 @@ describe('shop', () => {
   });
 
   it('friends list: Remove asks once, then removes the friend and gives the dopamine back', async () => {
-    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['food-see', 'memes-see'] } }));
+    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['food-see', 'fitness-see'] } }));
     await render(<App />);
     await fireEvent.press(screen.getByTestId('tab-friends'));
     const before = useRunStore.getState().save!.clout;
@@ -147,7 +147,7 @@ describe('shop', () => {
     expect(screen.getByText('Sure?')).toBeTruthy();
     expect(useRunStore.getState().save!.friends).toContain('food-see');
     await fireEvent.press(screen.getByTestId('unfriend-food-see'));
-    expect(useRunStore.getState().save!.friends).toEqual(['memes-see']);
+    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see']);
     expect(useRunStore.getState().save!.clout).toBeGreaterThan(before);
   });
 

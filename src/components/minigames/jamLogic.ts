@@ -10,6 +10,7 @@
 import type { Balance } from '../../game/balance';
 import type { TypeId } from '../../game/types';
 import { GOOD } from './sortLogic';
+import { BOMB_TYPES } from '../../game/minigames';
 
 export type JamConfig = Balance['playables']['postJam'];
 
@@ -33,7 +34,7 @@ export interface JamState {
   won: boolean;
 }
 
-const BAD: TypeId[] = ['ex', 'ads', 'news'];
+const BAD: TypeId[] = [...BOMB_TYPES];
 
 const cellsOf = (b: Pick<Block, 'r' | 'c' | 'len' | 'dir'>) =>
   Array.from({ length: b.len }, (_, i) => (b.dir === 'h' ? [b.r, b.c + i] : [b.r + i, b.c]) as [number, number]);

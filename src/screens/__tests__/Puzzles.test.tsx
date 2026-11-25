@@ -153,12 +153,12 @@ describe('Post Crush rules', () => {
     expect(results.filter(Boolean).length).toBeGreaterThanOrEqual(45);
   });
 
-  /** a hand-made board: letters are posts (p pets, f food, m memes, t travel, d drama), X is a bad post (Your ex) */
+  /** a hand-made board: letters are posts (p, f, m, t, d: five kinds, labels only), X is a bad post (an ad) */
   const board = (rows: string[]): CrushState => {
-    const T: Record<string, TypeId> = { p: 'pets', f: 'food', m: 'memes', t: 'travel', d: 'drama', X: 'ex' };
+    const T = { p: 'pets', f: 'food', m: 'memes', t: 'travel', d: 'drama', X: 'ads' } as unknown as Record<string, TypeId>;
     let id = 0;
     const grid = rows.map((row, r) => [...row].map((ch) => ({ id: id++, type: T[ch], bad: ch === 'X', from: r })));
-    return { rows: rows.length, cols: rows[0].length, kinds: ['pets', 'food', 'memes', 'travel', 'drama'], grid, nextId: id, cleared: 0, badChance: 0, badMax: 4 };
+    return { rows: rows.length, cols: rows[0].length, kinds: ['p', 'f', 'm', 't', 'd'].map((k) => T[k]), grid, nextId: id, cleared: 0, badChance: 0, badMax: 4 };
   };
 
   it("bad posts can't be swapped or matched", () => {
@@ -270,10 +270,10 @@ describe('Post Jam rules', () => {
   it('chained: a post in the way that can clear the exit row in one slide is not a chain', () => {
     const s = newJam(cfg, rngFor(1, 'jam'));
     // just the good post and one standing post in its way, free to move
-    const free = { ...s, blocks: [s.blocks[0], { id: 1, r: s.exitRow, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ex' as const }] };
+    const free = { ...s, blocks: [s.blocks[0], { id: 1, r: s.exitRow, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ads' as const }] };
     expect(chained(free)).toBe(false);
     // a post above it pins it, one below too: now it can't get off the row
-    const pinned = { ...free, blocks: [...free.blocks, { id: 2, r: 0, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ads' as const }, { id: 3, r: s.exitRow + 2, c: 4, len: 2, dir: 'v' as const, good: false, type: 'news' as const }] };
+    const pinned = { ...free, blocks: [...free.blocks, { id: 2, r: 0, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ads' as const }, { id: 3, r: s.exitRow + 2, c: 4, len: 2, dir: 'v' as const, good: false, type: 'ads' as const }] };
     expect(chained(pinned)).toBe(true);
   });
 

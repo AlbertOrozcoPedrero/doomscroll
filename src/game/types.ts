@@ -1,18 +1,6 @@
 import type { Difficulty } from './balance';
 
-export type TypeId =
-  | 'pets'
-  | 'memes'
-  | 'food'
-  | 'travel'
-  | 'friends'
-  | 'drama'
-  | 'news'
-  | 'ads'
-  | 'crypto'
-  | 'asmr'
-  | 'ex'
-  | 'fitness';
+export type TypeId = 'pets' | 'fitness' | 'food' | 'travel' | 'ads';
 
 export type TagId =
   | 'funny'
@@ -29,16 +17,9 @@ export type TagId =
   | 'nostalgia'
   // one exclusive tag per category
   | 'floof'
-  | 'brainrot'
   | 'yummy'
   | 'wanderlust'
-  | 'besties'
-  | 'tea'
-  | 'breaking'
   | 'sponsored'
-  | 'tothemoon'
-  | 'tingles'
-  | 'situationship'
   | 'gains';
 
 export type PostKind = 'text' | 'photo' | 'video';

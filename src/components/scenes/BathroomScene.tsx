@@ -11,7 +11,7 @@ import { forever, NATIVE } from './forever';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { Piece } from './piece';
 import { SCENE_H, SCENE_W, sceneToScreen, TimeOfDay, Weather } from '../BedroomScene';
-import { TYPE_PATHS } from '../iconPaths';
+import { PATHS } from '../iconPaths';
 
 /** Where the phone rests (on your right thigh), in scene coordinates */
 export const BATHROOM_PHONE_REST = { x: 292, y: 756 };
@@ -130,8 +130,8 @@ export function BathroomScene({ width, height, weather = 'clear', time = 'night'
         )}
         {/* bath mat */}
         <Rect x="90" y="610" width="210" height="80" rx="18" fill={c.mat} opacity={0.85} />
-        {/* a drawing on the mat: the Your-ex broken heart, lying flat on the floor (squashed in perspective) */}
-        <Path d={TYPE_PATHS.ex} transform="translate(166 632) scale(2.6 1.15)" stroke={day ? '#ffffff' : '#c9cfe8'} strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />
+        {/* a drawing on the mat: a broken heart, lying flat on the floor (squashed in perspective) */}
+        <Path d={PATHS.heartBroken} transform="translate(166 632) scale(2.6 1.15)" stroke={day ? '#ffffff' : '#c9cfe8'} strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />
 
         {/* Toilet seat rim between your knees */}
         <Ellipse cx="195" cy="860" rx="120" ry="90" fill={c.porcelain} />

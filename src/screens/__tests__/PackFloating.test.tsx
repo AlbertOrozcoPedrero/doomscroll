@@ -54,7 +54,7 @@ it('tap selects (the oldest drops out past the limit), Confirm takes the selecte
 
 it('friend suggestions float too: name, avatar, effect; Confirm takes the friend', async () => {
   const onPick = jest.fn();
-  const fp: OpenPack = { id: 'f1', pack: Object.values(PACK_MAP).find((p) => p.kind === 'friends')!, choices: ['friends-like', 'food-like', 'pets-see'].map((k) => describeChoice('friends', k, save)), picksLeft: 1, taken: [] };
+  const fp: OpenPack = { id: 'f1', pack: Object.values(PACK_MAP).find((p) => p.kind === 'friends')!, choices: ['fitness-like', 'food-like', 'pets-see'].map((k) => describeChoice('friends', k, save)), picksLeft: 1, taken: [] };
   await render(<PackFloating open={fp} save={save} installed={[]} slots={5} onPick={onPick} onDone={() => {}} />);
   await fireEvent(screen.getByTestId('float-food-like'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
   await fireEvent.press(screen.getByTestId('pack-confirm'));

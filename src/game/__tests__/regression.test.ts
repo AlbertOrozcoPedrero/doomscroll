@@ -172,7 +172,7 @@ describe('engine regression checks', () => {
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);
   assert.equal(w.friends.length, 1, 'friend added (runs start with no friends)');
-  for (const id of ['friends-like', 'food-see', 'memes-see', 'travel-like', 'pets-see', 'cozy-see']) w = addFriend(w, id);
+  for (const id of ['fitness-like', 'food-see', 'fitness-see', 'travel-like', 'pets-see', 'cozy-see']) w = addFriend(w, id);
   assert.equal(w.friends.length, 5, 'at most 5 friends (the story bar)');
   // your mum: a legend like your dad, offered and sold like any friend
   assert.ok(friendCandidates({ ...w, friends: [] }).some((f) => f.id === 'dad'));
@@ -181,7 +181,7 @@ describe('engine regression checks', () => {
   assert.equal(unfriend(withDad, 'dad').friends.length, 0);
   assert.ok(!friendCandidates(withDad).some((f) => f.id === 'dad'), 'a friend you have is never offered again');
   // friend perks apply: Marta +3 on likes
-  const fctx = ctxFromSave({ ...newSave(1), friends: ['friends-like'] });
+  const fctx = ctxFromSave({ ...newSave(1), friends: ['fitness-like'] });
   const plain = startNight(newSave(1));
   // a friend that boosts likes of the first post's category
   const likeFriend = `${plain.posts[0].type}-like`;
@@ -219,7 +219,7 @@ describe('engine regression checks', () => {
   }
   // breakdown adds up: base + steps = final
   {
-    const sv = { ...newSave(8), friends: ['friends-like'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
+    const sv = { ...newSave(8), friends: ['fitness-like'], catSeen: { ...newSave(8).catSeen, pets: 2 } };
     const cx = ctxFromSave(sv);
     let n = startNight(sv);
     for (let i = 0; i < 60; i++) {
@@ -242,7 +242,7 @@ describe('engine regression checks', () => {
   }
   // bosses
   {
-    const sun = { ...newSave(6), day: 7, friends: ['friends-like', 'pets-like', 'memes-like'], bossOrder: ['muted', 'burnout'] as const };
+    const sun = { ...newSave(6), day: 7, friends: ['fitness-like', 'pets-like', 'food-like'], bossOrder: ['muted', 'burnout'] as const };
     const cx = ctxFromSave({ ...sun, bossOrder: [...sun.bossOrder] });
     assert.equal(cx.boss, 'muted');
     const fri = ctxFromSave({ ...sun, day: 5, bossOrder: [...sun.bossOrder] });

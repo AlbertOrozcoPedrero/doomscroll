@@ -92,12 +92,12 @@ describe('run changes (runDelta)', () => {
     const ctx = ctxFromSave(save);
     let n = startNight(save);
     n = applyAction(ctx, n, { kind: 'categoryLevel', type: 'food', action: 'like', amount: 99 }, 't');
-    n = applyAction(ctx, n, { kind: 'categoryLevel', type: 'memes', action: 'see', amount: -5 }, 't');
-    n = applyAction(ctx, n, { kind: 'feedLevel', type: 'news', amount: -99 }, 't');
+    n = applyAction(ctx, n, { kind: 'categoryLevel', type: 'fitness', action: 'see', amount: -5 }, 't');
+    n = applyAction(ctx, n, { kind: 'feedLevel', type: 'ads', amount: -99 }, 't');
     const after = applyResult(save, finishNight(ctx, { ...n, ended: 'asleep' }));
     expect(after.catLike.food).toBe(ctx.b.categoryPerk.maxLevel);
-    expect(after.catSeen.memes).toBe(0);
-    expect(after.typeBias.news).toBe(-ctx.b.typeBias.maxLevel);
+    expect(after.catSeen.fitness).toBe(0);
+    expect(after.typeBias.ads).toBe(-ctx.b.typeBias.maxLevel);
   });
 
   it('feed actions change the odds and re-roll the upcoming post', () => {

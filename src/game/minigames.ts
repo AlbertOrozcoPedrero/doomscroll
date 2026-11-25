@@ -6,8 +6,8 @@
 import type { Balance } from './balance';
 import { pick, Rng } from './rng';
 
-/** The bad posts: bombs in every minigame */
-export const BOMB_TYPES = ['ex', 'ads', 'news'] as const;
+/** The bad posts: bombs in every minigame (ads, the only bad category) */
+export const BOMB_TYPES = ['ads'] as const;
 
 export interface MinigameDef {
   id: string;
@@ -29,7 +29,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'heart',
     colors: ['#2b0f3a', '#ff3b5c'],
     rules: (b) =>
-      `Tap the posts that fly up to like them. Like ${b.playables.likeRush.good} to win. Touching [type:ex], [type:ads] or [type:news], or letting a post get away, is a strike: ${b.playables.likeRush.maxStrikes} and you lose.`,
+      `Tap the posts that fly up to like them. Like ${b.playables.likeRush.good} to win. Touching [type:ads], or letting a post get away, is a strike: ${b.playables.likeRush.maxStrikes} and you lose.`,
   },
   {
     id: 'feedNinja',
@@ -38,7 +38,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'blade',
     colors: ['#0b1a2e', '#1f9d57'],
     rules: (b) =>
-      `Posts get thrown up: swipe through them before they fall. Slice ${b.playables.feedNinja.good} to win. Slicing a bomb ([type:ex], [type:ads], [type:news]) or dropping a post is a strike: ${b.playables.feedNinja.maxStrikes} and you lose.`,
+      `Posts get thrown up: swipe through them before they fall. Slice ${b.playables.feedNinja.good} to win. Slicing a bomb ([type:ads]) or dropping a post is a strike: ${b.playables.feedNinja.maxStrikes} and you lose.`,
   },
   {
     id: 'frogHop',
@@ -47,7 +47,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'trafficLight',
     colors: ['#141a2c', '#2f6a4a'],
     rules: (b) =>
-      `You're a like: cross to the top. Swipe to hop (tap = forward). Step on all ${b.playables.frogHop.goods} posts to like them first, the top is locked until you do. Cars are [type:ex], [type:ads] and [type:news]: get hit and you lose. Fences and rivers only let you through at the gaps.`,
+      `You're a like: cross to the top. Swipe to hop (tap = forward). Step on all ${b.playables.frogHop.goods} posts to like them first, the top is locked until you do. Cars are [type:ads]: get hit and you lose. Fences and rivers only let you through at the gaps.`,
   },
   {
     id: 'swipeRight',
@@ -56,7 +56,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'cards',
     colors: ['#2a0a24', '#ff4f7b'],
     rules: (b) =>
-      `A dating app, but every profile is a post (still more honest than the real ones). Swipe right on the good ones, left on [type:ex], [type:ads] and [type:news], before the timer runs out. ${b.playables.swipeRight.goal} right calls to win. A wrong swipe or a timeout is a strike: ${b.playables.swipeRight.maxStrikes} and you lose.`,
+      `A dating app, but every profile is a post (still more honest than the real ones). Swipe right on the good ones, left on [type:ads], before the timer runs out. ${b.playables.swipeRight.goal} right calls to win. A wrong swipe or a timeout is a strike: ${b.playables.swipeRight.maxStrikes} and you lose.`,
   },
   {
     id: 'whackPost',
@@ -65,7 +65,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'hammer',
     colors: ['#1a1030', '#7a4dff'],
     rules: (b) =>
-      `Posts pop out of the holes: whack the good ones to like them, leave [type:ex], [type:ads] and [type:news] alone. Like ${b.playables.whackPost.good} to win. Whacking a bomb or letting a good post hide again is a strike: ${b.playables.whackPost.maxStrikes} and you lose.`,
+      `Posts pop out of the holes: whack the good ones to like them, leave [type:ads] alone. Like ${b.playables.whackPost.good} to win. Whacking a bomb or letting a good post hide again is a strike: ${b.playables.whackPost.maxStrikes} and you lose.`,
   },
   {
     id: 'feedSort',
@@ -83,7 +83,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'grid',
     colors: ['#3a0d3a', '#ff7a3d'],
     rules: (b) =>
-      `Swipe a post into its neighbour to swap them. Line up 3 or more of the same category to like them (they pop and new posts fall in). [type:ex], [type:ads] and [type:news] can't be moved: make a line right next to one and it blows up, clearing everything around it, and all of it counts. Like ${b.playables.postCrush.goal} posts in ${b.playables.postCrush.seconds} s to win.`,
+      `Swipe a post into its neighbour to swap them. Line up 3 or more of the same category to like them (they pop and new posts fall in). [type:ads] can't be moved: make a line right next to one and it blows up, clearing everything around it, and all of it counts. Like ${b.playables.postCrush.goal} posts in ${b.playables.postCrush.seconds} s to win.`,
   },
   {
     id: 'postJam',
@@ -92,7 +92,7 @@ export const MINIGAMES: MinigameDef[] = [
     glyph: 'door',
     colors: ['#1a1030', '#3d9a6a'],
     rules: (b) =>
-      `A good post is stuck behind [type:ex], [type:ads] and [type:news]. Drag the posts along their length to clear the way, then drag the good post out through the hole on the right. You have ${b.playables.postJam.seconds} s.`,
+      `A good post is stuck behind [type:ads]. Drag the posts along their length to clear the way, then drag the good post out through the hole on the right. You have ${b.playables.postJam.seconds} s.`,
   },
 ];
 

@@ -50,7 +50,7 @@ describe('NightScreen interactions', () => {
   it('reporting a post adds "Reported <category>" to tonight\'s active effects', async () => {
     usePrefs.setState({ effectsLayout: 'box' }); // the banner (the bento has a tile instead)
     const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'r', type: 'drama' }), buffs: [], boss: undefined });
+    const store = makeNightStore(save, { current: postOf({ id: 'r', type: 'travel' }), buffs: [], boss: undefined });
     await show(save, store);
     expect(screen.queryByTestId('active-banner')).toBeNull();
     await fireEvent.press(rail('report-button'));

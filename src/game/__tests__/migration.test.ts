@@ -57,8 +57,8 @@ describe('save migration', () => {
   });
 
   it('keeps old saves\' friends as they are (your mum is no longer added: she\'s a legend you find)', () => {
-    expect(migrateSave({ ...old(), friends: ['friends-like'] } as never).friends).toEqual(['friends-like']);
-    expect(migrateSave({ ...old(), friends: ['mum', 'friends-like'] } as never).friends).toEqual(['mum', 'friends-like']);
+    expect(migrateSave({ ...old(), friends: ['fitness-like'] } as never).friends).toEqual(['fitness-like']);
+    expect(migrateSave({ ...old(), friends: ['mum', 'fitness-like'] } as never).friends).toEqual(['mum', 'fitness-like']);
   });
 
   it('is idempotent', () => {

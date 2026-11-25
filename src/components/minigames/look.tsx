@@ -19,18 +19,13 @@ export const BOMB_ICON = '#ff6b6b';
 
 /**
  * One clearly different colour per good category, for the puzzles where the colour is the thing you
- * match (Feed Sort, Post Crush): the category palettes are too close to each other (Pets / Food / Crypto
- * are all orange). `icon` is the icon colour on it.
+ * match (Feed Sort, Post Crush): the category palettes are too close to each other (too close
+ * to each other). `icon` is the icon colour on it.
  */
 export const TILE: Partial<Record<TypeId, { colors: [string, string]; icon: string }>> = {
   pets: { colors: ['#ffa24d', '#ff6a2b'], icon: '#fff' },
   food: { colors: ['#ff6b8a', '#e0245e'], icon: '#fff' },
-  crypto: { colors: ['#fff176', '#ffcc1f'], icon: '#7a4b00' },
   travel: { colors: ['#5aa9ff', '#2f6bff'], icon: '#fff' },
-  drama: { colors: ['#6f7dff', '#3a2ac2'], icon: '#fff' },
-  memes: { colors: ['#d08bff', '#9b3cf0'], icon: '#fff' },
-  friends: { colors: ['#ff8fc4', '#f2387f'], icon: '#fff' },
-  asmr: { colors: ['#ffffff', '#c9d6e3'], icon: '#4a5a70' },
   fitness: { colors: ['#5ee07a', '#1fa35a'], icon: '#fff' },
 };
 export const tileOf = (type: TypeId) => TILE[type] ?? { colors: TYPE_MAP[type].colors[0], icon: '#fff' };

@@ -14,10 +14,11 @@
 import type { Balance } from '../../game/balance';
 import type { TypeId } from '../../game/types';
 import { GOOD } from './sortLogic';
+import { BOMB_TYPES } from '../../game/minigames';
 
 export type CrushConfig = Balance['playables']['postCrush'];
 
-const BAD: TypeId[] = ['ex', 'ads', 'news'];
+const BAD: TypeId[] = [...BOMB_TYPES];
 
 export interface Gem {
   id: number;

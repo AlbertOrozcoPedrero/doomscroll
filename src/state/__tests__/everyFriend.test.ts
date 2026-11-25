@@ -73,14 +73,14 @@ describe('the other friends of the first roster', () => {
 
   it('The Networker / Clout Chaser: +N per friend you have', () => {
     cover('networker', 'cloutchaser');
-    expect(seenOf(save(['networker', 'pets-like']), postOf({ type: 'memes' }))).toBe(10 + 2 * V.perFriend);
-    expect(likeOf(save(['cloutchaser', 'pets-see']), postOf({ type: 'memes' }))).toBe(10 + 2 * V.perFriend);
+    expect(seenOf(save(['networker', 'pets-like']), postOf({ type: 'travel' }))).toBe(10 + 2 * V.perFriend);
+    expect(likeOf(save(['cloutchaser', 'pets-see']), postOf({ type: 'travel' }))).toBe(10 + 2 * V.perFriend);
   });
 
   it('The Algorithm / Hype Beast: +N on any post', () => {
     cover('algorithm', 'hypebeast');
-    expect(seenOf(save(['algorithm']), postOf({ type: 'memes' }))).toBe(10 + V.anyAdd);
-    expect(likeOf(save(['hypebeast']), postOf({ type: 'memes' }))).toBe(10 + V.anyAdd);
+    expect(seenOf(save(['algorithm']), postOf({ type: 'travel' }))).toBe(10 + V.anyAdd);
+    expect(likeOf(save(['hypebeast']), postOf({ type: 'travel' }))).toBe(10 + V.anyAdd);
   });
 
   it('Your dad: every post Seen ×3', () => {
@@ -148,8 +148,8 @@ describe('friends that read the night', () => {
 
   it('The Doomer: Seen +N per bad post seen tonight', () => {
     cover('doomer');
-    expect(seenOf(save(['doomer']), postOf({ type: 'pets' }), { typeSeen: { news: 2, ex: 1, pets: 5 } })).toBe(10 + 3 * V.doomer);
-    expect(seenOf(save(), postOf({ type: 'pets' }), { typeSeen: { news: 2 } })).toBe(10);
+    expect(seenOf(save(['doomer']), postOf({ type: 'pets' }), { typeSeen: { ads: 3, pets: 5 } })).toBe(10 + 3 * V.doomer);
+    expect(seenOf(save(), postOf({ type: 'pets' }), { typeSeen: { ads: 2 } })).toBe(10);
   });
 
   it('The Tarot Girl: an item every night', () => {

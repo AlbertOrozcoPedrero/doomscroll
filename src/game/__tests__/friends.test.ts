@@ -9,16 +9,16 @@ const s0 = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false }
 
 describe('friends', () => {
   it('you can have each friend once: adding one you have does nothing, and it is never offered again', () => {
-    const s = addFriend(makeSave({ friends: [] }), 'friends-like');
-    expect(s.friends).toEqual(['friends-like']);
-    expect(addFriend(s, 'friends-like')).toBe(s);
-    expect(friendCandidates(s).map((f) => f.id)).not.toContain('friends-like');
+    const s = addFriend(makeSave({ friends: [] }), 'fitness-like');
+    expect(s.friends).toEqual(['fitness-like']);
+    expect(addFriend(s, 'fitness-like')).toBe(s);
+    expect(friendCandidates(s).map((f) => f.id)).not.toContain('fitness-like');
   });
 
   it('effects and texts have no level', () => {
-    const post = postOf({ type: 'friends' });
-    expect(applyLike(friendHooks(['friends-like']), 10, post, s0)).toBe(12);
-    expect(applyLike(friendHooks(['friends-like']), 10, postOf({ type: 'food' }), s0)).toBe(10);
+    const post = postOf({ type: 'travel' });
+    expect(applyLike(friendHooks(['fitness-like']), 10, post, s0)).toBe(12);
+    expect(applyLike(friendHooks(['fitness-like']), 10, postOf({ type: 'food' }), s0)).toBe(10);
     expect(applySeen(friendHooks(['food-see']), 2, postOf({ type: 'food' }), s0)).toBe(4);
     expect(friendText(FRIEND_MAP.plug)).toBe('+1 [icon:heart] every night');
     expect(friendHooks(['plug'])[0].label).toBe(`${FRIEND_MAP.plug.avatar} ${FRIEND_MAP.plug.title}`);
@@ -33,11 +33,11 @@ describe('friends', () => {
   });
 
   it('a shop offer of a friend you have can\'t be bought', () => {
-    let s = ensureShop(makeSave({ day: 2, clout: 9999, friends: ['memes-see'] }));
-    s = { ...s, shop: { ...s.shop!, offers: [{ id: 'f1', kind: 'friends', key: 'memes-see', sold: false }] } };
+    let s = ensureShop(makeSave({ day: 2, clout: 9999, friends: ['fitness-see'] }));
+    s = { ...s, shop: { ...s.shop!, offers: [{ id: 'f1', kind: 'friends', key: 'fitness-see', sold: false }] } };
     const cost = offerCost(s, s.shop!.offers[0]);
     const after = buyOffer(s, 'f1');
-    expect(after.friends).toEqual(['memes-see']);
+    expect(after.friends).toEqual(['fitness-see']);
     if (cost !== null) expect(after.clout).toBe(s.clout);
   });
 });

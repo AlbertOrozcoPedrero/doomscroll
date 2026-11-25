@@ -28,16 +28,9 @@ export const TAGS: TagDef[] = [
   { id: 'nostalgia', label: '#nostalgia', color: '#d9b38c' },
   // exclusive: each only ever shows on its own category
   { id: 'floof', label: '#floof', color: '#ffc38a' },
-  { id: 'brainrot', label: '#brainrot', color: '#d68cff' },
   { id: 'yummy', label: '#yummy', color: '#ffcf4d' },
   { id: 'wanderlust', label: '#wanderlust', color: '#6fd3ff' },
-  { id: 'besties', label: '#besties', color: '#ff9ed2' },
-  { id: 'tea', label: '#tea', color: '#e0a96d' },
-  { id: 'breaking', label: '#breaking', color: '#ff8c8c' },
   { id: 'sponsored', label: '#sponsored', color: '#9aa0b5' },
-  { id: 'tothemoon', label: '#tothemoon', color: '#8affc1' },
-  { id: 'tingles', label: '#tingles', color: '#b5f0ff' },
-  { id: 'situationship', label: '#situationship', color: '#ff7a9c' },
   { id: 'gains', label: '#gains', color: '#ff6b4a' },
 ];
 
@@ -113,35 +106,6 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
     channelCount: 6,
   },
   {
-    id: 'memes',
-    label: 'Memes',
-    icon: '🤣',
-    emojis: ['🤣', '💀', '🗿', '🤡', '😭', '🫠', '😐'],
-    colors: [['#a18cd1', '#fbc2eb'], ['#8ec5fc', '#e0c3fc'], ['#c471f5', '#fa71cd']],
-    kinds: [3, 4, 2],
-    ownTag: 'brainrot',
-    sharedTags: ['funny', 'chaos'],
-    positive: true,
-    captions: ['nobody: absolutely nobody: me at 2am:', 'this is fine 🔥', 'my last brain cell during a meeting'],
-    templates: [
-      'me explaining to my {person} why I need {thing}',
-      'when the {thing} {happens} for 0.2 seconds',
-      'tell me you’re {state} without telling me',
-      'me: I’ll sleep early tonight. also me at {late}:',
-      'my {person} when I say “{quote}”',
-    ],
-    words: {
-      person: ['boss', 'mom', 'therapist', 'landlord', 'group chat', 'cat'],
-      thing: ['3 monitors', 'wifi', 'another coffee', 'a nap', 'a new hobby'],
-      happens: ['drops', 'lags', 'disappears', 'judges me'],
-      state: ['tired', 'broke', 'chronically online', 'a millennial', 'gen z'],
-      late: ['3:47am', 'sunrise', '4am', '2:59am'],
-      quote: ['one more episode', 'I’m on my way', 'it’s just a phase', 'I can fix it'],
-    },
-    handleRoots: ['meme', 'dank', 'lol', 'shitpost', 'cringe', 'brainrot', 'kek'],
-    channelCount: 6,
-  },
-  {
     id: 'food',
     label: 'Food',
     icon: '🍜',
@@ -193,79 +157,6 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
     channelCount: 6,
   },
   {
-    id: 'friends',
-    label: 'Friends',
-    icon: '🫶',
-    emojis: ['🥳', '📸', '🎂', '🍻', '🫶', '💍', '🐶'],
-    colors: [['#fa709a', '#fee140'], ['#ff9a9e', '#fecfef']],
-    kinds: [1, 4, 1],
-    ownTag: 'besties',
-    sharedTags: ['wholesome', 'cute'],
-    positive: true,
-    captions: ['we got engaged!! 💍', 'new puppy just dropped'],
-    templates: [
-      'your bestie posted a throwback from {year}',
-      '{event} photo dump 📸',
-      'happy birthday to my favourite {who}',
-      'remember when we {memory}?',
-    ],
-    words: {
-      year: ['2012', '2016', 'high school', 'that summer'],
-      event: ['group trip', 'wedding', 'festival', 'graduation'],
-      who: ['human', 'gremlin', 'roommate', 'chaos agent'],
-      memory: ['got lost in Lisbon', 'missed the last train', 'tried karaoke', 'adopted that cat'],
-    },
-    handleRoots: ['marta', 'pablo', 'laia', 'jordi', 'nuria', 'alex', 'sergi', 'carla'],
-    channelCount: 8,
-  },
-  {
-    id: 'drama',
-    label: 'Drama',
-    icon: '☕',
-    emojis: ['☕', '👀', '🍿', '😱', '🫖'],
-    colors: [['#30cfd0', '#330867'], ['#5f72bd', '#9b23ea']],
-    kinds: [3, 1, 3],
-    ownTag: 'tea',
-    sharedTags: ['spicy', 'chaos'],
-    positive: true,
-    captions: ['the comments section is a WAR ZONE'],
-    templates: [
-      'influencer apology video #{n} (part 1 of {n})',
-      'storytime: my {who} {did}',
-      '{celeb} unfollowed {celeb}. thread 🧵',
-    ],
-    words: {
-      who: ['roommate', 'ex-boss', 'neighbour', 'wedding planner'],
-      did: ['stole my identity', 'sold my couch', 'faked a whole vacation', 'started a cult'],
-      celeb: ['a pop star', 'a youtuber', 'an influencer', 'a reality star'],
-    },
-    handleRoots: ['tea', 'gossip', 'juicy', 'receipts', 'spill', 'messy'],
-    channelCount: 5,
-  },
-  {
-    id: 'news',
-    label: 'Doom news',
-    icon: '📉',
-    emojis: ['📉', '🌪️', '🚨', '📰', '🔥'],
-    colors: [['#434343', '#000000'], ['#2c3e50', '#4ca1af']],
-    kinds: [4, 2, 1],
-    ownTag: 'breaking',
-    sharedTags: ['chaos', 'spicy'],
-    positive: false,
-    captions: ['experts: “it’s worse than we thought”'],
-    templates: [
-      'BREAKING: {thing} is getting more expensive',
-      '{n} reasons your {thing} will double',
-      'scientists warn about {worry}',
-    ],
-    words: {
-      thing: ['rent', 'coffee', 'everything', 'avocado toast', 'electricity'],
-      worry: ['the thing you were worried about', 'your sleep', 'your screen time', 'microplastics'],
-    },
-    handleRoots: ['breaking', 'doomwire', 'headline', 'alert', 'bulletin'],
-    channelCount: 4,
-  },
-  {
     id: 'ads',
     label: 'Ads',
     icon: '🛒',
@@ -280,60 +171,6 @@ const RAW_TYPES: Omit<TypeDef, Tuned>[] = [
     words: { product: ['mattress', 'gadget', 'serum', 'blue-light glasses', 'smart pillow', 'course'] },
     handleRoots: ['shopnow', 'deals', 'buymore', 'promo'],
     channelCount: 4,
-  },
-  {
-    id: 'crypto',
-    label: 'Crypto',
-    icon: '🚀',
-    emojis: ['🚀', '🪙', '📈', '💎'],
-    colors: [['#f7971e', '#ffd200'], ['#11998e', '#38ef7d']],
-    kinds: [2, 1, 3],
-    ownTag: 'tothemoon',
-    sharedTags: ['motivation', 'spicy'],
-    positive: true,
-    captions: ['diamond hands 💎🙌 hold the line', 'my lambo arrives Tuesday'],
-    templates: ['this coin is going to {n}00x (not financial advice)', 'I made {n}0k while you were {doing}'],
-    words: { doing: ['sleeping', 'scrolling', 'at work', 'reading this'] },
-    handleRoots: ['moon', 'hodl', 'alpha', 'degen', 'whale'],
-    channelCount: 4,
-  },
-  {
-    id: 'asmr',
-    label: 'ASMR',
-    icon: '🫧',
-    emojis: ['🫧', '🌧️', '🕯️', '🎧', '🧸'],
-    colors: [['#a8edea', '#fed6e3'], ['#c1dfc4', '#deecdd']],
-    kinds: [0, 1, 4],
-    ownTag: 'tingles',
-    sharedTags: ['cozy', 'satisfying'],
-    positive: true,
-    captions: ['soft-spoken whispers to help you sleep'],
-    templates: ['{sound} for {n} hours', '{thing} cutting, so satisfying', 'tapping on {thing} 🫙'],
-    words: {
-      sound: ['rain on a tent', 'a crackling fireplace', 'ocean waves', 'a cat purring'],
-      thing: ['kinetic sand', 'glass jars', 'soap', 'honeycomb'],
-    },
-    handleRoots: ['whisper', 'calm', 'tingle', 'sleepy', 'hush'],
-    channelCount: 4,
-  },
-  {
-    id: 'ex',
-    label: 'Your ex',
-    icon: '💔',
-    emojis: ['💔', '🥀', '🙃'],
-    colors: [['#ee0979', '#ff6a00'], ['#3a1c71', '#d76d77']],
-    kinds: [1, 4, 1],
-    ownTag: 'situationship',
-    sharedTags: ['spicy', 'chaos'],
-    positive: false,
-    captions: ['your ex posted: “finally happy 🥰”'],
-    templates: ['your ex is in {place}… with someone', 'your ex just {did}'],
-    words: {
-      place: ['Paris', 'Bali', 'your favourite restaurant', 'Ibiza'],
-      did: ['got promoted', 'adopted the dog you wanted', 'ran a marathon', 'got a new haircut'],
-    },
-    handleRoots: ['the.ex', 'not.thinking.of.u'],
-    channelCount: 1,
   },
   {
     id: 'fitness',
@@ -372,15 +209,8 @@ export const TYPES: TypeDef[] = RAW_TYPES.map((t) => {
   return { ...t, view: c.view, like: c.like, sleep: c.sleep, baseWeight: c.weight };
 });
 
-/**
- * Display order for lists and filters: the good categories, then ASMR (good, but it makes you sleepy),
- * then the bad ones. (TYPES keeps its own order: the seeded feed rolls over it.)
- */
-export const TYPES_DISPLAY: TypeDef[] = [
-  ...TYPES.filter((t) => t.positive && t.id !== 'asmr'),
-  ...TYPES.filter((t) => t.id === 'asmr'),
-  ...TYPES.filter((t) => !t.positive),
-];
+/** Display order for lists and filters: the suits, then ads. (TYPES keeps its own order: the seeded feed rolls over it.) */
+export const TYPES_DISPLAY: TypeDef[] = [...TYPES.filter((t) => t.positive), ...TYPES.filter((t) => !t.positive)];
 
 export const TYPE_MAP = Object.fromEntries(TYPES.map((t) => [t.id, t])) as Record<TypeId, TypeDef>;
 export const TYPE_IDS = TYPES.map((t) => t.id);
@@ -413,7 +243,6 @@ export function makeCaption(rng: Rng, t: TypeDef): string {
 }
 
 function makeHandle(rng: Rng, t: TypeDef, taken: Set<string>): string {
-  if (t.id === 'ex') return '@the.ex';
   for (let i = 0; i < 20; i++) {
     const root = pick(rng, t.handleRoots);
     const pre = pick(rng, HANDLE_PREFIX);
