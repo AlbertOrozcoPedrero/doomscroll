@@ -11,7 +11,7 @@ describe('prices', () => {
   it('every price is a multiple of the price step', () => {
     const b = getBalance('normal');
     for (let day = 1; day <= 21; day++) {
-      const s = ensureShop(makeSave({ day, dopamine: 99999 }));
+      const s = ensureShop(makeSave({ day, clout: 99999 }));
       for (const p of PACKS) expect(packCost(s, p.id) % step).toBe(0);
       for (const o of s.shop!.offers) {
         const c = offerCost(s, o);
@@ -28,7 +28,7 @@ describe('prices', () => {
 });
 
 describe('Test difficulty', () => {
-  const s = ensureShop(makeSave({ day: 3, dopamine: 0, difficulty: 'test' }));
+  const s = ensureShop(makeSave({ day: 3, clout: 0, difficulty: 'test' }));
   it('the shop is free, refresh included, and never runs out of refreshes', () => {
     for (const p of PACKS) expect(packCost(s, p.id)).toBe(0);
     for (const o of s.shop!.offers) expect(offerCost(s, o) ?? 0).toBe(0);

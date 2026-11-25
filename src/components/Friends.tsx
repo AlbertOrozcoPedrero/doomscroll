@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Brain, Icon, IconText, TypeIcon } from './Icons';
+import { Brain, Clout, Icon, IconText, TypeIcon } from './Icons';
 import { FRIEND_MAP, friendText } from '../game/friends';
 import { useRunStore } from '../state/runStore';
 import { runInfo } from '../game/runInfo';
@@ -88,7 +88,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
       {onUnfriend && unfriendValue !== undefined && (
         <Pressable onPress={onUnfriend} style={styles.btn} testID="unfriend">
           <Text style={styles.btnText}>Unfriend</Text>
-          <IconText style={styles.btnValue}>+{unfriendValue} 🧠</IconText>
+          <IconText style={styles.btnValue}>+{unfriendValue} 👑</IconText>
         </Pressable>
       )}
     </View>
@@ -194,7 +194,7 @@ export function FriendButton({ label, onPress, disabled, testID }: { label: stri
   );
 }
 
-/** "Remove · +N 🧠": first tap asks, second tap removes (resets after a moment). */
+/** "Remove · +N clout": first tap asks, second tap removes (resets after a moment). */
 export function RemoveFriendButton({ value, onRemove, testID }: { value: number; onRemove: () => void; testID?: string }) {
   const [armed, setArmed] = useState(false);
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -216,7 +216,7 @@ export function RemoveFriendButton({ value, onRemove, testID }: { value: number;
       <Text style={[styles.rmText, armed && { color: '#fff' }]}>{armed ? 'Sure?' : 'Remove'}</Text>
       <View style={styles.rmValue}>
         <Text style={[styles.rmValueText, armed && { color: '#fff' }]}>+{value}</Text>
-        <Brain size={13} />
+        <Clout size={13} />
       </View>
     </Pressable>
   );

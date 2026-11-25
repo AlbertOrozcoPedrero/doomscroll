@@ -213,7 +213,7 @@ export interface RunRecord {
   diedReason: string | null;
   nights: NightRecord[];
   decisions: Decision[];
-  final: { friends: string[]; items: number; dopamine: number; levels: number };
+  final: { friends: string[]; items: number; clout: number; levels: number };
 }
 
 // ---------- helpers ----------
@@ -240,7 +240,7 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
   for (const o of s.shop.offers) {
     if (o.sold || !kindAllowed(o.kind, off)) continue;
     const c = offerCost(s, o);
-    if (c === null || c > s.dopamine) continue;
+    if (c === null || c > s.clout) continue;
     out.push({ id: o.id, type: 'offer', kind: o.kind, key: o.key, cost: c });
   }
   if (!off.has('packs'))
@@ -248,15 +248,15 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
       const kind = PACK_MAP[p.packId].kind;
       if (p.sold || !kindAllowed(kind, off)) continue;
       const c = packCost(s, p.packId);
-      if (c <= s.dopamine) out.push({ id: p.id, type: 'pack', kind, key: p.packId, cost: c });
+      if (c <= s.clout) out.push({ id: p.id, type: 'pack', kind, key: p.packId, cost: c });
     }
   if (!off.has('vouchers'))
     for (const v of s.vouchers?.offers ?? []) {
       if (v.sold) continue;
       const c = upgradeCost(v.key as UpgradeId, s.upgrades[v.key as UpgradeId], runBalance(s));
-      if (Number.isFinite(c) && c <= s.dopamine) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
+      if (Number.isFinite(c) && c <= s.clout) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
     }
-  if (!off.has('refresh') && refreshesLeft(s) > 0 && rerollCost(s) <= s.dopamine) out.push({ id: 'refresh', type: 'refresh', kind: 'refresh', key: 'refresh', cost: rerollCost(s) });
+  if (!off.has('refresh') && refreshesLeft(s) > 0 && rerollCost(s) <= s.clout) out.push({ id: 'refresh', type: 'refresh', kind: 'refresh', key: 'refresh', cost: rerollCost(s) });
   return out;
 }
 
@@ -423,7 +423,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       const r = skipRewardFor(save);
       save = skipNight(save);
       decisions.push({ t: 'night.skip', day, key: r.kind });
-      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, combos: 0, bank: save.dopamine, friends: save.friends.length, items: save.items.length, levels: levelsOf(save) });
+      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, combos: 0, bank: save.clout, friends: save.friends.length, items: save.items.length, levels: levelsOf(save) });
       continue;
     }
     const played = playNight(save, policy, env, decisions);
@@ -442,7 +442,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       posts: r.postsSeen,
       liked: r.liked,
       combos: r.comboHits,
-      bank: save.dopamine,
+      bank: save.clout,
       friends: save.friends.length,
       items: save.items.length,
       levels: levelsOf(save),
@@ -465,7 +465,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
     diedReason,
     nights,
     decisions,
-    final: { friends: save.friends, items: save.items.length, dopamine: save.dopamine, levels: levelsOf(save) },
+    final: { friends: save.friends, items: save.items.length, clout: save.clout, levels: levelsOf(save) },
   };
 }
 

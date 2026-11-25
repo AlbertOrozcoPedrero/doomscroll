@@ -69,7 +69,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <Pressable style={[styles.btn, styles.primary]} onPress={onContinue} testID="menu-continue">
             <Text style={styles.btnText}>Continue</Text>
             <IconText style={styles.btnSub}>
-              Week {weekOf(save.day)} · Night {save.day} of {totalNights(save)} · 🧠 {short(save.dopamine)}
+              Week {weekOf(save.day)} · Night {save.day} of {totalNights(save)} · 👑 {short(save.clout)}
             </IconText>
           </Pressable>
         )}

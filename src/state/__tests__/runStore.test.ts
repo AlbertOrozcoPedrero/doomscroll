@@ -13,7 +13,7 @@ beforeEach(() => reset(null));
 
 describe('loading and navigation', () => {
   it('a finished run starts fresh on load', () => {
-    run().hydrate(makeSave({ runOver: true, day: 9, dopamine: 500 }));
+    run().hydrate(makeSave({ runOver: true, day: 9, clout: 500 }));
     expect(run().save!.day).toBe(1);
     expect(run().canContinue()).toBe(false);
   });
@@ -31,7 +31,7 @@ describe('loading and navigation', () => {
   });
 
   it('New run starts night 1 right away', () => {
-    reset(makeSave({ day: 6, dopamine: 300 }));
+    reset(makeSave({ day: 6, clout: 300 }));
     run().newRun();
     expect(run().save!.day).toBe(1);
     expect(run().screen.name).toBe('night');
@@ -64,15 +64,15 @@ describe('banking a night', () => {
 });
 
 describe('shop and packs', () => {
-  const rich = () => ensureShop(makeSave({ day: 2, dopamine: 100000, history: ['played'] }));
+  const rich = () => ensureShop(makeSave({ day: 2, clout: 100000, history: ['played'] }));
 
   it('buying an offer marks it sold and charges', () => {
     reset(rich());
     const o = run().save!.shop!.offers[0];
-    const before = run().save!.dopamine;
+    const before = run().save!.clout;
     run().buyOffer(o.id);
     expect(run().save!.shop!.offers[0].sold).toBe(true);
-    expect(run().save!.dopamine).toBeLessThanOrEqual(before);
+    expect(run().save!.clout).toBeLessThanOrEqual(before);
   });
 
   it('an opened pack lives in the save; picks remove cards; it closes after the last pick', () => {
@@ -128,7 +128,7 @@ describe('persistence', () => {
 
 describe('practice events', () => {
   it('a throwaway night at the event’s place; Main menu puts your run back untouched', () => {
-    const real = makeSave({ day: 3, dopamine: 77, location: 'bed' });
+    const real = makeSave({ day: 3, clout: 77, location: 'bed' });
     useRunStore.setState({ save: real, realSave: null, screen: { name: 'menu' } });
     const writes: SaveData[] = [];
     const stop = persistRun((s) => writes.push(s));

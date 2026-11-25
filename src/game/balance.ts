@@ -46,6 +46,12 @@ export interface Balance {
   /** Feature flags (see Features) */
   features: Features;
   /**
+   * Clout: the shop's money (Balatro's $), apart from dopamine (the night's score). Every night you pass pays
+   * perNight (by night: a weekday, Saturday's minor boss, Sunday's boss), + perUnusedLike for each like left,
+   * + 1 for every interestPer you hold (at most interestMax). A run starts with `start`.
+   */
+  clout: { start: number; perNight: { normal: number; minor: number; major: number }; perUnusedLike: number; interestPer: number; interestMax: number };
+  /**
    * The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run.
    * Deck items (Glow Up, Go Viral, Rebrand) show `choices` random posts of the deck; you pick up to `picks`.
    */
@@ -58,7 +64,7 @@ export interface Balance {
    *         (posts you scroll past without a like don't)
    */
   streak: { seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
-  /** Seals (deck.ts → SEALS): #motivation banks this much per like; #chaos: chance of a feed item when scrolled past unliked */
+  /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
@@ -157,10 +163,11 @@ export interface Balance {
 
   /** Skipping a (non-boss) night gives one of these */
   skip: {
-    dopamineBase: number;
-    dopaminePerNight: number;
+    /** Clout reward: base + perWeek × (week − 1) */
+    cloutBase: number;
+    cloutPerWeek: number;
     /** Odds of each reward kind (relative weights) */
-    kindWeights: { dopamine: number; item: number; category: number; buff: number };
+    kindWeights: { clout: number; item: number; category: number; buff: number };
     /** "Next night" buff options (one is picked at random) */
     buffSeenAdd: [number, number];
     buffLikes: number;
@@ -298,7 +305,7 @@ export interface Balance {
   apps: { slots: number; maxLevel: number; rarityWeights: { common: number; uncommon: number; rare: number }; sellValue: { common: number; uncommon: number; rare: number } };
 
   /**
-   * unfriendValue: 🧠 back when you remove a friend, by rarity (legends like rares). You can have each friend once.
+   * unfriendValue: clout back when you remove a friend, by rarity (legends like rares). You can have each friend once.
    * rarityWeights: the share of friend offers (packs, shop, grants) each rarity gets; within a rarity every friend has the same chance,
    * so adding friends to a rarity never changes how often that rarity shows up.
    */
@@ -566,10 +573,13 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
   features: { share: false, report: false, follow: false, save: false, likeBonus: false, goSleep: false, battery: false },
+  // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
+  clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
   // seal items pick 1 of the 6 (seals are stronger than editions)
   deck: { perSuit: 13, ads: 12, choices: 6, picks: 3, sealPicks: 1 },
-  seals: { motivationBank: 5, chaosChance: 0.5 },
+  // #motivation: +1 clout per like (Gold seal)
+  seals: { motivationBank: 1, chaosChance: 0.5 },
   streak: { seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
   start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
@@ -617,10 +627,10 @@ export const BASE: Balance = {
   },
 
   skip: {
-    dopamineBase: 15,
-    dopaminePerNight: 5,
+    cloutBase: 4,
+    cloutPerWeek: 1,
     // category upgrades are off for now (weight 0)
-    kindWeights: { dopamine: 25, item: 25, category: 0, buff: 30 },
+    kindWeights: { clout: 25, item: 25, category: 0, buff: 30 },
     buffSeenAdd: [4, 8],
     buffLikes: 2,
     buffReports: 1,
@@ -631,16 +641,17 @@ export const BASE: Balance = {
 
   packs: {
     kinds: {
-      friends: { price: 45, weight: 2 },
-      phone: { price: 40, weight: 1 }, // (off in the vouchers system: account upgrades come as weekly vouchers)
-      feed: { price: 35, weight: 0 }, // feed tweaks are off for now
-      category: { price: 40, weight: 1 }, // the Boost pack: post upgrades
-      items: { price: 30, weight: 1 },
+      // prices in clout (Balatro-like: packs 4 / 6 / 8)
+      friends: { price: 4, weight: 2 },
+      phone: { price: 4, weight: 1 }, // (off in the vouchers system: account upgrades come as weekly vouchers)
+      feed: { price: 4, weight: 0 }, // feed tweaks are off for now
+      category: { price: 4, weight: 1 }, // the Boost pack: post upgrades
+      items: { price: 4, weight: 1 },
     },
     tiers: {
       basic: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
-      trending: { size: 5, picks: 1, priceMult: 1.7, weightMult: 1.5 },
-      viral: { size: 5, picks: 2, priceMult: 2.7, weightMult: 0.6 },
+      trending: { size: 5, picks: 1, priceMult: 1.5, weightMult: 1.5 },
+      viral: { size: 5, picks: 2, priceMult: 2, weightMult: 0.6 },
     },
   },
 
@@ -749,7 +760,7 @@ export const BASE: Balance = {
 
   shop: {
     free: false,
-    priceStep: 5,
+    priceStep: 1,
     feedOfferWeights: { more: 3, lessBad: 3, lessGood: 1 },
     offers: 3,
     // category upgrades are off for now (weight 0)
@@ -757,17 +768,17 @@ export const BASE: Balance = {
     // feed = [Category] Trend offers: retired (weight 0; Tune In items do the job). The +% code stays for old saves / events.
     offerKindWeights: { phone: 2, feed: 0, category: 0, friends: 3, items: 2.5 },
     packOffers: 3,
-    friendPrice: { common: 35, uncommon: 55, rare: 80 },
-    itemPrice: { common: 15, uncommon: 30, rare: 60, legend: 120 },
+    friendPrice: { common: 4, uncommon: 6, rare: 8 },
+    itemPrice: { common: 2, uncommon: 3, rare: 5, legend: 8 },
     // unlimited refreshes, each one +5 more (friends can make the first ones free)
-    rerollBase: 5, rerollStep: 5, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
+    rerollBase: 3, rerollStep: 1, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
 
   // no max apps/friends by default (99 = unlimited; the UI hides the limit)
-  apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 15, uncommon: 30, rare: 50 } },
+  apps: { slots: UNLIMITED_SLOTS, maxLevel: 5, rarityWeights: { common: 0.6, uncommon: 0.3, rare: 0.1 }, sellValue: { common: 2, uncommon: 3, rare: 5 } },
 
   // 5 friends at most: they all sit in the story bar on top of the feed
   // rarity shares kept from the old per-friend weights (24 commons ×0.6, 18 uncommons ×0.3, 18 rares ×0.1, your dad as a rare)
-  friends: { slots: 5, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 15, uncommon: 30, rare: 50 } },
+  friends: { slots: 5, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 2, uncommon: 3, rare: 5 } },
 
   appAds: { chances: [0.6, 0.25], slotMin: 6, slotMax: 30 },
 
@@ -852,20 +863,21 @@ export const BASE: Balance = {
 
   categoryPerk: { seenPerLevel: 2, likePerLevel: 3, sharePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
 
+  // in clout (Balatro vouchers are $10)
   costs: {
     growth: 1.5,
-    battery: 35,
-    likes: 45,
-    reports: 35,
-    follows: 75,
-    saves: 90,
-    coffee: 60,
-    algorithm: 90,
-    adblock: 50,
-    foresee: 40,
-    typeBias: 20,
+    battery: 7,
+    likes: 9,
+    reports: 7,
+    follows: 15,
+    saves: 18,
+    coffee: 12,
+    algorithm: 18,
+    adblock: 10,
+    foresee: 8,
+    typeBias: 4,
     typeBiasGrowth: 1.25,
-    categoryPerk: 50,
+    categoryPerk: 10,
   },
 };
 

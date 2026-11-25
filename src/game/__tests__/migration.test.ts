@@ -41,7 +41,7 @@ describe('save migration', () => {
     expect(m.catSeen.pets).toBe(0);
     expect(m.apps).toEqual(['snappy']);
     // Tag Cloud refunded; retired items (tag boost, Hype, garbage) dropped, 15 back each
-    expect(m.dopamine).toBe(10 + BASE.apps.sellValue.uncommon + 3 * 15);
+    expect(m.clout).toBe(10 + BASE.apps.sellValue.uncommon + 3 * 15);
     expect(m.items).toEqual(['powerbank']);
     expect(m.nextNightBuffs).toEqual([{ source: 'y', likes: 2 }]);
     expect(m.shop!.offers.map((o) => o.id)).toEqual(['c']);

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { AppGlyph, Brain, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
+import { AppGlyph, Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 import { colors, RARITY, RarityName } from '../theme';
@@ -143,6 +143,8 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
             .map((w, j) =>
               w === '🧠' ? (
                 <Brain key={`${i}-${j}`} size={Math.round(size * 1.25)} />
+              ) : w === '👑' ? (
+                <Clout key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : (
                 <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontWeight: '600' }, j === 0 && /^[:,.)]/.test(part) && { marginLeft: -4 }]}>
                   {w}

@@ -20,7 +20,7 @@ export function FriendsPanel({ friends, slots, width, topOffset, onReorder, onUn
           onUnfriend={onUnfriend}
           unfriendValue={unfriendValue}
           onDragStateChange={setDragging}
-          help="Their effects are always on. Drag ≡ to rearrange; Remove gives some 🧠 back. Get more friends in the morning shop."
+          help="Their effects are always on. Drag ≡ to rearrange; Remove gives some 👑 clout back. Get more friends in the morning shop."
         />
       </ScrollView>
     </View>

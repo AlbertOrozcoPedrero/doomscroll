@@ -323,8 +323,8 @@ export interface DemoConfig {
 }
 
 export interface SaveData {
-  /** 4: the deck redesign (older saves start a new run) */
-  version: 4;
+  /** 5: clout (the shop's money) apart from dopamine; 4: the deck redesign. Older saves start a new run */
+  version: 5;
   /** Your deck (deck.ts): the posts every night deals, shuffled */
   deck: DeckCard[];
   /** Set only in the guided demo */
@@ -336,7 +336,10 @@ export interface SaveData {
   difficulty: Difficulty;
   /** Where this run happens (bed, bathroom, bus…); missing on old saves = bed. See locations.ts */
   location?: import('./locations').LocationId;
-  dopamine: number;
+  /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
+  clout: number;
+  /** What the last night paid in clout, line by line (the summary shows it) */
+  lastPayout?: { night: number; likes: number; interest: number; seals: number; total: number };
   lifetimeDopamine: number;
   upgrades: Upgrades;
   /** Shop "show more / less": −max..+max */
@@ -477,7 +480,7 @@ export interface NightState {
   left?: string[];
   /** Tonight's copy of your deck (deck items change it now; it's saved when the night is banked). None: the old random feed */
   deck?: DeckCard[];
-  /** 🧠 #motivation posts banked tonight: straight to the shop, not toward tonight's target */
+  /** Clout #motivation likes gave tonight (paid when the night is banked) */
   sealBank?: number;
   /** Tonight's streak: posts of the same category seen in a row (an ad resets it; promos and playable ads don't count) */
   streak?: { type: TypeId; count: number };
@@ -510,7 +513,7 @@ export interface NightResult {
   sleepiness: number;
   earned: number;
   bonus: number;
-  /** what goes to the bank (the shop's 🧠): only the part above tonight's target */
+  /** the dopamine above tonight's target (since clout it no longer goes to the shop) */
   banked?: number;
   total: number;
   postsSeen: number;
@@ -542,8 +545,10 @@ export interface NightResult {
   survivedBy?: string;
   /** The deck as the night left it (deck items used tonight) */
   deck?: DeckCard[];
-  /** 🧠 #motivation posts banked tonight (goes to the shop) */
+  /** Clout #motivation likes gave tonight (paid with the night's clout) */
   sealBank?: number;
+  /** Likes you didn't use (each pays clout) */
+  likesLeft?: number;
 }
 
 /** A followed account: saved exactly as it was when you followed it (channel, category and tags). */

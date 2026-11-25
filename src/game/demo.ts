@@ -71,7 +71,7 @@ export function makeDemoSave(): SaveData {
     day: DEMO_DAY,
     firstNightDone: true,
     history: ['played', 'played', 'played', 'played', 'played'],
-    dopamine: 300,
+    clout: 30,
     upgrades: { ...s.upgrades, likes: 3, reports: 1, saves: 2, follows: 2, battery: 1, foresee: 6 },
     friends: ['mum', 'friends-like', 'food-like', 'jetset-likex', 'wholesome-see'],
     apps: [],

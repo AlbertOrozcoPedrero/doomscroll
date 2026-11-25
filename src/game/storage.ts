@@ -83,13 +83,14 @@ function migrateDeck(deck: unknown, seed: number): DeckCard[] {
 }
 
 /**
- * Brings any save up to date. Saves from before the deck redesign (version < 4) start a new run
+ * Brings any save up to date. Saves from before clout (version < 5) start a new run
  * (meta stats, difficulty and location kept, like after a game over).
  */
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   const before = (raw as { version?: number }).version ?? 0;
   const save = migrateFields(raw);
-  return before < 4 ? newRun(save) : save;
+  // before 5: no clout (dopamine was the shop's money too); before 4: no deck
+  return before < 5 ? newRun(save) : save;
 }
 
 function migrateFields(raw: Partial<SaveData>): SaveData {
@@ -117,15 +118,15 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       sleepPct: p.sleepPct ?? 0,
       apps: oldApps.filter((a) => !(a in RETIRED_APPS)),
       appLevels: p.appLevels ?? {},
-      // retired items (Hype, Spotlight, Mute, post makers…) are dropped: 15 🧠 back each
-      dopamine: (p.dopamine ?? 0) + refund + retiredFriendsRefund(p.friends, p.friendLevels) + friendLevelsRefund(p.friends, p.friendLevels) + 15 * (p.items ?? []).filter((k) => !liveItem(k)).length,
+      // retired items and the ones that are off are dropped: 2 clout back each (older saves start a new run anyway)
+      clout: (p.clout ?? base.clout) + 2 * (p.items ?? []).filter((k) => !liveItem(k)).length,
       shop: migrateShop(p.shop),
       openPack,
       // starter friends (none now: old saves keep your mum if they have her); retired friends are dropped (refunded above)
       friends: [...STARTER_FRIENDS.filter((id) => !(p.friends ?? []).includes(id)), ...(p.friends ?? []).filter((id) => FRIEND_MAP[id])],
       friendLevels: undefined,
       location: isLocationId(p.location) ? p.location : DEFAULT_LOCATION,
-      // retired items and the ones that are off (battery) leave the bag (15 🧠 back each, above)
+      // retired items and the ones that are off (battery) leave the bag (2 clout back each, above)
       items: (p.items ?? []).filter(liveItem),
       // tag buffs are gone
       nextNightBuffs: (p.nextNightBuffs ?? []).filter((b) => !(b as { tag?: string }).tag && (!b.type || isKnownType(b.type))),
@@ -138,7 +139,7 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       runCounts: { seen: knownKeys(p.runCounts?.seen), liked: knownKeys(p.runCounts?.liked), shared: knownKeys(p.runCounts?.shared) },
       meta: { ...base.meta, ...p.meta },
       deck: migrateDeck(p.deck, p.seed ?? base.seed),
-      version: 4,
+      version: 5,
     };
   }
 }

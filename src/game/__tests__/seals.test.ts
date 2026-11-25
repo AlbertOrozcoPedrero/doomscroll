@@ -75,7 +75,7 @@ describe('seal effects', () => {
     expect(liked.earned - night.earned).toBe(6);
     const r = finishNight(ctx, { ...liked, ended: 'asleep' });
     expect(r.sealBank).toBe(5);
-    expect(applyResult(save, r).dopamine).toBe(save.dopamine + (r.banked ?? 0) + 5);
+    expect(applyResult(save, r).clout).toBe(save.clout + (r.banked ?? 0) + 5);
   });
 
   it('#cozy: the night ends on it: its category +1 post level', () => {

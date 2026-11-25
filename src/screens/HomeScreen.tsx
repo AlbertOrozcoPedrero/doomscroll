@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { APPS_ENABLED } from '../game/apps';
 import { ItemTile } from '../components/ItemTile';
 import { runBalance } from '../game/locations';
-import { Brain, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
+import { Brain, Clout, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
 import { ShopGrid } from '../components/ShopGrid';
 import { totalNights } from '../game/run';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -87,7 +87,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   const Offer = ({ o }: { o: ShopOffer }) => {
     const c = describeChoice(o.kind, o.key, save);
     const cost = offerCost(save, o);
-    const can = !o.sold && cost !== null && save.dopamine >= cost;
+    const can = !o.sold && cost !== null && save.clout >= cost;
     return (
       <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
         {o.kind === 'friends' ? (
@@ -110,7 +110,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
           />
         </View>
         <Pressable disabled={!can} onPress={() => run().buyOffer(o.id)} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
-          <IconText style={styles.buyText}>{o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : cost === null ? 'Full' : cost === 0 ? 'free' : `🧠 ${cost}`}</IconText>
+          <IconText style={styles.buyText}>{o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : cost === null ? 'Full' : cost === 0 ? 'free' : `👑 ${cost}`}</IconText>
         </Pressable>
       </View>
     );
@@ -119,7 +119,7 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top + 10 }]} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
-        {/* a profile: your handle, the brain as the profile picture, your brains */}
+        {/* a profile: your handle, the brain as the profile picture, your clout (the shop's money) */}
         <Text style={styles.handle}>@dopamine.dealer</Text>
         <View style={styles.profileRow}>
           <View style={styles.avatarRing}>
@@ -128,10 +128,13 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
             </View>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.balance} testID="balance">
-              {short(save.dopamine)}
-            </Text>
-            <Text style={styles.balanceLabel}>dopamine</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Clout size={26} />
+              <Text style={styles.balance} testID="balance">
+                {short(save.clout)}
+              </Text>
+            </View>
+            <Text style={styles.balanceLabel}>clout</Text>
           </View>
           {/* on to the next night: always here, next to your brains */}
           <Pressable style={styles.goBtn} onPress={() => {
@@ -180,8 +183,8 @@ export function HomeScreen({ save, onStart, tourReady = true }: Props) {
           save={save}
           shop={shop}
           bottomInset={insets.bottom}
-          refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `🧠 ${rerollCost(save)}`}
-          canRefresh={save.dopamine >= rerollCost(save) && refreshesLeft(save) > 0}
+          refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `👑 ${rerollCost(save)}`}
+          canRefresh={save.clout >= rerollCost(save) && refreshesLeft(save) > 0}
           onOffer={(id) => {
             setOfferOpen(id);
             tourNotify('offer');

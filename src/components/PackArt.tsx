@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Brain, Glyph, IconText } from './Icons';
+import { Clout, Glyph, IconText } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind, packTier } from '../game/shop';
@@ -214,9 +214,9 @@ export function PackArt({ def, price, state, width, onPress, testID, bare, piece
       {/* Price: a small pill on the top seal (gone once the pack is opened) */}
       {!opened && !bare && (
         <View style={[styles.priceWrap, { left: -SPILL, width: width + 2 * SPILL }]} pointerEvents="none">
-          {/* the brain and the number laid out side by side inside the pill (never spilling out of it) */}
+          {/* the clout icon and the number laid out side by side inside the pill (never spilling out of it) */}
           <View style={[styles.price, state === 'poor' && styles.pricePoor]}>
-            <Brain size={11} />
+            <Clout size={11} />
             <Text style={styles.priceText} numberOfLines={1}>
               {price}
             </Text>

@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { runBalance } from '../game/locations';
-import { ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
+import { CLOUT_COLOR, ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CHANNEL_MAP, TYPES } from '../game/content';
@@ -86,6 +86,18 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         </IconText>
       </View>
 
+      {/* clout (the shop's money): what tonight paid, Balatro's cash-out */}
+      {!over && save.lastPayout && (
+        <View style={styles.card} testID="summary-clout">
+          <IconText style={styles.cardTitle}>👑 Clout</IconText>
+          <Row label={result.boss ? 'Boss night pay' : 'Night pay'} value={`+${save.lastPayout.night}`} color={CLOUT_COLOR} />
+          {save.lastPayout.likes > 0 && <Row label={`Likes left (${result.likesLeft ?? 0})`} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
+          {save.lastPayout.interest > 0 && <Row label="Interest" value={`+${save.lastPayout.interest}`} color={CLOUT_COLOR} />}
+          {save.lastPayout.seals > 0 && <Row label="#motivation likes" value={`+${save.lastPayout.seals}`} color={CLOUT_COLOR} />}
+          <Row label="You have" value={`👑 ${save.clout}`} />
+        </View>
+      )}
+
       <View style={styles.card}>
         <Row label="From scrolling & likes" value={fmt(result.earned - endSum)} />
         {ends.map((e) => (
@@ -141,7 +153,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <IconText style={styles.cardTitle}>🛍️ The shop is open</IconText>
-          <RichText size={15} color={colors.text} text="Spend 🧠 on upgrades, feed tuning and Friend Request packs. Each night’s target gets higher. Apps come from promoted posts in your feed." />
+          <RichText size={15} color={colors.text} text="Every night you pass pays 👑 clout: spend it on friends, items and packs. Each night’s target gets higher." />
         </View>
       )}
 

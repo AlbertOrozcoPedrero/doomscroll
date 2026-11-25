@@ -23,7 +23,7 @@ export const isSuit = (t: TypeId) => SUITS.includes(t);
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'cozy', 'chaos'];
 export const SEALS: Record<SealId, { item: string; name: string; text: (b: Balance) => string }> = {
   relatable: { item: 'onrepeat', name: 'On Repeat', text: () => 'its [see] counts twice' },
-  motivation: { item: 'sponsoredcontent', name: 'Sponsored Content', text: (b) => `[like] it: +${b.seals.motivationBank} 🧠 banked for the shop` },
+  motivation: { item: 'sponsoredcontent', name: 'Sponsored Content', text: (b) => `[like] it: +${b.seals.motivationBank} 👑 clout` },
   cozy: { item: 'bedtimestory', name: 'Bedtime Story', text: () => 'the night ends on it: its category gets +1 post level' },
   chaos: { item: 'plottwist', name: 'Plot Twist', text: (b) => `scroll past it without a [like]: ${b.seals.chaosChance === 0.5 ? '1 in 2' : `${Math.round(b.seals.chaosChance * 100)}%`} chance of a random feed item` },
 };

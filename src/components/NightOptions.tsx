@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
-import { Icon, ICON_COLOR, IconName, IconText } from './Icons';
+import { CLOUT_COLOR, Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { boxFill } from './boxFill';
 import { CategoryGrid } from './CategoryGrid';
 import { DeckView } from './DeckCards';
@@ -74,8 +74,9 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           grid: { seen: night.typeSeen, liked: night.typeLiked, shared: night.typeShared },
         }
       : {
-          brain: short(save.dopamine),
-          brainSub: 'banked for the shop',
+          // the run tab: your clout (the shop's money) instead of tonight's dopamine
+          brain: short(save.clout),
+          brainSub: 'clout for the shop',
           seen: save.stats.postsSeen + night.seenCount,
           liked: save.stats.likes + night.likedCount,
           shared: sum(run.shared),
@@ -113,7 +114,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
       ) : (
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>
         <View style={styles.bento}>
-          <Tile emoji="🧠" label="Dopamine" value={d.brain} sub={d.brainSub} tint={TINT.brain} wide testID="opt-brain" />
+          <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? 'Clout' : 'Dopamine'} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
           <Tile icon="eye" label="Seen" value={d.seen} tint={TINT.eye} testID="opt-seen" />
           <Tile icon="heart" label="Liked" value={d.liked} tint={TINT.heart} testID="opt-liked" />
           {getBalance().features.share && <Tile icon="share" label="Shared" value={d.shared} tint={TINT.share} testID="opt-shared" />}

@@ -94,7 +94,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
   const offerTile = (o: ShopOffer, b: number, voucher = false) => {
     const look = KIND_LOOK[o.kind];
     const cost = offerCost(save, o);
-    const poor = cost === null || save.dopamine < cost;
+    const poor = cost === null || save.clout < cost;
     // the first block's tiles are the "real" ones (tour targets and test ids); copies get a suffix
     const id = b === 0 ? `offer-${o.id}` : `offer-${o.id}-b${b}`;
     return (
@@ -121,7 +121,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
         </LinearGradient>
         {!o.sold && (
           <View style={[styles.price, poor && styles.pricePoor]} pointerEvents="none">
-            <IconText style={styles.priceText}>{cost === null ? 'Full' : `🧠 ${cost}`}</IconText>
+            <IconText style={styles.priceText}>{cost === null ? 'Full' : `👑 ${cost}`}</IconText>
           </View>
         )}
         {o.sold && (
@@ -140,7 +140,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     return (
       <View style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40` }]}>
         <Pattern seed={`${p.id}-${b}`} size={cell} color={k.from} />
-        <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.dopamine >= cost ? 'buy' : 'poor'} onPress={() => onPack(p.id)} testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`} />
+        <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.clout >= cost ? 'buy' : 'poor'} onPress={() => onPack(p.id)} testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`} />
       </View>
     );
   };
@@ -178,7 +178,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
       ListHeaderComponent={header}
       contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
       // redraw the visible cells when what they show changes (prices, sold, refresh cost)
-      extraData={`${save.dopamine}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}${vouchers.map((o) => +o.sold).join('')}|${refreshLabel}|${canRefresh}`}
+      extraData={`${save.clout}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}${vouchers.map((o) => +o.sold).join('')}|${refreshLabel}|${canRefresh}`}
       showsVerticalScrollIndicator={false}
       testID="shop-grid"
     />

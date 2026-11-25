@@ -36,7 +36,7 @@ describe('app levels', () => {
     const s = { ...installApp(installApp(newSave(1), 'snappy'), 'snappy'), dopamine: 0 };
     expect(sellValue(s, 'snappy')).toBe(BASE.apps.sellValue.common * 2);
     const u = uninstallApp(s, 'snappy');
-    expect(u.dopamine).toBe(BASE.apps.sellValue.common * 2);
+    expect(u.clout).toBe(BASE.apps.sellValue.common * 2);
     expect(u.appLevels?.snappy).toBeUndefined();
   });
 

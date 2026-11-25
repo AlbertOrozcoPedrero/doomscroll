@@ -125,7 +125,7 @@ describe('engine regression checks', () => {
     const usedUp = applyResult(base, { ...finishNight(ctx, { ...startNight(base), savesLeft: 0, ended: 'asleep' }), passed: true });
     const st0 = getBalance('normal').start.saves, perLvl = getBalance('normal').perLevel.saves;
     assert.equal(startNight(usedUp).savesLeft, st0, 'saves refill each night');
-    const bought = buyUpgrade({ ...usedUp, dopamine: 9999 }, 'saves');
+    const bought = buyUpgrade({ ...usedUp, clout: 9999 }, 'saves');
     assert.equal(startNight(bought).savesLeft, st0 + perLvl, 'upgrade: +1 save per night');
     const went = mk('asleep', true, 40, 30);
     assert.equal(went.batteryPct, 100, 'go sleep: phone charges to 100%'); assert.equal(went.sleepPct, 0);
@@ -189,15 +189,15 @@ describe('engine regression checks', () => {
   assert.equal(nextPost(ctx, t), t);
 
   // shop
-  let s: SaveData = { ...newSave(), dopamine: 10000 };
+  let s: SaveData = { ...newSave(), clout: 10000 };
   s = buyUpgrade(s, 'likes');
   assert.equal(s.upgrades.likes, 1);
-  assert.equal(s.dopamine, 10000 - upgradeCost('likes', 0, getBalance('normal')));
+  assert.equal(s.clout, 10000 - upgradeCost('likes', 0, getBalance('normal')));
   s = shiftTypeBias(s, 'travel', 1);
   assert.equal(s.typeBias.travel, 1);
-  const before = s.dopamine;
+  const before = s.clout;
   s = shiftTypeBias(s, 'travel', -1);
-  assert.equal(s.dopamine, before, 'moving bias back to 0 is free');
+  assert.equal(s.clout, before, 'moving bias back to 0 is free');
   // ads: no interactions, always bad; battery only drains on swipe
   let ad = startNight(save);
   for (let i = 0; i < 300 && ad.posts[ad.index].type !== 'ads'; i++) ad = nextPost(ctx, { ...ad, sleepiness: 0, battery: 100 });
@@ -219,16 +219,16 @@ describe('engine regression checks', () => {
   });
 
   it('apps, shop, packs, revive', () => {
-  let s: SaveData = { ...newSave(7), dopamine: 5000 };
+  let s: SaveData = { ...newSave(7), clout: 5000 };
   s = ensureShop(s);
   assert.equal(s.shop!.offers.length, 3, '3 mixed offers');
   assert.equal(s.shop!.packs.length, 3);
   const before = JSON.stringify(s.shop!.offers.map((o) => o.key));
   const rr = reroll(s);
   assert.notEqual(JSON.stringify(rr.shop!.offers.map((o) => o.key)), before, 'reroll changes offers');
-  assert.equal(rr.dopamine, s.dopamine - getBalance('normal').shop.rerollBase);
+  assert.equal(rr.clout, s.clout - getBalance('normal').shop.rerollBase);
   const rr2 = reroll(rr);
-  assert.equal(rr2.dopamine, rr.dopamine - getBalance('normal').shop.rerollBase - getBalance('normal').shop.rerollStep, 'refreshes are unlimited, each +5 more');
+  assert.equal(rr2.clout, rr.clout - getBalance('normal').shop.rerollBase - getBalance('normal').shop.rerollStep, 'refreshes are unlimited, each +5 more');
   const opened = openPack(s, s.shop!.packs[0].id)!;
   assert.ok(opened.choices.length >= 3);
   let w = applyChoice(opened.save, opened.choices[0]);

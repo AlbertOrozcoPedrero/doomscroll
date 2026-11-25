@@ -6,7 +6,7 @@ import { getBalance } from './balance';
 import { runBalance } from './locations';
 import { GOOD_TYPES, addItem, describeBuff, itemInfo, itemKeysFor, itemWeight } from './items';
 import { TYPE_MAP } from './content';
-import { buyCategoryPerk, categoryLevel } from './economy';
+import { buyCategoryPerk, categoryLevel, CLOUT } from './economy';
 import { pick, randInt, rngFor, weightedPick } from './rng';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
 import { nightPassed } from './runInfo';
@@ -42,7 +42,7 @@ export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed' | 'demo'>, day
 
 // ---------- Skip rewards ----------
 export type SkipReward =
-  | { kind: 'dopamine'; amount: number }
+  | { kind: 'clout'; amount: number }
   | { kind: 'item'; key: string }
   | { kind: 'category'; type: TypeId }
   | { kind: 'buff'; buff: NightBuff };
@@ -51,17 +51,18 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const b = runBalance(save);
   const rng = rngFor(save.seed, 'skip', day);
   const w = b.skip.kindWeights;
-  const roll = rng() * (w.dopamine + w.item + w.category + w.buff);
-  if (roll < w.dopamine) return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
-  if (roll < w.dopamine + w.item) {
+  const roll = rng() * (w.clout + w.item + w.category + w.buff);
+  const clout = b.skip.cloutBase + b.skip.cloutPerWeek * (weekOf(day) - 1);
+  if (roll < w.clout) return { kind: 'clout', amount: clout };
+  if (roll < w.clout + w.item) {
     const keys = itemKeysFor(save);
     return { kind: 'item', key: weightedPick(rng, keys, keys.map((k) => itemWeight(k, b))) };
   }
-  if (roll < w.dopamine + w.item + w.category) {
-    // only categories that can still level up (all maxed: 🧠 instead)
+  if (roll < w.clout + w.item + w.category) {
+    // only categories that can still level up (all maxed: clout instead)
     const open = GOOD_TYPES.filter((t) => categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel);
     if (open.length) return { kind: 'category', type: pick(rng, open) };
-    return { kind: 'dopamine', amount: b.skip.dopamineBase + b.skip.dopaminePerNight * day };
+    return { kind: 'clout', amount: clout };
   }
   const buffs: NightBuff[] = [
     { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
@@ -76,8 +77,8 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
 /** Token text describing a skip reward. */
 export function describeSkipReward(r: SkipReward): { icon: string; text: string } {
   switch (r.kind) {
-    case 'dopamine':
-      return { icon: '🧠', text: `[+${r.amount}] right away` };
+    case 'clout':
+      return { icon: CLOUT, text: `+${r.amount} ${CLOUT} clout right away` };
     case 'item': {
       const i = itemInfo(r.key);
       return { icon: i.icon, text: `Item: ${i.name} (${i.description})` };
@@ -94,9 +95,9 @@ export function skipNight(save: SaveData): SaveData {
   if (isBossNight(save.day) || save.runOver || save.runWon) return save;
   const r = skipRewardFor(save);
   let next: SaveData = { ...save };
-  if (r.kind === 'dopamine') next = { ...next, dopamine: next.dopamine + r.amount };
+  if (r.kind === 'clout') next = { ...next, clout: next.clout + r.amount };
   else if (r.kind === 'item') next = addItem(next, r.key);
-  else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, dopamine: next.dopamine + 1e9 }, r.type, 'see'), dopamine: next.dopamine };
+  else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, clout: next.clout + 1e9 }, r.type, 'see'), clout: next.clout };
   else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
   const newWeek = weekOf(next.day + 1) !== weekOf(next.day);
   // friends have one more night with you (some leave), morning effects happen

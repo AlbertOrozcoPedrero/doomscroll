@@ -337,7 +337,7 @@ describe('friends that read the night', () => {
 
 describe('friends that act in the shop, mornings and skips (through the run store)', () => {
   const withPack = (s: SaveData, packId: string) => {
-    const x = ensureShop({ ...s, dopamine: 100000 });
+    const x = ensureShop({ ...s, clout: 100000 });
     return { ...x, shop: { ...x.shop!, packs: [{ id: 'pk', packId, sold: false }] } };
   };
 
@@ -358,12 +358,12 @@ describe('friends that act in the shop, mornings and skips (through the run stor
     expect(packCost(s, 'category')).toBe(0);
     const run = store(s);
     run().openPack('pk');
-    expect(run().save!.dopamine).toBe(s.dopamine);
+    expect(run().save!.clout).toBe(s.clout);
     expect(run().save!.friendNotices?.[0]).toMatchObject({ friend: 'coach' });
     const p = withPack(save([], { day: 3 }), 'category');
     const plain = store(p);
     plain().openPack('pk');
-    expect(plain().save!.dopamine).toBeLessThan(p.dopamine);
+    expect(plain().save!.clout).toBeLessThan(p.clout);
   });
 
   it('The Picky One: closing a pack without a card counts, and adds to likes', () => {
@@ -377,7 +377,7 @@ describe('friends that act in the shop, mornings and skips (through the run stor
 
   it('The Shopaholic: each refresh adds to likes', () => {
     cover('shopaholic');
-    const run = store(ensureShop(save(['shopaholic'], { day: 2, dopamine: 100000 })));
+    const run = store(ensureShop(save(['shopaholic'], { day: 2, clout: 100000 })));
     run().reroll();
     run().reroll();
     expect(countersOf(run().save!).refreshes).toBe(2);

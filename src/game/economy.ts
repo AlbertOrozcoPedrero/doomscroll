@@ -1,4 +1,7 @@
-import { Balance, getBalance, roundPrice } from './balance';
+import { Balance, BASE as BASE_BALANCE, getBalance, roundPrice } from './balance';
+
+/** Clout (the shop's money) in texts: drawn as its icon by IconText / RichText */
+export const CLOUT = '👑';
 import { DEFAULT_LOCATION, locationOf, runBalance } from './locations';
 import { TAG_IDS, TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
@@ -96,8 +99,8 @@ export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
   const b = runBalance(save);
   const level = save.upgrades[id];
   const c = upgradeCost(id, level, b);
-  if (level >= upgradeMaxLevel(id, b) || save.dopamine < c) return save;
-  return { ...save, dopamine: save.dopamine - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
+  if (level >= upgradeMaxLevel(id, b) || save.clout < c) return save;
+  return { ...save, clout: save.clout - c, upgrades: { ...save.upgrades, [id]: level + 1 } };
 }
 
 /** dir = +1 "show more", −1 "show less". Moving back toward 0 is free. */
@@ -111,8 +114,8 @@ export function typeBiasStepCost(save: SaveData, type: TypeId, dir: 1 | -1): num
 
 export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveData {
   const c = typeBiasStepCost(save, type, dir);
-  if (c === null || save.dopamine < c) return save;
-  return { ...save, dopamine: save.dopamine - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
+  if (c === null || save.clout < c) return save;
+  return { ...save, clout: save.clout - c, typeBias: { ...save.typeBias, [type]: save.typeBias[type] + dir } };
 }
 
 /**
@@ -135,8 +138,8 @@ export function buyCategoryPerk(save: SaveData, type: TypeId, action: PerkAction
   const field = perkField(action);
   const level = categoryLevel(save, type, action);
   const c = categoryPerkCost(level, b);
-  if (level >= b.categoryPerk.maxLevel || save.dopamine < c) return save;
-  return { ...save, dopamine: save.dopamine - c, [field]: { ...save[field], [type]: level + 1 } };
+  if (level >= b.categoryPerk.maxLevel || save.clout < c) return save;
+  return { ...save, clout: save.clout - c, [field]: { ...save[field], [type]: level + 1 } };
 }
 
 export const unfollow = (save: SaveData, accountId: string): SaveData => ({
@@ -152,13 +155,13 @@ export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
 
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
-    version: 4,
+    version: 5,
     deck: startingDeck(seed),
     seed,
     location: DEFAULT_LOCATION,
     day: 1,
     difficulty: 'normal',
-    dopamine: 0,
+    clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
     upgrades: { battery: 0, likes: 0, reports: 0, follows: 0, saves: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
     typeBias: defaultTypeRecord(0),

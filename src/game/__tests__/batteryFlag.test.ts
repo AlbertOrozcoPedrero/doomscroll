@@ -100,10 +100,10 @@ describe('what\'s off isn\'t shown anywhere', () => {
   });
 
   it('battery items leave your bag and the shop when a save loads (15 🧠 back each)', () => {
-    const s = makeSave({ items: ['powerbank', 'espresso', 'charger'], dopamine: 0, shop: { day: 1, rerolls: 0, offers: [{ id: 'o', kind: 'items', key: 'powerbank', sold: false }], packs: [] } });
+    const s = makeSave({ items: ['powerbank', 'espresso', 'charger'], clout: 0, shop: { day: 1, rerolls: 0, offers: [{ id: 'o', kind: 'items', key: 'powerbank', sold: false }], packs: [] } });
     const m = migrateSave(s);
     expect(m.items).toEqual(['espresso']);
-    expect(m.dopamine).toBe(30);
+    expect(m.clout).toBe(30);
     expect(m.shop!.offers).toEqual([]);
   });
 });

@@ -17,7 +17,7 @@ const settle = (ms = 4000) =>
   });
 
 beforeEach(() => {
-  useRunStore.setState({ save: ensureShop(makeSave({ day: 2, dopamine: 100000, history: ['played'] })), screen: { name: 'home' } });
+  useRunStore.setState({ save: ensureShop(makeSave({ day: 2, clout: 100000, history: ['played'] })), screen: { name: 'home' } });
 });
 
 describe('shop', () => {
@@ -142,13 +142,13 @@ describe('shop', () => {
     useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['food-see', 'memes-see'] } }));
     await render(<App />);
     await fireEvent.press(screen.getByTestId('tab-friends'));
-    const before = useRunStore.getState().save!.dopamine;
+    const before = useRunStore.getState().save!.clout;
     await fireEvent.press(screen.getByTestId('unfriend-food-see'));
     expect(screen.getByText('Sure?')).toBeTruthy();
     expect(useRunStore.getState().save!.friends).toContain('food-see');
     await fireEvent.press(screen.getByTestId('unfriend-food-see'));
     expect(useRunStore.getState().save!.friends).toEqual(['memes-see']);
-    expect(useRunStore.getState().save!.dopamine).toBeGreaterThan(before);
+    expect(useRunStore.getState().save!.clout).toBeGreaterThan(before);
   });
 
   it('Skip closes the pack', async () => {

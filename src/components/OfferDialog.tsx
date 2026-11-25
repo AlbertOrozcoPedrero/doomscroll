@@ -42,7 +42,7 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const c = describeChoice(offer.kind, offer.key, save);
-  const can = !offer.sold && cost !== null && save.dopamine >= cost;
+  const can = !offer.sold && cost !== null && save.clout >= cost;
   const owned = offer.kind === 'friends' && save.friends.includes(offer.key);
   const w = floatCardW(width, 1);
   const h = w * 1.42;
@@ -81,7 +81,7 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
     ? owned ? 'Added' : offer.kind === 'feed' ? 'Used' : 'Sold'
     : cost === null
       ? offer.kind === 'friends' ? (owned ? 'Already your friend' : 'Friends full') : 'Full'
-      : `${verb} · 🧠 ${cost}`;
+      : `${verb} · 👑 ${cost}`;
   const effect = <RichText text={choiceEffect(save, c)} size={10} color={colors.textDim} center iconTypes />;
   const ty = bob.interpolate({ inputRange: [0, 1], outputRange: [-BOB, BOB] });
   const scale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.7, SHOWN_SCALE] });
@@ -156,7 +156,7 @@ export function PackDialog({ pack, save, cost, onBuy, onClose }: { pack: PackOff
   if (!def) return null;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <PackBody key={pack.id} def={def} pack={pack} can={!pack.sold && save.dopamine >= cost} cost={cost} onBuy={onBuy} onClose={onClose} />
+      <PackBody key={pack.id} def={def} pack={pack} can={!pack.sold && save.clout >= cost} cost={cost} onBuy={onBuy} onClose={onClose} />
       <TourOverlay layer="modal" />
     </Modal>
   );
@@ -197,7 +197,7 @@ function PackBody({ def, pack, can, cost, onBuy, onClose }: { def: PackDef; pack
       </View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
         <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} ref={tourRef(`buy-pack-${pack.id}`)} testID={`buy-pack-${pack.id}`}>
-          <IconText style={styles.buyText}>{pack.sold ? 'Opened' : `Open · 🧠 ${cost}`}</IconText>
+          <IconText style={styles.buyText}>{pack.sold ? 'Opened' : `Open · 👑 ${cost}`}</IconText>
         </Pressable>
         <Pressable onPress={onClose} style={styles.close} testID="pack-close">
           <Text style={styles.closeText}>Close</Text>

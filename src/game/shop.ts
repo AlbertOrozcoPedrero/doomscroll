@@ -285,8 +285,8 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
     next = shiftTypeBias(save, type as TypeId, Number(dir) as 1 | -1);
   } else if (offer.kind === 'friends' || offer.kind === 'items') {
     const c = offerCost(save, offer);
-    if (c === null || save.dopamine < c) return save;
-    const paid = { ...save, dopamine: save.dopamine - c };
+    if (c === null || save.clout < c) return save;
+    const paid = { ...save, clout: save.clout - c };
     next = offer.kind === 'friends' ? addFriend(paid, offer.key) : addItem(paid, offer.key);
     if (next === paid) return save; // couldn't add: don't charge
   } else {
@@ -317,8 +317,8 @@ export const refreshesLeft = (save: SaveData) => Math.max(0, maxRefreshes(save) 
 
 export function reroll(save: SaveData): SaveData {
   const c = rerollCost(save);
-  if (!save.shop || save.dopamine < c || refreshesLeft(save) <= 0) return save;
-  const paid = { ...save, dopamine: save.dopamine - c };
+  if (!save.shop || save.clout < c || refreshesLeft(save) <= 0) return save;
+  const paid = { ...save, clout: save.clout - c };
   // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are
   return { ...bumpCounter(paid, 'refreshes'), shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
 }
@@ -373,11 +373,11 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
   if (!offer || offer.sold) return null;
   const pack = PACK_MAP[offer.packId];
   const cost = packCost(save, pack.id);
-  if (save.dopamine < cost) return null;
+  if (save.clout < cost) return null;
   const keys = packKeys(save, pack, rngFor(save.seed, 'pack', offerId, save.shop!.rerolls));
   const paid: SaveData = {
     ...save,
-    dopamine: save.dopamine - cost,
+    clout: save.clout - cost,
     shop: { ...save.shop!, packs: save.shop!.packs.map((p) => (p.id === offerId ? { ...p, sold: true } : p)) },
   };
   return { save: paid, choices: keys.map((k) => describeChoice(pack.kind, k, save)), picks: Math.min(pack.picks, keys.length) };
@@ -385,7 +385,7 @@ export function openPack(save: SaveData, offerId: string): { save: SaveData; cho
 
 /** Applies a pack card for free. For friends, `replaceIndex` is required when you already have 5. */
 export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: number): SaveData {
-  const free = { ...save, dopamine: save.dopamine + 1_000_000 };
+  const free = { ...save, clout: save.clout + 1_000_000 };
   let next: SaveData;
   switch (choice.kind) {
     case 'friends':
@@ -408,7 +408,7 @@ export function applyChoice(save: SaveData, choice: Choice, replaceIndex?: numbe
       }
     }
   }
-  return { ...next, dopamine: save.dopamine };
+  return { ...next, clout: save.clout };
 }
 
 // ---------- pack sessions (kept in the save, so an open pack survives the app being closed) ----------
@@ -483,7 +483,7 @@ export const sellValue = (save: SaveData, appId: string) => runBalance(save).app
 
 export function uninstallApp(save: SaveData, appId: string): SaveData {
   if (!save.apps.includes(appId)) return save;
-  return { ...save, apps: save.apps.filter((a) => a !== appId), appLevels: withoutLevel(save.appLevels, appId), dopamine: save.dopamine + sellValue(save, appId) };
+  return { ...save, apps: save.apps.filter((a) => a !== appId), appLevels: withoutLevel(save.appLevels, appId), clout: save.clout + sellValue(save, appId) };
 }
 
 export function reorderApps(save: SaveData, order: string[]): SaveData {
@@ -534,7 +534,7 @@ export const unfriendValue = (save: SaveData, id: string) => (FRIEND_MAP[id]?.st
 export function unfriend(save: SaveData, id: string): SaveData {
   if (!save.friends.includes(id) || FRIEND_MAP[id]?.starter) return save;
   const what = friendHooks([id])[0]?.onUnfriend;
-  let s: SaveData = syncFriendState({ ...save, friends: save.friends.filter((f) => f !== id), dopamine: save.dopamine + unfriendValue(save, id) });
+  let s: SaveData = syncFriendState({ ...save, friends: save.friends.filter((f) => f !== id), clout: save.clout + unfriendValue(save, id) });
   if (what?.kind === 'bossOff' && isBossNight(save.day)) s = notify({ ...s, bossOffDay: save.day }, id, 'No boss tonight');
   if (what?.kind === 'summon' && friendStateOf(save, id).nights >= what.afterNights) {
     // a random friend of that rarity you don't have takes the free slot

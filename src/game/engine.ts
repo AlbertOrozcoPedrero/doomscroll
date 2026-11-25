@@ -1,7 +1,7 @@
 import { APPS, APPS_ENABLED, AppHooks, AppState, appLevel, appMaxLevel, applyTraced, product, resolveApps, sleepFlat, sum, typeWeightMult } from './apps';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { FRIEND_MAP, pairPartner, takesShareOf, friendHooks } from './friends';
-import { bossFor, totalNights, weekOf } from './run';
+import { bossFor, bossTier, totalNights, weekOf } from './run';
 import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
@@ -1189,10 +1189,10 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
-  // #motivation (Gold seal): the like also banks 🧠 straight to the shop (not toward tonight's target)
+  // #motivation (Gold seal): the like also gives clout (paid with the night's clout)
   if (post.seal === 'motivation') {
     n.sealBank = (night.sealBank ?? 0) + ctx.b.seals.motivationBank;
-    n.eventLog = [...(night.eventLog ?? []), { source: '[tag:motivation]', text: `+${ctx.b.seals.motivationBank} 🧠 banked for the shop`, at: night.seenCount }].slice(-ctx.b.events.logSize);
+    n.eventLog = [...(night.eventLog ?? []), { source: '[tag:motivation]', text: `+${ctx.b.seals.motivationBank} 👑 clout`, at: night.seenCount }].slice(-ctx.b.events.logSize);
   }
   // the like's extra (sleep, next post, item, pack): shown on the post, so not in the Triggered log
   const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
@@ -1366,10 +1366,11 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     earned,
     bonus,
     total,
-    // only what's above tonight's target goes to the bank (the shop's 🧠)
+    // (the dopamine above tonight's target: no longer the shop's money since clout; kept for the sim / summary)
     banked: Math.max(0, total - night.target),
     postsSeen: night.seenCount,
     liked: night.likedCount,
+    likesLeft: night.likesLeft,
     reported: night.reportedCount,
     followed: night.followedCount,
     saved: night.savedCount,
@@ -1432,8 +1433,9 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       return { catSeen, catLike, typeBias };
     })(),
     shop: null,
-    // + what #motivation posts banked tonight
-    dopamine: Math.max(0, save.dopamine + (r.banked ?? Math.max(0, r.total - r.target)) + (r.sealBank ?? 0)),
+    // clout: tonight's pay (only if you passed), interest on what you held, #motivation likes
+    clout: Math.max(0, save.clout + nightPayout(save.clout, r, b).total),
+    lastPayout: nightPayout(save.clout, r, b),
     lifetimeDopamine: save.lifetimeDopamine + gained,
     meta: {
       runs: save.meta.runs + (r.passed ? 0 : 1),
@@ -1461,6 +1463,27 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       bestNight: Math.max(s.bestNight, r.total),
     },
   };
+}
+
+/**
+ * Clout a night pays (Balatro's cash-out): nothing if you missed the target; otherwise the night's pay
+ * (weekday / Saturday / Sunday boss), + per like left, + interest on the clout you held, + #motivation likes.
+ */
+export interface Payout {
+  night: number;
+  likes: number;
+  interest: number;
+  seals: number;
+  total: number;
+}
+export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'likesLeft' | 'sealBank'>, b: Balance): Payout {
+  if (!r.passed) return { night: 0, likes: 0, interest: 0, seals: 0, total: 0 };
+  const tier = bossTier(r.day);
+  const night = tier === 'major' ? b.clout.perNight.major : tier === 'minor' ? b.clout.perNight.minor : b.clout.perNight.normal;
+  const likes = Math.max(0, r.likesLeft ?? 0) * b.clout.perUnusedLike;
+  const interest = Math.min(b.clout.interestMax, Math.floor(Math.max(0, held) / b.clout.interestPer));
+  const seals = r.sealBank ?? 0;
+  return { night, likes, interest, seals, total: night + likes + interest + seals };
 }
 
 export function describeMatch(m: ComboMatch): string {

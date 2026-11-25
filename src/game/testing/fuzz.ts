@@ -131,7 +131,7 @@ export function deepFreeze<T>(v: T, seen = new Set<unknown>()): T {
 export function checkSave(s: SaveData, where: string) {
   const b = runBalance(s);
   allFinite(s, 'save', where);
-  if (s.dopamine < 0) fail(`dopamine ${s.dopamine}`, where);
+  if (s.clout < 0) fail(`dopamine ${s.clout}`, where);
   for (const u of UPGRADES) if (s.upgrades[u.id] < 0 || s.upgrades[u.id] > upgradeMaxLevel(u.id, b)) fail(`upgrade ${u.id} ${s.upgrades[u.id]}`, where);
   for (const t of TYPES) {
     if (Math.abs(s.typeBias[t.id]) > b.typeBias.maxLevel) fail(`typeBias ${t.id} ${s.typeBias[t.id]}`, where);
@@ -238,7 +238,7 @@ export function chaosListeners(count = 2): AppHooks[] {
 
 // ---------- the run ----------
 function loadUp(save: SaveData, r: Rng): SaveData {
-  let s = { ...save, dopamine: 100000 };
+  let s = { ...save, clout: 100000 };
   for (const a of APPS) if (r() < 0.3) s = installApp(s, a.id);
   for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id] };
   for (let i = 0; i < 15; i++) s = buyUpgrade(s, pick(r, UPGRADES).id);
@@ -246,7 +246,7 @@ function loadUp(save: SaveData, r: Rng): SaveData {
   const lvl = () => Math.floor(r() * (b.categoryPerk.maxLevel + 1));
   s = { ...s, catSeen: Object.fromEntries(TYPES.map((t) => [t.id, lvl()])) as SaveData['catSeen'], catLike: Object.fromEntries(TYPES.map((t) => [t.id, lvl()])) as SaveData['catLike'] };
   s = { ...s, items: Array.from({ length: b.items.slots }, () => pick(r, allItemKeys())) };
-  return { ...s, dopamine: Math.floor(r() * 500) };
+  return { ...s, clout: Math.floor(r() * 500) };
 }
 
 function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; events: number; actions: number }): NightState {
@@ -318,7 +318,7 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
     if (!isBossNight(save.day) && r() < 0.1) {
       save = skipNight(save);
       checkSave(save, `skip ${save.day}`);
-      trail.push(['skip', save.day, save.dopamine]);
+      trail.push(['skip', save.day, save.clout]);
       continue;
     }
     const night = playNight(save, r, o, stats);
@@ -327,12 +327,12 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
     allFinite(res, 'result', `night ${save.day} result`);
     save = applyResult(save, res);
     // keep the run going so later nights / shops get exercised too
-    if (save.runOver) save = { ...save, runOver: false, dopamine: save.dopamine + 200 };
+    if (save.runOver) save = { ...save, runOver: false, clout: save.clout + 200 };
     checkSave(save, `after night ${res.day}`);
-    trail.push([res.day, res.total, res.postsSeen, night.eventActions, save.dopamine]);
+    trail.push([res.day, res.total, res.postsSeen, night.eventActions, save.clout]);
     nights++;
     if (save.runWon) break;
     save = morning(save, r);
   }
-  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.dopamine, save.catSeen, save.catLike, save.typeBias, save.items, save.apps, save.friends]) };
+  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike, save.typeBias, save.items, save.apps, save.friends]) };
 }

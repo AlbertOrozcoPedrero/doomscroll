@@ -211,7 +211,7 @@ describe('friends: the run', () => {
   });
 
   it('counters: refreshes, packs closed without a card, items used', () => {
-    const s = ensureShop(makeSave({ day: 2, dopamine: 1000, friends: [] }));
+    const s = ensureShop(makeSave({ day: 2, clout: 1000, friends: [] }));
     expect(countersOf(reroll(s)).refreshes).toBe(1);
     const open = { ...s, openPack: { id: 'p', pack: PACK_MAP.items, choices: [], picksLeft: 1, taken: [] } };
     expect(countersOf(closePack(open)).packsSkipped).toBe(1);

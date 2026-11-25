@@ -183,7 +183,7 @@ describe('items', () => {
     const u = applyGrant(save, { kind: 'upgrades', count: 3, repeats: true }, rng);
     const levels = (s: typeof save) => Object.values(s.upgrades).reduce((a, x) => a + x, 0);
     expect(levels(u.save)).toBe(levels(save) + 3);
-    expect(u.save.dopamine).toBe(save.dopamine);
+    expect(u.save.clout).toBe(save.clout);
   });
 });
 

@@ -75,7 +75,7 @@ const EMOJI_ICON_N: Record<string, IconName> = Object.fromEntries(Object.entries
 export const emojiIcon = (e: string): IconName | undefined => EMOJI_ICON_N[norm(e)];
 const escapeRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Matches 🧠 or any emoji that has an icon (with optional U+FE0F). */
-const ICON_RE = new RegExp(`(🧠|${Object.keys(EMOJI_ICON_N).map(escapeRe).join('|')})\uFE0F?`, 'u');
+const ICON_RE = new RegExp(`(🧠|👑|${Object.keys(EMOJI_ICON_N).map(escapeRe).join('|')})\uFE0F?`, 'u');
 const ICON_SPLIT = new RegExp(ICON_RE.source, 'gu');
 
 /** Renders an object's emoji, or the action icon it stands for (filled, in its colour). */
@@ -129,6 +129,21 @@ export function TypeIcon({ type, size = 16, color = '#fff', strokeWidth = 2 }: {
 
 // ---------------- 🧠 ----------------
 /** The game's currency icon (replaces the 🧠 emoji). */
+/**
+ * Clout (the shop's money): a crown for now (placeholder: the icon is still to choose). Written 👑 in texts
+ * (economy.CLOUT), drawn by IconText and RichText like 🧠.
+ */
+const CLOUT_PATH = 'M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z';
+export const CLOUT_COLOR = '#c08bff';
+export function Clout({ size = 16 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={CLOUT_PATH} fill={CLOUT_COLOR} stroke="#3d1f6b" strokeWidth={1.6} strokeLinejoin="round" />
+      <Path d="M6 15.5h12" stroke="#3d1f6b" strokeWidth={1.4} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function Brain({ size = 16 }: { size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -156,7 +171,7 @@ export function IconText({ style, children, numberOfLines, testID }: { style?: T
     if (typeof node === 'string') {
       for (const part of node.split(ICON_SPLIT)) {
         if (!part || part === '\uFE0F') continue;
-        if (part === '🧠' || emojiIcon(part)) {
+        if (part === '🧠' || part === '👑' || emojiIcon(part)) {
           hasIcon = true;
           segs.push({ t: 'icon', name: part, style: st });
         } else segs.push({ t: 'text', text: part, style: st });
@@ -193,6 +208,12 @@ export function IconText({ style, children, numberOfLines, testID }: { style?: T
         const fs = (own.fontSize as number) ?? 14;
         if (sg.t === 'icon') {
           const sz = Math.round(fs * 1.2);
+          if (sg.name === '👑')
+            return (
+              <View key={i} style={{ marginHorizontal: 1 }}>
+                <Clout size={sz} />
+              </View>
+            );
           if (sg.name === '🧠')
             return (
               <View key={i} style={{ marginHorizontal: 1 }}>

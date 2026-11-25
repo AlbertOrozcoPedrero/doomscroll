@@ -29,16 +29,16 @@ describe('friends', () => {
     const s = makeSave({ friends: ['jetset-see', 'dad'] });
     expect(unfriendValue(s, 'jetset-see')).toBe(b.uncommon);
     expect(unfriendValue(s, 'dad')).toBe(b.rare);
-    expect(unfriend(s, 'jetset-see').dopamine).toBe(s.dopamine + b.uncommon);
+    expect(unfriend(s, 'jetset-see').clout).toBe(s.clout + b.uncommon);
   });
 
   it('a shop offer of a friend you have can\'t be bought', () => {
-    let s = ensureShop(makeSave({ day: 2, dopamine: 9999, friends: ['memes-see'] }));
+    let s = ensureShop(makeSave({ day: 2, clout: 9999, friends: ['memes-see'] }));
     s = { ...s, shop: { ...s.shop!, offers: [{ id: 'f1', kind: 'friends', key: 'memes-see', sold: false }] } };
     const cost = offerCost(s, s.shop!.offers[0]);
     const after = buyOffer(s, 'f1');
     expect(after.friends).toEqual(['memes-see']);
-    if (cost !== null) expect(after.dopamine).toBe(s.dopamine);
+    if (cost !== null) expect(after.clout).toBe(s.clout);
   });
 });
 

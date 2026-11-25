@@ -80,7 +80,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
 
   return (
     <View style={styles.root}>
-      {/* fixed header: the week, your banked 🧠 and tonight's target never scroll away */}
+      {/* fixed header: the week, your clout and tonight's target never scroll away */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]} testID="week-header">
       <Text style={styles.weekLabel}>Week {week}</Text>
       {/* The week at a glance: played = green, tonight = purple, Saturday orange / Sunday red */}
@@ -111,8 +111,8 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       {/* Your dopamine and tonight's target */}
       <View style={styles.statsRow}>
         <View style={styles.stat} testID="week-dopamine">
-          <Text style={styles.statLabel}>Banked · shop only</Text>
-          <IconText style={styles.statValue}>🧠 {short(save.dopamine)}</IconText>
+          <Text style={styles.statLabel}>Clout · for the shop</Text>
+          <IconText style={styles.statValue}>👑 {short(save.clout)}</IconText>
         </View>
         <View style={[styles.stat, tonightTier && { borderWidth: 2, borderColor: BOSS_TIER_COLOR[tonightTier] }]} testID="tonight-card">
           <IconText style={styles.statLabel}>{tonightTier === 'major' ? '⚠️ Boss night' : tonightTier === 'minor' ? '⚠️ Saturday boss' : 'Tonight’s target'}</IconText>

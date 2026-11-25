@@ -181,7 +181,7 @@ function baseline(save: SaveData, night: Policy, env: Env): number {
 }
 
 function gainOf(save: SaveData, after: SaveData, kind: string, night: Policy, env: Env, plan: boolean): number {
-  const d = rolloutNight({ ...after, dopamine: save.dopamine }, night, env).total - baseline(save, night, env);
+  const d = rolloutNight({ ...after, clout: save.clout }, night, env).total - baseline(save, night, env);
   return d * (permanent(kind) ? horizon(env, plan) : 1);
 }
 
@@ -217,7 +217,7 @@ function smartShop(save: SaveData, opts: ShopOption[], env: Env, night: Policy, 
     const k = `opt:${save.day}:${save.shop?.rerolls ?? 0}:${o.id}`;
     let v = env.memo.get(k);
     if (v === undefined) {
-      const after = o.type === 'voucher' ? buyVoucher({ ...save, dopamine: 1e9 }, o.id) : buyOffer({ ...save, dopamine: 1e9 }, o.id);
+      const after = o.type === 'voucher' ? buyVoucher({ ...save, clout: 1e9 }, o.id) : buyOffer({ ...save, clout: 1e9 }, o.id);
       v = gainOf(save, after, o.kind, night, env, plan);
       env.memo.set(k, v);
     }
@@ -242,7 +242,7 @@ function smartShop(save: SaveData, opts: ShopOption[], env: Env, night: Policy, 
   if (best) return best.o;
   // nothing worth it: refresh once or twice if there's money for a buy after
   const refresh = opts.find((o) => o.type === 'refresh');
-  if (refresh && plan && (save.shop?.rerolls ?? 0) < 2 && save.dopamine - refresh.cost >= 30) return refresh;
+  if (refresh && plan && (save.shop?.rerolls ?? 0) < 2 && save.clout - refresh.cost >= 30) return refresh;
   return null;
 }
 
@@ -251,7 +251,7 @@ function smartSkip(save: SaveData, env: Env, night: Policy, eager: number): bool
   // a night that looks lost: skipping can't lose
   if (!r.passed) return true;
   const sk = skipRewardFor(save);
-  const worth = sk.kind === 'dopamine' ? sk.amount : sk.kind === 'item' ? 25 : sk.kind === 'category' ? 40 : 15;
+  const worth = sk.kind === 'clout' ? sk.amount * 8 : sk.kind === 'item' ? 25 : sk.kind === 'category' ? 40 : 15;
   // playing banks the surplus and opens the shop
   return worth * eager > r.banked + 15;
 }
