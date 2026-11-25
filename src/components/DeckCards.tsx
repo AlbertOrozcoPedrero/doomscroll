@@ -7,17 +7,19 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
-import { changes, DeckChange, deckBySuit, deckPicks, deckRarities, deckSeals } from '../game/deck';
+import { changes, DeckChange, deckBySuit, deckPicks, deckRarities, deckSeals, SEAL_IDS } from '../game/deck';
+import { TAG_MAP } from '../game/content';
 import { itemDeckChange, itemInfo } from '../game/items';
 import { getBalance } from '../game/balance';
 import { DeckCard, TypeId } from '../game/types';
 import { colors } from '../theme';
 import { BottomSheet } from './BottomSheet';
 import { Icon, TypeIcon } from './Icons';
-import { RichText } from './Chips';
+import { PostRarityChip, RichText, TagChip } from './Chips';
 
 /** Rare / viral, as on a post's rarity chip */
 const RARITY_TINT = { common: null, rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
+// (edition badge top right, seal band at the bottom: both readable at the feed view's size)
 
 /** One post of the deck: its category (colours + icon), a badge for its edition (rare / trending / viral) and a # for its seal. */
 export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'seal'>; size?: number; dim?: boolean; selected?: boolean; testID?: string }) {
@@ -28,14 +30,14 @@ export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card:
       <LinearGradient colors={t.colors[0]} style={[styles.card, tint ? { borderColor: tint, borderWidth: 2 } : null]}>
         <TypeIcon type={card.type} size={Math.round(size * 0.48)} strokeWidth={2.2} />
       </LinearGradient>
-      {/* its seal: a # in the bottom corner */}
+      {/* its seal: a band in the tag's colour (Balatro seal colours) with a # */}
       {card.seal && (
-        <View style={styles.seal}>
-          <Icon name="hash" size={10} color="#fff" strokeWidth={2.8} shadow={false} />
+        <View style={[styles.seal, { backgroundColor: TAG_MAP[card.seal].color }]} testID={testID ? `${testID}-seal-${card.seal}` : undefined}>
+          <Icon name="hash" size={Math.max(9, Math.round(size * 0.24))} color="#1a1426" strokeWidth={3} shadow={false} />
         </View>
       )}
       {tint && (
-        <View style={[styles.badge, { backgroundColor: tint }]}>
+        <View style={[styles.badge, { backgroundColor: tint }]} testID={testID ? `${testID}-edition-${card.rarity}` : undefined}>
           <Icon name={card.rarity === 'viral' ? 'flame' : card.rarity === 'trending' ? 'bolt' : 'sparkle'} size={11} color="#1a1426" strokeWidth={2.8} shadow={false} />
         </View>
       )}
@@ -51,6 +53,23 @@ export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<
       <Text style={styles.summary} testID={testID ? `${testID}-summary` : undefined}>
         {deck.length} posts · {r.rare} rare · {r.trending} trending · {r.viral} viral · {deckSeals(deck)} #
       </Text>
+      {/* the editions and seals you have, as the badges / tags they show on posts, with how many */}
+      {(r.rare + r.trending + r.viral + deckSeals(deck) > 0) && (
+        <View style={styles.legend} testID={testID ? `${testID}-legend` : undefined}>
+          {(['rare', 'trending', 'viral'] as const).filter((k) => r[k] > 0).map((k) => (
+            <View key={k} style={styles.legendItem}>
+              <PostRarityChip rarity={k} />
+              <Text style={styles.legendCount}>×{r[k]}</Text>
+            </View>
+          ))}
+          {SEAL_IDS.map((s) => [s, deck.filter((c) => c.seal === s).length] as const).filter(([, n]) => n > 0).map(([s, n]) => (
+            <View key={s} style={styles.legendItem}>
+              <TagChip tag={s} small />
+              <Text style={styles.legendCount}>×{n}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {deckBySuit(deck).map((g) => (
         <View key={g.type} style={{ gap: 6 }} testID={testID ? `${testID}-${g.type}` : undefined}>
           <View style={styles.suitHead}>
@@ -60,7 +79,7 @@ export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<
           </View>
           <View style={styles.row}>
             {g.cards.map((c) => (
-              <DeckCardTile key={c.id} card={c} size={30} dim={seen?.has(c.id)} testID={testID ? `${testID}-card-${c.id}` : undefined} />
+              <DeckCardTile key={c.id} card={c} size={36} dim={seen?.has(c.id)} testID={testID ? `${testID}-card-${c.id}` : undefined} />
             ))}
           </View>
         </View>
@@ -118,6 +137,13 @@ export function DeckPickSheet({
                   <Text style={styles.choiceLabel} numberOfLines={1}>
                     {!can ? 'No change' : on ? 'Picked' : TYPE_MAP[card.type].label}
                   </Text>
+                  {/* its edition and seal, as on the post */}
+                  {(card.rarity !== 'common' || card.seal) && (
+                    <View style={{ alignItems: 'center', gap: 3 }}>
+                      {card.rarity !== 'common' && <PostRarityChip rarity={card.rarity} />}
+                      {card.seal && <TagChip tag={card.seal} small />}
+                    </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -134,7 +160,10 @@ export function DeckPickSheet({
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   selected: { transform: [{ translateY: -6 }] },
-  seal: { position: 'absolute', bottom: -4, left: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: '#2a2a3a', borderWidth: 1.5, borderColor: '#0b0b12', alignItems: 'center', justifyContent: 'center' },
+  seal: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '28%', borderBottomLeftRadius: 7, borderBottomRightRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendCount: { color: colors.text, fontWeight: '800', fontSize: 13 },
   badge: { position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   summary: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
   suitHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },

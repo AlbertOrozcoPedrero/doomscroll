@@ -83,6 +83,23 @@ describe('feature flags on screen', () => {
   });
 });
 
+describe('Feed view: badges and tags', () => {
+  it('each post shows its edition badge and its seal; the legend counts them', async () => {
+    const save = makeSave();
+    let deck = applyDeckChange(save.deck, ['pets-0', 'food-1'], { kind: 'rarity', rarity: 'trending' });
+    deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'cozy' });
+    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    await show(save, store);
+    expect(screen.getByTestId('deck-view-card-pets-0-edition-trending')).toBeTruthy();
+    expect(screen.getByTestId('deck-view-card-pets-0-seal-cozy')).toBeTruthy();
+    expect(screen.getByTestId('deck-view-card-food-1-edition-trending')).toBeTruthy();
+    expect(screen.queryByTestId('deck-view-card-food-1-seal-cozy')).toBeNull();
+    expect(screen.getByTestId('deck-view-legend')).toBeTruthy();
+    expect(screen.getByText('#cozy')).toBeTruthy();
+    expect(screen.getByText('Trending')).toBeTruthy();
+  });
+});
+
 describe('Following tab (Follow is off)', () => {
   it('is not in the night\'s tab bar and can\'t be opened, even with followed accounts', async () => {
     const save = makeSave();

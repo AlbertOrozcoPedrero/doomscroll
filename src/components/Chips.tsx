@@ -104,7 +104,7 @@ export function RarityChip({ rarity }: { rarity: RarityName }) {
   );
 }
 
-const EDITION_CHIP = { rare: { bg: colors.gold, fg: '#1a1300', label: 'Rare' }, trending: { bg: '#4fd1ff', fg: '#06222c', label: 'Trending' }, viral: { bg: '#ff4dd2', fg: '#fff', label: 'Viral' } } as const;
+const EDITION_CHIP = { rare: { bg: colors.gold, fg: '#1a1300', label: 'Rare' }, trending: { bg: '#4fd1ff', fg: '#06222c', label: 'Trending' }, viral: { bg: '#ff4dd2', fg: '#1a1426', label: 'Viral' } } as const;
 /** A post edition (Rare / Trending / Viral) as a filled chip, same colors as on the post */
 export function PostRarityChip({ rarity }: { rarity: 'rare' | 'trending' | 'viral' }) {
   const e = EDITION_CHIP[rarity];

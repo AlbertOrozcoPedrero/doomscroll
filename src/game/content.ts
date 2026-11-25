@@ -12,17 +12,18 @@ export interface TagDef {
   color: string;
 }
 
+/** (the 4 seal tags use Balatro's seal colours: #relatable red, #motivation gold, #cozy blue, #chaos purple) */
 export const TAGS: TagDef[] = [
   { id: 'funny', label: '#funny', color: '#ffb020' },
   { id: 'cute', label: '#cute', color: '#ff7eb6' },
   { id: 'wholesome', label: '#wholesome', color: '#7ee081' },
   { id: 'aesthetic', label: '#aesthetic', color: '#c6a7ff' },
-  { id: 'cozy', label: '#cozy', color: '#ffb38a' },
-  { id: 'chaos', label: '#chaos', color: '#ff5c5c' },
+  { id: 'cozy', label: '#cozy', color: '#4f8cff' },
+  { id: 'chaos', label: '#chaos', color: '#a86bff' },
   { id: 'spicy', label: '#spicy', color: '#ff7a3d' },
-  { id: 'relatable', label: '#relatable', color: '#5ec8ff' },
+  { id: 'relatable', label: '#relatable', color: '#ff4d4d' },
   { id: 'satisfying', label: '#satisfying', color: '#5effd1' },
-  { id: 'motivation', label: '#motivation', color: '#ffd23f' },
+  { id: 'motivation', label: '#motivation', color: '#ffcc33' },
   { id: 'trending', label: '#trending', color: '#ff4dd2' },
   { id: 'nostalgia', label: '#nostalgia', color: '#d9b38c' },
   // exclusive: each only ever shows on its own category

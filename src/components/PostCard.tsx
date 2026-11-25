@@ -24,7 +24,7 @@ import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { colors, fmt, RARITY } from '../theme';
 import { AppIcon } from './AppsDock';
 import { AppGlyph, Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
-import { ActionChip, ComboText, MultChip, RichText, TagChip, TypeChip } from './Chips';
+import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { tourNotify, tourRef } from '../tour/tour';
 
 export interface Counts {
@@ -661,7 +661,7 @@ function PostCardBase(p: Props) {
                 ) : post.rarity === 'trending' ? (
                   <Text style={styles.editionText}>+{getBalance().editions.trendingMult} Mult</Text>
                 ) : (
-                  <MultChip value={String(getBalance().editions.viralXMult)} small />
+                  <Text style={styles.editionText}>×{getBalance().editions.viralXMult}</Text>
                 )}
               </View>
             )}
