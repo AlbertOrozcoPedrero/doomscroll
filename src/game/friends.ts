@@ -27,6 +27,7 @@ import type { Action } from './events';
 import { AppRarity, NightState, Post, RunInfo, ShareEffect, TypeId } from './types';
 import type { AppState } from './apps';
 import { TYPE_MAP } from './content';
+import { postIs } from './deck';
 import { allItemKeys, itemInfo, randomItemKey } from './items';
 import { pick } from './rng';
 
@@ -70,7 +71,7 @@ const chips = (types: TypeId[]) => types.map((t) => `[type:${t}]`).join(' ');
 
 /** "+N 🧠" on posts of these categories, when seen / liked / shared */
 function addOn(value: Value, types: TypeId[], v: number): { description: string; hooks: AppHooks } {
-  const has = (p: Post) => types.includes(p.type);
+  const has = (p: Post) => types.some((t) => postIs(p, t));
   const description = `[${value}] ${chips(types)}: [+${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? x + v : x) } };
   if (value === 'like') return { description, hooks: { like: (x, p) => (has(p) ? x + v : x) } };
@@ -79,7 +80,7 @@ function addOn(value: Value, types: TypeId[], v: number): { description: string;
 
 /** "×N" on posts of these categories (positive values only); on a share it multiplies the share's 🧠 */
 function multOn(value: Value, types: TypeId[], v: number): { description: string; hooks: AppHooks } {
-  const has = (p: Post) => types.includes(p.type);
+  const has = (p: Post) => types.some((t) => postIs(p, t));
   const description = `[${value}] ${chips(types)}: [mult:${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
   if (value === 'like') return { description, hooks: { like: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
@@ -270,13 +271,13 @@ const moreFriends: FriendDef[] = [
   })),
   friend('planner', 'The Planner', '📋', '#f4b942', 'common', null, 'planner', (v, run) => ({
     description: `[like] the category of the night: [+${v}]${tonight(run)}`,
-    hooks: { like: (x, p, s) => (s.run && p.type === s.run.nightCategory ? x + v : x) },
+    hooks: { like: (x, p, s) => (s.run && postIs(p, s.run.nightCategory) ? x + v : x) },
   })),
   friend('trendsetter', 'The Trendsetter', '📈', '#ff4dd2', 'rare', null, 'trendsetter', (v, run) => ({
     description: `[see] and [like] the category of the night: [mult:${v}]${tonight(run)}`,
     hooks: {
-      seen: (x, p, s) => (s.run && p.type === s.run.nightCategory ? times(x, v) : x),
-      like: (x, p, s) => (s.run && p.type === s.run.nightCategory ? times(x, v) : x),
+      seen: (x, p, s) => (s.run && postIs(p, s.run.nightCategory) ? times(x, v) : x),
+      like: (x, p, s) => (s.run && postIs(p, s.run.nightCategory) ? times(x, v) : x),
     },
   })),
 

@@ -16,7 +16,8 @@ import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
-import { SEALS } from '../game/deck';
+import { FILTERS, SEALS } from '../game/deck';
+import { CrossoverStar, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
@@ -391,6 +392,13 @@ function PostCardBase(p: Props) {
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
   // (streaks: shown as badges beside the post's big icon, see StreakFire; the breakdown lists their steps)
+  // its filter: what it does (and what Sparkle's luck gave, or that Flash broke)
+  if (post.filter) {
+    const f = FILTERS[post.filter];
+    const luck = post.sparkled ? ` · lucky: ${[post.sparkled.mult ? `+${getBalance().filters.sparkleMult} Mult` : '', post.sparkled.clout ? `+${post.sparkled.clout} 👑` : ''].filter(Boolean).join(', ')}` : '';
+    const gone = post.flashGone ? ' · it breaks: gone from your feed after tonight' : '';
+    statusExtras.push({ icon: 'camera', color: '#ffd166', node: line(`${f.glyph} ${f.name}: ${f.text(getBalance())}${luck}${gone}`) });
+  }
   // its seal (a hashtag, Balatro style): what it does
   if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
@@ -421,7 +429,9 @@ function PostCardBase(p: Props) {
       {/* Rare / viral posts float as a rounded card with a coloured glow */}
       <View style={[StyleSheet.absoluteFill, special && styles.specialBg]} pointerEvents="none">
         <View style={[StyleSheet.absoluteFill, special && styles.specialCard]}>
-          <LinearGradient colors={post.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={filterColors(post.filter, post.colors)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          {/* its filter's motif (Balatro's Enhancements): brackets, dots, stripes, rays, a beam, scanlines, gold, stars */}
+          <FilterLook filter={post.filter} width={width} height={height} />
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
           {special && (
@@ -453,8 +463,15 @@ function PostCardBase(p: Props) {
             <View style={styles.streakSlot}>
               <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />
             </View>
-            <View style={styles.bigIcon}>
-              <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+            <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]}>
+              {/* Gold Hour: a halo bigger than the icon, centred on it */}
+              {post.filter === 'goldhour' && <GoldHalo size={Math.min(width * 0.5, 200) * 1.45} />}
+              {/* Crossover: a 4-colour star instead of the category icon (it counts as every category) */}
+              {post.filter === 'crossover' ? (
+                <CrossoverStar size={Math.min(width * 0.5, 200) * 1.1} />
+              ) : (
+                <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+              )}
             </View>
             <View style={styles.streakSlot}>
               {/* the like streak liking it makes: dim until you like it */}
@@ -673,6 +690,7 @@ function PostCardBase(p: Props) {
               </View>
             )}
             <TypeChip type={post.type} large center iconOnly={false} />
+            {post.filter && <FilterChip filter={post.filter} />}
             {post.tags.map((t) => (
               <TagChip key={t} tag={t} small center />
             ))}

@@ -143,6 +143,8 @@ export interface DeckCard {
   rarity: Rarity;
   /** Its seal (a hashtag, Balatro style), at most one; from seal items */
   seal?: SealId;
+  /** Its filter (Balatro's Enhancements), at most one; from filter items */
+  filter?: FilterId;
 }
 
 /**
@@ -153,6 +155,16 @@ export interface DeckCard {
  *   chaos      (Purple)  scrolled past without a like: a chance of a random feed item
  */
 export type SealId = 'relatable' | 'motivation' | 'cozy' | 'chaos';
+
+/**
+ * Filters (Balatro's Enhancements): one per post, from filter items (deck.ts → FILTERS; numbers in balance.filters).
+ *   sharpen    (Bonus)  +Points                     saturate  (Mult)   +Mult
+ *   crossover  (Wild)   counts as every category     flash     (Glass)  ×Mult, may be deleted after tonight
+ *   spotlight  (Steel)  ×Mult on the posts just before it
+ *   bw         (Stone)  +Points, no category         goldhour  (Gold)   clout if the night ends before you reach it
+ *   sparkle    (Lucky)  a chance of +Mult, a smaller one of clout
+ */
+export type FilterId = 'sharpen' | 'saturate' | 'crossover' | 'flash' | 'spotlight' | 'bw' | 'goldhour' | 'sparkle';
 
 export interface Post {
   id: string;
@@ -213,6 +225,12 @@ export interface Post {
   card?: string;
   /** Its seal (from its deck card) */
   seal?: SealId;
+  /** Its filter (from its deck card) */
+  filter?: FilterId;
+  /** Sparkle: what the luck gave when it was seen */
+  sparkled?: { mult?: boolean; clout?: number };
+  /** Flash: it'll be deleted from your feed when the night is banked */
+  flashGone?: boolean;
   /** #chaos: already rolled when you scrolled past it */
   chaosDone?: boolean;
   /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */
@@ -301,6 +319,8 @@ export interface PostSpec {
   tags?: TagId[];
   /** A deck card's seal */
   seal?: SealId;
+  /** A deck card's filter */
+  filter?: FilterId;
   /** Dealt from this deck card: the rest (combo, seen-combo, values) is rolled as for any post */
   card?: string;
 }
@@ -339,7 +359,7 @@ export interface SaveData {
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
-  lastPayout?: { night: number; likes: number; interest: number; seals: number; total: number };
+  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; total: number };
   lifetimeDopamine: number;
   upgrades: Upgrades;
   /** Shop "show more / less": −max..+max */
@@ -486,6 +506,10 @@ export interface NightState {
   streak?: { type: TypeId; count: number };
   /** Tonight's like streak: likes of the same category in a row (liking another category resets it) */
   likeStreak?: { type: TypeId; count: number };
+  /** Clout filters gave tonight (Sparkle; Gold Hour is added when the night ends) */
+  filterClout?: number;
+  /** Deck cards a Flash post deleted tonight (gone from your feed when the night is banked) */
+  flashDeleted?: string[];
 }
 
 /** Permanent changes earned during a night (from items or event actions). */
@@ -549,6 +573,8 @@ export interface NightResult {
   sealBank?: number;
   /** Likes you didn't use (each pays clout) */
   likesLeft?: number;
+  /** Clout filters gave tonight (Sparkle, Gold Hour) */
+  filterClout?: number;
 }
 
 /** A followed account: saved exactly as it was when you followed it (channel, category and tags). */

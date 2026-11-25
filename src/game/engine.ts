@@ -10,7 +10,7 @@ import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWei
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight, randomDeckItemKey } from './items';
 import { PACK_NAMES } from './packNames';
-import { applyDeckChange, changes, deckCardAt, deckChoices, deckPicks } from './deck';
+import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, FILTERS, postIs } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
@@ -302,6 +302,7 @@ export function generatePost(
     ...(likeBonus ? { likeBonus } : {}),
     ...(spec?.card ? { card: spec.card } : {}),
     ...(spec?.seal ? { seal: spec.seal } : {}),
+    ...(spec?.filter ? { filter: spec.filter } : {}),
     shared: false,
     seen: false,
     liked: false,
@@ -512,7 +513,7 @@ export function useDeckItem(ctx: Ctx, night: NightState, index: number, picked: 
   const ids = [...new Set(picked)].filter((id) => allowed.includes(id) && night.deck!.some((c) => c.id === id && changes(c, ch))).slice(0, deckPicks(ch, ctx.b));
   if (!ids.length) return night;
   const info = itemInfo(key, ctx.b);
-  const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : ch.kind === 'seal' ? `[tag:${ch.seal}]` : `[type:${ch.type}]`;
+  const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : ch.kind === 'seal' ? `[tag:${ch.seal}]` : ch.kind === 'filter' ? `${FILTERS[ch.filter].glyph} ${FILTERS[ch.filter].name}` : `[type:${ch.type}]`;
   const log = [...(night.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `${ids.length === 1 ? '1 post' : `${ids.length} posts`} of your feed: ${what}`, at: night.seenCount }];
   const n: NightState = {
     ...night,
@@ -733,8 +734,8 @@ export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): Night
 }
 
 // (tag combos are no longer created; old saved posts may still carry one)
-export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'>) =>
-  match.kind === 'type' ? post.type === match.id : post.tags.includes(match.id);
+export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'> & Partial<Pick<Post, 'filter'>>) =>
+  match.kind === 'type' ? postIs(post, match.id) : post.tags.includes(match.id);
 
 function checkEnd(n: NightState): NightState {
   // always keep the meters in range (a swipe can drain the battery below 0 on the post that also puts you to sleep)
@@ -792,12 +793,22 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   //   Rare: +Points first · Trending: +Mult (with the other +Mult) before combos' ×Mult · Viral: ×Mult last
   const ed = b.editions;
   const edited = !isSponsored(post) && isInteractive(post);
-  // Streak: the Nth post of the same category in a row (an ad resets it; promos / playable ads are skipped over)
-  const streak = isSponsored(post) ? night.streak : post.type === 'ads' ? { type: post.type, count: 0 } : { type: post.type, count: night.streak?.type === post.type ? night.streak.count + 1 : 1 };
+  // Filters (Balatro's Enhancements), on good posts only (deck.ts → FILTERS, numbers in balance.filters)
+  const filt = edited ? post.filter : undefined;
+  const fx = b.filters;
+  // Streak: the Nth post of the same category in a row (an ad or a Black & White post resets it; a Crossover post
+  // carries on any streak; promos / playable ads are skipped over)
+  const streak = isSponsored(post)
+    ? night.streak
+    : post.type === 'ads' || filt === 'bw'
+      ? { type: post.type, count: 0 }
+      : filt === 'crossover' && night.streak && night.streak.count > 0
+        ? { type: night.streak.type, count: night.streak.count + 1 }
+        : { type: post.type, count: night.streak && night.streak.count > 0 && postIs({ type: post.type, filter: filt }, night.streak.type) ? night.streak.count + 1 : 1 };
   const streakMult = edited && streak && streak.count > 1 ? Math.min(b.streak.seen.maxMult, (streak.count - 1) * b.streak.seen.perPost) : 0;
   // Like streak: liking this post would make it the Nth like of its category in a row. Only the post on screen
   // can be liked, so this is known now and already goes in its Like value (the night's count moves on the like).
-  const likeCount = edited ? (night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1) : 0;
+  const likeCount = !edited || filt === 'bw' ? 0 : night.likeStreak && (night.likeStreak.type === post.type || filt === 'crossover') ? night.likeStreak.count + 1 : 1;
   const likeStreakMult = likeCount > 1 ? Math.min(b.streak.like.maxMult, (likeCount - 1) * b.streak.like.perPost) : 0;
   if (edited && post.rarity === 'rare') {
     viewReward = addStep(viewReward, ed.rarePoints, '[icon:sparkle] Rare', viewSteps);
@@ -805,6 +816,19 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ownView += ed.rarePoints;
     ownLike += ed.rarePoints;
   }
+  // +Points filters: Sharpen, Black & White
+  const filterPoints = filt === 'sharpen' ? fx.sharpenPoints : filt === 'bw' ? fx.bwPoints : 0;
+  if (filterPoints) {
+    const label = `${FILTERS[filt!].glyph} ${FILTERS[filt!].name}`;
+    viewReward = addStep(viewReward, filterPoints, label, viewSteps);
+    likeReward = addStep(likeReward, filterPoints, label, likeSteps);
+    ownView += filterPoints;
+    ownLike += filterPoints;
+  }
+  // Sparkle's luck (rolled once, when it's seen: its own dice)
+  const sr = filt === 'sparkle' ? rngFor(night.seed, 'sparkle', post.id) : null;
+  const sparkleMult = sr && sr() < fx.sparkleMultChance ? fx.sparkleMult : 0;
+  const sparkleClout = sr && sr() < fx.sparkleCloutChance ? fx.sparkleClout : 0;
 
   // Night buffs (items / skip rewards / events): flat bonus on the base Seen value.
   for (const bf of night.buffs) {
@@ -819,8 +843,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   viewReward = multStep(viewReward, tol, tolLabel, viewSteps);
   likeReward = multStep(likeReward, tol, tolLabel, likeSteps);
 
-  // Category upgrades (incl. levels earned tonight).
-  if (!isSponsored(post)) {
+  // Category upgrades (incl. levels earned tonight). A Black & White post has no category: none.
+  if (!isSponsored(post) && filt !== 'bw') {
     const label = TYPE_MAP[post.type].label;
     const upSeen = catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel;
     const upLike = isInteractive(post) ? catLevel(ctx, night.runDelta, 'like', post.type) * b.categoryPerk.likePerLevel : 0;
@@ -856,15 +880,36 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
   viewReward = addStep(viewReward, comboAdd, '🔗 Combo', viewSteps);
-  // +Mult pool, before combos' ×Mult: Trending, plus the Seen streak on Seen and the Like streak on Like
+  // +Mult pool, before combos' ×Mult: Trending, Saturate, Sparkle's luck, plus the Seen streak on Seen and the Like streak on Like
   const trendMult = edited && post.rarity === 'trending' ? ed.trendingMult : 0;
+  const satMult = filt === 'saturate' ? fx.saturateMult : 0;
+  const shared = trendMult + satMult + sparkleMult;
   const pool = (streakLabel: string, streakAdd: number) =>
-    [trendMult ? `[icon:bolt] Trending +${trendMult}` : '', streakAdd ? `${streakLabel} +${streakAdd}` : ''].filter(Boolean).join(' · ') + ' Mult';
-  if (trendMult + streakMult > 0) viewReward = multStep(viewReward, 1 + trendMult + streakMult, pool(`🔥 Seen streak ×${streak?.count}`, streakMult), viewSteps);
-  if (trendMult + likeStreakMult > 0) likeReward = multStep(likeReward, 1 + trendMult + likeStreakMult, pool(`❤️ Like streak ×${likeCount}`, likeStreakMult), likeSteps);
+    [
+      trendMult ? `[icon:bolt] Trending +${trendMult}` : '',
+      satMult ? `${FILTERS.saturate.glyph} Saturate +${satMult}` : '',
+      sparkleMult ? `${FILTERS.sparkle.glyph} Sparkle +${sparkleMult}` : '',
+      streakAdd ? `${streakLabel} +${streakAdd}` : '',
+    ].filter(Boolean).join(' · ') + ' Mult';
+  if (shared + streakMult > 0) viewReward = multStep(viewReward, 1 + shared + streakMult, pool(`🔥 Seen streak ×${streak?.count}`, streakMult), viewSteps);
+  if (shared + likeStreakMult > 0) likeReward = multStep(likeReward, 1 + shared + likeStreakMult, pool(`❤️ Like streak ×${likeCount}`, likeStreakMult), likeSteps);
   if (boost > 1) {
     viewReward = multStep(viewReward, boost, '🔗 Combo', viewSteps);
     likeReward = multStep(likeReward, boost, '🔗 Combo', likeSteps);
+  }
+  // ×Mult filters: Flash on itself; Spotlight on the posts just before it (each Spotlight post among the next few)
+  if (filt === 'flash') {
+    viewReward = multStep(viewReward, fx.flashXMult, `${FILTERS.flash.glyph} Flash`, viewSteps);
+    likeReward = multStep(likeReward, fx.flashXMult, `${FILTERS.flash.glyph} Flash`, likeSteps);
+  }
+  if (edited && night.deck) {
+    let spots = 0;
+    for (let k = 1; k <= fx.spotlightWindow; k++) if (deckCardAt(night, i + k)?.filter === 'spotlight') spots++;
+    if (spots) {
+      const m = Math.pow(fx.spotlightXMult, spots);
+      viewReward = multStep(viewReward, m, `${FILTERS.spotlight.glyph} Spotlight coming up`, viewSteps);
+      likeReward = multStep(likeReward, m, `${FILTERS.spotlight.glyph} Spotlight coming up`, likeSteps);
+    }
   }
 
   // Apps (in dock order), then friends.
@@ -929,7 +974,9 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ownLike = ownLike > 0 ? Math.round(ownLike * ownM) : ownLike;
   }
 
-  const seen: Post = { ...post, seen: true, ...(streak && streak.count > 1 ? { streak: streak.count } : {}), ...(likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  // Flash (Balatro's Glass): a chance the post is deleted from your feed (when the night is banked)
+  const flashGone = filt === 'flash' && !!post.card && rngFor(night.seed, 'flash', post.id)() < fx.flashDelete;
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(flashGone ? { flashGone: true } : {}), ...(streak && streak.count > 1 ? { streak: streak.count } : {}), ...(likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -954,6 +1001,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     comboHits: night.comboHits + hits,
     typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
     ...(streak ? { streak } : {}),
+    ...(sparkleClout ? { filterClout: (night.filterClout ?? 0) + sparkleClout } : {}),
+    ...(flashGone && post.card ? { flashDeleted: [...(night.flashDeleted ?? []), post.card] } : {}),
     activeCombos: post.seenCombo ? [...stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : stillActive,
     bestPost: trackBest(night, seen, viewReward),
   };
@@ -1146,7 +1195,7 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   if (!p) {
     const card = ctx.script?.[j] ? null : deckCardAt(n, j);
     // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
-    return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), card: card.id }) : generatePost(ctx, n, j);
+    return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id }) : generatePost(ctx, n, j);
   }
   return {
     ...p,
@@ -1183,8 +1232,14 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     likesLeft: night.likesLeft - 1,
     likedCount: night.likedCount + 1,
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
-    // like streak: one more like of this category in a row (another category starts a new one)
-    likeStreak: { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
+    // like streak: one more like of this category in a row (another category starts a new one); a Crossover
+    // post carries it on whatever it is; a Black & White post (no category) breaks it
+    likeStreak:
+      post.filter === 'bw'
+        ? undefined
+        : post.filter === 'crossover' && night.likeStreak
+          ? { type: night.likeStreak.type, count: night.likeStreak.count + 1 }
+          : { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
     earned: night.earned + post.likeReward,
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
@@ -1345,7 +1400,7 @@ export function revive(ctx: Ctx, night: NightState): NightState {
 }
 
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
-  const night = cozySeal(ctx, ended);
+  const night = goldHour(ctx, cozySeal(ctx, ended));
   const reason = night.ended ?? 'asleep';
   const ends = endBonus(ctx, night);
   // friends' night-end 🧠 is part of what you earned tonight (before the go-to-sleep bonus)
@@ -1389,9 +1444,19 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     typeLiked: night.typeLiked,
     typeShared: night.typeShared ?? {},
     runDelta: night.runDelta ?? {},
-    ...(night.deck ? { deck: night.deck } : {}),
+    // Flash posts that broke tonight leave your feed now
+    ...(night.deck ? { deck: night.flashDeleted?.length ? night.deck.filter((c) => !night.flashDeleted!.includes(c.id)) : night.deck } : {}),
     ...(night.sealBank ? { sealBank: night.sealBank } : {}),
+    ...(night.filterClout ? { filterClout: night.filterClout } : {}),
   };
+}
+
+/** Gold Hour (Balatro's Gold card): each Gold Hour post of this pass you didn't reach before the night ended pays clout */
+function goldHour(ctx: Ctx, night: NightState): NightState {
+  if (!night.deck?.length) return night;
+  const dealt = dealtThisPass(night);
+  const n = night.deck.filter((c) => c.filter === 'goldhour' && !dealt.has(c.id)).length;
+  return n ? { ...night, filterClout: (night.filterClout ?? 0) + n * ctx.b.filters.goldHourClout } : night;
 }
 
 /** #cozy (Blue seal): the night ends on it (whatever ended it): its category gets +1 post level (Seen and Like) */
@@ -1474,16 +1539,19 @@ export interface Payout {
   likes: number;
   interest: number;
   seals: number;
+  /** Sparkle's luck, Gold Hour posts you didn't reach */
+  filters: number;
   total: number;
 }
-export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'likesLeft' | 'sealBank'>, b: Balance): Payout {
-  if (!r.passed) return { night: 0, likes: 0, interest: 0, seals: 0, total: 0 };
+export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'likesLeft' | 'sealBank' | 'filterClout'>, b: Balance): Payout {
+  if (!r.passed) return { night: 0, likes: 0, interest: 0, seals: 0, filters: 0, total: 0 };
   const tier = bossTier(r.day);
   const night = tier === 'major' ? b.clout.perNight.major : tier === 'minor' ? b.clout.perNight.minor : b.clout.perNight.normal;
   const likes = Math.max(0, r.likesLeft ?? 0) * b.clout.perUnusedLike;
   const interest = Math.min(b.clout.interestMax, Math.floor(Math.max(0, held) / b.clout.interestPer));
   const seals = r.sealBank ?? 0;
-  return { night, likes, interest, seals, total: night + likes + interest + seals };
+  const filters = r.filterClout ?? 0;
+  return { night, likes, interest, seals, filters, total: night + likes + interest + seals + filters };
 }
 
 export function describeMatch(m: ComboMatch): string {

@@ -9,11 +9,12 @@
  *     it's reshuffled and dealt again (loop 1, 2…). The first post of a night is never an ad.
  *   - Random interruptions (app promos, playable ads) take their own feed slots, outside the deck.
  *   - Tags are seals (Balatro style, see SEALS): one per post at most, from seal items.
+ *   - Filters (Balatro's Enhancements, see FILTERS): one per post at most, from filter items.
  */
 import { Balance, BASE } from './balance';
 import { TYPE_MAP } from './content';
 import { Rng, rngFor } from './rng';
-import { DeckCard, NightState, Rarity, SealId, TypeId } from './types';
+import { DeckCard, FilterId, NightState, Rarity, SealId, TypeId } from './types';
 
 /** The deck's suits, in display order */
 export const SUITS: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
@@ -27,6 +28,31 @@ export const SEALS: Record<SealId, { item: string; name: string; text: (b: Balan
   cozy: { item: 'bedtimestory', name: 'Bedtime Story', text: () => 'the night ends on it: its category gets +1 post level' },
   chaos: { item: 'plottwist', name: 'Plot Twist', text: (b) => `scroll past it without a [like]: ${b.seals.chaosChance === 0.5 ? '1 in 2' : `${Math.round(b.seals.chaosChance * 100)}%`} chance of a random feed item` },
 };
+/**
+ * Filters (Balatro's Enhancements): one per post, from filter items. `picks`: how many posts its item lets you
+ * pick (Balatro: 2 for Bonus / Mult / Lucky, else 1). `glyph`: the filter's chip mark. Effects in engine.ts.
+ */
+export const FILTER_IDS: FilterId[] = ['sharpen', 'saturate', 'crossover', 'flash', 'spotlight', 'bw', 'goldhour', 'sparkle'];
+const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? `1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
+export const FILTERS: Record<FilterId, { name: string; glyph: string; picks: number; text: (b: Balance) => string }> = {
+  sharpen: { name: 'Sharpen', glyph: '◆', picks: 2, text: (b) => `+${b.filters.sharpenPoints} Points on [see] and [like]` },
+  saturate: { name: 'Saturate', glyph: '◉', picks: 2, text: (b) => `+${b.filters.saturateMult} Mult on [see] and [like]` },
+  crossover: { name: 'Crossover', glyph: '★', picks: 1, text: () => 'counts as every category (streaks, combos, friends)' },
+  flash: { name: 'Flash', glyph: '⚡', picks: 1, text: (b) => `[mult:${b.filters.flashXMult}] on [see] and [like]; ${oneIn(b.filters.flashDelete)} chance it's deleted from your feed after tonight` },
+  spotlight: { name: 'Spotlight', glyph: '◎', picks: 1, text: (b) => `the ${b.filters.spotlightWindow} posts before it: [mult:${b.filters.spotlightXMult}]` },
+  bw: { name: 'Black & White', glyph: '◐', picks: 1, text: (b) => `+${b.filters.bwPoints} Points, but no category (breaks streaks, no combos or upgrades)` },
+  goldhour: { name: 'Gold Hour', glyph: '☀', picks: 1, text: (b) => `the night ends before you reach it: +${b.filters.goldHourClout} 👑 clout` },
+  sparkle: { name: 'Sparkle', glyph: '✦', picks: 2, text: (b) => `${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Mult · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout` },
+};
+export const isFilter = (t: unknown): t is FilterId => typeof t === 'string' && (FILTER_IDS as string[]).includes(t);
+
+/**
+ * Is this post of that category? Its own category; Crossover counts as every suit; Black & White as none.
+ * (Streaks, combos and friends' category effects go through this.)
+ */
+export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean =>
+  p.filter === 'bw' ? false : p.type === t || (p.filter === 'crossover' && isSuit(t));
+
 export const isSeal = (t: unknown): t is SealId => typeof t === 'string' && (SEAL_IDS as string[]).includes(t);
 
 /** A run's starting deck: perSuit common posts of each suit (no seals), then the ads. Same for every seed. */
@@ -98,6 +124,9 @@ export function deckBySuit(deck: DeckCard[]): { type: TypeId; cards: DeckCard[] 
   return types.map((type) => ({ type, cards: deck.filter((c) => c.type === type) })).filter((g) => g.cards.length > 0);
 }
 
+/** How many cards carry a filter */
+export const deckFilters = (deck: DeckCard[]) => deck.filter((c) => c.filter).length;
+
 /** How many cards carry a seal */
 export const deckSeals = (deck: DeckCard[]) => deck.filter((c) => c.seal).length;
 
@@ -111,10 +140,10 @@ export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {
 // ---------- tarot-style items: change cards of the deck ----------
 
 /** What a deck item does to the cards you pick: make them rare / viral, or change their category */
-export type DeckChange = { kind: 'rarity'; rarity: Rarity } | { kind: 'type'; type: TypeId } | { kind: 'seal'; seal: SealId };
+export type DeckChange = { kind: 'rarity'; rarity: Rarity } | { kind: 'type'; type: TypeId } | { kind: 'seal'; seal: SealId } | { kind: 'filter'; filter: FilterId };
 
-/** How many posts a deck item lets you pick: seals 1, the rest 3 */
-export const deckPicks = (ch: DeckChange, b: Balance = BASE) => (ch.kind === 'seal' ? b.deck.sealPicks : b.deck.picks);
+/** How many posts a deck item lets you pick: seals 1, filters 1 or 2 (FILTERS), the rest 3 */
+export const deckPicks = (ch: DeckChange, b: Balance = BASE) => (ch.kind === 'seal' ? b.deck.sealPicks : ch.kind === 'filter' ? FILTERS[ch.filter].picks : b.deck.picks);
 
 const RANK: Record<Rarity, number> = { common: 0, rare: 1, trending: 2, viral: 3 };
 
@@ -122,6 +151,7 @@ const RANK: Record<Rarity, number> = { common: 0, rare: 1, trending: 2, viral: 3
 export function changes(card: DeckCard, ch: DeckChange): boolean {
   if (card.type === 'ads') return false;
   if (ch.kind === 'seal') return card.seal !== ch.seal;
+  if (ch.kind === 'filter') return card.filter !== ch.filter;
   return ch.kind === 'rarity' ? RANK[ch.rarity] > RANK[card.rarity] : ch.type !== card.type;
 }
 
@@ -139,6 +169,7 @@ export function applyDeckChange(deck: DeckCard[], ids: string[], ch: DeckChange,
     if (!ids.includes(c.id) || !changes(c, ch)) return c;
     if (ch.kind === 'rarity') return { ...c, rarity: ch.rarity };
     if (ch.kind === 'seal') return { ...c, seal: ch.seal };
+    if (ch.kind === 'filter') return { ...c, filter: ch.filter };
     return { ...c, type: ch.type };
   });
 }

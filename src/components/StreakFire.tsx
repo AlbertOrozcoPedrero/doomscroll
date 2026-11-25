@@ -21,7 +21,8 @@ const FLAME = 'M12 23c-4.6 0-8-3.2-8-7.6 0-3.6 2.1-5.8 3.9-8 .5 1.6 1.4 2.8 2.8 
 const ICON = 52;
 const SLOT = 76;
 
-function useReduceMotion(): boolean {
+/** The system's Reduce Motion setting (live) */
+export function useReduceMotion(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     let alive = true;

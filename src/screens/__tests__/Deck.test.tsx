@@ -121,6 +121,26 @@ describe('streak badges beside the post icon', () => {
   });
 });
 
+describe('filters on screen', () => {
+  it('a post shows its filter\'s motif and name chip; Crossover shows the 4-colour star', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets', filter: 'crossover' }) });
+    await show(save, store);
+    expect(screen.getAllByTestId('filter-crossover').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('filter-chip-crossover').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('crossover-star').length).toBeGreaterThan(0);
+  });
+
+  it('the Feed view shows filters on the tiles and in the legend', async () => {
+    const save = makeSave();
+    const deck = applyDeckChange(save.deck, ['food-2'], { kind: 'filter', filter: 'sparkle' });
+    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    await show(save, store);
+    expect(screen.getAllByTestId('filter-sparkle').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('filter-chip-sparkle').length).toBeGreaterThan(0);
+  });
+});
+
 describe('Following tab (Follow is off)', () => {
   it('is not in the night\'s tab bar and can\'t be opened, even with followed accounts', async () => {
     const save = makeSave();

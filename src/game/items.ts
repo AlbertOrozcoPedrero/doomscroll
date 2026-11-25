@@ -13,6 +13,8 @@
  *
  * Share Pass, Share Spree and Bookmark are removed (Share and Save are off).
  *
+ * Filter items (uncommon; Crossover and Sparkle rare): "[Name] Filter", pick 1 or 2 of 6 posts, they get the filter.
+ *
  * Deck items (tarot style, family 'deck'): using one shows balance.deck.choices random posts of your deck
  * (never ads); you pick up to balance.deck.picks and they change for the rest of the run: Glow Up → rare,
  * Go Viral → viral, Rebrand: [Suit] → that category. (Tune In items are retired: no more random feed.)
@@ -25,7 +27,7 @@ import { runBalance } from './locations';
 import { TYPE_MAP } from './content';
 import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
-import { DeckChange, SEAL_IDS, SEALS, SUITS } from './deck';
+import { DeckChange, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal' | 'deck';
@@ -43,7 +45,7 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
-export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'type' | 'lighthouse';
+export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'camera' | 'type' | 'lighthouse';
 
 export interface ItemInfo {
   key: string;
@@ -115,6 +117,13 @@ const sealItem = (seal: (typeof SEAL_IDS)[number]): ItemDef => ({
   actions: () => [],
   deck: { kind: 'seal', seal },
 });
+/** Filter items (Balatro's Enhancement tarots): pick 1 or 2 of 6 posts from your feed, they get the filter (a new one replaces the old) */
+const filterItem = (f: (typeof FILTER_IDS)[number]): ItemDef => ({
+  id: `filter-${f}`, family: 'deck', rarity: f === 'crossover' || f === 'sparkle' ? 'rare' : 'uncommon', badge: 'camera', name: `${FILTERS[f].name} Filter`,
+  description: (b) => `Pick ${FILTERS[f].picks === 1 ? '1' : `up to ${FILTERS[f].picks}`} of ${b.deck.choices} posts from your feed: ${FILTERS[f].picks === 1 ? 'it gets' : 'they get'} the ${FILTERS[f].glyph} ${FILTERS[f].name} filter (${FILTERS[f].text(b)})`,
+  actions: () => [],
+  deck: { kind: 'filter', filter: f },
+});
 /** Rebrand: the posts you pick from your deck become this category (Balatro's suit tarots) */
 const rebrand = (t: TypeId): ItemDef => ({
   id: `rebrand-${t}`, family: 'deck', rarity: 'uncommon', badge: 'type', type: t, name: `Rebrand: ${TYPE_MAP[t].label}`,
@@ -149,6 +158,7 @@ const DEFS: ItemDef[] = [
   upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
   ...SUITS.map(rebrand),
   ...SEAL_IDS.map(sealItem),
+  ...FILTER_IDS.map(filterItem),
   // ---- rare ----
   { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
   { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] (+${b.editions.rarePoints} Points on [see] and [like])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },

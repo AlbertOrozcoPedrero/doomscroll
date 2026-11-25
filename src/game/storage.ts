@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bossOrderFor } from './bosses';
 import { BASE } from './balance';
 import { defaultTypeRecord, newRun, newSave } from './economy';
-import { isSeal, startingDeck } from './deck';
+import { isFilter, isSeal, startingDeck } from './deck';
 import { FRIEND_MAP, STARTER_FRIENDS } from './friends';
 
 /** The old friend roster (Nov 2026) was replaced: a friend that no longer exists gives back 30 🧠 per level */
@@ -77,7 +77,7 @@ function migrateDeck(deck: unknown, seed: number): DeckCard[] {
     ? ok.map((c) => {
         const { tags, ...rest } = c as DeckCard & { tags?: unknown[] };
         const seal = isSeal(rest.seal) ? rest.seal : (Array.isArray(tags) ? tags.find(isSeal) : undefined);
-        return { id: rest.id, type: rest.type, rarity: rest.rarity, ...(seal ? { seal } : {}) };
+        return { id: rest.id, type: rest.type, rarity: rest.rarity, ...(seal ? { seal } : {}), ...(isFilter(rest.filter) ? { filter: rest.filter } : {}) };
       })
     : startingDeck(seed);
 }

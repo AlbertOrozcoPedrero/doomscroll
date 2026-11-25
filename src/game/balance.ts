@@ -57,6 +57,20 @@ export interface Balance {
    */
   deck: { perSuit: number; ads: number; choices: number; picks: number; sealPicks: number };
   /**
+   * Filters (Balatro's Enhancements, deck.ts → FILTERS). Points / Mult on Seen and Like alike.
+   *   sharpenPoints, bwPoints   +Points (Black & White: no category)
+   *   saturateMult              +Mult (in the +Mult pool)
+   *   flashXMult, flashDelete   ×Mult; chance it's deleted from your feed (after tonight)
+   *   spotlightXMult, spotlightWindow  ×Mult on a post for each Spotlight post among the next `window`
+   *   goldHourClout             clout for each Gold Hour post you didn't reach this pass when the night ends
+   *   sparkleMultChance / sparkleMult, sparkleCloutChance / sparkleClout   Sparkle's luck (+Mult, clout)
+   */
+  filters: {
+    sharpenPoints: number; bwPoints: number; saturateMult: number; flashXMult: number; flashDelete: number;
+    spotlightXMult: number; spotlightWindow: number; goldHourClout: number;
+    sparkleMultChance: number; sparkleMult: number; sparkleCloutChance: number; sparkleClout: number;
+  };
+  /**
    * Streaks, each its own (numbers still to tune): +perPost Mult for each post of the same category in a row
    * (2 in a row: +1, 3: +2…), at most +maxMult, in the +Mult pool (with Trending).
    *   seen  posts of the same category SEEN in a row: on their Seen value; an ad resets it
@@ -581,6 +595,12 @@ export const BASE: Balance = {
   // #motivation: +1 clout per like (Gold seal)
   seals: { motivationBank: 1, chaosChance: 0.5 },
   streak: { seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
+  // Balatro's Bonus +30 / Mult +4 / Glass ×2 (1 in 4) / Steel ×1.5 / Stone +50 / Gold $3 / Lucky 1 in 5 +20 Mult, 1 in 15 $20, scaled to our Points
+  filters: {
+    sharpenPoints: 5, bwPoints: 8, saturateMult: 1, flashXMult: 2, flashDelete: 0.25,
+    spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
+    sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
+  },
   start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },

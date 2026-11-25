@@ -7,7 +7,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
-import { changes, DeckChange, deckBySuit, deckPicks, deckRarities, deckSeals, SEAL_IDS } from '../game/deck';
+import { changes, DeckChange, deckBySuit, deckFilters, deckPicks, deckRarities, deckSeals, FILTER_IDS, SEAL_IDS } from '../game/deck';
+import { CrossoverStar, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TAG_MAP } from '../game/content';
 import { itemDeckChange, itemInfo } from '../game/items';
 import { getBalance } from '../game/balance';
@@ -22,13 +23,17 @@ const RARITY_TINT = { common: null, rare: colors.gold, trending: '#4fd1ff', vira
 // (edition badge top right, seal band at the bottom: both readable at the feed view's size)
 
 /** One post of the deck: its category (colours + icon), a badge for its edition (rare / trending / viral) and a # for its seal. */
-export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'seal'>; size?: number; dim?: boolean; selected?: boolean; testID?: string }) {
+export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'seal' | 'filter'>; size?: number; dim?: boolean; selected?: boolean; testID?: string }) {
   const t = TYPE_MAP[card.type];
   const tint = RARITY_TINT[card.rarity];
+  const icon = Math.round(size * 0.48);
   return (
     <View style={[{ width: size, height: size * 1.3, opacity: dim ? 0.35 : 1 }, selected && styles.selected]} testID={testID}>
-      <LinearGradient colors={t.colors[0]} style={[styles.card, tint ? { borderColor: tint, borderWidth: 2 } : null]}>
-        <TypeIcon type={card.type} size={Math.round(size * 0.48)} strokeWidth={2.2} />
+      <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={[styles.card, tint ? { borderColor: tint, borderWidth: 2 } : null]}>
+        {/* its filter: the same motif as on the post, small and still */}
+        <FilterLook filter={card.filter} width={size} height={size * 1.3} still />
+        {card.filter === 'goldhour' && <GoldHalo size={icon * 1.45} />}
+        {card.filter === 'crossover' ? <CrossoverStar size={Math.round(icon * 1.1)} /> : <TypeIcon type={card.type} size={icon} strokeWidth={2.2} />}
       </LinearGradient>
       {/* its seal: a band in the tag's colour (Balatro seal colours) with a # */}
       {card.seal && (
@@ -51,10 +56,10 @@ export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<
   return (
     <View style={{ gap: 12 }} testID={testID}>
       <Text style={styles.summary} testID={testID ? `${testID}-summary` : undefined}>
-        {deck.length} posts · {r.rare} rare · {r.trending} trending · {r.viral} viral · {deckSeals(deck)} #
+        {deck.length} posts · {r.rare} rare · {r.trending} trending · {r.viral} viral · {deckSeals(deck)} # · {deckFilters(deck)} filters
       </Text>
       {/* the editions and seals you have, as the badges / tags they show on posts, with how many */}
-      {(r.rare + r.trending + r.viral + deckSeals(deck) > 0) && (
+      {(r.rare + r.trending + r.viral + deckSeals(deck) + deckFilters(deck) > 0) && (
         <View style={styles.legend} testID={testID ? `${testID}-legend` : undefined}>
           {(['rare', 'trending', 'viral'] as const).filter((k) => r[k] > 0).map((k) => (
             <View key={k} style={styles.legendItem}>
@@ -65,6 +70,12 @@ export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<
           {SEAL_IDS.map((s) => [s, deck.filter((c) => c.seal === s).length] as const).filter(([, n]) => n > 0).map(([s, n]) => (
             <View key={s} style={styles.legendItem}>
               <TagChip tag={s} small />
+              <Text style={styles.legendCount}>×{n}</Text>
+            </View>
+          ))}
+          {FILTER_IDS.map((f) => [f, deck.filter((c) => c.filter === f).length] as const).filter(([, n]) => n > 0).map(([f, n]) => (
+            <View key={f} style={styles.legendItem}>
+              <FilterChip filter={f} small />
               <Text style={styles.legendCount}>×{n}</Text>
             </View>
           ))}
@@ -88,8 +99,8 @@ export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<
   );
 }
 
-const after = (card: DeckCard, ch: DeckChange): Pick<DeckCard, 'type' | 'rarity' | 'seal'> =>
-  ch.kind === 'rarity' ? { ...card, rarity: ch.rarity } : ch.kind === 'seal' ? { ...card, seal: ch.seal } : { ...card, type: ch.type as TypeId };
+const after = (card: DeckCard, ch: DeckChange): Pick<DeckCard, 'type' | 'rarity' | 'seal' | 'filter'> =>
+  ch.kind === 'rarity' ? { ...card, rarity: ch.rarity } : ch.kind === 'seal' ? { ...card, seal: ch.seal } : ch.kind === 'filter' ? { ...card, filter: ch.filter } : { ...card, type: ch.type as TypeId };
 
 /** A deck item's pick: the posts it shows, tap up to N; Use changes them, closing keeps the item. */
 export function DeckPickSheet({
@@ -138,10 +149,11 @@ export function DeckPickSheet({
                     {!can ? 'No change' : on ? 'Picked' : TYPE_MAP[card.type].label}
                   </Text>
                   {/* its edition and seal, as on the post */}
-                  {(card.rarity !== 'common' || card.seal) && (
+                  {(card.rarity !== 'common' || card.seal || card.filter) && (
                     <View style={{ alignItems: 'center', gap: 3 }}>
                       {card.rarity !== 'common' && <PostRarityChip rarity={card.rarity} />}
                       {card.seal && <TagChip tag={card.seal} small />}
+                      {card.filter && <FilterChip filter={card.filter} small />}
                     </View>
                   )}
                 </Pressable>
@@ -158,7 +170,7 @@ export function DeckPickSheet({
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
+  card: { flex: 1, borderRadius: 7, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   selected: { transform: [{ translateY: -6 }] },
   seal: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '28%', borderBottomLeftRadius: 7, borderBottomRightRadius: 7, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
