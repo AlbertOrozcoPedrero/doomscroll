@@ -452,6 +452,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       setTab: (t) => {
         const s = get();
         if (t !== 'foryou' && tabCount({ ...s, tab: t }) === 0) return;
+        // Following only with the Follow feature on
+        if (t === 'following' && !s.ctx.b.features.follow) return;
         if (!allows(`tab:${t}`)) return;
         set({ tab: t });
         notify(`tab:${t}`);

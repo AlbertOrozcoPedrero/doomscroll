@@ -135,14 +135,17 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
             </View>
           </View>
         </Pressable>
-        <Pressable onPress={() => onTab('following')} disabled={followingCount === 0} hitSlop={8} testID="tab-following">
-          <View style={[styles.friendsTab, followingCount === 0 && styles.tabOff]}>
-            <Text style={[styles.tab, tab === 'following' && styles.tabActive]}>Following</Text>
-            <View style={styles.countBadge}>
-              <Text style={styles.countText}>{followingCount}</Text>
+        {/* Following: only with the Follow feature on (balance → features) */}
+        {getBalance().features.follow && (
+          <Pressable onPress={() => onTab('following')} disabled={followingCount === 0} hitSlop={8} testID="tab-following">
+            <View style={[styles.friendsTab, followingCount === 0 && styles.tabOff]}>
+              <Text style={[styles.tab, tab === 'following' && styles.tabActive]}>Following</Text>
+              <View style={styles.countBadge}>
+                <Text style={styles.countText}>{followingCount}</Text>
+              </View>
             </View>
-          </View>
-        </Pressable>
+          </Pressable>
+        )}
         {/* (apps are off for now) */}
         {APPS_ENABLED && (
         <Pressable onPress={() => onTab('apps')} disabled={appsCount === 0} hitSlop={8} testID="tab-apps">

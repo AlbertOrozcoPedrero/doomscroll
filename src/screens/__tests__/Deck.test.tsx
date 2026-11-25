@@ -83,6 +83,18 @@ describe('feature flags on screen', () => {
   });
 });
 
+describe('Following tab (Follow is off)', () => {
+  it('is not in the night\'s tab bar and can\'t be opened, even with followed accounts', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { followed: [{ id: 'a', channelId: 'pets-0', user: '@a', avatar: '🐱', type: 'pets', tags: [] }] });
+    await show(save, store);
+    expect(screen.queryAllByTestId('tab-following')).toHaveLength(0);
+    expect(screen.getByTestId('tab-foryou')).toBeTruthy();
+    store.getState().setTab('following');
+    expect(store.getState().tab).toBe('foryou');
+  });
+});
+
 describe('deck between nights (week screen)', () => {
   it('a Your deck card opens the deck', async () => {
     const save = makeSave({ day: 2, history: ['played'] });
