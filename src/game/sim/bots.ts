@@ -159,7 +159,6 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
   return n;
 }
 
-const smartSleep = (ctx: Ctx, n: NightState) => ending(ctx, n);
 
 // ---------- valuing a purchase / card: paired what-if of tomorrow night ----------
 /** How many nights a permanent change pays for (discounted) */
@@ -267,7 +266,6 @@ export function makeSmart(id: string, label: string, plan: boolean, opts: { tast
     id: `${id}-fast`,
     label,
     onPost: (ctx, n, env, save) => smartPost(ctx, n, env, save, { plan: false, pet: opts.pet }),
-    sleepNow: (ctx, n) => smartSleep(ctx, n),
     pickCards: (save, choices, picks, env) => smartCards(save, choices, picks, env, fast, false, taste),
     shop: () => null,
   };
@@ -275,7 +273,6 @@ export function makeSmart(id: string, label: string, plan: boolean, opts: { tast
     id,
     label,
     onPost: (ctx, n, env, save) => smartPost(ctx, n, env, save, style),
-    sleepNow: (ctx, n) => smartSleep(ctx, n),
     pickCards: (save, choices, picks, env) => smartCards(save, choices, picks, env, fast, plan, taste),
     shop: (save, o, env) => smartShop(save, o, env, fast, plan, taste),
     skip: opts.skip ? (save, env) => !env.inRollout && smartSkip(save, env, fast, opts.skip!) : undefined,
@@ -298,7 +295,6 @@ export const randomBot: Policy = {
     if (!off.has('follows') && canFollow(n) && r() < 0.05) n = followCurrent(ctx, n);
     return n;
   },
-  sleepNow: (_ctx, n, env) => n.sleepiness > 70 && env.rng() < 0.15,
   pickCards(save, choices, picks, env) {
     const left = choices.filter((c) => cardUsable(save, c));
     const out: CardPick[] = [];

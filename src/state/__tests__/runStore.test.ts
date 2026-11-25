@@ -43,8 +43,6 @@ describe('banking a night', () => {
     const save = makeSave({ day: 1 });
     reset(save);
     const st = makeNightStore(save, { earned: 9999 });
-    st.getState().open('sleepAsk');
-    st.getState().confirmSleep();
     run().bankNight(st.getState().finish());
     expect(run().save!.day).toBe(2);
     expect(run().save!.shop).not.toBe(null);

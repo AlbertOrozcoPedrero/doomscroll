@@ -35,7 +35,7 @@ export interface LocationDef {
   blurb: string;
   /** The week screen's start-the-night button ("Go to bed" in the bed) */
   goLabel: string;
-  /** End-of-night lines when you fall asleep / the phone dies HERE (going to sleep on purpose = you went home to bed: see WENT_TO_SLEEP_QUIPS) */
+  /** End-of-night lines when you fall asleep / the phone dies HERE */
   quips: { asleep: string[]; battery: string[] };
   mutations: Mutation[];
 }
@@ -99,7 +99,6 @@ export const LOCATIONS: LocationDef[] = [
 ];
 
 /** Going to sleep on purpose: wherever you were, you went home to bed (the outro shows the bed). */
-export const WENT_TO_SLEEP_QUIPS = ['You put the phone down like an adult. Who even are you?', 'Charger in, lights off. Bold move.', 'You chose sleep. The feed will remember this.'];
 
 export const LOCATION_MAP = Object.fromEntries(LOCATIONS.map((l) => [l.id, l])) as Record<LocationId, LocationDef>;
 export const DEFAULT_LOCATION: LocationId = 'bed';

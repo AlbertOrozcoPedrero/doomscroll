@@ -43,8 +43,6 @@ describe('saved posts', () => {
     const save = makeSave();
     const st = makeNightStore(save, { current: postOf({ id: 'keep', type: 'pets' }), savesLeft: 1, earned: 9999 });
     st.getState().toggleSave();
-    st.getState().open('sleepAsk');
-    st.getState().confirmSleep();
     const next = applyResult(save, st.getState().finish());
     expect(next.saved.map((p) => p.id)).toEqual(['keep']);
   });
@@ -133,23 +131,6 @@ describe('pausing', () => {
 });
 
 describe('end of the night', () => {
-  it("going to sleep needs tonight's target", () => {
-    const st = makeNightStore(makeSave(), { earned: 0 });
-    st.getState().open('sleepAsk');
-    expect(st.getState().overlay).toBe(null);
-  });
-
-  it('Go sleep: confirm → outro straight away (no ad offer), then the end card', () => {
-    const st = makeNightStore(makeSave(), { earned: 9999 }, { adReady: true });
-    st.getState().open('sleepAsk');
-    st.getState().confirmSleep();
-    expect(st.getState().phase).toBe('outro-asleep');
-    expect(st.getState().night.wentToSleep).toBe(true);
-    st.getState().outroDone();
-    expect(st.getState().phase).toBe('end');
-    expect(st.getState().finish()).toMatchObject({ reason: 'asleep', wentToSleep: true });
-  });
-
   it('no stay-awake ad: running out of battery / sleep below the target goes straight to the outro', () => {
     const st = makeNightStore(makeSave(), { battery: 1, earned: 0 }, { adReady: true });
     st.getState().swipe();

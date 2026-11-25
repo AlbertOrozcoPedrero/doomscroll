@@ -11,7 +11,7 @@ const withFeatures = (ctx: Ctx, on: Partial<Balance['features']>): Ctx => ({ ...
 
 describe('feature flags', () => {
   it('are all off by default', () => {
-    expect(BASE.features).toEqual({ share: false, report: false, follow: false, save: false, likeBonus: false, goSleep: false });
+    expect(BASE.features).toEqual({ share: false, report: false, follow: false, save: false, likeBonus: false });
   });
 
   it('off: posts carry no share bonus and no like extra', () => {
@@ -50,16 +50,5 @@ describe('feature flags', () => {
     const night = makeNight(save, { current: postOf({ id: 'p', type: 'pets' }), reportsLeft: 1, savesLeft: 1 });
     expect(reportCurrent(ctx, night).reportedCount).toBe(1);
     expect(saveCurrent(night, ctx).savedCount).toBe(1);
-  });
-});
-
-describe('go to sleep (feature flag off)', () => {
-  it('the sleep ask never opens and confirming does nothing, even with the target met', () => {
-    const st = makeNightStore(makeSave(), { earned: 10_000 });
-    st.getState().open('sleepAsk');
-    expect(st.getState().overlay).toBeNull();
-    st.setState({ overlay: 'sleepAsk' });
-    st.getState().confirmSleep();
-    expect(st.getState().night.ended).toBeNull();
   });
 });

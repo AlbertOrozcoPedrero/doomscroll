@@ -107,7 +107,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Row key={`left-${id}`} label={`${who(id)} left you`} value="gone" color={colors.textDim} />
         ))}
         {result.survivedBy && <Row label={`${who(result.survivedBy)} left you`} value="gone" color={colors.textDim} />}
-        {result.bonus > 0 && <Row label="😴 Sweet dreams bonus" value={fmt(result.bonus)} color={colors.sleep} />}
         {result.reason === 'battery' && <Row label="🪫 Phone died: no sleep bonus" value="0" color={colors.textDim} />}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
         <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />

@@ -20,7 +20,6 @@ import {
   endOutcome,
   finishNight,
   followCurrent,
-  goToSleep,
   likeCurrent,
   nextPost,
   reportCurrent,
@@ -47,7 +46,7 @@ import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 export type NightTab = 'foryou' | 'friends' | 'following';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'sleepAsk' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
+export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
 
 /** A deck item being used (overlay 'deckPick'): its bag index, the posts it shows and the ones you picked */
 export interface DeckPick {
@@ -151,7 +150,6 @@ export interface NightStoreState {
   toggleDeckPick(cardId: string): void;
   /** Use the deck item on the picked posts (the item is used up); closing the pick instead keeps the item */
   confirmDeckPick(): void;
-  confirmSleep(): void;
   open(o: Exclude<NightOverlay, null>): void;
   close(): void;
   setTab(t: NightTab): void;
@@ -446,17 +444,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
         afterOverlay();
       },
-      confirmSleep: () => {
-        if (!get().ctx.b.features.goSleep || get().overlay !== 'sleepAsk' || get().night.earned < get().night.target) return;
-        set({ overlay: null });
-        act((n) => goToSleep(n));
-      },
-
       open: (o) => {
         const s = get();
         if (s.phase !== 'playing' || s.night.ended) return;
-        // going to sleep on purpose only once tonight's target is met
-        if (o === 'sleepAsk' && (!s.ctx.b.features.goSleep || s.night.earned < s.night.target)) return;
         set({ overlay: o });
       },
       close: () => {

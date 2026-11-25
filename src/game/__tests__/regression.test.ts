@@ -17,7 +17,6 @@ import {
   ctxFromSave,
   finishNight,
   followCurrent,
-  goToSleep,
   unfollowCurrent,
   likeCurrent as likeC,
   nextPost,
@@ -116,7 +115,7 @@ describe('engine regression checks', () => {
     // between nights: phone died → 100% battery, keeps half the sleepiness; Go sleep → +20%, rested; fell asleep → +10%, rested
     const base = { ...newSave(3), batteryPct: 100 };
     const mk = (reason: 'battery' | 'asleep', went: boolean, batt: number, sleep: number) =>
-      applyResult(base, { ...finishNight(ctx, startNight(base)), reason, wentToSleep: went, batteryLeft: batt, sleepiness: sleep, passed: true });
+      applyResult(base, { ...finishNight(ctx, startNight(base)), reason, batteryLeft: batt, sleepiness: sleep, passed: true });
     const dead = mk('battery', false, 0, 60);
     assert.equal(dead.batteryPct, 100); assert.equal(dead.sleepPct, 10, 'dead phone: recover 50 sleepiness');
     assert.ok(startNight(dead).sleepiness >= 10, "next night starts partly rested");
@@ -456,16 +455,3 @@ describe('engine regression checks', () => {
   });
 });
 
-describe('go to sleep bonus', () => {
-  it('is bigger the sleepier you are, and only when you go on purpose', () => {
-    const save = newSave(12);
-    const ctx = ctxFromSave(save);
-    const n = { ...startNight(save), earned: 100 };
-    const at = (sleepiness: number, on: boolean) => projectedTotal(ctx, on ? goToSleep({ ...n, sleepiness }) : { ...n, sleepiness: 100, ended: 'asleep' as const });
-    expect(at(10, true)).toBe(105);
-    expect(at(30, true)).toBe(110);
-    expect(at(60, true)).toBe(115);
-    expect(at(90, true)).toBe(120);
-    expect(at(100, false)).toBe(100); // fell asleep: no bonus
-  });
-});

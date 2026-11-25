@@ -19,7 +19,6 @@ import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
-import { SleepBonusBar } from '../components/SleepBonusBar';
 import { flyItem, ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { usePrefs } from '../state/prefs';
@@ -36,13 +35,13 @@ import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
 import { FRIEND_MAP } from '../game/friends';
-import { canFollow, describePlayable, followSlots, goSleepBonusPct, projectedTotal, shareTargets, sharesLeft, upcomingPosts } from '../game/engine';
+import { canFollow, describePlayable, followSlots, projectedTotal, shareTargets, sharesLeft, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
-import { locationOf, WENT_TO_SLEEP_QUIPS } from '../game/locations';
+import { locationOf } from '../game/locations';
 
 
 interface Props {
@@ -399,8 +398,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
   topRef.current = topOffset;
   const total = projectedTotal(ctx, night);
-  // 🧠 you'd get for going to sleep right now (shown on the Sleep buttons)
-  const sleepGain = Math.round(Math.max(0, night.earned) * goSleepBonusPct(ctx.b, night.sleepiness));
   // Missed the target: no "Wake up" card, straight to Game over once the outro has played.
   const result = useMemo(() => (phase === 'end' ? A().finish() : null), [phase, night]); // eslint-disable-line react-hooks/exhaustive-deps
   const runOver = !!result && !result.passed;
@@ -462,9 +459,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // Falling asleep / the phone dying happens where you are (with that place's lines); going to sleep on
   // purpose means you went home to bed: the outro shows the bed and has its own lines.
   const place = locationOf(save);
-  const quips = night.wentToSleep ? WENT_TO_SLEEP_QUIPS : night.ended === 'battery' ? place.quips.battery : place.quips.asleep;
-  // (wentToSleep is set the moment you confirm, while the phone fills the screen, so the swap is never seen)
-  const stageLocation = night.wentToSleep ? 'bed' : place.id;
+  const quips = night.ended === 'battery' ? place.quips.battery : place.quips.asleep;
+  const stageLocation = place.id;
   // Main menu pressed while looking around: the phone stays down behind the "Leave tonight?" confirm
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 
@@ -522,9 +518,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             pickOpen={overlay === 'deckPick'}
             followingCount={night.followed.length}
             onTab={(t) => A().setTab(t)}
-            onSleep={() => A().open('sleepAsk')}
-            sleepBonus={sleepGain}
-            canSleep={night.earned >= night.target}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}
             onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
@@ -587,17 +580,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         }}
       />
       <ConfirmModal
-        visible={overlay === 'sleepAsk'}
-        title="Go to sleep?"
-        message="Please don't go… just one more post?"
-        cancelLabel="Stay"
-        confirmLabel={`Sleep: +${sleepGain} 🧠`}
-        onCancel={() => A().close()}
-        onConfirm={() => A().confirmSleep()}
-      >
-        <SleepBonusBar sleepiness={night.sleepiness} b={ctx.b} />
-      </ConfirmModal>
-      <ConfirmModal
         visible={overlay === 'exitAsk'}
         title="Leave tonight?"
         message="Tonight's progress is lost. Your run is saved: Continue from the main menu restarts this night."
@@ -657,7 +639,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
       {phase === 'end' && night.ended && !runOver && (
         <View style={styles.endOverlay} testID="night-end">
-          <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : night.wentToSleep ? 'You went to sleep' : 'You fell asleep'}</Text>
+          <Text style={styles.endTitle}>{night.ended === 'battery' ? 'Phone died' : 'You fell asleep'}</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
           <Pressable
             style={styles.wakeBtn}

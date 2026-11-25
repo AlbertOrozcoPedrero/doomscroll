@@ -51,11 +51,6 @@ interface Props {
   tab: NightTab;
   friendsCount: number;
   followingCount: number;
-  onSleep: () => void;
-  /** 🧠 you'd get for going to sleep right now */
-  sleepBonus?: number;
-  /** tonight's target is met: going to sleep is allowed */
-  canSleep?: boolean;
   /** opens / closes the active-effects dropdown */
   onActive: () => void;
   activeOpen?: boolean;
@@ -79,7 +74,7 @@ interface Props {
   hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, onSleep, onActive, activeOpen = false, onHeight, sleepBonus = 0, canSleep = true, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
+export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, followingCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   const batteryPct = (night.battery / night.batteryMax) * 100;
   return (
@@ -119,13 +114,6 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, fo
             <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
           </View>
         </View>
-        {/* Go to sleep (asks first), only with the goSleep feature on (balance → features) */}
-        {/* only once tonight's target is met (before that, sleeping would just end the run) */}
-        {getBalance().features.goSleep && (
-          <Pressable onPress={onSleep} disabled={!canSleep} hitSlop={8} style={[styles.sleepBtn, !canSleep && styles.sleepBtnOff]} testID="go-to-sleep">
-            <IconText style={styles.sleepBtnText}>{`Sleep: +${sleepBonus} 🧠`}</IconText>
-          </Pressable>
-        )}
       </View>
 
       {/* Instagram-style tabs */}
@@ -202,9 +190,6 @@ const styles = StyleSheet.create({
   batteryCap: { width: 3, height: 9, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)', marginLeft: 1 },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIconBox: { width: 20, alignItems: 'center' },
-  sleepBtn: { marginLeft: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#7c5cff', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
-  sleepBtnText: { color: '#fff', fontWeight: '900', fontSize: 12 },
-  sleepBtnOff: { opacity: 0.4 },
   sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },
   sleepFace: { position: 'absolute', top: 0, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#2b3561', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.sleep },

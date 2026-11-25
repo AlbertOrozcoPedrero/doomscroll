@@ -210,7 +210,6 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         <Section title="The night">
           <Line label="You start with" value={`${b.start.likes} [icon:heart] · ${b.start.reports} [icon:flag] · ${b.start.shares} [icon:share] · ${b.start.saves} [icon:bookmark] · ${b.start.follows} follows · ${b.start.battery}% battery`} />
           <Line label="Each swipe" value={`−${b.battery.perSwipe}% battery`} />
-          <Line label="Go to sleep" value={b.night.goSleepBonus.map((g, i) => `${i === 0 ? 0 : b.night.goSleepBonus[i - 1].below}–${Math.min(100, g.below)}%: +${pct(g.pct)}`).join(' · ') + ' of tonight’s 🧠'} />
           <Line label="Between nights" value={`fell asleep +${b.night.recharge}% battery · went to sleep ${b.night.sleepRecharge}% · phone died ${b.night.deadRecharge}% (−${b.night.deadSleepRecover} sleepiness)`} />
           <Line label="Followed accounts" value={`${pct(b.follow.chance)} of that category's posts come from one of them`} />
           <Table

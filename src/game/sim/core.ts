@@ -19,7 +19,6 @@ import {
   Ctx,
   finishMinigame,
   finishNight,
-  goToSleep,
   applyResult,
   nextPost,
   resolveLocationEvent,
@@ -64,7 +63,6 @@ export const COMPONENTS = [
   'refresh',
   'minigames',
   'skips',
-  'sleepBonus',
   'likes',
   'shares',
   'reports',
@@ -82,7 +80,6 @@ export const COMPONENT_LABEL: Record<Component, string> = {
   refresh: 'Shop refresh',
   minigames: 'Playable ads',
   skips: 'Skipping nights',
-  sleepBonus: 'Go-to-sleep bonus',
   likes: 'Likes',
   shares: 'Shares',
   reports: 'Reports',
@@ -167,7 +164,6 @@ export interface Policy {
   /** One post: anything but swiping (like, share, items…). Return the night after. */
   onPost(ctx: Ctx, n: NightState, env: Env, save: SaveData): NightState;
   /** Go to sleep now (before the next swipe)? */
-  sleepNow(ctx: Ctx, n: NightState, env: Env): boolean;
   /** Play the playable ad on screen? */
   play?(ctx: Ctx, n: NightState, env: Env): boolean;
   /** Cards to take from a pack / prize (at most `picks`) */
@@ -354,13 +350,9 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     if (n.ended) break;
     n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
-    if (!off.has('sleepBonus') && policy.sleepNow(ctx, n, env)) {
-      n = goToSleep(n);
-      break;
-    }
     n = nextPost(ctx, n);
   }
-  if (!n.ended) n = goToSleep(n);
+  if (!n.ended) n = { ...n, ended: 'asleep' };
   return { night: n, save };
 }
 
@@ -438,7 +430,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       total: r.total,
       margin: r.target ? r.total / r.target : 0,
       passed: r.passed,
-      reason: r.wentToSleep ? 'slept' : r.reason,
+      reason: r.reason,
       posts: r.postsSeen,
       liked: r.liked,
       combos: r.comboHits,

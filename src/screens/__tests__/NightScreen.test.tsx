@@ -9,7 +9,7 @@ import { SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
-import { LOCATION_MAP, WENT_TO_SLEEP_QUIPS } from '../../game/locations';
+import { LOCATION_MAP } from '../../game/locations';
 
 jest.useFakeTimers();
 
@@ -127,27 +127,6 @@ describe('NightScreen interactions', () => {
     expect(store.getState().overlay).toBe(null);
   });
 
-  it('Go sleep → confirm → falls asleep (outro)', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { earned: 9999 });
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('go-to-sleep'));
-    expect(store.getState().overlay).toBe('sleepAsk');
-    expect(screen.getByText('Stay')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('confirm-ok'));
-    expect(store.getState().phase).toBe('outro-asleep');
-  });
-
-  it('Go sleep → Stay keeps playing', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { earned: 9999 });
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('go-to-sleep'));
-    await fireEvent.press(screen.getByTestId('confirm-cancel'));
-    expect(store.getState().overlay).toBe(null);
-    expect(store.getState().phase).toBe('playing');
-  });
-
   it('items: open the bag and use one', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { items: ['likecoupon'], likesLeft: 5 });
@@ -190,31 +169,14 @@ describe('NightScreen interactions', () => {
     const save = makeSave();
     const store = makeNightStore(save, { earned: 9999 });
     const { onFinish } = await show(save, store);
-    await fireEvent.press(screen.getByTestId('go-to-sleep'));
-    await fireEvent.press(screen.getByTestId('confirm-ok'));
+    await act(async () => {
+      store.setState({ night: { ...store.getState().night, ended: 'asleep' }, phase: 'outro-asleep' });
+    });
     await act(async () => {
       store.getState().outroDone();
     });
     await fireEvent.press(screen.getByTestId('wake-button'));
-    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep', wentToSleep: true }));
-  });
-
-  it('end card lines: going to sleep on purpose = "You went to sleep"; falling asleep on the bus = the bus lines', async () => {
-    const save = makeSave({ location: 'bus' });
-    const store = makeNightStore(save, { earned: 9999 });
-    await show(save, store);
-    expect(screen.getByTestId('scene-bus')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('go-to-sleep'));
-    await fireEvent.press(screen.getByTestId('confirm-ok'));
-    // the outro (eyes closing) already plays in bed, not on the bus
-    expect(store.getState().phase).toBe('outro-asleep');
-    expect(screen.getByTestId('scene-bed')).toBeTruthy();
-    expect(screen.queryByTestId('scene-bus')).toBeNull();
-    await act(async () => {
-      store.getState().outroDone();
-    });
-    expect(screen.getByText('You went to sleep')).toBeTruthy();
-    expect(WENT_TO_SLEEP_QUIPS.some((q) => screen.queryByText(q))).toBe(true);
+    expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep' }));
   });
 
   it('falling asleep on the bus shows a bus line', async () => {
@@ -246,15 +208,6 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(screen.getByTestId('confirm-cancel'));
     expect(store.getState().overlay).toBe('look');
     expect(store.getState().lookDir).toBe('right');
-  });
-
-  it("can't go to sleep before the target is met", async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { earned: 0 });
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('go-to-sleep'));
-    expect(store.getState().overlay).toBe(null);
-    expect(store.getState().phase).toBe('playing');
   });
 
   it('missed the target: no Wake up card, straight to game over', async () => {

@@ -422,8 +422,6 @@ export interface NightState {
   followed: FollowedAccount[];
   /** Share charges left tonight (each share also needs a friend of the post's category) */
   shareCharges: number;
-  /** You chose to go to sleep (no "stay awake" offer) */
-  wentToSleep?: boolean;
   /** Posts saved tonight (each may come back tomorrow) */
   saved: Post[];
   /** Last night's saved posts that come back tonight, by feed slot */
@@ -502,12 +500,9 @@ export interface EventLogEntry {
 export interface NightResult {
   day: number;
   reason: NightEnd;
-  /** you pressed Go sleep */
-  wentToSleep: boolean;
   /** sleepiness when the night ended */
   sleepiness: number;
   earned: number;
-  bonus: number;
   /** the dopamine above tonight's target (since clout it no longer goes to the shop) */
   banked?: number;
   total: number;

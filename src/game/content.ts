@@ -456,4 +456,4 @@ export const CHANNELS = buildChannels();
 export const CHANNEL_MAP = Object.fromEntries(CHANNELS.map((c) => [c.id, c])) as Record<string, Channel>;
 export const channelsOfType = (type: TypeId) => CHANNELS.filter((c) => c.type === type);
 
-// End-of-night lines live with each location now (locations.ts: quips, WENT_TO_SLEEP_QUIPS).
+// End-of-night lines live with each location now (locations.ts: quips).

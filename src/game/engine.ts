@@ -1203,17 +1203,6 @@ export function reportCurrent(ctx: Ctx, night: NightState): NightState {
   return fire(ctx, n, { type: 'report', post: posts[night.index] });
 }
 
-/** Bonus % for going to sleep on purpose at this sleepiness (more the sleepier you are: push your luck). */
-export const goSleepBonusPct = (b: Balance, sleepiness: number) => b.night.goSleepBonus.find((t) => sleepiness < t.below)?.pct ?? 0;
-/** The bonus a night gets: only when you went to sleep on purpose. */
-const nightBonus = (b: Balance, night: NightState) => (night.wentToSleep && night.earned > 0 ? Math.round(night.earned * goSleepBonusPct(b, night.sleepiness)) : 0);
-
-/** You choose to go to sleep: the night ends now (sleep bonus applies, no "stay awake" offer). */
-export function goToSleep(night: NightState): NightState {
-  if (night.ended) return night;
-  return { ...night, ended: 'asleep', wentToSleep: true };
-}
-
 export function canFollow(night: NightState): boolean {
   const post = current(night);
   return !!post && !night.ended && night.followsLeft > 0 && !post.fromFollowed && isInteractive(post);
@@ -1292,7 +1281,7 @@ export type EndOutcome = { kind: 'prompt'; reason: NightEnd } | { kind: 'outro';
 export function endOutcome(ctx: Ctx, night: NightState, adReady: boolean): EndOutcome | null {
   if (!night.ended) return null;
   const short = projectedTotal(ctx, night) < night.target;
-  if (short && !night.wentToSleep && night.revivesLeft > 0 && adReady) return { kind: 'prompt', reason: night.ended };
+  if (short && night.revivesLeft > 0 && adReady) return { kind: 'prompt', reason: night.ended };
   return { kind: 'outro', reason: night.ended };
 }
 
@@ -1316,10 +1305,9 @@ export function endBonus(ctx: Ctx, night: NightState): { source: string; amount:
 }
 const endBonusTotal = (ctx: Ctx, night: NightState) => endBonus(ctx, night).reduce((a, e) => a + e.amount, 0);
 
-/** Total the night would score right now (incl. the bonus if you went to sleep on purpose, and friends' night-end 🧠). */
+/** Total the night would score right now (incl. friends' night-end 🧠). */
 export function projectedTotal(ctx: Ctx, night: NightState): number {
-  const bonus = nightBonus(ctx.b, night);
-  return night.earned + bonus + endBonusTotal(ctx, night);
+  return night.earned + endBonusTotal(ctx, night);
 }
 
 /** Rewarded ad "stay awake": undo the ending a little. */
@@ -1334,10 +1322,9 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const night = goldHour(ctx, cozySeal(ctx, ended));
   const reason = night.ended ?? 'asleep';
   const ends = endBonus(ctx, night);
-  // friends' night-end 🧠 is part of what you earned tonight (before the go-to-sleep bonus)
+  // friends' night-end 🧠 is part of what you earned tonight
   const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
-  const bonus = nightBonus(ctx.b, night);
-  const total = earned + bonus;
+  const total = earned;
   // missed the target: a friend who covers for you (not one who left tonight) keeps the run going
   const saver = total < night.target ? ctx.hooks.find((h) => h.survive && !(h.friendId && night.left?.includes(h.friendId)) && total >= night.target * h.survive.minPct) : undefined;
   return {
@@ -1347,10 +1334,8 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     ...(saver ? { survivedBy: saver.friendId ?? saver.label ?? 'friend' } : {}),
     day: night.day,
     reason,
-    wentToSleep: !!night.wentToSleep,
     sleepiness: night.sleepiness,
     earned,
-    bonus,
     total,
     // (the dopamine above tonight's target: no longer the shop's money since clout; kept for the sim / summary)
     banked: Math.max(0, total - night.target),
@@ -1441,7 +1426,7 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
     },
     followed: r.followedChannels,
     // Between nights: phone died → charged to night.deadRecharge but you only recover night.deadSleepRecover sleepiness; Go sleep → charged to sleepRecharge and rested; fell asleep → +recharge and rested.
-    batteryPct: r.reason === 'battery' ? b.night.deadRecharge : r.wentToSleep ? Math.max(r.batteryLeft, b.night.sleepRecharge) : Math.min(100, r.batteryLeft + b.night.recharge),
+    batteryPct: r.reason === 'battery' ? b.night.deadRecharge : Math.min(100, r.batteryLeft + b.night.recharge),
     sleepPct: saver ? Math.round(saver.sleepPct * 100) : r.reason === 'battery' ? Math.max(0, Math.round((r.sleepiness ?? 0) - b.night.deadSleepRecover)) : 0,
     saved: r.savedPosts,
     // deck items used tonight changed it for good

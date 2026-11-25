@@ -18,7 +18,6 @@ import {
   ctxFromSave,
   finishNight,
   followCurrent,
-  goToSleep,
   likeCurrent,
   nextPost,
   reportCurrent,
@@ -269,7 +268,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     }
     else if (roll < 0.88) n = n.items.length ? useItem(ctx, n, Math.floor(r() * n.items.length)) : n;
     else if (roll < 0.97) n = tick(ctx, n, r() * 5);
-    else if (roll < 0.975) n = goToSleep(n);
+    else if (roll < 0.975) n = { ...n, ended: 'asleep' };
     else n = nextPost(ctx, n);
     n = deepFreeze(n);
     stats.steps++;
@@ -279,7 +278,7 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
       fail(`too many actions in one step (${n.eventActions - before.eventActions})`, `night ${save.day} step ${step}`);
     checkNight(n, ctx, `night ${save.day} step ${step}`);
   }
-  return n.ended ? n : goToSleep(n);
+  return n.ended ? n : { ...n, ended: 'asleep' };
 }
 
 function morning(save: SaveData, r: Rng): SaveData {

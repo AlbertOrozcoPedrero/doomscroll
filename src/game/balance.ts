@@ -27,7 +27,6 @@ export type FriendFxId =
  *   follow     the Follow button (and followed accounts in the feed)
  *   save       the Save-for-later button (and saved posts coming back)
  *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
- *   goSleep    the "Sleep: +N 🧠" button (go to sleep on purpose for a bonus once the target is met)
  *   battery    the phone's battery: swipes drain it, 0% ends the night. Off: no battery at all (hidden, never drains,
  *              battery items / upgrade / bosses / skip reward not offered; battery rewards in minigames are
  *              left out and battery penalties of location events become sleepiness instead)
@@ -38,7 +37,6 @@ export interface Features {
   follow: boolean;
   save: boolean;
   likeBonus: boolean;
-  goSleep: boolean;
   battery: boolean;
 }
 
@@ -472,11 +470,9 @@ export interface Balance {
    * Between nights: recharge = battery % gained after falling asleep (the phone wasn't on the charger),
    * sleepRecharge = battery % after Go sleep (you put it on the charger), deadSleepRecover = sleepiness
    * points you recover when the phone died (it charges to deadRecharge but you slept badly).
-   * goSleepBonus: going to sleep on purpose gives +pct of tonight's 🧠, MORE the sleepier you are
-   * (sleepiness below `below`): push your luck. Falling asleep or a dead phone gives no bonus.
    */
   night: {
-    goSleepBonus: { below: number; pct: number }[]; forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number;
+    forgotChargeChance: number; forgotChargeLevel: number; recharge: number; sleepRecharge: number; deadSleepRecover: number;
     /** Battery % after the phone died (it charged all night) */
     deadRecharge: number;
     /** Sleepiness carried into a night is capped here */
@@ -565,7 +561,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
-  features: { share: false, report: false, follow: false, save: false, likeBonus: false, goSleep: false, battery: false },
+  features: { share: false, report: false, follow: false, save: false, likeBonus: false, battery: false },
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
@@ -816,7 +812,6 @@ export const BASE: Balance = {
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
   night: {
-    goSleepBonus: [{ below: 25, pct: 0.05 }, { below: 50, pct: 0.1 }, { below: 75, pct: 0.15 }, { below: 101, pct: 0.2 }],
     forgotChargeChance: 0, forgotChargeLevel: 0.4, recharge: 10, sleepRecharge: 100, deadSleepRecover: 50, deadRecharge: 100, maxCarrySleep: 95 },
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
