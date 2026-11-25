@@ -1,5 +1,5 @@
 /**
- * Post Jam (Unblock Me with posts): a square box packed with bad posts (Your ex, Ads, Doom news) and one
+ * Post Jam (Unblock Me with posts): a square box packed with bad posts (ads) and one
  * good post. Drag the bad posts along their length to clear the way, then drag the good post out through
  * the hole in the right wall before the clock runs out. Blocks only slide along their own length and
  * never through each other. The rules live in jamLogic.ts; this draws them and handles the drags.

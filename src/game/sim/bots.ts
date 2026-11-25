@@ -57,7 +57,7 @@ function comboWorth(p: Post, after: Post[]): number {
 // ---------- items ----------
 /**
  * Tune In [type]: keep it until it pays. Use it when a waiting "next [type] post" bonus or combo would land
- * on it and the upcoming post isn't that category, or to replace a bad upcoming post (news, ad, your ex).
+ * on it and the upcoming post isn't that category, or to replace a bad upcoming post (an ad).
  * Not when the night is about to end.
  */
 function tuneInNow(ctx: Ctx, n: NightState, type: TypeId): boolean {

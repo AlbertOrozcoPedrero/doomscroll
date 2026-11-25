@@ -1,6 +1,6 @@
 /**
  * Like Rush: posts fly up the screen, tap every good one to like it. Let one get away and you lose.
- * Your ex, Ads and Doom news are bombs (dark, red rim, skull). Touching a bomb or letting a good post
+ * Ads are bombs (dark, red rim, skull). Touching a bomb or letting a good post
  * get away is a strike: `maxStrikes` and you lose. Like `good` posts to win.
  * Not timed: like all `good` posts to win. As you go, posts come faster and less evenly (random gaps,
  * sometimes two at once), rise faster (each at its own speed) and are more often bombs.

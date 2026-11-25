@@ -98,7 +98,7 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
   return (
     <View style={styles.breakdown}>
       {lines.map((l, i) => (
-        // one flowing line: "🤣 MemeDex: Mult ×1.5 (+3)" · "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
+        // one flowing line: "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
         <View key={i} style={styles.bRow}>
           <SourceLine line={l} />
         </View>

@@ -75,7 +75,7 @@ export interface Balance {
   rewards: {
     /** Multiplier on positive rewards */
     positiveMult: number;
-    /** Multiplier on negative rewards (doom news, ex…) */
+    /** Multiplier on negative rewards (ads) */
     negativeMult: number;
     /** A positive reward can't be multiplied below this */
     minPositive: number;

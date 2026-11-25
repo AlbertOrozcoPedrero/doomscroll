@@ -1,6 +1,6 @@
 /**
  * How good posts and bombs look in every minigame: good posts keep their bright category
- * colours; bombs (Your ex, Ads, Doom news) are near-black with a red rim, a red icon and a skull badge,
+ * colours; bombs (ads) are near-black with a red rim, a red icon and a skull badge,
  * so they read as "don't" at a glance.
  */
 import { StyleSheet, View } from 'react-native';

@@ -1,6 +1,6 @@
 /**
  * Swipe Right: a dating app, but for posts. One profile at a time: swipe right (or tap the heart) on
- * good posts, left (or tap the X) on Your ex, Ads and Doom news, before the card's timer runs out.
+ * good posts, left (or tap the X) on ads, before the card's timer runs out.
  * A wrong swipe or a timeout is a strike: `maxStrikes` and you lose. `goal` right calls to win.
  * The timer gets shorter as you go. Bad posts look like bombs everywhere else (dark, red rim, skull).
  */

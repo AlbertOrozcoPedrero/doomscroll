@@ -5,7 +5,7 @@
  * more of one category in a row or column, they're liked (cleared), the posts above fall down and new ones
  * drop in from the top; new lines clear too (cascades). A swap that lines nothing up is undone.
  *
- * Bad posts (Your ex, Ads, Doom news) can't be swapped or matched: they just sit in the grid (and fall like
+ * Bad posts (ads) can't be swapped or matched: they just sit in the grid (and fall like
  * the rest). A line cleared right next to one (up, down, left or right) makes it explode: it clears the 3 × 3
  * square around it, and every post cleared counts as a like. A bad post caught in a blast explodes too
  * (chain reaction). The board starts with `badStart` of them; new posts are bad at `badChance`, never more

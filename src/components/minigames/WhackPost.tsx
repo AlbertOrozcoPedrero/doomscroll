@@ -1,6 +1,6 @@
 /**
  * Whack-a-Post: posts pop up out of a grid of holes. Tap (whack) the good ones to like them, leave
- * Your ex, Ads and Doom news alone. Whacking a bomb or letting a good post duck back down unliked
+ * ads alone. Whacking a bomb or letting a good post duck back down unliked
  * is a strike: `maxStrikes` and you lose. Like `good` posts to win. Posts pop up faster, stay up
  * less and are more often bombs as you go.
  */

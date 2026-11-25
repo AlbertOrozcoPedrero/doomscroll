@@ -1,6 +1,6 @@
 /**
  * Feed Ninja (Fruit Ninja with posts): balls with post icons are thrown up from below and fall back
- * down. Swipe through them to slice them. Your ex, Ads and Doom news balls are bombs (dark, red rim,
+ * down. Swipe through them to slice them. Ad balls are bombs (dark, red rim,
  * skull). Slicing a bomb or dropping a good ball is a strike: `maxStrikes` and you lose. Not timed: slice `good`.
  * The rules live in ninjaLogic.ts; this runs them every frame and draws.
  */
