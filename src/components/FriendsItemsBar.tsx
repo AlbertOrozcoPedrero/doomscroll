@@ -30,7 +30,7 @@ type Zone = 'use' | 'sell';
 type Drag = { kind: 'friend'; id: string } | { kind: 'item'; index: number };
 
 /** One item tile: tap for its card, drag to the drop zones */
-function DraggableItem({ itemKey, x, onTap, onMove, onEnd }: { itemKey: string; x: number; onTap: () => void; onMove: (x: number, y: number) => void; onEnd: (x: number, y: number) => boolean }) {
+function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; onTap: () => void; onMove: (x: number, y: number) => void; onEnd: (x: number, y: number) => boolean; testID?: string }) {
   const pos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const dragging = useRef(false);
   const cb = useRef({ onTap, onMove, onEnd, x });
@@ -63,7 +63,8 @@ function DraggableItem({ itemKey, x, onTap, onMove, onEnd }: { itemKey: string; 
     [pos],
   );
   return (
-    <Animated.View {...pan.panHandlers} style={[styles.itemSlot, { zIndex: 10, transform: pos.getTranslateTransform() }]} accessibilityLabel={itemInfo(itemKey).name}>
+    // (VoiceOver / TalkBack: activating the item is a tap, so its details and Use can be reached without dragging)
+    <Animated.View {...pan.panHandlers} style={[styles.itemSlot, { zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => cb.current.onTap()} testID={testID}>
       <View pointerEvents="none">
         <ItemTile itemKey={itemKey} size={SIZE} />
       </View>
@@ -181,6 +182,7 @@ export function FriendsItemsBar({
                   onTap={() => setTip({ key, index: i })}
                   onMove={(x, y) => move({ kind: 'item', index: i }, x, y)}
                   onEnd={(x, y) => drop({ kind: 'item', index: i }, x, y)}
+                  testID={`bar-item-tile-${i}`}
                 />
               </View>
             ) : (
