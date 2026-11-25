@@ -29,9 +29,9 @@ describe('starting deck', () => {
     expect(new Set(deck.map((c) => c.type))).toEqual(new Set([...SUITS, 'ads']));
   });
 
-  it('is the same for the same seed; ads carry no tags', () => {
+  it('is the same for every run; nothing starts with a seal', () => {
     expect(startingDeck(42)).toEqual(deck);
-    expect(deck.filter((c) => c.type === 'ads').every((c) => c.tags.length === 0)).toBe(true);
+    expect(deck.every((c) => !c.seal)).toBe(true);
   });
 
   it('new saves start with it', () => {
@@ -78,7 +78,7 @@ describe('dealing a night', () => {
     expect(first.map((p) => p.card)).not.toEqual(second.map((p) => p.card));
   });
 
-  it('a dealt post is its card: category, rarity and flavour tags', () => {
+  it('a dealt post is its card: category, edition, and its seal as its only tag', () => {
     const save = makeSave({ deck: startingDeck(3).map((c, i) => (i % 5 === 0 && c.type !== 'ads' ? { ...c, rarity: 'viral' as const } : c)) });
     const ctx = ctxFromSave(save);
     const night = startNight(save, 77, ctx);
@@ -86,7 +86,8 @@ describe('dealing a night', () => {
       const card = save.deck.find((c) => c.id === p.card)!;
       expect(p.type).toBe(card.type);
       expect(p.rarity).toBe(card.rarity);
-      expect(p.tags).toEqual(card.tags);
+      expect(p.tags).toEqual(card.seal ? [card.seal] : []);
+      expect(p.seal).toBe(card.seal);
     }
   });
 
@@ -131,10 +132,10 @@ describe('deck changes (tarot-style items)', () => {
     const back = applyDeckChange(viral, pets.slice(0, 1), { kind: 'rarity', rarity: 'rare' }, 1);
     expect(back.find((c) => c.id === pets[0])!.rarity).toBe('viral');
     expect(changes(back.find((c) => c.id === pets[0])!, { kind: 'rarity', rarity: 'rare' })).toBe(false);
-    expect(deckRarities(viral)).toEqual({ common: 49, rare: 2, viral: 1 });
+    expect(deckRarities(viral)).toEqual({ common: 49, rare: 2, trending: 0, viral: 1 });
   });
 
-  it('Rebrand changes the category (new flavour tags that fit it), keeps the rarity', () => {
+  it('Rebrand changes the category, keeps the edition and the seal', () => {
     const glow = applyDeckChange(deck, pets.slice(0, 1), { kind: 'rarity', rarity: 'rare' }, 1);
     const re = applyDeckChange(glow, pets, { kind: 'type', type: 'fitness' }, 1);
     for (const id of pets) expect(re.find((c) => c.id === id)!.type).toBe('fitness');

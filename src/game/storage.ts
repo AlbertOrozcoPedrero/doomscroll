@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { bossOrderFor } from './bosses';
 import { BASE } from './balance';
 import { defaultTypeRecord, newRun, newSave } from './economy';
-import { startingDeck } from './deck';
+import { isSeal, startingDeck } from './deck';
 import { FRIEND_MAP, STARTER_FRIENDS } from './friends';
 
 /** The old friend roster (Nov 2026) was replaced: a friend that no longer exists gives back 30 🧠 per level */
@@ -70,7 +70,14 @@ function migrateDeck(deck: unknown, seed: number): DeckCard[] {
   const ok = (Array.isArray(deck) ? deck : []).filter(
     (c): c is DeckCard => !!c && typeof c === 'object' && typeof (c as DeckCard).id === 'string' && isKnownType((c as DeckCard).type) && ['common', 'rare', 'trending', 'viral'].includes((c as DeckCard).rarity),
   );
-  return ok.length ? ok.map((c) => ({ ...c, tags: Array.isArray(c.tags) ? c.tags : [] })) : startingDeck(seed);
+  // decks from before seals carried flavour tags: a seal tag among them becomes its seal
+  return ok.length
+    ? ok.map((c) => {
+        const { tags, ...rest } = c as DeckCard & { tags?: unknown[] };
+        const seal = isSeal(rest.seal) ? rest.seal : (Array.isArray(tags) ? tags.find(isSeal) : undefined);
+        return { id: rest.id, type: rest.type, rarity: rest.rarity, ...(seal ? { seal } : {}) };
+      })
+    : startingDeck(seed);
 }
 
 /**

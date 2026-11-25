@@ -141,9 +141,18 @@ export interface DeckCard {
   id: string;
   type: TypeId;
   rarity: Rarity;
-  /** flavour only: nothing reads them */
-  tags: TagId[];
+  /** Its seal (a hashtag, Balatro style), at most one; from seal items */
+  seal?: SealId;
 }
+
+/**
+ * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post, from feed items.
+ *   relatable  (Red)     its Seen counts twice
+ *   motivation (Gold)    liking it banks +🧠 straight to the shop
+ *   cozy       (Blue)    the night ends on it: its category gets +1 post level
+ *   chaos      (Purple)  scrolled past without a like: a chance of a random feed item
+ */
+export type SealId = 'relatable' | 'motivation' | 'cozy' | 'chaos';
 
 export interface Post {
   id: string;
@@ -202,6 +211,10 @@ export interface Post {
   comeback?: boolean;
   /** The deck card this post was dealt from (none: an interruption, or a night without a deck) */
   card?: string;
+  /** Its seal (from its deck card) */
+  seal?: SealId;
+  /** #chaos: already rolled when you scrolled past it */
+  chaosDone?: boolean;
 }
 
 export interface Upgrades {
@@ -280,8 +293,10 @@ export interface PostSpec {
   /** Base values (before rarity) */
   view?: number;
   like?: number;
-  /** Flavour tags (a deck card's) instead of rolled ones */
+  /** Tags (a deck card's: its seal or none) instead of rolled ones */
   tags?: TagId[];
+  /** A deck card's seal */
+  seal?: SealId;
   /** Dealt from this deck card: the rest (combo, seen-combo, values) is rolled as for any post */
   card?: string;
 }
@@ -458,6 +473,8 @@ export interface NightState {
   left?: string[];
   /** Tonight's copy of your deck (deck items change it now; it's saved when the night is banked). None: the old random feed */
   deck?: DeckCard[];
+  /** 🧠 #motivation posts banked tonight: straight to the shop, not toward tonight's target */
+  sealBank?: number;
 }
 
 /** Permanent changes earned during a night (from items or event actions). */
@@ -517,6 +534,8 @@ export interface NightResult {
   survivedBy?: string;
   /** The deck as the night left it (deck items used tonight) */
   deck?: DeckCard[];
+  /** 🧠 #motivation posts banked tonight (goes to the shop) */
+  sealBank?: number;
 }
 
 /** A followed account: saved exactly as it was when you followed it (channel, category and tags). */

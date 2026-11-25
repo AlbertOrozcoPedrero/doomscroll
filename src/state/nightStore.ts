@@ -37,7 +37,7 @@ import {
 } from '../game/engine';
 import { applyActions } from '../game/events';
 import { itemDeckChange, itemGrant, itemInfo } from '../game/items';
-import { changes } from '../game/deck';
+import { changes, deckPicks } from '../game/deck';
 import { rngFor } from '../game/rng';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
@@ -413,7 +413,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (dp.picked.includes(cardId)) return set({ deckPick: { ...dp, picked: dp.picked.filter((id) => id !== cardId) } });
         const ch = itemDeckChange(dp.key);
         const card = s.night.deck?.find((c) => c.id === cardId);
-        if (!ch || !card || !changes(card, ch) || dp.picked.length >= s.ctx.b.deck.picks) return;
+        if (!ch || !card || !changes(card, ch) || dp.picked.length >= deckPicks(ch, s.ctx.b)) return;
         set({ deckPick: { ...dp, picked: [...dp.picked, cardId] } });
         fx({ type: 'haptic', kind: 'light' });
       },

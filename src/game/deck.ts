@@ -3,48 +3,42 @@
  *
  *   - 4 suits (pets, fitness, food, travel) × balance.deck.perSuit identical posts, + balance.deck.ads ads.
  *     Every post starts common; only items make them rare / viral or change their category (tarot style).
- *   - A card is only what the post IS (category, rarity, flavour tags). Everything else (channel, caption,
+ *   - A card is only what the post IS (category, edition, seal). Everything else (channel, caption,
  *     values, the combo on its like) is rolled when it's shown, as before.
  *   - Every night the deck is shuffled with the night's seed and dealt in order; if the night outlasts it,
  *     it's reshuffled and dealt again (loop 1, 2…). The first post of a night is never an ad.
  *   - Random interruptions (app promos, playable ads) take their own feed slots, outside the deck.
- *   - Tags are flavour only: nothing reads them.
+ *   - Tags are seals (Balatro style, see SEALS): one per post at most, from seal items.
  */
 import { Balance, BASE } from './balance';
-import { TYPE_MAP, tagsForType } from './content';
-import { randInt, Rng, rngFor, weightedPick } from './rng';
-import { DeckCard, NightState, Rarity, TagId, TypeId } from './types';
+import { TYPE_MAP } from './content';
+import { Rng, rngFor } from './rng';
+import { DeckCard, NightState, Rarity, SealId, TypeId } from './types';
 
 /** The deck's suits, in display order */
 export const SUITS: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
 export const isSuit = (t: TypeId) => SUITS.includes(t);
 
-/** 0..b.tags.max flavour tags for a post of this category (the category's own tag weighs most) */
-export function rollTags(rng: Rng, type: TypeId, b: Balance = BASE): TagId[] {
-  const def = TYPE_MAP[type];
-  if (!def || type === 'ads') return [];
-  const n = randInt(rng, b.tags.min, b.tags.max);
-  const pool = tagsForType(type);
-  const tw = b.tags.weights;
-  const weights = pool.map((t) => (t === def.ownTag ? tw.own : def.sharedTags.includes(t) ? tw.shared : tw.universal));
-  const out: TagId[] = [];
-  for (let i = 0; i < n * 4 && out.length < n; i++) {
-    const t = weightedPick(rng, pool, weights);
-    if (!out.includes(t)) out.push(t);
-  }
-  return out;
-}
+/** Seals (Balatro style): one hashtag per post, from seal items. Effects in engine.ts; numbers in balance.seals */
+export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'cozy', 'chaos'];
+export const SEALS: Record<SealId, { item: string; name: string; text: (b: Balance) => string }> = {
+  relatable: { item: 'onrepeat', name: 'On Repeat', text: () => 'its [see] counts twice' },
+  motivation: { item: 'sponsoredcontent', name: 'Sponsored Content', text: (b) => `[like] it: +${b.seals.motivationBank} 🧠 banked for the shop` },
+  cozy: { item: 'bedtimestory', name: 'Bedtime Story', text: () => 'the night ends on it: its category gets +1 post level' },
+  chaos: { item: 'plottwist', name: 'Plot Twist', text: (b) => `scroll past it without a [like]: ${b.seals.chaosChance === 0.5 ? '1 in 2' : `${Math.round(b.seals.chaosChance * 100)}%`} chance of a random feed item` },
+};
+export const isSeal = (t: unknown): t is SealId => typeof t === 'string' && (SEAL_IDS as string[]).includes(t);
 
-/** A run's starting deck: perSuit common posts of each suit, then the ads. Same seed, same deck. */
-export function startingDeck(seed: number, b: Balance = BASE): DeckCard[] {
+/** A run's starting deck: perSuit common posts of each suit (no seals), then the ads. Same for every seed. */
+export function startingDeck(_seed: number, b: Balance = BASE): DeckCard[] {
   const out: DeckCard[] = [];
   for (const type of SUITS) {
     for (let i = 0; i < b.deck.perSuit; i++) {
       const id = `${type}-${i}`;
-      out.push({ id, type, rarity: 'common', tags: rollTags(rngFor(seed, 'deck-tags', id), type, b) });
+      out.push({ id, type, rarity: 'common' });
     }
   }
-  for (let i = 0; i < b.deck.ads; i++) out.push({ id: `ads-${i}`, type: 'ads', rarity: 'common', tags: [] });
+  for (let i = 0; i < b.deck.ads; i++) out.push({ id: `ads-${i}`, type: 'ads', rarity: 'common' });
   return out;
 }
 
@@ -90,6 +84,9 @@ export function deckBySuit(deck: DeckCard[]): { type: TypeId; cards: DeckCard[] 
   return types.map((type) => ({ type, cards: deck.filter((c) => c.type === type) })).filter((g) => g.cards.length > 0);
 }
 
+/** How many cards carry a seal */
+export const deckSeals = (deck: DeckCard[]) => deck.filter((c) => c.seal).length;
+
 /** How many cards of each rarity (ads not counted) */
 export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {
   const out: Record<Rarity, number> = { common: 0, rare: 0, trending: 0, viral: 0 };
@@ -100,13 +97,17 @@ export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {
 // ---------- tarot-style items: change cards of the deck ----------
 
 /** What a deck item does to the cards you pick: make them rare / viral, or change their category */
-export type DeckChange = { kind: 'rarity'; rarity: Rarity } | { kind: 'type'; type: TypeId };
+export type DeckChange = { kind: 'rarity'; rarity: Rarity } | { kind: 'type'; type: TypeId } | { kind: 'seal'; seal: SealId };
+
+/** How many posts a deck item lets you pick: seals 1, the rest 3 */
+export const deckPicks = (ch: DeckChange, b: Balance = BASE) => (ch.kind === 'seal' ? b.deck.sealPicks : b.deck.picks);
 
 const RANK: Record<Rarity, number> = { common: 0, rare: 1, trending: 2, viral: 3 };
 
 /** Would this change do anything to the card? (never a downgrade: Glow Up on a viral post does nothing) */
 export function changes(card: DeckCard, ch: DeckChange): boolean {
   if (card.type === 'ads') return false;
+  if (ch.kind === 'seal') return card.seal !== ch.seal;
   return ch.kind === 'rarity' ? RANK[ch.rarity] > RANK[card.rarity] : ch.type !== card.type;
 }
 
@@ -118,12 +119,12 @@ export function deckChoices(deck: DeckCard[], rng: Rng, count: number): string[]
   return out;
 }
 
-/** Applies a deck item's change to the picked cards (cards it wouldn't change stay as they are). */
-export function applyDeckChange(deck: DeckCard[], ids: string[], ch: DeckChange, seed: number, b: Balance = BASE): DeckCard[] {
+/** Applies a deck item's change to the picked cards (cards it wouldn't change stay as they are). A new seal replaces the old one; Rebrand keeps it. */
+export function applyDeckChange(deck: DeckCard[], ids: string[], ch: DeckChange, _seed?: number, _b?: Balance): DeckCard[] {
   return deck.map((c) => {
     if (!ids.includes(c.id) || !changes(c, ch)) return c;
     if (ch.kind === 'rarity') return { ...c, rarity: ch.rarity };
-    // a new category: new flavour tags that fit it
-    return { ...c, type: ch.type, tags: rollTags(rngFor(seed, 'rebrand', c.id, ch.type), ch.type, b) };
+    if (ch.kind === 'seal') return { ...c, seal: ch.seal };
+    return { ...c, type: ch.type };
   });
 }

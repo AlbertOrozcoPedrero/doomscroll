@@ -7,7 +7,7 @@
  *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
  *   uncommon  Fast Charger, Energy Drink, Like Bundle, Trending Pack, Double Down,
  *             Friend Request, Upgrade Token, Rebrand: [Suit] (one per deck suit)
- *   rare      Like Storm, Glow Up, Hype It, Viral Pack, Big Double Down,
+ *   rare      Like Storm, Glow Up, Hype It, On Repeat, Sponsored Content, Bedtime Story, Plot Twist, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
  *
@@ -25,7 +25,7 @@ import { runBalance } from './locations';
 import { TYPE_MAP } from './content';
 import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
-import { DeckChange, SUITS } from './deck';
+import { DeckChange, SEAL_IDS, SEALS, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 export type ItemFamily = 'battery' | 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal' | 'deck';
@@ -108,6 +108,13 @@ const reveal = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) =>
 /** "Pick up to 3 of 6 posts from your feed: …" (the deck is "your feed" in the UI) */
 // players call the deck "your feed"
 const pickText = (b: Balance, what: string) => `Pick up to ${b.deck.picks} of ${b.deck.choices} posts from your feed: ${what} for the rest of the run`;
+/** Seal items (Balatro's Talisman, Déjà Vu, Trance, Medium): pick 1 of 6 posts from your feed, it gets the seal (a new one replaces the old) */
+const sealItem = (seal: (typeof SEAL_IDS)[number]): ItemDef => ({
+  id: SEALS[seal].item, family: 'deck', rarity: 'rare', badge: 'hash', name: SEALS[seal].name,
+  description: (b) => `Pick ${b.deck.sealPicks} of ${b.deck.choices} posts from your feed: it gets [tag:${seal}] (${SEALS[seal].text(b)})`,
+  actions: () => [],
+  deck: { kind: 'seal', seal },
+});
 /** Rebrand: the posts you pick from your deck become this category (Balatro's suit tarots) */
 const rebrand = (t: TypeId): ItemDef => ({
   id: `rebrand-${t}`, family: 'deck', rarity: 'uncommon', badge: 'type', type: t, name: `Rebrand: ${TYPE_MAP[t].label}`,
@@ -141,6 +148,7 @@ const DEFS: ItemDef[] = [
   friends('friendrequest', 'Friend Request', 'uncommon', (b) => b.items.friendsUncommon, false),
   upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
   ...SUITS.map(rebrand),
+  ...SEAL_IDS.map(sealItem),
   // ---- rare ----
   { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
   { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] (+${b.editions.rarePoints} Points on [see] and [like])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },
@@ -216,6 +224,15 @@ export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: 
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
   return p ? b.items.rarityWeights[p.def.rarity] * (p.def.family === 'feed' ? b.items.tuneInWeight : p.def.id.startsWith('rebrand-') ? b.items.rebrandWeight : p.def.weight ?? 1) : 0;
+}
+
+/** A random feed item (family 'deck', shop odds): #chaos gives one */
+export function randomDeckItemKey(rng: () => number, b: Balance = BASE): string {
+  const keys = DEFS.filter((d) => d.family === 'deck').map((d) => d.id);
+  const w = keys.map((k) => itemWeight(k, b));
+  let r = rng() * w.reduce((a, x) => a + x, 0);
+  for (let i = 0; i < keys.length; i++) if ((r -= w[i]) < 0) return keys[i];
+  return keys[keys.length - 1];
 }
 
 /** A random item (shop odds) */

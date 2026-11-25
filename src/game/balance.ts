@@ -43,7 +43,9 @@ export interface Balance {
    * The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run.
    * Deck items (Glow Up, Go Viral, Rebrand) show `choices` random posts of the deck; you pick up to `picks`.
    */
-  deck: { perSuit: number; ads: number; choices: number; picks: number };
+  deck: { perSuit: number; ads: number; choices: number; picks: number; sealPicks: number };
+  /** Seals (deck.ts → SEALS): #motivation banks this much per like; #chaos: chance of a feed item when scrolled past unliked */
+  seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
   start: { likes: number; reports: number; follows: number; saves: number; shares: number; battery: number; foresee: number };
   /** Gained per upgrade level */
@@ -551,7 +553,9 @@ export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
   features: { share: false, report: false, follow: false, save: false, likeBonus: false },
   // 4 × 13 + 12 ads = 64 posts
-  deck: { perSuit: 13, ads: 12, choices: 6, picks: 3 },
+  // seal items pick 1 of the 6 (seals are stronger than editions)
+  deck: { perSuit: 13, ads: 12, choices: 6, picks: 3, sealPicks: 1 },
+  seals: { motivationBank: 5, chaosChance: 0.5 },
   start: { likes: 5, reports: 1, follows: 0, saves: 0, shares: 1, battery: 100, foresee: 0 },
   perLevel: { likes: 1, reports: 1, follows: 1, saves: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },

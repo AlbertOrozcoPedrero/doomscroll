@@ -15,6 +15,7 @@ import { TipChip } from './TipChip';
 import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
+import { SEALS } from '../game/deck';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
@@ -388,6 +389,8 @@ function PostCardBase(p: Props) {
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
+  // its seal (a hashtag, Balatro style): what it does
+  if (post.seal) statusExtras.push({ icon: 'hash', color: '#7ee081', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)

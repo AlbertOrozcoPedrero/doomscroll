@@ -8,9 +8,9 @@ import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { CHANNEL_MAP, channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
-import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight } from './items';
+import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight, randomDeckItemKey } from './items';
 import { PACK_NAMES } from './packNames';
-import { applyDeckChange, changes, deckCardAt, deckChoices } from './deck';
+import { applyDeckChange, changes, deckCardAt, deckChoices, deckPicks } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
@@ -196,7 +196,7 @@ export function generatePost(
     const t = weightedPick(rng, pool, weights);
     if (!tags.includes(t)) tags.push(t);
   }
-  // A deck card brings its own (flavour) tags.
+  // A deck card brings its own tags: its seal, or none.
   if (spec?.tags) tags = [...spec.tags];
   // A followed account always carries exactly the tags it had when you followed it.
   if (account) tags = [...account.tags];
@@ -301,6 +301,7 @@ export function generatePost(
     share,
     ...(likeBonus ? { likeBonus } : {}),
     ...(spec?.card ? { card: spec.card } : {}),
+    ...(spec?.seal ? { seal: spec.seal } : {}),
     shared: false,
     seen: false,
     liked: false,
@@ -508,10 +509,10 @@ export function useDeckItem(ctx: Ctx, night: NightState, index: number, picked: 
   const ch = key ? itemDeckChange(key) : null;
   if (!key || !ch || night.ended || !night.deck) return night;
   const allowed = deckItemChoices(ctx, night, index);
-  const ids = [...new Set(picked)].filter((id) => allowed.includes(id) && night.deck!.some((c) => c.id === id && changes(c, ch))).slice(0, ctx.b.deck.picks);
+  const ids = [...new Set(picked)].filter((id) => allowed.includes(id) && night.deck!.some((c) => c.id === id && changes(c, ch))).slice(0, deckPicks(ch, ctx.b));
   if (!ids.length) return night;
   const info = itemInfo(key, ctx.b);
-  const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : `[type:${ch.type}]`;
+  const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : ch.kind === 'seal' ? `[tag:${ch.seal}]` : `[type:${ch.type}]`;
   const log = [...(night.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `${ids.length === 1 ? '1 post' : `${ids.length} posts`} of your feed: ${what}`, at: night.seenCount }];
   const n: NightState = {
     ...night,
@@ -901,6 +902,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
       if (rs && viewReward > 0) viewReward = multStep(viewReward, 1 + rs, `${h.label ?? 'Friend'} (counts ${rs + 1}×)`, viewSteps);
       if (rl && likeReward > 0) likeReward = multStep(likeReward, 1 + rl, `${h.label ?? 'Friend'} (counts ${rl + 1}×)`, likeSteps);
     }
+    // #relatable (Red seal): its Seen counts twice
+    if (post.seal === 'relatable' && viewReward > 0) viewReward = multStep(viewReward, 2, '[tag:relatable] (counts 2×)', viewSteps);
   }
 
   // Viral: ×Mult, last of all (so it multiplies everything else)
@@ -1019,7 +1022,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     eventActions: 0,
     eventSeq: 0,
     // tonight's copy of the deck (an empty / missing deck = the old random feed)
-    ...(save.deck?.length ? { deck: save.deck.map((c) => ({ ...c, tags: [...c.tags] })) } : {}),
+    ...(save.deck?.length ? { deck: save.deck.map((c) => ({ ...c })) } : {}),
   };
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
@@ -1054,8 +1057,20 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
 export function nextPost(ctx: Ctx, night: NightState): NightState {
   if (night.ended) return night;
   // a Reveal item wears off: 1 less upcoming post each scroll
-  const n = night.revealBonus ? { ...night, revealBonus: night.revealBonus - 1 } : night;
+  let n = night.revealBonus ? { ...night, revealBonus: night.revealBonus - 1 } : night;
+  n = chaosSeal(ctx, n);
   return seePost(ctx, n, night.index + 1);
+}
+
+/** #chaos (Purple seal): scrolling past it without a like may give a random feed item (once per post) */
+function chaosSeal(ctx: Ctx, n: NightState): NightState {
+  const post = n.posts[n.index];
+  if (!post || post.seal !== 'chaos' || post.liked || post.chaosDone) return n;
+  const posts = n.posts.slice();
+  posts[n.index] = { ...post, chaosDone: true };
+  const marked = { ...n, posts };
+  if (rngFor(n.seed, 'chaos', post.id)() >= ctx.b.seals.chaosChance) return marked;
+  return applyActions(ctx, marked, [{ kind: 'item', key: randomDeckItemKey(rngFor(n.seed, 'chaos-item', post.id), ctx.b) }], '[tag:chaos]', OPTS);
 }
 
 /** Re-roll the not-yet-seen next post after the feed rules changed (report / follow). */
@@ -1118,8 +1133,8 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   const p = n.comebacks?.[j];
   if (!p) {
     const card = ctx.script?.[j] ? null : deckCardAt(n, j);
-    // the card is what the post is (category, rarity, flavour tags); the rest is rolled when it's shown
-    return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.tags, card: card.id }) : generatePost(ctx, n, j);
+    // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
+    return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), card: card.id }) : generatePost(ctx, n, j);
   }
   return {
     ...p,
@@ -1160,6 +1175,11 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
+  // #motivation (Gold seal): the like also banks 🧠 straight to the shop (not toward tonight's target)
+  if (post.seal === 'motivation') {
+    n.sealBank = (night.sealBank ?? 0) + ctx.b.seals.motivationBank;
+    n.eventLog = [...(night.eventLog ?? []), { source: '[tag:motivation]', text: `+${ctx.b.seals.motivationBank} 🧠 banked for the shop`, at: night.seenCount }].slice(-ctx.b.events.logSize);
+  }
   // the like's extra (sleep, next post, item, pack): shown on the post, so not in the Triggered log
   const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
   return fire(ctx, extra, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
@@ -1310,7 +1330,8 @@ export function revive(ctx: Ctx, night: NightState): NightState {
   return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, battery: Math.round((night.batteryMax * m.reviveBatteryPct) / 100) };
 }
 
-export function finishNight(ctx: Ctx, night: NightState): NightResult {
+export function finishNight(ctx: Ctx, ended: NightState): NightResult {
+  const night = cozySeal(ctx, ended);
   const reason = night.ended ?? 'asleep';
   const ends = endBonus(ctx, night);
   // friends' night-end 🧠 is part of what you earned tonight (before the go-to-sleep bonus)
@@ -1354,7 +1375,18 @@ export function finishNight(ctx: Ctx, night: NightState): NightResult {
     typeShared: night.typeShared ?? {},
     runDelta: night.runDelta ?? {},
     ...(night.deck ? { deck: night.deck } : {}),
+    ...(night.sealBank ? { sealBank: night.sealBank } : {}),
   };
+}
+
+/** #cozy (Blue seal): the night ends on it (whatever ended it): its category gets +1 post level (Seen and Like) */
+function cozySeal(ctx: Ctx, night: NightState): NightState {
+  const post = night.posts[night.index];
+  if (!post || post.seal !== 'cozy' || !post.seen) return night;
+  return applyActions(ctx, night, [
+    { kind: 'categoryLevel', type: post.type, action: 'see', amount: 1 },
+    { kind: 'categoryLevel', type: post.type, action: 'like', amount: 1 },
+  ], '[tag:cozy]', { ...OPTS, log: false });
 }
 
 export function applyResult(save: SaveData, r: NightResult): SaveData {
@@ -1386,7 +1418,8 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       return { catSeen, catLike, typeBias };
     })(),
     shop: null,
-    dopamine: Math.max(0, save.dopamine + (r.banked ?? Math.max(0, r.total - r.target))),
+    // + what #motivation posts banked tonight
+    dopamine: Math.max(0, save.dopamine + (r.banked ?? Math.max(0, r.total - r.target)) + (r.sealBank ?? 0)),
     lifetimeDopamine: save.lifetimeDopamine + gained,
     meta: {
       runs: save.meta.runs + (r.passed ? 0 : 1),
