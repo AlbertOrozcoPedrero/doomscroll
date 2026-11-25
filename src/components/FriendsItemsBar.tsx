@@ -12,7 +12,7 @@ import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'reac
 import { FriendsBar } from './FriendsBar';
 import { ItemTile } from './ItemTile';
 import { Icon } from './Icons';
-import { RichText } from './Chips';
+import { RarityChip, RichText } from './Chips';
 import { itemInfo } from '../game/items';
 import { colors } from '../theme';
 
@@ -101,7 +101,10 @@ export function FriendsItemsBar({
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <ItemTile itemKey={tip.key} size={40} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.tipName}>{itemInfo(tip.key).name}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <Text style={styles.tipName}>{itemInfo(tip.key).name}</Text>
+                    <RarityChip rarity={itemInfo(tip.key).rarity} />
+                  </View>
                   <RichText text={itemInfo(tip.key).description} size={12} />
                 </View>
                 <Pressable

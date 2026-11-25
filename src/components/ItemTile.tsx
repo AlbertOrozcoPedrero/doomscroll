@@ -9,7 +9,6 @@ import Svg, { Path } from 'react-native-svg';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo, ItemBadge, ITEM_ICON } from '../game/items';
 import { RARITY } from '../theme';
-import { RarityBadge } from './Friends';
 import { Brain, Glyph, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { TYPE_MAP } from '../game/content';
 import { TypeId } from '../game/types';
@@ -64,17 +63,13 @@ export function ItemEffectBadge({ badge, size, type }: { badge: ItemBadge; size:
 
 export function ItemTile({ itemKey, size }: { itemKey: string; size: number }) {
   const it = itemInfo(itemKey);
-  const r = RARITY[it.rarity] ?? RARITY.common;
-  const badge = Math.max(16, Math.round(size * 0.42));
   // the effect badge: a square, a bit bigger so its icon reads
   const fx = Math.max(20, Math.round(size * 0.5));
   return (
     <View style={{ width: size, height: size }} testID={`item-tile-${itemKey}`}>
-      <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.22, borderColor: r.color, borderWidth: Math.max(2, size * 0.06) }]}>
+      {/* no rarity on the tile: it's in the item's details */}
+      <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.22, borderColor: 'rgba(255,255,255,0.35)', borderWidth: Math.max(2, size * 0.06) }]}>
         <Glyph emoji={ITEM_ICON} size={size * 0.5} />
-      </View>
-      <View style={[styles.corner, { left: -badge * 0.3, top: -badge * 0.3 }]}>
-        <RarityBadge rarity={it.rarity} size={badge} />
       </View>
       <View style={[styles.corner, { right: -fx * 0.3, bottom: -fx * 0.3 }]}>
         <ItemEffectBadge badge={it.badge} size={fx} type={it.type} />

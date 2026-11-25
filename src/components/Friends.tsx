@@ -13,7 +13,7 @@ function useRunInfo(): RunInfo | undefined {
 }
 import type { TypeId } from '../game/types';
 import { colors, RARITY, RarityName } from '../theme';
-import { AllChip, RichText, TypeChip } from './Chips';
+import { AllChip, RarityChip, RichText, TypeChip } from './Chips';
 
 const RARITY_RING = { common: 'rgba(255,255,255,0.35)', uncommon: RARITY.uncommon.color, rare: RARITY.rare.color, legend: RARITY.legend.color } as const;
 
@@ -32,8 +32,8 @@ export function FriendAvatar({ id, size, showName = true, badge = true }: { id: 
   if (!f) return null;
   return (
     <View style={{ alignItems: 'center', width: size + 16 }}>
-      {/* Instagram-style story ring */}
-      <View style={[styles.ring, { width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, borderColor: RARITY_RING[f.rarity] }]}>
+      {/* Instagram-style story ring (no rarity on the avatar: it's in the friend's details) */}
+      <View style={[styles.ring, { width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, borderColor: RARITY_RING.common }]}>
         <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: f.color }]}>
           <Text style={{ fontSize: size * 0.55 }}>{f.avatar}</Text>
         </View>
@@ -80,9 +80,11 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
     <View style={styles.card} testID="friend-details">
       <FriendAvatar id={id} size={44} showName={false} badge />
       <View style={{ flex: 1 }}>
-        <Text style={styles.title}>
-          {f.title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Text style={styles.title}>{f.title}</Text>
+          {/* the rarity lives here, in the details (not on the avatar) */}
+          <RarityChip rarity={f.rarity} />
+        </View>
         <RichText text={friendText(f, run)} />
       </View>
       {onUnfriend && unfriendValue !== undefined && (
@@ -153,9 +155,6 @@ function FriendBadges({ id, size }: { id: string; size: number }) {
   const cats: (TypeId | undefined)[] = f.anyCategory ? [undefined] : f.types;
   return (
     <>
-      <View style={[styles.corner, { left: -4, top: -4 }]}>
-        <RarityBadge rarity={f.rarity} size={size} />
-      </View>
       {cats.length > 0 && (
         <View style={[styles.corner, { left: -6, bottom: -5 }]}>
           <CategoryBadge type={cats[0]} />

@@ -5,7 +5,7 @@ import { Glyph, ICON_COLOR, IconLabel } from './Icons';
 import { itemInfo, itemStacks } from '../game/items';
 import { UNLIMITED_SLOTS } from '../game/balance';
 import { colors } from '../theme';
-import { RichText } from './Chips';
+import { RarityChip, RichText } from './Chips';
 import { tourRef } from '../tour/tour';
 
 interface Props {
@@ -33,10 +33,13 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
             <View key={key} style={styles.item}>
               <ItemTile itemKey={key} size={38} />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.name}>
-                  {it.name}
-                  {count > 1 && <Text style={styles.stack}> ×{count}</Text>}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={styles.name}>
+                    {it.name}
+                    {count > 1 && <Text style={styles.stack}> ×{count}</Text>}
+                  </Text>
+                  <RarityChip rarity={it.rarity} />
+                </View>
                 <RichText text={it.description} size={12} />
               </View>
               <Pressable style={styles.use} onPress={() => onUse(i)} ref={tourRef(`use-item-${i}`)} testID={`use-item-${i}`}>
