@@ -12,6 +12,7 @@ import { itemInfo } from '../game/items';
 import { PACK_NAMES } from '../game/packNames';
 import { FRIEND_MAP, FRIENDS, MUM_ID } from '../game/friends';
 import { TipChip } from './TipChip';
+import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { PACK_MAP } from '../game/shop';
@@ -389,15 +390,7 @@ function PostCardBase(p: Props) {
   if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
   if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // a report shows in tonight's active effects (banner), not in the effects box
-  // streaks: the Nth post of this category seen in a row; the Nth like of it in a row (if you like it)
-  const sb = getBalance().streak;
-  if (post.streak && post.streak > 1) {
-    statusExtras.push({ icon: 'flame', color: '#ff7a3d', node: line(`Seen streak: ${post.streak} [type:${post.type}] in a row, [see] +${Math.min(sb.seen.maxMult, (post.streak - 1) * sb.seen.perPost)} Mult`) });
-  }
-  if (post.likeStreak && post.likeStreak > 1) {
-    const add = Math.min(sb.like.maxMult, (post.likeStreak - 1) * sb.like.perPost);
-    statusExtras.push({ icon: 'heart', color: ICON_COLOR.heart, node: line(post.liked ? `Like streak: ${post.likeStreak} [type:${post.type}] likes in a row, [like] +${add} Mult` : `Like it: like streak of ${post.likeStreak} [type:${post.type}], [like] +${add} Mult`) });
-  }
+  // (streaks: shown as badges beside the post's big icon, see StreakFire; the breakdown lists their steps)
   // its seal (a hashtag, Balatro style): what it does
   if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
   if (post.comeback) statusExtras.push({ icon: 'bookmark', color: ICON_COLOR.bookmark, fill: ICON_COLOR.bookmark, node: line('Back again: you saved it last night') });
@@ -455,8 +448,18 @@ function PostCardBase(p: Props) {
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!promo && (
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
-          <View style={styles.bigIcon}>
-            <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+          {/* the post's big icon, with the Seen streak on its left and the Like streak on its right (on fire from 2 in a row) */}
+          <View style={styles.iconRow}>
+            <View style={styles.streakSlot}>
+              <StreakBadge icon="eye" count={post.streak ?? 0} color={ICON_COLOR.eye ?? '#fff'} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />
+            </View>
+            <View style={styles.bigIcon}>
+              <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+            </View>
+            <View style={styles.streakSlot}>
+              {/* the like streak liking it makes: dim until you like it */}
+              <StreakBadge icon="heart" count={post.likeStreak ?? 0} color={ICON_COLOR.heart ?? '#ff3b5c'} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />
+            </View>
           </View>
           {!!p.upcoming?.length && <UpcomingStrip posts={p.upcoming} width={Math.min(width * 0.62, 240)} />}
         </View>
@@ -713,6 +716,8 @@ const styles = StyleSheet.create({
   badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
   bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
   bigIcon: { opacity: 0.85 },
+  iconRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  streakSlot: { width: 64, alignItems: 'center' },
   bigEmoji: { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: 30, textShadowOffset: { width: 0, height: 10 } },
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
