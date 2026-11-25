@@ -101,14 +101,16 @@ describe('Feed view: badges and tags', () => {
 });
 
 describe('streak badges beside the post icon', () => {
-  it('Seen streak on the left with fire from 2 in a row; Like streak on the right, dim (no fire) until liked', async () => {
+  it('Seen streak on the left with a blaze from 2 in a row; Like streak on the right, dim (no blaze) until liked', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets', streak: 4, likeStreak: 2 }) });
     await show(save, store);
     expect(screen.getAllByTestId('streak-seen').length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('streak-fire-3').length).toBeGreaterThan(0); // 4 in a row: heat 3
+    expect(screen.getAllByTestId('streak-blaze-3').length).toBeGreaterThan(0); // 4 in a row: heat 3
+    expect(screen.getAllByText('×4').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('STREAK').length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByLabelText('Like streak 2').length).toBeGreaterThan(0);
-    expect(screen.queryAllByTestId('streak-fire-1')).toHaveLength(0); // the like streak isn't lit yet
+    expect(screen.queryAllByTestId('streak-blaze-1')).toHaveLength(0); // the like streak isn't lit yet
   });
 
   it('no badge below 2 in a row', async () => {

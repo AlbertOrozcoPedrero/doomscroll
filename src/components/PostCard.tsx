@@ -451,14 +451,14 @@ function PostCardBase(p: Props) {
           {/* the post's big icon, with the Seen streak on its left and the Like streak on its right (on fire from 2 in a row) */}
           <View style={styles.iconRow}>
             <View style={styles.streakSlot}>
-              <StreakBadge icon="eye" count={post.streak ?? 0} color={ICON_COLOR.eye ?? '#fff'} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />
+              <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />
             </View>
             <View style={styles.bigIcon}>
               <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
             </View>
             <View style={styles.streakSlot}>
               {/* the like streak liking it makes: dim until you like it */}
-              <StreakBadge icon="heart" count={post.likeStreak ?? 0} color={ICON_COLOR.heart ?? '#ff3b5c'} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />
+              <StreakBadge kind="like" count={post.likeStreak ?? 0} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />
             </View>
           </View>
           {!!p.upcoming?.length && <UpcomingStrip posts={p.upcoming} width={Math.min(width * 0.62, 240)} />}
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
   bigIcon: { opacity: 0.85 },
   iconRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  streakSlot: { width: 64, alignItems: 'center' },
+  streakSlot: { width: 76, alignItems: 'center' },
   bigEmoji: { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: 30, textShadowOffset: { width: 0, height: 10 } },
   textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
   textEmoji: { fontSize: 44, marginBottom: 8 },
