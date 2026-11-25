@@ -11,7 +11,7 @@ import { BOSSES } from '../bosses';
 import { describeChoice, GOING_VIRAL } from '../shop';
 import { TypeId } from '../types';
 
-const ICON_WORD: Record<string, string> = { heart: 'likes', share: 'shares', battery: 'battery', zzz: 'sleepiness', brain: '🧠' };
+const ICON_WORD: Record<string, string> = { heart: 'likes', battery: 'battery', zzz: 'sleepiness', brain: '🧠' };
 
 /** RichText tokens → plain words: "[type:pets] [see] +2" → "Pets Seen +2" */
 export function plain(text: string): string {
@@ -23,7 +23,6 @@ export function plain(text: string): string {
       if (k === 'mult') return `×${v}`;
       if (k === 'see') return 'Seen';
       if (k === 'like') return 'Like';
-      if (k === 'share') return 'Share';
       if (k === 'both') return 'Seen/Like';
       if (k === 'all') return 'any category';
       if (k === 'icon') return ICON_WORD[v] ?? v;
@@ -52,7 +51,7 @@ export function catalog(): CatalogEntry[] {
     const c = describeChoice(kind as never, key, s);
     out.push({ id: `${kind}:${key}`, kind, name: c.title.replace(/\s*·\s*Lvl.*$/, ''), icon: c.icon, rarity: c.rarity, text: plain(c.description), ...extra });
   };
-  for (const f of FRIENDS) if (!f.starter) entry('friends', f.id, { text: plain(friendText(f)) + (f.types.length ? ` · shares: ${f.types.map((t) => TYPE_MAP[t].label).join(', ')}` : '') });
+  for (const f of FRIENDS) if (!f.starter) entry('friends', f.id, { text: plain(friendText(f)) + (f.types.length ? ` · ${f.types.map((t) => TYPE_MAP[t].label).join(', ')}` : '') });
   for (const k of allItemKeys()) entry('items', k, { text: plain(itemInfo(k).description) });
   const good = TYPES.filter((t) => t.positive).map((t) => t.id);
   for (const t of good) entry('category', t);

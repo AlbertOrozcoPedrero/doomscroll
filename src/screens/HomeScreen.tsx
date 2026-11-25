@@ -191,7 +191,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
 
         {tab === 'items' && (
           <View style={{ gap: 8 }} testID="shop-bag">
-            <RichText color={colors.textDim} size={13} text="Use items during the night from [icon:bag] on the post. You get them from item offers and packs, shares, likes, location events and skipped nights." />
+            <RichText color={colors.textDim} size={13} text="Use items during the night from [icon:bag] on the post. You get them from item offers and packs, location events and skipped nights." />
             {save.items.length === 0 && <Text style={styles.help}>Your bag is empty.</Text>}
             {itemStacks(save.items).map(({ key, count, index }) => {
               const it = itemInfo(key);

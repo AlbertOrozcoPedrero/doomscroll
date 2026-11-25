@@ -11,8 +11,6 @@
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
  *
- * Share Pass, Share Spree and Bookmark are removed (Share and Save are off).
- *
  * Filter items (uncommon; Crossover and Sparkle rare): "[Name] Filter", pick 1 or 2 of 6 posts, they get the filter.
  *
  * Deck items (tarot style, family 'deck'): using one shows balance.deck.choices random posts of your deck
@@ -45,7 +43,7 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
-export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'camera' | 'type' | 'lighthouse';
+export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'camera' | 'type' | 'lighthouse';
 
 export interface ItemInfo {
   key: string;

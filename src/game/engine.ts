@@ -1,6 +1,6 @@
 import { Hooks, HookState, applyTraced, product, sleepFlat, sum, typeWeightMult } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
-import { FRIEND_MAP, pairPartner, takesShareOf, friendHooks } from './friends';
+import { FRIEND_MAP, friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
 import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
@@ -9,7 +9,6 @@ import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from
 import { batteryMax, defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight, randomDeckItemKey } from './items';
-import { PACK_NAMES } from './packNames';
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, FILTERS, postIs } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
@@ -29,9 +28,6 @@ import {
   Rarity,
   RunInfo,
   SaveData,
-  BonusKind,
-  ShareEffect,
-  ShareKind,
   Step,
   TagId,
   TypeId,
@@ -52,8 +48,6 @@ export interface Ctx {
   boss: BossId | null;
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
-  /** Friends you can share with tonight (none on the Muted boss) */
-  shareFriends: string[];
   /** The run as friends see it tonight (counters, empty slots, category of the night…) */
   run?: RunInfo;
 }
@@ -78,7 +72,6 @@ export const ctxFromSave = (save: SaveData): Ctx => {
   boss: activeBoss(save),
   weekSeen: save.weekSeen ?? {},
   weekLiked: save.weekLiked ?? {},
-  shareFriends: activeBoss(save) === 'quietchat' ? [] : activeFriends(save).filter((id) => FRIEND_MAP[id]),
   run,
   };
 };
@@ -208,21 +201,9 @@ export function generatePost(
   let combo: Combo | null = null;
   if (def.positive && rng() < b.combo.chance) combo = rollCombo(rng);
   if (spec && 'combo' in spec) combo = spec.combo ?? null;
-  // 5b. A like's extra (some good posts, never with a combo; own rng stream). Rare / viral: more often, better, sometimes two.
-  const lr = rngFor(feed.seed, 'likebonus', index);
-  const likeChance = (rarity === 'common' ? b.likeBonus.chance : b.rareBonus.likeChance[rarity]) + sum(ctx.hooks, 'likeBonusChance');
-  const likeBonus = !b.features.likeBonus
-    ? null // feature flag: likes carry no extra
-    : spec && 'likeBonus' in spec
-      ? spec.likeBonus ? bonusOf(ctx, spec.likeBonus, baseLike, lr, def.id, 'like') : null
-      : spec && !forced
-        ? null
-        : def.positive && !combo && lr() < likeChance
-        ? rollBonus(ctx, lr, baseLike, def.id, 'like', rarity)
-        : null;
   let likeBase = baseLike;
   let sl2 = sl;
-  if ((combo || (likeBonus && likeBonus.kind !== 'sleep')) && baseLike > 0) {
+  if (combo && baseLike > 0) {
     likeBase = Math.max(1, Math.round(baseLike * b.combo.likeFactor));
     sl2 = scaleTraced(likeBase);
   }
@@ -230,12 +211,6 @@ export function generatePost(
   const seenChance = def.positive ? sum(ctx.hooks, 'seenComboChance') : 0;
   const sr = rngFor(feed.seed, 'seencombo', index);
   const seenCombo = (!spec || !!spec.card) && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
-
-  // 6. Share effect (own rng stream so it doesn't shift anything else)
-  const shr = rngFor(feed.seed, 'share', index);
-  const share =
-    !b.features.share ? null // feature flag: no share bonus (and no Share button)
-    : def.id === 'ads' ? null : spec && 'share' in spec ? (spec.share ? bonusOf(ctx, spec.share, baseLike, shr, def.id, 'share') : null) : rollBonus(ctx, shr, baseLike, def.id, 'share', rarity);
 
   return {
     id: `n${feed.seed}-p${index}`,
@@ -260,177 +235,18 @@ export function generatePost(
     combo,
     seenCombo,
     boost: 1,
-    share,
-    ...(likeBonus ? { likeBonus } : {}),
     ...(spec?.card ? { card: spec.card } : {}),
     ...(spec?.seal ? { seal: spec.seal } : {}),
     ...(spec?.filter ? { filter: spec.filter } : {}),
-    shared: false,
     seen: false,
     liked: false,
   };
-}
-
-const SHARE_KINDS = ['dopamine', 'sleep', 'next', 'item', 'pack'] as const;
-const LIKE_KINDS = ['sleep', 'next', 'item', 'pack'] as const;
-const GOOD = TYPES.filter((t) => t.positive).map((t) => t.id);
-
-/**
- * Rolls a share's bonus or a like's extra. Rare / viral posts weigh the good kinds (next, item, pack) more
- * and sometimes give a second one (`also`).
- */
-function rollBonus(ctx: Ctx, rng: Rng, baseLike: number, own: TypeId, forWhat: 'share' | 'like', rarity: Rarity): ShareEffect {
-  const b = ctx.b;
-  const kinds: readonly BonusKind[] = forWhat === 'share' ? SHARE_KINDS : LIKE_KINDS;
-  const boost = rarity === 'common' ? 1 : b.rareBonus.goodMult[rarity];
-  const weight = (k: BonusKind) => (forWhat === 'share' ? b.share.weights[k] : b.likeBonus.weights[k as (typeof LIKE_KINDS)[number]]) * (k === 'next' || k === 'item' || k === 'pack' ? boost : 1);
-  const one = () => bonusOf(ctx, weightedPick(rng, kinds as BonusKind[], kinds.map(weight)), baseLike, rng, own, forWhat);
-  const first = one();
-  if (rarity === 'common' || rng() >= b.rareBonus.double[rarity]) return first;
-  // the second one is never the same thing again (two "−8% sleepiness" would just be one bigger one)
-  for (let i = 0; i < 8; i++) {
-    const second = one();
-    if (!sameBonus(first, second)) return { ...first, also: second };
-  }
-  return first;
-}
-
-/** Same reward? 🧠 / sleepiness: same kind; next post: same category; item / pack: the same one */
-function sameBonus(a: ShareEffect, b: ShareEffect): boolean {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === 'next') return a.next?.type === b.next?.type;
-  if (a.kind === 'item') return a.item === b.item;
-  if (a.kind === 'pack') return a.pack === b.pack;
-  return true;
 }
 
 /** A random item that would do something now (same odds as the shop's item offers) */
 export function rollItemKey(ctx: Pick<Ctx, 'b' | 'catSeen'>, rng: Rng): string {
   const keys = itemKeysWith(ctx.catSeen, ctx.b.categoryPerk.maxLevel, ctx.b);
   return weightedPick(rng, keys, keys.map((k) => itemWeight(k, ctx.b)));
-}
-
-/** "The next [X] post": the post's own category or its pair partner (a bad post: any good category); a Mult or a flat 🧠 */
-function rollNext(b: Balance, rng: Rng, own: TypeId): NonNullable<ShareEffect['next']> {
-  const type = !GOOD.includes(own) ? pick(rng, GOOD) : rng() < b.next.sameTypeChance ? own : pairPartner(own);
-  return rng() < b.next.addChance ? { type, add: pick(rng, b.next.adds) } : { type, mult: pick(rng, b.next.mults) };
-}
-
-/** A share's bonus, or a like's extra (`for`), of this kind. */
-function bonusOf(ctx: Ctx, kind: BonusKind, baseLike: number, rng: Rng, own: TypeId, forWhat: 'share' | 'like'): ShareEffect {
-  const b = ctx.b;
-  switch (kind) {
-    case 'dopamine': {
-      const brains = Math.max(b.share.dopamineMin, Math.round(baseLike * b.share.dopamineMult));
-      return { kind, amount: brains, brains };
-    }
-    case 'sleep':
-      return { kind, amount: forWhat === 'share' ? b.share.sleep : b.likeBonus.sleep };
-    case 'next':
-      // a share's "next" also gives a little 🧠 now; a like's comes with the like's own 🧠
-      return { kind, amount: 0, next: rollNext(b, rng, own), ...(forWhat === 'share' ? { brains: Math.max(b.share.nextBrainsMin, Math.round(baseLike * b.share.nextBrainsMult)) } : {}) };
-    case 'item':
-      return { kind, amount: 0, item: rollItemKey(ctx, rng) };
-    case 'pack':
-      return { kind, amount: 0, pack: rollGiftPack(b, rng) };
-  }
-}
-
-/** What a bonus does, as event actions (shares and likes' extras). */
-export function bonusActions(e: ShareEffect | null | undefined, emoji = '⚡'): Action[] {
-  if (!e) return [];
-  return [...oneBonusActions(e, emoji), ...(e.also ? oneBonusActions(e.also, emoji) : [])];
-}
-function oneBonusActions(e: ShareEffect, emoji: string): Action[] {
-  switch (e.kind) {
-    case 'dopamine':
-      return [{ kind: 'dopamine', amount: e.amount }];
-    case 'sleep':
-      return [{ kind: 'sleep', amount: -e.amount }];
-    case 'next':
-      return [
-        ...(e.brains ? [{ kind: 'dopamine', amount: e.brains } as Action] : []),
-        ...(e.next ? [{ kind: 'combo', type: e.next.type, mult: e.next.mult, add: e.next.add, window: 1, untilHit: true, emoji } as Action] : []),
-      ];
-    case 'item':
-      return e.item ? [{ kind: 'item', key: e.item }] : [];
-    case 'pack':
-      return e.pack ? [{ kind: 'pack', packId: e.pack }] : [];
-    // retired kinds (old saved posts)
-    case 'combo':
-      return [...(e.brains ? [{ kind: 'dopamine', amount: e.brains } as Action] : [])];
-    case 'battery':
-      return [{ kind: 'battery', pct: e.amount }];
-    case 'likes':
-      return [{ kind: 'charges', charge: 'likes', amount: e.amount }];
-  }
-}
-
-/** Short text of a bonus (token text): "+20 🧠", "−15 😴", "🔋 Power Bank", "📦 Free Item Pack"… (a second one after " + ") */
-export function describeBonus(e: ShareEffect): string {
-  return e.also ? `${describeOneBonus(e)} + ${describeOneBonus(e.also)}` : describeOneBonus(e);
-}
-function describeOneBonus(e: ShareEffect): string {
-  switch (e.kind) {
-    case 'dopamine':
-      return `+${e.amount} 🧠`;
-    case 'sleep':
-      return `−${e.amount}% 😴`;
-    case 'next':
-      return e.brains ? `+${e.brains} 🧠` : 'Next post bonus';
-    case 'item':
-      return e.item ? `${itemInfo(e.item).icon} ${itemInfo(e.item).name}` : 'An item';
-    case 'pack':
-      return `📦 Free ${(e.pack && PACK_NAMES[e.pack]) || 'pack'}`;
-    case 'combo':
-      return `+${e.brains ?? 0} 🧠`;
-    case 'battery':
-      return `+${e.amount}% 🔋`;
-    case 'likes':
-      return `+${e.amount} [icon:heart]`;
-  }
-}
-
-/** Friends who'd take this post: same category (your mum takes any), not shared with yet tonight. Any-category friends come last. */
-export function shareTargets(ctx: Ctx, night: NightState, post: Post | undefined = night.posts[night.index]): string[] {
-  // nothing to share with the feature off
-  if (!ctx.b.features.share || !post || !post.share || post.shared || sharesLeft(ctx, night) <= 0) return [];
-  // your mum (any category) only passes on the share's 🧠, so she can't take a share that has none
-  const ok = ctx.shareFriends.filter((id) => takesShareOf(id, post.type) && !night.sharedTo.includes(id) && (!FRIEND_MAP[id].anyCategory || shareBrains(post) > 0));
-  return [...ok.filter((id) => !FRIEND_MAP[id].anyCategory), ...ok.filter((id) => FRIEND_MAP[id].anyCategory)];
-}
-
-/** Share charges left tonight (1 by default). Each share also needs a friend of the post's category, one per friend per night. */
-export function sharesLeft(ctx: Ctx, night: NightState): number {
-  return night.shareCharges ?? ctx.b.start.shares ?? 0;
-}
-
-export function shareCurrent(ctx: Ctx, night: NightState, friendId?: string): NightState {
-  const post = night.posts[night.index];
-  if (night.ended || !post || !post.share) return night;
-  const targets = shareTargets(ctx, night, post);
-  const to = friendId && targets.includes(friendId) ? friendId : targets[0];
-  if (!to) return night;
-  const posts = night.posts.slice();
-  posts[night.index] = { ...post, shared: true };
-  const typeShared = { ...(night.typeShared ?? {}), [post.type]: (night.typeShared?.[post.type] ?? 0) + 1 };
-  const n: NightState = { ...night, posts, sharedTo: [...night.sharedTo, to], shareCharges: sharesLeft(ctx, night) - 1, typeShared };
-  const f = FRIEND_MAP[to];
-  // any-category friends (your mum) only pass on the 🧠: no combo / chain, battery, sleep or likes
-  const actions = shareActions(ctx, post, f.avatar).filter((a) => !f.anyCategory || a.kind === 'dopamine');
-  // the share's own bonus: shown on the post, not in the "Triggered" list (that's for event triggers)
-  const shared = applyActions(ctx, n, actions, `${f.avatar} ${f.title}`, { ...OPTS, log: false });
-  return fire(ctx, shared, { type: 'share', post: shared.posts[shared.index], friend: to });
-}
-
-/** The 🧠 part of a post's share (0 if it gives none). */
-const brainsOf = (e: ShareEffect | undefined): number => (!e ? 0 : (e.kind === 'dopamine' ? e.amount : e.kind === 'next' || e.kind === 'combo' ? e.brains ?? 0 : 0) + brainsOf(e.also));
-export const shareBrains = (post: Post) => brainsOf(post.share ?? undefined);
-
-/** What a share does, as event actions. */
-export function shareActions(_ctx: Ctx, post: Post, emoji = '⚡'): Action[] {
-  const up: Action[] = post.shareUp ? [{ kind: 'dopamine', amount: post.shareUp }] : [];
-  return [...up, ...bonusActions(post.share, emoji)];
 }
 
 const OPTS = { itemName: (k: string) => itemInfo(k).name };
@@ -564,8 +380,6 @@ function playablePost(ctx: Ctx, seed: number, index: number, target: number, for
     type: 'ads',
     kind: 'photo',
     tags: [],
-    share: null,
-    shared: false,
     caption: `Play ${game.name}`,
     emoji: game.icon,
     colors: game.colors,
@@ -691,7 +505,6 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // what the post itself gives (shown on it): as generated, plus its category's upgrades below
   let ownView = viewReward;
   let ownLike = likeReward;
-  let shareUp = 0;
   const viewSteps: Step[] = [...post.viewSteps];
   const likeSteps: Step[] = [...post.likeSteps];
   const multStep = (v: number, m: number, source: string, steps: Step[]) => {
@@ -769,8 +582,6 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     likeReward = addStep(likeReward, upLike, `[icon:heart] ${label} upgrade`, likeSteps);
     ownView += upSeen;
     ownLike += upLike;
-    // post upgrades also add to the Share (its 🧠), at the category's post level
-    shareUp = isInteractive(post) && post.share ? Math.min(catLevel(ctx, night.runDelta, 'see', post.type), catLevel(ctx, night.runDelta, 'like', post.type)) * b.categoryPerk.sharePerLevel : 0;
   }
   const comboBonus = sum(ctx.hooks, 'comboBonus');
 
@@ -893,7 +704,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 
   // Flash (Balatro's Glass): a chance the post is deleted from your feed (when the night is banked)
   const flashGone = filt === 'flash' && !!post.card && rngFor(night.seed, 'flash', post.id)() < fx.flashDelete;
-  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(flashGone ? { flashGone: true } : {}), ...(streak && streak.count > 1 ? { streak: streak.count } : {}), ...(likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(flashGone ? { flashGone: true } : {}), ...(streak && streak.count > 1 ? { streak: streak.count } : {}), ...(likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -950,7 +761,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     forgotToCharge: forgot,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
     likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
-    shareCharges: (b.start.shares ?? 0) + sum(ctx.hooks, 'extraShares'),
     earned: 0,
     posts: [],
     index: 0,
@@ -969,8 +779,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     buffs: [...save.nextNightBuffs],
     boss: ctx.boss,
     typeLiked: {},
-    typeShared: {},
-    sharedTo: [],
     runDelta: {},
     eventLog: [],
     eventActions: 0,
@@ -1105,9 +913,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     n.sealBank = (night.sealBank ?? 0) + ctx.b.seals.motivationBank;
     n.eventLog = [...(night.eventLog ?? []), { source: '[tag:motivation]', text: `+${ctx.b.seals.motivationBank} 👑 clout`, at: night.seenCount }].slice(-ctx.b.events.logSize);
   }
-  // the like's extra (sleep, next post, item, pack): shown on the post, so not in the Triggered log
-  const extra = post.likeBonus ? applyActions(ctx, n, bonusActions(post.likeBonus, post.emoji), `${post.emoji} Like`, { ...OPTS, log: false }) : n;
-  return fire(ctx, extra, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
+  return fire(ctx, n, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] });
 }
 
 /** What happens once a night has ended: offer "stay awake" (rewarded ad) or go straight to the outro. */
@@ -1186,7 +992,6 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     boss: night.boss,
     typeSeen: night.typeSeen,
     typeLiked: night.typeLiked,
-    typeShared: night.typeShared ?? {},
     runDelta: night.runDelta ?? {},
     // Flash posts that broke tonight leave your feed now
     ...(night.deck ? { deck: night.flashDeleted?.length ? night.deck.filter((c) => !night.flashDeleted!.includes(c.id)) : night.deck } : {}),
@@ -1309,12 +1114,11 @@ const addCounts = <K extends string>(a: Partial<Record<K, number>>, b: Partial<R
   return out;
 };
 
-/** Adds tonight's seen / liked / shared by category to the run's. */
-export function addRunCounts(c: RunCounts | undefined, r: Pick<NightResult, 'typeSeen' | 'typeLiked' | 'typeShared'>): RunCounts {
+/** Adds tonight's seen / liked by category to the run's. */
+export function addRunCounts(c: RunCounts | undefined, r: Pick<NightResult, 'typeSeen' | 'typeLiked'>): RunCounts {
   return {
     seen: addCounts(c?.seen ?? {}, r.typeSeen ?? {}),
     liked: addCounts(c?.liked ?? {}, r.typeLiked ?? {}),
-    shared: addCounts(c?.shared ?? {}, r.typeShared ?? {}),
   };
 }
 

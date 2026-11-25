@@ -13,7 +13,6 @@ import { LOCATION_MAP } from '../../game/locations';
 
 jest.useFakeTimers();
 
-const share = { kind: 'dopamine' as const, amount: 10 };
 
 async function show(save: SaveData, store: NightStore) {
   useRunStore.setState({ save, screen: { name: 'night', key: 1 } });
@@ -60,17 +59,6 @@ describe('NightScreen interactions', () => {
     expect(screen.getByText('Reported')).toBeTruthy();
   });
 
-  it('share button says "Mum" when only your mum can take the share', async () => {
-    const save = makeSave({ friends: ['mum', 'food-see'] });
-    const store = makeNightStore(save, { current: postOf({ id: 'm', type: 'pets', share }), buffs: [], boss: undefined, shareCharges: 1 });
-    await show(save, store);
-    expect(screen.queryAllByTestId('share-button-tag').length).toBeGreaterThan(0);
-    // a food post: The Foodie can take it too → no tag
-    const store2 = makeNightStore(save, { current: postOf({ id: 'f', type: 'food', share }), buffs: [], boss: undefined, shareCharges: 1 });
-    await show(save, store2);
-    expect(screen.queryAllByTestId('share-button-tag')).toHaveLength(0);
-  });
-
   it('active banner: hidden when nothing is active', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [], boss: undefined });
@@ -78,33 +66,12 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByTestId('active-banner')).toBeNull();
   });
 
-  it('ads: no like, share, report or save buttons, and no "can\'t be liked" line', async () => {
+  it('ads: no like button, and no "can\'t be liked" line', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined, share: undefined }) });
+    const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined }) });
     await show(save, store);
-    for (const id of ['like-button', 'share-button', 'report-button', 'save-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
+    for (const id of ['like-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
     expect(screen.queryByText(/can't be liked/)).toBeNull();
-  });
-
-  it('share: the button opens the friend list, only same-category friends can be picked', async () => {
-    const save = makeSave({ friends: ['food-see', 'memes-see'] }); // food, memes
-    const store = makeNightStore(save, { current: postOf({ type: 'food', share }), earned: 0 });
-    await show(save, store);
-    await fireEvent.press(rail('share-button'));
-    expect(store.getState().overlay).toBe('share');
-    await fireEvent.press(screen.getByTestId('share-to-memes-see')); // disabled: wrong category
-    expect(store.getState().night.sharedTo).toEqual([]);
-    await fireEvent.press(screen.getByTestId('share-to-food-see'));
-    expect(store.getState().night.sharedTo).toEqual(['food-see']);
-    expect(store.getState().night.earned).toBe(10);
-  });
-
-  it('share button is disabled with no friend of that category', async () => {
-    const save = makeSave({ friends: ['memes-see'] });
-    const store = makeNightStore(save, { current: postOf({ type: 'food', share }) });
-    await show(save, store);
-    await fireEvent.press(rail('share-button'));
-    expect(store.getState().overlay).toBe(null);
   });
 
   it('items: open the bag and use one', async () => {

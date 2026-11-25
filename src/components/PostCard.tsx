@@ -8,7 +8,7 @@ import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { itemInfo } from '../game/items';
 import { PACK_NAMES } from '../game/packNames';
-import { FRIEND_MAP, FRIENDS, MUM_ID } from '../game/friends';
+import { FRIENDS } from '../game/friends';
 import { TipChip } from './TipChip';
 import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
@@ -17,7 +17,7 @@ import { PACK_MAP } from '../game/shop';
 import { FILTERS, SEALS } from '../game/deck';
 import { CrossoverStar, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
-import { Combo, Post, ShareEffect, Step, TypeId } from '../game/types';
+import { Combo, Post, Step, TypeId } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { usePrefs } from '../state/prefs';
 import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
@@ -43,13 +43,6 @@ interface Props {
   upcoming?: Post[];
   /** Playable ad: open its minigame */
   onPlay?: () => void;
-  /** the share button is usable (post shareable, not shared yet, some friend still free tonight) */
-  canShare: boolean;
-  /** only your mum can take this share (she passes on just its 🧠): the button says so */
-  shareOnlyMum?: boolean;
-  /** Shares left tonight (one per friend) */
-  sharesLeft: number;
-  onShare: () => void;
   itemsCount: number;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
   footer?: React.ReactNode;
@@ -88,9 +81,8 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
           <Text style={styles.railBadgeText}>{badge}</Text>
         </View>
       )}
-      {/* a word on the button: e.g. "Mum" when only your mum can take this share */}
+      {/* a word on the button */}
       {!!tag && !disabled && (
-        // a small avatar on the button (your mum's face when only she can take this share)
         <View style={styles.railTag} pointerEvents="none" testID={`${testID}-tag`}>
           <Text style={styles.railTagText}>{tag}</Text>
         </View>
@@ -176,43 +168,8 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
   );
 }
 
-/** The Share row's value: only its 🧠 (+0 when it gives none); everything else (next post, item, pack, sleepiness…) is listed under it */
-export function shareValue(e: ShareEffect, up = 0): string {
-  const brains = (x: ShareEffect): number => (x.kind === 'dopamine' ? x.amount : x.kind === 'next' || x.kind === 'combo' ? x.brains ?? 0 : 0);
-  return `+${brains(e) + (e.also ? brains(e.also) : 0) + up} 🧠`;
-}
-
 /** What a pack's cards are, for "5 items, pick 1" */
 const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', phone: 'account upgrades', feed: 'feed tweaks', category: 'category upgrades' };
-
-type BonusLine = { icon: IconName; color?: string; node: React.ReactNode };
-/** The details of a bonus, one line each: the next-post effect, the item, the pack, the sleepiness (likes) */
-function bonusLines(e: ShareEffect | null | undefined, opts: { sleep?: boolean; where: string; skipNext?: boolean }): BonusLine[] {
-  if (!e) return [];
-  const out: BonusLine[] = [];
-  (e.also ? [e, e.also] : [e]).forEach((x, i) => {
-    if (x.kind === 'next' && x.next && !opts.skipNext) out.push({ icon: 'link', node: <ComboText combo={{ match: { kind: 'type', id: x.next.type }, mult: x.next.mult ?? 1, add: x.next.add, window: 1, untilHit: true }} size={14} iconTypes /> });
-    if (x.kind === 'item' && x.item) {
-      const it = itemInfo(x.item);
-      out.push({ icon: 'plus', node: <TipChip icon={<Icon name="bag" size={14} color="#fff" shadow={false} />} label={it.name} text={it.description} testID={`gift-item-${x.item}`} /> });
-    }
-    if (x.kind === 'pack' && x.pack) {
-      const pk = PACK_MAP[x.pack];
-      const tip = pk ? `${pk.size} ${PACK_NOUN[pk.kind]}, pick ${pk.picks}` : 'A free pack';
-      out.push({ icon: 'plus', node: <TipChip icon={<Icon name="pack" size={14} color="#fff" shadow={false} />} label={`Free ${PACK_NAMES[x.pack] ?? 'pack'}`} text={tip} testID={`gift-pack-${x.pack}`} /> });
-    }
-    if (x.kind === 'sleep') out.push({ icon: 'zzz', node: <RichText size={14} text={`−${x.amount}% sleepiness`} iconTypes /> });
-    if (x.kind === 'battery') out.push({ icon: 'battery', node: <RichText size={14} text={`+${x.amount}% battery`} iconTypes /> });
-    if (x.kind === 'likes') out.push({ icon: 'heart', node: <RichText size={14} text={`+${x.amount} [icon:heart] tonight`} iconTypes /> });
-  });
-  return out;
-}
-
-/** The 🧠 a share gives right away (+ its post upgrades) */
-function shareBrains(e: ShareEffect, up = 0): number {
-  const brains = (x: ShareEffect): number => (x.kind === 'dopamine' ? x.amount : x.kind === 'next' || x.kind === 'combo' ? x.brains ?? 0 : 0);
-  return brains(e) + (e.also ? brains(e.also) : 0) + up;
-}
 
 /** A linked effect, compact: [link] [Pets] ×2 (or +3) */
 function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
@@ -220,7 +177,7 @@ function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
 }
 
 /**
- * One box of the effects bento (Seen / Like / Share), stacked one under the other: tinted in its action's
+ * One box of the effects bento (Seen / Like), stacked one under the other: tinted in its action's
  * colour, on one line the icon and name, a linked effect it starts (its combo, the share's next post), and
  * the 🧠 on the right. A combo that landed: a bolt after the name. Under the line: its own extras, and (with
  * the maths shown) a tap opens its own breakdown.
@@ -313,7 +270,7 @@ function PostCardBase(p: Props) {
   // Scroll only when the content is taller than the visible scroll area.
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
-  // like: once (share: worked out in shareTargets)
+  // like: once
   const features = getBalance().features;
   const canLike = interactive && !post.liked && counts.likes > 0;
 
@@ -345,20 +302,16 @@ function PostCardBase(p: Props) {
   const [breakdown, setBreakdown] = useState(false);
   const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
-  // Linked lines sit right under the row they belong to (Seen / Like / Share); status lines go last.
+  // Linked lines sit right under the row they belong to (Seen / Like); status lines go last.
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
   const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} iconTypes />;
   const seenExtras: Extra[] = [];
   const likeExtras: Extra[] = [];
-  const shareExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
-  // linked effects (a combo the post starts, the share's next post): in the bento they sit on their box's line;
+  // linked effects (a combo the post starts): in the bento they sit on their box's line;
   // in the classic box they're lines under their row
   if (layout === 'box' && post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
   if (layout === 'box' && interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
-  // a like's extra (sleepiness, the next [X] post, an item, a pack) and the share's details
-  if (interactive) likeExtras.push(...bonusLines(post.likeBonus, { sleep: true, where: 'like' }));
-  if (interactive && post.share) shareExtras.push(...bonusLines(post.share, { where: 'share', skipNext: layout === 'bento' }));
   // (streaks: shown as badges beside the post's big icon, see StreakFire; the breakdown lists their steps)
   // its filter: what it does (and what Sparkle's luck gave, or that Flash broke)
   if (post.filter) {
@@ -511,11 +464,8 @@ function PostCardBase(p: Props) {
               const likeVal = showCalc ? post.likeReward : post.ownLike ?? post.likeReward;
               const seenBase = showCalc ? post.baseView ?? post.viewReward : seenVal;
               const likeBase = showCalc ? post.baseLike ?? post.likeReward : likeVal;
-              const shareVal = post.share ? shareBrains(post.share, post.shareUp ?? 0) : 0;
               if (layout === 'bento') {
                 const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
-                const nextOf = (e: ShareEffect | null | undefined) => (e?.kind === 'next' && e.next ? e.next : e?.also?.kind === 'next' && e.also.next ? e.also.next : null);
-                const shareNext = nextOf(post.share);
                 return (
                   <View style={styles.bento}>
                     {/* what's active tonight: the HUD banner moves here in the bento */}
@@ -526,11 +476,6 @@ function PostCardBase(p: Props) {
                     {interactive && (
                       <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
                         {extras(likeExtras, true)}
-                      </StatBox>
-                    )}
-                    {interactive && post.share && (
-                      <StatBox icon="share" label="Share" tint={ICON_COLOR.share ?? '#5ec8ff'} value={shareVal} done={post.shared} link={shareNext ? <ComboText combo={{ match: { kind: 'type', id: shareNext.type }, mult: shareNext.mult ?? 1, add: shareNext.add, window: 1, untilHit: true }} size={13} iconTypes /> : undefined} testID="box-share">
-                        {extras(shareExtras, true)}
                       </StatBox>
                     )}
                   </View>
@@ -545,21 +490,6 @@ function PostCardBase(p: Props) {
                     <>
                       <ValueRow icon="heart" fill={post.liked ? ICON_COLOR.heart : undefined} label="Like" hits={likeHits} showHitMark={likeHits.length > 0} markTestID="combo-hit-like" value={likeVal} base={likeBase} steps={likeSteps} expanded={showCalc && breakdown} />
                       {extras(likeExtras, true)}
-                      {post.share && (
-                        <>
-                          <View style={styles.valueRow}>
-                            <View style={styles.effectIcon}>
-                              <Icon name="share" size={20} fill={post.shared ? ICON_COLOR.share : undefined} />
-                            </View>
-                            <Text style={styles.effectLabel}>Share</Text>
-                            <View style={styles.leaderBox}>
-                              <Text style={styles.leader}>{LEADER}</Text>
-                            </View>
-                            <RichText text={shareValue(post.share, post.shareUp ?? 0)} size={16} iconTypes />
-                          </View>
-                          {extras(shareExtras, true)}
-                        </>
-                      )}
                     </>
                   )}
                   {showCalc && viewSteps.length + likeSteps.length > 0 && (
@@ -580,13 +510,11 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like, share (per-night actions), then items (used up for good), then options.
-          Share only shows with its feature flag on (balance → features). */}
+      {/* Right column: like (per-night), then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
-            {features.share && <RailButton icon="share" activeFill="#5ec8ff" count={p.sharesLeft} active={post.shared} disabled={!p.canShare || post.shared} onPress={p.onShare} tag={p.shareOnlyMum ? FRIEND_MAP[MUM_ID].avatar : undefined} label="Share" testID="share-button" />}
           </>
         )}
         {/* (items moved to the bar under the HUD, next to friends: FriendsItemsBar) */}

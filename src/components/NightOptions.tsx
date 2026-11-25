@@ -9,7 +9,6 @@ import { dealtThisPass } from '../game/deck';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
 import { addRunCounts } from '../game/engine';
-import { getBalance } from '../game/balance';
 import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
 
@@ -30,9 +29,9 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'run', label: 'This run', icon: 'repeat' },
 ];
 
-const TINT = { brain: '#ff6fae', eye: ICON_COLOR.eye!, heart: ICON_COLOR.heart!, share: ICON_COLOR.share!, bolt: ICON_COLOR.bolt!, boss: '#ff7a45' };
+const TINT = { brain: '#ff6fae', eye: ICON_COLOR.eye!, heart: ICON_COLOR.heart!, bolt: ICON_COLOR.bolt!, boss: '#ff7a45' };
 
-/** One bento tile: tinted like the post's Seen / Like / Share boxes. */
+/** One bento tile: tinted like the post's Seen / Like boxes. */
 function Tile({ icon, emoji, label, value, sub, tint, wide, testID }: { icon?: IconName; emoji?: string; label: string; value: string | number; sub?: string; tint: string; wide?: boolean; testID?: string }) {
   return (
     <View style={[styles.tile, wide ? styles.wide : styles.half, { backgroundColor: boxFill(tint), borderColor: `${tint}59` }]} testID={testID}>
@@ -46,7 +45,6 @@ function Tile({ icon, emoji, label, value, sub, tint, wide, testID }: { icon?: I
   );
 }
 
-const sum = (r: Record<string, number> = {}) => Object.values(r).reduce((a, v) => a + (v ?? 0), 0);
 const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOSS_MAP].icon} ${BOSS_MAP[id as keyof typeof BOSS_MAP].name}` : '—');
 
 /**
@@ -67,11 +65,10 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           brainSub: 'earned / tonight’s target',
           seen: night.seenCount,
           liked: night.likedCount,
-          shared: night.sharedTo.length,
           combos: night.comboHits,
           boss: night.boss ? bossLine(night.boss) : 'No boss tonight',
           bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Saturdays and Sundays have one',
-          grid: { seen: night.typeSeen, liked: night.typeLiked, shared: night.typeShared },
+          grid: { seen: night.typeSeen, liked: night.typeLiked },
         }
       : {
           // the run tab: your clout (the shop's money) instead of tonight's dopamine
@@ -79,7 +76,6 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           brainSub: 'clout for the shop',
           seen: save.stats.postsSeen + night.seenCount,
           liked: save.stats.likes + night.likedCount,
-          shared: sum(run.shared),
           combos: save.stats.combos + night.comboHits,
           boss: `Sat ${bossLine(saturday)}`,
           bossSub: `Sun ${bossLine(sunday)} · this week`,
@@ -117,13 +113,12 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? 'Clout' : 'Dopamine'} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
           <Tile icon="eye" label="Seen" value={d.seen} tint={TINT.eye} testID="opt-seen" />
           <Tile icon="heart" label="Liked" value={d.liked} tint={TINT.heart} testID="opt-liked" />
-          {getBalance().features.share && <Tile icon="share" label="Shared" value={d.shared} tint={TINT.share} testID="opt-shared" />}
           <Tile icon="bolt" label="Combos hit" value={d.combos} tint={TINT.bolt} testID="opt-combos" />
           <Tile icon="warning" label="Boss" value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
         </View>
         <View>
           <Text style={styles.sub}>My algorithm {tab === 'tonight' ? 'tonight' : 'this run (tonight included)'}</Text>
-          <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} shared={d.grid.shared} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
+          <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
         </View>
       </View>
       )}

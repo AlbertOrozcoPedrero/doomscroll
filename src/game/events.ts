@@ -2,7 +2,7 @@
  * Event triggers. Friends and items can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
- *   event (seen / like / share / combo / item / nightStart)
+ *   event (seen / like / combo / item / nightStart)
  *     → handlers on friends, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
@@ -24,17 +24,16 @@ export type GameEvent =
   | { type: 'nightStart' }
   | { type: 'seen'; post: Post; firstOfType: boolean }
   | { type: 'like'; post: Post; firstOfType: boolean }
-  | { type: 'share'; post: Post; friend: string }
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
   /** You used an item */
   | { type: 'item'; key: string };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'share', 'combo', 'item'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'item'];
 
-export type Charge = 'likes' | 'shares';
-export const CHARGES: Charge[] = ['likes', 'shares'];
+export type Charge = 'likes';
+export const CHARGES: Charge[] = ['likes'];
 
 /** Everything an event (or an item) can do. Tonight-only unless it says "run". */
 export type Action =
@@ -132,7 +131,7 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
 export const RANDOM_PACK_NAME: Record<string, string> = { 'random-basic': 'Mystery Pack', 'random-trending': 'Trending Mystery Pack', 'random-viral': 'Viral Mystery Pack' };
 
 // ---------- describing ----------
-const CHARGE_ICON: Record<Charge, string> = { likes: 'heart', shares: 'share' };
+const CHARGE_ICON: Record<Charge, string> = { likes: 'heart' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
 
 /** Token text for an action ("[see] [type:pets] [+10] tonight"). */
@@ -181,7 +180,7 @@ export interface ApplyOpts {
   /** Counts toward the night's event cap (events do; items you use don't) */
   counted?: boolean;
   itemName?: (key: string) => string;
-  /** Write it to the night's "Triggered" log (default yes). A share's own bonus isn't a trigger, so it isn't logged. */
+  /** Write it to the night's "Triggered" log (default yes). (off: what a post itself gives, not a trigger) */
   log?: boolean;
 }
 
@@ -217,7 +216,6 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       if (!amt(a.amount)) break;
       const v = Math.round(a.amount);
       if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v) };
-      else if (a.charge === 'shares') n = { ...night, shareCharges: Math.max(0, (night.shareCharges ?? 0) + v) };
       break;
     }
     case 'combo': {
@@ -331,7 +329,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
   return { ...n, eventLog: log.slice(Math.max(0, log.length - b.events.logSize)), eventActions: night.eventActions + (opts.counted ? 1 : 0) };
 }
 
-/** Applies a list of actions from one source (an item, a share…). */
+/** Applies a list of actions from one source (an item, a friend…). */
 export function applyActions(actx: ActionCtx, night: NightState, actions: Action[], source: string, opts: ApplyOpts = {}): NightState {
   return actions.reduce((n, a) => applyAction(actx, n, a, source, opts), night);
 }

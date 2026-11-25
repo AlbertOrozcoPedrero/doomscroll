@@ -30,7 +30,7 @@ export function TypeChip({ type, small, large, center, iconOnly = true }: { type
   );
 }
 
-/** The fake "All" category: same look as a category chip, with a star. (Your mum takes a share of any post.) */
+/** The fake "All" category ([all]: every post): same look as a category chip, with a star. */
 export function AllChip({ small, iconOnly = true }: { small?: boolean; iconOnly?: boolean }) {
   if (iconOnly)
     return (
@@ -160,7 +160,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'mult') return <MultChip key={i} value={v} small />;
         if (k === 'rarity' && v in RARITY) return <RarityChip key={i} rarity={v as RarityName} />;
         if (k === 'post' && (v === 'rare' || v === 'trending' || v === 'viral')) return <PostRarityChip key={i} rarity={v} />;
-        if (k === 'see' || k === 'like' || k === 'share') return <ActionChip key={i} action={k} small />;
+        if (k === 'see' || k === 'like') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'icon' && isIconName(v)) return <Icon key={i} name={v} size={size + 3} color={ICON_COLOR[v] ?? color} fill={v === 'heart' ? ICON_COLOR.heart : undefined} shadow={false} />;
         if (/^[+−-]\d/.test(k)) return <GainChip key={i} value={k} />;
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   // a value chip: text + the brain icon inside
   valueChip: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
-  // icon-only chips (Seen / Like / Share, categories): all the same box, icon centred
+  // icon-only chips (Seen / Like, categories): all the same box, icon centred
   iconChip: { paddingHorizontal: 0, paddingVertical: 0, width: CHIP_H + 2, alignItems: 'center', justifyContent: 'center' },
   text: { color: '#fff', fontWeight: '800', fontSize: 13 },
   // every small chip (text or icon) is exactly CHIP_H tall, content centred, so a row of them lines up
@@ -247,10 +247,10 @@ const styles = StyleSheet.create({
 
 /** 👀 Seen / ❤️ Like, boxed like categories and tags: which of the post's two values an effect changes. */
 /**
- * Which value an effect changes, as icon-only chips: [eye] Seen, [heart] Like, [share] Share.
+ * Which value an effect changes, as icon-only chips: [eye] Seen, [heart] Like.
  * "both" is two chips with a "/" between them.
  */
-export function ActionChip({ action, small }: { action: 'see' | 'like' | 'share' | 'both'; small?: boolean }) {
+export function ActionChip({ action, small }: { action: 'see' | 'like' | 'both'; small?: boolean }) {
   if (action === 'both')
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
@@ -269,7 +269,6 @@ export function ActionChip({ action, small }: { action: 'see' | 'like' | 'share'
 const ACTION_LOOK = {
   see: { icon: 'eye', border: '#8ab4ff', color: '#8ab4ff', fill: undefined, label: 'Seen' },
   like: { icon: 'heart', border: '#ff6b9a', color: '#ff8fb1', fill: '#ff8fb1', label: 'Like' },
-  share: { icon: 'share', border: '#5ec8ff', color: '#5ec8ff', fill: undefined, label: 'Share' },
 } as const;
 
 /** Green + / red − badge for "show more / less". */

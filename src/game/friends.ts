@@ -1,30 +1,21 @@
 /**
  * Friends: they sit in the friend bar and change your nights. You get them from Friend Request packs and shop offers
- * (at most balance friends.slots: 6). Their effects are always on.
- * Descriptions use tokens rendered as chips: [type:x] [mult:x] [see] [like] [share] [+N] [rarity:x].
+ * (at most balance friends.slots: 6). Their effects are always on, left to right in the bar.
+ * Descriptions use tokens rendered as chips: [type:x] [mult:x] [see] [like] [+N] [rarity:x].
  *
- * The roster is generated from a few rules (numbers in balance.ts → friendFx, by role):
- *   common    per good category: Lurker ([see] +4), Fan ([like] +4), Spammer ([share] +4)
- *   uncommon  per category pair (same pairs everywhere, 4 pairs covering the 8 good categories: Wholesome Pets + Friends, Degen Memes + Crypto,
- *             Cozy Food + ASMR, Jetset Travel + Drama):
- *             Lurker / Fan / Spammer (+5 on either category, uncommon) and Addict / Superfan / Influencer (×2, rare)
- *   uncommon  The Plug (+1 like), The Group Chat (+1 share), The Hall Monitor (+1 report) every night
- *   rare      The Networker / Clout Chaser / Connector: [see] / [like] / [share]: +N 🧠 for each friend you have
- *   rare      The Zen One / The Premium One / The Therapist: Doom news / Ads / Your ex never show up
- *   uncommon  The Algorithm / The Hype Beast / The Reposter: [see] / [like] / [share] any post +10 (no category)
- *   legend    Your dad ([see] every post ×3; no category: you can't share with him)
- *   legend    Your mum (takes a share of any category, only its 🧠)
+ * The roster (numbers in balance.ts → friendFx, by role):
+ *   common    per suit (pets, fitness, food, travel): Lurker ([see] +N) and Fan ([like] +N)
+ *   uncommon  The Plug (+1 like every night), The Algorithm / The Hype Beast ([see] / [like] any post +N)
+ *   rare      The Networker / Clout Chaser: [see] / [like] +N 🧠 for each friend you have
+ *   legend    Your dad ([see] every post ×3), your grandpa, your grandma, your little brother
+ *   plus the friends with their own role (moreFriends below).
  * Legends are offered with balance → friends.rarityWeights.legend and priced / sold like a rare.
  * You can have each friend once: friends don't level up, so a friend you have is never offered again.
- * A share bonus "×2" doubles the 🧠 part of the share.
- *
- * Deck redesign (Nov 2026): category friends only for the 4 suits ([see] / [like]); pair friends, Spammers, your mum and
- * the friends about reports, shares, saves, follows and category weights are removed (see "the roster" below).
  */
 import type { Hooks } from './hooks';
 import { BASE, FriendFxId } from './balance';
 import type { Action } from './events';
-import { FriendRarity, NightState, Post, RunInfo, ShareEffect, TypeId } from './types';
+import { FriendRarity, NightState, Post, RunInfo, TypeId } from './types';
 import type { HookState } from './hooks';
 import { TYPE_MAP } from './content';
 import { postIs } from './deck';
@@ -32,18 +23,18 @@ import { allItemKeys, itemInfo, randomItemKey } from './items';
 import { pick } from './rng';
 
 /** What a friend does, by kind (its numbers live in balance.ts → friendFx[role]) */
-export type FriendRole = FriendFxId | 'mum';
+export type FriendRole = FriendFxId;
 
 export interface FriendDef {
   id: string;
   avatar: string;
   color: string;
   title: string;
-  /** 'legend': your mum (starter) and your dad (offered with rare odds / prices) */
+  /** 'legend': your dad, grandpa… (offered with rare odds / prices) */
   rarity: FriendRarity | 'legend';
-  /** Their main category; null = no category (your dad): you can't share with him and category effects never touch him */
+  /** Their main category; null = no category (your dad): category effects never touch him */
   type: TypeId | null;
-  /** Categories you can share with them (one post per night): `type`, plus the second one for pair friends; none for your dad */
+  /** The categories their effect is about: `type`; none for no-category friends */
   types: TypeId[];
   role: FriendRole;
   /** Effect at level 1 (see `at` for other levels) */
@@ -51,8 +42,6 @@ export interface FriendDef {
   hooks: Hooks;
   /** Effect; `run` = the run tonight (friends you have, category of the night…) for the friends that read it */
   at: (run?: RunInfo) => { description: string; hooks: Hooks };
-  /** Takes a share of any category (not just `type`) */
-  anyCategory?: boolean;
   /** Every run starts with them; never offered, can't be removed */
   starter?: boolean;
 }
@@ -62,67 +51,28 @@ const pos = (v: number, f: (x: number) => number) => (v > 0 ? f(v) : v);
 /** A role's number (balance → friendFx) */
 export const roleValue = (role: FriendRole) => r2(BASE.friendFx[role as keyof typeof BASE.friendFx] ?? 0);
 
-/** The 🧠 a share gives (its 🧠 part, both bonuses) */
-const shareBrainsOf = (e: ShareEffect | null | undefined): number =>
-  !e ? 0 : (e.kind === 'dopamine' ? e.amount : e.kind === 'next' || e.kind === 'combo' ? e.brains ?? 0 : 0) + shareBrainsOf(e.also);
-
-type Value = 'see' | 'like' | 'share';
+type Value = 'see' | 'like';
 const chips = (types: TypeId[]) => types.map((t) => `[type:${t}]`).join(' ');
 
-/** "+N 🧠" on posts of these categories, when seen / liked / shared */
+/** "+N 🧠" on posts of these categories, when seen / liked */
 function addOn(value: Value, types: TypeId[], v: number): { description: string; hooks: Hooks } {
   const has = (p: Post) => types.some((t) => postIs(p, t));
   const description = `[${value}] ${chips(types)}: [+${v}]`;
   if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? x + v : x) } };
-  if (value === 'like') return { description, hooks: { like: (x, p) => (has(p) ? x + v : x) } };
-  return { description, hooks: { on: { share: (e) => (has(e.post) ? [{ kind: 'dopamine', amount: v } as Action] : []) } } };
-}
-
-/** "×N" on posts of these categories (positive values only); on a share it multiplies the share's 🧠 */
-function multOn(value: Value, types: TypeId[], v: number): { description: string; hooks: Hooks } {
-  const has = (p: Post) => types.some((t) => postIs(p, t));
-  const description = `[${value}] ${chips(types)}: [mult:${v}]`;
-  if (value === 'see') return { description, hooks: { seen: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
-  if (value === 'like') return { description, hooks: { like: (x, p) => (has(p) ? pos(x, (y) => Math.round(y * v)) : x) } };
-  return {
-    description,
-    hooks: {
-      on: {
-        share: (e) => {
-          const extra = Math.round(shareBrainsOf(e.post.share) * (v - 1));
-          return has(e.post) && extra > 0 ? [{ kind: 'dopamine', amount: extra } as Action] : [];
-        },
-      },
-    },
-  };
+  return { description, hooks: { like: (x, p) => (has(p) ? x + v : x) } };
 }
 
 // ---------- the roster ----------
-// Deck redesign (Nov 2026): only the deck's suits have category friends, and only [see] / [like] ones (Share is
-// off); friends that read removed things (category weights, reports, shares, saves, follows, removed
-// categories, pairs with them) were removed. The list gets reworked later.
+// Only the deck's suits have category friends ([see] / [like]). The list gets reworked later.
 const GOOD: TypeId[] = ['pets', 'fitness', 'food', 'travel'];
 /** what the commons of a category are called: "The Pet Lurker" */
 const NOUN: Record<string, string> = { pets: 'Pet', fitness: 'Fitness', food: 'Foodie', travel: 'Travel' };
 const COLOR: Record<string, string> = { pets: '#ff8a3d', fitness: '#2fbf71', food: '#ff4d7a', travel: '#4a8cff' };
-/** 4 category pairs that make sense together and cover the 8 good categories once each; every pair friend uses the same pair */
-export const PAIRS: { id: string; name: string; types: [TypeId, TypeId]; color: string }[] = [
-  { id: 'wholesome', name: 'Wholesome', types: ['pets', 'friends'], color: '#7ee081' },
-  { id: 'degen', name: 'Degen', types: ['memes', 'crypto'], color: '#c6ff4d' },
-  { id: 'cozy', name: 'Cozy', types: ['food', 'asmr'], color: '#ffb38a' },
-  { id: 'jetset', name: 'Jetset', types: ['travel', 'drama'], color: '#ff4dd2' },
-];
-/** A good category's partner in its pair (Pets ↔ Friends, Memes ↔ Crypto, Food ↔ ASMR, Travel ↔ Drama); itself if it has none */
-export const pairPartner = (t: TypeId): TypeId => {
-  const p = PAIRS.find((x) => x.types.includes(t));
-  return p ? (p.types[0] === t ? p.types[1] : p.types[0]) : t;
+const VALUE_ROLE: Record<Value, { add: string; avatar: string }> = {
+  see: { add: 'Lurker', avatar: '🧐' },
+  like: { add: 'Fan', avatar: '😍' },
 };
-const VALUE_ROLE: Record<Value, { add: string; mult: string; avatar: string; multAvatar: string }> = {
-  see: { add: 'Lurker', mult: 'Addict', avatar: '🧐', multAvatar: '😵‍💫' },
-  like: { add: 'Fan', mult: 'Superfan', avatar: '😍', multAvatar: '🤩' },
-  share: { add: 'Spammer', mult: 'Influencer', avatar: '🤳', multAvatar: '💁' },
-};
-/** Values category friends work on: [see] and [like] (no Spammer: Share is off) */
+/** Values category friends work on */
 const VALUES: Value[] = ['see', 'like'];
 
 const friend = (
@@ -140,21 +90,12 @@ const friend = (
   return { id, title, avatar, color, rarity, type, types: type ? [type] : [], role, at, description: at().description, hooks: at().hooks, ...extra };
 };
 
-/** Your mum: a legend you can find in packs and the shop. She takes a share of any post, and does nothing else. */
-export const MUM_ID = 'mum';
-const MUM_TEXT = 'You can share any post with her, but only its 🧠 counts: no combos or chains.';
-const mum = friend(MUM_ID, 'Your mum', '👩🏼‍🦳', '#ff9ec4', 'legend', 'friends', 'mum', () => ({ description: MUM_TEXT, hooks: {} }), { anyCategory: true });
-/** Friends every run starts with (none: your mum used to be one, now she's a legend you find) */
+/** Friends every run starts with (none for now) */
 export const STARTER_FRIENDS: string[] = [];
 
 const commons = GOOD.flatMap((t) =>
   VALUES.map((v) => friend(`${t}-${v}`, `The ${NOUN[t]} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, COLOR[t], 'common', t, 'catAdd', (n) => addOn(v, [t], n))),
 );
-/** (removed with the deck redesign: every pair had a category that left the deck) */
-export const pairFriendsOff = () => PAIRS.flatMap((p) => [
-  ...VALUES.map((v) => friend(`${p.id}-${v}`, `The ${p.name} ${VALUE_ROLE[v].add}`, VALUE_ROLE[v].avatar, p.color, 'uncommon', p.types[0], 'pairAdd', (n) => addOn(v, p.types, n), { types: [...p.types] })),
-  ...VALUES.map((v) => friend(`${p.id}-${v}x`, `The ${p.name} ${VALUE_ROLE[v].mult}`, VALUE_ROLE[v].multAvatar, p.color, 'rare', p.types[0], 'pairMult', (n) => multOn(v, p.types, n), { types: [...p.types] })),
-]);
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /** "[lighthouse] Reveal 5 more upcoming posts" */
 const revealText = (n: number) => `[icon:lighthouse] Reveal ${n} more upcoming ${n === 1 ? 'post' : 'posts'}`;
@@ -369,18 +310,13 @@ const moreFriends: FriendDef[] = [
   }),
 ];
 
-// your mum (she only took shares) and the pair friends are out with the deck redesign; their code stays
-void mum;
 export const FRIENDS: FriendDef[] = [...commons, ...special, ...moreFriends];
 export const FRIEND_MAP = Object.fromEntries(FRIENDS.map((f) => [f.id, f])) as Record<string, FriendDef>;
 
 /** The friend's number (balance → friendFx) */
 export const friendValue = (id: string) => (FRIEND_MAP[id] ? roleValue(FRIEND_MAP[id].role) : 0);
 
-/** Can this friend take a share of a post of this category? */
-export const takesShareOf = (id: string, type: TypeId) => !!FRIEND_MAP[id] && (FRIEND_MAP[id].anyCategory || FRIEND_MAP[id].types.includes(type));
-
-/** What the friend does (with `run`: tonight's numbers, e.g. the category of the night). Their category, which decides what you can share with them, is implicit. */
+/** What the friend does (with `run`: tonight's numbers, e.g. the category of the night). */
 export const friendText = (f: FriendDef, run?: RunInfo) => f.at(run).description;
 
 /** Uncommon, rare and legend friends among these (some friends count them) */

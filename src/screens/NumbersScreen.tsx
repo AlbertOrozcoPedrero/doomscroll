@@ -13,7 +13,6 @@ import type { Balance } from '../game/balance';
 import { TYPES_DISPLAY } from '../game/content';
 import { UPGRADES, upgradeMaxLevel } from '../game/economy';
 import { targetFor } from '../game/engine';
-import { PAIRS } from '../game/friends';
 import { itemInfo, ItemRarity, offeredItemKeys } from '../game/items';
 import { LOCATION_EVENTS } from '../game/locationEvents';
 import { LOCATION_MAP } from '../game/locations';
@@ -92,12 +91,9 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
   });
 
   // ---- what a post can carry ----
-  const share = shares(b.share.weights);
-  const like = shares(b.likeBonus.weights);
   const tier = shares(b.giftPacks.tierWeights);
   const mults = counts(b.combo.mults);
   const windows = counts(b.combo.windows);
-  const nextMults = counts(b.next.mults);
 
   // ---- items ----
   const rarities: ItemRarity[] = ['common', 'uncommon', 'rare', 'legend'];
@@ -131,11 +127,10 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         <Section title="Categories">
           <Table head={['Category', 'Shows up', 'Seen', 'Like', 'Sleepiness']} flex={[1.5, 1, 1, 1, 1]} rows={feedRows} />
           <Note text={`"Shows up": share of the feed before upgrades and feed tweaks. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own. A feed tweak moves a category ±${pct(b.typeBias.stepPct)} per level (max ±${b.typeBias.maxLevel}).`} />
-          <Line label="Pairs" value={PAIRS.map((p) => `${p.name}: [type:${p.types[0]}] [type:${p.types[1]}]`).join(' · ')} />
           <Note text="Linked effects (a post's combo, Next [X] post) only point at the post's own category or its pair partner." />
         </Section>
         <Section title="Post upgrades (Boost pack)">
-          <Line label="Per level" value={`every post of the category: [see] +${b.categoryPerk.seenPerLevel} [like] +${b.categoryPerk.likePerLevel} [share] +${b.categoryPerk.sharePerLevel} 🧠 (up to Lvl ${b.categoryPerk.maxLevel})`} />
+          <Line label="Per level" value={`every post of the category: [see] +${b.categoryPerk.seenPerLevel} [like] +${b.categoryPerk.likePerLevel} 🧠 (up to Lvl ${b.categoryPerk.maxLevel})`} />
           <Line label="Going Viral" value={`every good category +1 level (${pct(b.categoryPerk.goingViralWeight / (b.categoryPerk.goingViralWeight + 8))} of Boost cards)`} />
         </Section>
 
@@ -144,7 +139,6 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           <Line label="Trending" value={`+${b.editions.trendingMult} Mult on [both] (Holographic)`} />
           <Line label="Viral" value={`[both] [mult:${b.editions.viralXMult}] after everything else (Polychrome)`} />
           <Line label="Where from" value="Only from items that change posts of your feed (Glow Up, Hype It, Go Viral)" />
-          <Line label="Better extras" value={`next / item / pack bonuses weigh ×${b.rareBonus.goodMult.rare} (rare) / ×${b.rareBonus.goodMult.viral} (viral); a like extra ${pct(b.rareBonus.likeChance.rare)} / ${pct(b.rareBonus.likeChance.viral)} of the time; a second bonus ${pct(b.rareBonus.double.rare)} / ${pct(b.rareBonus.double.viral)}`} />
         </Section>
 
         <Section title="Combos (linked effects on a like)">
@@ -152,21 +146,6 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           <Line label="Points at" value={`its own category ${pct(b.combo.sameTypeChance)} · its pair partner ${pct(1 - b.combo.sameTypeChance)}`} />
           <Line label="Kind" value={`[see] +N 🧠 ${pct(b.combo.addChance)} (N = ${b.combo.adds.join(' / ')}) · [both] Mult ${pct(1 - b.combo.addChance)} (${mults.map((m) => `×${m.v} ${pct(m.share)}`).join(', ')})`} />
           <Line label="For the next" value={windows.map((w) => `${w.v} post${w.v === 1 ? '' : 's'} ${pct(w.share)}`).join(' · ')} />
-        </Section>
-
-        <Section title="Share bonus (every good post)">
-          <Line label="Dopamine" value={`${pct(share.dopamine)}: base like ×${b.share.dopamineMult} (min ${b.share.dopamineMin})`} />
-          <Line label="Sleepiness" value={`${pct(share.sleep)}: −${b.share.sleep}%`} />
-          <Line label="Next [X] post" value={`${pct(share.next)}: own category ${pct(b.next.sameTypeChance)} / pair partner ${pct(1 - b.next.sameTypeChance)}; +N 🧠 ${pct(b.next.addChance)} (${b.next.adds.join(' / ')}) or Mult ${nextMults.map((m) => `×${m.v} ${pct(m.share)}`).join(', ')}; plus a little 🧠 now (like ×${b.share.nextBrainsMult}, min ${b.share.nextBrainsMin})`} />
-          <Line label="An item" value={`${pct(share.item)}: item odds below`} />
-          <Line label="A free pack" value={`${pct(share.pack)}: basic ${pct(tier.basic)} · Trending ${pct(tier.trending)} · Viral ${pct(tier.viral)}`} />
-          <Note text="A share needs a friend of the post's category (your mum takes any, but only the 🧠). One share per friend per night." />
-        </Section>
-
-        <Section title="Like extras">
-          <Line label="How often" value={`${pct(b.likeBonus.chance)} of good posts without a combo (rare / viral: see above)`} />
-          <Line label="What" value={`−${b.likeBonus.sleep}% sleepiness ${pct(like.sleep)} · Next [X] post ${pct(like.next)} · an item ${pct(like.item)} · a free pack ${pct(like.pack)}`} />
-          <Note text={`A like with a next / item / pack extra gives ×${b.combo.likeFactor} of its 🧠.`} />
         </Section>
 
         <Section title="Items">
@@ -182,7 +161,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           {rarities.map((r) => (
             <Line key={r} label={r} value={keys.filter((k) => itemInfo(k, b).rarity === r).map((k) => itemInfo(k, b).name).join(', ')} />
           ))}
-          <Note text="Every source (item offers, Item packs, skip rewards, shares, likes, events) uses these odds. No bag limit." />
+          <Note text="Every source (item offers, Item packs, skip rewards, events) uses these odds. No bag limit." />
         </Section>
 
         <Section title="Friends">
@@ -208,7 +187,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         </Section>
 
         <Section title="The night">
-          <Line label="You start with" value={`${b.start.likes} [icon:heart] · ${b.start.shares} [icon:share] · ${b.start.battery}% battery`} />
+          <Line label="You start with" value={`${b.start.likes} [icon:heart] · ${b.start.battery}% battery`} />
           <Line label="Each swipe" value={`−${b.battery.perSwipe}% battery`} />
           <Line label="Between nights" value={`fell asleep +${b.night.recharge}% battery · went to sleep ${b.night.sleepRecharge}% · phone died ${b.night.deadRecharge}% (−${b.night.deadSleepRecover} sleepiness)`} />
           <Table

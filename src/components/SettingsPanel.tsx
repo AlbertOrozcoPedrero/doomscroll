@@ -7,8 +7,8 @@ import { useRunStore } from '../state/runStore';
 import { CalcMode, EffectsLayout, PackLayout, usePrefs } from '../state/prefs';
 
 const EFFECTS_LAYOUTS: { id: EffectsLayout; label: string; desc: string }[] = [
-  { id: 'bento', label: 'Bento', desc: 'Seen, Like and Share in 3 tinted boxes, one under the other.' },
-  { id: 'box', label: 'Classic box', desc: 'One box with a row each for Seen, Like and Share.' },
+  { id: 'bento', label: 'Bento', desc: 'Seen and Like in tinted boxes, one under the other.' },
+  { id: 'box', label: 'Classic box', desc: 'One box with a row each for Seen and Like.' },
 ];
 const CALC_MODES: { id: CalcMode; label: string; desc: string }[] = [
   { id: 'show', label: 'Show the maths', desc: 'What you actually get, and every step behind it (friends, combos, bosses). Tap to see why.' },

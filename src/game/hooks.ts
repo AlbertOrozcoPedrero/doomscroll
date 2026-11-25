@@ -39,11 +39,8 @@ export interface Hooks {
   comboBonus?: number;
   /** Chance (0–1) that a good post carries a combo that starts as soon as it is SEEN */
   seenComboChance?: number;
-  /** Added to the chance that a like on a good post carries an extra (sleep / next post / item / pack) */
-  likeBonusChance?: number;
   /** Extra charges per night */
   extraLikes?: number;
-  extraShares?: number;
   /** Event triggers: react to what happens in a night with actions (see events.ts) */
   on?: EventHandlers;
   /** Set by friendHooks: whose hooks these are (a friend who left tonight stops working) */
@@ -74,7 +71,7 @@ export interface Hooks {
 export const applySeen = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.seen ? h.seen(acc, post, s) : acc), v);
 export const applyLike = (hooks: Hooks[], v: number, post: Post, s: HookState) => hooks.reduce((acc, h) => (h.like ? h.like(acc, post, s) : acc), v);
 export const product = (hooks: Hooks[], key: 'sleepMult' | 'batteryMult') => hooks.reduce((acc, h) => acc * (h[key] ?? 1), 1);
-export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'extraShares' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'likeBonusChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
+export const sum = (hooks: Hooks[], key: 'comboBonus' | 'extraLikes' | 'foresee' | 'freeRefreshes' | 'seenComboChance' | 'packItemChance') => hooks.reduce((acc, h) => acc + (h[key] ?? 0), 0);
 export const typeWeightMult = (hooks: Hooks[], t: TypeId) => hooks.reduce((acc, h) => acc * (h.typeWeight ? h.typeWeight(t) : 1), 1);
 export const sleepFlat = (hooks: Hooks[], p: Post) => hooks.reduce((acc, h) => acc + (h.sleepFlat ? h.sleepFlat(p) : 0), 0);
 

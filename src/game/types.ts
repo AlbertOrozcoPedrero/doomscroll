@@ -69,33 +69,6 @@ export interface ActiveCombo extends Combo {
   sourceEmoji: string;
 }
 
-/**
- * A post's bonus: what sharing it gives (every post), or the extra a like gives (some posts).
- *   dopamine  +🧠
- *   sleep     −sleepiness
- *   next      "The next [X] post: Mult ×2 / +10 🧠" (waits until a post of that category shows up tonight); shares also give a little 🧠
- *   item      a free item (goes to your bag)
- *   pack      a free pack (opens right away, like in the shop)
- * 'combo' / 'battery' / 'likes' are retired: only old saved posts still carry them.
- */
-export type BonusKind = 'dopamine' | 'sleep' | 'next' | 'item' | 'pack';
-export type ShareKind = BonusKind | 'combo' | 'battery' | 'likes';
-export interface ShareEffect {
-  kind: ShareKind;
-  /** 🧠 you get right away (dopamine and next shares; old combo shares) */
-  brains?: number;
-  /** 🧠 for dopamine, sleepiness removed for sleep; (old: % battery, likes, the combo's Mult) */
-  amount: number;
-  /** next: the category, and its Mult or flat 🧠 */
-  next?: { type: TypeId; mult?: number; add?: number };
-  /** item: the item key */
-  item?: string;
-  /** pack: the pack id (shop.ts PACKS) */
-  pack?: string;
-  /** A second bonus on top (rare / viral posts, sometimes) */
-  also?: ShareEffect;
-}
-
 /** One line of a post's value breakdown: "+2 · 📸 Snappy", "×2 · Rare"… */
 export interface Step {
   source: string;
@@ -119,7 +92,7 @@ export interface NightBuff {
 
 /** Sunday (major) bosses, then Saturday (minor, easier) bosses */
 export type MajorBossId = 'muted' | 'lowpower' | 'burnout' | 'fatigue' | 'overexposed';
-export type MinorBossId = 'adbreak' | 'lateshift' | 'slump' | 'dimscreen' | 'quietchat';
+export type MinorBossId = 'adbreak' | 'lateshift' | 'slump' | 'dimscreen';
 export type BossId = MajorBossId | MinorBossId;
 export type BossTier = 'minor' | 'major';
 export type DayRecord = 'played' | 'skipped';
@@ -199,15 +172,8 @@ export interface Post {
    *  Friends, combos, items and bosses change what you actually get, but aren't shown on the post. */
   ownView?: number;
   ownLike?: number;
-  /** 🧠 a share adds from its category's post upgrades */
-  shareUp?: number;
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
-  /** Bonus for sharing this post with a friend of its category */
-  share: ShareEffect | null;
-  /** Extra a like gives on top of its 🧠 (some posts; never with a combo) */
-  likeBonus?: ShareEffect | null;
-  shared: boolean;
   seen: boolean;
   liked: boolean;
   /** The deck card this post was dealt from (none: an interruption, or a night without a deck) */
@@ -285,10 +251,6 @@ export interface PostSpec {
   rarity?: Rarity;
   /** null = no combo; leave out to roll */
   combo?: Combo | null;
-  /** null = no share bonus; leave out to roll */
-  share?: BonusKind | null;
-  /** null = no like extra; leave out to roll */
-  likeBonus?: BonusKind | null;
   /** A playable ad with this minigame */
   playable?: string;
   /** Base values (before rarity) */
@@ -355,7 +317,7 @@ export interface SaveData {
   upgradeMode?: 'packs' | 'vouchers';
   /** This week's vouchers (account upgrades): rolled once a week, kept until bought */
   vouchers?: { week: number; offers: ShopOffer[] };
-  /** Seen / liked / shared by category over the whole run (for "most seen…" effects later) */
+  /** Seen / liked by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;
   /** Counters that last the run (some friends read them) */
   runCounters?: RunCounters;
@@ -390,8 +352,6 @@ export interface NightState {
   likedCount: number;
   comboHits: number;
   typeSeen: Partial<Record<TypeId, number>>;
-  /** Share charges left tonight (each share also needs a friend of the post's category) */
-  shareCharges: number;
   activeCombos: ActiveCombo[];
   bestPost: { caption: string; emoji: string; amount: number } | null;
   ended: NightEnd | null;
@@ -411,10 +371,6 @@ export interface NightState {
   buffs: NightBuff[];
   boss: BossId | null;
   typeLiked: Partial<Record<TypeId, number>>;
-  /** Shares tonight by category */
-  typeShared?: Partial<Record<TypeId, number>>;
-  /** Friends you've already shared a post with tonight (one each) */
-  sharedTo: string[];
   /** Run changes earned tonight (category / feed levels): already active, saved when the night is banked */
   runDelta: RunDelta;
   /** What event triggers did tonight (newest last, capped) */
@@ -484,7 +440,6 @@ export interface NightResult {
   boss: BossId | null;
   typeSeen: Partial<Record<TypeId, number>>;
   typeLiked: Partial<Record<TypeId, number>>;
-  typeShared?: Partial<Record<TypeId, number>>;
   runDelta: RunDelta;
   /** 🧠 friends add when the night ends (already in earned / total), by friend */
   endBonus?: { source: string; amount: number }[];
@@ -568,5 +523,4 @@ export interface RunInfo {
 export interface RunCounts {
   seen: Partial<Record<TypeId, number>>;
   liked: Partial<Record<TypeId, number>>;
-  shared: Partial<Record<TypeId, number>>;
 }

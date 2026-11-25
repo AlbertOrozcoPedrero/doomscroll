@@ -12,9 +12,9 @@ export type PlayableEffect =
 
 /** Friend roles with numbers in friendFx (see friends.ts) */
 export type FriendFxId =
-  | 'catAdd' | 'pairAdd' | 'pairMult' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
-  | 'gambler' | 'icecream' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'psychic' | 'loner' | 'stuntkid' | 'grandma'
-  | 'minimalist' | 'likesaver' | 'sharesaver' | 'sponsor' | 'planner' | 'trendsetter'
+  | 'catAdd' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
+  | 'gambler' | 'icecream' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'loner' | 'stuntkid' | 'grandma'
+  | 'minimalist' | 'likesaver' | 'sponsor' | 'planner' | 'trendsetter'
   | 'earlybird' | 'hacker'
   | 'stan' | 'witch' | 'picky' | 'shopaholic' | 'nostalgic'
   | 'dreamer' | 'coach' | 'littlebro'
@@ -22,15 +22,11 @@ export type FriendFxId =
 
 /**
  * Feature flags: a feature that's off is hidden (its button) and never rolled (its bonus); its code stays.
- *   share      the Share button and every post's share bonus
- *   likeBonus  a like's extra (less sleepiness, the next post, an item, a pack)
  *   battery    the phone's battery: swipes drain it, 0% ends the night. Off: no battery at all (hidden, never drains,
  *              battery items / upgrade / bosses / skip reward not offered; battery rewards in minigames are
  *              left out and battery penalties of location events become sleepiness instead)
  */
 export interface Features {
-  share: boolean;
-  likeBonus: boolean;
   battery: boolean;
 }
 
@@ -73,7 +69,7 @@ export interface Balance {
   /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
-  start: { likes: number; shares: number; battery: number; foresee: number };
+  start: { likes: number; battery: number; foresee: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; battery: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
@@ -136,12 +132,10 @@ export interface Balance {
     /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
     espressoSleep: number;
     energyDrinkSleep: number;
-    /** Charges, tonight: Like Coupon / Like Bundle / Like Storm, Share Pass / Share Spree */
+    /** Charges, tonight: Like Coupon / Like Bundle / Like Storm */
     likeCouponLikes: number;
     likeBundleLikes: number;
     likeStormLikes: number;
-    sharePassShares: number;
-    shareSpreeShares: number;
     /** Dopamine Hit: + this share of tonight's target */
     dopamineHitPct: number;
     /** Double Down / Big Double Down: doubles tonight's 🧠 so far, adding at most this (All In: no max) */
@@ -231,10 +225,9 @@ export interface Balance {
   /**
    * Friend effects, by role (see friends.ts: the roster is generated from roles): the number each one uses.
    * Friends don't level up: you can have each friend once.
-   *   catAdd   common: [see] / [like] / [share] +N on one category
-   *   pairAdd  uncommon: +N on a pair of categories      pairMult  uncommon: ×N on a pair
-   *   charge   +N likes / shares every night   perFriend +N per friend you have
-   *   anyAdd   uncommon: [see] / [like] / [share] any post +N                 anyMult   legend (your dad): [see] every post ×N
+   *   catAdd   common: [see] / [like] +N on one category
+   *   charge   +N likes every night   perFriend +N per friend you have
+   *   anyAdd   uncommon: [see] / [like] any post +N                 anyMult   legend (your dad): [see] every post ×N
    *   remove   rare: a bad category never shows up
    * Most friends have one role each, named after the friend; their other fixed numbers are in friendRules.
    */
@@ -245,8 +238,6 @@ export interface Balance {
     gamblerEvery: number;
     /** The Regular: every Nth like */
     regularEvery: number;
-    /** The Psychic: the post of the night to like and share */
-    psychicSlot: number;
     /** The Stunt Kid: likes it costs every night */
     stuntLikes: number;
     /** The Hacker: posts first..last count their Seen twice */
@@ -484,34 +475,7 @@ export interface Balance {
     sameTypeChance: number;
   };
 
-  /**
-   * Sharing a post with a friend of its category (one share per friend per night). Every post has one
-   * share bonus, rolled with `weights`: 🧠, less sleepiness, "the next [X] post", a free item or a free pack.
-   */
-  share: {
-    weights: Record<'dopamine' | 'sleep' | 'next' | 'item' | 'pack', number>;
-    /** 🧠 = post's base like × this (at least `dopamineMin`) */
-    dopamineMult: number;
-    dopamineMin: number;
-    /** The "next" share also gives a little 🧠 now: base like × this (at least `nextBrainsMin`) */
-    nextBrainsMult: number;
-    nextBrainsMin: number;
-    /** Sleepiness removed */
-    sleep: number;
-  };
-  /**
-   * Likes can carry an extra too (same kinds as shares, the good ones rarer): `chance` of a good post
-   * (never one with a combo). A like with an item / pack / next extra gives `combo.likeFactor` of its 🧠.
-   */
-  likeBonus: { chance: number; weights: Record<'sleep' | 'next' | 'item' | 'pack', number>; sleep: number };
-  /**
-   * Rare / viral posts give better bonuses: next / item / pack weigh × `goodMult` on their share and like
-   * extra, their like carries an extra more often (`likeChance`), and `double` is the chance of a second bonus.
-   */
-  rareBonus: { goodMult: { rare: number; trending: number; viral: number }; likeChance: { rare: number; trending: number; viral: number }; double: { rare: number; trending: number; viral: number } };
-  /** "The next [X] post" effects (shares, likes): a Mult or a flat 🧠, on the post's own category or another good one */
-  next: { mults: number[]; adds: number[]; addChance: number; sameTypeChance: number };
-  /** Free packs (shares, likes, events): how likely each tier is (kinds use packs.kinds weights) */
+  /** Free packs (events, prizes): how likely each tier is (kinds use packs.kinds weights) */
   giftPacks: { tierWeights: { basic: number; trending: number; viral: number } };
 
   /** "Show more / less <type>": each level is ±stepPct frequency (linear, e.g. 5% per level) */
@@ -519,7 +483,7 @@ export interface Balance {
 
   /** Category upgrades: flat 🧠 per level on posts of that category, when SEEN or when LIKED (good categories only) */
   /** Post upgrades (Boost pack): per level of a category, on its posts */
-  categoryPerk: { seenPerLevel: number; likePerLevel: number; sharePerLevel: number; maxLevel: number; goingViralWeight: number };
+  categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number; goingViralWeight: number };
 
   costs: {
     growth: number;
@@ -543,7 +507,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
   // deck redesign (Nov 2026): off for now, the code stays
-  features: { share: false, likeBonus: false, battery: false },
+  features: { battery: false },
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
@@ -558,7 +522,7 @@ export const BASE: Balance = {
     spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
   },
-  start: { likes: 5, shares: 1, battery: 100, foresee: 0 },
+  start: { likes: 5, battery: 100, foresee: 0 },
   perLevel: { likes: 1, battery: 15, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
@@ -583,8 +547,6 @@ export const BASE: Balance = {
     likeCouponLikes: 1,
     likeBundleLikes: 2,
     likeStormLikes: 3,
-    sharePassShares: 1,
-    shareSpreeShares: 2,
     dopamineHitPct: 0.1,
     doubleDownMax: 50,
     bigDoubleDownMax: 100,
@@ -651,8 +613,6 @@ export const BASE: Balance = {
   friendFx: {
     // toned down: friends were too strong
     catAdd: 2,
-    pairAdd: 3,
-    pairMult: 1.5,
     charge: 1,
     // The Networker / Clout Chaser / Connector: +N per friend you have (themselves included)
     perFriend: 3,
@@ -674,13 +634,11 @@ export const BASE: Balance = {
     glowguru: 0, // rare posts go viral
     doomer: 1, // [see] +N per bad post seen tonight
     tarot: 1, // items every night
-    psychic: 1, // legend item for the 6th post liked + shared
     loner: 0.35, // ×(1 + N per empty friend slot)
     stuntkid: 6, // [see] +N, −2 likes
     grandma: 0, // no bosses
     minimalist: 1, // [like] +N per like left
     likesaver: 10, // +N 🧠 per like left at night end
-    sharesaver: 10, // per share left
     sponsor: 8, // +N 🧠 at night end
     planner: 10, // [like] +N on the category of the night
     trendsetter: 1.5, // ×N on the category of the night
@@ -702,7 +660,7 @@ export const BASE: Balance = {
     ghost: 0, // unfriend after 2 nights: clone a friend
   },
 
-  friendRules: { gamblerEvery: 8, regularEvery: 6, psychicSlot: 6, stuntLikes: 2, hackerSlots: [2, 5], situationshipLeave: 1 / 6, ramenDecay: 0.01, partyMult: 2, bonesMinPct: 0.75, bonesSleep: 0.5, ghostNights: 2 },
+  friendRules: { gamblerEvery: 8, regularEvery: 6, stuntLikes: 2, hackerSlots: [2, 5], situationshipLeave: 1 / 6, ramenDecay: 0.01, partyMult: 2, bonesMinPct: 0.75, bonesSleep: 0.5, ghostNights: 2 },
 
   target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
 
@@ -790,18 +748,13 @@ export const BASE: Balance = {
 
   combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
-  share: { weights: { dopamine: 4, sleep: 1.5, next: 2.5, item: 1.5, pack: 0.6 }, dopamineMult: 2, dopamineMin: 10, nextBrainsMult: 0.5, nextBrainsMin: 2, sleep: 15 },
-  // about 1 like in 4 on a good post carries an extra (items and packs much rarer than on shares)
-  likeBonus: { chance: 0.25, weights: { sleep: 3, next: 2.5, item: 1, pack: 0.2 }, sleep: 8 },
-  rareBonus: { goodMult: { rare: 2, trending: 3, viral: 4 }, likeChance: { rare: 0.5, trending: 0.65, viral: 0.85 }, double: { rare: 0.2, trending: 0.35, viral: 0.5 } },
-  next: { mults: [2, 2, 3], adds: [8, 10, 12, 15], addChance: 0.5, sameTypeChance: 0.6 },
   giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
 
   // [Category] Trend offers: +10% of that category per one used, up to 10 (+100%)
   typeBias: { stepPct: 0.1, maxLevel: 10, minWeight: 0.05 },
 
-  categoryPerk: { seenPerLevel: 2, likePerLevel: 3, sharePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
+  categoryPerk: { seenPerLevel: 2, likePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
 
   // in clout (Balatro vouchers are $10)
   costs: {
@@ -852,7 +805,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
     overrides: {
       shop: { free: true, maxRefreshes: 99 },
-      start: { likes: BASE.start.likes + 1, shares: BASE.start.shares + 1 },
+      start: { likes: BASE.start.likes + 1 },
     },
   },
 };

@@ -5,7 +5,6 @@
 import { combo, makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { applyResult } from '../../game/engine';
 
-const share = { kind: 'dopamine' as const, amount: 10 };
 
 describe('like', () => {
   it('collects the like, uses a like, floats the reward', () => {
@@ -17,27 +16,6 @@ describe('like', () => {
     expect(st.fx).toContainEqual({ type: 'float', amount: 9, label: 'heart' });
     st.getState().like(); // can't like twice
     expect(st.getState().night.earned).toBe(9);
-  });
-});
-
-describe('share', () => {
-  it('needs the share sheet open and a friend of the same category', () => {
-    const save = makeSave({ friends: ['food-see'] }); // 'food-see' = food
-    const pets = makeNightStore(save, { current: postOf({ type: 'pets', share }), earned: 0 });
-    pets.getState().open('share');
-    pets.getState().shareTo('food-see');
-    expect(pets.getState().night.earned).toBe(0);
-
-    const food = makeNightStore(save, { current: postOf({ type: 'food', share }), earned: 0 });
-    food.getState().shareTo('food-see'); // sheet not open: ignored
-    expect(food.getState().night.earned).toBe(0);
-    food.getState().open('share');
-    food.getState().shareTo('food-see');
-    const n = food.getState().night;
-    expect(n.earned).toBe(10);
-    expect(n.sharedTo).toEqual(['food-see']);
-    expect(n.posts[n.index].shared).toBe(true);
-    expect(food.getState().overlay).toBe(null);
   });
 });
 

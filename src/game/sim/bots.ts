@@ -2,10 +2,10 @@
  * Bots for the simulation lab.
  *
  *  - random     : taps whatever, buys whatever it can afford. The floor: if it wins often, the game is too easy.
- *  - greedy     : sensible taps (likes good posts while it has likes, shares when it can,
+ *  - greedy     : sensible taps (likes good posts while it has likes,
  *                 sleeps right before the night would end). Shop: buys what helps TONIGHT the most per 🧠
  *                 (a paired what-if of tomorrow night with and without the purchase).
- *  - lookahead  : plans its likes / shares on the upcoming feed (the posts are deterministic), values
+ *  - lookahead  : plans its likes on the upcoming feed (the posts are deterministic), values
  *                 permanent upgrades over the nights left, refreshes, and skips a night when the skip
  *                 is worth more than playing (or the night looks lost).
  *  - archetypes : lookahead players with a taste: a category specialist, a friend collector, a hoarder
@@ -17,9 +17,6 @@ import {
   Ctx,
   isInteractive,
   likeCurrent,
-  shareBrains,
-  shareCurrent,
-  shareTargets,
   foreseeCount,
   upcomingPosts,
   useItem,
@@ -59,7 +56,6 @@ function comboWorth(p: Post, after: Post[]): number {
   if (!hit) return 0;
   return p.combo.mult > 1 ? (p.combo.mult - 1) * hit.viewReward : p.combo.add ?? 0;
 }
-const shareWorth = (p: Post) => shareBrains(p) + (p.shareUp ?? 0) + (p.share?.next ? 6 : 0) + (p.share?.item || p.share?.pack ? 10 : 0);
 
 // ---------- items ----------
 /**
@@ -134,18 +130,6 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
   }
   n = useItems(ctx, n, env, like);
   if (like) n = likeCurrent(n, ctx);
-  // share?
-  const targets = off.has('shares') ? [] : shareTargets(ctx, n);
-  if (targets.length) {
-    let share = true;
-    if (plan) {
-      const w = shareWorth(cur(n));
-      const left = n.shareCharges ?? 1;
-      const better = ahead.filter((q) => q.share && shareTargets(ctx, n, q).length && shareWorth(q) > w).length;
-      share = better * scale < left;
-    }
-    if (share) n = shareCurrent(ctx, n, targets[0]);
-  }
   return n;
 }
 
@@ -278,8 +262,6 @@ export const randomBot: Policy = {
     const off = env.off;
     if (!off.has('items') && n.items.length && r() < 0.15) n = useItem(ctx, n, Math.floor(r() * n.items.length));
     if (!off.has('likes') && r() < 0.5) n = likeCurrent(n, ctx);
-    const t = off.has('shares') ? [] : shareTargets(ctx, n);
-    if (t.length && r() < 0.5) n = shareCurrent(ctx, n, pick(r, t));
     return n;
   },
   pickCards(save, choices, picks, env) {

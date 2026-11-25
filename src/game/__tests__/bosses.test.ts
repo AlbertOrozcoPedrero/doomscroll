@@ -33,10 +33,6 @@ describe('weekend bosses', () => {
     const ad = at('adbreak');
     const normal = { ...ad, day: 5 };
     expect(typeWeight(ctxFromSave(ad), startNight(ad), 'ads')).toBeCloseTo(typeWeight(ctxFromSave(normal), startNight(normal), 'ads') * ctxFromSave(ad).b.bosses.adBreakMult);
-    const qc = at('quietchat');
-    const withFriend = { ...qc, friends: ['food-see'] };
-    expect(ctxFromSave(withFriend).shareFriends).toEqual([]);
-    expect(ctxFromSave(withFriend).hooks.length).toBe(1); // friends still work
     const dim = at('dimscreen');
     const n0 = startNight(dim);
     const n1 = nextPost(ctxFromSave(dim), n0);

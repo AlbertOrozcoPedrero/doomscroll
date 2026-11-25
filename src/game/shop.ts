@@ -109,7 +109,7 @@ const feedWeight = (key: string) => {
 /** Category upgrade keys are `${type}:see` or `${type}:like` (good categories only). */
 /** The Boost pack's rare card: every good category +1 post level */
 export const GOING_VIRAL = 'viral';
-/** Category keys: `pets` (a post upgrade: Seen + Like + Share), `viral` (all of them); old `pets:see` / `pets:like` */
+/** Category keys: `pets` (a post upgrade: Seen + Like), `viral` (all of them); old `pets:see` / `pets:like` */
 export function parseCategory(key: string): { type: TypeId; action: PerkAction } {
   const [type, action] = key.split(':');
   return { type: type as TypeId, action: action === 'like' ? 'like' : action === 'see' ? 'see' : 'post' };
@@ -158,7 +158,7 @@ export function describeChoice(kind: PackKind, key: string, save: SaveData): Cho
     icon: t.icon,
     title: `${t.label} posts · Lvl ${next}`,
     // what every post of the category gives on top, at the new level
-    description: `[type:${type}] [see] +${next * cp.seenPerLevel} [like] +${next * cp.likePerLevel} [share] +${next * cp.sharePerLevel} 🧠`,
+    description: `[type:${type}] [see] +${next * cp.seenPerLevel} [like] +${next * cp.likePerLevel} 🧠`,
   };
 }
 
@@ -346,7 +346,7 @@ export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
   return sample(rng, categoryKeys(save), pack.size, categoryWeight(b));
 }
 
-/** A free pack (won at night: shares, likes, events): its cards, ready to open. Same contents and odds as the shop's. */
+/** A free pack (won at night: events, prizes): its cards, ready to open. Same contents and odds as the shop's. */
 export function giftPack(save: SaveData, packId: string, key: string): OpenPack | null {
   const pack = PACK_MAP[packId];
   if (!pack) return null;
@@ -538,7 +538,7 @@ export function describeChange(save: SaveData, kind: PackKind, key: string): { f
     return { from: pct(l), to: pct(l + Number(dir)) };
   }
   if (kind === 'category') {
-    // post upgrades say it all in their description (Seen / Like / Share at the new level)
+    // post upgrades say it all in their description (Seen / Like at the new level)
     if (key === GOING_VIRAL || parseCategory(key).action === 'post') return null;
     const { type, action } = parseCategory(key);
     const l = categoryLevel(save, type, action);

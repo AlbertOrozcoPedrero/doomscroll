@@ -1,21 +1,18 @@
 /**
- * Seen / liked / shared by category, as a grid of tiles (tonight or the whole run).
- * The top category of each column glows gold: that's what "most seen / liked / shared" effects will read.
+ * Seen / liked by category, as a grid of tiles (tonight or the whole run).
+ * The top category of each column glows gold: that's what "most seen / liked" effects will read.
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
-import { getBalance } from '../game/balance';
 import { colors, short } from '../theme';
 import { Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 
 type Counts = Partial<Record<TypeId, number>>;
 
-// the Shared column only with the Share feature on (balance → features)
-const STATS: { key: 'seen' | 'liked' | 'shared'; icon: IconName }[] = [
+const STATS: { key: 'seen' | 'liked'; icon: IconName }[] = [
   { key: 'seen', icon: 'eye' },
   { key: 'liked', icon: 'heart' },
-  ...(getBalance().features.share ? [{ key: 'shared' as const, icon: 'share' as IconName }] : []),
 ];
 
 /** The category with the most of a stat (null when it's all zero or a tie for first). */
@@ -25,9 +22,9 @@ export function topCategory(c: Counts): TypeId | null {
   return e[0][0];
 }
 
-export function CategoryGrid({ seen = {}, liked = {}, shared = {}, testID }: { seen?: Counts; liked?: Counts; shared?: Counts; testID?: string }) {
-  const data = { seen, liked, shared };
-  const top = { seen: topCategory(seen), liked: topCategory(liked), shared: topCategory(shared) };
+export function CategoryGrid({ seen = {}, liked = {}, testID }: { seen?: Counts; liked?: Counts; testID?: string }) {
+  const data = { seen, liked };
+  const top = { seen: topCategory(seen), liked: topCategory(liked) };
   return (
     <View style={styles.grid} testID={testID}>
       {TYPES_DISPLAY.map((t) => {

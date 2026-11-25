@@ -24,7 +24,7 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
           <IconLabel icon="bag" text="Items" size={20} weight="900" iconColor={ICON_COLOR.bag} />
           <Text style={styles.count}>{slots >= UNLIMITED_SLOTS ? items.length : `${items.length}/${slots}`}</Text>
         </View>
-        <Text style={styles.sub}>Each item can be used once. Get more from shares, likes, events, Item packs or by skipping nights.</Text>
+        <Text style={styles.sub}>Each item can be used once. Get more from events, Item packs or by skipping nights.</Text>
         {items.length === 0 && <Text style={styles.empty}>Your bag is empty.</Text>}
         {itemStacks(items).map(({ key, count, index: i }) => {
           const it = itemInfo(key);

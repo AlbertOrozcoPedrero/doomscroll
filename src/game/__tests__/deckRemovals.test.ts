@@ -18,7 +18,6 @@ const REMOVED_FRIENDS = ['mum', 'groupchat', 'hallmonitor', 'connector', 'zen', 
 describe('friends', () => {
   it('those about shares, reports, saves, follows, category weights and removed categories are gone', () => {
     for (const id of REMOVED_FRIENDS) expect(FRIEND_MAP[id]).toBeUndefined();
-    expect(FRIENDS.some((f) => f.role === 'pairAdd' || f.role === 'pairMult')).toBe(false);
     expect(FRIENDS.some((f) => f.id.endsWith('-share'))).toBe(false);
   });
 

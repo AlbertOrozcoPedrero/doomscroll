@@ -28,74 +28,7 @@ describe('"the next [X] post"', () => {
   });
 });
 
-describe('likes with an extra', () => {
-  it('a like with an item extra puts the item in the bag', () => {
-    const ctx = ctxFromSave(save);
-    const post = postOf({ type: 'pets', likeBonus: { kind: 'item', amount: 0, item: 'espresso' } });
-    const n = likeCurrent(makeNight(save, { current: post, items: [] }), ctx);
-    expect(n.items).toEqual(['espresso']);
-  });
-  it('a like with a pack extra queues the pack, and the store opens it with the pack flow', () => {
-    const st = makeNightStore(save, { current: postOf({ type: 'pets', likeBonus: { kind: 'pack', amount: 0, pack: 'items' } }) });
-    st.getState().like();
-    expect(st.getState().overlay).toBe('prize');
-    expect(st.getState().prize?.pack.kind).toBe('items');
-    expect(st.getState().prize?.pack.name).toBe('Free Item Pack');
-    expect(st.getState().night.pendingPacks ?? []).toHaveLength(0);
-  });
-});
-
-describe('two free packs', () => {
-  it('stack: pick from the first, then the second opens', () => {
-    const post = postOf({ type: 'pets', likeBonus: { kind: 'pack', amount: 0, pack: 'items', also: { kind: 'pack', amount: 0, pack: 'feed' } } });
-    const st = makeNightStore(save, { current: post });
-    st.getState().like();
-    expect(st.getState().prize?.pack.kind).toBe('items');
-    expect(st.getState().prize?.queued).toBe(1);
-    const first = st.getState().prize!.choices[0];
-    st.getState().pickPrize(first.key);
-    expect(st.getState().night.items).toContain(first.key);
-    expect(st.getState().overlay).toBe('prize');
-    expect(st.getState().prize?.pack.kind).toBe('feed');
-    expect(st.getState().prize?.queued).toBe(0);
-    st.getState().closePrize();
-    expect(st.getState().overlay).toBeNull();
-  });
-
-  it('never open during a location event: they wait until it is over', () => {
-    jest.useFakeTimers();
-    const st = makeNightStore(makeSave({ location: 'bathroom' }), { locEvent: { id: 'bathroom.knock', at: 0 }, current: postOf({ type: 'pets', likeBonus: { kind: 'pack', amount: 0, pack: 'items' } }) });
-    st.getState().maybeStartEvent();
-    expect(st.getState().event).not.toBeNull();
-    st.getState().like();
-    expect(st.getState().overlay).toBeNull();
-    expect(st.getState().night.pendingPacks).toHaveLength(1);
-    // the event times out → the pack opens
-    jest.advanceTimersByTime(BASE.locationEvents.events['bathroom.knock'].seconds * 1000 + 10);
-    st.getState().eventCheck();
-    expect(st.getState().overlay).toBe('prize');
-    jest.useRealTimers();
-  });
-
-  it('a location event waits while a pack (or a playable ad, a sheet…) is open', () => {
-    const st = makeNightStore(makeSave({ location: 'bathroom' }), { locEvent: { id: 'bathroom.knock', at: 0 }, current: postOf({ type: 'pets', likeBonus: { kind: 'pack', amount: 0, pack: 'items' } }) });
-    st.getState().like();
-    expect(st.getState().overlay).toBe('prize');
-    st.getState().maybeStartEvent();
-    expect(st.getState().event).toBeNull();
-    st.getState().closePrize();
-    expect(st.getState().event?.id).toBe('bathroom.knock');
-  });
-});
-
 describe('free packs', () => {
-  it('a pack item won at night (like, share, event, pack card) is opened, not put in the bag', () => {
-    const st = makeNightStore(save, { current: postOf({ type: 'pets', likeBonus: { kind: 'item', amount: 0, item: 'mysterypack' } }), items: [] });
-    st.getState().like();
-    expect(st.getState().night.items).toEqual([]);
-    expect(st.getState().overlay).toBe('prize');
-  });
-
   it('have the same kind of cards as the shop pack', () => {
     for (const id of ['items', 'feed', 'phone', 'friends', 'friends-viral', 'items-trending']) {
       const open = giftPack(save, id, `t-${id}`)!;
@@ -111,24 +44,5 @@ describe('the bag', () => {
     const st = itemStacks(['espresso', 'powerbank', 'espresso']);
     expect(st.find((x) => x.key === 'espresso')).toEqual({ key: 'espresso', count: 2, index: 0 });
     expect(st[0].key).toBe('powerbank'); // battery family first
-  });
-});
-
-describe('two rewards', () => {
-  it('a like or a share never gives the same thing twice', () => {
-    const ctx = ctxFromSave(save);
-    const n = makeNight(save);
-    let doubles = 0;
-    for (let i = 0; i < 600; i++) {
-      const p = generatePost(ctx, n, 5000 + i, { type: 'pets', rarity: 'viral' });
-      for (const e of [p.share, p.likeBonus]) {
-        if (!e?.also) continue;
-        doubles++;
-        const a = e, b = e.also;
-        const same = a.kind === b.kind && (a.kind === 'dopamine' || a.kind === 'sleep' || (a.kind === 'next' && a.next?.type === b.next?.type) || (a.kind === 'item' && a.item === b.item) || (a.kind === 'pack' && a.pack === b.pack));
-        expect(same).toBe(false);
-      }
-    }
-    expect(doubles).toBeGreaterThan(50);
   });
 });

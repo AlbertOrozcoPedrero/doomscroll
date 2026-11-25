@@ -31,13 +31,12 @@ export const BOSSES: BossDef[] = [
   { id: 'lateshift', tier: 'minor', name: 'Late Shift', icon: '🥱', description: `Every post: +${X.lateShiftSleep}% sleepiness` },
   { id: 'slump', tier: 'minor', name: 'Saturday Slump', icon: '😑', description: `Every post: [both] [mult:${X.slumpMult}] (rounded down)` },
   { id: 'dimscreen', tier: 'minor', name: 'Dim Screen', icon: '🔅', description: `Battery drains ×${X.dimBatteryMult} as fast` },
-  { id: 'quietchat', tier: 'minor', name: 'Friends Busy', icon: '💤', description: "No sharing tonight (your friends' effects still work)" },
 ];
 export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Record<BossId, BossDef>;
 
 /** Random boss order for a run (each boss of that tier once, one per week). */
 /** Bosses no longer rolled (deck redesign): Ad Break (ads more often) and Friends Busy (no sharing); their code stays */
-export const OFF_BOSSES: BossId[] = ['adbreak', 'quietchat'];
+export const OFF_BOSSES: BossId[] = ['adbreak'];
 
 /** Bosses about the battery (Low Power Mode, Dim Screen): not rolled while the battery is off (feature flag).
  *  With fewer bosses than weeks, they repeat (bossFor goes round the order). */

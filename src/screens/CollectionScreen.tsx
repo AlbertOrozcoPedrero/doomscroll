@@ -4,7 +4,7 @@
  *   tabs      Friends · Items · Upgrades · Bosses (with counts)
  *   group     one chip per group (what kind of effect), with counts; tap again to clear
  *   category  icon-only category chips: show what mentions any of the picked categories
- *   value     Seen / Like / Share chips: show what touches any of them
+ *   value     Seen / Like chips: show what touches any of them
  *   sort      Group (sections) · Rarity (sections) · A–Z (one list); sections fold up when tapped
  *
  * No search bar: a couple of taps narrow dozens of entries down to a handful.
@@ -33,7 +33,7 @@ const SORTS: { id: SortBy; label: string }[] = [
   { id: 'rarity', label: 'Rarity' },
   { id: 'name', label: 'A–Z' },
 ];
-const VALUES: ValueTag[] = ['see', 'like', 'share'];
+const VALUES: ValueTag[] = ['see', 'like'];
 
 export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void }) {
   const insets = useSafeAreaInsets();

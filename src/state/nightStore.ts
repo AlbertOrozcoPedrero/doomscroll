@@ -21,8 +21,6 @@ import {
   likeCurrent,
   nextPost,
   revive,
-  shareCurrent,
-  shareTargets,
   startNight,
   tick,
   useItem,
@@ -41,7 +39,7 @@ import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 export type NightTab = 'foryou' | 'friends';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'outro-battery' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'items' | 'options' | 'active' | 'share' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
+export type NightOverlay = null | 'items' | 'options' | 'active' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
 
 /** A deck item being used (overlay 'deckPick'): its bag index, the posts it shows and the ones you picked */
 export interface DeckPick {
@@ -89,7 +87,7 @@ export interface EventToast {
 
 /**
  * Something to pick from, shown with the pack-opening flow: a won playable ad's free offers, or a free
- * pack (shares, likes, events). Free packs queue up in `night.pendingPacks` and open one after another.
+ * pack (events, prizes). Free packs queue up in `night.pendingPacks` and open one after another.
  */
 export interface Prize extends OpenPack {
   /** free packs still waiting after this one */
@@ -129,7 +127,6 @@ export interface NightStoreState {
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
-  shareTo(friendId: string): void;
   useItem(index: number): void;
   /** Use an item straight from the items bar (next to friends): same as useItem, without the items sheet */
   useItemFromBar(index: number): void;
@@ -328,14 +325,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (!r) return;
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
-      },
-      shareTo: (friendId) => {
-        if (get().overlay !== 'share') return; // the sheet is closing (or was never open): ignore stray taps
-        set({ overlay: null });
-        const r = act((n, ctx) => (shareTargets(ctx, n).includes(friendId) ? shareCurrent(ctx, n, friendId) : n));
-        if (!r) return;
-        fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'share' });
-        fx({ type: 'haptic', kind: 'success' });
       },
       sellItem: (index) => {
         const s = get();

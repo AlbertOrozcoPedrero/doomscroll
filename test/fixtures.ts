@@ -39,8 +39,6 @@ export function postOf(o: Partial<Post> & { type: TypeId }): Post {
     sleepDelta: 0,
     combo: null,
     boost: 1,
-    share: null,
-    shared: false,
     seen: false,
     liked: false,
     ...o,

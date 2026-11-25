@@ -113,12 +113,12 @@ export function shiftTypeBias(save: SaveData, type: TypeId, dir: 1 | -1): SaveDa
 
 /**
  * Category levels: SEEN and LIKED per category. Post upgrades (the Boost pack, Balatro's planets) raise both
- * at once ('post'), and the same level also adds to that category's Share.
+ * at once ('post').
  */
 export type PerkAction = 'see' | 'like' | 'post';
 const perkField = (a: PerkAction) => (a === 'like' ? 'catLike' : 'catSeen') as 'catSeen' | 'catLike';
 
-/** Post upgrade: +1 level (Seen, Like and Share) for each of `types`, up to the max */
+/** Post upgrade: +1 level (Seen and Like) for each of `types`, up to the max */
 export function levelUpPosts(save: SaveData, types: TypeId[]): SaveData {
   const max = runBalance(save).categoryPerk.maxLevel;
   const up = (r: Record<TypeId, number>) => ({ ...r, ...Object.fromEntries(types.map((t) => [t, Math.min(max, (r[t] ?? 0) + 1)])) }) as Record<TypeId, number>;
@@ -175,7 +175,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     runWon: false,
     weekSeen: {},
     weekLiked: {},
-    runCounts: { seen: {}, liked: {}, shared: {} },
+    runCounts: { seen: {}, liked: {} },
     firstNightDone: false,
     runOver: false,
     meta: { runs: 0, bestDay: 0, bestNight: 0, lifetimeDopamine: 0 },

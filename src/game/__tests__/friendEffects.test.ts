@@ -80,7 +80,7 @@ describe('friends: values', () => {
   });
 
   it('The Stan, The Witch, The Picky One, The Shopaholic read run counters', () => {
-    const s = makeSave({ friends: ['stan', 'witch', 'picky', 'shopaholic'], runCounts: { seen: {}, liked: { pets: 5 }, shared: {} }, runCounters: { itemsUsed: 2, refreshes: 3, packsSkipped: 1, postsSeen: 0 } });
+    const s = makeSave({ friends: ['stan', 'witch', 'picky', 'shopaholic'], runCounts: { seen: {}, liked: { pets: 5 } }, runCounters: { itemsUsed: 2, refreshes: 3, packsSkipped: 1, postsSeen: 0 } });
     expect(applyLike(hooksOf(s), 0, postOf({ type: 'pets' }), st(s, { typeLiked: { pets: 1 }, itemsUsed: 1 }))).toBe(V.stan * 6 + V.witch * 3 + V.picky * 1 + V.shopaholic * 3);
   });
 });
@@ -130,17 +130,6 @@ describe('friends: in a night', () => {
     expect(applyLike(ctx.hooks, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: left })).toBe(10);
     expect(applyLike(ctx.hooks, 10, postOf({ type: 'pets' }), { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false, night: n.left ? n : { ...n, left: [] } })).toBe(n.left?.length ? 10 : 10 + V.situationship);
     expect(applyResult(s, { ...finishNight(ctx, { ...left, ended: 'asleep' }), passed: true }).friends).toEqual([]);
-  });
-
-  it('The Psychic: like and share post 6 → a legend item', () => {
-    const s = makeSave({ friends: ['psychic'] });
-    const ctx = ctxFromSave(s);
-    const p6 = postOf({ type: 'pets', index: R.psychicSlot - 1, liked: true, shared: true });
-    const n = dispatch(ctx, ctx.hooks, makeNight(s, { items: [] }), { type: 'share', post: p6, friend: 'x' });
-    expect(n.items.length).toBe(1);
-    expect(itemInfo(n.items[0]).rarity).toBe('legend');
-    const p5 = { ...p6, index: 4 };
-    expect(dispatch(ctx, ctx.hooks, makeNight(s, { items: [] }), { type: 'share', post: p5, friend: 'x' }).items.length).toBe(0);
   });
 });
 

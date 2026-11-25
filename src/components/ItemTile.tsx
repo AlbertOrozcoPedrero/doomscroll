@@ -28,8 +28,6 @@ const ICON_BADGE: Partial<Record<ItemBadge, { icon: IconName; color: string; fil
   battery: { icon: 'battery', color: '#3ddc84' },
   zzz: { icon: 'zzz', color: '#b9a8ff' },
   heart: { icon: 'heart', color: ICON_COLOR.heart ?? '#ff3b5c', fill: true },
-  share: { icon: 'share', color: '#5ec8ff' },
-  bookmark: { icon: 'bookmark', color: '#ffd23f', fill: true },
   pack: { icon: 'pack', color: '#fff' },
   sparkle: { icon: 'sparkle', color: '#ffd23f', fill: true },
   flame: { icon: 'flame', color: '#ff4dd2', fill: true },

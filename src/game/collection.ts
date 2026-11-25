@@ -3,9 +3,9 @@
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
- *   group   what kind of effect it is (🧠 boosts, sleepiness, battery, charges, items & shares…)
- *   types   the categories it mentions ([type:x] in its text, and a friend's share category)
- *   values  which value it touches: Seen, Like and/or Share
+ *   group   what kind of effect it is (🧠 boosts, sleepiness, battery, charges, items…)
+ *   types   the categories it mentions ([type:x] in its text, and a friend's category)
+ *   values  which value it touches: Seen and/or Like
  */
 import { Hooks } from './hooks';
 import { BASE, Balance } from './balance';
@@ -17,7 +17,7 @@ import { GOOD_TYPES, ITEM_FAMILIES, itemInfo, offeredItemKeys } from './items';
 import { TypeId } from './types';
 
 export type CollectionTab = 'friends' | 'items' | 'upgrades' | 'bosses';
-export type ValueTag = 'see' | 'like' | 'share';
+export type ValueTag = 'see' | 'like';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
 export interface CollectionEntry {
@@ -57,7 +57,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
 function EFFECT_GROUPS(): GroupDef[] {
   return [
     { id: 'dopamine', label: 'Dopamine boosts' },
-    { id: 'gifts', label: 'Items & shares' },
+    { id: 'gifts', label: 'Items' },
     { id: 'combos', label: 'Combos' },
     { id: 'charges', label: 'Charges & shop' },
     { id: 'sleep', label: 'Sleepiness' },
@@ -70,12 +70,11 @@ function EFFECT_GROUPS(): GroupDef[] {
 
 const typesIn = (text: string): TypeId[] => [...new Set([...text.matchAll(/\[type:(\w+)\]/g)].map((m) => m[1] as TypeId))].filter((t) => t in TYPE_MAP);
 
-/** Which value(s) a text talks about: [see] [like] [both] (and shares, from what it reacts to) */
+/** Which value(s) a text talks about: [see] [like] [both] */
 function valuesIn(text: string, hooks?: Hooks): ValueTag[] {
   const out = new Set<ValueTag>();
   if (/\[see\]|\[both\]/.test(text)) out.add('see');
   if (/\[like\]|\[both\]/.test(text)) out.add('like');
-  if (/share/i.test(text) || hooks?.on?.share) out.add('share');
   // a hook that changes Seen / Like values but whose text doesn't say which (e.g. "Mult combos +1")
   if (hooks?.seen && !out.has('see')) out.add('see');
   if (hooks?.like && !out.has('like')) out.add('like');
@@ -85,11 +84,11 @@ function valuesIn(text: string, hooks?: Hooks): ValueTag[] {
 /** What kind of effect a friend / app has, from its hooks */
 function effectGroup(h: Hooks, text: string, special?: boolean): string {
   if (special) return 'special';
-  if (h.on?.item || h.likeBonusChance || /item/i.test(text)) return 'gifts';
+  if (h.on?.item || /item/i.test(text)) return 'gifts';
   if (h.comboBonus || h.seenComboChance) return 'combos';
   if (h.sleepMult || h.sleepFlat) return 'sleep';
   if (h.batteryMult) return 'battery';
-  if (h.extraLikes || h.extraShares || h.freeRefreshes) return 'charges';
+  if (h.extraLikes || h.freeRefreshes) return 'charges';
   if (h.typeWeight) return 'feed';
   if (h.foresee) return 'reveal';
   return 'dopamine';
@@ -106,9 +105,9 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
       name: f.title,
       description,
       rarity: f.rarity,
-      group: f.starter || f.anyCategory ? 'special' : effectGroup(hooks, description),
-      // the categories its effect names, plus who it takes shares from
-      types: f.anyCategory ? typesIn(description) : [...new Set([...f.types, ...typesIn(description)])],
+      group: f.starter ? 'special' : effectGroup(hooks, description),
+      // the categories its effect names, plus its own
+      types: [...new Set([...f.types, ...typesIn(description)])],
       values: valuesIn(description, hooks),
       look: { kind: 'friend', id: f.id },
     });

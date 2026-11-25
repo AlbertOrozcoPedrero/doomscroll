@@ -185,32 +185,11 @@ describe('items', () => {
   });
 });
 
-describe('pairs', () => {
-  it('linked effects only point at the post\'s own category or its pair partner', () => {
-    const { pairPartner } = require('../friends');
-    const s = newSave(3);
-    const ctx = ctxFromSave(s);
-    let n = startNight(s);
-    let checked = 0;
-    for (let i = 0; i < 400; i++) {
-      const p = n.posts[n.index];
-      const targets = [p.combo?.match.id, p.share?.next?.type, p.likeBonus?.next?.type].filter(Boolean);
-      for (const t of targets) {
-        if (!TYPE_MAP[p.type].positive) continue;
-        expect([p.type, pairPartner(p.type)]).toContain(t);
-        checked++;
-      }
-      n = nextPost(ctx, { ...n, battery: 100, sleepiness: 0 });
-    }
-    expect(checked).toBeGreaterThan(10);
-  });
-});
-
 describe('category counts', () => {
-  it('tonight\'s seen / liked / shared by category add up into the run', () => {
+  it('tonight\'s seen / liked by category add up into the run', () => {
     const { addRunCounts } = require('../engine');
-    const c = addRunCounts({ seen: { pets: 2 }, liked: {}, shared: { food: 1 } }, { typeSeen: { pets: 3, memes: 1 }, typeLiked: { pets: 1 }, typeShared: { food: 2 } });
-    expect(c).toEqual({ seen: { pets: 5, memes: 1 }, liked: { pets: 1 }, shared: { food: 3 } });
+    const c = addRunCounts({ seen: { pets: 2 }, liked: {} }, { typeSeen: { pets: 3, food: 1 }, typeLiked: { pets: 1 } });
+    expect(c).toEqual({ seen: { pets: 5, food: 1 }, liked: { pets: 1 } });
     const s = newSave(5);
     const ctx = ctxFromSave(s);
     let n = startNight(s);
@@ -279,12 +258,6 @@ describe('post upgrades (Boost pack)', () => {
     expect(a.catLike.pets).toBe(1);
     const v = applyChoice(a, describeChoice('category', GOING_VIRAL, a));
     for (const t of GOOD_TYPES) expect(postLevel(v, t)).toBe(t === 'pets' ? 2 : 1);
-    // a share of a levelled category pays its upgrade on top
-    const ctx = ctxFromSave(v);
-    let n = startNight(v);
-    for (let i = 0; i < 40 && !(n.posts[n.index].share && GOOD_TYPES.includes(n.posts[n.index].type)); i++) n = nextPost(ctx, n);
-    const p = n.posts[n.index];
-    expect(p.shareUp).toBe(postLevel(v, p.type) * getBalance().categoryPerk.sharePerLevel);
   });
 });
 

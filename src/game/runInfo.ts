@@ -57,7 +57,7 @@ export function runInfo(save: SaveData, friends: string[] = save.friends): RunIn
   const known = friends.filter((id) => FRIEND_MAP[id]);
   return {
     day: save.day,
-    counts: save.runCounts ?? { seen: {}, liked: {}, shared: {} },
+    counts: save.runCounts ?? { seen: {}, liked: {} },
     counters: countersOf(save),
     skipped: save.history.filter((h) => h === 'skipped').length,
     friends: known.length,

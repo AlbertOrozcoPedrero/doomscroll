@@ -8,7 +8,7 @@ export const PACK_KIND_INFO: { kind: PackKindId; name: string; icon: string }[] 
   { kind: 'friends', name: 'Friend Requests', icon: '🫂' },
   { kind: 'phone', name: 'Account Pack', icon: '❤️' },
   { kind: 'feed', name: 'Feed Pack', icon: '🎯' },
-  // post upgrades (Balatro's planets): level up a category's Seen, Like and Share
+  // post upgrades (Balatro's planets): level up a category's Seen and Like
   { kind: 'category', name: 'Boost Pack', icon: '⬆️' },
   { kind: 'items', name: 'Item Pack', icon: '🎒' },
 ];

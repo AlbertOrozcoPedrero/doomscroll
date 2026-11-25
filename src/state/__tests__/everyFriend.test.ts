@@ -9,7 +9,7 @@ import { getBalance } from '../../game/balance';
 import { TYPES } from '../../game/content';
 import { activeBoss, ctxFromSave, finishNight, foreseeCount, likeCurrent, nextPost, startNight, upcomingPosts } from '../../game/engine';
 import { dispatch } from '../../game/events';
-import { FRIEND_MAP, friendHooks, PAIRS, pairPartner } from '../../game/friends';
+import { FRIEND_MAP, friendHooks } from '../../game/friends';
 import { allItemKeys, itemInfo } from '../../game/items';
 import { countersOf, nightCategory, runInfo } from '../../game/runInfo';
 import { ensureShop, packCost } from '../../game/shop';
@@ -36,13 +36,6 @@ const stateOf = (s: SaveData, night: Partial<NightState> = {}, o: Partial<HookSt
 /** Seen / Like of a post worth 10, with these friends (and this night / state) */
 const seenOf = (s: SaveData, p: Post, night: Partial<NightState> = {}, o: Partial<HookState> = {}) => applySeen(friendHooks(s.friends, runInfo(s)), 10, p, stateOf(s, night, o));
 const likeOf = (s: SaveData, p: Post, night: Partial<NightState> = {}, o: Partial<HookState> = {}) => applyLike(friendHooks(s.friends, runInfo(s)), 10, p, stateOf(s, night, o));
-/** 🧠 a share of this post gives through friends' share handlers */
-const shareGain = (s: SaveData, p: Post) => {
-  const ctx = ctxFromSave(s);
-  const n = makeNight(s);
-  return dispatch(ctx, ctx.hooks, n, { type: 'share', post: p, friend: 'x' }).earned - n.earned;
-};
-const sharePost = (type: TypeId) => postOf({ type, share: { kind: 'dopamine', amount: 10 } });
 const other = (types: TypeId[]) => GOOD.find((t) => !types.includes(t))!;
 /** Runs an event over many dice and counts how often `hit` is true */
 const trials = (s: SaveData, night: Partial<NightState>, ev: Parameters<typeof dispatch>[3], hit: (n: NightState) => boolean, k = 60) => {
@@ -58,82 +51,41 @@ const store = (s: SaveData) => {
 const passedResult = (s: SaveData, earned = 100000) => finishNight(ctxFromSave(s), { ...makeNight(s), ended: 'asleep', earned });
 const BOSS_DAY = 7;
 
-describe('category and pair friends', () => {
+describe('category friends', () => {
   for (const t of GOOD) {
-    const o = other([t, pairPartner(t)]);
-    it(`${t}: Lurker / Fan / Spammer add +${V.catAdd} on their category only`, () => {
-      cover(`${t}-see`, `${t}-like`, `${t}-share`);
+    const o = other([t]);
+    it(`${t}: Lurker / Fan add +${V.catAdd} on their category only`, () => {
+      cover(`${t}-see`, `${t}-like`);
       expect(seenOf(save([`${t}-see`]), postOf({ type: t }))).toBe(10 + V.catAdd);
       expect(seenOf(save([`${t}-see`]), postOf({ type: o }))).toBe(10);
       expect(likeOf(save([`${t}-like`]), postOf({ type: t }))).toBe(10 + V.catAdd);
       expect(likeOf(save([`${t}-like`]), postOf({ type: o }))).toBe(10);
-      expect(shareGain(save([`${t}-share`]), sharePost(t))).toBe(V.catAdd);
-      expect(shareGain(save([`${t}-share`]), sharePost(o))).toBe(0);
-      expect(shareGain(save(), sharePost(t))).toBe(0);
-    });
-  }
-  for (const p of PAIRS) {
-    const [a, b] = p.types;
-    const o = other(p.types);
-    it(`${p.name}: Lurker / Fan / Spammer +${V.pairAdd}, Addict / Superfan / Influencer ×${V.pairMult} on both categories`, () => {
-      cover(`${p.id}-see`, `${p.id}-like`, `${p.id}-share`, `${p.id}-seex`, `${p.id}-likex`, `${p.id}-sharex`);
-      for (const t of [a, b]) {
-        expect(seenOf(save([`${p.id}-see`]), postOf({ type: t }))).toBe(10 + V.pairAdd);
-        expect(likeOf(save([`${p.id}-like`]), postOf({ type: t }))).toBe(10 + V.pairAdd);
-        expect(shareGain(save([`${p.id}-share`]), sharePost(t))).toBe(V.pairAdd);
-        expect(seenOf(save([`${p.id}-seex`]), postOf({ type: t }))).toBe(Math.round(10 * V.pairMult));
-        expect(likeOf(save([`${p.id}-likex`]), postOf({ type: t }))).toBe(Math.round(10 * V.pairMult));
-        expect(shareGain(save([`${p.id}-sharex`]), sharePost(t))).toBe(Math.round(10 * (V.pairMult - 1)));
-      }
-      expect(seenOf(save([`${p.id}-see`, `${p.id}-seex`]), postOf({ type: o }))).toBe(10);
-      expect(shareGain(save([`${p.id}-share`, `${p.id}-sharex`]), sharePost(o))).toBe(0);
     });
   }
 });
 
 describe('the other friends of the first roster', () => {
-  it('The Plug / Group Chat / Hall Monitor: +1 like / share / report every night', () => {
-    cover('plug', 'groupchat', 'hallmonitor');
+  it('The Plug: +1 like every night', () => {
+    cover('plug');
     const plain = startNight(save());
     expect(startNight(save(['plug'])).likesLeft).toBe(plain.likesLeft + V.charge);
   });
 
-  it('The Networker / Clout Chaser / Connector: +N per friend you have', () => {
-    cover('networker', 'cloutchaser', 'connector');
+  it('The Networker / Clout Chaser: +N per friend you have', () => {
+    cover('networker', 'cloutchaser');
     expect(seenOf(save(['networker', 'pets-like']), postOf({ type: 'memes' }))).toBe(10 + 2 * V.perFriend);
     expect(likeOf(save(['cloutchaser', 'pets-see']), postOf({ type: 'memes' }))).toBe(10 + 2 * V.perFriend);
-    expect(shareGain(save(['connector', 'pets-see']), sharePost('memes'))).toBe(2 * V.perFriend);
   });
 
-  it('The Zen One / Premium One / Therapist: Doom news / Ads / Your ex never show up', () => {
-    cover('zen', 'premium', 'therapist');
-    // feed posts only: playable-ad (game) posts are sponsored, not the Ads category
-    const types = (s: SaveData) => new Set(upcomingPosts(ctxFromSave(s), makeNight(s), 400).filter((p) => !p.playable).map((p) => p.type));
-    const plain = types(save());
-    for (const [id, t] of [['zen', 'news'], ['premium', 'ads'], ['therapist', 'ex']] as const) {
-      expect(plain.has(t)).toBe(true);
-      expect(types(save([id])).has(t)).toBe(false);
-    }
-  });
-
-  it('The Algorithm / Hype Beast / Reposter: +N on any post', () => {
-    cover('algorithm', 'hypebeast', 'reposter');
+  it('The Algorithm / Hype Beast: +N on any post', () => {
+    cover('algorithm', 'hypebeast');
     expect(seenOf(save(['algorithm']), postOf({ type: 'memes' }))).toBe(10 + V.anyAdd);
     expect(likeOf(save(['hypebeast']), postOf({ type: 'memes' }))).toBe(10 + V.anyAdd);
-    expect(shareGain(save(['reposter']), sharePost('memes'))).toBe(V.anyAdd);
   });
 
   it('Your dad: every post Seen ×3', () => {
     cover('dad');
     expect(seenOf(save(['dad']), postOf({ type: 'food' }))).toBe(10 * V.anyMult);
-  });
-
-  it('Your mum: takes a share of any post that gives 🧠', () => {
-    cover('mum');
-    const s = save(['mum']);
-    const n = makeNight(s);
-    expect(require('../../game/engine').shareTargets(ctxFromSave(s), n, sharePost('crypto'))).toEqual(['mum']);
-    expect(require('../../game/engine').shareTargets(ctxFromSave(save()), n, sharePost('crypto'))).toEqual([]);
   });
 
   it('The Snoop / Insider / Oracle / Your grandpa: reveal N more upcoming posts', () => {
@@ -207,17 +159,6 @@ describe('friends that read the night', () => {
     expect(got(startNight(save(['tarot'])))).toBe(got(startNight(save())) + V.tarot);
   });
 
-  it('The Psychic: like and share post 6 → a legend item', () => {
-    cover('psychic');
-    const p = postOf({ type: 'pets', index: R.psychicSlot - 1, liked: true, shared: true, share: { kind: 'dopamine', amount: 5 } });
-    const got = (s: SaveData) => {
-      const ctx = ctxFromSave(s);
-      return dispatch(ctx, ctx.hooks, makeNight(s, { items: [] }), { type: 'share', post: p, friend: 'x' }).items;
-    };
-    expect(got(save(['psychic'])).map((k) => itemInfo(k).rarity)).toEqual(['legend']);
-    expect(got(save())).toEqual([]);
-  });
-
   it('The Loner: ×(1 + N per empty slot)', () => {
     cover('loner');
     expect(seenOf(save(['loner']), postOf({ type: 'pets' }), {}, {})).toBe(Math.round(10 * (1 + V.loner * (B.friends.slots - 1))));
@@ -240,12 +181,11 @@ describe('friends that read the night', () => {
     expect(likeOf(save(['minimalist']), postOf({ type: 'pets' }), { likesLeft: 4 })).toBe(10 + 4 * V.minimalist);
   });
 
-  it('The Like / Share Saver and The Sponsor: 🧠 at night end', () => {
-    cover('likesaver', 'sharesaver', 'sponsor');
-    const total = (s: SaveData) => finishNight(ctxFromSave(s), { ...makeNight(s), ended: 'asleep', likesLeft: 2, shareCharges: 1 }).total;
+  it('The Like Saver and The Sponsor: 🧠 at night end', () => {
+    cover('likesaver', 'sponsor');
+    const total = (s: SaveData) => finishNight(ctxFromSave(s), { ...makeNight(s), ended: 'asleep', likesLeft: 2 }).total;
     const plain = total(save());
     expect(total(save(['likesaver'])) - plain).toBe(2 * V.likesaver);
-    expect(total(save(['sharesaver'])) - plain).toBe(1 * V.sharesaver);
     expect(total(save(['sponsor'])) - plain).toBe(V.sponsor);
   });
 
@@ -283,7 +223,7 @@ describe('friends that read the night', () => {
 
   it('The Stan / Witch: Like +N per like of that category / item used this run', () => {
     cover('stan', 'witch');
-    expect(likeOf(save(['stan'], { runCounts: { seen: {}, liked: { pets: 3 }, shared: {} } }), postOf({ type: 'pets' }))).toBe(10 + 3 * V.stan);
+    expect(likeOf(save(['stan'], { runCounts: { seen: {}, liked: { pets: 3 } } }), postOf({ type: 'pets' }))).toBe(10 + 3 * V.stan);
     expect(likeOf(save(['witch'], { runCounters: { itemsUsed: 2, refreshes: 0, packsSkipped: 0, postsSeen: 0 } }), postOf({ type: 'pets' }))).toBe(10 + 2 * V.witch);
   });
 

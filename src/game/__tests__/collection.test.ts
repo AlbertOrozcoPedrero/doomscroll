@@ -41,13 +41,6 @@ describe('collection', () => {
     expect(viewCollection(all, { ...base, tab: 'items', types: ['pets'] }).flatMap((s) => s.entries).map((e) => e.id)).toEqual(['tunein-pets']);
   });
 
-  it('filters by value (Seen / Like / Share)', () => {
-    const share = viewCollection(all, { ...base, tab: 'friends', values: ['share'] }).flatMap((s) => s.entries.map((e) => e.id));
-    expect(share).toContain('connector');
-    expect(share).toContain('pets-share');
-    expect(share).not.toContain('pets-see');
-  });
-
   it('sorts into group sections, rarity sections or one A–Z list', () => {
     const byGroup = viewCollection(all, { ...base, tab: 'items' });
     expect(byGroup.map((s) => s.key)).toEqual(GROUPS.items.map((g) => g.id).filter((id) => byGroup.some((s) => s.key === id)));

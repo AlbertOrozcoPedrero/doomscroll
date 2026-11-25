@@ -3,7 +3,6 @@ import { itemSellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
-import { ShareSheet } from '../components/ShareSheet';
 import { isPagerScrollLocked } from '../components/scrollLock';
 import { NightOptions } from '../components/NightOptions';
 import * as Haptics from 'expo-haptics';
@@ -33,8 +32,7 @@ import { EventCue, EventToastView, PracticeDone } from '../components/LocationEv
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
 import { PackDef } from '../game/shop';
-import { FRIEND_MAP } from '../game/friends';
-import { describePlayable, projectedTotal, shareTargets, sharesLeft, upcomingPosts } from '../game/engine';
+import { describePlayable, projectedTotal, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -314,7 +312,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // ---- playable ads ----
   const prize = useStore(store, (s) => s.prize);
   const deckPick = useStore(store, (s) => s.deckPick);
-  // a free pack right after a sheet closed (share, items): iOS can't present a modal while another is
+  // a free pack right after a sheet closed (items): iOS can't present a modal while another is
   // dismissing, so the pack opens a moment later (one pack after another stays on screen: no wait)
   const [shownPrize, setShownPrize] = useState<typeof prize>(null);
   useEffect(() => {
@@ -346,7 +344,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
   const current = night.posts[night.index];
-  // any item you get tonight (a share, an event, a game, an item…) flies into the bag button;
+  // any item you get tonight (an event, a game, an item…) flies into the bag button;
   // prize packs in the floating layout already fly their own
   const packLayout = usePrefs((p) => p.packLayout);
   // bento layout: the 'what's active' banner becomes the bento's first tile (the HUD row goes away)
@@ -370,7 +368,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
-      share: () => A().open('share'),
       items: () => A().open('items'),
       options: () => A().open('options'),
     }),
@@ -428,13 +425,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            canShare={shareTargets(ctx, night, p).length > 0}
-            shareOnlyMum={(() => {
-              const t = shareTargets(ctx, night, p);
-              return t.length > 0 && t.every((id) => FRIEND_MAP[id]?.anyCategory);
-            })()}
-            sharesLeft={sharesLeft(ctx, night)}
-            onShare={postActions.share}
             itemsCount={night.items.length}
             footer={comboFooter}
             onOpenItems={postActions.items}
@@ -542,15 +532,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         />
       )}
 
-      <ShareSheet
-        visible={overlay === 'share'}
-        post={current ?? null}
-        friends={ctx.shareFriends}
-        sharedTo={night.sharedTo}
-        targets={current ? shareTargets(ctx, night, current) : []}
-        onClose={() => A().close()}
-        onPick={(id) => A().shareTo(id)}
-      />
       <NightOptions
         visible={overlay === 'options'}
         save={save}

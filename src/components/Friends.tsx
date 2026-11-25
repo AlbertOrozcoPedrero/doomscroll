@@ -99,7 +99,7 @@ export function FriendDetails({ id, unfriendValue, onUnfriend }: { id: string; u
 
 
 /**
- * The one way a friend is shown everywhere (pack suggestions, shop offers, your friends, share sheet):
+ * The one way a friend is shown everywhere (pack suggestions, shop offers, your friends):
  * avatar (rarity badge) · name · what they do, and an optional action on the right.
  */
 export function FriendRow({ id, action, extra, trailing, dim, testID, style }: { id: string; action?: ReactNode; extra?: ReactNode; trailing?: ReactNode; dim?: boolean; testID?: string; style?: object }) {
@@ -126,11 +126,10 @@ export function FriendRow({ id, action, extra, trailing, dim, testID, style }: {
   );
 }
 
-/** A friend's categories (who you can share with) as chips. Your mum: the fake "All". */
+/** A friend's categories as chips. */
 export function FriendCategory({ id, iconOnly }: { id: string; iconOnly?: boolean }) {
   const f = FRIEND_MAP[id];
   if (!f) return null;
-  if (f.anyCategory) return <AllChip small iconOnly={iconOnly} />;
   if (!f.types.length) return null;
   return (
     <View style={{ flexDirection: 'row', gap: 3 }}>
@@ -152,7 +151,7 @@ function CategoryBadge({ type }: { type?: TypeId }) {
 function FriendBadges({ id, size }: { id: string; size: number }) {
   const f = FRIEND_MAP[id];
   if (!f) return null;
-  const cats: (TypeId | undefined)[] = f.anyCategory ? [undefined] : f.types;
+  const cats: (TypeId | undefined)[] = f.types;
   return (
     <>
       {cats.length > 0 && (
@@ -169,7 +168,6 @@ function FriendBadges({ id, size }: { id: string; size: number }) {
   );
 }
 
-/** Blue action button used on friend rows (Add friend / Share). */
 /**
  * Add a friend: an icon, no words. Add = a plus on blue; done = a check. Any other label is written out.
  */

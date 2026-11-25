@@ -2,7 +2,7 @@
  * Balance simulation lab: the run player.
  *
  * Plays whole runs (nights + mornings) with a Policy (a bot) making every decision a player makes:
- * per post (like / share / items / play), free packs and prizes,
+ * per post (like / items / play), free packs and prizes,
  * the morning shop (offers, packs, vouchers, refresh) and skipping nights.
  *
  * Every decision is logged as a `Decision` with the same shape real-player telemetry will use later
@@ -64,7 +64,6 @@ export const COMPONENTS = [
   'minigames',
   'skips',
   'likes',
-  'shares',
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
@@ -78,7 +77,6 @@ export const COMPONENT_LABEL: Record<Component, string> = {
   minigames: 'Playable ads',
   skips: 'Skipping nights',
   likes: 'Likes',
-  shares: 'Shares',
 };
 
 export interface SimParams {
@@ -155,7 +153,7 @@ export interface Env {
 export interface Policy {
   id: string;
   label: string;
-  /** One post: anything but swiping (like, share, items…). Return the night after. */
+  /** One post: anything but swiping (like, items…). Return the night after. */
   onPost(ctx: Ctx, n: NightState, env: Env, save: SaveData): NightState;
   /** Go to sleep now (before the next swipe)? */
   /** Play the playable ad on screen? */

@@ -125,7 +125,7 @@ function migrateFields(raw: Partial<SaveData>): SaveData {
       weekSeen: knownKeys(p.weekSeen),
       weekLiked: knownKeys(p.weekLiked),
       // older saves start counting from now
-      runCounts: { seen: knownKeys(p.runCounts?.seen), liked: knownKeys(p.runCounts?.liked), shared: knownKeys(p.runCounts?.shared) },
+      runCounts: { seen: knownKeys(p.runCounts?.seen), liked: knownKeys(p.runCounts?.liked) },
       meta: { ...base.meta, ...p.meta },
       deck: migrateDeck(p.deck, p.seed ?? base.seed),
       version: 5,
