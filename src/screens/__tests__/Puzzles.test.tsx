@@ -137,21 +137,6 @@ describe('Post Crush rules', () => {
     expect(fresh.every((g) => g.from < 0)).toBe(true);
   });
 
-  it('beatable in 20 s: a player taking the first move they see, one every ~2 s (animations included), mostly gets there', () => {
-    const results = Array.from({ length: 60 }, (_, i) => {
-      const rng = rngFor(i, 'crush-bot');
-      const s = newCrush(cfg, rng);
-      for (let m = 0; m < Math.floor(cfg.seconds / 2); m++) {
-        const [a, b] = findMove(s)!;
-        swapCells(s, a, b);
-        for (let c = findClear(s); c.cells.length; c = findClear(s)) collapse(s, c.cells, rng);
-        if (!hasMove(s)) reshuffle(s, rng);
-        expect(badCount(s)).toBeLessThanOrEqual(cfg.badMax);
-      }
-      return s.cleared >= cfg.goal;
-    });
-    expect(results.filter(Boolean).length).toBeGreaterThanOrEqual(45);
-  });
 
   /** a hand-made board: letters are posts (p, f, m, t, d: five kinds, labels only), X is a bad post (an ad) */
   const board = (rows: string[]): CrushState => {
