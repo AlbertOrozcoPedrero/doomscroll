@@ -140,8 +140,10 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         </Section>
 
         <Section title="Rare and viral posts">
-          <Line label="Rare" value={`${pct(b.rarity.rare, 1)} of good posts, [both] [mult:${b.rarity.rareMult}] (+${pct(b.rarity.rarePerAlgoLevel, 1)} per Algorithm Hack level)`} />
-          <Line label="Viral" value={`${pct(b.rarity.viral, 1)} of good posts, [both] [mult:${b.rarity.viralMult}] (+${pct(b.rarity.viralPerAlgoLevel, 2)} per level)`} />
+          <Line label="Rare" value={`+${b.editions.rarePoints} Points on [both] (Foil)`} />
+          <Line label="Trending" value={`+${b.editions.trendingMult} Mult on [both] (Holographic)`} />
+          <Line label="Viral" value={`[both] [mult:${b.editions.viralXMult}] after everything else (Polychrome)`} />
+          <Line label="Where from" value="Only from items that change posts of your feed (Glow Up, Hype It, Go Viral)" />
           <Line label="Better extras" value={`next / item / pack bonuses weigh ×${b.rareBonus.goodMult.rare} (rare) / ×${b.rareBonus.goodMult.viral} (viral); a like extra ${pct(b.rareBonus.likeChance.rare)} / ${pct(b.rareBonus.likeChance.viral)} of the time; a second bonus ${pct(b.rareBonus.double.rare)} / ${pct(b.rareBonus.double.viral)}`} />
         </Section>
 

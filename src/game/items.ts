@@ -7,7 +7,7 @@
  *   common    Power Bank, Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
  *   uncommon  Fast Charger, Energy Drink, Like Bundle, Trending Pack, Double Down,
  *             Friend Request, Upgrade Token, Rebrand: [Suit] (one per deck suit)
- *   rare      Like Storm, Glow Up, Viral Pack, Big Double Down,
+ *   rare      Like Storm, Glow Up, Hype It, Viral Pack, Big Double Down,
  *             Two Requests, Upgrade ×2
  *   legend    Go Viral, All In, Group Invite, Upgrade ×3
  *
@@ -43,7 +43,7 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
-export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'type' | 'lighthouse';
+export type ItemBadge = 'battery' | 'zzz' | 'heart' | 'share' | 'bookmark' | 'pack' | 'brain' | 'dad' | 'upgrade' | 'sparkle' | 'flame' | 'bolt' | 'hash' | 'type' | 'lighthouse';
 
 export interface ItemInfo {
   key: string;
@@ -143,14 +143,15 @@ const DEFS: ItemDef[] = [
   ...SUITS.map(rebrand),
   // ---- rare ----
   { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
-  { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] ([mult:${b.rarity.rareMult}])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },
+  { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] (+${b.editions.rarePoints} Points on [see] and [like])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },
   pack('viralpack', 'Viral Pack', 'rare', 'viral', 'pick 2 of 5'),
   reveal('spoileralert', 'Spoiler Alert', 'rare', (b) => b.items.revealRare),
   { id: 'bigdoubledown', family: 'dopamine', rarity: 'rare', badge: 'brain', name: 'Big Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.bigDoubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.bigDoubleDownMax }] },
   friends('tworequests', 'Two Requests', 'rare', (b) => b.items.friendsRare, false),
   upgrades('upgrade2', 'Upgrade ×2', 'rare', (b) => b.items.upgradesRare, false),
   // ---- legend ----
-  { id: 'goviral', family: 'deck', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => pickText(b, `they go [post:viral] ([mult:${b.rarity.viralMult}])`), actions: () => [], deck: { kind: 'rarity', rarity: 'viral' } },
+  { id: 'hypeit', family: 'deck', rarity: 'rare', badge: 'bolt', name: 'Hype It', description: (b) => pickText(b, `they go [post:trending] (+${b.editions.trendingMult} Mult on [see] and [like])`), actions: () => [], deck: { kind: 'rarity', rarity: 'trending' } },
+  { id: 'goviral', family: 'deck', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => pickText(b, `they go [post:viral] ([mult:${b.editions.viralXMult}] after everything else)`), actions: () => [], deck: { kind: 'rarity', rarity: 'viral' } },
   { id: 'allin', family: 'dopamine', rarity: 'legend', badge: 'brain', name: 'All In', description: () => `Doubles the 🧠 you've earned tonight (no max)`, actions: () => [{ kind: 'doubleEarned', max: 1_000_000 }] },
   friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
   reveal('crystalball', 'Crystal Ball', 'legend', (b) => b.items.revealLegend),

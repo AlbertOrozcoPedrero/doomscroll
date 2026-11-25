@@ -64,7 +64,7 @@ export type Action =
   /** + a share of tonight's target, in 🧠 */
   | { kind: 'dopamineTarget'; pct: number }
   /** The post on screen becomes rare / viral (its Seen gets the difference now, its Like when you like it) */
-  | { kind: 'postRarity'; rarity: 'rare' | 'viral' }
+  | { kind: 'postRarity'; rarity: 'rare' | 'trending' | 'viral' }
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
   | { kind: 'doubleEarned'; max: number }
   /** The post on screen is saved for free (it may come back tomorrow) */
@@ -295,14 +295,17 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     case 'postRarity': {
       const i = night.index;
       const post = night.posts[i];
-      const rank = { common: 0, rare: 1, viral: 2 } as const;
+      const rank = { common: 0, rare: 1, trending: 2, viral: 3 } as const;
       // only a good, ordinary post (no ads / promos / playable ads) that isn't already that rare
       if (!post || post.appAd || post.playable || !TYPE_MAP[post.type]?.positive || !(a.rarity in rank) || rank[a.rarity] <= rank[post.rarity]) break;
-      const m = (r: keyof typeof rank) => (r === 'viral' ? b.rarity.viralMult : r === 'rare' ? b.rarity.rareMult : 1);
-      const k = m(a.rarity) / m(post.rarity);
-      const seenExtra = Math.max(0, Math.round(post.viewReward * (k - 1)));
-      const likeReward = post.liked ? post.likeReward : Math.round(post.likeReward * k);
-      const step = (delta: number) => ({ source: `${a.rarity === 'viral' ? '🔥 Went viral' : '✨ Went rare'} (${source})`, delta, mult: k });
+      // a post already seen: the new edition's effect goes on top of what it's worth now
+      const ed = b.editions;
+      const k = a.rarity === 'trending' ? 1 + ed.trendingMult : a.rarity === 'viral' ? ed.viralXMult : 1;
+      const up = (v: number) => (v <= 0 ? v : a.rarity === 'rare' ? v + ed.rarePoints : Math.round(v * k));
+      const seenExtra = Math.max(0, up(post.viewReward) - post.viewReward);
+      const likeReward = post.liked ? post.likeReward : up(post.likeReward);
+      const label = a.rarity === 'viral' ? '🔥 Went viral' : a.rarity === 'trending' ? '⚡ Went trending' : '✨ Went rare';
+      const step = (delta: number) => ({ source: `${label} (${source})`, delta, ...(k !== 1 ? { mult: k } : {}) });
       const next: Post = {
         ...post,
         rarity: a.rarity,

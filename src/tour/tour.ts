@@ -70,7 +70,7 @@ export const TOUR_STEPS: TourStep[] = [
   swipe('to-comeback', 'Swipe up.'),
   { id: 'comeback', scene: 'night', target: ['effects'], title: 'Back again', text: 'You saved this one last night, and it came back.', wait: 'tap' },
   swipe('to-viral', 'Swipe up.'),
-  { id: 'viral', scene: 'night', target: ['effects'], title: 'Viral!', text: 'Viral posts are worth ×5, and you just got an extra like.', wait: 'tap' },
+  { id: 'viral', scene: 'night', target: ['effects'], title: 'Viral!', text: 'Viral posts multiply everything they give by ×1.5, after every other bonus.', wait: 'tap' },
   { id: 'like-viral', scene: 'night', target: ['like-button'], text: 'Like it!', wait: 'like' },
   { id: 'active', scene: 'night', target: ['active-banner'], text: 'Everything active tonight: the boss, your items, your report. Tap to look.', wait: 'open:active' },
   { id: 'active-close', scene: 'night', target: ['active-banner'], text: 'Close it.', wait: 'close' },

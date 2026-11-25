@@ -92,7 +92,7 @@ export function deckBySuit(deck: DeckCard[]): { type: TypeId; cards: DeckCard[] 
 
 /** How many cards of each rarity (ads not counted) */
 export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {
-  const out: Record<Rarity, number> = { common: 0, rare: 0, viral: 0 };
+  const out: Record<Rarity, number> = { common: 0, rare: 0, trending: 0, viral: 0 };
   for (const c of deck) if (c.type !== 'ads') out[c.rarity]++;
   return out;
 }
@@ -102,7 +102,7 @@ export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {
 /** What a deck item does to the cards you pick: make them rare / viral, or change their category */
 export type DeckChange = { kind: 'rarity'; rarity: Rarity } | { kind: 'type'; type: TypeId };
 
-const RANK: Record<Rarity, number> = { common: 0, rare: 1, viral: 2 };
+const RANK: Record<Rarity, number> = { common: 0, rare: 1, trending: 2, viral: 3 };
 
 /** Would this change do anything to the card? (never a downgrade: Glow Up on a viral post does nothing) */
 export function changes(card: DeckCard, ch: DeckChange): boolean {

@@ -72,7 +72,7 @@ interface Props {
   onOptions: () => void;
 }
 
-const RARITY_COLOR = { common: 'transparent', rare: colors.gold, viral: '#ff4dd2' } as const;
+const RARITY_COLOR = { common: 'transparent', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
 const APP_RARITY = { common: RARITY.common.color, uncommon: RARITY.uncommon.color, rare: RARITY.rare.color } as const;
 const RAIL_W = 48;
 /** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
@@ -645,10 +645,16 @@ function PostCardBase(p: Props) {
           <View style={styles.categoryRow} testID="post-type">
             {special && (
               <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
-                <Icon name={post.rarity === 'viral' ? 'flame' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
-                {/* rarity multiplies both values */}
+                <Icon name={post.rarity === 'viral' ? 'flame' : post.rarity === 'trending' ? 'bolt' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
+                {/* the edition, on both values: Rare +Points, Trending +Mult, Viral ×Mult */}
                 <ActionChip action="both" small />
-                <MultChip value={String(post.rarity === 'viral' ? getBalance().rarity.viralMult : getBalance().rarity.rareMult)} small />
+                {post.rarity === 'rare' ? (
+                  <Text style={styles.editionText}>+{getBalance().editions.rarePoints}</Text>
+                ) : post.rarity === 'trending' ? (
+                  <Text style={styles.editionText}>+{getBalance().editions.trendingMult} Mult</Text>
+                ) : (
+                  <MultChip value={String(getBalance().editions.viralXMult)} small />
+                )}
               </View>
             )}
             <TypeChip type={post.type} large center iconOnly={false} />
@@ -754,6 +760,7 @@ const styles = StyleSheet.create({
   appAd: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   appName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
+  editionText: { color: '#1a1426', fontWeight: '900', fontSize: 13 },
   appLevelUp: { color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 12, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
   appDesc: { color: '#fff', fontSize: 15, textAlign: 'center' },
   getBtn: { marginTop: 8, backgroundColor: '#0a84ff', paddingHorizontal: 34, paddingVertical: 10, borderRadius: 20 },

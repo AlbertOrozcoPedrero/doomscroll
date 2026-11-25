@@ -17,7 +17,7 @@ import { Icon, TypeIcon } from './Icons';
 import { RichText } from './Chips';
 
 /** Rare / viral, as on a post's rarity chip */
-const RARITY_TINT = { common: null, rare: colors.gold, viral: '#ff4dd2' } as const;
+const RARITY_TINT = { common: null, rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
 
 /** One post of the deck: its category (colours + icon) and, when rare / viral, a badge. */
 export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card: Pick<DeckCard, 'type' | 'rarity'>; size?: number; dim?: boolean; selected?: boolean; testID?: string }) {
@@ -30,7 +30,7 @@ export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card:
       </LinearGradient>
       {tint && (
         <View style={[styles.badge, { backgroundColor: tint }]}>
-          <Icon name={card.rarity === 'viral' ? 'flame' : 'sparkle'} size={11} color="#1a1426" strokeWidth={2.8} shadow={false} />
+          <Icon name={card.rarity === 'viral' ? 'flame' : card.rarity === 'trending' ? 'bolt' : 'sparkle'} size={11} color="#1a1426" strokeWidth={2.8} shadow={false} />
         </View>
       )}
     </View>
@@ -43,7 +43,7 @@ export function DeckView({ deck, testID }: { deck: DeckCard[]; testID?: string }
   return (
     <View style={{ gap: 12 }} testID={testID}>
       <Text style={styles.summary} testID={testID ? `${testID}-summary` : undefined}>
-        {deck.length} posts · {r.rare} rare · {r.viral} viral
+        {deck.length} posts · {r.rare} rare · {r.trending} trending · {r.viral} viral
       </Text>
       {deckBySuit(deck).map((g) => (
         <View key={g.type} style={{ gap: 6 }} testID={testID ? `${testID}-${g.type}` : undefined}>

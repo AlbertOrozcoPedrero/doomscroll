@@ -177,7 +177,8 @@ export function generatePost(
   const odds = rarityOdds(ctx.upgrades.algorithm, b);
   const rRoll = rng();
   const rarity: Rarity = spec?.rarity ?? (!def.positive ? 'common' : rRoll < odds.viral ? 'viral' : rRoll < odds.viral + odds.rare ? 'rare' : 'common');
-  const rMult = rarity === 'viral' ? b.rarity.viralMult : rarity === 'rare' ? b.rarity.rareMult : 1;
+  // editions (rare / trending / viral) apply when the post is seen (seePost), in the Points × Mult order
+  const rMult = 1;
 
   // 3. Tags (0..max, configurable)
   // Ads never carry tags.
@@ -781,6 +782,17 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     return v + add;
   };
 
+  // 🧠 = Points × Mult. Editions (Balatro style), on good posts only:
+  //   Rare: +Points first · Trending: +Mult (with the other +Mult) before combos' ×Mult · Viral: ×Mult last
+  const ed = b.editions;
+  const edited = !isSponsored(post) && isInteractive(post);
+  if (edited && post.rarity === 'rare') {
+    viewReward = addStep(viewReward, ed.rarePoints, '[icon:sparkle] Rare', viewSteps);
+    likeReward = addStep(likeReward, ed.rarePoints, '[icon:sparkle] Rare', likeSteps);
+    ownView += ed.rarePoints;
+    ownLike += ed.rarePoints;
+  }
+
   // Night buffs (items / skip rewards / events): flat bonus on the base Seen value.
   for (const bf of night.buffs) {
     if (!bf.seenAdd) continue;
@@ -831,6 +843,13 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
   viewReward = addStep(viewReward, comboAdd, '🔗 Combo', viewSteps);
+  // +Mult: Trending (and streaks), added together, before combos' ×Mult
+  const plusMult = edited && post.rarity === 'trending' ? ed.trendingMult : 0;
+  if (plusMult > 0) {
+    const label = `[icon:bolt] Trending +${ed.trendingMult} Mult`;
+    viewReward = multStep(viewReward, 1 + plusMult, label, viewSteps);
+    likeReward = multStep(likeReward, 1 + plusMult, label, likeSteps);
+  }
   if (boost > 1) {
     viewReward = multStep(viewReward, boost, '🔗 Combo', viewSteps);
     likeReward = multStep(likeReward, boost, '🔗 Combo', likeSteps);
@@ -882,6 +901,18 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
       if (rs && viewReward > 0) viewReward = multStep(viewReward, 1 + rs, `${h.label ?? 'Friend'} (counts ${rs + 1}×)`, viewSteps);
       if (rl && likeReward > 0) likeReward = multStep(likeReward, 1 + rl, `${h.label ?? 'Friend'} (counts ${rl + 1}×)`, likeSteps);
     }
+  }
+
+  // Viral: ×Mult, last of all (so it multiplies everything else)
+  if (edited && post.rarity === 'viral') {
+    viewReward = multStep(viewReward, ed.viralXMult, '[icon:flame] Viral', viewSteps);
+    likeReward = multStep(likeReward, ed.viralXMult, '[icon:flame] Viral', likeSteps);
+  }
+  // what the post itself gives (shown on it): its Points × its own edition's Mult
+  const ownM = !edited ? 1 : post.rarity === 'trending' ? 1 + ed.trendingMult : post.rarity === 'viral' ? ed.viralXMult : 1;
+  if (ownM !== 1) {
+    ownView = ownView > 0 ? Math.round(ownView * ownM) : ownView;
+    ownLike = ownLike > 0 ? Math.round(ownLike * ownM) : ownLike;
   }
 
   const seen: Post = { ...post, seen: true, viewReward, likeReward, ownView, ownLike, shareUp, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };

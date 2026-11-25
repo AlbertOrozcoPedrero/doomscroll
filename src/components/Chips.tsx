@@ -104,11 +104,13 @@ export function RarityChip({ rarity }: { rarity: RarityName }) {
   );
 }
 
-/** A post rarity (Rare / Viral) as a filled chip, same colors as on the post */
-export function PostRarityChip({ rarity }: { rarity: 'rare' | 'viral' }) {
+const EDITION_CHIP = { rare: { bg: colors.gold, fg: '#1a1300', label: 'Rare' }, trending: { bg: '#4fd1ff', fg: '#06222c', label: 'Trending' }, viral: { bg: '#ff4dd2', fg: '#fff', label: 'Viral' } } as const;
+/** A post edition (Rare / Trending / Viral) as a filled chip, same colors as on the post */
+export function PostRarityChip({ rarity }: { rarity: 'rare' | 'trending' | 'viral' }) {
+  const e = EDITION_CHIP[rarity];
   return (
-    <View style={[styles.chip, styles.small, { borderColor: 'transparent', backgroundColor: rarity === 'rare' ? colors.gold : '#ff4dd2' }]}>
-      <Text style={[styles.text, styles.smallText, { color: rarity === 'rare' ? '#1a1300' : '#fff' }]}>{rarity === 'rare' ? 'Rare' : 'Viral'}</Text>
+    <View style={[styles.chip, styles.small, { borderColor: 'transparent', backgroundColor: e.bg }]}>
+      <Text style={[styles.text, styles.smallText, { color: e.fg }]}>{e.label}</Text>
     </View>
   );
 }
@@ -155,7 +157,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
         if (k === 'kind') return <KindChip key={i} kind={v as PostKind} small />;
         if (k === 'mult') return <MultChip key={i} value={v} small />;
         if (k === 'rarity' && v in RARITY) return <RarityChip key={i} rarity={v as RarityName} />;
-        if (k === 'post' && (v === 'rare' || v === 'viral')) return <PostRarityChip key={i} rarity={v} />;
+        if (k === 'post' && (v === 'rare' || v === 'trending' || v === 'viral')) return <PostRarityChip key={i} rarity={v} />;
         if (k === 'see' || k === 'like' || k === 'share') return <ActionChip key={i} action={k} small />;
         if (k === 'both') return <ActionChip key={i} action="both" small />;
         if (k === 'app') return <AppGlyph key={i} id={v} size={Math.round(size * 1.35)} />;

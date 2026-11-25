@@ -434,6 +434,14 @@ export interface Balance {
   /** Repeat-category fatigue. decay 1 = off (default); kept for friends/bosses that may want it */
   tolerance: { decay: number; floor: number };
 
+  /**
+   * Editions (Balatro style) on a post's 🧠 = Points × Mult, Seen and Like alike:
+   *   rare      (Foil)        +rarePoints Points, first (before upgrades, combos, friends)
+   *   trending  (Holographic) +trendingMult Mult, added to the other +Mult (streaks) before combos' ×Mult
+   *   viral     (Polychrome)  ×viralXMult, last (after friends, combos, bosses, retriggers)
+   */
+  editions: { rarePoints: number; trendingMult: number; viralXMult: number };
+
   rarity: {
     rare: number;
     viral: number;
@@ -500,7 +508,7 @@ export interface Balance {
    * Rare / viral posts give better bonuses: next / item / pack weigh × `goodMult` on their share and like
    * extra, their like carries an extra more often (`likeChance`), and `double` is the chance of a second bonus.
    */
-  rareBonus: { goodMult: { rare: number; viral: number }; likeChance: { rare: number; viral: number }; double: { rare: number; viral: number } };
+  rareBonus: { goodMult: { rare: number; trending: number; viral: number }; likeChance: { rare: number; trending: number; viral: number }; double: { rare: number; trending: number; viral: number } };
   /** "The next [X] post" effects (shares, likes): a Mult or a flat 🧠, on the post's own category or another good one */
   next: { mults: number[]; adds: number[]; addChance: number; sameTypeChance: number };
   /** Free packs (shares, likes, events): how likely each tier is (kinds use packs.kinds weights) */
@@ -799,6 +807,9 @@ export const BASE: Balance = {
 
   tolerance: { decay: 1, floor: 0.25 },
 
+  editions: { rarePoints: 8, trendingMult: 2, viralXMult: 1.5 },
+
+  // (rareMult / viralMult: the old flat ×2 / ×5, unused since editions)
   rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
 
   night: {
@@ -811,7 +822,7 @@ export const BASE: Balance = {
   share: { weights: { dopamine: 4, sleep: 1.5, next: 2.5, item: 1.5, pack: 0.6 }, dopamineMult: 2, dopamineMin: 10, nextBrainsMult: 0.5, nextBrainsMin: 2, sleep: 15 },
   // about 1 like in 4 on a good post carries an extra (items and packs much rarer than on shares)
   likeBonus: { chance: 0.25, weights: { sleep: 3, next: 2.5, item: 1, pack: 0.2 }, sleep: 8 },
-  rareBonus: { goodMult: { rare: 2, viral: 4 }, likeChance: { rare: 0.5, viral: 0.85 }, double: { rare: 0.2, viral: 0.5 } },
+  rareBonus: { goodMult: { rare: 2, trending: 3, viral: 4 }, likeChance: { rare: 0.5, trending: 0.65, viral: 0.85 }, double: { rare: 0.2, trending: 0.35, viral: 0.5 } },
   next: { mults: [2, 2, 3], adds: [8, 10, 12, 15], addChance: 0.5, sameTypeChance: 0.6 },
   giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 

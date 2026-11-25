@@ -42,7 +42,11 @@ export type TagId =
   | 'gains';
 
 export type PostKind = 'text' | 'photo' | 'video';
-export type Rarity = 'common' | 'rare' | 'viral';
+/**
+ * A post's edition (Balatro style), on 🧠 = Points × Mult: Rare (Foil) +Points, Trending (Holographic) +Mult,
+ * Viral (Polychrome) ×Mult applied last. A post has one; better ones replace it (common < rare < trending < viral).
+ */
+export type Rarity = 'common' | 'rare' | 'trending' | 'viral';
 export type NightEnd = 'asleep' | 'battery';
 
 export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId };
