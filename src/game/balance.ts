@@ -138,8 +138,6 @@ export interface Balance {
     revealUncommon: number;
     revealRare: number;
     revealLegend: number;
-    /** (retired) Tune In items: offer weight × this each */
-    tuneInWeight: number;
     /** Rebrand items (one per deck suit, uncommon): offer weight × this each, so the 4 together are about as likely as 2 other uncommons */
     rebrandWeight: number;
   };
@@ -398,9 +396,6 @@ export interface Balance {
     reviveSleep: number;
   };
 
-  /** Ads: always bad, can't be interacted with. Ad Blocker multiplies their frequency per level. */
-  ads: { blockFactorPerLevel: number; maxBlockLevel: number };
-
   /** Repeat-category fatigue. decay 1 = off (default); kept for friends/bosses that may want it */
   tolerance: { decay: number; floor: number };
 
@@ -412,14 +407,8 @@ export interface Balance {
    */
   editions: { rarePoints: number; trendingMult: number; viralXMult: number };
 
-  rarity: {
-    rare: number;
-    viral: number;
-    rareMult: number;
-    viralMult: number;
-    rarePerAlgoLevel: number;
-    viralPerAlgoLevel: number;
-  };
+  /** Rare / viral odds of a post rolled without a deck card (a deck card brings its own edition) */
+  rarity: { rare: number; viral: number };
 
   night: {
     /** Sleepiness carried into a night is capped here */
@@ -455,8 +444,6 @@ export interface Balance {
     growth: number;
     likes: number;
     coffee: number;
-    algorithm: number;
-    adblock: number;
     foresee: number;
     typeBias: number;
     /** Feed tweaks get pricier more gently than other upgrades */
@@ -521,7 +508,6 @@ export const BASE: Balance = {
     revealUncommon: 8,
     revealRare: 12,
     revealLegend: 18,
-    tuneInWeight: 0.25,
     rebrandWeight: 0.5,
   },
 
@@ -686,14 +672,12 @@ export const BASE: Balance = {
   monetization: { revivesPerNight: 0, reviveSleep: 10 },
 
 
-  ads: { blockFactorPerLevel: 0.7, maxBlockLevel: 5 },
 
   tolerance: { decay: 1, floor: 0.25 },
 
   editions: { rarePoints: 8, trendingMult: 2, viralXMult: 1.5 },
 
-  // (rareMult / viralMult: the old flat ×2 / ×5, unused since editions)
-  rarity: { rare: 0.04, viral: 0.006, rareMult: 2, viralMult: 5, rarePerAlgoLevel: 0.008, viralPerAlgoLevel: 0.0025 },
+  rarity: { rare: 0.04, viral: 0.006 },
 
   night: { maxCarrySleep: 95 },
 
@@ -712,8 +696,6 @@ export const BASE: Balance = {
     growth: 1.5,
     likes: 9,
     coffee: 12,
-    algorithm: 18,
-    adblock: 10,
     foresee: 8,
     typeBias: 4,
     typeBiasGrowth: 1.25,

@@ -55,32 +55,16 @@ function comboWorth(p: Post, after: Post[]): number {
 }
 
 // ---------- items ----------
-/**
- * Tune In [type]: keep it until it pays. Use it when a waiting "next [type] post" bonus or combo would land
- * on it and the upcoming post isn't that category, or to replace a bad upcoming post (an ad).
- * Not when the night is about to end.
- */
-function tuneInNow(ctx: Ctx, n: NightState, type: TypeId): boolean {
-  if (ending(ctx, n)) return false;
-  const nextUp = n.posts[n.index + 1];
-  if (n.tunedIn?.[n.index + 1] || (nextUp && nextUp.type === type)) return false;
-  if (n.activeCombos.some((c) => c.match.kind === 'type' && c.match.id === type)) return true;
-  return !!nextUp && !good(nextUp);
-}
+/** Items: sleepiness ones when you're sleepy, dopamine ones at the end, the rest right away */
 function useItems(ctx: Ctx, n: NightState, env: Env, willLike: boolean): NightState {
   if (env.off.has('items')) return n;
   const end = ending(ctx, n);
   for (let i = n.items.length - 1; i >= 0; i--) {
     const info = itemInfo(n.items[i]);
     const fam = info.family;
-    if (fam === 'feed') {
-      if (!env.off.has('tuneIn') && info.type && tuneInNow(ctx, n, info.type)) n = useItem(ctx, n, i);
-      continue;
-    }
     const use =
       fam === 'sleep' ? n.sleepiness > 75
       : fam === 'dopamine' ? end
-      : fam === 'post' ? willLike && good(cur(n)) && cur(n).rarity === 'common'
       : true; // charges, packs, friends, upgrades: right away
     if (use) {
       const next = useItem(ctx, n, i);

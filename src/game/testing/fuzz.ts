@@ -9,7 +9,7 @@ import { Hooks } from '../hooks';
 import { runBalance } from '../locations';
 import { Difficulty, getBalance } from '../balance';
 import { TYPES } from '../content';
-import { buyUpgrade, newSave, rarityOdds } from '../economy';
+import { buyUpgrade, newSave } from '../economy';
 import {
   applyResult,
   Ctx,
@@ -128,8 +128,6 @@ export function checkSave(s: SaveData, where: string) {
   if (new Set(s.friends).size !== s.friends.length) fail('duplicate friends', where);
   if (s.items.length > b.items.slots) fail(`items ${s.items.length}`, where);
   if (s.items.some((k) => !isItemKey(k))) fail(`bad item ${s.items}`, where);
-  const odds = rarityOdds(s.upgrades.algorithm, b);
-  if (odds.rare + odds.viral > 1) fail('rarity odds > 1', where);
   // prices: non-negative multiples of the price step (or null = unavailable)
   if (s.shop) {
     const step = b.shop.priceStep;
@@ -181,8 +179,6 @@ function randomAction(r: Rng): Action {
       return { kind, rarity: r() < 0.5 ? 'rare' : 'viral' };
     case 'reveal':
       return { kind, amount: Math.round(r() * 20) - 2 };
-    case 'tuneIn':
-      return { kind, type: r() < 0.9 ? t : ('nope' as TypeId) };
     case 'leave':
       return { kind, friend: r() < 0.8 ? pick(r, ['situationship', 'pets-see', 'dad']) : 'nobody' };
   }

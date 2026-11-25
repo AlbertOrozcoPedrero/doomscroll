@@ -178,8 +178,6 @@ export interface Post {
 export interface Upgrades {
   likes: number;
   coffee: number;
-  algorithm: number;
-  adblock: number;
   /** Reveal: +1 upcoming post revealed per level */
   foresee: number;
 }
@@ -360,7 +358,6 @@ export interface NightState {
   /** Extra upcoming posts revealed tonight (items): 1 less each scroll */
   revealBonus?: number;
   /** Tune In: feed slot → the category that slot will be (set by items; survives re-rolls) */
-  tunedIn?: Record<number, TypeId>;
   /** Friends who left you tonight: they stop working now and are gone when the night is banked */
   left?: string[];
   /** Tonight's copy of your deck (deck items change it now; it's saved when the night is banked). None: the old random feed */

@@ -6,9 +6,9 @@ import { Balance, getBalance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
-import { defaultTypeRecord, rarityOdds, sleepMultiplier, typeBiasWeight } from './economy';
+import { defaultTypeRecord, sleepMultiplier, typeBiasWeight } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, biasLevel, catLevel, dispatch, GameEvent } from './events';
-import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemPost, itemWeight, randomDeckItemKey } from './items';
+import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, randomDeckItemKey } from './items';
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, FILTERS, postIs } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
@@ -92,7 +92,7 @@ export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
 
 export function typeWeight(ctx: Ctx, feed: FeedState, type: TypeId): number {
   const hooks = typeWeightMult(ctx.hooks, type);
-  if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight * Math.pow(ctx.b.ads.blockFactorPerLevel, ctx.upgrades.adblock);
+  if (type === 'ads') return hooks * TYPE_MAP.ads.baseWeight;
   // tonight's Spotlight / Mute (items or event actions)
   const tonight = (feed.buffs ?? []).reduce((acc, bf) => (bf.type === type && bf.weightMult !== undefined ? acc * Math.max(0, bf.weightMult) : acc), 1);
   return hooks * tonight * TYPE_MAP[type].baseWeight * typeBiasWeight(biasLevel(ctx, feed.runDelta, type), ctx.b);
@@ -135,7 +135,7 @@ export function generatePost(
 
   // 2. Format and rarity
   const kind = weightedPick(rng, KINDS, def.kinds);
-  const odds = rarityOdds(ctx.upgrades.algorithm, b);
+  const odds = b.rarity;
   const rRoll = rng();
   const rarity: Rarity = spec?.rarity ?? (!def.positive ? 'common' : rRoll < odds.viral ? 'viral' : rRoll < odds.viral + odds.rare ? 'rare' : 'common');
   // editions (rare / trending / viral) apply when the post is seen (seePost), in the Points × Mult order
@@ -261,7 +261,7 @@ function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
 }
 /** After actions ran: re-roll the upcoming post if the feed changed, then check the end. */
 function settle(ctx: Ctx, before: NightState, out: NightState): NightState {
-  const feedChanged = out.runDelta?.typeBias !== before.runDelta?.typeBias || out.tunedIn !== before.tunedIn || out.buffs.some((bf, k) => bf.weightMult !== undefined && before.buffs[k] !== bf);
+  const feedChanged = out.runDelta?.typeBias !== before.runDelta?.typeBias || out.buffs.some((bf, k) => bf.weightMult !== undefined && before.buffs[k] !== bf);
   const next = checkEnd(out);
   return feedChanged && !next.ended && next.posts.length > next.index + 1 ? refreshUpcoming(ctx, next) : next;
 }
@@ -317,28 +317,8 @@ export function useItem(ctx: Ctx, night: NightState, index: number, got: string[
   const gotLog = got.map((text) => ({ source: info.name, text, at: night.seenCount }));
   const log = [...(night.eventLog ?? []), ...gotLog];
   const n = { ...night, items: night.items.filter((_, i) => i !== index), itemsUsed: (night.itemsUsed ?? 0) + 1, ...(got.length ? { eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)) } : {}) };
-  const made = itemPost(key);
-  if (made) {
-    const log = [...(n.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `Made a [type:${made.type}] post`, at: n.seenCount }];
-    const shown = makePost(ctx, { ...n, eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)) }, made.type, made.rarity);
-    return shown.ended ? shown : fire(ctx, shown, { type: 'item', key });
-  }
   const used = applyActions(ctx, n, itemActions(key, ctx.b), `${info.icon} ${info.name}`, OPTS);
   return fire(ctx, settle(ctx, n, used), { type: 'item', key });
-}
-
-/**
- * Post maker items: a new post of that category and rarity goes on screen now, like showing a saved
- * post (seen fresh, so active combos can land on it; the post you were on is pushed down).
- */
-export function makePost(ctx: Ctx, night: NightState, type: TypeId, rarity: Rarity): NightState {
-  if (night.ended) return night;
-  const i = night.index;
-  // its own dice: an index no feed post ever uses
-  const made = generatePost(ctx, night, 10_000 + (night.eventSeq ?? 0) * 7 + night.seenCount, { type, rarity });
-  const fresh: Post = { ...made, id: `${made.id}-made` };
-  const posts = [...night.posts.slice(0, i), fresh, ...night.posts.slice(i)].map((q, k) => (q.index === k ? q : { ...q, index: k }));
-  return seePost(ctx, { ...night, posts, index: i }, i);
 }
 
 /** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
@@ -481,8 +461,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const post = night.posts[i];
   if (!post) return night;
   if (post.seen) {
-    // A post pushed down by an inserted one: you scroll past it again (no rewards twice).
-    // linked effects still count this post (they just can't land on it)
+    // (safety) a post already seen is never scored twice; linked effects still count it
     const counted = night.activeCombos.filter((c) => c.untilHit || c.remaining > 1).map((c) => (c.untilHit ? c : { ...c, remaining: c.remaining - 1 }));
     let again: NightState = checkEnd({ ...night, index: i, activeCombos: counted });
     if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, feedPost(ctx, again, i + 1)] };
@@ -813,13 +792,11 @@ function chaosSeal(ctx: Ctx, n: NightState): NightState {
 
 /** Re-roll the not-yet-seen next post after the feed rules changed (an item, a friend…). */
 function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
-  // the first not-yet-seen post after the current one (pushed-down posts stay as they are)
+  // the first not-yet-seen post after the current one
   let j = n.index + 1;
   while (n.posts[j] && n.posts[j].seen) j++;
   const posts = n.posts.slice();
   posts[j] = feedPost(ctx, n, j);
-  // later posts already made for a tuned slot (Tune In) follow it too
-  for (let k = j + 1; k < posts.length; k++) if (!posts[k].seen && n.tunedIn?.[k]) posts[k] = feedPost(ctx, n, k);
   return { ...n, posts };
 }
 
@@ -827,7 +804,7 @@ function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
  * The next `count` posts after the one on screen, as the feed would make them right now. The feed is
  * deterministic (seed + slot + the feed rules), so this is exactly what's coming unless something changes
  * the rules first (an item, a friend…): then it's simply worked out again.
- * Already-made posts (the next one, posts pushed down) are used as they are.
+ * Already-made posts (the next one) are used as they are.
  */
 /**
  * How many upcoming posts are revealed: none by default; the Reveal upgrade and friends add to it for good,
@@ -846,9 +823,6 @@ export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(
  * The post for feed slot `j`: a random interruption (playable ad), or the next card of tonight's shuffled deck (deck.ts). Without a deck: a random post.
  */
 function feedPost(ctx: Ctx, n: NightState, j: number): Post {
-  // Tune In: this slot is that category (the rest of the post is rolled as usual)
-  const tuned = n.tunedIn?.[j];
-  if (tuned) return generatePost(ctx, n, j, { type: tuned });
   const card = deckCardAt(n, j);
   // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
   return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id }) : generatePost(ctx, n, j);

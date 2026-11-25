@@ -56,7 +56,6 @@ import { NightState, SaveData, UpgradeId } from '../types';
 export const COMPONENTS = [
   'friends',
   'boosts',
-  'tuneIn',
   'vouchers',
   'items',
   'packs',
@@ -69,7 +68,6 @@ export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
   friends: 'Friends',
   boosts: 'Boosts (category levels)',
-  tuneIn: 'Tune In items',
   vouchers: 'Vouchers (account)',
   items: 'Items',
   packs: 'Buying packs',

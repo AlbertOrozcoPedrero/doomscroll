@@ -6,7 +6,7 @@
 import { FRIEND_MAP, FRIENDS } from '../friends';
 import { allItemKeys } from '../items';
 import { BASE } from '../balance';
-import { offeredUpgrades, upgradeOffered } from '../economy';
+import { offeredUpgrades } from '../economy';
 import { BOSSES, bossOrderFor } from '../bosses';
 import { nightCategory } from '../runInfo';
 import { SUITS } from '../deck';
@@ -43,14 +43,13 @@ describe('items', () => {
 });
 
 describe('account upgrades', () => {
-  it('Algorithm Hack and Ad Blocker are not offered', () => {
-    for (const id of ['algorithm', 'adblock'] as const) expect(upgradeOffered(id, BASE)).toBe(false);
-    expect(offeredUpgrades(BASE).map((u) => u.id).sort()).toEqual(['battery', 'coffee', 'foresee', 'likes']);
+  it('only More Likes, Late Coffee and Reveal are left', () => {
+    expect(offeredUpgrades(BASE).map((u) => u.id).sort()).toEqual(['coffee', 'foresee', 'likes']);
   });
 
   it('weekly vouchers only offer those', () => {
     const v = ensureVouchers(makeSave()).vouchers!;
-    for (const o of v.offers) expect(['battery', 'coffee', 'foresee', 'likes']).toContain(o.key);
+    for (const o of v.offers) expect(['coffee', 'foresee', 'likes']).toContain(o.key);
   });
 });
 

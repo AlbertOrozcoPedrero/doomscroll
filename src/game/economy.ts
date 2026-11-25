@@ -30,35 +30,15 @@ export const UPGRADES: UpgradeDef[] = [
     describe: (l, b) => (l === 0 ? 'Normal sleepiness' : `−${Math.round(l * b.sleep.coffeePerLevel * 100)}% sleepiness gain`),
   },
   {
-    id: 'adblock',
-    name: 'Ad Blocker',
-    emoji: '🛡️',
-    describe: (l, b) => (l === 0 ? 'Ads at full strength' : `Ads ×${Math.pow(b.ads.blockFactorPerLevel, l).toFixed(2)} as often`),
-    maxLevel: (b) => b.ads.maxBlockLevel,
-  },
-  {
     id: 'foresee',
     name: 'Reveal',
     emoji: '🗼',
     describe: (l, b) => (l === 0 ? 'No upcoming posts revealed' : `Reveal the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')}`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
-  {
-    id: 'algorithm',
-    name: 'Algorithm Hack',
-    emoji: '📈',
-    describe: (l, b) => {
-      const o = rarityOdds(l, b);
-      return `Rare ${(o.rare * 100).toFixed(1)}% · Viral ${(o.viral * 100).toFixed(1)}%`;
-    },
-  },
 ];
 
 export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
-export const rarityOdds = (l: number, b: Balance) => ({
-  rare: b.rarity.rare + l * b.rarity.rarePerAlgoLevel,
-  viral: b.rarity.viral + l * b.rarity.viralPerAlgoLevel,
-});
 
 const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(base * Math.pow(b.costs.growth, level), b));
 
@@ -71,17 +51,8 @@ export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.cate
 
 /** The one way a level is written everywhere (upgrades, friends): "Lvl 2/5" */
 export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
-/**
- * Account upgrades that are offered (vouchers, Upgrade items, the Account list): not the ones of a feature that's off
- * the ones the deck made pointless (Algorithm Hack: rare / viral odds,
- * Ad Blocker: ad frequency). Their code stays.
- */
-export const DECK_RETIRED_UPGRADES: UpgradeId[] = ['algorithm', 'adblock'];
-export function upgradeOffered(id: UpgradeId, b: Balance): boolean {
-  if (DECK_RETIRED_UPGRADES.includes(id)) return false;
-  return true;
-}
-export const offeredUpgrades = (b: Balance) => UPGRADES.filter((u) => upgradeOffered(u.id, b));
+/** Account upgrades that are offered (vouchers, Upgrade items, the Account list): all of them */
+export const offeredUpgrades = (_b: Balance) => UPGRADES;
 
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
 
@@ -148,7 +119,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
-    upgrades: { likes: 0, coffee: 0, algorithm: 0, adblock: 0, foresee: 0 },
+    upgrades: { likes: 0, coffee: 0, foresee: 0 },
     typeBias: defaultTypeRecord(0),
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),

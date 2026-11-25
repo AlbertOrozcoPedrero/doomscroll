@@ -4,8 +4,8 @@
  */
 import { combo, makeNight, makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { BASE } from '../../game/balance';
-import { ctxFromSave, generatePost, likeCurrent, makePost, nextPost, useItem } from '../../game/engine';
-import { allItemKeys, itemInfo, itemPost, itemStacks } from '../../game/items';
+import { ctxFromSave, generatePost, likeCurrent, nextPost, useItem } from '../../game/engine';
+import { allItemKeys, itemInfo, itemStacks } from '../../game/items';
 import { giftPack } from '../../game/shop';
 
 const save = makeSave({ friends: ['food-see'] });

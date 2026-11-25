@@ -151,10 +151,6 @@ describe('engine regression checks', () => {
   assert.ok(adPost.viewReward < 0, 'ads take dopamine');
   const adWithCharges = { ...ad, likesLeft: 1 };
   assert.equal(likeCurrent(adWithCharges), adWithCharges, 'cannot like ads');
-  // ad blocker reduces ad frequency
-  const countAds = (s: SaveData) => { let n = startNight(s), c = 0; const cx = ctxFromSave(s); for (let i = 0; i < 400; i++) { n = nextPost(cx, { ...n, sleepiness: 0 }); if (n.posts[n.index].type === 'ads') c++; } return c; };
-  const adsNormal = countAds(save), adsBlocked = countAds({ ...save, upgrades: { ...save.upgrades, adblock: 5 } });
-  assert.ok(adsBlocked < adsNormal * 0.5, `ad blocker works (${adsNormal} → ${adsBlocked})`);
   });
 
   it('apps, shop, packs, revive', () => {

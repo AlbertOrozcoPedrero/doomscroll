@@ -28,7 +28,7 @@ import { NightBuff, Rarity, SaveData, TypeId } from './types';
 import { DeckChange, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
-export type ItemFamily = 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'post' | 'feed' | 'reveal' | 'deck';
+export type ItemFamily = 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'reveal' | 'deck';
 export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'sleep', label: 'Sleepiness' },
   { id: 'charges', label: 'Charges (tonight)' },
@@ -37,8 +37,6 @@ export const ITEM_FAMILIES: { id: ItemFamily; label: string }[] = [
   { id: 'friends', label: 'Friends' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'deck', label: 'Your feed' },
-  { id: 'post', label: 'This post' },
-  { id: 'feed', label: 'Feed tweaks' },
   { id: 'reveal', label: 'Reveal' },
 ];
 /** What the corner badge on an item tile shows: a line icon, the brain, your dad (friends) or the green upgrade arrow */
@@ -190,11 +188,6 @@ export function itemInfo(key: string, b: Balance = BASE): ItemInfo {
   return { key, icon: ITEM_ICON, name: def.name, description: def.description(b), rarity: def.rarity, family: def.family, badge: def.badge, type: def.type, ...(def.deck ? { deck: def.deck } : {}) };
 }
 
-/** Post makers are retired (kept so old code paths compile): never a post. */
-export function itemPost(_key: string): { type: TypeId; rarity: Rarity } | null {
-  return null;
-}
-
 /** What using the item does, as event actions (empty for unknown keys and for grants). */
 export function itemActions(key: string, b: Balance = BASE): Action[] {
   const p = parse(key);
@@ -233,7 +226,7 @@ export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: 
 /** Offer weight: by rarity (balance → items.rarityWeights). */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
-  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.family === 'feed' ? b.items.tuneInWeight : p.def.id.startsWith('rebrand-') ? b.items.rebrandWeight : p.def.weight ?? 1) : 0;
+  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.id.startsWith('rebrand-') ? b.items.rebrandWeight : p.def.weight ?? 1) : 0;
 }
 
 /** A random feed item (family 'deck', shop odds): #chaos gives one */
