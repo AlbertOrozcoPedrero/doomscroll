@@ -23,7 +23,7 @@ const sel = (id) => (/[\^$*]$/.test(id) ? `[data-testid${id.slice(-1)}="${id.sli
 
 /** Opens a phone page. `save`: a save JSON string seeded once (a reload keeps what the app wrote). */
 async function phone(browser, url, { save } = {}) {
-  const ctx = await browser.newContext({ ...devices['iPhone 14 Pro'], deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ ...devices['iPhone 14 Pro'], deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   const rawEmoji = await emojiGuard(ctx);
   if (save) await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [SAVE_KEY, save]);
   const page = await ctx.newPage();
