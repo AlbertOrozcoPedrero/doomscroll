@@ -165,7 +165,12 @@ export function FriendsItemsBar({
           friends={friends}
           slots={slots}
           onReorder={onReorder}
-          onDrag={(id, x, y) => (id ? move({ kind: 'friend', id }, x, y) : undefined)}
+          onDrag={(id, x, y) => {
+            if (id) return move({ kind: 'friend', id }, x, y);
+            // the drag ended (dropped back in the bar, or anywhere): close the drop zones
+            setDrag(null);
+            setHover(null);
+          }}
           onDrop={(id, x, y) => drop({ kind: 'friend', id }, x, y)}
         />
       </Animated.View>
