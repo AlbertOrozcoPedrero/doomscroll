@@ -36,6 +36,9 @@ if (process.env.E2E_REBUILD || stale) {
   sh(`npx expo export -p web --output-dir "${webDir}"`);
 } else console.log('web build is up to date (E2E_REBUILD=1 to force)');
 fs.writeFileSync(savePath, sh('npx tsx e2e/make-save.ts'));
+// more saves, by name (a flow reads them as saves[name])
+const saves = {};
+for (const v of ['tarot', 'tarot-only']) saves[v] = sh(`npx tsx e2e/make-save.ts ${v}`).trim();
 
 const only = process.argv[2];
 const flows = fs
@@ -45,7 +48,7 @@ const flows = fs
   .map((f) => require(path.join(__dirname, 'flows', f)));
 
 const t0 = Date.now();
-runFlows(flows, { webDir, savePath }).then((ok) => {
+runFlows(flows, { webDir, savePath, saves }).then((ok) => {
   console.log(`${ok ? 'all flows passed' : 'FAILED'} in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   process.exit(ok ? 0 : 1);
 });

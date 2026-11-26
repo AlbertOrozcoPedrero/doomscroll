@@ -51,8 +51,31 @@ async function phone(browser, url, { save } = {}) {
   return { ctx, page, errors, rawEmoji, has, waitFor, gone, tap, skipTo, text, stored };
 }
 
-/** Runs flows: each is { name, run(t) } where t = { browser, url, save, check }. Returns true if all passed. */
-async function runFlows(flows, { webDir, savePath, port = 8790 }) {
+/** A finger (touch events): down at (x, y), move (paced like a finger), up. `p` from phone(). */
+function finger(p) {
+  let cdp;
+  let at = { x: 0, y: 0 };
+  const send = async (type, pts) => {
+    cdp = cdp ?? (await p.ctx.newCDPSession(p.page));
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  };
+  return {
+    down: async (x, y) => { at = { x, y }; await send('touchStart', [at]); },
+    move: async (x, y, steps = 10) => {
+      const from = at;
+      for (let k = 1; k <= steps; k++) { at = { x: from.x + ((x - from.x) * k) / steps, y: from.y + ((y - from.y) * k) / steps }; await send('touchMove', [at]); await p.page.waitForTimeout(16); }
+    },
+    up: () => send('touchEnd', []),
+  };
+}
+/** the centre of an element */
+async function centreOf(p, testId) {
+  const b = await p.page.locator(sel(testId)).first().boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+/** Runs flows: each is { name, run(t) } where t = { browser, url, save, saves (by name), check }. Returns true if all passed. */
+async function runFlows(flows, { webDir, savePath, saves = {}, port = 8790 }) {
   const server = serve(webDir, port);
   const browser = await chromium.launch();
   const save = savePath ? fs.readFileSync(savePath, 'utf8').trim() : undefined;
@@ -66,7 +89,7 @@ async function runFlows(flows, { webDir, savePath, port = 8790 }) {
     try {
       // a flow that hangs fails instead of blocking the run
       await Promise.race([
-        f.run({ browser, url: `http://localhost:${port}/`, save, check }),
+        f.run({ browser, url: `http://localhost:${port}/`, save, saves, check }),
         new Promise((_, rej) => setTimeout(() => rej(new Error(`timed out after ${FLOW_TIMEOUT / 1000}s`)), FLOW_TIMEOUT)),
       ]);
     } catch (e) {
@@ -88,4 +111,4 @@ function cleanEnd(p, check) {
   if (p.rawEmoji.size) console.log('   ', [...p.rawEmoji]);
 }
 
-module.exports = { serve, sel, phone, runFlows, cleanEnd, SAVE_KEY };
+module.exports = { serve, sel, phone, runFlows, cleanEnd, finger, centreOf, SAVE_KEY };
