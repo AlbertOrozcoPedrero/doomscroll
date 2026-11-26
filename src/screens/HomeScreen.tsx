@@ -304,6 +304,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         installed={save.friends}
         slots={b.friends.slots}
         onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
+        onUseTarot={(c, ids) => run().useFromPack(c.key, ids)}
         onDone={() => run().closePack()}
       />
       <FriendNoticeLayer paused={!!pack || !ready} />

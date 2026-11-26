@@ -99,7 +99,7 @@ export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<
   );
 }
 
-const after = (card: DeckCard, ch: DeckChange): Pick<DeckCard, 'type' | 'rarity' | 'seal' | 'filter'> =>
+export const after = (card: DeckCard, ch: DeckChange): Pick<DeckCard, 'type' | 'rarity' | 'seal' | 'filter'> =>
   ch.kind === 'rarity' ? { ...card, rarity: ch.rarity } : ch.kind === 'seal' ? { ...card, seal: ch.seal } : ch.kind === 'filter' ? { ...card, filter: ch.filter } : { ...card, type: ch.type as TypeId };
 
 /**

@@ -13,6 +13,7 @@ import {
   closePack,
   ensureShop,
   pickFromPack,
+  useFromPack,
   reorderFriends,
   reroll,
   startPack,
@@ -73,6 +74,8 @@ export interface RunState {
   reroll(): void;
   openPack(offerId: string): void;
   pickFromPack(key: string, replaceIndex?: number): void;
+  /** use a tarot card from the open pack on posts it shows */
+  useFromPack(key: string, ids: string[]): void;
   closePack(): void;
   setDifficulty(d: Difficulty): void;
   buyVoucher(id: string): void;
@@ -164,6 +167,7 @@ export const useRunStore = create<RunState>()((set, get) => {
     reroll: () => edit((s) => reroll(s)),
     openPack: (id) => edit((s) => startPack(s, id)),
     pickFromPack: (key, i) => edit((s) => pickFromPack(s, key, i)),
+    useFromPack: (key, ids) => edit((s) => useFromPack(s, key, ids)),
     closePack: () => edit((s) => closePack(s)),
     setDifficulty: (d) => edit((s) => (s.difficulty === d ? s : { ...s, difficulty: d })),
     buyVoucher: (id) => edit((s) => buyVoucher(s, id)),

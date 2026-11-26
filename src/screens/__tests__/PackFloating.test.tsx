@@ -68,3 +68,62 @@ it('Skip leaves the pack', async () => {
   await fireEvent.press(screen.getByTestId('pack-skip'));
   expect(onDone).toHaveBeenCalled();
 });
+
+describe('tarot mode (a shop pack with feed items)', () => {
+  const tarotPack = (keys: string[], picks: number) => {
+    const open = pack(keys, picks);
+    return { open, save: { ...save, openPack: open } };
+  };
+  const activate = (id: string) => fireEvent(screen.getByTestId(id), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+
+  it('shows 6 posts of your feed; USE shows in the middle only once you pick a tarot card, and says what it needs', async () => {
+    const { open, save: s } = tarotPack(['glowup', 'filter-flash', 'espresso'], 2);
+    await render(<PackFloating open={open} save={s} installed={[]} slots={5} onPick={jest.fn()} onUseTarot={jest.fn()} onDone={() => {}} />);
+    const posts = screen.getAllByTestId(/^pack-post-[a-z]+-\d+$/);
+    expect(posts).toHaveLength(6);
+    expect(screen.queryByTestId('pack-use')).toBeNull();
+    await activate('float-glowup');
+    expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('Select up to 3 posts');
+    expect(screen.getByTestId('pack-hand-hint')).toHaveTextContent('Glow Up: up to 3 posts');
+    // tapping a tarot card doesn't select it for Confirm (it's never kept)
+    expect(screen.queryByTestId('float-selected-glowup')).toBeTruthy(); // highlighted as the card in hand…
+    await fireEvent.press(screen.getByTestId('pack-confirm'));
+    // …but Confirm takes nothing
+    await activate('float-glowup');
+    expect(screen.queryByTestId('pack-use')).toBeNull();
+  });
+
+  it('select posts, tap the card, tap USE: the card is used on them (after its animation), not taken', async () => {
+    const onUseTarot = jest.fn();
+    const onPick = jest.fn();
+    const { open, save: s } = tarotPack(['glowup', 'espresso'], 2);
+    await render(<PackFloating open={open} save={s} installed={[]} slots={5} onPick={onPick} onUseTarot={onUseTarot} onDone={() => {}} />);
+    const ids = screen.getAllByTestId(/^pack-post-[a-z]+-\d+$/).map((e) => e.props.testID.slice(10));
+    await fireEvent.press(screen.getByTestId(`pack-post-${ids[0]}`));
+    await fireEvent.press(screen.getByTestId(`pack-post-${ids[2]}`));
+    expect(screen.getByTestId(`pack-post-${ids[0]}-on`)).toBeTruthy();
+    await activate('float-glowup');
+    expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('Tap to use');
+    await fireEvent.press(screen.getByTestId('pack-use'));
+    // (it measures, bursts, the posts shine, then it's used: let every step's timers and promises run)
+    for (let i = 0; i < 60 && !onUseTarot.mock.calls.length; i++) await act(async () => jest.advanceTimersByTime(100));
+    expect(onUseTarot).toHaveBeenCalledWith(expect.objectContaining({ key: 'glowup' }), [ids[0], ids[2]]);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('a pack of tarot cards only has no Confirm', async () => {
+    const { open, save: s } = tarotPack(['glowup', 'hypeit'], 1);
+    await render(<PackFloating open={open} save={s} installed={[]} slots={5} onPick={jest.fn()} onUseTarot={jest.fn()} onDone={() => {}} />);
+    expect(screen.queryByTestId('pack-confirm')).toBeNull();
+    expect(screen.getByTestId('pack-skip')).toBeTruthy();
+  });
+
+  it('without onUseTarot (night prizes) feed items are ordinary cards: no posts, Confirm takes them', async () => {
+    const { open, save: s } = tarotPack(['glowup', 'espresso'], 2);
+    await render(<PackFloating open={open} save={s} installed={[]} slots={5} onPick={jest.fn()} onDone={() => {}} />);
+    expect(screen.queryByTestId('pack-hand')).toBeNull();
+    await activate('float-glowup');
+    expect(screen.getByTestId('float-selected-glowup')).toBeTruthy();
+    expect(screen.queryByTestId('pack-use')).toBeNull();
+  });
+});

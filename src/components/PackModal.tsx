@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { G, Path, Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { Choice, describeChange, PackDef, parseCategory } from '../game/shop';
+import { Choice, describeChange, PackDef, packHasTarot, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
@@ -26,6 +26,8 @@ interface Props {
   installed: string[];
   slots: number;
   onPick: (choice: Choice, replaceIndex?: number) => void;
+  /** shop packs: tarot cards (feed items) are used on posts the pack shows, never kept (PackFloating) */
+  onUseTarot?: (choice: Choice, postIds: string[]) => void;
   onDone: () => void;
 }
 
@@ -51,7 +53,7 @@ export function PackModal(props: Props) {
   );
 }
 
-function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
+function PackFlow({ open, save, installed, slots, onPick, onUseTarot, onDone }: Props & { open: OpenPack }) {
   const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
   const layout = usePrefs((p) => p.packLayout);
   return (
@@ -60,8 +62,9 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
         <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
       ) : (
         // Layout 2: every pack (friend suggestions too) is floating cards
-        layout === 'floating' ? (
-          <PackFloating open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+        // (a pack with tarot cards always floats: the posts it shows go under the cards)
+        layout === 'floating' || (onUseTarot && packHasTarot(open)) ? (
+          <PackFloating open={open} save={save} installed={installed} slots={slots} onPick={onPick} onUseTarot={onUseTarot} onDone={onDone} />
         ) : open.pack.kind === 'friends' ? (
           <FriendSuggestions open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
         ) : (

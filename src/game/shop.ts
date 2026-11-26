@@ -6,7 +6,8 @@
 import { sum } from './hooks';
 import { runBalance } from './locations';
 import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
-import { addItem, GOOD_TYPES, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
+import { addItem, GOOD_TYPES, itemDeckChange, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
+import { applyDeckChange, changes, deckChoices, deckPicks, FILTERS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
@@ -401,11 +402,75 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
   const op = save.openPack;
   if (!op || op.picksLeft <= 0 || op.taken.includes(key)) return save;
   const choice = op.choices.find((c) => c.key === key);
-  if (!choice) return save;
+  if (!choice || isTarot(choice)) return save; // a tarot card is used on posts (useFromPack), never kept
   const next = applyChoice(save, choice, replaceIndex);
   if (choice.kind === 'friends' && next.friends === save.friends) return save; // friend couldn't be added
   const left = op.picksLeft - 1;
   return { ...next, openPack: left <= 0 ? null : { ...op, picksLeft: left, taken: [...op.taken, key] } };
+}
+
+// ---------- tarot cards in packs (feed items: filters, seals, editions, Rebrand) ----------
+// Balatro's Arcana pack: the pack shows a hand of posts from your feed; select some, then use a card on them.
+// A tarot card from a pack is used right away or lost (only offers and other sources put one in your bag).
+
+/** A card that changes posts of your feed */
+export const isTarot = (c: Pick<Choice, 'kind' | 'key'>) => c.kind === 'items' && !!itemDeckChange(c.key);
+export const packHasTarot = (op: Pick<OpenPack, 'choices'> | null | undefined) => !!op?.choices.some(isTarot);
+/** How many posts a tarot card works on (up to) */
+export const tarotPicks = (save: SaveData, key: string) => {
+  const ch = itemDeckChange(key);
+  return ch ? deckPicks(ch, runBalance(save)) : 0;
+};
+/** What a tarot card does, short (for a card in a pack): "Up to 3 posts: [post:rare] +8 Points" */
+export function tarotText(save: SaveData, key: string): string {
+  const ch = itemDeckChange(key);
+  if (!ch) return '';
+  const b = runBalance(save);
+  const n = tarotPicks(save, key);
+  const what =
+    ch.kind === 'rarity'
+      ? `[post:${ch.rarity}] ${ch.rarity === 'rare' ? `+${b.editions.rarePoints} Points` : ch.rarity === 'trending' ? `+${b.editions.trendingMult} Mult` : `[mult:${b.editions.viralXMult}]`}`
+      : ch.kind === 'seal' ? `[tag:${ch.seal}]`
+      : ch.kind === 'filter' ? `${FILTERS[ch.filter].glyph} ${FILTERS[ch.filter].name}`
+      : `→ [type:${ch.type}]`;
+  return `${n === 1 ? '1 post' : `Up to ${n} posts`}: ${what}`;
+}
+/** The posts the open pack shows (balance.deck.choices, no ads): the same ones for as long as it's open */
+export function packHand(save: SaveData): string[] {
+  const op = save.openPack;
+  if (!op || !packHasTarot(op)) return [];
+  return deckChoices(save.deck, rngFor(save.seed, 'pack-hand', op.id), runBalance(save).deck.choices);
+}
+/** Why a tarot card can't be used on these posts yet (null: it can) */
+export function tarotBlock(save: SaveData, key: string, ids: string[]): string | null {
+  const op = save.openPack;
+  const c = op?.choices.find((x) => x.key === key);
+  if (!op || !c || !isTarot(c) || op.picksLeft <= 0 || op.taken.includes(key)) return 'Not available';
+  const max = tarotPicks(save, key);
+  const hand = packHand(save);
+  const picked = [...new Set(ids)].filter((id) => hand.includes(id));
+  if (!picked.length) return max === 1 ? 'Select a post' : `Select up to ${max} posts`;
+  if (picked.length > max) return max === 1 ? 'Only 1 post' : `Only ${max} posts`;
+  const ch = itemDeckChange(key)!;
+  if (!save.deck.some((d) => picked.includes(d.id) && changes(d, ch))) return 'No change on these';
+  return null;
+}
+/** For bots: the shown posts this card would change, as many as it takes */
+export function tarotTargets(save: SaveData, key: string): string[] {
+  const ch = itemDeckChange(key);
+  if (!ch) return [];
+  const hand = packHand(save);
+  return save.deck.filter((d) => hand.includes(d.id) && changes(d, ch)).map((d) => d.id).slice(0, tarotPicks(save, key));
+}
+/** Use a tarot card from the open pack on posts it shows: they change, and it takes a pick. */
+export function useFromPack(save: SaveData, key: string, ids: string[]): SaveData {
+  if (tarotBlock(save, key, ids)) return save;
+  const op = save.openPack!;
+  const hand = packHand(save);
+  const picked = [...new Set(ids)].filter((id) => hand.includes(id));
+  const deck = applyDeckChange(save.deck, picked, itemDeckChange(key)!);
+  const left = op.picksLeft - 1;
+  return { ...save, deck, openPack: left <= 0 ? null : { ...op, picksLeft: left, taken: [...op.taken, key] } };
 }
 
 /** Skip / done: close the open pack (unpicked cards are lost). */

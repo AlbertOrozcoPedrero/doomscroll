@@ -34,6 +34,9 @@ import {
   offerCost,
   packCost,
   pickFromPack,
+  isTarot,
+  packHand,
+  useFromPack,
   reroll,
   rerollCost,
   startPack,
@@ -254,7 +257,10 @@ function morning(save: SaveData, r: Rng): SaveData {
     if (s.openPack) {
       const op = s.openPack;
       const left = op.choices.filter((c) => !op.taken.includes(c.key));
-      s = left.length && r() < 0.8 ? pickFromPack(s, pick(r, left).key, s.friends.length ? 0 : undefined) : closePack(s);
+      const card = left.length && r() < 0.8 ? pick(r, left) : null;
+      // a tarot card: on a random few of the shown posts (maybe too many, maybe none that change)
+      if (card && isTarot(card)) s = useFromPack(s, card.key, packHand(s).filter(() => r() < 0.4));
+      else s = card ? pickFromPack(s, card.key, s.friends.length ? 0 : undefined) : closePack(s);
     } else if (roll < 0.35 && s.shop!.offers.length) s = buyOffer(s, pick(r, s.shop!.offers).id);
     else if (roll < 0.6 && s.shop!.packs.length) s = startPack(s, pick(r, s.shop!.packs).id);
     else if (roll < 0.7) s = reroll(s);

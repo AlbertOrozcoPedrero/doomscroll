@@ -44,6 +44,9 @@ import {
   PACK_MAP,
   packCost,
   pickFromPack,
+  isTarot,
+  tarotTargets,
+  useFromPack,
   prizeChoices,
   refreshesLeft,
   reroll,
@@ -372,7 +375,9 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
         const picks = policy.pickCards(s, allowedCards(s, op.choices, env.off), op.picksLeft, env).slice(0, op.picksLeft);
         for (const pk of picks) {
           if (!s.openPack) break;
-          const next = pickFromPack(s, pk.key, pk.replaceIndex);
+          const card = op.choices.find((c) => c.key === pk.key);
+          // tarot cards are used on the posts the pack shows (never kept)
+          const next = card && isTarot(card) ? useFromPack(s, pk.key, tarotTargets(s, pk.key)) : pickFromPack(s, pk.key, pk.replaceIndex);
           if (next !== s) log.push({ t: 'pack.pick', day: s.day, key: `${op.pack.kind}:${pk.key}`, kind: op.pack.kind, options: op.choices.map((c) => `${c.kind}:${c.key}`) });
           s = next;
         }
