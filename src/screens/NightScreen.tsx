@@ -195,7 +195,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     for (const k of cardY.keys()) if (k < night.index - 1) cardY.delete(k);
   }, [night.index, cardY]);
 
-  // vertical drag = next post (captured, so it wins over anything inside); horizontal swipe = look around
+  // vertical drag = next post (captured, so it wins over anything inside the feed, but not the top bar); horizontal swipe = look around
   // (not captured: a row's own swipe still wins)
   const sideways = useRef(false);
   // where the top bar ends (posts start): kept current for the gesture handler
@@ -203,7 +203,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, g) => {
+        onMoveShouldSetPanResponderCapture: (e, g) => {
+          // not from the top bar: dragging a friend / an item down onto Sell / Use is theirs, not the feed's
+          if (e.nativeEvent.pageY - g.dy <= topRef.current) return false;
           const v = canSwipe() && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
           if (v) sideways.current = false;
           return v;
