@@ -6,7 +6,7 @@
 import { sum } from './hooks';
 import { runBalance } from './locations';
 import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
-import { addItem, GOOD_TYPES, itemDeckChange, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
+import { addItem, GOOD_TYPES, itemActions, itemDeckChange, itemGrant, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
 import { applyDeckChange, changes, deckChoices, deckPicks, FILTERS, SEALS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
@@ -261,6 +261,69 @@ export function buyOffer(save: SaveData, offerId: string): SaveData {
   }
   if (next === save) return save;
   return { ...next, shop: { ...next.shop!, offers: next.shop!.offers.map((o) => (o.id === offerId ? { ...o, sold: true } : o)) } };
+}
+
+// ---------- using items in the shop ----------
+// Some items work between nights: friend and upgrade grants (random friends / upgrade levels), and packs (a random
+// pack opens now, in place of the grid). Feed items are used on posts a pack shows. The rest only work at night.
+
+/** Why this item can't be used in the shop right now (null: it can) */
+export function shopUseBlock(save: SaveData, key: string): string | null {
+  if (itemDeckChange(key)) return packHand(save).length ? 'Drag it onto USE in the pack' : 'Use it on posts in a pack';
+  const grant = itemGrant(key, runBalance(save));
+  if (grant?.kind === 'friends') return friendsFull(save) ? 'No room: sell a friend' : friendCandidates(save).length ? null : 'No friends left to meet';
+  if (grant?.kind === 'upgrades') return null;
+  if (itemInfo(key).family === 'packs') return save.openPack ? 'Finish the open pack' : null;
+  return 'Only at night';
+}
+/** Does what the item does, in the shop (it's not in the bag): `tag` seeds its dice */
+function useInShop(save: SaveData, key: string, tag: string): { save: SaveData; got: string[] } {
+  const b = runBalance(save);
+  const grant = itemGrant(key, b);
+  if (grant) return applyGrant(save, grant, rngFor(save.seed, 'shop-use', save.day, tag));
+  const act = itemActions(key, b).find((a) => a.kind === 'pack') as { kind: 'pack'; packId: string } | undefined;
+  if (act) {
+    // a random pack: any kind (as often as in the shop), the size the item says
+    let packId = act.packId;
+    if (packId.startsWith('random-')) {
+      const kinds = PACK_KIND_INFO.map((k) => k.kind).filter((k) => b.packs.kinds[k].weight > 0);
+      const kind = weightedPick(rngFor(save.seed, 'shop-use-pack', save.day, tag), kinds, kinds.map((k) => b.packs.kinds[k].weight));
+      const tier = packId.slice('random-'.length);
+      packId = tier === 'basic' ? kind : `${kind}-${tier}`;
+    }
+    const op = giftPack(save, packId, `item-${save.day}-${tag}`);
+    if (op) return { save: { ...save, openPack: { ...op, pack: PACK_MAP[packId] } }, got: [PACK_MAP[packId].name] };
+  }
+  return { save, got: [] };
+}
+/** Use the item at `index` of your bag, in the shop */
+export function useItemInShop(save: SaveData, index: number): { save: SaveData; got: string[] } {
+  const key = save.items[index];
+  if (!key || shopUseBlock(save, key)) return { save, got: [] };
+  const bag = { ...save, items: save.items.filter((_, i) => i !== index) };
+  const r = useInShop(bag, key, `bag-${index}-${save.items.length}-${save.clout}`);
+  return r.got.length ? r : { save, got: [] };
+}
+/** An item offer: why it can't be bought and used right away (null: it can). No bag space needed. */
+export function buyUseBlock(save: SaveData, offerId: string): string | null {
+  const o = save.shop?.offers.find((x) => x.id === offerId);
+  if (!o || o.sold || o.kind !== 'items') return 'No';
+  const why = shopUseBlock(save, o.key);
+  if (why) return why === 'Only at night' ? 'Only works at night' : why;
+  return save.clout < itemPrice(save, o.key) ? 'Not enough clout' : null;
+}
+/** An item's price (the bag being full doesn't matter: Buy & use never puts it there) */
+export const itemPrice = (save: SaveData, key: string) => {
+  const b = runBalance(save);
+  return b.shop.free ? 0 : roundPrice(b.shop.itemPrice[itemInfo(key).rarity], b);
+};
+/** Buy an item offer and use it right away (it never goes to the bag) */
+export function buyAndUseOffer(save: SaveData, offerId: string): { save: SaveData; got: string[] } {
+  if (buyUseBlock(save, offerId)) return { save, got: [] };
+  const o = save.shop!.offers.find((x) => x.id === offerId)!;
+  const paid = { ...save, clout: save.clout - itemPrice(save, o.key), shop: { ...save.shop!, offers: save.shop!.offers.map((x) => (x.id === offerId ? { ...x, sold: true } : x)) } };
+  const r = useInShop(paid, o.key, `offer-${offerId}`);
+  return r.got.length ? r : { save, got: [] };
 }
 
 /** Free refreshes every morning (from friends that say so) */

@@ -10,6 +10,9 @@ import {
   Choice,
   friendsFull,
   itemSellValue,
+  shopUseBlock,
+  itemPrice,
+  buyUseBlock,
   offerCost,
   packCost,
   PACK_MAP,
@@ -61,6 +64,16 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   const b = runBalance(save);
   const shop = save.shop;
 
+  // an item used in the shop: a pack opens (its opening plays), or a note says what you got
+  const [got, setGot] = useState<string | null>(null);
+  const afterUse = (r: string[]) => {
+    const op = useRunStore.getState().save?.openPack;
+    if (op && op.id !== pack?.id) setOpening(op.id);
+    else if (r.length) {
+      setGot(`You got: ${r.join(' · ')}`);
+      setTimeout(() => setGot(null), 2200);
+    }
+  };
   // a pack you just opened: its opening plays first, then its cards come in where the grid was
   const [opening, setOpening] = useState<string | null>(null);
   const buyPack = (offerId: string) => {
@@ -195,9 +208,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         }}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
-        {({ hover, why, drag, away }) => (
+        {({ hover, why, drag, away, room }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
-            <AwayWords away={away}>
+            <AwayWords away={away} room={room}>
               <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')}</Text>
               {!why && <IconText style={styles.zoneValue}>👑 {priceOf(drag)}</IconText>}
             </AwayWords>
@@ -217,14 +230,57 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => d.kind === 'card' && pick(d.key)}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
-        {({ hover, why, drag, away }) => (
+        {({ hover, why, drag, away, room }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.take)}>
-            <AwayWords away={away}>
+            <AwayWords away={away} room={room}>
               <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')}</Text>
             </AwayWords>
           </View>
         )}
       </DropZone>
+
+      {/* USE: right under your bar while you drag an item from it (only lit up if it works in the shop) */}
+      <DropZone
+        id="shop-use"
+        shows={(d) => d.kind === 'item'}
+        why={(d) => (d.kind === 'item' ? shopUseBlock(save, d.key) : 'No')}
+        onDrop={(d) => d.kind === 'item' && afterUse(run().useItemInShop(d.index))}
+        style={[styles.zoneAt, { top: bar.y + bar.h + 6, height: 70 }]}
+      >
+        {({ hover, why, away, room }) => (
+          <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
+            <AwayWords away={away} room={room}>
+              <Text style={styles.zoneText}>USE</Text>
+              {!!why && <Text style={[styles.zoneValue, styles.zoneWhy]} numberOfLines={2}>{why}</Text>}
+            </AwayWords>
+          </View>
+        )}
+      </DropZone>
+
+      {/* BUY & USE: at the bottom (away from your bar, where BUY is) while you drag an item offer */}
+      <DropZone
+        id="shop-buy-use"
+        shows={(d) => d.kind === 'offer' && d.offerKind === 'items'}
+        why={(d) => (d.kind === 'offer' ? buyUseBlock(save, d.id) : 'No')}
+        onDrop={(d) => d.kind === 'offer' && afterUse(run().buyAndUseOffer(d.id))}
+        style={[styles.zoneAt, { bottom: insets.bottom + 14, height: 78 }]}
+      >
+        {({ hover, why, drag, away, room }) => (
+          <View style={zoneStyle(hover, !!why, ZONE_COLORS.buyUse)}>
+            <AwayWords away={away} room={room}>
+              <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? 'BUY & USE'}</Text>
+              {!why && drag.kind === 'offer' && <IconText style={styles.zoneValue}>👑 {itemPrice(save, drag.key)} · not kept</IconText>}
+            </AwayWords>
+          </View>
+        )}
+      </DropZone>
+
+      {/* what an item used in the shop gave you */}
+      {got && (
+        <View style={[styles.got, { top: bar.y + bar.h + 10 }]} pointerEvents="none" testID="shop-got">
+          <IconText style={styles.gotText}>{got}</IconText>
+        </View>
+      )}
 
       {/* SELL: over your clout and the Night button while you drag a friend or an item (that's where the clout goes) */}
       <DropZone
@@ -234,9 +290,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => (d.kind === 'friend' ? run().unfriend(d.id) : d.kind === 'item' ? run().sellItem(d.index) : undefined)}
         style={[styles.zoneAt, { top: profile.y, height: profile.h }]}
       >
-        {({ hover, why, drag, away }) => (
+        {({ hover, why, drag, away, room }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-            <AwayWords away={away}>
+            <AwayWords away={away} room={room}>
             <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? 'SELL'}</Text>
             {!why && (
               <IconText style={styles.zoneValue}>
@@ -285,6 +341,8 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
 const styles = StyleSheet.create({
   bar: { marginTop: 12, marginBottom: 10 },
   more: { position: 'absolute', right: 18, width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(28,26,40,0.92)', borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  got: { position: 'absolute', left: 24, right: 24, backgroundColor: 'rgba(16,72,44,0.96)', borderColor: '#3ddc84', borderWidth: 1.5, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, zIndex: 40 },
+  gotText: { color: '#fff', fontWeight: '800', fontSize: 14, textAlign: 'center' },
   zoneAt: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', zIndex: 30 },
   zoneText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
   zoneValue: { color: '#fff', fontWeight: '800', fontSize: 14 },
