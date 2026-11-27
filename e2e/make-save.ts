@@ -1,6 +1,6 @@
 // Saves for the e2e flows: npx tsx e2e/make-save.ts [variant] > save.json
 //   (none)        a ready-to-shop day-2 save
-//   shop          + 2 friends and 2 items in the bag (Sharpen Filter, Espresso), no pack open
+//   shop          + 2 friends, a Mystery Pack and an Espresso in the bag, 20 clout; offers: Upgrade Token, Espresso, Friend Request
 //   tarot         + 2 friends, a Sharpen Filter and an Espresso in the bag, an open Edit Pack (2 picks):
 //                 Glow Up, Flash Filter, Hype It
 //   tarot-only    + an open Hashtag Pack (1 pick): On Repeat (#relatable), Go Viral
@@ -17,10 +17,14 @@ const withPack = (packId: string, keys: string[], picks: number, o: Partial<Save
   const pack = PACK_MAP[packId];
   return { ...s, openPack: { id: `e2e-${variant}`, pack, choices: keys.map((k) => describeChoice(pack.kind, k, s)), picksLeft: picks, taken: [] } };
 };
+const fixedOffers = (s: SaveData): SaveData => ({
+  ...s,
+  shop: { ...s.shop!, offers: [{ id: 'oUp', kind: 'items', key: 'upgradetoken', sold: false }, { id: 'oEsp', kind: 'items', key: 'espresso', sold: false }, { id: 'oFr', kind: 'items', key: 'friendrequest', sold: false }] },
+});
 const slots = runBalance(base).friends.slots;
 const full = ['plug', 'cloutchaser', 'snoop', 'insider', 'oracle', 'grandpa', 'algorithm', 'hypebeast'].slice(0, slots - base.friends.length);
 const out =
-  variant === 'shop' ? ensureShop({ ...base, friends: [...base.friends, 'plug', 'cloutchaser'], items: ['filter-sharpen', 'espresso'] })
+  variant === 'shop' ? fixedOffers(ensureShop({ ...base, friends: [...base.friends, 'plug', 'cloutchaser'], items: ['mysterypack', 'espresso'], clout: 20 }))
   : variant === 'tarot' ? withPack('edits-trending', ['glowup', 'filter-flash', 'hypeit'], 2)
   : variant === 'tarot-only' ? withPack('tags', ['onrepeat', 'goviral'], 1)
   : variant === 'friends-pack' ? withPack('friends', ['dad', 'gambler', 'stan'], 1, { friends: [...base.friends, ...full] })

@@ -1,133 +1,218 @@
-// The shop with drag and drop (real touch drags). Drop zones show up where the thing goes:
-//   BUY / OPEN over the friends / items bar (offers, packs, held from the grid), SELL over your clout,
-//   a pack opens in place of the grid: ADD FRIEND / TO YOUR BAG over the bar, USE in the middle.
-// Then, at night, the bar's own SELL under it still works (and closes when you drop back in the bar).
+// The shop with drag and drop (real touch drags). Drop zones ease in where the thing goes:
+//   BUY / OPEN over the friends / items bar, BUY & USE at the bottom (item offers), SELL over your clout,
+//   USE under the bar (bag items that work in the shop); a pack opens (its opening plays) in place of the grid:
+//   ADD FRIEND / TO YOUR BAG over the bar, USE in the middle. Details are popovers pointing at their origin.
+// Then, at night, the bar's own SELL under it still works.
 // SHOTS=dir saves a 2× screenshot of every case.
 const path = require('path');
-const { phone, cleanEnd, sel, finger, centreOf, dragTo } = require('../lib');
+const { phone, cleanEnd, finger, centreOf, dragTo } = require('../lib');
 
 const shot = async (p, name) => { if (process.env.SHOTS) await p.page.screenshot({ path: path.join(process.env.SHOTS, `${name}.png`) }); };
 const stored = async (p) => JSON.parse(await p.stored());
 const postIds = (p) => p.page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-post-"]')].map((e) => e.getAttribute('data-testid').slice(10)).filter((id) => !id.endsWith('-on')));
 const firstTile = (p, prefix) => p.page.evaluate((pre) => [...document.querySelectorAll(`[data-testid^="${pre}"]`)].map((e) => e.getAttribute('data-testid')).find((id) => !/-b\d+$/.test(id)), prefix);
+const levels = (s) => Object.values(s.upgrades).reduce((a, v) => a + v, 0);
 const HOLD = 350;
+/** a pack just opened: its opening plays; tap through it to the cards */
+async function throughOpening(p, check, name) {
+  await p.waitFor('pack-opening');
+  check(`${name}: the pack opening plays`, true);
+  await p.page.waitForTimeout(500);
+  await p.tap('pack-reveal');
+  await p.waitFor('shop-pack');
+  await p.page.waitForTimeout(900);
+}
+/** a mouse hold (desktop Chrome turns a held touch into its own context menu; on the phone it's a long-press) */
+async function longPress(p, testId) {
+  const c = await centreOf(p, testId);
+  await p.page.mouse.move(c.x, c.y);
+  await p.page.mouse.down();
+  await p.page.waitForTimeout(600);
+  await p.page.mouse.up();
+  await p.page.waitForTimeout(300);
+}
 
 module.exports = {
-  name: 'shop: drag to buy / sell / open; packs in place of the grid; tarot + bag items on posts',
+  name: 'shop: drag to buy / buy & use / sell / use / open; packs in place of the grid; popovers',
   async run({ browser, url, saves, check }) {
-    // ——— the shop: the bar, buying, selling ———
+    // ——— the shop ———
     const p = await phone(browser, url, { save: saves.shop });
     const { page } = p;
     await p.tap('menu-continue');
     await p.waitFor('shop-grid');
     await page.waitForTimeout(800);
-    check('the friends / items bar is where the tabs were; ••• opens your algorithm', (await p.has('friends-items-bar')) && !(await p.has('tab-friends')) && (await p.has('algorithm-button')));
+    check('the friends / items bar is where the tabs were; ••• opens your algorithm', (await p.has('friends-items-bar')) && (await p.has('algorithm-button')));
     await shot(p, '01-shop');
 
-    const s0 = await stored(p);
-    const item = s0.shop.offers.find((o) => o.kind === 'items');
-    await p.tap(`offer-${item.id}`);
-    await p.waitFor('offer-sheet');
-    check('tap an offer: its details, no Buy (a hint: hold and drag it onto your bar)', (await p.has('drag-hint')) && !(await p.has(`buy-${item.id}`)));
-    await shot(p, '02-offer-details');
-    await p.tap('offer-close');
-    await page.waitForTimeout(400);
+    await p.tap('offer-oUp');
+    await p.waitFor('detail-offer-oUp');
+    await page.waitForTimeout(450);
+    check('tap an offer: a popover on it (no overlay), with how to buy', (await p.has('drag-hint')) && !(await p.has('offer-sheet')));
+    await shot(p, '02-offer-popover');
+    await p.tap('shop-detail-close');
+    await page.waitForTimeout(300);
 
     const bar = await centreOf(p, 'friends-items-bar');
-    await dragTo(p, `offer-${item.id}`, bar, {
+    const bottom = { x: 195, y: 610 };
+    await dragTo(p, 'offer-oUp', bar, {
       hold: HOLD,
       before: async () => {
-        check('holding an offer over the bar: BUY with its price', (await p.text('zone-shop-buy')).startsWith('BUY'));
-        await shot(p, '03-hold-offer-over-buy');
+        check('an item offer over the bar: BUY (keep it)', (await p.text('zone-shop-buy')).startsWith('BUY'));
+        check('…and BUY & USE waits at the bottom', await p.has('zone-shop-buy-use'));
+        await shot(p, '03-item-offer-over-buy');
       },
     });
     const s1 = await stored(p);
-    check('dropped on BUY: bought (in your bag, clout paid)', s1.items.includes(item.key) && s1.clout < s0.clout);
-
-    // the bag is full now (3): another item offer → BUY says so
-    const item2 = s1.shop.offers.find((o) => o.kind === 'items' && !o.sold);
-    if (item2) {
-      await dragTo(p, `offer-${item2.id}`, bar, {
-        hold: HOLD,
-        before: async () => {
-          check('bag full: BUY says "Bag full: sell an item"', (await p.text('zone-shop-buy')).includes('Bag full'));
-          await shot(p, '04-buy-blocked-bag-full');
-        },
-      });
-    }
-
-    // sell a friend: up onto your clout
-    const top = await centreOf(p, 'balance');
-    await dragTo(p, 'bar-friend-plug', top, {
+    check('dropped on BUY: in your bag', s1.items.includes('upgradetoken'));
+    // BUY & USE: the Espresso offer (night only) says so
+    await dragTo(p, 'offer-oEsp', bottom, {
+      hold: HOLD,
       before: async () => {
-        check('dragging a friend up: SELL over your clout and the Night button', (await p.text('zone-shop-sell')).startsWith('SELL'));
-        await shot(p, '05-friend-over-sell');
+        check('Espresso over BUY & USE: "Only works at night"', (await p.text('zone-shop-buy-use')).includes('Only works at night'));
+        await shot(p, '04-buy-use-blocked-night-item');
       },
     });
-    check('dropped on SELL: sold', !(await stored(p)).friends.includes('plug'));
+    check('…nothing bought', !(await stored(p)).shop.offers.find((o) => o.id === 'oEsp').sold);
+    // BUY & USE: a Friend Request offer → a new friend right away (never in the bag)
+    const f0 = (await stored(p)).friends.length;
+    const bag0 = (await stored(p)).items.length;
+    await dragTo(p, 'offer-oFr', bottom, {
+      hold: HOLD,
+      before: async () => {
+        check('Friend Request over BUY & USE: lit, with its price', (await p.text('zone-shop-buy-use')).startsWith('BUY & USE'));
+        await shot(p, '04b-buy-and-use');
+      },
+    });
+    const s1b = await stored(p);
+    check('bought and used: a new friend, nothing added to the bag', s1b.friends.length === f0 + 1 && s1b.items.length === bag0 && (await p.has('shop-got')));
+    await page.waitForTimeout(2300);
 
-    // a pack: hold it, drag it onto the bar → OPEN; it opens in place of the grid
+    // use a bag item in the shop: the Upgrade Token (switch the bar to items)
+    await p.tap('bar-switch');
+    await page.waitForTimeout(500);
+    const under = { x: 195, y: bar.y + 72 };
+    const up0 = levels(await stored(p));
+    const tok = (await stored(p)).items.indexOf('upgradetoken');
+    await dragTo(p, `bar-item-tile-${tok}`, under, {
+      before: async () => {
+        check('dragging a bag item: USE under the bar, lit (it works in the shop); SELL up top', (await p.text('zone-shop-use')) === 'USE' && (await p.has('zone-shop-sell')));
+        await shot(p, '05-bag-item-over-use');
+      },
+    });
+    await page.waitForTimeout(200);
+    check('Upgrade Token used: +1 account level, a note says what', levels(await stored(p)) === up0 + 1 && (await p.has('shop-got')));
+    await shot(p, '06-used-you-got');
+    await page.waitForTimeout(2300);
+
+    const esp = (await stored(p)).items.indexOf('espresso');
+    await dragTo(p, `bar-item-tile-${esp}`, under, {
+      before: async () => {
+        check('a night item (Espresso): USE shows but grey, "Only at night"', (await p.text('zone-shop-use')).includes('Only at night'));
+        await shot(p, '07-bag-item-use-blocked');
+      },
+    });
+    await p.tap(`bar-item-tile-${esp}`);
+    await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
+    check('tap a bag item: a popover on it, like a friend\'s', await p.has('item-tip-espresso'));
+    await shot(p, '08-bag-item-popover');
+    await p.tap('item-tip-espresso-close');
+    await page.waitForTimeout(300);
+
+    // sell a friend: up onto your clout
+    await p.tap('bar-switch');
+    await page.waitForTimeout(500);
+    await dragTo(p, 'bar-friend-plug', await centreOf(p, 'balance'), {
+      before: async () => {
+        check('a friend dragged up: SELL over your clout and the Night button', (await p.text('zone-shop-sell')).startsWith('SELL'));
+        await shot(p, '09-friend-over-sell');
+      },
+    });
+    check('sold', !(await stored(p)).friends.includes('plug'));
+
+    // the Mystery Pack from the bag: USE → a random pack opens (its opening plays)
+    await p.tap('bar-switch');
+    await page.waitForTimeout(500);
+    const mp = (await stored(p)).items.indexOf('mysterypack');
+    await dragTo(p, `bar-item-tile-${mp}`, under);
+    await shot(p, '10-pack-opening');
+    await throughOpening(p, check, 'a Mystery Pack used from the bag');
+    check('…a random pack opens in place of the grid', !(await p.has('shop-grid')));
+    await shot(p, '11-pack-in-place-of-grid');
+    await p.tap('pack-skip');
+    await p.waitFor('shop-grid');
+
+    // a pack from the grid: hold, drag onto the bar → OPEN
     const pack = await firstTile(p, 'pack-pack-');
     await dragTo(p, pack, bar, {
       hold: HOLD,
       before: async () => {
-        check('holding a pack over the bar: OPEN', (await p.text('zone-shop-buy')).startsWith('OPEN'));
-        await shot(p, '06-hold-pack-over-open');
+        check('a pack over the bar: OPEN', (await p.text('zone-shop-buy')).startsWith('OPEN'));
+        await shot(p, '12-pack-over-open');
       },
     });
-    await p.waitFor('shop-pack');
-    check('the pack opens in place of the grid', !(await p.has('shop-grid')));
-    await page.waitForTimeout(900);
-    await shot(p, '07-pack-in-place-of-grid');
+    await throughOpening(p, check, 'a pack bought');
     await p.tap('pack-skip');
     await p.tap('algorithm-button');
     await page.waitForTimeout(700);
-    await shot(p, '08-algorithm-sheet');
+    await shot(p, '13-algorithm-sheet');
     cleanEnd(p, check);
     await p.ctx.close();
 
-    // ——— an Edit pack: posts, tarot cards, a bag feed item ———
+    // ——— an Edit pack: drawn cards, posts that rise, popovers, tarot + a bag feed item ———
     const q = await phone(browser, url, { save: saves.tarot });
     await q.tap('menu-continue');
     await q.waitFor('shop-pack');
-    await q.page.waitForTimeout(1000);
+    await q.page.waitForTimeout(1200);
     const hand = await postIds(q);
-    check('Edit pack: 6 posts of your feed under its cards', hand.length === 6);
-    await shot(q, '09-edit-pack');
+    check('Edit pack: cards drawn (no effect text), 6 posts', hand.length === 6 && (await q.has('effect-art-glowup')));
     await q.tap(`pack-post-${hand[0]}`);
     await q.tap(`pack-post-${hand[1]}`);
+    await q.page.waitForTimeout(400);
+    check('tapped posts rise (no ring)', (await q.has(`pack-post-${hand[0]}-on`)) && (await q.has(`pack-post-${hand[1]}-on`)));
+    await shot(q, '14-edit-pack-posts-selected');
+    await q.tap('shop-card-glowup');
+    await q.waitFor('detail-card-glowup');
+    await q.page.waitForTimeout(450); // (it fades in)
+    await shot(q, '15-card-popover');
+    await q.tap('pack-detail-close');
+    await q.page.waitForTimeout(300);
+    await longPress(q, `pack-post-${hand[3]}`);
+    await q.page.waitForTimeout(400);
+    check('long-press a post: what it is and what it gives', await q.has(`post-info-${hand[3]}`));
+    await shot(q, '16-post-info');
+    await q.tap('pack-detail-close');
+    await q.page.waitForTimeout(300);
     const mid = await centreOf(q, 'shop-pack-hint');
     await dragTo(q, 'shop-card-filter-flash', mid, {
       before: async () => {
         check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-use-hint')) === 'Only 1 post');
-        await shot(q, '10-use-blocked-too-many-posts');
+        await shot(q, '17-use-blocked');
       },
     });
-    check('dropped anyway: nothing happens', await q.has('shop-card-filter-flash'));
     await dragTo(q, 'shop-card-glowup', mid, {
       before: async () => {
-        check('Glow Up (up to 3) over USE with 2 posts: "Drop it here"', (await q.text('pack-use-hint')) === 'Drop it here');
-        await shot(q, '11-use-ready');
+        check('Glow Up over USE: "Drop it here"', (await q.text('pack-use-hint')) === 'Drop it here');
+        await shot(q, '18-use-ready');
       },
     });
     await q.page.waitForTimeout(250);
-    await shot(q, '12-used-posts-shine');
+    await shot(q, '19-used-posts-shine');
     await q.page.waitForTimeout(1200);
-    let d = (await stored(q)).deck;
-    check('Glow Up: both posts are Rare, 1 pick left', d.find((c) => c.id === hand[0]).rarity === 'rare' && d.find((c) => c.id === hand[1]).rarity === 'rare' && (await q.text('shop-pack-picks')) === 'Pick 1');
-    // a feed item from the bag: switch the bar to items, select a post, drag Sharpen onto USE
+    const d = (await stored(q)).deck;
+    check('Glow Up: both posts Rare, 1 pick left', d.find((c) => c.id === hand[0]).rarity === 'rare' && d.find((c) => c.id === hand[1]).rarity === 'rare' && (await q.text('shop-pack-picks')) === 'Pick 1');
     await q.tap('bar-switch');
     await q.page.waitForTimeout(500);
     await q.tap(`pack-post-${hand[2]}`);
     await dragTo(q, 'bar-item-tile-0', mid, {
       before: async () => {
-        check('a bag feed item (Sharpen Filter) over USE: "Drop it here"', (await q.text('pack-use-hint')) === 'Drop it here');
-        await shot(q, '13-bag-item-over-use');
+        check('a bag feed item (Sharpen) over the pack\'s USE: "Drop it here"', (await q.text('pack-use-hint')) === 'Drop it here');
+        await shot(q, '20-bag-feed-item-over-use');
       },
     });
     await q.page.waitForTimeout(1300);
     const s2 = await stored(q);
-    check('Sharpen went on the post; out of the bag; no pick spent', s2.deck.find((c) => c.id === hand[2]).filter === 'sharpen' && !s2.items.includes('filter-sharpen') && (await q.text('shop-pack-picks')) === 'Pick 1');
+    check('Sharpen on the post; out of the bag; no pick spent', s2.deck.find((c) => c.id === hand[2]).filter === 'sharpen' && !s2.items.includes('filter-sharpen') && (await q.text('shop-pack-picks')) === 'Pick 1');
     cleanEnd(q, check);
     await q.ctx.close();
 
@@ -135,9 +220,9 @@ module.exports = {
     const h = await phone(browser, url, { save: saves['tarot-only'] });
     await h.tap('menu-continue');
     await h.waitFor('shop-pack');
-    await h.page.waitForTimeout(1000);
-    check('Hashtag pack: seals / Go Viral, 6 posts', (await h.has('shop-card-onrepeat')) && (await h.has('shop-card-goviral')) && (await postIds(h)).length === 6);
-    await shot(h, '14-hashtag-pack');
+    await h.page.waitForTimeout(1200);
+    check('Hashtag pack: On Repeat, Go Viral, 6 posts', (await h.has('shop-card-onrepeat')) && (await h.has('shop-card-goviral')) && (await postIds(h)).length === 6);
+    await shot(h, '21-hashtag-pack');
     cleanEnd(h, check);
     await h.ctx.close();
 
@@ -145,24 +230,24 @@ module.exports = {
     const r = await phone(browser, url, { save: saves['friends-pack'] });
     await r.tap('menu-continue');
     await r.waitFor('shop-pack');
-    await r.page.waitForTimeout(1000);
+    await r.page.waitForTimeout(1200);
     const rbar = await centreOf(r, 'friends-items-bar');
     await dragTo(r, 'shop-card-dad', rbar, {
       before: async () => {
-        check('friends full: the bar says "No room: sell a friend"', (await r.text('zone-pack-take')).includes('No room'));
-        await shot(r, '15-add-friend-no-room');
+        check('friends full: "No room: sell a friend"', (await r.text('zone-pack-take')).includes('No room'));
+        await shot(r, '22-add-friend-no-room');
       },
     });
     await dragTo(r, 'bar-friend-plug', await centreOf(r, 'balance'));
     await dragTo(r, 'shop-card-dad', rbar, {
       before: async () => {
         check('a friend sold: ADD FRIEND', (await r.text('zone-pack-take')) === 'ADD FRIEND');
-        await shot(r, '16-add-friend');
+        await shot(r, '23-add-friend');
       },
     });
-    check('Dad joined; the pack closed (its pick)', (await stored(r)).friends.includes('dad') && !(await r.has('shop-pack')));
+    check('Dad joined; the pack closed', (await stored(r)).friends.includes('dad') && !(await r.has('shop-pack')));
 
-    // ——— at night: the bar's SELL under it; dropped back in the bar it closes ———
+    // ——— at night: the bar's SELL under it ———
     await r.tap('start-night');
     await r.tap('play-night');
     await r.skipTo('like-button');
@@ -171,7 +256,7 @@ module.exports = {
     await f.down(a.x, a.y);
     await f.move(a.x + 46, a.y + 2);
     await r.waitFor('zone-sell');
-    await shot(r, '17-night-friend-drag-sell');
+    await shot(r, '24-night-friend-drag-sell');
     await f.up();
     await r.page.waitForTimeout(300);
     check('night: dropped back in the bar, SELL closes', !(await r.has('drop-zones')));

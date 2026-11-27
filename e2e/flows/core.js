@@ -80,6 +80,9 @@ module.exports = {
     const barAt = await centreOf(p, 'friends-items-bar');
     const tile = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-pack-"]')].map((e) => e.getAttribute('data-testid')).find((id) => !/-b\d+$/.test(id)));
     await dragTo(p, tile, barAt, { hold: 350 });
+    await p.waitFor('pack-opening'); // the opening plays (tap skips it)
+    await page.waitForTimeout(400);
+    await p.tap('pack-reveal');
     await p.waitFor('shop-pack');
     check('a pack dragged onto the bar opens in place of the grid', !(await p.has('shop-grid')) && (await p.has('friends-items-bar')));
     await page.waitForTimeout(400); // let the save land
