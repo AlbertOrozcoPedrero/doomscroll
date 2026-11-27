@@ -45,6 +45,7 @@ import { FriendsItemsBar } from '../components/FriendsItemsBar';
 import { DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZone';
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
+import { DragPayload } from '../state/drag';
 import { FRIEND_MAP } from '../game/friends';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
@@ -79,6 +80,34 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   const shop = save.shop;
 
   const buyPack = (offerId: string) => run().openPack(offerId);
+  const allOffers = () => [...(shop?.offers ?? []), ...(save.vouchers?.offers ?? [])];
+  const priceOf = (d: DragPayload) => {
+    if (d.kind === 'pack') {
+      const p = shop?.packs.find((x) => x.id === d.id);
+      return p ? packCost(save, p.packId) : 0;
+    }
+    const o = d.kind === 'offer' ? allOffers().find((x) => x.id === d.id) : null;
+    return o ? offerCost(save, o) ?? 0 : 0;
+  };
+  /** why BUY can't take it (null: it can) */
+  const buyWhy = (d: DragPayload): string | null => {
+    if (d.kind === 'pack') {
+      const p = shop?.packs.find((x) => x.id === d.id);
+      if (!p || p.sold) return 'Opened';
+      if (save.openPack) return 'Finish the open pack';
+      return save.clout < packCost(save, p.packId) ? 'Not enough clout' : null;
+    }
+    if (d.kind !== 'offer') return 'No';
+    const o = allOffers().find((x) => x.id === d.id);
+    if (!o || o.sold) return 'Sold';
+    const cost = offerCost(save, o);
+    if (cost === null) {
+      if (o.kind === 'friends') return save.friends.includes(o.key) ? 'Already your friend' : 'No room: sell a friend';
+      if (o.kind === 'items') return 'Bag full: sell an item';
+      return 'Maxed out';
+    }
+    return save.clout < cost ? 'Not enough clout' : null;
+  };
   const pick = (choiceKey: string, replaceIndex?: number) => run().pickFromPack(choiceKey, replaceIndex);
 
   const Offer = ({ o }: { o: ShopOffer }) => {
@@ -185,6 +214,28 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
       </Pressable>
       <AlgorithmSheet visible={algoOpen} save={save} onClose={() => setAlgoOpen(false)} />
 
+      {/* BUY: over your friends / items bar while you drag an offer or a pack out of the grid (that's where it goes) */}
+      <DropZone
+        id="shop-buy"
+        shows={(d) => d.kind === 'offer' || d.kind === 'pack'}
+        why={buyWhy}
+        onDrop={(d) => {
+          if (d.kind === 'pack') buyPack(d.id);
+          else if (d.kind === 'offer') {
+            if (d.voucher) run().buyVoucher(d.id);
+            else run().buyOffer(d.id);
+          }
+        }}
+        style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
+      >
+        {({ hover, why, drag }) => (
+          <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
+            <Text style={styles.zoneText}>{why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')}</Text>
+            {!why && <IconText style={styles.zoneValue}>👑 {priceOf(drag)}</IconText>}
+          </View>
+        )}
+      </DropZone>
+
       {/* SELL: over your clout and the Night button while you drag a friend or an item (that's where the clout goes) */}
       <DropZone
         id="shop-sell"
@@ -205,18 +256,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         )}
       </DropZone>
 
-      {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
-      {(() => {
-        const o = peek && shop ? shop.offers.find((x) => x.id === peek) : null;
-        const offer = o ?? null;
-        if (!offer) return null;
-        return (
-          <View style={[styles.peek, { top: headerH + 8 }]} pointerEvents="none">
-            <CardTooltip offer={offer} save={save} />
-          </View>
-        );
-      })()}
-
       {shop && (
         <OfferDialog
           offer={[...shop.offers, ...(save.vouchers?.offers ?? [])].find((o) => o.id === offerOpen) ?? null}
@@ -225,13 +264,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             const o = [...shop.offers, ...(save.vouchers?.offers ?? [])].find((x) => x.id === offerOpen);
             return o ? offerCost(save, o) : null;
           })()}
-          // (the dialog plays the card's animation first, then buys)
-          onBuy={() => {
-            // this week's vouchers (vouchers mode) or a regular offer
-            if (save.vouchers?.offers.some((o) => o.id === offerOpen)) run().buyVoucher(offerOpen!);
-            else run().buyOffer(offerOpen!);
-            setOfferOpen(null);
-          }}
+          // details only: the shop buys by drag and drop (BUY over your bar)
           onClose={() => {
             setOfferOpen(null);
           }}
@@ -246,13 +279,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             const p = shop.packs.find((x) => x.id === packOpen);
             return p ? packCost(save, p.packId) : 0;
           })()}
-          onBuy={() => {
-            const id = packOpen!;
-            setPackOpen(null);
-            // iOS can't present the pack while this dialog is still fading out
-            if (Platform.OS === 'ios') setTimeout(() => buyPack(id), 380);
-            else buyPack(id);
-          }}
           onClose={() => setPackOpen(null)}
         />
       )}

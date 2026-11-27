@@ -26,7 +26,8 @@ const KIND_TITLE: Record<string, string> = { friends: 'Friend suggestion', items
 
 type Rect = { x: number; y: number; w: number; h: number };
 
-export function OfferDialog({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer | null; save: SaveData; cost: number | null; onBuy: () => void; onClose: () => void }) {
+/** `onBuy` missing: details only (the shop buys by drag and drop: a hint says how) */
+export function OfferDialog({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer | null; save: SaveData; cost: number | null; onBuy?: () => void; onClose: () => void }) {
   if (!offer) return null;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -35,7 +36,7 @@ export function OfferDialog({ offer, save, cost, onBuy, onClose }: { offer: Shop
   );
 }
 
-function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; save: SaveData; cost: number | null; onBuy: () => void; onClose: () => void }) {
+function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; save: SaveData; cost: number | null; onBuy?: () => void; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const c = describeChoice(offer.kind, offer.key, save);
@@ -95,9 +96,13 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
         </Animated.View>
       )}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
-        <Pressable disabled={!can || !!using} onPress={() => void buy()} style={[styles.buy, (!can || !!using) && { opacity: 0.4 }]} testID={`buy-${offer.id}`} accessibilityLabel={label}>
-          <IconText style={styles.buyText}>{label}</IconText>
-        </Pressable>
+        {onBuy ? (
+          <Pressable disabled={!can || !!using} onPress={() => void buy()} style={[styles.buy, (!can || !!using) && { opacity: 0.4 }]} testID={`buy-${offer.id}`} accessibilityLabel={label}>
+            <IconText style={styles.buyText}>{label}</IconText>
+          </Pressable>
+        ) : (
+          <DragHint text={offer.sold ? label : `Hold it, then drag it onto your bar to buy${cost !== null ? ` · 👑 ${cost}` : ''}`} />
+        )}
         <Pressable onPress={onClose} disabled={!!using} style={styles.close} testID="offer-close">
           <Text style={styles.closeText}>Close</Text>
         </Pressable>
@@ -117,7 +122,7 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
             startScale={SHOWN_SCALE}
             onDone={() => {
               setUsing(null);
-              onBuy();
+              onBuy?.();
             }}
           />
         </View>
@@ -127,6 +132,8 @@ function OfferBody({ offer, save, cost, onBuy, onClose }: { offer: ShopOffer; sa
 }
 
 const styles = StyleSheet.create({
+  hint: { borderRadius: 16, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center', borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)' },
+  hintText: { color: colors.text, fontWeight: '800', fontSize: 14, textAlign: 'center' },
   bg: { flex: 1, backgroundColor: 'rgba(5,5,12,0.94)' },
   title: { position: 'absolute', left: 0, right: 0, color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
   glow: { borderRadius: 16, shadowColor: '#ffcc33', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
@@ -147,7 +154,7 @@ const PACK_WHAT: Record<string, string> = { friends: 'friend suggestions', phone
  * Tapping a pack: the same kind of confirm screen as an offer, with the pack itself floating in the
  * middle (its price tag and "N out of M"), what's inside, and Buy. Buying opens it (the pack animation).
  */
-export function PackDialog({ pack, save, cost, onBuy, onClose }: { pack: PackOffer | null; save: SaveData; cost: number; onBuy: () => void; onClose: () => void }) {
+export function PackDialog({ pack, save, cost, onBuy, onClose }: { pack: PackOffer | null; save: SaveData; cost: number; onBuy?: () => void; onClose: () => void }) {
   if (!pack) return null;
   const def = PACK_MAP[pack.packId];
   if (!def) return null;
@@ -158,7 +165,7 @@ export function PackDialog({ pack, save, cost, onBuy, onClose }: { pack: PackOff
   );
 }
 
-function PackBody({ def, pack, can, cost, onBuy, onClose }: { def: PackDef; pack: PackOffer; can: boolean; cost: number; onBuy: () => void; onClose: () => void }) {
+function PackBody({ def, pack, can, cost, onBuy, onClose }: { def: PackDef; pack: PackOffer; can: boolean; cost: number; onBuy?: () => void; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const bob = useRef(new Animated.Value(0)).current;
@@ -192,13 +199,26 @@ function PackBody({ def, pack, can, cost, onBuy, onClose }: { def: PackDef; pack
         {tier !== 'basic' && <Text style={styles.packTier}>{tier === 'viral' ? 'Viral: you keep more' : 'Trending: more cards to pick from'}</Text>}
       </View>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 20 }]}>
-        <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-pack-${pack.id}`}>
-          <IconText style={styles.buyText}>{pack.sold ? 'Opened' : `Open · 👑 ${cost}`}</IconText>
-        </Pressable>
+        {onBuy ? (
+          <Pressable disabled={!can} onPress={onBuy} style={[styles.buy, !can && { opacity: 0.4 }]} testID={`buy-pack-${pack.id}`}>
+            <IconText style={styles.buyText}>{pack.sold ? 'Opened' : `Open · 👑 ${cost}`}</IconText>
+          </Pressable>
+        ) : (
+          <DragHint text={pack.sold ? 'Opened' : `Hold it, then drag it onto your bar to open it · 👑 ${cost}`} />
+        )}
         <Pressable onPress={onClose} style={styles.close} testID="pack-close">
           <Text style={styles.closeText}>Close</Text>
         </Pressable>
       </View>
     </Pressable>
+  );
+}
+
+/** The shop buys by drag and drop: says how, where the Buy button was */
+function DragHint({ text }: { text: string }) {
+  return (
+    <View style={styles.hint} testID="drag-hint">
+      <IconText style={styles.hintText}>{text}</IconText>
+    </View>
   );
 }

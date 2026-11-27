@@ -3,6 +3,9 @@
  * 3 packs (the real offer art / pack art), shuffled differently in every block, then a Refresh
  * square that closes the block (the blocks flow on in one grid). Every copy is the same offer: buy one and all copies are sold.
  * More blocks load as you scroll (the screen asks for them).
+ *
+ * Tap a tile: its details. Hold it a moment and drag it onto your friends / items bar to buy it (the screen
+ * shows BUY there); a quick swipe still scrolls. While something is held the grid doesn't scroll.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useMemo } from 'react';
@@ -15,6 +18,9 @@ import { colors } from '../theme';
 import { Icon, IconText, TypeIcon } from './Icons';
 import { Face, KIND_LOOK, shortName } from './OfferCard';
 import { KIND_STYLE, PackArt } from './PackArt';
+import { DragSource } from './DragSource';
+import { useDrag } from '../state/drag';
+import { useState } from 'react';
 
 interface Props {
   save: SaveData;
@@ -25,7 +31,8 @@ interface Props {
   refreshLabel: string;
   canRefresh: boolean;
   onOffer: (id: string) => void;
-  onPeek: (id: string | null) => void;
+  /** (unused: holding a tile picks it up now) */
+  onPeek?: (id: string | null) => void;
   onPack: (id: string) => void;
   onRefresh: () => void;
 }
@@ -76,8 +83,12 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
 const CELLS = 9 * 3000;
 const DATA = Array.from({ length: CELLS }, (_, i) => i);
 
-export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPeek, onPack, onRefresh }: Props) {
+export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPack, onRefresh }: Props) {
   const { width } = useWindowDimensions();
+  // something in your hand: the grid holds still, and the tile it came from dims
+  const [held, setHeld] = useState(false);
+  const drag = useDrag((s) => s.drag);
+  const heldId = drag?.kind === 'offer' || drag?.kind === 'pack' ? drag.id : null;
   const cell = width / 3;
   // each block's shuffle, worked out once per shop
   // the week's vouchers (vouchers mode) sit in every block too: 3 offers + 2 vouchers + 3 packs + Refresh = 3×3
@@ -97,15 +108,15 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     // the first block's tiles are the "real" ones (tour targets and test ids); copies get a suffix
     const id = b === 0 ? `offer-${o.id}` : `offer-${o.id}-b${b}`;
     return (
-      <Pressable
-        // bought (sold / sent / used): it doesn't open anymore, like an opened pack
+      <DragSource
+        // bought (sold / sent / used): it doesn't open or move anymore, like an opened pack
         disabled={o.sold}
-        onPress={() => onOffer(o.id)}
-        onLongPress={() => onPeek(o.id)}
-        onPressOut={() => onPeek(null)}
-        delayLongPress={280}
-        style={{ width: cell, height: cell }}
+        payload={() => ({ kind: 'offer', id: o.id, offerKind: o.kind, key: o.key, voucher })}
+        onTap={() => onOffer(o.id)}
+        onHeld={setHeld}
+        style={{ width: cell, height: cell, opacity: heldId === o.id ? 0.35 : 1 }}
         testID={id}
+        accessibilityLabel={shortName(o.kind, o.key)}
       >
         <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.cell, { width: cell, height: cell }, o.sold && { opacity: 0.4 }]}>
           <Text style={styles.kind}>{voucher ? 'VOUCHER' : look.label}</Text>
@@ -127,7 +138,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
             <Text style={styles.stamp}>{o.kind === 'friends' ? 'SENT' : 'SOLD'}</Text>
           </View>
         )}
-      </Pressable>
+      </DragSource>
     );
   };
 
@@ -136,10 +147,21 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     const k = KIND_STYLE[def.kind];
     const cost = packCost(save, def.id);
     return (
-      <View style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40` }]}>
+      <DragSource
+        disabled={p.sold}
+        payload={() => ({ kind: 'pack', id: p.id })}
+        onTap={() => onPack(p.id)}
+        onHeld={setHeld}
+        style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40`, opacity: heldId === p.id ? 0.35 : 1 }]}
+        testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`}
+        accessibilityLabel={def.name}
+      >
         <Pattern seed={`${p.id}-${b}`} size={cell} color={k.from} />
-        <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.clout >= cost ? 'buy' : 'poor'} onPress={() => onPack(p.id)} testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`} />
-      </View>
+        {/* (the tile takes the touch: tap = details, hold + drag = buy) */}
+        <View pointerEvents="none">
+          <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.clout >= cost ? 'buy' : 'poor'} onPress={() => {}} />
+        </View>
+      </DragSource>
     );
   };
 
@@ -174,9 +196,10 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
       windowSize={5}
       removeClippedSubviews
       ListHeaderComponent={header}
+      scrollEnabled={!held}
       contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
       // redraw the visible cells when what they show changes (prices, sold, refresh cost)
-      extraData={`${save.clout}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}${vouchers.map((o) => +o.sold).join('')}|${refreshLabel}|${canRefresh}`}
+      extraData={`${heldId}|${save.clout}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}${vouchers.map((o) => +o.sold).join('')}|${refreshLabel}|${canRefresh}`}
       showsVerticalScrollIndicator={false}
       testID="shop-grid"
     />

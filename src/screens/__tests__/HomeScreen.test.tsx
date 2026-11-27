@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
 import { ensureShop, FEED_PACKS, PACK_MAP } from '../../game/shop';
 import { useRunStore } from '../../state/runStore';
-import { useDrag } from '../../state/drag';
+import { DragPayload, useDrag } from '../../state/drag';
 import { HomeScreen } from '../HomeScreen';
 
 jest.useFakeTimers();
@@ -17,52 +17,57 @@ const settle = (ms = 4000) =>
     jest.advanceTimersByTime(ms);
   });
 
+/** drag this onto BUY (jest can't measure: BUY's rect is set by hand); `label`: what BUY says */
+async function dropOnBuy(d: DragPayload, label: string) {
+  await act(async () => useDrag.getState().start(d, 10, 10));
+  expect(screen.getByTestId('zone-shop-buy')).toHaveTextContent(new RegExp(label));
+  await act(async () => {
+    useDrag.getState().setRect('shop-buy', { x: 0, y: 100, w: 390, h: 60 });
+    useDrag.getState().move(200, 130);
+  });
+  await act(async () => void useDrag.getState().end());
+}
+
 beforeEach(() => {
   useRunStore.setState({ save: ensureShop(makeSave({ day: 2, clout: 100000, history: ['played'] })), screen: { name: 'home' } });
 });
 
 describe('shop', () => {
-  it('a friend offer opens as a card with Add; one you already have can\'t be bought; buying plays the card animation, then takes it', async () => {
+  it('tap an offer: its details, no Buy (a hint says to drag it onto your bar)', async () => {
+    await render(<App />);
+    const offer = useRunStore.getState().save!.shop!.offers[0];
+    await fireEvent(screen.getByTestId(`offer-${offer.id}`), 'accessibilityTap'); // (a tile: tap = details)
+    expect(screen.getByTestId(`offer-card-${offer.id}`)).toBeTruthy();
+    expect(screen.queryByTestId(`buy-${offer.id}`)).toBeNull();
+    expect(screen.getByTestId('drag-hint')).toBeTruthy();
+    expect(useRunStore.getState().save!.shop!.offers[0].sold).toBe(false);
+  });
+
+  it('drag an offer onto BUY (over your bar): bought; BUY says why it can\'t take one', async () => {
     const base = useRunStore.getState().save!;
     useRunStore.setState({ save: { ...base, friends: ['fitness-see'], shop: { ...base.shop!, offers: [{ id: 'fA', kind: 'friends', key: 'fitness-like', sold: false }, { id: 'fB', kind: 'friends', key: 'fitness-see', sold: false }] } } });
     await render(<App />);
-    await fireEvent.press(screen.getByTestId('offer-fA'));
-    expect(screen.getByTestId('offer-card-fA')).toBeTruthy();
-    expect(screen.getByLabelText(/^Add · /)).toBeTruthy();
-    expect(screen.getAllByText('Friend suggestion')).toHaveLength(1);
-    await fireEvent.press(screen.getByTestId('buy-fA'));
-    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see']); // not yet: the card is being used
-    await settle(200); // (it reads where the floating card is first)
-    await settle(3000);
+    await dropOnBuy({ kind: 'offer', id: 'fB', offerKind: 'friends', key: 'fitness-see' }, 'Already your friend');
+    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see']);
+    await dropOnBuy({ kind: 'offer', id: 'fA', offerKind: 'friends', key: 'fitness-like' }, 'BUY');
     expect(useRunStore.getState().save!.friends).toEqual(['fitness-see', 'fitness-like']);
-    await fireEvent.press(screen.getByTestId('offer-fB'));
-    expect(screen.getByLabelText('Already your friend')).toBeTruthy();
-    expect(useRunStore.getState().save!.friends).toEqual(['fitness-see', 'fitness-like']);
-  });
-
-  it('tap an offer → its card → Buy: the card is used, then sold and the dialog closes', async () => {
-    await render(<App />);
-    const offer = useRunStore.getState().save!.shop!.offers[0];
-    await fireEvent.press(screen.getByTestId(`offer-${offer.id}`));
-    await fireEvent.press(screen.getByTestId(`buy-${offer.id}`));
-    await settle(200); // (it reads where the floating card is first)
-    await settle(3000);
     expect(useRunStore.getState().save!.shop!.offers[0].sold).toBe(true);
-    expect(screen.queryByTestId('offer-sheet')).toBeNull();
-    // bought: tapping it again opens nothing
-    await fireEvent.press(screen.getByTestId(`offer-${offer.id}`));
-    expect(screen.queryByTestId('offer-sheet')).toBeNull();
+    // not enough clout
+    useRunStore.setState((st) => ({ save: { ...st.save!, clout: 0, shop: { ...st.save!.shop!, offers: [{ id: 'i1', kind: 'items', key: 'espresso', sold: false }] } } }));
+    await dropOnBuy({ kind: 'offer', id: 'i1', offerKind: 'items', key: 'espresso' }, 'Not enough clout');
+    expect(useRunStore.getState().save!.items).toEqual([]);
   });
 
   it('open a pack, pick a card: it leaves the carousel and the pack closes after the last pick', async () => {
     await render(<App />);
     // (Edit / Hashtag packs float over posts of your feed: tarot tests)
     const pack = useRunStore.getState().save!.shop!.packs.find((p) => !FEED_PACKS.includes(PACK_MAP[p.packId].kind))!;
-    await fireEvent.press(screen.getByTestId(`pack-${pack.id}`));
-    // a confirm screen first (the pack itself), then Open buys and opens it
+    // tap: the pack's details; dragged onto your bar (OPEN): bought and opened
+    await fireEvent(screen.getByTestId(`pack-${pack.id}`), 'accessibilityTap'); // (a tile: tap = details)
     expect(screen.getByTestId('pack-sheet')).toBeTruthy();
     expect(useRunStore.getState().save!.openPack).toBeFalsy();
-    await fireEvent.press(screen.getByTestId(`buy-pack-${pack.id}`));
+    await fireEvent.press(screen.getByTestId('pack-close'));
+    await dropOnBuy({ kind: 'pack', id: pack.id }, 'OPEN');
     await settle(500);
     expect(useRunStore.getState().save!.openPack).toBeTruthy();
     await settle();
@@ -179,8 +184,7 @@ describe('shop', () => {
   it('Skip closes the pack', async () => {
     await render(<App />);
     const id = useRunStore.getState().save!.shop!.packs[0].id;
-    await fireEvent.press(screen.getByTestId(`pack-${id}`));
-    await fireEvent.press(screen.getByTestId(`buy-pack-${id}`));
+    await dropOnBuy({ kind: 'pack', id }, 'OPEN');
     await settle();
     const reveal = screen.queryByTestId('pack-reveal');
     if (reveal) await fireEvent.press(reveal);
