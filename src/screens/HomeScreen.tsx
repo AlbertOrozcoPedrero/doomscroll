@@ -12,6 +12,7 @@ import {
   itemSellValue,
   offerCost,
   packCost,
+  PACK_MAP,
   refreshesLeft,
   rerollCost,
   unfriendValue,
@@ -22,7 +23,8 @@ import { useRunStore } from '../state/runStore';
 import { DragPayload } from '../state/drag';
 import { Brain, Clout, Icon, IconText } from '../components/Icons';
 import { ShopGrid } from '../components/ShopGrid';
-import { OfferDialog, PackDialog } from '../components/OfferDialog';
+import { Anchor, Popover } from '../components/Popover';
+import { ChoiceRow, DragHintLine, PackRow } from '../components/DetailRows';
 import { ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { FriendsItemsBar } from '../components/FriendsItemsBar';
@@ -53,8 +55,8 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   const [bar, setBar] = useState({ y: 0, h: 56 });
   const setBarY = (y: number, h?: number) => setBar((b) => ({ y, h: h ?? b.h }));
   // a pack you tapped: its confirm screen
-  const [packOpen, setPackOpen] = useState<string | null>(null);
-  const [offerOpen, setOfferOpen] = useState<string | null>(null);
+  // a tile you tapped: its details in a popover pointing at it
+  const [detail, setDetail] = useState<{ kind: 'offer' | 'pack'; id: string; anchor: Anchor | null } | null>(null);
   const b = runBalance(save);
   const shop = save.shop;
 
@@ -158,10 +160,8 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           bottomInset={insets.bottom}
           refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `👑 ${rerollCost(save)}`}
           canRefresh={save.clout >= rerollCost(save) && refreshesLeft(save) > 0}
-          onOffer={(id) => {
-            setOfferOpen(id);
-          }}
-          onPack={setPackOpen}
+          onOffer={(id, anchor) => setDetail({ kind: 'offer', id, anchor })}
+          onPack={(id, anchor) => setDetail({ kind: 'pack', id, anchor })}
           onRefresh={() => run().reroll()}
         />
       )}
@@ -239,32 +239,31 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         )}
       </DropZone>
 
-      {shop && (
-        <OfferDialog
-          offer={[...shop.offers, ...(save.vouchers?.offers ?? [])].find((o) => o.id === offerOpen) ?? null}
-          save={save}
-          cost={(() => {
-            const o = [...shop.offers, ...(save.vouchers?.offers ?? [])].find((x) => x.id === offerOpen);
-            return o ? offerCost(save, o) : null;
-          })()}
-          // details only: the shop buys by drag and drop (BUY over your bar)
-          onClose={() => {
-            setOfferOpen(null);
-          }}
-        />
-      )}
-
-      {shop && (
-        <PackDialog
-          pack={shop.packs.find((p) => p.id === packOpen) ?? null}
-          save={save}
-          cost={(() => {
-            const p = shop.packs.find((x) => x.id === packOpen);
-            return p ? packCost(save, p.packId) : 0;
-          })()}
-          onClose={() => setPackOpen(null)}
-        />
-      )}
+      {/* a tile's details: a popover pointing at it (the shop buys by drag and drop: a hint says how) */}
+      <Popover anchor={detail ? detail.anchor ?? { x: 160, y: 260, w: 70, h: 70 } : null} onClose={() => setDetail(null)} testID="shop-detail">
+        {(() => {
+          if (!detail) return null;
+          if (detail.kind === 'pack') {
+            const p = shop?.packs.find((x) => x.id === detail.id);
+            if (!p) return null;
+            return (
+              <>
+                <PackRow def={PACK_MAP[p.packId]} testID={`detail-pack-${p.id}`} />
+                <DragHintLine text={p.sold ? 'Opened' : `Hold it, then drag it onto your bar to open it · 👑 ${packCost(save, p.packId)}`} />
+              </>
+            );
+          }
+          const o = allOffers().find((x) => x.id === detail.id);
+          if (!o) return null;
+          const cost = offerCost(save, o);
+          return (
+            <>
+              <ChoiceRow kind={o.kind} keyId={o.key} save={save} testID={`detail-offer-${o.id}`} />
+              <DragHintLine text={o.sold ? (o.kind === 'friends' ? 'Sent' : 'Sold') : `Hold it, then drag it onto your bar to buy${cost !== null ? ` · 👑 ${cost}` : ''}`} />
+            </>
+          );
+        })()}
+      </Popover>
       <FriendNoticeLayer paused={!!pack || !ready} />
       {/* what you drag, at your finger, over everything */}
       <DragGhost save={save} />

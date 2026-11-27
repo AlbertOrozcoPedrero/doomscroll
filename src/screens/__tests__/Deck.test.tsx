@@ -150,6 +150,7 @@ describe('items next to friends (the bar under the HUD)', () => {
     await fireEvent.press(screen.getByTestId('bar-switch'));
     expect(screen.getByLabelText('Show friends')).toBeTruthy();
     await fireEvent(screen.getByTestId('bar-item-tile-0'), 'accessibilityTap');
+    await act(async () => jest.advanceTimersByTime(100)); // (the popover measures where the item is)
     const likes = store.getState().night.likesLeft;
     await fireEvent.press(screen.getByTestId('item-tip-use'));
     expect(store.getState().night.items).toEqual(['likecoupon', 'espresso']);
@@ -164,6 +165,7 @@ describe('items next to friends (the bar under the HUD)', () => {
     await show(save, store);
     await fireEvent.press(screen.getByTestId('bar-switch'));
     await fireEvent(screen.getByTestId('bar-item-tile-0'), 'accessibilityTap');
+    await act(async () => jest.advanceTimersByTime(100)); // (the popover measures where the item is)
     await fireEvent.press(screen.getByTestId('item-tip-use'));
     expect(store.getState().overlay).toBe('deckPick');
   });

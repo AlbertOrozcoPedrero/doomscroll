@@ -12,6 +12,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FriendsBar } from './FriendsBar';
+import { Anchor, measureOrNull, Popover } from './Popover';
+import { ItemRow } from './DetailRows';
 import { DragPayload, useDrag } from '../state/drag';
 import { ItemTile } from './ItemTile';
 import { Icon, IconText } from './Icons';
@@ -31,7 +33,7 @@ type Zone = 'use' | 'sell';
 type Drag = { kind: 'friend'; id: string } | { kind: 'item'; index: number };
 
 /** One item tile: tap for its card, drag to the drop zones */
-function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; ghost?: boolean; onTap: () => void; onMove: (x: number, y: number, pageX: number, pageY: number) => void; onEnd: (x: number, y: number, pageX: number, pageY: number) => boolean; testID?: string }) {
+function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; ghost?: boolean; onTap: (anchor: Anchor | null) => void; onMove: (x: number, y: number, pageX: number, pageY: number) => void; onEnd: (x: number, y: number, pageX: number, pageY: number) => boolean; testID?: string }) {
   const pos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const dragging = useRef(false);
   const cb = useRef({ onTap, onMove, onEnd, x });
@@ -39,6 +41,7 @@ function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { it
   const ghostRef = useRef(ghost);
   ghostRef.current = ghost;
   const [up, setUp] = useState(false);
+  const view = useRef<React.ComponentRef<typeof View>>(null);
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -53,7 +56,7 @@ function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { it
           cb.current.onMove(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
         },
         onPanResponderRelease: (_, g) => {
-          if (!dragging.current) return cb.current.onTap();
+          if (!dragging.current) return measureOrNull(view, (a) => cb.current.onTap(a));
           dragging.current = false;
           setUp(false);
           const taken = cb.current.onEnd(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
@@ -71,7 +74,7 @@ function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { it
   );
   return (
     // (VoiceOver / TalkBack: activating the item is a tap, so its details and Use can be reached without dragging)
-    <Animated.View {...pan.panHandlers} style={[styles.itemSlot, { opacity: ghost && up ? 0.3 : 1, zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => cb.current.onTap()} testID={testID}>
+    <Animated.View ref={view} collapsable={false} {...pan.panHandlers} style={[styles.itemSlot, { opacity: ghost && up ? 0.3 : 1, zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))} testID={testID}>
       <View pointerEvents="none">
         <ItemTile itemKey={itemKey} size={SIZE} />
       </View>
@@ -115,7 +118,7 @@ export function FriendsItemsBar({
 }) {
   const [mode, setMode] = useState<'friends' | 'items'>('friends');
   const [width, setWidth] = useState(0);
-  const [tip, setTip] = useState<{ key: string; index: number } | null>(null);
+  const [tip, setTip] = useState<{ key: string; index: number; anchor: Anchor | null } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hover, setHover] = useState<Zone | null>(null);
   // 0 = friends showing (switch on the right), 1 = items showing (switch on the left)
@@ -208,7 +211,7 @@ export function FriendsItemsBar({
                   itemKey={key}
                   ghost={zones === 'outside'}
                   x={SLOT + i * SLOT + SLOT / 2}
-                  onTap={() => setTip({ key, index: i })}
+                  onTap={(anchor) => setTip({ key, index: i, anchor })}
                   onMove={(x, y, px, py) => move({ kind: 'item', index: i }, x, y, px, py)}
                   onEnd={(x, y) => drop({ kind: 'item', index: i }, x, y)}
                   testID={`bar-item-tile-${i}`}
@@ -233,37 +236,29 @@ export function FriendsItemsBar({
           )}
         </Pressable>
       </Animated.View>
-      {tip && (
-        <Modal transparent visible animationType="fade" onRequestClose={() => setTip(null)}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setTip(null)} testID="item-tip-close">
-            <View style={styles.tip} testID={`item-tip-${tip.key}`}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <ItemTile itemKey={tip.key} size={40} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <Text style={styles.tipName}>{itemInfo(tip.key).name}</Text>
-                    <RarityChip rarity={itemInfo(tip.key).rarity} />
-                  </View>
-                  <RichText text={itemInfo(tip.key).description} size={12} />
-                </View>
-                {canUse && (
-                  <Pressable
-                    style={styles.use}
-                    onPress={() => {
-                      const i = tip.index;
-                      setTip(null);
-                      onUseItem(i);
-                    }}
-                    testID="item-tip-use"
-                  >
-                    <Text style={styles.useText}>Use</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          </Pressable>
-        </Modal>
-      )}
+      {/* an item's details: a popover pointing at it (like a friend's) */}
+      <Popover anchor={tip ? tip.anchor ?? { x: 120, y: 120, w: SLOT, h: SLOT } : null} onClose={() => setTip(null)} testID={tip ? `item-tip-${tip.key}` : undefined}>
+        {tip && (
+          <ItemRow
+            itemKey={tip.key}
+            trailing={
+              canUse && zones === 'below' ? (
+                <Pressable
+                  style={styles.use}
+                  onPress={() => {
+                    const i = tip.index;
+                    setTip(null);
+                    onUseItem(i);
+                  }}
+                  testID="item-tip-use"
+                >
+                  <Text style={styles.useText}>Use</Text>
+                </Pressable>
+              ) : undefined
+            }
+          />
+        )}
+      </Popover>
     </View>
   );
 }

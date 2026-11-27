@@ -23,6 +23,7 @@ it('a tap (no hold, no move) is a tap', async () => {
   const { el, onTap } = await setup();
   await fireEvent(el, 'responderGrant', ev(50, 50));
   await fireEvent(el, 'responderRelease', ev(50, 50));
+  await act(async () => jest.advanceTimersByTime(100)); // (it measures where it is, for a popover)
   expect(onTap).toHaveBeenCalled();
   expect(useDrag.getState().drag).toBeNull();
 });

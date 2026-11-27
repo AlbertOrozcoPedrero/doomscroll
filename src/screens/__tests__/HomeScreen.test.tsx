@@ -36,14 +36,17 @@ beforeEach(() => {
 });
 
 describe('shop', () => {
-  it('tap an offer: its details, no Buy (a hint says to drag it onto your bar)', async () => {
+  it('tap an offer: its details in a popover pointing at it (no Buy: a hint says to drag it onto your bar)', async () => {
     await render(<App />);
     const offer = useRunStore.getState().save!.shop!.offers[0];
-    await fireEvent(screen.getByTestId(`offer-${offer.id}`), 'accessibilityTap'); // (a tile: tap = details)
-    expect(screen.getByTestId(`offer-card-${offer.id}`)).toBeTruthy();
-    expect(screen.queryByTestId(`buy-${offer.id}`)).toBeNull();
-    expect(screen.getByTestId('drag-hint')).toBeTruthy();
+    await fireEvent(screen.getByTestId(`offer-${offer.id}`), 'accessibilityTap');
+    await settle(100);
+    expect(screen.getByTestId(`detail-offer-${offer.id}`)).toBeTruthy();
+    expect(screen.getByTestId('drag-hint')).toHaveTextContent(/drag it onto your bar to buy/);
+    expect(screen.queryByTestId('offer-sheet')).toBeNull();
     expect(useRunStore.getState().save!.shop!.offers[0].sold).toBe(false);
+    await fireEvent.press(screen.getByTestId('shop-detail-close'));
+    expect(screen.queryByTestId(`detail-offer-${offer.id}`)).toBeNull();
   });
 
   it('drag an offer onto BUY (over your bar): bought; BUY says why it can\'t take one', async () => {
@@ -66,8 +69,9 @@ describe('shop', () => {
     const pack = useRunStore.getState().save!.shop!.packs[0];
     // tap: the pack's details
     await fireEvent(screen.getByTestId(`pack-${pack.id}`), 'accessibilityTap');
-    expect(screen.getByTestId('pack-sheet')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('pack-close'));
+    await settle(100);
+    expect(screen.getByTestId(`detail-pack-${pack.id}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('shop-detail-close'));
     await dropOnBuy({ kind: 'pack', id: pack.id }, 'OPEN');
     expect(useRunStore.getState().save!.openPack).toBeTruthy();
     expect(screen.getByTestId('shop-pack')).toBeTruthy();

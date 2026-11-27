@@ -19,6 +19,7 @@ import { Icon, IconText, TypeIcon } from './Icons';
 import { Face, KIND_LOOK, shortName } from './OfferCard';
 import { KIND_STYLE, PackArt } from './PackArt';
 import { DragSource } from './DragSource';
+import { Anchor } from './Popover';
 import { useDrag } from '../state/drag';
 import { useState } from 'react';
 
@@ -30,10 +31,11 @@ interface Props {
   bottomInset?: number;
   refreshLabel: string;
   canRefresh: boolean;
-  onOffer: (id: string) => void;
+  /** tap: its details (a popover pointing at the tile) */
+  onOffer: (id: string, anchor: Anchor | null) => void;
   /** (unused: holding a tile picks it up now) */
   onPeek?: (id: string | null) => void;
-  onPack: (id: string) => void;
+  onPack: (id: string, anchor: Anchor | null) => void;
   onRefresh: () => void;
 }
 
@@ -112,7 +114,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
         // bought (sold / sent / used): it doesn't open or move anymore, like an opened pack
         disabled={o.sold}
         payload={() => ({ kind: 'offer', id: o.id, offerKind: o.kind, key: o.key, voucher })}
-        onTap={() => onOffer(o.id)}
+        onTap={(a) => onOffer(o.id, a)}
         onHeld={setHeld}
         style={{ width: cell, height: cell, opacity: heldId === o.id ? 0.35 : 1 }}
         testID={id}
@@ -150,7 +152,7 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
       <DragSource
         disabled={p.sold}
         payload={() => ({ kind: 'pack', id: p.id })}
-        onTap={() => onPack(p.id)}
+        onTap={(a) => onPack(p.id, a)}
         onHeld={setHeld}
         style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40`, opacity: heldId === p.id ? 0.35 : 1 }]}
         testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`}

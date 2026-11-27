@@ -1,12 +1,13 @@
 /**
  * Something you can pick up and drag (state/drag.ts) from inside a scrolling list (the shop's grid):
  * hold it a moment to pick it up (a quick swipe still scrolls), then drag it to a drop zone. A tap
- * (no hold, no move) is `onTap`. While it's held, `onHeld(true)`: the list should stop scrolling.
+ * (no hold, no move) is `onTap`, with where the thing is on screen (for a popover pointing at it). While it's held, `onHeld(true)`: the list should stop scrolling.
  */
 import { ReactNode, useRef } from 'react';
 import { GestureResponderEvent, Platform, StyleProp, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { DragPayload, useDrag } from '../state/drag';
+import { Anchor, measureOrNull } from './Popover';
 
 /** how long you hold before it's picked up */
 export const HOLD_MS = 220;
@@ -17,7 +18,7 @@ export function DragSource({
   payload, onTap, onHeld, disabled, style, testID, accessibilityLabel, children,
 }: {
   payload: () => DragPayload;
-  onTap?: () => void;
+  onTap?: (anchor: Anchor | null) => void;
   onHeld?: (held: boolean) => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -26,6 +27,8 @@ export function DragSource({
   children: ReactNode;
 }) {
   const st = useRef({ timer: null as ReturnType<typeof setTimeout> | null, active: false, moved: false, x: 0, y: 0, x0: 0, y0: 0 });
+  const view = useRef<React.ComponentRef<typeof View>>(null);
+  const tap = () => measureOrNull(view, (a) => cb.current.onTap?.(a));
   const cb = useRef({ payload, onTap, onHeld });
   cb.current = { payload, onTap, onHeld };
   const clear = () => {
@@ -40,17 +43,19 @@ export function DragSource({
       if (drop) useDrag.getState().end();
       else useDrag.getState().cancel();
       cb.current.onHeld?.(false);
-    } else if (drop && !s.moved) cb.current.onTap?.();
+    } else if (drop && !s.moved) tap();
   };
   const page = (e: GestureResponderEvent) => ({ x: e.nativeEvent.pageX, y: e.nativeEvent.pageY });
 
   return (
     <View
+      ref={view}
+      collapsable={false}
       style={style}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onAccessibilityTap={() => cb.current.onTap?.()}
+      onAccessibilityTap={tap}
       onStartShouldSetResponder={() => !disabled}
       onResponderGrant={(e) => {
         const p = page(e);
