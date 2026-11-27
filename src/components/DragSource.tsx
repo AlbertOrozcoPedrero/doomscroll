@@ -10,7 +10,7 @@ import { DragPayload, useDrag } from '../state/drag';
 import { Anchor, measureOrNull } from './Popover';
 
 /** how long you hold before it's picked up */
-export const HOLD_MS = 220;
+export const HOLD_MS = 200;
 /** moving this far before that is a scroll, not a pick-up */
 const SLOP = 8;
 

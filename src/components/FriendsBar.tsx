@@ -9,6 +9,7 @@ import { Animated, PanResponder, Platform, StyleSheet, View } from 'react-native
 import * as Haptics from 'expo-haptics';
 import { FriendAvatar, FriendRow } from './Friends';
 import { Anchor, anchorFromPress, Popover } from './Popover';
+import { HOLD_MS } from './DragSource';
 import { colors } from '../theme';
 
 const SIZE = 36; // avatar
@@ -53,12 +54,30 @@ function Avatar({
     // where in the bar the finger went down (the avatar's slot + where on the avatar)
     let startX = 0;
     let anchor: Anchor = { x: 0, y: 0, w: SLOT, h: SLOT };
-    const end = (dx: number, dy: number, tap: boolean, pageX = 0, pageY = 0) => {
+    // where the finger is in the window (a gesture's moveX / moveY stay 0 until it moves)
+    let last = { x: 0, y: 0 };
+    let hold: ReturnType<typeof setTimeout> | null = null;
+    const stopHold = () => {
+      if (hold) clearTimeout(hold);
+      hold = null;
+    };
+    // picked up: by moving it, or by holding it a moment (its drop zones show right away)
+    const begin = () => {
+      stopHold();
+      dragging.current = true;
+      setUp(true);
+      base = xRef.current;
+      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+      Animated.spring(lift, { toValue: 1, friction: 6, useNativeDriver: false }).start();
+      cb.current.onStart();
+    };
+    const end = (dx: number, dy: number, tap: boolean) => {
+      stopHold();
       if (dragging.current) {
         dragging.current = false;
         setUp(false);
         Animated.spring(lift, { toValue: 0, friction: 6, useNativeDriver: false }).start();
-        cb.current.onEnd(startX + dx, dy, pageX, pageY);
+        cb.current.onEnd(startX + dx, dy, last.x, last.y);
         Animated.spring(pos, { toValue: { x: xRef.current, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
       } else if (tap) cb.current.onTap(anchor);
     };
@@ -70,22 +89,24 @@ function Avatar({
         const n = e.nativeEvent;
         startX = xRef.current + (n.locationX ?? SLOT / 2);
         anchor = anchorFromPress(e, { w: SLOT, h: SLOT });
+        last = { x: n.pageX, y: n.pageY };
+        stopHold();
+        hold = setTimeout(() => {
+          begin();
+          cb.current.onMove(startX, 0, last.x, last.y);
+        }, HOLD_MS);
       },
       onPanResponderMove: (e, g) => {
+        last = { x: g.moveX, y: g.moveY };
         if (!dragging.current) {
           if (Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
-          dragging.current = true;
-          setUp(true);
-          base = xRef.current;
-          haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-          Animated.spring(lift, { toValue: 1, friction: 6, useNativeDriver: false }).start();
-          cb.current.onStart();
+          begin();
         }
         if (!ghostRef.current) pos.setValue({ x: base + g.dx, y: g.dy });
         cb.current.onMove(startX + g.dx, g.dy, g.moveX, g.moveY);
       },
-      onPanResponderRelease: (_, g) => end(g.dx, g.dy, true, g.moveX, g.moveY),
-      onPanResponderTerminate: (_, g) => end(g.dx, g.dy, false, g.moveX, g.moveY),
+      onPanResponderRelease: (_, g) => end(g.dx, g.dy, true),
+      onPanResponderTerminate: (_, g) => end(g.dx, g.dy, false),
     });
   }, [pos, lift]);
   const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, ghost ? 1 : 1.25] });

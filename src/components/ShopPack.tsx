@@ -20,6 +20,7 @@ import { TYPE_MAP } from '../game/content';
 import { DeckCard, SaveData } from '../game/types';
 import { colors } from '../theme';
 import { DragPayload, useDrag } from '../state/drag';
+import { HOLD_MS } from './DragSource';
 import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile } from './DeckCards';
 import { PostRarityChip, RichText, TagChip } from './Chips';
@@ -57,26 +58,43 @@ function PackCard({ c, w, index, count, held, onTap }: { c: Choice; w: number; i
   cb.current = { onTap };
   const pan = useMemo(() => {
     let dragging = false;
+    let hold: ReturnType<typeof setTimeout> | null = null;
+    const stopHold = () => {
+      if (hold) clearTimeout(hold);
+      hold = null;
+    };
+    // picked up: by moving it, or by holding it a moment (where it can go shows right away)
+    const begin = (x: number, y: number) => {
+      stopHold();
+      dragging = true;
+      haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
+      useDrag.getState().start({ kind: 'card', key: c.key, choiceKind: c.kind }, x, y);
+    };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => !dragging,
+      onPanResponderGrant: (e) => {
+        const { pageX, pageY } = e.nativeEvent;
+        stopHold();
+        hold = setTimeout(() => !dragging && begin(pageX, pageY), HOLD_MS);
+      },
       onPanResponderMove: (_, g) => {
         if (!dragging) {
           if (Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
-          dragging = true;
-          haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-          useDrag.getState().start({ kind: 'card', key: c.key, choiceKind: c.kind }, g.moveX, g.moveY);
+          begin(g.moveX, g.moveY);
         }
         useDrag.getState().move(g.moveX, g.moveY);
       },
       onPanResponderRelease: () => {
+        stopHold();
         if (dragging) {
           dragging = false;
           useDrag.getState().end();
         } else measureOrNull(view, (a) => cb.current.onTap(a));
       },
       onPanResponderTerminate: () => {
+        stopHold();
         if (dragging) useDrag.getState().cancel();
         dragging = false;
       },

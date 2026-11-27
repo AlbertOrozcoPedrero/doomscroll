@@ -15,6 +15,7 @@ import { FriendsBar } from './FriendsBar';
 import { Anchor, measureOrNull, Popover } from './Popover';
 import { ItemRow } from './DetailRows';
 import { DragPayload, useDrag } from '../state/drag';
+import { HOLD_MS } from './DragSource';
 import { ItemTile } from './ItemTile';
 import { Icon, IconText } from './Icons';
 import { RarityChip, RichText } from './Chips';
@@ -42,36 +43,57 @@ function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { it
   ghostRef.current = ghost;
   const [up, setUp] = useState(false);
   const view = useRef<React.ComponentRef<typeof View>>(null);
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => !dragging.current,
-        onPanResponderMove: (_, g) => {
-          if (!dragging.current && Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
-          if (!dragging.current) setUp(true);
+  const pan = useMemo(() => {
+    // where the finger is in the window (a gesture's moveX / moveY stay 0 until it moves)
+    let last = { x: 0, y: 0 };
+    let hold: ReturnType<typeof setTimeout> | null = null;
+    const stopHold = () => {
+      if (hold) clearTimeout(hold);
+      hold = null;
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => !dragging.current,
+      onPanResponderGrant: (e) => {
+        last = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+        stopHold();
+        // held a moment: picked up where it is (its drop zones show right away)
+        hold = setTimeout(() => {
+          hold = null;
+          if (dragging.current) return;
           dragging.current = true;
-          if (!ghostRef.current) pos.setValue({ x: g.dx, y: g.dy });
-          cb.current.onMove(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
-        },
-        onPanResponderRelease: (_, g) => {
-          if (!dragging.current) return measureOrNull(view, (a) => cb.current.onTap(a));
-          dragging.current = false;
-          setUp(false);
-          const taken = cb.current.onEnd(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
-          if (taken) pos.setValue({ x: 0, y: 0 });
-          else Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
-        },
-        onPanResponderTerminate: () => {
-          dragging.current = false;
-          setUp(false);
-          cb.current.onEnd(-1e6, -1e6, -1e6, -1e6);
-          Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
-        },
-      }),
-    [pos],
-  );
+          setUp(true);
+          cb.current.onMove(cb.current.x, 0, last.x, last.y);
+        }, HOLD_MS);
+      },
+      onPanResponderMove: (_, g) => {
+        last = { x: g.moveX, y: g.moveY };
+        if (!dragging.current && Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
+        stopHold();
+        if (!dragging.current) setUp(true);
+        dragging.current = true;
+        if (!ghostRef.current) pos.setValue({ x: g.dx, y: g.dy });
+        cb.current.onMove(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
+      },
+      onPanResponderRelease: (_, g) => {
+        stopHold();
+        if (!dragging.current) return measureOrNull(view, (a) => cb.current.onTap(a));
+        dragging.current = false;
+        setUp(false);
+        const taken = cb.current.onEnd(cb.current.x + g.dx, g.dy, last.x, last.y);
+        if (taken) pos.setValue({ x: 0, y: 0 });
+        else Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
+      },
+      onPanResponderTerminate: () => {
+        stopHold();
+        dragging.current = false;
+        setUp(false);
+        cb.current.onEnd(-1e6, -1e6, -1e6, -1e6);
+        Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
+      },
+    });
+  }, [pos]);
   return (
     // (VoiceOver / TalkBack: activating the item is a tap, so its details and Use can be reached without dragging)
     <Animated.View ref={view} collapsable={false} {...pan.panHandlers} style={[styles.itemSlot, { opacity: ghost && up ? 0.3 : 1, zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))} testID={testID}>

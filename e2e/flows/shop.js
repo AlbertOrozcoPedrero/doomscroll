@@ -23,6 +23,17 @@ async function throughOpening(p, check, name) {
   await p.page.waitForTimeout(900);
 }
 /** a mouse hold (desktop Chrome turns a held touch into its own context menu; on the phone it's a long-press) */
+/** a finger held on it a moment, not moving; `during()` while still down */
+async function hold(p, testId, during) {
+  const f = finger(p);
+  const c = await centreOf(p, testId);
+  await f.down(c.x, c.y);
+  await p.page.waitForTimeout(350);
+  await during();
+  await f.up();
+  await p.page.waitForTimeout(300);
+}
+
 async function longPress(p, testId) {
   const c = await centreOf(p, testId);
   await p.page.mouse.move(c.x, c.y);
@@ -116,9 +127,13 @@ module.exports = {
         await shot(p, '07-bag-item-use-blocked');
       },
     });
+    // a short hold, no move: picked up where it is, its zones show
+    await hold(p, `bar-item-tile-${esp}`, async () => {
+      check('hold a bar item a moment: its drop zones show (no need to move it)', (await p.has('zone-shop-sell')) && (await p.has('zone-shop-use')));
+    });
+    check('let go where it was: zones close, still in the bag', !(await p.has('zone-shop-sell')) && (await stored(p)).items.includes('espresso'));
     await p.tap(`bar-item-tile-${esp}`);
     await page.waitForTimeout(500);
-    await page.waitForTimeout(400);
     check('tap a bag item: a popover on it, like a friend\'s', await p.has('item-tip-espresso'));
     await shot(p, '08-bag-item-popover');
     // (left open: picking up the next thing closes it)
@@ -127,6 +142,10 @@ module.exports = {
     await p.tap('bar-switch');
     await page.waitForTimeout(500);
     check('tapping something else closes the open popover (and does its thing)', !(await p.has('item-tip-espresso')) && (await p.has('bar-friend-plug')));
+    await hold(p, 'bar-friend-plug', async () => {
+      check('hold a friend a moment: SELL shows', await p.has('zone-shop-sell'));
+    });
+    check('let go: still your friend', (await stored(p)).friends.includes('plug') && !(await p.has('zone-shop-sell')));
     await dragTo(p, 'bar-friend-plug', await centreOf(p, 'balance'), {
       before: async () => {
         check('a friend dragged up: SELL over your clout and the Night button', (await p.text('zone-shop-sell')).startsWith('SELL'));
@@ -180,6 +199,10 @@ module.exports = {
     await q.waitFor('detail-card-glowup');
     await q.page.waitForTimeout(450); // (it fades in)
     await shot(q, '15-card-popover');
+    await hold(q, 'shop-card-hypeit', async () => {
+      check('hold a card a moment: USE shows (and the open popover closed)', (await q.has('pack-use-hint')) && !(await q.has('detail-card-glowup')));
+    });
+    check('let go: nothing used, USE gone', (await q.has('shop-card-hypeit')) && !(await q.has('pack-use-hint')));
     await longPress(q, `pack-post-${hand[3]}`);
     await q.page.waitForTimeout(400);
     check('long-press a post (a popover open): what it is and what it gives, the card\'s closed', (await q.has(`post-info-${hand[3]}`)) && !(await q.has('detail-card-glowup')));
