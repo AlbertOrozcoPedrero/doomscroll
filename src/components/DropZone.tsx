@@ -14,12 +14,18 @@ export interface DropZoneProps {
   onDrop: (d: DragPayload) => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
-  children: (s: { hover: boolean; why: string | null; drag: DragPayload }) => ReactNode;
+  /** `away`: the side away from the finger (what you hold is drawn at the finger): put the words there */
+  children: (s: { hover: boolean; why: string | null; drag: DragPayload; away: 'start' | 'end' }) => ReactNode;
 }
 
 export function DropZone({ id, shows, why, onDrop, style, testID, children }: DropZoneProps) {
   const drag = useDrag((s) => s.drag);
   const hover = useDrag((s) => s.hover === id);
+  // which half of the zone the finger is over (coarse: re-renders only when it changes sides)
+  const fingerRight = useDrag((s) => {
+    const r = s.zones[id]?.rect;
+    return !!(s.at && r && s.at.x > r.x + r.w / 2);
+  });
   const cb = useRef({ shows, why, onDrop });
   cb.current = { shows, why, onDrop };
   const ref = useRef<React.ComponentRef<typeof View>>(null);
@@ -47,10 +53,13 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
   if (!visible || !drag) return null;
   return (
     <View ref={ref} collapsable={false} onLayout={measure} style={style} pointerEvents="none" testID={testID ?? `zone-${id}`}>
-      {children({ hover, why: why?.(drag) ?? null, drag })}
+      {children({ hover, why: why?.(drag) ?? null, drag, away: fingerRight ? 'start' : 'end' })}
     </View>
   );
 }
+
+/** Words on one side of a wide zone (`away` from the finger) */
+export const awayStyle = (away: 'start' | 'end') => [styles.row, { justifyContent: away === 'start' ? ('flex-start' as const) : ('flex-end' as const) }];
 
 /** The usual look: dashed while it shows, solid and a little bigger under the finger, grey when it can't take it */
 export const zoneStyle = (hover: boolean, blocked: boolean, color: { bg: string; border: string }) => [
@@ -69,4 +78,5 @@ export const ZONE_COLORS = {
 const styles = StyleSheet.create({
   zone: { flex: 1, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
   on: { borderStyle: 'solid', transform: [{ scale: 1.03 }] },
+  row: { flexDirection: 'row', paddingHorizontal: 22 },
 });

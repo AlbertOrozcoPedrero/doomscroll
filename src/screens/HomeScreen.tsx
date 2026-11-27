@@ -26,7 +26,7 @@ import { OfferDialog, PackDialog } from '../components/OfferDialog';
 import { ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { FriendsItemsBar } from '../components/FriendsItemsBar';
-import { DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZone';
+import { awayStyle, DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZone';
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
 import { cardGoesToBar, ShopPack } from '../components/ShopPack';
@@ -186,10 +186,12 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         }}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
-        {({ hover, why, drag }) => (
-          <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
-            <Text style={styles.zoneText}>{why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')}</Text>
-            {!why && <IconText style={styles.zoneValue}>👑 {priceOf(drag)}</IconText>}
+        {({ hover, why, drag, away }) => (
+          <View style={[zoneStyle(hover, !!why, ZONE_COLORS.buy), awayStyle(away)]}>
+            <View style={[styles.zoneWords, away === 'end' && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.zoneText, !!why && styles.zoneWhy, { textAlign: away === 'end' ? 'right' : 'left' }]} numberOfLines={2}>{why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')}</Text>
+              {!why && <IconText style={styles.zoneValue}>👑 {priceOf(drag)}</IconText>}
+            </View>
           </View>
         )}
       </DropZone>
@@ -206,9 +208,11 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => d.kind === 'card' && pick(d.key)}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
-        {({ hover, why, drag }) => (
-          <View style={zoneStyle(hover, !!why, ZONE_COLORS.take)}>
-            <Text style={styles.zoneText}>{why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')}</Text>
+        {({ hover, why, drag, away }) => (
+          <View style={[zoneStyle(hover, !!why, ZONE_COLORS.take), awayStyle(away)]}>
+            <View style={[styles.zoneWords, away === 'end' && { alignItems: 'flex-end' }]}>
+              <Text style={[styles.zoneText, !!why && styles.zoneWhy, { textAlign: away === 'end' ? 'right' : 'left' }]} numberOfLines={2}>{why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')}</Text>
+            </View>
           </View>
         )}
       </DropZone>
@@ -221,14 +225,16 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => (d.kind === 'friend' ? run().unfriend(d.id) : d.kind === 'item' ? run().sellItem(d.index) : undefined)}
         style={[styles.zoneAt, { top: profile.y, height: profile.h }]}
       >
-        {({ hover, why, drag }) => (
-          <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-            <Text style={styles.zoneText}>{why ?? 'SELL'}</Text>
+        {({ hover, why, drag, away }) => (
+          <View style={[zoneStyle(hover, !!why, ZONE_COLORS.sell), awayStyle(away)]}>
+            <View style={[styles.zoneWords, away === 'end' && { alignItems: 'flex-end' }]}>
+            <Text style={[styles.zoneText, !!why && styles.zoneWhy, { textAlign: away === 'end' ? 'right' : 'left' }]} numberOfLines={2}>{why ?? 'SELL'}</Text>
             {!why && (
               <IconText style={styles.zoneValue}>
                 +{drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑
               </IconText>
             )}
+            </View>
           </View>
         )}
       </DropZone>
@@ -273,6 +279,9 @@ const styles = StyleSheet.create({
   zoneAt: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', zIndex: 30 },
   zoneText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
   zoneValue: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  // the words: on the side away from the finger, never under what you hold
+  zoneWords: { maxWidth: '42%', gap: 2 },
+  zoneWhy: { fontSize: 14, letterSpacing: 0.2, lineHeight: 17 },
   root: { flex: 1, backgroundColor: colors.bg },
   itemName: { color: colors.text, fontWeight: '800', fontSize: 15 },
   itemCount: { color: colors.dopamine, fontWeight: '900' },
