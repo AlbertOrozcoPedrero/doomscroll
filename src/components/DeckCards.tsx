@@ -17,6 +17,7 @@ import { DeckCard, TypeId } from '../game/types';
 import { colors } from '../theme';
 import { Icon, TypeIcon } from './Icons';
 import { PostRarityChip, RichText, TagChip } from './Chips';
+import { ViewsLine } from './Views';
 
 /** Rare / viral, as on a post's rarity chip */
 const RARITY_TINT = { common: null, rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
@@ -172,7 +173,7 @@ export function DeckPickSheet({
                   {/* its edition and seal, as on the post */}
                   {(card.rarity !== 'common' || card.seal || card.filter) && (
                     <View style={{ alignItems: 'center', gap: 3 }}>
-                      {card.rarity !== 'common' && <PostRarityChip rarity={card.rarity} />}
+                      {card.rarity !== 'common' && <ViewsLine seed={card.id} rarity={card.rarity} bonus />}
                       {card.seal && <TagChip tag={card.seal} small />}
                       {card.filter && <FilterChip filter={card.filter} small />}
                     </View>

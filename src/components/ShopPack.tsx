@@ -23,7 +23,8 @@ import { DragPayload, useDrag } from '../state/drag';
 import { HOLD_MS } from './DragSource';
 import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile } from './DeckCards';
-import { PostRarityChip, RichText, TagChip } from './Chips';
+import { RichText, TagChip } from './Chips';
+import { ViewsLine } from './Views';
 import { FilterChip } from './FilterLook';
 import { EffectArt } from './EffectArt';
 import { ChoiceRow, DragHintLine } from './DetailRows';
@@ -170,10 +171,10 @@ function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <Text style={styles.infoName}>{TYPE_MAP[card.type].label} post</Text>
-          {card.rarity !== 'common' && <PostRarityChip rarity={card.rarity} />}
           {card.seal && <TagChip tag={card.seal} small />}
           {card.filter && <FilterChip filter={card.filter} small />}
         </View>
+        <ViewsLine seed={card.id} rarity={card.rarity} testID={`post-info-views-${card.id}`} />
         <View testID={`post-info-values-${card.id}`}>
           <RichText text={`[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={13} />
         </View>

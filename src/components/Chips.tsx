@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
+import { EditionName } from './Views';
 import { colors, RARITY, RarityName } from '../theme';
 
 /**
@@ -104,15 +105,9 @@ export function RarityChip({ rarity }: { rarity: RarityName }) {
   );
 }
 
-const EDITION_CHIP = { rare: { bg: colors.gold, fg: '#1a1300', label: 'Rare' }, trending: { bg: '#4fd1ff', fg: '#06222c', label: 'Trending' }, viral: { bg: '#ff4dd2', fg: '#1a1426', label: 'Viral' } } as const;
-/** A post edition (Rare / Trending / Viral) as a filled chip, same colors as on the post */
+/** A post edition (Rare / Trending / Viral) named in text: its icon and name in its colour (no chip: chips are #tags) */
 export function PostRarityChip({ rarity }: { rarity: 'rare' | 'trending' | 'viral' }) {
-  const e = EDITION_CHIP[rarity];
-  return (
-    <View style={[styles.chip, styles.small, { borderColor: 'transparent', backgroundColor: e.bg }]}>
-      <Text style={[styles.text, styles.smallText, { color: e.fg }]}>{e.label}</Text>
-    </View>
-  );
+  return <EditionName rarity={rarity} />;
 }
 
 /** A flat 🧠 change: "+5 🧠" in a chip with just a border (no fill); red for a loss. */

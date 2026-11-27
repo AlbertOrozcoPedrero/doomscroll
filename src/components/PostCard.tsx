@@ -23,7 +23,8 @@ import { usePrefs } from '../state/prefs';
 import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { colors, fmt, RARITY } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
-import { ActionChip, ComboText, RichText, TagChip, TypeChip } from './Chips';
+import { ViewsMeter } from './Views';
+import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
 export interface Counts {
   likes: number;
@@ -511,6 +512,8 @@ function PostCardBase(p: Props) {
 
       {/* Right column: like (per-night), then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
+        {/* how many have seen it (its edition: Rare / Trending / Viral), above the heart; not a button */}
+        {!promo && <ViewsMeter seed={post.id} rarity={post.rarity} />}
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
@@ -533,20 +536,6 @@ function PostCardBase(p: Props) {
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
           <View style={styles.categoryRow} testID="post-type">
-            {special && (
-              <View style={[styles.rarityChip, { backgroundColor: RARITY_COLOR[post.rarity] }]} testID="rarity-badge">
-                <Icon name={post.rarity === 'viral' ? 'flame' : post.rarity === 'trending' ? 'bolt' : 'sparkle'} size={16} color="#1a1426" strokeWidth={2.6} shadow={false} />
-                {/* the edition, on both values: Rare +Points, Trending +Mult, Viral ×Mult */}
-                <ActionChip action="both" small />
-                {post.rarity === 'rare' ? (
-                  <Text style={styles.editionText}>+{getBalance().editions.rarePoints}</Text>
-                ) : post.rarity === 'trending' ? (
-                  <Text style={styles.editionText}>+{getBalance().editions.trendingMult} Mult</Text>
-                ) : (
-                  <Text style={styles.editionText}>×{getBalance().editions.viralXMult}</Text>
-                )}
-              </View>
-            )}
             <TypeChip type={post.type} large center iconOnly={false} />
             {post.filter && <FilterChip filter={post.filter} />}
             {post.tags.map((t) => (
@@ -627,8 +616,6 @@ const styles = StyleSheet.create({
   stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  rarityChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 2, alignSelf: 'center', borderColor: 'rgba(255,255,255,0.85)' },
-  rarityChipText: { fontWeight: '900', fontSize: 13, letterSpacing: 0.5 },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
@@ -653,7 +640,6 @@ const styles = StyleSheet.create({
   promoBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   promoName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
   appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
-  editionText: { color: '#1a1426', fontWeight: '900', fontSize: 13 },
   appDesc: { color: '#fff', fontSize: 15, textAlign: 'center' },
   getBtn: { marginTop: 8, backgroundColor: '#0a84ff', paddingHorizontal: 34, paddingVertical: 10, borderRadius: 20 },
   getBtnDone: { backgroundColor: 'rgba(255,255,255,0.25)' },
