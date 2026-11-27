@@ -7,7 +7,7 @@ import { sum } from './hooks';
 import { runBalance } from './locations';
 import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemDeckChange, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
-import { applyDeckChange, changes, deckChoices, deckPicks, FILTERS } from './deck';
+import { applyDeckChange, changes, deckChoices, deckPicks, FILTERS, SEALS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
@@ -449,6 +449,29 @@ export function tarotText(save: SaveData, key: string): string {
       : `→ [type:${ch.type}]`;
   return `${n === 1 ? '1 post' : `Up to ${n} posts`}: ${what}`;
 }
+/**
+ * What a post of your feed gives (the pack's long-press info): its base Seen / Like range (its category,
+ * the difficulty, category upgrades) and what its edition, filter and seal add, in words.
+ */
+export function postValues(save: SaveData, card: { type: TypeId; rarity: string; seal?: string; filter?: string }): { seen: [number, number]; like: [number, number]; extras: string[] } {
+  const b = runBalance(save);
+  const def = TYPE_MAP[card.type];
+  const m = b.rewards.positiveMult;
+  const scale = (v: number) => (v > 0 ? Math.round(v * m) : Math.round(v * b.rewards.negativeMult));
+  const upS = categoryLevel(save, card.type, 'see') * b.categoryPerk.seenPerLevel;
+  const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
+  const extras: string[] = [];
+  if (card.rarity === 'rare') extras.push(`[post:rare] +${b.editions.rarePoints} Points`);
+  if (card.rarity === 'trending') extras.push(`[post:trending] +${b.editions.trendingMult} Mult`);
+  if (card.rarity === 'viral') extras.push(`[post:viral] [mult:${b.editions.viralXMult}] after everything`);
+  if (card.filter && FILTERS[card.filter as keyof typeof FILTERS]) {
+    const f = FILTERS[card.filter as keyof typeof FILTERS];
+    extras.push(`${f.glyph} ${f.name}: ${f.text(b)}`);
+  }
+  if (card.seal && SEALS[card.seal as keyof typeof SEALS]) extras.push(`[tag:${card.seal}] ${SEALS[card.seal as keyof typeof SEALS].text(b)}`);
+  return { seen: [scale(def.view[0]) + upS, scale(def.view[1]) + upS], like: [scale(def.like[0]) + upL, scale(def.like[1]) + upL], extras };
+}
+
 /** The posts the open pack shows (balance.deck.choices, no ads): the same ones for as long as it's open */
 export function packHand(save: SaveData): string[] {
   const op = save.openPack;

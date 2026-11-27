@@ -103,8 +103,12 @@ describe('shop', () => {
     expect(useRunStore.getState().save!.items).toEqual(['espresso']);
     expect(screen.queryByTestId('shop-card-espresso')).toBeNull();
     expect(screen.getByTestId('shop-pack-picks')).toHaveTextContent('Pick 1');
-    // (screen readers: activate takes it)
-    await fireEvent(screen.getByTestId('shop-card-likecoupon'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    await act(async () => useDrag.getState().start({ kind: 'card', key: 'likecoupon', choiceKind: 'items' }, 10, 10));
+    await act(async () => {
+      useDrag.getState().setRect('pack-take', { x: 0, y: 100, w: 390, h: 60 });
+      useDrag.getState().move(200, 130);
+    });
+    await act(async () => void useDrag.getState().end());
     expect(useRunStore.getState().save!.items).toEqual(['espresso', 'likecoupon']);
     expect(useRunStore.getState().save!.openPack).toBeNull();
     expect(screen.getByTestId('shop-grid')).toBeTruthy();
