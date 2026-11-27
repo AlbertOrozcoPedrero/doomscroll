@@ -214,7 +214,7 @@ export const levelsOf = (s: SaveData) =>
 /** Is a pack / offer / card of this kind allowed with these components off? */
 export function kindAllowed(kind: string, off: Set<Component>): boolean {
   if (kind === 'friends') return !off.has('friends');
-  if (kind === 'items') return !off.has('items');
+  if (kind === 'items' || kind === 'edits' || kind === 'tags') return !off.has('items'); // (Edit / Hashtag packs: feed items)
   if (kind === 'category') return !off.has('boosts');
   if (kind === 'phone') return !off.has('vouchers');
   return true;

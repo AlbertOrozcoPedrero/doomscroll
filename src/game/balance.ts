@@ -176,7 +176,8 @@ export interface Balance {
    * basic (no prefix), trending (more cards), viral (keep 2).
    */
   packs: {
-    kinds: Record<'friends' | 'phone' | 'category' | 'items', { price: number; weight: number }>;
+    /** `sizeDelta`: cards added to every tier's size (the Hashtag pack is a card smaller: 1 of 2 / 1 of 4 / 2 of 4) */
+    kinds: Record<'friends' | 'phone' | 'category' | 'items' | 'edits' | 'tags', { price: number; weight: number; sizeDelta?: number }>;
     tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
   };
 
@@ -520,7 +521,11 @@ export const BASE: Balance = {
       friends: { price: 4, weight: 2 },
       phone: { price: 4, weight: 1 }, // (off in the vouchers system: account upgrades come as weekly vouchers)
       category: { price: 4, weight: 1 }, // the Boost pack: post upgrades
-      items: { price: 4, weight: 1 },
+      items: { price: 4, weight: 1 }, // utility items (feed items come in the Edit / Hashtag packs)
+      // Balatro's Arcana: editions, Rebrand, filters, used right away on posts the pack shows
+      edits: { price: 4, weight: 1 },
+      // Balatro's Spectral: seals and Go Viral, rarer and a card smaller
+      tags: { price: 4, weight: 0.5, sizeDelta: -1 },
     },
     tiers: {
       basic: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },

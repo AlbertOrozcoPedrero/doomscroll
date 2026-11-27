@@ -17,10 +17,11 @@ import { PACK_KIND_INFO } from './packNames';
 import { bumpCounter, countersOf, friendStateOf, notify, syncFriendState } from './runInfo';
 import { FriendRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
-export type PackKind = ShopOfferKind;
+/** Pack kinds: the shop's offer kinds, plus packs of feed items (their cards are items) */
+export type PackKind = ShopOfferKind | 'edits' | 'tags';
 
 /** What each kind is called in the UI ('phone' is the Account) */
-export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', category: 'Boost', friends: 'Friend', items: 'Item' };
+export const KIND_LABEL: Record<PackKind, string> = { phone: 'Account', category: 'Boost', friends: 'Friend', items: 'Item', edits: 'Edit', tags: 'Hashtag' };
 
 export interface PackDef {
   id: string;
@@ -38,7 +39,7 @@ const tiers = (kind: PackKind, name: string, icon: string): PackDef[] => {
   const k = BASE.packs.kinds[kind];
   const T = BASE.packs.tiers;
   const tier = (id: string, title: string, t: (typeof T)['basic']): PackDef => ({
-    id, name: title, icon, kind, size: t.size, picks: t.picks, baseCost: k.price * t.priceMult, weight: k.weight * t.weightMult,
+    id, name: title, icon, kind, size: t.size + (k.sizeDelta ?? 0), picks: t.picks, baseCost: k.price * t.priceMult, weight: k.weight * t.weightMult,
   });
   return [tier(kind, name, T.basic), tier(`${kind}-trending`, `Trending ${name}`, T.trending), tier(`${kind}-viral`, `Viral ${name}`, T.viral)];
 };
@@ -48,7 +49,9 @@ export type PackTier = 'basic' | 'trending' | 'viral';
 /** Tier of a pack, for its look (silver = Trending: more cards, gold = Viral: keep more) */
 export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
   p.picks > BASE.packs.tiers.basic.picks ? 'viral' : p.size > BASE.packs.tiers.basic.size ? 'trending' : 'basic';
-export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'category', 'items'];
+export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'category', 'items', 'edits', 'tags'];
+/** Packs whose cards change posts of your feed: they show posts to use them on (shop) */
+export const FEED_PACKS: PackKind[] = ['edits', 'tags'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -106,6 +109,8 @@ const categoryWeight = (b: ReturnType<typeof getBalance>) => (k: string) => (k =
 const perkAmount = (b: ReturnType<typeof getBalance>, a: PerkAction) => (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel);
 
 export function describeChoice(kind: PackKind, key: string, save: SaveData): Choice {
+  // an Edit / Hashtag pack's cards are items
+  if (kind === 'edits' || kind === 'tags') return describeChoice('items', key, save);
   const b = runBalance(save);
   if (kind === 'items') {
     const it = itemInfo(key);
@@ -301,8 +306,11 @@ export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
     return sample(rng, cands, pack.size, (f) => w.get(f.id) ?? 0).map((f) => f.id);
   }
   if (pack.kind === 'phone') return sample(rng, phoneKeys(save), pack.size);
-  // the Item pack offers the same items, with the same odds, as single item offers
-  if (pack.kind === 'items') return sample(rng, itemKeysFor(save), pack.size, (k) => itemWeight(k, b));
+  // the Item pack: utility items; the Edit / Hashtag packs: feed items (same odds as single item offers)
+  if (pack.kind === 'items' || pack.kind === 'edits' || pack.kind === 'tags') {
+    const keys = itemKeysFor(save).filter((k) => feedPackOf(k) === (pack.kind === 'items' ? null : pack.kind));
+    return sample(rng, keys, pack.size, (k) => itemWeight(k, b));
+  }
   return sample(rng, categoryKeys(save), pack.size, categoryWeight(b));
 }
 
@@ -413,6 +421,12 @@ export function pickFromPack(save: SaveData, key: string, replaceIndex?: number)
 // Balatro's Arcana pack: the pack shows a hand of posts from your feed; select some, then use a card on them.
 // A tarot card from a pack is used right away or lost (only offers and other sources put one in your bag).
 
+/** Which pack a feed item comes in: seals and Go Viral → Hashtag, the other feed items → Edit; null: not a feed item */
+export function feedPackOf(key: string): 'edits' | 'tags' | null {
+  const ch = itemDeckChange(key);
+  if (!ch) return null;
+  return ch.kind === 'seal' || (ch.kind === 'rarity' && ch.rarity === 'viral') ? 'tags' : 'edits';
+}
 /** A card that changes posts of your feed */
 export const isTarot = (c: Pick<Choice, 'kind' | 'key'>) => c.kind === 'items' && !!itemDeckChange(c.key);
 export const packHasTarot = (op: Pick<OpenPack, 'choices'> | null | undefined) => !!op?.choices.some(isTarot);

@@ -102,3 +102,36 @@ describe('using a tarot card from a pack', () => {
     expect(tarotBlock(s, 'hypeit', ids)).toBeNull();
   });
 });
+
+describe('the Edit and Hashtag packs (Balatro: Arcana, Spectral)', () => {
+  const { feedPackOf, packKeys, PACKS } = jest.requireActual('../shop');
+  const { rngFor } = jest.requireActual('../rng');
+  const keysOf = (id: string, seed: number) => packKeys(makeSave(), PACK_MAP[id], rngFor(seed, 'test'));
+
+  it('Edit: editions, Rebrand, filters · Hashtag: seals and Go Viral · Item: no feed items', () => {
+    expect(feedPackOf('glowup')).toBe('edits');
+    expect(feedPackOf('filter-flash')).toBe('edits');
+    expect(feedPackOf('rebrand-pets')).toBe('edits');
+    expect(feedPackOf('onrepeat')).toBe('tags');
+    expect(feedPackOf('goviral')).toBe('tags');
+    expect(feedPackOf('espresso')).toBeNull();
+    for (let seed = 1; seed < 40; seed++) {
+      expect(keysOf('edits', seed).every((k: string) => feedPackOf(k) === 'edits')).toBe(true);
+      expect(keysOf('tags-trending', seed).every((k: string) => feedPackOf(k) === 'tags')).toBe(true);
+      expect(keysOf('items-viral', seed).every((k: string) => feedPackOf(k) === null)).toBe(true);
+    }
+  });
+
+  it('their cards are items (the pack shows posts for them); Hashtag packs are a card smaller', () => {
+    const s = withPack([], 1);
+    const edit = { ...s, openPack: { ...s.openPack!, pack: PACK_MAP.edits, choices: keysOf('edits', 3).map((k: string) => describeChoice('edits', k, s)) } };
+    expect(edit.openPack.choices.every((c: { kind: string }) => c.kind === 'items')).toBe(true);
+    expect(packHasTarot(edit.openPack)).toBe(true);
+    expect(packHand(edit)).toHaveLength(BASE.deck.choices);
+    const size = (id: string) => PACKS.find((p: { id: string }) => p.id === id).size;
+    expect([size('tags'), size('tags-trending'), size('tags-viral')]).toEqual([2, 4, 4]);
+    expect([size('edits'), size('edits-trending'), size('edits-viral')]).toEqual([3, 5, 5]);
+    expect(PACK_MAP.edits.name).toBe('Edit Pack');
+    expect(PACK_MAP['tags-viral'].name).toBe('Viral Hashtag Pack');
+  });
+});

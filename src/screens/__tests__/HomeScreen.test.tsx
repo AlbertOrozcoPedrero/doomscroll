@@ -1,7 +1,7 @@
 /** Shop interactions: buy an offer, open a pack, pick from the carousel. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
-import { ensureShop } from '../../game/shop';
+import { ensureShop, FEED_PACKS, PACK_MAP } from '../../game/shop';
 import { useRunStore } from '../../state/runStore';
 import { HomeScreen } from '../HomeScreen';
 
@@ -55,7 +55,8 @@ describe('shop', () => {
 
   it('open a pack, pick a card: it leaves the carousel and the pack closes after the last pick', async () => {
     await render(<App />);
-    const pack = useRunStore.getState().save!.shop!.packs[0];
+    // (Edit / Hashtag packs float over posts of your feed: tarot tests)
+    const pack = useRunStore.getState().save!.shop!.packs.find((p) => !FEED_PACKS.includes(PACK_MAP[p.packId].kind))!;
     await fireEvent.press(screen.getByTestId(`pack-${pack.id}`));
     // a confirm screen first (the pack itself), then Open buys and opens it
     expect(screen.getByTestId('pack-sheet')).toBeTruthy();
@@ -127,7 +128,10 @@ describe('shop', () => {
     expect(screen.getAllByLabelText('Add').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('pack-skip'));
 
-    const other = useRunStore.getState().save!.shop!.packs.findIndex((p, i) => !p.sold && kinds[i] !== 'friends');
+    // an Item pack (Edit / Hashtag packs float over posts of your feed: tarot tests)
+    const s0 = useRunStore.getState().save!;
+    const other = s0.shop!.packs.findIndex((p, i) => !p.sold && kinds[i] !== 'friends');
+    useRunStore.setState({ save: { ...s0, shop: { ...s0.shop!, packs: s0.shop!.packs.map((p, i) => (i === other ? { ...p, packId: 'items' } : p)) } } });
     useRunStore.getState().openPack(useRunStore.getState().save!.shop!.packs[other].id);
     await settle();
     const r2 = screen.queryByTestId('pack-reveal');
