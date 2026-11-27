@@ -18,6 +18,8 @@ const SIZE = 64;
 export function DragGhost({ save }: { save: SaveData }) {
   const drag = useDrag((s) => s.drag);
   const at = useDrag((s) => s.at);
+  // over a zone: small and see-through, so the zone's words (centred) show through it
+  const over = useDrag((s) => !!s.hover);
   if (!drag || !at) return null;
   let art: React.ReactNode = null;
   if (drag.kind === 'friend') art = <FriendAvatar id={drag.id} size={SIZE * 0.8} showName={false} />;
@@ -36,7 +38,7 @@ export function DragGhost({ save }: { save: SaveData }) {
     );
   }
   return (
-    <View pointerEvents="none" style={[styles.ghost, { left: at.x - SIZE / 2, top: at.y - SIZE / 2 }]} testID="drag-ghost">
+    <View pointerEvents="none" style={[styles.ghost, { left: at.x - SIZE / 2, top: at.y - SIZE / 2 }, over && styles.over]} testID="drag-ghost">
       {art}
     </View>
   );
@@ -44,5 +46,6 @@ export function DragGhost({ save }: { save: SaveData }) {
 
 const styles = StyleSheet.create({
   ghost: { position: 'absolute', width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center', zIndex: 100, elevation: 20, transform: [{ scale: 1.15 }, { rotate: '-6deg' }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
+  over: { opacity: 0.35, transform: [{ scale: 0.75 }, { rotate: '-6deg' }] },
   tile: { width: SIZE, height: SIZE, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

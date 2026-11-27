@@ -1,12 +1,12 @@
 /**
  * A drop zone (state/drag.ts): shows only while you hold something it takes, wherever the screen puts it
  * (absolute style from the screen). It eases in (fade + a small grow) and out. Its content gets: is the
- * finger over it, why it can't take the thing (null: it can), and `away`: the side away from the finger,
- * where its words go (<AwayWords> glides them there).
+ * finger over it and why it can't take the thing (null: it can). Its words: <ZoneWords>, centred, one line.
  */
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, LayoutChangeEvent, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { DragPayload, useDrag } from '../state/drag';
+import { IconText } from './Icons';
 
 const ND = Platform.OS !== 'web';
 const IN_MS = 160;
@@ -19,26 +19,12 @@ export interface DropZoneProps {
   onDrop: (d: DragPayload) => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
-  /** `away`: the side away from the finger (what you hold is drawn at the finger): put the words there */
-  /** `room`: how wide the words can be on that side (px; what you hold takes the rest) */
-  children: (s: { hover: boolean; why: string | null; drag: DragPayload; away: 'start' | 'end'; room: number }) => ReactNode;
+  children: (s: { hover: boolean; why: string | null; drag: DragPayload }) => ReactNode;
 }
 
 export function DropZone({ id, shows, why, onDrop, style, testID, children }: DropZoneProps) {
   const drag = useDrag((s) => s.drag);
   const hover = useDrag((s) => s.hover === id);
-  // which half of the zone the finger is over (coarse: re-renders only when it changes sides)
-  const fingerRight = useDrag((s) => {
-    const r = s.zones[id]?.rect;
-    return !!(s.at && r && s.at.x > r.x + r.w / 2);
-  });
-  // the room beside what you hold, on that side (8 px steps: few re-renders)
-  const room = useDrag((s) => {
-    const r = s.zones[id]?.rect;
-    if (!s.at || !r) return 0;
-    const free = s.at.x > r.x + r.w / 2 ? s.at.x - GHOST_HALF - r.x : r.x + r.w - (s.at.x + GHOST_HALF);
-    return Math.max(80, Math.floor((free - PAD * 2) / 8) * 8);
-  });
   const cb = useRef({ shows, why, onDrop });
   cb.current = { shows, why, onDrop };
   const ref = useRef<React.ComponentRef<typeof View>>(null);
@@ -88,33 +74,22 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
       pointerEvents="none"
       testID={visible ? testID ?? `zone-${id}` : undefined}
     >
-      {children({ hover: visible && hover, why: why?.(what) ?? null, drag: what, away: fingerRight ? 'start' : 'end', room })}
+      {children({ hover: visible && hover, why: why?.(what) ?? null, drag: what })}
     </Animated.View>
   );
 }
 
-/** The zone's words, gliding to the side `away` from the finger (never under what you hold) */
-export function AwayWords({ away, room, children, style }: { away: 'start' | 'end'; room?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const [box, setBox] = useState({ outer: 0, inner: 0 });
-  const x = useRef(new Animated.Value(away === 'end' ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(x, { toValue: away === 'end' ? 1 : 0, duration: 220, easing: Easing.inOut(Easing.cubic), useNativeDriver: ND }).start();
-  }, [away, x]);
-  const slide = Math.max(0, box.outer - box.inner - PAD * 2);
+/** The zone's words: centred, one line (they shrink to fit rather than wrap): "BUY · 👑 3", "No room: sell a friend" */
+export function ZoneWords({ label, value, testID }: { label: string; value?: string; testID?: string }) {
   return (
-    <View style={StyleSheet.absoluteFill} onLayout={(e: LayoutChangeEvent) => setBox((b) => ({ ...b, outer: e.nativeEvent.layout.width }))} pointerEvents="none">
-      <Animated.View
-        style={[styles.words, room ? { maxWidth: room } : null, style, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [PAD, PAD + slide] }) }] }]}
-        onLayout={(e: LayoutChangeEvent) => setBox((b) => ({ ...b, inner: e.nativeEvent.layout.width }))}
-      >
-        {children}
-      </Animated.View>
+    <View style={styles.wordsRow} testID={testID}>
+      <Text style={styles.words} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+        {label}
+      </Text>
+      {value ? <IconText style={styles.value}>{`· ${value}`}</IconText> : null}
     </View>
   );
 }
-const PAD = 20;
-/** half of what you hold, drawn at the finger (DragGhost: 64 × 1.15, a little tilted) */
-const GHOST_HALF = 44;
 
 /** The usual look: dashed while it shows, solid and a little bigger under the finger, grey when it can't take it */
 export const zoneStyle = (hover: boolean, blocked: boolean, color: { bg: string; border: string }) => [
@@ -134,7 +109,7 @@ export const ZONE_COLORS = {
 const styles = StyleSheet.create({
   zone: { flex: 1, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
   on: { borderStyle: 'solid', transform: [{ scale: 1.03 }] },
-  // the words box sits at the left; translateX moves it (absolute: it never pushes the zone's size)
-  // (at most a third and a bit: what you hold, at the finger, takes the middle)
-  words: { position: 'absolute', top: 0, bottom: 0, left: 0, maxWidth: '36%', justifyContent: 'center', gap: 2 },
+  wordsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, alignSelf: 'stretch' },
+  words: { color: '#fff', fontWeight: '900', fontSize: 17, letterSpacing: 0.8, textAlign: 'center', flexShrink: 1 },
+  value: { color: '#fff', fontWeight: '800', fontSize: 15 },
 });

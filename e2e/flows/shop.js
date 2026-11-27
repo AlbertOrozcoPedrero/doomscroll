@@ -192,7 +192,7 @@ module.exports = {
     });
     await dragTo(q, 'shop-card-glowup', mid, {
       before: async () => {
-        check('Glow Up over USE: "Drop it here"', (await q.text('pack-use-hint')) === 'Drop it here');
+        check('Glow Up over USE: "USE"', (await q.text('pack-use-hint')) === 'USE');
         await shot(q, '18-use-ready');
       },
     });
@@ -206,7 +206,7 @@ module.exports = {
     await q.tap(`pack-post-${hand[2]}`);
     await dragTo(q, 'bar-item-tile-0', mid, {
       before: async () => {
-        check('a bag feed item (Sharpen) over the pack\'s USE: "Drop it here"', (await q.text('pack-use-hint')) === 'Drop it here');
+        check('a bag feed item (Sharpen) over the pack\'s USE: "USE"', (await q.text('pack-use-hint')) === 'USE');
         await shot(q, '20-bag-feed-item-over-use');
       },
     });

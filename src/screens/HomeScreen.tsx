@@ -31,7 +31,7 @@ import { ChoiceRow, DragHintLine, PackRow } from '../components/DetailRows';
 import { ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { FriendsItemsBar } from '../components/FriendsItemsBar';
-import { AwayWords, DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZone';
+import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from '../components/DropZone';
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
 import { cardGoesToBar, ShopPack } from '../components/ShopPack';
@@ -208,12 +208,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         }}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
-        {({ hover, why, drag, away, room }) => (
+        {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
-            <AwayWords away={away} room={room}>
-              <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')}</Text>
-              {!why && <IconText style={styles.zoneValue}>👑 {priceOf(drag)}</IconText>}
-            </AwayWords>
+            <ZoneWords label={why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')} value={why ? undefined : `👑 ${priceOf(drag)}`} />
           </View>
         )}
       </DropZone>
@@ -230,11 +227,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => d.kind === 'card' && pick(d.key)}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
-        {({ hover, why, drag, away, room }) => (
+        {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.take)}>
-            <AwayWords away={away} room={room}>
-              <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')}</Text>
-            </AwayWords>
+            <ZoneWords label={why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')} />
           </View>
         )}
       </DropZone>
@@ -247,12 +242,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => d.kind === 'item' && afterUse(run().useItemInShop(d.index))}
         style={[styles.zoneAt, { top: bar.y + bar.h + 6, height: 70 }]}
       >
-        {({ hover, why, away, room }) => (
+        {({ hover, why }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-            <AwayWords away={away} room={room}>
-              <Text style={styles.zoneText}>USE</Text>
-              {!!why && <Text style={[styles.zoneValue, styles.zoneWhy]} numberOfLines={2}>{why}</Text>}
-            </AwayWords>
+            <ZoneWords label={why ?? 'USE'} />
           </View>
         )}
       </DropZone>
@@ -265,12 +257,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => d.kind === 'offer' && afterUse(run().buyAndUseOffer(d.id))}
         style={[styles.zoneAt, { bottom: insets.bottom + 14, height: 78 }]}
       >
-        {({ hover, why, drag, away, room }) => (
+        {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.buyUse)}>
-            <AwayWords away={away} room={room}>
-              <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? 'BUY & USE'}</Text>
-              {!why && drag.kind === 'offer' && <IconText style={styles.zoneValue}>👑 {itemPrice(save, drag.key)} · not kept</IconText>}
-            </AwayWords>
+            <ZoneWords label={why ?? 'BUY & USE'} value={!why && drag.kind === 'offer' ? `👑 ${itemPrice(save, drag.key)}` : undefined} />
           </View>
         )}
       </DropZone>
@@ -290,16 +279,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDrop={(d) => (d.kind === 'friend' ? run().unfriend(d.id) : d.kind === 'item' ? run().sellItem(d.index) : undefined)}
         style={[styles.zoneAt, { top: profile.y, height: profile.h }]}
       >
-        {({ hover, why, drag, away, room }) => (
+        {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-            <AwayWords away={away} room={room}>
-            <Text style={[styles.zoneText, !!why && styles.zoneWhy]} numberOfLines={2}>{why ?? 'SELL'}</Text>
-            {!why && (
-              <IconText style={styles.zoneValue}>
-                +{drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑
-              </IconText>
-            )}
-            </AwayWords>
+            <ZoneWords label={why ?? 'SELL'} value={why ? undefined : `+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑`} />
           </View>
         )}
       </DropZone>

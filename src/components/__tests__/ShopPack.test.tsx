@@ -42,7 +42,7 @@ it('an Edit pack shows 6 posts; tapped posts only rise (no ring, no preview); dr
   expect(fns.onUseTarot).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[1]}`));
   await act(async () => useDrag.getState().start({ kind: 'card', key: 'filter-flash', choiceKind: 'items' }, 10, 10));
-  expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('Drop it here');
+  expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('USE');
   await dropOnUse();
   expect(fns.onUseTarot).not.toHaveBeenCalled(); // the posts shine first
   await act(async () => jest.advanceTimersByTime(1000));
@@ -74,7 +74,7 @@ it('a feed item from your bag can be dragged onto USE too (it says what it needs
   await act(async () => useDrag.getState().cancel());
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[2]}`));
   await act(async () => useDrag.getState().start({ kind: 'item', index: 1, key: 'filter-sharpen' }, 10, 10));
-  expect(screen.getByTestId('zone-pack-use')).toHaveTextContent(/Drop it here/);
+  expect(screen.getByTestId('zone-pack-use')).toHaveTextContent('USE');
   await act(async () => {
     useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
 
@@ -91,7 +91,7 @@ it('a Boost card is used in the middle (no posts needed); Skip skips', async () 
   await render(<ShopPack open={open} save={save} {...fns} />);
   expect(screen.queryByTestId('pack-hand')).toBeNull();
   await act(async () => useDrag.getState().start({ kind: 'card', key: 'pets', choiceKind: 'category' }, 10, 10));
-  expect(screen.getByTestId('zone-pack-use')).toHaveTextContent(/Drop it here/);
+  expect(screen.getByTestId('zone-pack-use')).toHaveTextContent('USE');
   await act(async () => {
     useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
 

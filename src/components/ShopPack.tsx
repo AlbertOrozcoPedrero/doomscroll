@@ -20,7 +20,7 @@ import { TYPE_MAP } from '../game/content';
 import { DeckCard, SaveData } from '../game/types';
 import { colors } from '../theme';
 import { DragPayload, useDrag } from '../state/drag';
-import { AwayWords, DropZone, ZONE_COLORS, zoneStyle } from './DropZone';
+import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile } from './DeckCards';
 import { PostRarityChip, RichText, TagChip } from './Chips';
 import { FilterChip } from './FilterLook';
@@ -272,12 +272,9 @@ export function ShopPack({
           </Text>
         )}
         <DropZone id="pack-use" shows={usesMiddle} why={middleWhy} onDrop={dropMiddle} style={StyleSheet.absoluteFill}>
-          {({ hover, why, away, room }) => (
+          {({ hover, why }) => (
             <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-              <AwayWords away={away} room={room}>
-                <Text style={styles.useText}>USE</Text>
-                <Text style={styles.useSub} numberOfLines={2} testID="pack-use-hint">{why ?? 'Drop it here'}</Text>
-              </AwayWords>
+              <ZoneWords label={why ?? 'USE'} testID="pack-use-hint" />
             </View>
           )}
         </DropZone>
