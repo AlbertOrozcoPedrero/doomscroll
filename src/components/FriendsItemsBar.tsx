@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FriendsBar } from './FriendsBar';
+import { DragPayload, useDrag } from '../state/drag';
 import { ItemTile } from './ItemTile';
 import { Icon, IconText } from './Icons';
 import { RarityChip, RichText } from './Chips';
@@ -30,7 +31,7 @@ type Zone = 'use' | 'sell';
 type Drag = { kind: 'friend'; id: string } | { kind: 'item'; index: number };
 
 /** One item tile: tap for its card, drag to the drop zones */
-function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; onTap: () => void; onMove: (x: number, y: number) => void; onEnd: (x: number, y: number) => boolean; testID?: string }) {
+function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; onTap: () => void; onMove: (x: number, y: number, pageX: number, pageY: number) => void; onEnd: (x: number, y: number, pageX: number, pageY: number) => boolean; testID?: string }) {
   const pos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const dragging = useRef(false);
   const cb = useRef({ onTap, onMove, onEnd, x });
@@ -45,18 +46,18 @@ function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: 
           if (!dragging.current && Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
           dragging.current = true;
           pos.setValue({ x: g.dx, y: g.dy });
-          cb.current.onMove(cb.current.x + g.dx, g.dy);
+          cb.current.onMove(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
         },
         onPanResponderRelease: (_, g) => {
           if (!dragging.current) return cb.current.onTap();
           dragging.current = false;
-          const taken = cb.current.onEnd(cb.current.x + g.dx, g.dy);
+          const taken = cb.current.onEnd(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
           if (taken) pos.setValue({ x: 0, y: 0 });
           else Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
         },
         onPanResponderTerminate: () => {
           dragging.current = false;
-          cb.current.onEnd(-1e6, -1e6);
+          cb.current.onEnd(-1e6, -1e6, -1e6, -1e6);
           Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
         },
       }),
@@ -84,6 +85,7 @@ export function FriendsItemsBar({
   itemValue,
   friendValue,
   canUse = true,
+  zones = 'below',
 }: {
   friends: string[];
   slots: number;
@@ -99,6 +101,11 @@ export function FriendsItemsBar({
   friendValue: (id: string) => number;
   /** items can be used (not while a feed item's pick is open) */
   canUse?: boolean;
+  /**
+   * 'below': SELL / USE under the bar (the night). 'outside': the screen places its own drop zones
+   * (state/drag.ts + DropZone), e.g. the shop's SELL by your clout; the bar only tells it what you drag.
+   */
+  zones?: 'below' | 'outside';
 }) {
   const [mode, setMode] = useState<'friends' | 'items'>('friends');
   const [width, setWidth] = useState(0);
@@ -124,11 +131,19 @@ export function FriendsItemsBar({
     if (d.kind === 'friend' || !canUse) return 'sell';
     return x < w / 2 ? 'use' : 'sell';
   };
-  const move = (d: Drag, x: number, y: number) => {
+  // every drag is also told to the screen (state/drag.ts): zones it places elsewhere can take it
+  const payload = (d: Drag): DragPayload => (d.kind === 'friend' ? d : { kind: 'item', index: d.index, key: items[d.index] });
+  const move = (d: Drag, x: number, y: number, pageX = 0, pageY = 0) => {
+    const g = useDrag.getState();
+    if (!g.drag) g.start(payload(d), pageX, pageY);
+    else g.move(pageX, pageY);
+    if (zones === 'outside') return;
     setDrag(d);
     setHover(zoneAt(d, x, y));
   };
   const drop = (d: Drag, x: number, y: number): boolean => {
+    if (zones === 'outside') return useDrag.getState().end();
+    useDrag.getState().cancel();
     const z = zoneAt(d, x, y);
     setDrag(null);
     setHover(null);
@@ -165,8 +180,9 @@ export function FriendsItemsBar({
           friends={friends}
           slots={slots}
           onReorder={onReorder}
-          onDrag={(id, x, y) => {
-            if (id) return move({ kind: 'friend', id }, x, y);
+          onDrag={(id, x, y, pageX, pageY) => {
+            if (id) return move({ kind: 'friend', id }, x, y, pageX, pageY);
+            useDrag.getState().cancel(); // (dropped back in the bar: no zone took it)
             // the drag ended (dropped back in the bar, or anywhere): close the drop zones
             setDrag(null);
             setHover(null);
@@ -185,7 +201,7 @@ export function FriendsItemsBar({
                   itemKey={key}
                   x={SLOT + i * SLOT + SLOT / 2}
                   onTap={() => setTip({ key, index: i })}
-                  onMove={(x, y) => move({ kind: 'item', index: i }, x, y)}
+                  onMove={(x, y, px, py) => move({ kind: 'item', index: i }, x, y, px, py)}
                   onEnd={(x, y) => drop({ kind: 'item', index: i }, x, y)}
                   testID={`bar-item-tile-${i}`}
                 />

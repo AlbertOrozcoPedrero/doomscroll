@@ -27,7 +27,9 @@ function Avatar({
   id, x, onTap, onStart, onMove, onEnd,
 }: {
   id: string; x: number;
-  onTap: (a: Anchor) => void; onStart: () => void; onMove: (barX: number, dy: number) => void; onEnd: (barX: number, dy: number) => void;
+  onTap: (a: Anchor) => void; onStart: () => void;
+  /** where the finger is: along the bar / from its middle, and in the window */
+  onMove: (barX: number, dy: number, pageX: number, pageY: number) => void; onEnd: (barX: number, dy: number, pageX: number, pageY: number) => void;
 }) {
   const pos = useRef(new Animated.ValueXY({ x, y: 0 })).current;
   const lift = useRef(new Animated.Value(0)).current;
@@ -47,12 +49,12 @@ function Avatar({
     // where in the bar the finger went down (the avatar's slot + where on the avatar)
     let startX = 0;
     let anchor: Anchor = { x: 0, y: 0, w: SLOT, h: SLOT };
-    const end = (dx: number, dy: number, tap: boolean) => {
+    const end = (dx: number, dy: number, tap: boolean, pageX = 0, pageY = 0) => {
       if (dragging.current) {
         dragging.current = false;
         setUp(false);
         Animated.spring(lift, { toValue: 0, friction: 6, useNativeDriver: false }).start();
-        cb.current.onEnd(startX + dx, dy);
+        cb.current.onEnd(startX + dx, dy, pageX, pageY);
         Animated.spring(pos, { toValue: { x: xRef.current, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
       } else if (tap) cb.current.onTap(anchor);
     };
@@ -76,10 +78,10 @@ function Avatar({
           cb.current.onStart();
         }
         pos.setValue({ x: base + g.dx, y: g.dy });
-        cb.current.onMove(startX + g.dx, g.dy);
+        cb.current.onMove(startX + g.dx, g.dy, g.moveX, g.moveY);
       },
-      onPanResponderRelease: (_, g) => end(g.dx, g.dy, true),
-      onPanResponderTerminate: (_, g) => end(g.dx, g.dy, false),
+      onPanResponderRelease: (_, g) => end(g.dx, g.dy, true, g.moveX, g.moveY),
+      onPanResponderTerminate: (_, g) => end(g.dx, g.dy, false, g.moveX, g.moveY),
     });
   }, [pos, lift]);
   const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] });
@@ -107,8 +109,8 @@ export function FriendsBar({
   friends: string[];
   slots: number;
   onReorder: (order: string[]) => void;
-  onDrag?: (id: string | null, x: number, y: number) => void;
-  onDrop?: (id: string, x: number, y: number) => boolean;
+  onDrag?: (id: string | null, x: number, y: number, pageX?: number, pageY?: number) => void;
+  onDrop?: (id: string, x: number, y: number, pageX?: number, pageY?: number) => boolean;
 }) {
   const [order, setOrder] = useState(friends);
   const [tip, setTip] = useState<{ id: string; a: Anchor } | null>(null);
@@ -143,8 +145,8 @@ export function FriendsBar({
             setHeld(id);
             before.current = order;
           }}
-          onMove={(barX, dy) => {
-            onDrag?.(id, barX, dy);
+          onMove={(barX, dy, pageX, pageY) => {
+            onDrag?.(id, barX, dy, pageX, pageY);
             if (!inside(barX, dy)) return;
             // hovering another avatar: swap (it slides into the empty place)
             const at = Math.max(0, Math.min(order.length - 1, Math.floor(barX / SLOT)));
@@ -155,16 +157,17 @@ export function FriendsBar({
             haptic(() => Haptics.selectionAsync());
             setOrder(next);
           }}
-          onEnd={(barX, dy) => {
+          onEnd={(barX, dy, pageX, pageY) => {
             dragId.current = null;
             setHeld(null);
-            onDrag?.(null, 0, 0);
             if (inside(barX, dy)) {
               if (order.join() !== before.current.join()) onReorder(order);
             } else {
               setOrder(before.current); // dropped outside the bar: back in place, unless a drop zone took it (Sell)
-              onDrop?.(id, barX, dy);
+              onDrop?.(id, barX, dy, pageX, pageY);
             }
+            // the drag is over (after the drop: a drop zone gets it first)
+            onDrag?.(null, 0, 0);
           }}
         />
       ))}
