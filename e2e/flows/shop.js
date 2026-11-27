@@ -207,11 +207,22 @@ module.exports = {
     await q.page.waitForTimeout(400);
     check('long-press a post (a popover open): what it is and what it gives, the card\'s closed', (await q.has(`post-info-${hand[3]}`)) && !(await q.has('detail-card-glowup')));
     await shot(q, '16-post-info');
+    await q.tap('shop-pack-picks'); // (a tap elsewhere closes it: it sits over the cards)
+    await q.page.waitForTimeout(200);
+    // reorder: a post dragged along its row, a card along the hand
+    const xOf = async (id) => (await centreOf(q, id)).x;
+    const p0 = `pack-post-${hand[0]}`;
+    await dragTo(q, p0, { x: (await xOf(`pack-post-${hand[3]}`)) + 4, y: (await centreOf(q, p0)).y });
+    await q.page.waitForTimeout(400);
+    check('drag a post along the row: it moves there, the others make room', (await xOf(p0)) > (await xOf(`pack-post-${hand[2]}`)) && (await xOf(p0)) < (await xOf(`pack-post-${hand[4]}`)));
+    const gx = await xOf('shop-card-glowup');
+    await dragTo(q, 'shop-card-glowup', { x: (await xOf('shop-card-hypeit')) + 10, y: (await centreOf(q, 'shop-card-hypeit')).y });
+    await q.page.waitForTimeout(400);
+    check('drag a card along the hand: it moves there; nothing used', (await xOf('shop-card-glowup')) > (await xOf('shop-card-hypeit')) && (await xOf('shop-card-hypeit')) < gx + 200 && (await q.has('shop-card-glowup')));
     const mid = await centreOf(q, 'shop-pack-hint');
     await dragTo(q, 'shop-card-filter-flash', mid, {
       before: async () => {
         check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-use-hint')) === 'Only 1 post');
-        check('picking up a card closed the post info', !(await q.has(`post-info-${hand[3]}`)));
         await shot(q, '17-use-blocked');
       },
     });
