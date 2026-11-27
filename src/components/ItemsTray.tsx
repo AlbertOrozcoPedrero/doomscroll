@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ItemTile } from './ItemTile';
+import { GameCard, itemCard } from './GameCard';
 import { BottomSheet } from './BottomSheet';
-import { Glyph, ICON_COLOR, IconLabel } from './Icons';
+import { ICON_COLOR, IconLabel } from './Icons';
 import { itemInfo, itemStacks } from '../game/items';
 import { UNLIMITED_SLOTS } from '../game/balance';
 import { colors } from '../theme';
@@ -30,7 +30,7 @@ export function ItemsTray({ visible, items, slots, onUse, onClose }: Props) {
           const it = itemInfo(key);
           return (
             <View key={key} style={styles.item}>
-              <ItemTile itemKey={key} size={38} />
+              <GameCard c={itemCard(key)} w={30} mini />
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Text style={styles.name}>

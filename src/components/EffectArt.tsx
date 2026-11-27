@@ -17,12 +17,14 @@ import { Icon, TypeIcon, UpgradeGlyph } from './Icons';
 /** the post it's shown on: travel, or pets when it's a Rebrand to travel */
 const sampleOf = (to?: TypeId): DeckCard => ({ id: 'sample', type: to === 'travel' ? 'pets' : 'travel', rarity: 'common' });
 
-export function EffectArt({ c, size }: { c: Pick<Choice, 'kind' | 'key' | 'icon'>; size: number }) {
+/** `mini` (a small card): a feed item shows only the post it makes */
+export function EffectArt({ c, size, mini = false }: { c: Pick<Choice, 'kind' | 'key' | 'icon'>; size: number; mini?: boolean }) {
   if (c.kind === 'friends') return <FriendAvatar id={c.key} size={size * 0.78} showName={false} />;
   if (c.kind === 'items' || c.kind === 'edits' || c.kind === 'tags') {
     const ch = itemDeckChange(c.key);
     if (!ch) return <ItemTile itemKey={c.key} size={size * 0.72} />;
     const before = sampleOf(ch.kind === 'type' ? ch.type : undefined);
+    if (mini) return <DeckCardTile card={after(before, ch)} size={size * 0.5} testID={`effect-art-${c.key}`} />;
     const tile = size * 0.34;
     return (
       <View style={styles.row} testID={`effect-art-${c.key}`}>

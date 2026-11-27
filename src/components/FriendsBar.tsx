@@ -114,7 +114,7 @@ function Avatar({
     <Animated.View {...pan.panHandlers} style={[styles.slot, { opacity: ghost && up ? 0.3 : 1, zIndex: up ? 10 : 1, transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }]} testID={`bar-friend-${id}`}>
       {/* (takes no touches: the gesture's position must be the slot's) */}
       <View pointerEvents="none">
-        <FriendAvatar id={id} size={SIZE} showName={false} />
+        <FriendAvatar id={id} size={SIZE} showName={false} rarityRing />
       </View>
     </Animated.View>
   );

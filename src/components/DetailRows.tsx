@@ -1,13 +1,13 @@
 /**
  * What a thing is, as a row (for detail popovers): its art on the left, its name (+ rarity), what it does.
- * Items look like friends (FriendRow): you can always tell which one it is.
+ * Items look like friends (FriendRow): you can always tell which one it is. Items and upgrades show their card (mini).
  */
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FriendRow } from './Friends';
-import { ItemTile } from './ItemTile';
+import { GameCard, itemCard } from './GameCard';
 import { ChoiceDetail, ChoiceTitle, RarityChip, RichText } from './Chips';
-import { IconText, UpgradeGlyph } from './Icons';
+import { IconText } from './Icons';
 import { PackArt } from './PackArt';
 import { itemInfo } from '../game/items';
 import { categoryLevel } from '../game/economy';
@@ -29,7 +29,7 @@ export function ItemRow({ itemKey, trailing, testID }: { itemKey: string; traili
   const it = itemInfo(itemKey);
   return (
     <View style={styles.row} testID={testID}>
-      <ItemTile itemKey={itemKey} size={44} />
+      <GameCard c={itemCard(itemKey)} w={40} mini />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={1}>{it.name}</Text>
@@ -50,7 +50,7 @@ export function ChoiceRow({ kind, keyId, save, trailing, testID }: { kind: PackK
   const b = runBalance(save);
   return (
     <View style={styles.row} testID={testID}>
-      <UpgradeGlyph emoji={c.icon} size={34} />
+      <GameCard c={c} w={40} mini />
       <View style={{ flex: 1, gap: 2 }}>
         <ChoiceTitle kind={kind} keyId={keyId} fallback={c.title} level={kind === 'category' ? categoryLevel(save, parseCategory(keyId).type, parseCategory(keyId).action) + 1 : undefined} />
         <ChoiceDetail kind={kind} keyId={keyId} fallback={c.description} seeAmount={b.categoryPerk.seenPerLevel} likeAmount={b.categoryPerk.likePerLevel} change={describeChange(save, kind, keyId)} />

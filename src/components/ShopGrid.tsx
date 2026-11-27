@@ -7,16 +7,16 @@
  * Tap a tile: its details. Hold it a moment and drag it onto your friends / items bar to buy it (the screen
  * shows BUY there); a quick swipe still scrolls. While something is held the grid doesn't scroll.
  */
-import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useMemo } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TYPE_IDS } from '../game/content';
-import { offerCost, packCost, PACK_MAP } from '../game/shop';
+import { describeChoice, offerCost, packCost, PACK_MAP } from '../game/shop';
+import { GameCard } from './GameCard';
 import { rngFor } from '../game/rng';
 import { PackOffer, SaveData, ShopOffer, ShopState, TypeId } from '../game/types';
 import { colors } from '../theme';
 import { Icon, IconText, TypeIcon } from './Icons';
-import { Face, KIND_LOOK, shortName } from './OfferCard';
+import { KIND_LOOK, shortName } from './OfferCard';
 import { KIND_STYLE, PackArt } from './PackArt';
 import { DragSource } from './DragSource';
 import { Anchor } from './Popover';
@@ -120,16 +120,11 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
         testID={id}
         accessibilityLabel={shortName(o.kind, o.key)}
       >
-        <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.cell, { width: cell, height: cell }, o.sold && { opacity: 0.4 }]}>
-          <Text style={styles.kind}>{voucher ? 'VOUCHER' : look.label}</Text>
-          {voucher && <Text style={styles.week}>this week</Text>}
-          <View style={styles.art}>
-            <Face kind={o.kind} keyId={o.key} width={cell * 0.78} />
-          </View>
-          <Text style={styles.name} numberOfLines={1}>
-            {shortName(o.kind, o.key)}
-          </Text>
-        </LinearGradient>
+        {/* the card itself (the same everywhere: shop, pack, bar, in your hand), on a tile in its kind's colour */}
+        <View style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${look.to}66` }, o.sold && { opacity: 0.4 }]}>
+          {voucher && <Text style={styles.kind}>THIS WEEK</Text>}
+          <GameCard c={describeChoice(o.kind, o.key, save)} w={cell * 0.56} />
+        </View>
         {!o.sold && (
           <View style={[styles.price, poor && styles.pricePoor]} pointerEvents="none">
             <IconText style={styles.priceText}>{cost === null ? 'Full' : `👑 ${cost}`}</IconText>
@@ -215,10 +210,7 @@ const styles = StyleSheet.create({
   cell: { overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   empty: { backgroundColor: colors.surface },
-  week: { position: 'absolute', bottom: 22, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.8)', fontWeight: '800', fontSize: 9, letterSpacing: 0.5 },
   kind: { position: 'absolute', top: 6, left: 7, color: 'rgba(255,255,255,0.85)', fontWeight: '900', fontSize: 9, letterSpacing: 1 },
-  art: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 10 },
-  name: { color: '#fff', fontWeight: '900', fontSize: 12, textAlign: 'center', paddingHorizontal: 6, paddingBottom: 7, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3 },
   price: { position: 'absolute', top: 5, right: 5, backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
   pricePoor: { backgroundColor: '#bdbdc7' },
   priceText: { color: '#1a1a1a', fontWeight: '900', fontSize: 11, fontVariant: ['tabular-nums'] },

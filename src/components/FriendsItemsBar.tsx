@@ -16,7 +16,7 @@ import { Anchor, measureOrNull, Popover } from './Popover';
 import { ItemRow } from './DetailRows';
 import { DragPayload, useDrag } from '../state/drag';
 import { HOLD_MS } from './DragSource';
-import { ItemTile } from './ItemTile';
+import { CARD_RATIO, GameCard, itemCard } from './GameCard';
 import { Icon, IconText } from './Icons';
 import { RarityChip, RichText } from './Chips';
 import { itemInfo } from '../game/items';
@@ -24,6 +24,8 @@ import { colors } from '../theme';
 
 const SIZE = 36;
 const SLOT = SIZE + 10; // same as FriendsBar
+/** an item in the bar: a mini card (the same card as in the shop / a pack), as tall as a friend's ring */
+const MINI_W = Math.round((SIZE + 6) / CARD_RATIO);
 const SLIDE_MS = 220;
 /** drop zones, in bar coordinates measured down from the bar's middle */
 const ZONE_TOP = SLOT * 0.9;
@@ -98,7 +100,7 @@ function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { it
     // (VoiceOver / TalkBack: activating the item is a tap, so its details and Use can be reached without dragging)
     <Animated.View ref={view} collapsable={false} {...pan.panHandlers} style={[styles.itemSlot, { opacity: ghost && up ? 0.3 : 1, zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))} testID={testID}>
       <View pointerEvents="none">
-        <ItemTile itemKey={itemKey} size={SIZE} />
+        <GameCard c={itemCard(itemKey)} w={MINI_W} mini testID={`bar-card-${itemKey}`} />
       </View>
     </Animated.View>
   );

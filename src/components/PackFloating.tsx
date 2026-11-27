@@ -4,6 +4,7 @@
  * then Confirm to take the selected ones; Skip leaves the pack. Drag a card to move it: hovering another
  * card swaps the two (that card slides into the empty place). Moving cards is just for fun.
  */
+import { EffectArt } from './EffectArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -13,7 +14,6 @@ import { Choice, describeChange, OpenPack, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
-import { ItemTile } from './ItemTile';
 import { Glyph, UpgradeGlyph } from './Icons';
 import { arcOffsets, BagStandIn, bagSpotFallback, bagTarget } from './ItemFly';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -63,9 +63,9 @@ export function ringSlots(n: number, cx: number, cy: number, r: number): P[] {
   });
 }
 
+/** the card's drawing: the same as on every card (EffectArt) */
 function MiniArt({ c, size }: { c: Choice; size: number }) {
-  if (c.kind === 'friends') return <FriendAvatar id={c.key} size={size * 0.8} showName={false} />;
-  if (c.kind === 'items') return <ItemTile itemKey={c.key} size={size * 0.85} />;
+  if (c.kind === 'friends' || c.kind === 'items' || c.kind === 'edits' || c.kind === 'tags') return <EffectArt c={c} size={size * 1.4} />;
   return (
     <View>
       {c.kind === 'phone' || c.kind === 'category' ? <UpgradeGlyph emoji={c.icon} size={size * 0.7} /> : <Glyph emoji={c.icon} size={size * 0.7} />}

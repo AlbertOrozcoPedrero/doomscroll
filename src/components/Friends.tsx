@@ -27,13 +27,14 @@ export function RarityBadge({ rarity, size = 18 }: { rarity: RarityName; size?: 
   );
 }
 
-export function FriendAvatar({ id, size, showName = true, badge = true }: { id: string; size: number; showName?: boolean; badge?: boolean }) {
+/** `rarityRing`: the ring in the friend's card colour (its rarity), as in your bar */
+export function FriendAvatar({ id, size, showName = true, badge = true, rarityRing = false }: { id: string; size: number; showName?: boolean; badge?: boolean; rarityRing?: boolean }) {
   const f = FRIEND_MAP[id];
   if (!f) return null;
   return (
     <View style={{ alignItems: 'center', width: size + 16 }}>
       {/* Instagram-style story ring (no rarity on the avatar: it's in the friend's details) */}
-      <View style={[styles.ring, { width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, borderColor: RARITY_RING.common }]}>
+      <View style={[styles.ring, { width: size + 6, height: size + 6, borderRadius: (size + 6) / 2, borderColor: rarityRing ? RARITY_RING[f.rarity as keyof typeof RARITY_RING] ?? RARITY_RING.common : RARITY_RING.common }]}>
         <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: f.color }]}>
           <Text style={{ fontSize: size * 0.55 }}>{f.avatar}</Text>
         </View>

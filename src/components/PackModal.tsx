@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ItemTile } from './ItemTile';
+import { EffectArt } from './EffectArt';
 import { Glyph, IconText, UpgradeGlyph } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -497,7 +497,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>
-          {c.kind === 'friends' ? <FriendAvatar id={c.key} size={84} showName={false} /> : c.kind === 'items' ? <ItemTile itemKey={c.key} size={84} /> : (
+          {c.kind === 'friends' || c.kind === 'items' ? <EffectArt c={c} size={110} /> : (
             <View>
               {c.kind === 'phone' || c.kind === 'category' ? <UpgradeGlyph emoji={c.icon} size={72} /> : <Glyph emoji={c.icon} size={72} />}
               {/* anything with a rarity wears its badge top-left */}

@@ -3,11 +3,11 @@
  * screen) along a rising arc into the items icon where it always is (the Items tab in the shop, the bag
  * button on the post at night), shrinking into it. Any screen can call `flyItem()`; the screen mounts <ItemFlyLayer />.
  */
+import { CARD_RATIO, GameCard, itemCard } from './GameCard';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { create } from 'zustand';
 export interface Rect { x: number; y: number; w: number; h: number }
-import { ItemTile } from './ItemTile';
 import { Icon } from './Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -101,7 +101,7 @@ function FlightView({ f, onDone }: { f: Flight; onDone: () => void }) {
     <>
       {!f.real && <BagStandIn rect={spot} opacity={standIn} bump={hit} />}
       <Animated.View style={{ position: 'absolute', left: from.x - S / 2, top: from.y - S / 2, opacity, transform: [{ translateX: ax }, { translateY: ay }, { scale }] }} testID="item-fly">
-        <ItemTile itemKey={f.key} size={S} />
+        <GameCard c={itemCard(f.key)} w={S / CARD_RATIO} mini />
       </Animated.View>
     </>
   );

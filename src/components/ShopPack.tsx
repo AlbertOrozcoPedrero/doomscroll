@@ -12,7 +12,6 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { bagItemBlock, Choice, isTarot, OpenPack, packHand, postValues, tarotBlock, tarotPicks } from '../game/shop';
@@ -27,7 +26,7 @@ import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile, PostInfo } from './DeckCards';
 import { RichText, TagChip } from './Chips';
 import { FilterChip } from './FilterLook';
-import { EffectArt } from './EffectArt';
+import { GameCard } from './GameCard';
 import { ChoiceRow, DragHintLine } from './DetailRows';
 import { Anchor, measureOrNull, Popover } from './Popover';
 
@@ -39,12 +38,6 @@ const haptic = (f: () => Promise<void>) => {
 const DRAG_START = 6;
 /** a used feed card: how long its posts shine before it's saved */
 const APPLY_MS = 900;
-const EDGE: Record<string, [string, string]> = {
-  common: ['#4a4a60', '#2a2a36'],
-  uncommon: ['#9bf0bf', '#1f9d57'],
-  rare: ['#9cc0ff', '#2f5fe0'],
-  legend: ['#fff1a8', '#ffb300'],
-};
 
 /** Where a card of the pack goes: the bar (friends, items) or the middle (boosts, tarot cards) */
 export const cardGoesToBar = (c: Pick<Choice, 'kind' | 'key'>) => c.kind === 'friends' || (c.kind === 'items' && !isTarot(c));
@@ -130,16 +123,7 @@ function PackCard({ c, w, x, index, count, held, onTap, onMove }: { c: Choice; w
       accessibilityLabel={c.title}
       onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))}
     >
-      <LinearGradient colors={EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge}>
-        <View style={styles.card}>
-          <Text style={styles.name} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>
-            {c.title.split(' · ')[0]}
-          </Text>
-          <View style={styles.art}>
-            <EffectArt c={c} size={w} />
-          </View>
-        </View>
-      </LinearGradient>
+      <GameCard c={c} w={w} />
     </Animated.View>
     </Animated.View>
   );
@@ -428,10 +412,6 @@ const styles = StyleSheet.create({
   skipText: { color: '#fff', fontWeight: '800', fontSize: 14 },
   cards: { alignSelf: 'center', marginTop: 6 },
   foot: { gap: 6, paddingTop: 8 },
-  edge: { flex: 1, borderRadius: 14, padding: 2.5 },
-  card: { flex: 1, backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 6, paddingVertical: 8, alignItems: 'center', gap: 4 },
-  name: { color: colors.text, fontWeight: '900', fontSize: 12, textAlign: 'center' },
-  art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   hint: { color: colors.textDim, fontWeight: '700', fontSize: 13, textAlign: 'center', paddingHorizontal: 20 },
   useText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
   useSub: { color: '#fff', fontWeight: '700', fontSize: 12, opacity: 0.9 },

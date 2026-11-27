@@ -9,7 +9,7 @@
  *
  * No search bar: a couple of taps narrow dozens of entries down to a handful.
  */
-import { ItemTile } from '../components/ItemTile';
+import { GameCard, itemCard } from '../components/GameCard';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -165,7 +165,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
 function EntryLook({ e }: { e: CollectionEntry }) {
   if (e.look.kind === 'friend') return <FriendAvatar id={e.look.id} size={40} showName={false} badge />;
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
-  if (e.look.kind === 'item') return <ItemTile itemKey={e.look.id} size={40} />;
+  if (e.look.kind === 'item') return <GameCard c={itemCard(e.look.id)} w={30} mini />;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
   if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
   return box(<Glyph emoji={e.look.id} size={24} mono />);
