@@ -1,11 +1,16 @@
 /**
  * A drop zone (state/drag.ts): shows only while you hold something it takes, wherever the screen puts it
- * (absolute style from the screen). Its content gets: is the finger over it, and why it can't take the
- * thing (null: it can). The look of the usual zones is `zoneStyle`.
+ * (absolute style from the screen). It eases in (fade + a small grow) and out. Its content gets: is the
+ * finger over it, why it can't take the thing (null: it can), and `away`: the side away from the finger,
+ * where its words go (<AwayWords> glides them there).
  */
-import { ReactNode, useEffect, useRef } from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, LayoutChangeEvent, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { DragPayload, useDrag } from '../state/drag';
+
+const ND = Platform.OS !== 'web';
+const IN_MS = 160;
+const OUT_MS = 120;
 
 export interface DropZoneProps {
   id: string;
@@ -41,6 +46,20 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
   }, [id]);
 
   const visible = !!drag && shows(drag);
+  // what it shows while it eases out (the drag is already over)
+  const [shown, setShown] = useState<DragPayload | null>(null);
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (visible) {
+      setShown(drag);
+      Animated.timing(t, { toValue: 1, duration: IN_MS, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
+    } else if (shown) {
+      Animated.timing(t, { toValue: 0, duration: OUT_MS, easing: Easing.in(Easing.quad), useNativeDriver: ND }).start(({ finished }) => {
+        if (finished) setShown(null);
+      });
+    }
+  }, [visible, drag]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const measure = () =>
     ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
       if (w > 0 && h > 0) useDrag.getState().setRect(id, { x, y, w, h });
@@ -50,16 +69,42 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
     if (visible) measure();
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!visible || !drag) return null;
+  const what = visible ? drag : shown;
+  if (!what) return null;
   return (
-    <View ref={ref} collapsable={false} onLayout={measure} style={style} pointerEvents="none" testID={testID ?? `zone-${id}`}>
-      {children({ hover, why: why?.(drag) ?? null, drag, away: fingerRight ? 'start' : 'end' })}
-    </View>
+    <Animated.View
+      ref={ref}
+      collapsable={false}
+      onLayout={measure}
+      style={[style, { opacity: t, transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) }] }]}
+      pointerEvents="none"
+      testID={visible ? testID ?? `zone-${id}` : undefined}
+    >
+      {children({ hover: visible && hover, why: why?.(what) ?? null, drag: what, away: fingerRight ? 'start' : 'end' })}
+    </Animated.View>
   );
 }
 
-/** Words on one side of a wide zone (`away` from the finger) */
-export const awayStyle = (away: 'start' | 'end') => [styles.row, { justifyContent: away === 'start' ? ('flex-start' as const) : ('flex-end' as const) }];
+/** The zone's words, gliding to the side `away` from the finger (never under what you hold) */
+export function AwayWords({ away, children, style }: { away: 'start' | 'end'; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const [box, setBox] = useState({ outer: 0, inner: 0 });
+  const x = useRef(new Animated.Value(away === 'end' ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(x, { toValue: away === 'end' ? 1 : 0, duration: 220, easing: Easing.inOut(Easing.cubic), useNativeDriver: ND }).start();
+  }, [away, x]);
+  const room = Math.max(0, box.outer - box.inner - PAD * 2);
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e: LayoutChangeEvent) => setBox((b) => ({ ...b, outer: e.nativeEvent.layout.width }))} pointerEvents="none">
+      <Animated.View
+        style={[styles.words, style, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [PAD, PAD + room] }) }] }]}
+        onLayout={(e: LayoutChangeEvent) => setBox((b) => ({ ...b, inner: e.nativeEvent.layout.width }))}
+      >
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+const PAD = 20;
 
 /** The usual look: dashed while it shows, solid and a little bigger under the finger, grey when it can't take it */
 export const zoneStyle = (hover: boolean, blocked: boolean, color: { bg: string; border: string }) => [
@@ -73,10 +118,12 @@ export const ZONE_COLORS = {
   buy: { bg: 'rgba(16,72,44,0.94)', border: '#3ddc84' },
   use: { bg: 'rgba(16,72,44,0.94)', border: '#3ddc84' },
   take: { bg: 'rgba(24,46,98,0.94)', border: '#5b9bff' },
+  buyUse: { bg: 'rgba(96,60,12,0.94)', border: '#ffb84d' },
 };
 
 const styles = StyleSheet.create({
   zone: { flex: 1, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
   on: { borderStyle: 'solid', transform: [{ scale: 1.03 }] },
-  row: { flexDirection: 'row', paddingHorizontal: 22 },
+  // the words box sits at the left; translateX moves it (absolute: it never pushes the zone's size)
+  words: { position: 'absolute', top: 0, bottom: 0, left: 0, maxWidth: '44%', justifyContent: 'center', gap: 2 },
 });

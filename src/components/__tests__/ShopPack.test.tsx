@@ -47,6 +47,8 @@ it('a feed item from your bag can be dragged onto USE too (it says what it needs
   expect(screen.getByTestId('zone-pack-use')).toHaveTextContent(/Drop it here/);
   await act(async () => {
     useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
+
+    useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
     useDrag.getState().move(150, 40);
   });
   await act(async () => void useDrag.getState().end());
@@ -62,6 +64,8 @@ it('a Boost card is used in the middle (no posts needed); Skip skips', async () 
   expect(screen.getByTestId('zone-pack-use')).toHaveTextContent(/Drop it here/);
   await act(async () => {
     useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
+
+    useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
     useDrag.getState().move(150, 40);
   });
   await act(async () => void useDrag.getState().end());

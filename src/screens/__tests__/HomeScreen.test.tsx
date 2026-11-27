@@ -24,6 +24,8 @@ async function dropOnBuy(d: DragPayload, label: string) {
   expect(screen.getByTestId('zone-shop-buy')).toHaveTextContent(new RegExp(label));
   await act(async () => {
     useDrag.getState().setRect('shop-buy', { x: 0, y: 100, w: 390, h: 60 });
+
+    useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
     useDrag.getState().move(200, 130);
   });
   await act(async () => void useDrag.getState().end());
@@ -89,6 +91,8 @@ describe('shop', () => {
     expect(screen.queryByTestId('zone-pack-use')).toBeNull(); // not the middle
     await act(async () => {
       useDrag.getState().setRect('pack-take', { x: 0, y: 100, w: 390, h: 60 });
+
+      useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
       useDrag.getState().move(200, 130);
     });
     await act(async () => void useDrag.getState().end());
@@ -125,6 +129,8 @@ describe('shop', () => {
     expect(screen.getByTestId('zone-shop-sell')).toBeTruthy();
     await act(async () => {
       useDrag.getState().setRect('shop-sell', { x: 0, y: 40, w: 390, h: 70 });
+
+      useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
       useDrag.getState().move(200, 60);
     });
     await act(async () => void useDrag.getState().end());
@@ -133,7 +139,8 @@ describe('shop', () => {
     expect(screen.queryByTestId('zone-shop-sell')).toBeNull();
     // an item: half its price
     const c1 = useRunStore.getState().save!.clout;
-    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 200, 60));
+    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 200, 300));
+    await act(async () => useDrag.getState().move(200, 60));
     await act(async () => void useDrag.getState().end());
     expect(useRunStore.getState().save!.items).toEqual([]);
     expect(useRunStore.getState().save!.clout).toBeGreaterThan(c1);

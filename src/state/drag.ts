@@ -6,7 +6,10 @@
  *
  * Draggables call start / move / end with window coordinates (the gesture's moveX / moveY). Zones register
  * their rectangle in window coordinates when they show. `end()` drops the thing on the zone under the finger
- * if that zone takes it (its `can` gives no reason against), and says whether it was taken.
+ * if that zone takes it (its `why` gives no reason against), and says whether it was taken.
+ *
+ * A zone only takes things once the finger has been outside it during this drag (`armed`): one that shows up
+ * right under where you picked something up can't take it by accident when you let go there.
  */
 import { create } from 'zustand';
 
@@ -39,6 +42,8 @@ interface DragState {
   /** the zone under the finger (only zones that show for this drag) */
   hover: string | null;
   zones: Record<string, Zone>;
+  /** zones the finger has been outside of during this drag (only those take it) */
+  armed: string[];
   start: (d: DragPayload, x: number, y: number) => void;
   move: (x: number, y: number) => void;
   /** let go: dropped on the zone under the finger if it takes it. True: taken */
@@ -50,10 +55,15 @@ interface DragState {
 }
 
 const inside = (r: Rect | null, x: number, y: number) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+/** `armed` plus every measured zone the finger is outside of */
+function outside(zones: Record<string, Zone>, armed: string[], x: number, y: number): string[] {
+  const add = Object.keys(zones).filter((id) => !armed.includes(id) && zones[id].rect && !inside(zones[id].rect, x, y));
+  return add.length ? [...armed, ...add] : armed;
+}
 
-export function zoneAt(zones: Record<string, Zone>, d: DragPayload, x: number, y: number): string | null {
+export function zoneAt(zones: Record<string, Zone>, d: DragPayload, x: number, y: number, armed?: string[]): string | null {
   // the last registered wins (zones drawn later sit on top)
-  const ids = Object.keys(zones).filter((id) => zones[id].shows(d) && inside(zones[id].rect, x, y));
+  const ids = Object.keys(zones).filter((id) => (!armed || armed.includes(id)) && zones[id].shows(d) && inside(zones[id].rect, x, y));
   return ids.length ? ids[ids.length - 1] : null;
 }
 
@@ -62,24 +72,29 @@ export const useDrag = create<DragState>((set, get) => ({
   at: null,
   hover: null,
   zones: {},
-  start: (d, x, y) => set({ drag: d, at: { x, y }, hover: zoneAt(get().zones, d, x, y) }),
+  armed: [],
+  start: (d, x, y) => {
+    const armed = outside(get().zones, [], x, y);
+    set({ drag: d, at: { x, y }, armed, hover: zoneAt(get().zones, d, x, y, armed) });
+  },
   move: (x, y) => {
     const d = get().drag;
     if (!d) return;
-    const hover = zoneAt(get().zones, d, x, y);
-    set(hover === get().hover ? { at: { x, y } } : { at: { x, y }, hover });
+    const armed = outside(get().zones, get().armed, x, y);
+    const hover = zoneAt(get().zones, d, x, y, armed);
+    set({ at: { x, y }, ...(armed.length !== get().armed.length ? { armed } : {}), ...(hover !== get().hover ? { hover } : {}) });
   },
   end: () => {
-    const { drag, at, zones } = get();
-    set({ drag: null, at: null, hover: null });
+    const { drag, at, zones, armed } = get();
+    set({ drag: null, at: null, hover: null, armed: [] });
     if (!drag || !at) return false;
-    const id = zoneAt(zones, drag, at.x, at.y);
+    const id = zoneAt(zones, drag, at.x, at.y, armed);
     const z = id ? zones[id] : null;
     if (!z || z.why(drag)) return false;
     z.onDrop(drag);
     return true;
   },
-  cancel: () => set({ drag: null, at: null, hover: null }),
+  cancel: () => set({ drag: null, at: null, hover: null, armed: [] }),
   register: (id, z) => set((s) => ({ zones: { ...s.zones, [id]: { ...z, rect: s.zones[id]?.rect ?? null } } })),
   unregister: (id) =>
     set((s) => {

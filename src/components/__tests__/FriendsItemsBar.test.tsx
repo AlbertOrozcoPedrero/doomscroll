@@ -64,10 +64,13 @@ describe('zones="outside" (the screen places its own zones)', () => {
     const onDrop = jest.fn();
     useDrag.getState().register('shop-sell', { shows: () => true, why: () => null, onDrop });
     useDrag.getState().setRect('shop-sell', { x: 0, y: 0, w: 300, h: 60 });
+
+    useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
     const onSellFriend = jest.fn();
     await render(
       <FriendsItemsBar friends={['plug']} slots={6} items={[]} itemSlots={3} onReorder={jest.fn()} onUseItem={jest.fn()} onSellItem={jest.fn()} onSellFriend={onSellFriend} itemValue={() => 1} friendValue={() => 2} zones="outside" />,
     );
+    await act(async () => barProps.onDrag('plug', 80, 2, 120, 200)); // (picked up in the bar)
     await act(async () => barProps.onDrag('plug', 80, -90, 120, 30));
     expect(useDrag.getState().drag).toEqual({ kind: 'friend', id: 'plug' });
     expect(useDrag.getState().hover).toBe('shop-sell');

@@ -42,6 +42,8 @@ it('a hold picks it up: the drag follows the finger; letting go drops it (the gr
   const onDrop = jest.fn();
   useDrag.getState().register('buy', { shows: () => true, why: () => null, onDrop });
   useDrag.getState().setRect('buy', { x: 0, y: 0, w: 100, h: 40 });
+
+  useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
   await fireEvent(el, 'responderGrant', ev(50, 300));
   await act(async () => jest.advanceTimersByTime(HOLD_MS + 10));
   expect(useDrag.getState().drag).toEqual({ kind: 'pack', id: 'p1' });
