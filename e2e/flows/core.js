@@ -1,7 +1,7 @@
 // The core loop, once, on a fresh install: menu → new run (Test difficulty: free shop) → the feed (like, swipe,
-// look around, options) → scroll until the night ends → wake up → morning → shop: buy a pack, reload (it's still
-// open), pick until it closes → next night.
-const { phone, cleanEnd, sel } = require('../lib');
+// look around, options) → scroll until the night ends → wake up → morning → shop: drag a pack onto your bar,
+// reload (it's still open), drag its cards where they go until it closes → next night.
+const { phone, cleanEnd, sel, finger, centreOf, dragTo } = require('../lib');
 
 module.exports = {
   name: 'core loop: new run → night → morning → shop → next night',
@@ -76,27 +76,36 @@ module.exports = {
     await p.skipTo('shop-grid');
     check('tap skips into the shop', await p.has('start-night'));
 
-    // the shop: buy a pack (Test: free), reload → it's still open, pick until it closes
-    await page.locator('[data-testid^="pack-pack-"]:not([data-testid$="-pick"])').first().click();
-    await page.locator('[data-testid^="buy-pack-"]').first().click();
-    await p.waitFor('pack-modal');
+    // the shop: hold a pack and drag it onto your bar (OPEN; Test: free) → it opens in place of the grid
+    const barAt = await centreOf(p, 'friends-items-bar');
+    const tile = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-pack-"]')].map((e) => e.getAttribute('data-testid')).find((id) => !/-b\d+$/.test(id)));
+    await dragTo(p, tile, barAt, { hold: 350 });
+    await p.waitFor('shop-pack');
+    check('a pack dragged onto the bar opens in place of the grid', !(await p.has('shop-grid')) && (await p.has('friends-items-bar')));
     await page.waitForTimeout(400); // let the save land
     await page.reload();
     await p.tap('menu-continue');
-    await p.waitFor('pack-modal');
+    await p.waitFor('shop-pack');
     check('an open pack survives a reload', true);
-    for (let round = 0; round < 6 && (await p.has('pack-modal')); round++) {
-      if (await p.has('pack-reveal')) await page.locator(sel('pack-reveal')).click({ timeout: 1000 }).catch(() => {});
-      const picks = page.locator('[data-testid^="pick-"]');
-      if (await page.locator('[data-testid^="replace-"]').count()) await page.locator('[data-testid^="replace-"]').first().click(); // slots full: replace one
-      else if (await p.has('friend-suggestions')) await picks.first().click(); // friends: a list with + buttons
-      else for (let i = 0; i < (await picks.count()); i++) {
-        const bb = await picks.nth(i).boundingBox();
-        if (bb && bb.x > 20 && bb.x < 300) { await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); break; }
-      }
-      await page.waitForTimeout(700);
+    // take cards: friends / items onto the bar, the rest into the middle (tarot cards: a post first)
+    for (let round = 0; round < 6 && (await p.has('shop-pack')); round++) {
+      await page.waitForTimeout(700); // dealt
+      const card = await page.evaluate(() => document.querySelector('[data-testid^="shop-card-"]')?.getAttribute('data-testid'));
+      if (!card) break;
+      const post = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-post-"]')].map((e) => e.getAttribute('data-testid')).find((id) => !id.endsWith('-on')));
+      if (post) await p.tap(post);
+      const mid = await centreOf(p, 'shop-pack-hint');
+      const f = finger(p);
+      const c = await centreOf(p, card);
+      await f.down(c.x, c.y);
+      await f.move(barAt.x, barAt.y, 12);
+      await page.waitForTimeout(150);
+      if (!(await p.has('zone-pack-take'))) await f.move(mid.x, mid.y, 12);
+      await page.waitForTimeout(150);
+      await f.up();
+      await page.waitForTimeout(1300); // (a feed card: the posts shine first)
     }
-    check('the pack closes after the last pick', !(await p.has('pack-modal')));
+    check('the pack closes after the last pick: the grid is back', !(await p.has('shop-pack')) && (await p.has('shop-grid')));
     await p.tap('start-night');
     await p.waitFor('play-night');
     await p.tap('play-night');

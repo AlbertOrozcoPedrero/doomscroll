@@ -38,7 +38,7 @@ if (process.env.E2E_REBUILD || stale) {
 fs.writeFileSync(savePath, sh('npx tsx e2e/make-save.ts'));
 // more saves, by name (a flow reads them as saves[name])
 const saves = {};
-for (const v of ['tarot', 'tarot-only']) saves[v] = sh(`npx tsx e2e/make-save.ts ${v}`).trim();
+for (const v of ['shop', 'tarot', 'tarot-only', 'friends-pack']) saves[v] = sh(`npx tsx e2e/make-save.ts ${v}`).trim();
 
 const only = process.argv[2];
 const flows = fs
