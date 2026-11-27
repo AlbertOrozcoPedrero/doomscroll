@@ -173,7 +173,7 @@ export function DeckPickSheet({
                   {/* its edition and seal, as on the post */}
                   {(card.rarity !== 'common' || card.seal || card.filter) && (
                     <View style={{ alignItems: 'center', gap: 3 }}>
-                      {card.rarity !== 'common' && <ViewsLine seed={card.id} rarity={card.rarity} bonus />}
+                      {card.rarity !== 'common' && <ViewsLine rarity={card.rarity} bonus />}
                       {card.seal && <TagChip tag={card.seal} small />}
                       {card.filter && <FilterChip filter={card.filter} small />}
                     </View>

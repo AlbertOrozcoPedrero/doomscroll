@@ -24,7 +24,7 @@ import { HOLD_MS } from './DragSource';
 import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile } from './DeckCards';
 import { RichText, TagChip } from './Chips';
-import { ViewsLine } from './Views';
+import { PostInfo } from './PostInfo';
 import { FilterChip } from './FilterLook';
 import { EffectArt } from './EffectArt';
 import { ChoiceRow, DragHintLine } from './DetailRows';
@@ -158,32 +158,6 @@ function HandPost({ card, size, on, lit, onTap, onInfo }: { card: Pick<DeckCard,
         <DeckCardTile card={card} size={size} />
       </Animated.View>
     </Pressable>
-  );
-}
-
-/** A post's long-press info: what it is (edition, seal, filter) and what it gives */
-function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
-  const v = postValues(save, card);
-  const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
-  return (
-    <View style={{ flexDirection: 'row', gap: 12 }} testID={`post-info-${card.id}`}>
-      <DeckCardTile card={card} size={44} />
-      <View style={{ flex: 1, gap: 5 }}>
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Text style={styles.infoName}>{TYPE_MAP[card.type].label} post</Text>
-          {card.seal && <TagChip tag={card.seal} small />}
-          {card.filter && <FilterChip filter={card.filter} small />}
-        </View>
-        <ViewsLine seed={card.id} rarity={card.rarity} testID={`post-info-views-${card.id}`} />
-        <View testID={`post-info-values-${card.id}`}>
-          <RichText text={`[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={13} />
-        </View>
-        {v.extras.map((t) => (
-          <RichText key={t} text={t} size={12} color={colors.textDim} />
-        ))}
-        {!v.extras.length && <Text style={styles.infoDim}>A plain post: no edition, filter or seal</Text>}
-      </View>
-    </View>
   );
 }
 
@@ -360,6 +334,4 @@ const styles = StyleSheet.create({
   hand: { flexDirection: 'row', gap: 10, justifyContent: 'center', paddingTop: 14 },
   post: { alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   postLit: { shadowColor: '#ffd23f', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
-  infoName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  infoDim: { color: colors.textDim, fontSize: 12 },
 });

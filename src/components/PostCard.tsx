@@ -512,8 +512,8 @@ function PostCardBase(p: Props) {
 
       {/* Right column: like (per-night), then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
-        {/* how many have seen it (its edition: Rare / Trending / Viral), above the heart; not a button */}
-        {!promo && <ViewsMeter seed={post.id} rarity={post.rarity} />}
+        {/* its edition (Rare / Trending / Viral): a glowing eye and its bonus, above the heart; not a button */}
+        {!promo && <ViewsMeter rarity={post.rarity} />}
         {interactive && (
           <>
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
