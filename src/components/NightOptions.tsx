@@ -105,7 +105,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
       {tab === 'deck' ? (
         <View testID="opt-deck">
           {/* posts already scrolled by this pass are greyed out */}
-          <DeckView deck={night.deck ?? save.deck} seen={dealtThisPass(night)} testID="deck-view" />
+          <DeckView deck={night.deck ?? save.deck} save={save} seen={dealtThisPass(night)} testID="deck-view" />
         </View>
       ) : (
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>

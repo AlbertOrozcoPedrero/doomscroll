@@ -4,19 +4,21 @@
  * (players never see the word "deck": it's "your feed" on screen)
  * (Glow Up, Go Viral, Rebrand: pick up to N of the posts shown).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
-import { changes, DeckChange, deckBySuit, deckFilters, deckPicks, deckRarities, deckSeals, FILTER_IDS, SEAL_IDS } from '../game/deck';
+import { changes, DeckChange, deckBySuit, deckPicks } from '../game/deck';
 import { CrossoverStar, FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TAG_MAP } from '../game/content';
 import { itemDeckChange, itemInfo } from '../game/items';
 import { getBalance } from '../game/balance';
-import { DeckCard, TypeId } from '../game/types';
+import { DeckCard, SaveData, TypeId } from '../game/types';
+import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { postValues } from '../game/shop';
 import { colors } from '../theme';
 import { Icon, TypeIcon } from './Icons';
-import { PostRarityChip, RichText, TagChip } from './Chips';
+import { RichText, TagChip } from './Chips';
 import { ViewsLine } from './Views';
 
 /** Rare / viral, as on a post's rarity chip */
@@ -51,51 +53,67 @@ export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card:
   );
 }
 
-/** Your deck: how many posts, edition / seal counts, then every suit with its cards (ads last). `seen`: posts scrolled by this pass, greyed out */
-export function DeckView({ deck, seen, testID }: { deck: DeckCard[]; seen?: Set<string>; testID?: string }) {
-  const r = deckRarities(deck);
+/**
+ * Your feed: every category with its posts (ads last). Tap a post: what it is and what it gives (a popover).
+ * No totals: what a post has shows on the post. `seen`: posts scrolled by this pass, greyed out.
+ */
+export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save: SaveData; seen?: Set<string>; testID?: string }) {
+  const [open, setOpen] = useState<{ card: DeckCard; anchor: Anchor | null } | null>(null);
   return (
     <View style={{ gap: 12 }} testID={testID}>
-      <Text style={styles.summary} testID={testID ? `${testID}-summary` : undefined}>
-        {deck.length} posts · {r.rare} rare · {r.trending} trending · {r.viral} viral · {deckSeals(deck)} # · {deckFilters(deck)} filters
-      </Text>
-      {/* the editions and seals you have, as the badges / tags they show on posts, with how many */}
-      {(r.rare + r.trending + r.viral + deckSeals(deck) + deckFilters(deck) > 0) && (
-        <View style={styles.legend} testID={testID ? `${testID}-legend` : undefined}>
-          {(['rare', 'trending', 'viral'] as const).filter((k) => r[k] > 0).map((k) => (
-            <View key={k} style={styles.legendItem}>
-              <PostRarityChip rarity={k} />
-              <Text style={styles.legendCount}>×{r[k]}</Text>
-            </View>
-          ))}
-          {SEAL_IDS.map((s) => [s, deck.filter((c) => c.seal === s).length] as const).filter(([, n]) => n > 0).map(([s, n]) => (
-            <View key={s} style={styles.legendItem}>
-              <TagChip tag={s} small />
-              <Text style={styles.legendCount}>×{n}</Text>
-            </View>
-          ))}
-          {FILTER_IDS.map((f) => [f, deck.filter((c) => c.filter === f).length] as const).filter(([, n]) => n > 0).map(([f, n]) => (
-            <View key={f} style={styles.legendItem}>
-              <FilterChip filter={f} small />
-              <Text style={styles.legendCount}>×{n}</Text>
-            </View>
-          ))}
-        </View>
-      )}
       {deckBySuit(deck).map((g) => (
         <View key={g.type} style={{ gap: 6 }} testID={testID ? `${testID}-${g.type}` : undefined}>
           <View style={styles.suitHead}>
             <TypeIcon type={g.type} size={16} strokeWidth={2.2} />
             <Text style={styles.suitName}>{TYPE_MAP[g.type].label}</Text>
-            <Text style={styles.suitCount}>×{g.cards.length}</Text>
           </View>
           <View style={styles.row}>
             {g.cards.map((c) => (
-              <DeckCardTile key={c.id} card={c} size={36} dim={seen?.has(c.id)} testID={testID ? `${testID}-card-${c.id}` : undefined} />
+              <FeedPost key={c.id} card={c} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
             ))}
           </View>
         </View>
       ))}
+      <Popover anchor={open ? open.anchor ?? { x: 160, y: 300, w: 36, h: 47 } : null} onClose={() => setOpen(null)} testID={testID ? `${testID}-info` : undefined}>
+        {open && <PostInfo save={save} card={open.card} note={seen?.has(open.card.id) ? 'Already scrolled past this time through your feed' : undefined} />}
+      </Popover>
+    </View>
+  );
+}
+
+function FeedPost({ card, dim, on, onTap, testID }: { card: DeckCard; dim?: boolean; on: boolean; onTap: (a: Anchor | null) => void; testID?: string }) {
+  const ref = useRef<ViewRef>(null);
+  return (
+    <Pressable ref={ref} collapsable={false} onPress={() => measureOrNull(ref, onTap)} accessibilityRole="button" accessibilityLabel={`${TYPE_MAP[card.type].label} post`} testID={testID ? `${testID}-tap` : undefined}>
+      <DeckCardTile card={card} size={36} dim={dim} selected={on} testID={testID} />
+    </Pressable>
+  );
+}
+
+/** What a post of your feed is and what it gives: category, seal, filter, edition, its Seen / Like values (with your upgrades) and what its extras do. Long-press a post in a pack, or tap one in your feed */
+/** `note`: a last dim line (e.g. "Already scrolled past") */
+export function PostInfo({ save, card, note }: { save: SaveData; card: DeckCard; note?: string }) {
+  const v = postValues(save, card);
+  const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }} testID={`post-info-${card.id}`}>
+      <DeckCardTile card={card} size={44} />
+      <View style={{ flex: 1, gap: 5 }}>
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Text style={styles.infoName}>{TYPE_MAP[card.type].label} post</Text>
+          {card.seal && <TagChip tag={card.seal} small />}
+          {card.filter && <FilterChip filter={card.filter} small />}
+        </View>
+        <ViewsLine rarity={card.rarity} testID={`post-info-views-${card.id}`} />
+        <View testID={`post-info-values-${card.id}`}>
+          <RichText text={`[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={13} />
+        </View>
+        {v.extras.map((t) => (
+          <RichText key={t} text={t} size={12} color={colors.textDim} />
+        ))}
+        {!v.extras.length && <Text style={styles.infoDim}>A plain post: no edition, filter or seal</Text>}
+        {!!note && <Text style={styles.infoDim}>{note}</Text>}
+      </View>
     </View>
   );
 }
@@ -194,20 +212,17 @@ export function DeckPickSheet({
 }
 
 const styles = StyleSheet.create({
+  infoName: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  infoDim: { color: colors.textDim, fontSize: 12 },
   backdrop: { backgroundColor: 'rgba(0,0,0,0.6)' },
   panel: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 34, borderTopWidth: 1, borderColor: colors.border },
   cancel: { backgroundColor: colors.surface2, paddingHorizontal: 18 },
   card: { flex: 1, borderRadius: 7, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   selected: { transform: [{ translateY: -6 }] },
   seal: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '28%', borderBottomLeftRadius: 7, borderBottomRightRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  legendCount: { color: colors.text, fontWeight: '800', fontSize: 13 },
   badge: { position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  summary: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
   suitHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   suitName: { color: colors.text, fontWeight: '900', fontSize: 14 },
-  suitCount: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   title: { color: colors.text, fontWeight: '900', fontSize: 20 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center', paddingTop: 8 },

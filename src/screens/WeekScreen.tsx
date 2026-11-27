@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BottomSheet } from '../components/BottomSheet';
 import { DeckView } from '../components/DeckCards';
-import { deckRarities } from '../game/deck';
 import { locationOf, runBalance } from '../game/locations';
 import { LOCATION_ICON } from '../components/scenes/LocationScene';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -71,7 +70,6 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
   const reward = describeSkipReward(skipRewardFor(save));
   const target = nightTarget(save, day);
   const [deckOpen, setDeckOpen] = useState(false);
-  const rar = deckRarities(save.deck ?? []);
 
   return (
     <View style={styles.root}>
@@ -151,7 +149,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
           <Icon name="cards" size={22} color={colors.text} shadow={false} />
           <View style={{ flex: 1 }}>
             <Text style={styles.cardKicker}>Your feed</Text>
-            <Text style={styles.cardText}>{save.deck.length} posts · {rar.rare} rare · {rar.viral} viral</Text>
+            <Text style={styles.cardText}>Every post you can scroll, and what each one has</Text>
           </View>
           <Text style={styles.deckSee}>See</Text>
         </Pressable>
@@ -177,7 +175,7 @@ export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
       </View>
       <BottomSheet visible={deckOpen} onClose={() => setDeckOpen(false)} testID="week-deck-sheet">
         <Text style={styles.deckTitle}>Your feed</Text>
-        <DeckView deck={save.deck ?? []} testID="week-deck-view" />
+        <DeckView deck={save.deck ?? []} save={save} testID="week-deck-view" />
       </BottomSheet>
       <FriendNoticeLayer />
       <ItemFlyLayer />

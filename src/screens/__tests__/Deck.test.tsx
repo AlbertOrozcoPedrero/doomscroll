@@ -26,13 +26,14 @@ async function show(save: SaveData, store: NightStore) {
 const rail = (id: string) => screen.getAllByTestId(id)[screen.getAllByTestId(id).length - 1];
 
 describe('Deck tab (night options)', () => {
-  it('shows tonight\'s deck by suit with rare / viral counts', async () => {
+  it('shows tonight\'s deck by suit, with no totals', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { deck: applyDeckChange(save.deck, ['pets-0'], { kind: 'rarity', rarity: 'viral' }, 1) }, { overlay: 'options' });
     await show(save, store);
     await fireEvent.press(screen.getByTestId('opt-tab-deck'));
     expect(screen.getByTestId('opt-deck')).toBeTruthy();
-    expect(screen.getByTestId('deck-view-summary').props.children.join('')).toContain('64 posts · 0 rare · 0 trending · 1 viral');
+    expect(screen.queryByTestId('deck-view-summary')).toBeNull();
+    expect(screen.queryByTestId('deck-view-legend')).toBeNull();
     for (const t of ['pets', 'fitness', 'food', 'travel', 'ads']) expect(screen.getByTestId(`deck-view-${t}`)).toBeTruthy();
   });
 });
@@ -84,7 +85,7 @@ describe('feature flags on screen', () => {
 });
 
 describe('Feed view: badges and tags', () => {
-  it('each post shows its edition badge and its seal; the legend counts them', async () => {
+  it('each post shows its edition badge and its seal; tap one: what it has and what it gives', async () => {
     const save = makeSave();
     let deck = applyDeckChange(save.deck, ['pets-0', 'food-1'], { kind: 'rarity', rarity: 'trending' });
     deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'cozy' });
@@ -94,9 +95,17 @@ describe('Feed view: badges and tags', () => {
     expect(screen.getByTestId('deck-view-card-pets-0-seal-cozy')).toBeTruthy();
     expect(screen.getByTestId('deck-view-card-food-1-edition-trending')).toBeTruthy();
     expect(screen.queryByTestId('deck-view-card-food-1-seal-cozy')).toBeNull();
-    expect(screen.getByTestId('deck-view-legend')).toBeTruthy();
-    expect(screen.getByText('#cozy')).toBeTruthy();
-    expect(screen.getByText('Trending')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('deck-view-card-pets-0-tap'));
+    await act(async () => void jest.advanceTimersByTime(100)); // (it measures where the post is)
+    expect(screen.getByTestId('post-info-pets-0')).toBeTruthy();
+    expect(screen.getByTestId('post-info-values-pets-0')).toBeTruthy();
+    expect(screen.getAllByText('#cozy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Trending').length).toBeGreaterThan(0);
+    // another post: one tap opens its info instead
+    await fireEvent.press(screen.getByTestId('deck-view-card-food-1-tap'));
+    await act(async () => void jest.advanceTimersByTime(100));
+    expect(screen.queryByTestId('post-info-pets-0')).toBeNull();
+    expect(screen.getByTestId('post-info-food-1')).toBeTruthy();
   });
 });
 
@@ -131,12 +140,14 @@ describe('filters on screen', () => {
     expect(screen.getAllByTestId('crossover-star').length).toBeGreaterThan(0);
   });
 
-  it('the Feed view shows filters on the tiles and in the legend', async () => {
+  it('the Feed view shows filters on the tiles, and in a post\'s info', async () => {
     const save = makeSave();
     const deck = applyDeckChange(save.deck, ['food-2'], { kind: 'filter', filter: 'sparkle' });
     const store = makeNightStore(save, { deck }, { overlay: 'options' });
     await show(save, store);
     expect(screen.getAllByTestId('filter-sparkle').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('deck-view-card-food-2-tap'));
+    await act(async () => void jest.advanceTimersByTime(100));
     expect(screen.getAllByTestId('filter-chip-sparkle').length).toBeGreaterThan(0);
   });
 });
