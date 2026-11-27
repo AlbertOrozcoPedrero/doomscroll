@@ -24,9 +24,11 @@ const haptic = (f: () => Promise<void>) => {
  * measuring views: on iOS a measure misses native-driven animations (the phone sliding in), so it lies.
  */
 function Avatar({
-  id, x, onTap, onStart, onMove, onEnd,
+  id, x, ghost, onTap, onStart, onMove, onEnd,
 }: {
   id: string; x: number;
+  /** a ghost follows the finger (state/drag.ts → DragGhost): this one stays in its slot, dimmed */
+  ghost?: boolean;
   onTap: (a: Anchor) => void; onStart: () => void;
   /** where the finger is: along the bar / from its middle, and in the window */
   onMove: (barX: number, dy: number, pageX: number, pageY: number) => void; onEnd: (barX: number, dy: number, pageX: number, pageY: number) => void;
@@ -39,11 +41,13 @@ function Avatar({
   xRef.current = x;
   // a new place (a swap, a drop, a cancel): glide there, unless it's in your hand
   useEffect(() => {
-    if (dragging.current) return;
+    if (dragging.current && !ghost) return;
     Animated.spring(pos, { toValue: { x, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
-  }, [x, pos]);
+  }, [x, pos, ghost]);
   const cb = useRef({ onTap, onStart, onMove, onEnd });
   cb.current = { onTap, onStart, onMove, onEnd };
+  const ghostRef = useRef(ghost);
+  ghostRef.current = ghost;
   const pan = useMemo(() => {
     let base = 0;
     // where in the bar the finger went down (the avatar's slot + where on the avatar)
@@ -77,16 +81,16 @@ function Avatar({
           Animated.spring(lift, { toValue: 1, friction: 6, useNativeDriver: false }).start();
           cb.current.onStart();
         }
-        pos.setValue({ x: base + g.dx, y: g.dy });
+        if (!ghostRef.current) pos.setValue({ x: base + g.dx, y: g.dy });
         cb.current.onMove(startX + g.dx, g.dy, g.moveX, g.moveY);
       },
       onPanResponderRelease: (_, g) => end(g.dx, g.dy, true, g.moveX, g.moveY),
       onPanResponderTerminate: (_, g) => end(g.dx, g.dy, false, g.moveX, g.moveY),
     });
   }, [pos, lift]);
-  const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] });
+  const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, ghost ? 1 : 1.25] });
   return (
-    <Animated.View {...pan.panHandlers} style={[styles.slot, { zIndex: up ? 10 : 1, transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }]} testID={`bar-friend-${id}`}>
+    <Animated.View {...pan.panHandlers} style={[styles.slot, { opacity: ghost && up ? 0.3 : 1, zIndex: up ? 10 : 1, transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }]} testID={`bar-friend-${id}`}>
       {/* (takes no touches: the gesture's position must be the slot's) */}
       <View pointerEvents="none">
         <FriendAvatar id={id} size={SIZE} showName={false} />
@@ -105,12 +109,15 @@ export function FriendsBar({
   onReorder,
   onDrag,
   onDrop,
+  ghost,
 }: {
   friends: string[];
   slots: number;
   onReorder: (order: string[]) => void;
   onDrag?: (id: string | null, x: number, y: number, pageX?: number, pageY?: number) => void;
   onDrop?: (id: string, x: number, y: number, pageX?: number, pageY?: number) => boolean;
+  /** the screen draws what you drag (DragGhost): avatars stay in their slots */
+  ghost?: boolean;
 }) {
   const [order, setOrder] = useState(friends);
   const [tip, setTip] = useState<{ id: string; a: Anchor } | null>(null);
@@ -139,6 +146,7 @@ export function FriendsBar({
           key={id}
           id={id}
           x={order.indexOf(id) * SLOT}
+          ghost={ghost}
           onTap={(a) => setTip({ id, a })}
           onStart={() => {
             dragId.current = id;

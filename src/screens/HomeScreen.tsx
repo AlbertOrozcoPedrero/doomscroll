@@ -34,12 +34,18 @@ import {
   rerollCost,
   unfriend,
   unfriendValue,
+  itemSellValue,
 } from '../game/shop';
 import { SaveData, ShopOffer } from '../game/types';
 import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
 import { ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
+import { FriendsItemsBar } from '../components/FriendsItemsBar';
+import { DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZone';
+import { AlgorithmSheet } from '../components/AlgorithmSheet';
+import { DragGhost } from '../components/DragGhost';
+import { FRIEND_MAP } from '../game/friends';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -50,17 +56,19 @@ interface Props {
   ready?: boolean;
 }
 
-type Tab = 'shop' | 'friends' | 'items' | 'algorithm';
 
 
 export function HomeScreen({ save, onStart, ready = true }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [tab, setTab] = useState<Tab>('shop');
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
-  const [dragging, setDragging] = useState(false);
+  const [algoOpen, setAlgoOpen] = useState(false);
+  // where the profile row and the bar are (drop zones go over them)
+  const [profile, setProfile] = useState({ y: 0, h: 64 });
+  const [bar, setBar] = useState({ y: 0, h: 56 });
+  const setBarY = (y: number, h?: number) => setBar((b) => ({ y, h: h ?? b.h }));
   // a pack you tapped: its confirm screen
   const [packOpen, setPackOpen] = useState<string | null>(null);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
@@ -109,7 +117,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
       <View style={[styles.top, { paddingTop: insets.top + 10 }]} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
         {/* a profile: your handle, the brain as the profile picture, your clout (the shop's money) */}
         <Text style={styles.handle}>@dopamine.dealer</Text>
-        <View style={styles.profileRow}>
+        <View style={styles.profileRow} onLayout={(e) => setProfile({ y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
               <Brain size={30} />
@@ -136,31 +144,25 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             </View>
           </Pressable>
         </View>
-        {/* tabs as story circles */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={{ flexGrow: 0 }}>
-          {(
-            [
-              ['shop', 'Shop', 'cart'],
-              ['friends', `Friends ${save.friends.length}`, 'people'],
-              ['items', `Items ${save.items.length}`, 'bag'],
-              ['algorithm', 'Algorithm', 'chart'],
-            ] as [Tab, string, IconName][]
-          ).map(([id, label, icon]) => (
-            <Pressable key={id} onPress={() => {
-              setTab(id);
-            }} style={styles.tab} testID={`tab-${id}`}>
-              <View style={[styles.tabRing, tab === id && styles.tabRingOn]}>
-                <View style={[styles.tabCircle, tab === id && styles.tabCircleOn]}>
-                  <Icon name={icon} size={22} color={tab === id ? '#fff' : colors.textDim} strokeWidth={2.1} shadow={false} />
-                </View>
-              </View>
-              <Text style={[styles.tabText, tab === id && styles.tabTextActive]} numberOfLines={1}>{label}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        {/* your friends and items: the same bar as at night (drag to reorder; drag onto SELL to sell) */}
+        <View style={styles.bar} onLayout={(e) => setBarY(e.nativeEvent.layout.y, e.nativeEvent.layout.height)}>
+          <FriendsItemsBar
+            friends={save.friends}
+            slots={b.friends.slots}
+            onReorder={(o) => run().reorderFriends(o)}
+            items={save.items}
+            itemSlots={b.items.slots}
+            onUseItem={() => {}}
+            onSellItem={(i) => run().sellItem(i)}
+            onSellFriend={(id) => run().unfriend(id)}
+            itemValue={(k) => itemSellValue(save, k)}
+            friendValue={(id) => unfriendValue(save, id)}
+            zones="outside"
+          />
+        </View>
       </View>
 
-      {tab === 'shop' && shop ? (
+      {shop && (
         // the shop: a virtualized, endless grid (only what's on screen is drawn)
         <ShopGrid
           save={save}
@@ -175,77 +177,33 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           onPack={setPackOpen}
           onRefresh={() => run().reroll()}
         />
-      ) : (
-      <ScrollView scrollEnabled={!dragging} contentContainerStyle={[styles.content, { paddingBottom: 40 }]}>
-        {tab === 'friends' && (
-          <FriendsSection
-            friends={save.friends}
-            slots={b.friends.slots}
-            unfriendValue={(id) => unfriendValue(save, id)}
-            onUnfriend={(id) => run().unfriend(id)}
-            onReorder={(order) => run().reorderFriends(order)}
-            onDragStateChange={setDragging}
-          />
-        )}
+      )}
 
-        {tab === 'items' && (
-          <View style={{ gap: 8 }} testID="shop-bag">
-            <RichText color={colors.textDim} size={13} text="Use items during the night from [icon:bag] on the post. You get them from item offers and packs, location events and skipped nights." />
-            {save.items.length === 0 && <Text style={styles.help}>Your bag is empty.</Text>}
-            {itemStacks(save.items).map(({ key, count, index }) => {
-              const it = itemInfo(key);
-              return (
-                <View key={key} style={styles.row} testID={`bag-item-${index}`}>
-                  <ItemTile itemKey={key} size={38} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.itemName}>
-                      {it.name}
-                      {count > 1 && <Text style={styles.itemCount}> ×{count}</Text>}
-                    </Text>
-                    <RichText text={it.description} size={13} />
-                  </View>
-                </View>
-              );
-            })}
+      {/* your algorithm (upgrades so far): a floating ••• (was the Algorithm tab) */}
+      <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel="Your algorithm">
+        <Icon name="more" size={22} color="#fff" strokeWidth={2.4} shadow={false} />
+      </Pressable>
+      <AlgorithmSheet visible={algoOpen} save={save} onClose={() => setAlgoOpen(false)} />
+
+      {/* SELL: over your clout and the Night button while you drag a friend or an item (that's where the clout goes) */}
+      <DropZone
+        id="shop-sell"
+        shows={(d) => d.kind === 'friend' || d.kind === 'item'}
+        why={(d) => (d.kind === 'friend' && FRIEND_MAP[d.id]?.starter ? 'Can’t sell' : null)}
+        onDrop={(d) => (d.kind === 'friend' ? run().unfriend(d.id) : d.kind === 'item' ? run().sellItem(d.index) : undefined)}
+        style={[styles.zoneAt, { top: profile.y, height: profile.h }]}
+      >
+        {({ hover, why, drag }) => (
+          <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
+            <Text style={styles.zoneText}>{why ?? 'SELL'}</Text>
+            {!why && (
+              <IconText style={styles.zoneValue}>
+                +{drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑
+              </IconText>
+            )}
           </View>
         )}
-
-        {tab === 'algorithm' && (
-          <>
-            <Text style={styles.help}>Everything you’ve tuned so far. Get more from Algorithm tweaks and packs in the shop.</Text>
-            <IconText style={styles.section}>👤 Account</IconText>
-            <View style={styles.box}>
-              {offeredUpgrades(b).map((u) => (
-                <View key={u.id} style={styles.perkRow}>
-                  <UpgradeGlyph emoji={u.emoji} size={18} />
-                  <RichText text={`${u.name} · ${levelLabel(save.upgrades[u.id], upgradeMaxLevel(u.id, b))} · ${u.describe(save.upgrades[u.id], b)}`} size={14} />
-                </View>
-              ))}
-            </View>
-            {/* category upgrades are off for now: only listed if an old run has some */}
-            {TYPES.some((t) => categoryLevel(save, t.id, 'see') > 0 || categoryLevel(save, t.id, 'like') > 0) && (<>
-            <IconText style={styles.section}>⬆️ Category upgrades</IconText>
-            <View style={styles.box}>
-              {TYPES.flatMap((t) =>
-                (['see', 'like'] as const)
-                  .filter((a) => categoryLevel(save, t.id, a) > 0)
-                  .map((a) => (
-                    <View key={`${t.id}-${a}`} style={styles.perkRow}>
-                      <ActionChip action={a} small />
-                      <TypeChip type={t.id} small />
-                      <IconText style={styles.owned}>
-                        Lvl {categoryLevel(save, t.id, a)} · +{categoryLevel(save, t.id, a) * (a === 'see' ? b.categoryPerk.seenPerLevel : b.categoryPerk.likePerLevel)} 🧠
-                      </IconText>
-                    </View>
-                  )),
-              )}
-            </View>
-            </>)}
-          </>
-        )}
-
-      </ScrollView>
-      )}
+      </DropZone>
 
       {/* Hold-to-peek tooltip: fixed under the header, so your thumb never covers it */}
       {(() => {
@@ -308,12 +266,19 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         onDone={() => run().closePack()}
       />
       <FriendNoticeLayer paused={!!pack || !ready} />
+      {/* what you drag, at your finger, over everything */}
+      <DragGhost save={save} />
       <ItemFlyLayer />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  bar: { marginTop: 12, marginBottom: 10 },
+  more: { position: 'absolute', right: 18, width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(28,26,40,0.92)', borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
+  zoneAt: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', zIndex: 30 },
+  zoneText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
+  zoneValue: { color: '#fff', fontWeight: '800', fontSize: 14 },
   root: { flex: 1, backgroundColor: colors.bg },
   itemName: { color: colors.text, fontWeight: '800', fontSize: 15 },
   itemCount: { color: colors.dopamine, fontWeight: '900' },

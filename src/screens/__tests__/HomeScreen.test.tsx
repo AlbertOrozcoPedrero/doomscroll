@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
 import { ensureShop, FEED_PACKS, PACK_MAP } from '../../game/shop';
 import { useRunStore } from '../../state/runStore';
+import { useDrag } from '../../state/drag';
 import { HomeScreen } from '../HomeScreen';
 
 jest.useFakeTimers();
@@ -142,17 +143,37 @@ describe('shop', () => {
     expect(screen.getByText('Pick 1')).toBeTruthy();
   });
 
-  it('friends list: Remove asks once, then removes the friend and gives the dopamine back', async () => {
-    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['food-see', 'fitness-see'] } }));
+  it('the friends / items bar replaces the tabs; drag a friend or an item up onto SELL (by your clout) to sell it', async () => {
+    useRunStore.setState((st) => ({ save: { ...st.save!, friends: ['food-see', 'fitness-see'], items: ['espresso'] } }));
     await render(<App />);
-    await fireEvent.press(screen.getByTestId('tab-friends'));
+    expect(screen.getByTestId('friends-items-bar')).toBeTruthy();
+    expect(screen.queryByTestId('tab-friends')).toBeNull();
     const before = useRunStore.getState().save!.clout;
-    await fireEvent.press(screen.getByTestId('unfriend-food-see'));
-    expect(screen.getByText('Sure?')).toBeTruthy();
-    expect(useRunStore.getState().save!.friends).toContain('food-see');
-    await fireEvent.press(screen.getByTestId('unfriend-food-see'));
+    const drag = useDrag.getState();
+    // (jest can't measure: put SELL where the profile row would be)
+    await act(async () => drag.start({ kind: 'friend', id: 'food-see' }, 300, 300));
+    expect(screen.getByTestId('zone-shop-sell')).toBeTruthy();
+    await act(async () => {
+      useDrag.getState().setRect('shop-sell', { x: 0, y: 40, w: 390, h: 70 });
+      useDrag.getState().move(200, 60);
+    });
+    await act(async () => void useDrag.getState().end());
     expect(useRunStore.getState().save!.friends).toEqual(['fitness-see']);
     expect(useRunStore.getState().save!.clout).toBeGreaterThan(before);
+    expect(screen.queryByTestId('zone-shop-sell')).toBeNull();
+    // an item: half its price
+    const c1 = useRunStore.getState().save!.clout;
+    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 200, 60));
+    await act(async () => void useDrag.getState().end());
+    expect(useRunStore.getState().save!.items).toEqual([]);
+    expect(useRunStore.getState().save!.clout).toBeGreaterThan(c1);
+  });
+
+  it('your algorithm (upgrades so far) opens from the floating •••', async () => {
+    await render(<App />);
+    await fireEvent.press(screen.getByTestId('algorithm-button'));
+    expect(screen.getByTestId('algorithm-sheet')).toBeTruthy();
+    expect(screen.getByTestId('algorithm-likes')).toBeTruthy();
   });
 
   it('Skip closes the pack', async () => {

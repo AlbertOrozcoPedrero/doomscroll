@@ -31,11 +31,14 @@ type Zone = 'use' | 'sell';
 type Drag = { kind: 'friend'; id: string } | { kind: 'item'; index: number };
 
 /** One item tile: tap for its card, drag to the drop zones */
-function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; onTap: () => void; onMove: (x: number, y: number, pageX: number, pageY: number) => void; onEnd: (x: number, y: number, pageX: number, pageY: number) => boolean; testID?: string }) {
+function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { itemKey: string; x: number; ghost?: boolean; onTap: () => void; onMove: (x: number, y: number, pageX: number, pageY: number) => void; onEnd: (x: number, y: number, pageX: number, pageY: number) => boolean; testID?: string }) {
   const pos = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const dragging = useRef(false);
   const cb = useRef({ onTap, onMove, onEnd, x });
   cb.current = { onTap, onMove, onEnd, x };
+  const ghostRef = useRef(ghost);
+  ghostRef.current = ghost;
+  const [up, setUp] = useState(false);
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -44,19 +47,22 @@ function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: 
         onPanResponderTerminationRequest: () => !dragging.current,
         onPanResponderMove: (_, g) => {
           if (!dragging.current && Math.abs(g.dx) < DRAG_START && Math.abs(g.dy) < DRAG_START) return;
+          if (!dragging.current) setUp(true);
           dragging.current = true;
-          pos.setValue({ x: g.dx, y: g.dy });
+          if (!ghostRef.current) pos.setValue({ x: g.dx, y: g.dy });
           cb.current.onMove(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
         },
         onPanResponderRelease: (_, g) => {
           if (!dragging.current) return cb.current.onTap();
           dragging.current = false;
+          setUp(false);
           const taken = cb.current.onEnd(cb.current.x + g.dx, g.dy, g.moveX, g.moveY);
           if (taken) pos.setValue({ x: 0, y: 0 });
           else Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, tension: 80, useNativeDriver: false }).start();
         },
         onPanResponderTerminate: () => {
           dragging.current = false;
+          setUp(false);
           cb.current.onEnd(-1e6, -1e6, -1e6, -1e6);
           Animated.spring(pos, { toValue: { x: 0, y: 0 }, friction: 7, useNativeDriver: false }).start();
         },
@@ -65,7 +71,7 @@ function DraggableItem({ itemKey, x, onTap, onMove, onEnd, testID }: { itemKey: 
   );
   return (
     // (VoiceOver / TalkBack: activating the item is a tap, so its details and Use can be reached without dragging)
-    <Animated.View {...pan.panHandlers} style={[styles.itemSlot, { zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => cb.current.onTap()} testID={testID}>
+    <Animated.View {...pan.panHandlers} style={[styles.itemSlot, { opacity: ghost && up ? 0.3 : 1, zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => cb.current.onTap()} testID={testID}>
       <View pointerEvents="none">
         <ItemTile itemKey={itemKey} size={SIZE} />
       </View>
@@ -180,6 +186,7 @@ export function FriendsItemsBar({
           friends={friends}
           slots={slots}
           onReorder={onReorder}
+          ghost={zones === 'outside'}
           onDrag={(id, x, y, pageX, pageY) => {
             if (id) return move({ kind: 'friend', id }, x, y, pageX, pageY);
             useDrag.getState().cancel(); // (dropped back in the bar: no zone took it)
@@ -199,6 +206,7 @@ export function FriendsItemsBar({
               <View key={`i${i}-${key}`} testID={`bar-item-${i}`}>
                 <DraggableItem
                   itemKey={key}
+                  ghost={zones === 'outside'}
                   x={SLOT + i * SLOT + SLOT / 2}
                   onTap={() => setTip({ key, index: i })}
                   onMove={(x, y, px, py) => move({ kind: 'item', index: i }, x, y, px, py)}

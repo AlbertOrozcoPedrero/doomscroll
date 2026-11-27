@@ -527,6 +527,13 @@ export function addFriend(save: SaveData, id: string, replaceIndex?: number): Sa
 /** What an item sells for (Balatro: half its price, rounded down, at least 1 clout) */
 export const itemSellValue = (save: SaveData, key: string) => Math.max(1, Math.floor(runBalance(save).shop.itemPrice[itemInfo(key).rarity] / 2));
 
+/** Sell the item at `index` of your bag (shop): half its price in clout */
+export function sellItem(save: SaveData, index: number): SaveData {
+  const key = save.items[index];
+  if (!key) return save;
+  return { ...save, items: save.items.filter((_, i) => i !== index), clout: save.clout + itemSellValue(save, key) };
+}
+
 export const unfriendValue = (save: SaveData, id: string) => (FRIEND_MAP[id]?.starter ? 0 : runBalance(save).friends.unfriendValue[offerRarity(id)]);
 
 export function unfriend(save: SaveData, id: string): SaveData {

@@ -14,6 +14,7 @@ import {
   ensureShop,
   pickFromPack,
   useFromPack,
+  sellItem,
   reorderFriends,
   reroll,
   startPack,
@@ -83,6 +84,8 @@ export interface RunState {
   // phone
   reorderFriends(order: string[]): void;
   unfriend(id: string): void;
+  /** sell the item at `index` of your bag (half its price) */
+  sellItem(index: number): void;
   /** A friend notice was shown (toast + item flight) */
   dismissNotice(id: string): void;
 }
@@ -174,6 +177,7 @@ export const useRunStore = create<RunState>()((set, get) => {
 
     reorderFriends: (o) => edit((s) => reorderFriends(s, o)),
     unfriend: (id) => edit((s) => unfriend(s, id)),
+    sellItem: (i) => edit((s) => sellItem(s, i)),
     dismissNotice: (id) => edit((s) => dismissNotice(s, id)),
   };
 });
