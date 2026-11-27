@@ -211,3 +211,15 @@ describe('deck between nights (week screen)', () => {
     expect(screen.getByTestId('week-deck-view')).toBeTruthy();
   });
 });
+
+describe('clout at night', () => {
+  it('the HUD shows your clout, and what tonight has paid so far', async () => {
+    const save = makeSave({ clout: 14 });
+    const store = makeNightStore(save, {});
+    await show(save, store);
+    expect(screen.getByTestId('hud-clout')).toHaveTextContent(/14/);
+    expect(screen.queryByTestId('hud-clout-tonight')).toBeNull();
+    await act(async () => store.setState({ night: { ...store.getState().night, sealBank: 2, filterClout: 1 } }));
+    expect(screen.getByTestId('hud-clout-tonight')).toHaveTextContent('+3');
+  });
+});

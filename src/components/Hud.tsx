@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
 import { FriendsItemsBar } from './FriendsItemsBar';
-import { Brain, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
+import { Brain, Clout, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
 import { ComboStack } from './ComboStack';
 import { ActiveBanner } from './ActiveEffects';
 import { BOSS_MAP } from '../game/bosses';
@@ -30,6 +30,8 @@ const SLEEP_FACES: IconName[] = ['faceAwake', 'faceTired', 'faceSleepy', 'faceAs
 export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
 
 interface Props {
+  /** your clout (held since the shop); what the night has paid so far shows next to it */
+  clout?: number;
   night: NightState;
   topInset: number;
   onOpenItems: () => void;
@@ -58,7 +60,10 @@ interface Props {
   hideBanner?: boolean;
 }
 
-export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
+/** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
+export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
+
+export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   return (
     <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
@@ -75,6 +80,18 @@ export function Hud({ night, topInset, onOpenItems, tab, onTab, friendsCount, on
             {met ? ' ✓' : ''}
           </IconText>
         </View>
+        {/* 👑 your clout, and what tonight has paid so far (#motivation likes, Sparkle / Gold Hour) */}
+        {clout !== undefined && (
+          <View style={styles.cloutRow} testID="hud-clout">
+            <Clout size={17} />
+            <Text style={styles.clout}>{short(clout)}</Text>
+            {tonightClout(night) > 0 && (
+              <Text style={styles.cloutGain} testID="hud-clout-tonight">
+                +{tonightClout(night)}
+              </Text>
+            )}
+          </View>
+        )}
       </View>
 
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
@@ -150,6 +167,9 @@ const styles = StyleSheet.create({
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
   leftRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  cloutRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  clout: { color: colors.gold, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
+  cloutGain: { color: colors.gold, fontWeight: '800', fontSize: 13, opacity: 0.85 },
   earnedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },

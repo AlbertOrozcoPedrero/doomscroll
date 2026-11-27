@@ -482,6 +482,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           />
           <Hud
             night={night}
+            clout={save.clout}
             topInset={insets.top}
             onOpenItems={() => A().open('items')}
             tab={tab}
