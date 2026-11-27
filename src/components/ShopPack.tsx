@@ -135,7 +135,7 @@ function HandPost({ card, size, on, lit, onTap, onInfo }: { card: Pick<DeckCard,
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
     >
-      <Animated.View style={{ transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) }] }} testID={on ? `pack-post-${card.id}-on` : undefined}>
+      <Animated.View style={{ transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [0, -16] }) }] }} testID={on ? `pack-post-${card.id}-on` : undefined}>
         <DeckCardTile card={card} size={size} />
       </Animated.View>
     </Pressable>
@@ -272,9 +272,9 @@ export function ShopPack({
           </Text>
         )}
         <DropZone id="pack-use" shows={usesMiddle} why={middleWhy} onDrop={dropMiddle} style={StyleSheet.absoluteFill}>
-          {({ hover, why, away }) => (
+          {({ hover, why, away, room }) => (
             <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-              <AwayWords away={away}>
+              <AwayWords away={away} room={room}>
                 <Text style={styles.useText}>USE</Text>
                 <Text style={styles.useSub} numberOfLines={2} testID="pack-use-hint">{why ?? 'Drop it here'}</Text>
               </AwayWords>

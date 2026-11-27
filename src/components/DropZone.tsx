@@ -20,7 +20,8 @@ export interface DropZoneProps {
   style?: StyleProp<ViewStyle>;
   testID?: string;
   /** `away`: the side away from the finger (what you hold is drawn at the finger): put the words there */
-  children: (s: { hover: boolean; why: string | null; drag: DragPayload; away: 'start' | 'end' }) => ReactNode;
+  /** `room`: how wide the words can be on that side (px; what you hold takes the rest) */
+  children: (s: { hover: boolean; why: string | null; drag: DragPayload; away: 'start' | 'end'; room: number }) => ReactNode;
 }
 
 export function DropZone({ id, shows, why, onDrop, style, testID, children }: DropZoneProps) {
@@ -30,6 +31,13 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
   const fingerRight = useDrag((s) => {
     const r = s.zones[id]?.rect;
     return !!(s.at && r && s.at.x > r.x + r.w / 2);
+  });
+  // the room beside what you hold, on that side (8 px steps: few re-renders)
+  const room = useDrag((s) => {
+    const r = s.zones[id]?.rect;
+    if (!s.at || !r) return 0;
+    const free = s.at.x > r.x + r.w / 2 ? s.at.x - GHOST_HALF - r.x : r.x + r.w - (s.at.x + GHOST_HALF);
+    return Math.max(80, Math.floor((free - PAD * 2) / 8) * 8);
   });
   const cb = useRef({ shows, why, onDrop });
   cb.current = { shows, why, onDrop };
@@ -80,23 +88,23 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
       pointerEvents="none"
       testID={visible ? testID ?? `zone-${id}` : undefined}
     >
-      {children({ hover: visible && hover, why: why?.(what) ?? null, drag: what, away: fingerRight ? 'start' : 'end' })}
+      {children({ hover: visible && hover, why: why?.(what) ?? null, drag: what, away: fingerRight ? 'start' : 'end', room })}
     </Animated.View>
   );
 }
 
 /** The zone's words, gliding to the side `away` from the finger (never under what you hold) */
-export function AwayWords({ away, children, style }: { away: 'start' | 'end'; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function AwayWords({ away, room, children, style }: { away: 'start' | 'end'; room?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const [box, setBox] = useState({ outer: 0, inner: 0 });
   const x = useRef(new Animated.Value(away === 'end' ? 1 : 0)).current;
   useEffect(() => {
     Animated.timing(x, { toValue: away === 'end' ? 1 : 0, duration: 220, easing: Easing.inOut(Easing.cubic), useNativeDriver: ND }).start();
   }, [away, x]);
-  const room = Math.max(0, box.outer - box.inner - PAD * 2);
+  const slide = Math.max(0, box.outer - box.inner - PAD * 2);
   return (
     <View style={StyleSheet.absoluteFill} onLayout={(e: LayoutChangeEvent) => setBox((b) => ({ ...b, outer: e.nativeEvent.layout.width }))} pointerEvents="none">
       <Animated.View
-        style={[styles.words, style, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [PAD, PAD + room] }) }] }]}
+        style={[styles.words, room ? { maxWidth: room } : null, style, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [PAD, PAD + slide] }) }] }]}
         onLayout={(e: LayoutChangeEvent) => setBox((b) => ({ ...b, inner: e.nativeEvent.layout.width }))}
       >
         {children}
@@ -105,6 +113,8 @@ export function AwayWords({ away, children, style }: { away: 'start' | 'end'; ch
   );
 }
 const PAD = 20;
+/** half of what you hold, drawn at the finger (DragGhost: 64 × 1.15, a little tilted) */
+const GHOST_HALF = 44;
 
 /** The usual look: dashed while it shows, solid and a little bigger under the finger, grey when it can't take it */
 export const zoneStyle = (hover: boolean, blocked: boolean, color: { bg: string; border: string }) => [
@@ -125,5 +135,6 @@ const styles = StyleSheet.create({
   zone: { flex: 1, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 10 },
   on: { borderStyle: 'solid', transform: [{ scale: 1.03 }] },
   // the words box sits at the left; translateX moves it (absolute: it never pushes the zone's size)
-  words: { position: 'absolute', top: 0, bottom: 0, left: 0, maxWidth: '44%', justifyContent: 'center', gap: 2 },
+  // (at most a third and a bit: what you hold, at the finger, takes the middle)
+  words: { position: 'absolute', top: 0, bottom: 0, left: 0, maxWidth: '36%', justifyContent: 'center', gap: 2 },
 });
