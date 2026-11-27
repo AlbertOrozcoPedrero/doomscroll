@@ -211,7 +211,7 @@ export function FriendsItemsBar({
                   itemKey={key}
                   ghost={zones === 'outside'}
                   x={SLOT + i * SLOT + SLOT / 2}
-                  onTap={(anchor) => setTip({ key, index: i, anchor })}
+                  onTap={(anchor) => setTip((t) => (t?.index === i ? null : { key, index: i, anchor }))}
                   onMove={(x, y, px, py) => move({ kind: 'item', index: i }, x, y, px, py)}
                   onEnd={(x, y) => drop({ kind: 'item', index: i }, x, y)}
                   testID={`bar-item-tile-${i}`}

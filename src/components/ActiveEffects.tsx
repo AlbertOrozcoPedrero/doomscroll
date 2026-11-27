@@ -162,7 +162,7 @@ export function ActiveTile({ night }: { night: NightState }) {
         ref={(el) => {
           ref.current = el;
         }}
-        onPress={(e) => anchorFor(e, ref, size.current, setAnchor)}
+        onPress={(e) => (anchor ? setAnchor(null) : anchorFor(e, ref, size.current, setAnchor))}
         onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={[styles.tile, { backgroundColor: color }, anchor && styles.tileOpen]}
         testID="active-tile"

@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
+import { PopoverLayer } from './Popover';
 
 interface Props {
   visible: boolean;
@@ -94,6 +95,8 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={close}>
+      {/* (popovers opened from inside the drawer are drawn in it: a Modal is above the app's own layer) */}
+      <PopoverLayer style={StyleSheet.absoluteFill}>
       <View style={StyleSheet.absoluteFill} pointerEvents={closing ? 'none' : 'auto'}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: dim }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} testID="sheet-backdrop" />
@@ -130,6 +133,7 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
         {footer && <View style={{ paddingTop: 10, paddingBottom: insets.bottom + 12 }}>{footer}</View>}
       </Animated.View>
       </View>
+      </PopoverLayer>
     </Modal>
   );
 }

@@ -182,8 +182,8 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           bottomInset={insets.bottom}
           refreshLabel={refreshesLeft(save) <= 0 ? 'used' : rerollCost(save) === 0 ? 'free' : `👑 ${rerollCost(save)}`}
           canRefresh={save.clout >= rerollCost(save) && refreshesLeft(save) > 0}
-          onOffer={(id, anchor) => setDetail({ kind: 'offer', id, anchor })}
-          onPack={(id, anchor) => setDetail({ kind: 'pack', id, anchor })}
+          onOffer={(id, anchor) => setDetail((d) => (d?.kind === 'offer' && d.id === id ? null : { kind: 'offer', id, anchor }))}
+          onPack={(id, anchor) => setDetail((d) => (d?.kind === 'pack' && d.id === id ? null : { kind: 'pack', id, anchor }))}
           onRefresh={() => run().reroll()}
         />
       )}

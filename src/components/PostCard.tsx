@@ -197,7 +197,7 @@ function StatBox({
     <Pressable
       disabled={!canOpen}
       ref={ref}
-      onPress={(e) => anchorFor(e, ref, size.current, setAnchor)}
+      onPress={(e) => (anchor ? setAnchor(null) : anchorFor(e, ref, size.current, setAnchor))}
       onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: `${tint}${done ? 'cc' : '59'}` }, anchor && styles.statBoxOpen]} testID={testID}>
       {/* (the line takes no touches: a tap lands on the box itself, so the popover knows where the box is) */}

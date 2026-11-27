@@ -259,7 +259,7 @@ export function ShopPack({
             index={i}
             count={choices.length}
             held={heldKey === c.key || applied?.key === c.key}
-            onTap={(anchor) => setDetail({ what: 'card', key: c.key, anchor })}
+            onTap={(anchor) => setDetail((d) => (d?.what === 'card' && d.key === c.key ? null : { what: 'card', key: c.key, anchor }))}
           />
         ))}
       </View>
@@ -299,7 +299,7 @@ export function ShopPack({
                   on={posts.includes(id)}
                   lit={lit}
                   onTap={() => togglePost(id)}
-                  onInfo={(anchor) => setDetail({ what: 'post', key: id, anchor })}
+                  onInfo={(anchor) => setDetail((d) => (d?.what === 'post' && d.key === id ? null : { what: 'post', key: id, anchor }))}
                 />
               );
             })}

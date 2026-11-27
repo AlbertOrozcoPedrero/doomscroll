@@ -5,10 +5,10 @@
  * Tap an avatar: its friend card (avatar, rarity, level, effect) in a tooltip under the bar.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Modal, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { FriendAvatar, FriendRow } from './Friends';
-import { Anchor, anchorFromPress } from './Popover';
+import { Anchor, anchorFromPress, Popover } from './Popover';
 import { colors } from '../theme';
 
 const SIZE = 36; // avatar
@@ -147,7 +147,7 @@ export function FriendsBar({
           id={id}
           x={order.indexOf(id) * SLOT}
           ghost={ghost}
-          onTap={(a) => setTip({ id, a })}
+          onTap={(a) => setTip((t) => (t?.id === id ? null : { id, a }))}
           onStart={() => {
             dragId.current = id;
             setHeld(id);
@@ -179,23 +179,14 @@ export function FriendsBar({
           }}
         />
       ))}
-      {tip && (
-        <Modal transparent visible animationType="fade" onRequestClose={() => setTip(null)}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setTip(null)} testID="friend-tip-close">
-            <View style={[styles.tip, { top: tip.a.y + tip.a.h + 10 }]} testID={`friend-tip-${tip.id}`}>
-              <View style={[styles.arrow, { left: Math.max(14, tip.a.x + tip.a.w / 2 - 16 - 7) }]} />
-              <FriendRow id={tip.id} style={{ backgroundColor: 'transparent', paddingVertical: 0, paddingHorizontal: 0 }} />
-            </View>
-          </Pressable>
-        </Modal>
-      )}
+      <Popover anchor={tip?.a ?? null} onClose={() => setTip(null)} border={colors.accent2 ?? '#7c5cff'} testID={tip ? `friend-tip-${tip.id}` : undefined}>
+        {tip && <FriendRow id={tip.id} style={{ backgroundColor: 'transparent', paddingVertical: 0, paddingHorizontal: 0 }} />}
+      </Popover>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tip: { position: 'absolute', left: 16, right: 16, backgroundColor: 'rgba(16,14,28,0.97)', borderRadius: 14, padding: 12, borderWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff' },
-  arrow: { position: 'absolute', top: -7, width: 14, height: 14, backgroundColor: 'rgba(16,14,28,0.97)', borderLeftWidth: 1.5, borderTopWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff', transform: [{ rotate: '45deg' }] },
   bar: { alignSelf: 'flex-start', marginTop: 6 },
   slot: { position: 'absolute', left: 0, top: 0, width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
   empty: { width: SIZE + 6, height: SIZE + 6, borderRadius: (SIZE + 6) / 2, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.35)', marginLeft: (SLOT - SIZE - 6) / 2, marginTop: (SLOT - SIZE - 6) / 2 },

@@ -49,8 +49,13 @@ module.exports = {
     await page.waitForTimeout(450);
     check('tap an offer: a popover on it (no overlay), with how to buy', (await p.has('drag-hint')) && !(await p.has('offer-sheet')));
     await shot(p, '02-offer-popover');
-    await p.tap('shop-detail-close');
+    // one tap on another offer: the open popover closes and that one's opens (no tap spent closing)
+    await p.tap('offer-oEsp');
     await page.waitForTimeout(300);
+    check('a popover is open: one tap on another offer opens that one', (await p.has('detail-offer-oEsp')) && !(await p.has('detail-offer-oUp')));
+    await p.tap('offer-oEsp');
+    await page.waitForTimeout(300);
+    check('tap it again: closed', !(await p.has('detail-offer-oEsp')));
 
     const bar = await centreOf(p, 'friends-items-bar');
     const bottom = { x: 195, y: 610 };
@@ -116,12 +121,12 @@ module.exports = {
     await page.waitForTimeout(400);
     check('tap a bag item: a popover on it, like a friend\'s', await p.has('item-tip-espresso'));
     await shot(p, '08-bag-item-popover');
-    await p.tap('item-tip-espresso-close');
-    await page.waitForTimeout(300);
+    // (left open: picking up the next thing closes it)
 
     // sell a friend: up onto your clout
     await p.tap('bar-switch');
     await page.waitForTimeout(500);
+    check('tapping something else closes the open popover (and does its thing)', !(await p.has('item-tip-espresso')) && (await p.has('bar-friend-plug')));
     await dragTo(p, 'bar-friend-plug', await centreOf(p, 'balance'), {
       before: async () => {
         check('a friend dragged up: SELL over your clout and the Night button', (await p.text('zone-shop-sell')).startsWith('SELL'));
@@ -175,18 +180,15 @@ module.exports = {
     await q.waitFor('detail-card-glowup');
     await q.page.waitForTimeout(450); // (it fades in)
     await shot(q, '15-card-popover');
-    await q.tap('pack-detail-close');
-    await q.page.waitForTimeout(300);
     await longPress(q, `pack-post-${hand[3]}`);
     await q.page.waitForTimeout(400);
-    check('long-press a post: what it is and what it gives', await q.has(`post-info-${hand[3]}`));
+    check('long-press a post (a popover open): what it is and what it gives, the card\'s closed', (await q.has(`post-info-${hand[3]}`)) && !(await q.has('detail-card-glowup')));
     await shot(q, '16-post-info');
-    await q.tap('pack-detail-close');
-    await q.page.waitForTimeout(300);
     const mid = await centreOf(q, 'shop-pack-hint');
     await dragTo(q, 'shop-card-filter-flash', mid, {
       before: async () => {
         check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-use-hint')) === 'Only 1 post');
+        check('picking up a card closed the post info', !(await q.has(`post-info-${hand[3]}`)));
         await shot(q, '17-use-blocked');
       },
     });
