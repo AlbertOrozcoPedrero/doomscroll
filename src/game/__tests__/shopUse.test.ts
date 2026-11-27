@@ -76,3 +76,21 @@ describe('buy and use (an item offer, never in the bag)', () => {
     expect(buyAndUseOffer(withOffer('espresso'), 'o1').got).toEqual([]);
   });
 });
+
+describe('Refresh', () => {
+  const { reroll } = jest.requireActual('../shop');
+  it('re-rolls the offers; the packs stay (Balatro), except on Test difficulty where they re-roll too', () => {
+    const s = shopSave({ clout: 100 });
+    const r = reroll(s);
+    expect(r.shop!.packs).toEqual(s.shop!.packs);
+    const t = shopSave({ clout: 100, difficulty: 'test' });
+    let changed = false;
+    let cur = t;
+    for (let i = 0; i < 4 && !changed; i++) {
+      const next = reroll(cur);
+      changed = next.shop!.packs.map((p: { packId: string }) => p.packId).join() !== cur.shop!.packs.map((p) => p.packId).join() || next.shop!.packs[0].id !== cur.shop!.packs[0].id;
+      cur = next;
+    }
+    expect(changed).toBe(true);
+  });
+});

@@ -348,8 +348,10 @@ export function reroll(save: SaveData): SaveData {
   const c = rerollCost(save);
   if (!save.shop || save.clout < c || refreshesLeft(save) <= 0) return save;
   const paid = { ...save, clout: save.clout - c };
-  // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are
-  return { ...bumpCounter(paid, 'refreshes'), shop: generateShop(paid, save.shop.rerolls + 1, save.shop.packs) };
+  // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are.
+  // Test difficulty: the packs too (to try them all quickly).
+  const keepPacks = save.difficulty === 'test' ? undefined : save.shop.packs;
+  return { ...bumpCounter(paid, 'refreshes'), shop: generateShop(paid, save.shop.rerolls + 1, keepPacks) };
 }
 
 // ---------- packs ----------
