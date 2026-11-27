@@ -3,21 +3,13 @@
  * "Pick N" chip. Each card: name, icon, what it does. Tap a card to select it (it grows and turns gold),
  * then Confirm to take the selected ones; Skip leaves the pack. Drag a card to move it: hovering another
  * card swaps the two (that card slides into the empty place). Moving cards is just for fun.
- *
- * Tarot mode (a shop pack with feed items, `onUseTarot`): the pack also shows posts of your feed under the
- * cards. Tap posts to select them, then drag a tarot card into the middle of the ring (or tap it, then tap
- * the middle): USE shows there only while you hold / pick a card, green when the posts fit it. Use it or
- * lose it: a tarot card from a pack never goes to the bag. Other cards are taken with Confirm, as usual.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
-import { Choice, describeChange, isTarot, OpenPack, packHand, packHasTarot, parseCategory, tarotBlock, tarotPicks, tarotText } from '../game/shop';
-import { itemDeckChange, itemInfo } from '../game/items';
-import { changes } from '../game/deck';
-import { after, DeckCardTile } from './DeckCards';
+import { Choice, describeChange, OpenPack, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, RarityBadge } from './Friends';
@@ -40,8 +32,6 @@ const EDGE: Record<string, [string, string]> = {
 const GOLD: [string, string] = ['#fff1a8', '#ffb300'];
 /** a drag starts once the finger moves this far (less is a tap) */
 const DRAG_START = 6;
-/** a used tarot card: how long its posts shine before it's saved */
-const APPLY_MS = 900;
 /** how far floating cards bob up / down */
 const FLOAT_BOB = 2;
 
@@ -109,11 +99,9 @@ export function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.
 }
 
 function Floater({
-  c, effect, slot, pile, w, h, index, count, selected, hidden, shrink, registerBob, onTap, onDragStart, onDragMove, onDrop,
+  c, effect, slot, pile, w, h, index, count, selected, hidden, registerBob, onTap, onDragStart, onDragMove, onDrop,
 }: {
   c: Choice; effect: React.ReactNode; slot: P; pile: P; w: number; h: number; index: number; count: number; selected: boolean; hidden?: boolean;
-  /** held over a drop zone: smaller, so the zone's label shows around it */
-  shrink?: boolean;
   /** lets the parent read where the float has this card right now (so the use animation starts there) */
   registerBob?: (read: () => Promise<number>) => void;
   onTap: () => void; onDragStart: () => void; onDragMove: (centre: P) => void; onDrop: () => void;
@@ -207,15 +195,8 @@ function Floater({
   useEffect(() => {
     Animated.spring(sel, { toValue: selected ? 1 : 0, friction: 6, tension: 80, useNativeDriver: false }).start();
   }, [selected, sel]);
-  const small = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.spring(small, { toValue: shrink ? 1 : 0, friction: 7, tension: 120, useNativeDriver: false }).start();
-  }, [shrink, small]);
   const dealScale = deal.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.4, 0.78, 1] });
-  const scale = Animated.multiply(
-    Animated.multiply(dealScale, Animated.add(1, Animated.add(Animated.multiply(sel, 0.12), Animated.multiply(lift, 0.08)))),
-    small.interpolate({ inputRange: [0, 1], outputRange: [1, 0.42] }),
-  );
+  const scale = Animated.multiply(dealScale, Animated.add(1, Animated.add(Animated.multiply(sel, 0.12), Animated.multiply(lift, 0.08))));
   // in the pile the cards are fanned a little; they straighten as they fly out
   const pileRot = `${(index - (count - 1) / 2) * 8}deg`;
   const rotate = deal.interpolate({ inputRange: [0, 0.25, 1], outputRange: [pileRot, pileRot, '0deg'] });
@@ -356,13 +337,10 @@ export function choiceEffect(save: SaveData, c: Choice): string {
 export const floatCardW = (width: number, n: number) => Math.min(width * (n >= 4 ? 0.27 : 0.3), 124);
 
 export function PackFloating({
-  open, save, installed, slots, onPick, onUseTarot, onDone,
+  open, save, installed, slots, onPick, onDone,
 }: {
   open: OpenPack; save: SaveData; installed: string[]; slots: number;
-  onPick: (choice: Choice, replaceIndex?: number) => void;
-  /** a shop pack: tarot cards are used on the posts the pack shows (tarot mode) */
-  onUseTarot?: (choice: Choice, postIds: string[]) => void;
-  onDone: () => void;
+  onPick: (choice: Choice, replaceIndex?: number) => void; onDone: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const choices = open.choices.filter((c) => !open.taken.includes(c.key));
@@ -378,23 +356,10 @@ export function PackFloating({
   if (shown.join('|') !== order.join('|')) setOrder(shown);
 
   const [selected, setSelected] = useState<string[]>([]);
-  // tarot mode: the posts the pack shows, the ones you selected, the tarot card you hold / tapped
-  const tarotMode = !!onUseTarot && packHasTarot(open);
-  const hand = tarotMode ? packHand(save) : [];
-  const [posts, setPosts] = useState<string[]>([]);
-  const [tarot, setTarot] = useState<string | null>(null);
-  const [holding, setHolding] = useState<string | null>(null);
-  const [overUse, setOverUse] = useState(false);
-  const overUseRef = useRef(false);
-  /** a card just used: its posts show the change and shine for a moment, then it's saved */
-  const [applied, setApplied] = useState<{ key: string; ids: string[] } | null>(null);
-  const active = holding ?? (tarot && keysIncludes(open, tarot) ? tarot : null);
-  const block = active ? tarotBlock(save, active, posts) : null;
-  const maxPosts = Math.max(1, ...open.choices.filter(isTarot).map((c) => tarotPicks(save, c.key)));
   const [queue, setQueue] = useState<Choice[]>([]); // friends waiting for a free slot (replace flow)
   const dragKey = useRef<string | null>(null);
   // cards being used (the animation after Confirm): picked for real once it's over
-  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; real: Record<string, boolean>; origin: P; tarotOn?: string[] } | null>(null);
+  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; real: Record<string, boolean>; origin: P } | null>(null);
   const insets = useSafeAreaInsets();
   const usedLeft = useRef(0);
   const bobReaders = useRef<Record<string, () => Promise<number>>>({});
@@ -409,49 +374,27 @@ export function PackFloating({
   }, []);
 
   // sized so a pentagon's neighbours never overlap, even with a selected (bigger) card
-  const w = Math.min(width * (n >= 4 ? 0.27 : 0.3), tarotMode ? 96 : 124);
+  const w = Math.min(width * (n >= 4 ? 0.27 : 0.3), 124);
   const h = w * 1.42;
-  const r = Math.min(width * (n >= 5 ? 0.35 : 0.32), height * (tarotMode ? 0.2 : 0.24));
+  const r = Math.min(width * (n >= 5 ? 0.35 : 0.32), height * 0.24);
   const areaH = r * 2 + h + 20;
   const places = ringSlots(shown.length, width / 2, areaH / 2, r);
-  const postW = Math.min(52, (width - 48 - 5 * 10) / 6);
   const placeOf = (k: string) => places[shown.indexOf(k)] ?? { x: width / 2, y: areaH / 2 };
 
   const toggle = (k: string) => {
     if (done) return;
     haptic(() => Haptics.selectionAsync());
-    if (tarotMode && isTarot(choices.find((c) => c.key === k)!)) {
-      setTarot((t) => (t === k ? null : k));
-      return;
-    }
     setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k].slice(-max)));
   };
-  const togglePost = (id: string) => {
-    if (done || applied) return;
-    haptic(() => Haptics.selectionAsync());
-    setPosts((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id].slice(-maxPosts)));
-  };
-  // the middle of the ring: where a tarot card is dropped to be used
-  const useR = Math.min(r * 0.62, 70);
-  const centre = { x: width / 2, y: areaH / 2 };
 
-  const onDragMove = (at: P) => {
+  const onDragMove = (centre: P) => {
     const k = dragKey.current;
     if (!k) return;
-    if (holding === k) {
-      const over = Math.hypot(at.x - centre.x, at.y - centre.y) < useR + w * 0.25;
-      if (over !== overUseRef.current) {
-        overUseRef.current = over;
-        setOverUse(over);
-        if (over) haptic(() => Haptics.selectionAsync());
-      }
-      if (over) return;
-    }
     const from = order.indexOf(k);
     let best = -1;
     let bestD = w * 0.6;
     places.forEach((p, i) => {
-      const d = Math.hypot(p.x - at.x, p.y - at.y);
+      const d = Math.hypot(p.x - centre.x, p.y - centre.y);
       if (i !== from && d < bestD) {
         best = i;
         bestD = d;
@@ -465,8 +408,7 @@ export function PackFloating({
     setOrder(next);
   };
 
-  // a tarot card in a pack says what it does to posts, short (its bag text is about picking at night)
-  const effectText = (c: Choice) => (tarotMode && isTarot(c) ? tarotText(save, c.key) : choiceEffect(save, c));
+  const effectText = (c: Choice) => choiceEffect(save, c);
 
   const full = () => installed.length >= slots;
   const takeAll = (list: Choice[]) => {
@@ -518,31 +460,11 @@ export function PackFloating({
     usedLeft.current = list.length;
     setUsing({ list, from, to, real, origin });
   };
-  const useTarot = async (k: string) => {
-    const c = choices.find((x) => x.key === k);
-    if (!c || using || applied || tarotBlock(save, k, posts)) return;
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    const ids = posts.slice();
-    setTarot(null);
-    const [area, origin] = await Promise.all([measure(areaRef), measure(wrapRef)]);
-    usedLeft.current = 1;
-    setUsing({ list: [c], from: { [k]: { x: area.x + centre.x, y: area.y + centre.y } }, to: { [k]: null }, real: {}, origin, tarotOn: ids });
-  };
   const usedOne = () => {
     usedLeft.current -= 1;
     if (usedLeft.current > 0 || !using) return;
-    const { list, tarotOn } = using;
+    const list = using.list;
     setUsing(null);
-    if (tarotOn) {
-      // the posts change and shine first (so you see it even when this was the last pick and the pack closes)
-      setPosts([]);
-      setApplied({ key: list[0].key, ids: tarotOn });
-      setTimeout(() => {
-        setApplied(null);
-        onUseTarot?.(list[0], tarotOn);
-      }, APPLY_MS);
-      return;
-    }
     takeAll(list);
   };
 
@@ -570,26 +492,9 @@ export function PackFloating({
       <Text style={styles.title}>{open.pack.name}</Text>
       <View style={{ width, height: areaH }} ref={areaRef} collapsable={false}>
         {/* the pick count sits in the middle of the ring */}
-        {active && !using ? (
-          // USE: only while you hold (or picked) a tarot card; it takes the middle of the ring, no space of its own
-          <Pressable
-            onPress={() => void useTarot(active)}
-            disabled={!!block || !!holding}
-            style={[styles.useZone, { left: centre.x - useR, top: centre.y - useR, width: useR * 2, height: useR * 2, borderRadius: useR }, !block ? styles.useOk : styles.useNo, overUse && styles.useHover]}
-            testID="pack-use"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !!block }}
-          >
-            <Text style={styles.useText}>USE</Text>
-            <Text style={styles.useSub} numberOfLines={2} testID="pack-use-hint">
-              {block ?? (holding ? 'Drop it here' : 'Tap to use')}
-            </Text>
-          </Pressable>
-        ) : (
-          <Animated.View style={[styles.chip, { left: width / 2 - 50, top: areaH / 2 - 16, opacity: chipIn }, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count" pointerEvents="none">
-            <Text style={styles.chipText}>{done ? 'All picked' : `Pick ${max}`}</Text>
-          </Animated.View>
-        )}
+        <Animated.View style={[styles.chip, { left: width / 2 - 50, top: areaH / 2 - 16, opacity: chipIn }, done && { backgroundColor: '#3ddc84' }]} testID="pack-pick-count" pointerEvents="none">
+          <Text style={styles.chipText}>{done ? 'All picked' : `Pick ${max}`}</Text>
+        </Animated.View>
         {/* rendered in a fixed order (only their places change): re-ordering the views mid-drag would cancel the touch */}
         {keys.map((k, i) => {
           const c = choices[i];
@@ -603,65 +508,25 @@ export function PackFloating({
               h={h}
               index={i}
               count={keys.length}
-              hidden={!!using?.list.some((x) => x.key === k) || applied?.key === k}
-              shrink={holding === k && overUse}
+              hidden={!!using?.list.some((x) => x.key === k)}
               registerBob={(read) => (bobReaders.current[k] = read)}
-              selected={selected.includes(k) || (tarotMode && tarot === k)}
+              selected={selected.includes(k)}
               effect={<RichText text={effectText(c)} size={10} color={colors.textDim} center iconTypes />}
               onTap={() => toggle(k)}
-              onDragStart={() => {
-                dragKey.current = k;
-                if (tarotMode && isTarot(c) && !done) setHolding(k);
-              }}
+              onDragStart={() => (dragKey.current = k)}
               onDragMove={onDragMove}
-              onDrop={() => {
-                dragKey.current = null;
-                const use = holding === k && overUseRef.current && !tarotBlock(save, k, posts);
-                overUseRef.current = false;
-                setOverUse(false);
-                setHolding(null);
-                if (use) void useTarot(k);
-              }}
+              onDrop={() => (dragKey.current = null)}
             />
           );
         })}
       </View>
-      {tarotMode && (
-        <View style={styles.handWrap} testID="pack-hand">
-          <Text style={styles.handHint} numberOfLines={1} testID="pack-hand-hint">
-            {done
-              ? 'Your feed'
-              : active
-                ? `${itemInfo(active).name}: ${tarotPicks(save, active) === 1 ? '1 post' : `up to ${tarotPicks(save, active)} posts`}`
-                : 'Select posts, then drag a card into the middle'}
-          </Text>
-          <View style={styles.hand}>
-            {hand.map((id) => {
-              const saved = save.deck.find((d) => d.id === id);
-              if (!saved) return null;
-              const shine = !!applied?.ids.includes(id) && changes(saved, itemDeckChange(applied.key)!);
-              const card = shine ? { ...saved, ...after(saved, itemDeckChange(applied!.key)!) } : saved;
-              const on = posts.includes(id);
-              const ch = active ? itemDeckChange(active) : null;
-              const can = !ch || changes(card, ch);
-              return (
-                <Pressable key={id} onPress={() => togglePost(id)} disabled={done} style={[styles.post, shine && styles.postChanged]} testID={`pack-post-${id}`} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                  {/* selected with a card in hand: shows what it would become */}
-                  <DeckCardTile card={on && ch && can ? after(card, ch) : card} size={postW} selected={on} dim={!!ch && !can} />
-                  {on && <View style={[styles.postRing, { width: postW + 8, height: postW * 1.3 + 8 }]} pointerEvents="none" testID={`pack-post-${id}-on`} />}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      )}
-      <View style={[styles.footer, tarotMode && styles.footerRow]}>
-        {!done && (!tarotMode || choices.some((c) => !isTarot(c))) && (
-          <Pressable onPress={() => void confirm()} disabled={!selected.length} style={[styles.confirm, tarotMode && { flex: 1 }, !selected.length && { opacity: 0.4 }]} testID="pack-confirm">
+      <View style={styles.footer}>
+        {!done && (
+          <Pressable onPress={() => void confirm()} disabled={!selected.length} style={[styles.confirm, !selected.length && { opacity: 0.4 }]} testID="pack-confirm">
             <Text style={styles.confirmText}>{selected.length ? `Confirm (${selected.length})` : 'Confirm'}</Text>
           </Pressable>
         )}
-        <Pressable onPress={onDone} style={[styles.skipBtn, tarotMode && { flex: 1 }]} testID="pack-skip">
+        <Pressable onPress={onDone} style={styles.skipBtn} testID="pack-skip">
           <Text style={styles.skipText}>{done ? 'Done' : open.taken.length ? 'Skip the rest' : 'Skip'}</Text>
         </Pressable>
       </View>
@@ -703,30 +568,12 @@ const styles = StyleSheet.create({
   chip: { position: 'absolute', width: 100, height: 32, borderRadius: 16, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center' },
   chipText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13 },
   footer: { alignSelf: 'stretch', paddingHorizontal: 24, gap: 10, marginTop: 8 },
-  // tarot mode: side by side (the posts take the room)
-  footerRow: { flexDirection: 'row', marginTop: 0 },
   confirm: { backgroundColor: colors.accent, borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
   confirmText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   skipBtn: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
   skipText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  // USE at the top, the hint at the bottom: a card held over it sits in between
-  useZone: { position: 'absolute', alignItems: 'center', justifyContent: 'space-between', borderWidth: 3, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 14, zIndex: 1 },
-  useOk: { backgroundColor: 'rgba(61,220,132,0.22)', borderColor: '#3ddc84', borderStyle: 'dashed' },
-  useNo: { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.45)', borderStyle: 'dashed' },
-  useHover: { borderStyle: 'solid', transform: [{ scale: 1.1 }] },
-  useText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
-  useSub: { color: '#fff', fontWeight: '700', fontSize: 11, textAlign: 'center', opacity: 0.9 },
-  handWrap: { alignSelf: 'stretch', paddingHorizontal: 24, gap: 10, alignItems: 'center' },
-  handHint: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
-  hand: { flexDirection: 'row', gap: 10, justifyContent: 'center', paddingTop: 8 },
-  post: { alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
-  postRing: { position: 'absolute', top: -10, borderRadius: 10, borderWidth: 2.5, borderColor: '#ffd23f' },
-  postChanged: { shadowColor: '#ffd23f', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 12, backgroundColor: 'rgba(255,210,63,0.25)' },
   replaceBox: { margin: 16, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 10 },
   replaceTitle: { color: colors.text, fontWeight: '800', fontSize: 16, textAlign: 'center' },
   replaceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   skip: { color: colors.textDim, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 6 },
 });
-
-/** is this card still in the pack (not used / taken)? */
-const keysIncludes = (open: OpenPack, k: string) => open.choices.some((c) => c.key === k) && !open.taken.includes(k);

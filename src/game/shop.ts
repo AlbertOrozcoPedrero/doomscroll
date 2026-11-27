@@ -460,14 +460,32 @@ export function tarotBlock(save: SaveData, key: string, ids: string[]): string |
   const op = save.openPack;
   const c = op?.choices.find((x) => x.key === key);
   if (!op || !c || !isTarot(c) || op.picksLeft <= 0 || op.taken.includes(key)) return 'Not available';
+  return feedBlock(save, key, ids);
+}
+/** A feed item on posts the open pack shows: why not (null: it can). Shared by the pack's cards and your bag's items. */
+export function feedBlock(save: SaveData, key: string, ids: string[]): string | null {
+  const ch = itemDeckChange(key);
+  if (!ch) return 'Not a feed item';
   const max = tarotPicks(save, key);
   const hand = packHand(save);
   const picked = [...new Set(ids)].filter((id) => hand.includes(id));
   if (!picked.length) return max === 1 ? 'Select a post' : `Select up to ${max} posts`;
   if (picked.length > max) return max === 1 ? 'Only 1 post' : `Only ${max} posts`;
-  const ch = itemDeckChange(key)!;
   if (!save.deck.some((d) => picked.includes(d.id) && changes(d, ch))) return 'No change on these';
   return null;
+}
+/** Why the feed item at `index` of your bag can't be used on these shown posts (null: it can) */
+export function bagItemBlock(save: SaveData, index: number, ids: string[]): string | null {
+  const key = save.items[index];
+  if (!key || !packHand(save).length) return 'Not now';
+  return feedBlock(save, key, ids);
+}
+/** Use the feed item at `index` of your bag on posts the open pack shows (it doesn't take a pick) */
+export function useBagItemOnPack(save: SaveData, index: number, ids: string[]): SaveData {
+  if (bagItemBlock(save, index, ids)) return save;
+  const hand = packHand(save);
+  const picked = [...new Set(ids)].filter((id) => hand.includes(id));
+  return { ...save, deck: applyDeckChange(save.deck, picked, itemDeckChange(save.items[index])!), items: save.items.filter((_, i) => i !== index) };
 }
 /** For bots: the shown posts this card would change, as many as it takes */
 export function tarotTargets(save: SaveData, key: string): string[] {

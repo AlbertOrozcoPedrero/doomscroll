@@ -135,3 +135,26 @@ describe('the Edit and Hashtag packs (Balatro: Arcana, Spectral)', () => {
     expect(PACK_MAP['tags-viral'].name).toBe('Viral Hashtag Pack');
   });
 });
+
+describe('feed items from your bag, on posts an open pack shows', () => {
+  const { bagItemBlock, useBagItemOnPack } = jest.requireActual('../shop');
+
+  it('work like the pack\'s cards, use up the bag item and take no pick', () => {
+    const s = { ...withPack(['glowup'], 1), items: ['espresso', 'filter-sharpen'] };
+    const [a, b2, c] = packHand(s);
+    expect(bagItemBlock(s, 0, [a])).toBe('Not a feed item');
+    expect(bagItemBlock(s, 1, [])).toBe('Select up to 2 posts');
+    expect(bagItemBlock(s, 1, [a, b2, c])).toBe('Only 2 posts');
+    expect(bagItemBlock(s, 1, [a, b2])).toBeNull();
+    const t = useBagItemOnPack(s, 1, [a, b2]);
+    expect([card(t, a).filter, card(t, b2).filter, card(t, c).filter]).toEqual(['sharpen', 'sharpen', undefined]);
+    expect(t.items).toEqual(['espresso']);
+    expect(t.openPack).toEqual(s.openPack);
+  });
+
+  it('only while a pack shows posts', () => {
+    const s = { ...withPack(['espresso'], 1), items: ['filter-sharpen'] };
+    expect(bagItemBlock(s, 0, ['pets-0'])).toBe('Not now');
+    expect(useBagItemOnPack(s, 0, ['pets-0'])).toBe(s);
+  });
+});

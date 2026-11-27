@@ -15,6 +15,7 @@ import {
   pickFromPack,
   useFromPack,
   sellItem,
+  useBagItemOnPack,
   reorderFriends,
   reroll,
   startPack,
@@ -86,6 +87,8 @@ export interface RunState {
   unfriend(id: string): void;
   /** sell the item at `index` of your bag (half its price) */
   sellItem(index: number): void;
+  /** use a feed item from your bag on posts the open pack shows */
+  useBagItemOnPack(index: number, ids: string[]): void;
   /** A friend notice was shown (toast + item flight) */
   dismissNotice(id: string): void;
 }
@@ -178,6 +181,7 @@ export const useRunStore = create<RunState>()((set, get) => {
     reorderFriends: (o) => edit((s) => reorderFriends(s, o)),
     unfriend: (id) => edit((s) => unfriend(s, id)),
     sellItem: (i) => edit((s) => sellItem(s, i)),
+    useBagItemOnPack: (i, ids) => edit((s) => useBagItemOnPack(s, i, ids)),
     dismissNotice: (id) => edit((s) => dismissNotice(s, id)),
   };
 });

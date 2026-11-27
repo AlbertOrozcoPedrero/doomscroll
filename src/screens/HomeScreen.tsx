@@ -1,52 +1,35 @@
-import { useEffect, useState } from 'react';
-import { ItemTile } from '../components/ItemTile';
-import { runBalance } from '../game/locations';
-import { Brain, Clout, Glyph, Icon, ICON_COLOR, IconLabel, IconName, IconText, UpgradeGlyph } from '../components/Icons';
-import { ShopGrid } from '../components/ShopGrid';
-import { totalNights } from '../game/run';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ActionChip, ChoiceDetail, ChoiceTitle, RichText, TypeChip } from '../components/Chips';
-import { FriendAvatar } from '../components/Friends';
-import { CARD_RATIO, CardRow, CardTooltip, EmptyCard, MiniCard } from '../components/OfferCard';
-import { OfferDialog, PackDialog } from '../components/OfferDialog';
-import { PackArt } from '../components/PackArt';
-import { FriendsSection } from '../components/PhoneCollection';
-import { OpenPack, PackModal } from '../components/PackModal';
-import { getBalance } from '../game/balance';
-import { CHANNEL_MAP, TYPE_MAP, TYPES } from '../game/content';
-import { categoryLevel, levelLabel, offeredUpgrades, upgradeMaxLevel } from '../game/economy';
-import { ctxFromSave, nightTarget } from '../game/engine';
-import { itemInfo, itemStacks } from '../game/items';
+import { runBalance } from '../game/locations';
+import { totalNights } from '../game/run';
+import { nightTarget } from '../game/engine';
+import { itemsFull } from '../game/items';
+import { FRIEND_MAP } from '../game/friends';
 import {
-  applyChoice,
-  buyOffer,
-  describeChange,
-  describeChoice,
-  offerCost,
-  openPack,
-  parseCategory,
-  PACK_MAP,
-  packCost,
-  reorderFriends,
-  refreshesLeft,
-  reroll,
-  rerollCost,
-  unfriend,
-  unfriendValue,
+  Choice,
+  friendsFull,
   itemSellValue,
+  offerCost,
+  packCost,
+  refreshesLeft,
+  rerollCost,
+  unfriendValue,
 } from '../game/shop';
-import { SaveData, ShopOffer } from '../game/types';
+import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
+import { DragPayload } from '../state/drag';
+import { Brain, Clout, Icon, IconText } from '../components/Icons';
+import { ShopGrid } from '../components/ShopGrid';
+import { OfferDialog, PackDialog } from '../components/OfferDialog';
 import { ItemFlyLayer } from '../components/ItemFly';
 import { FriendNoticeLayer } from '../components/FriendNotice';
 import { FriendsItemsBar } from '../components/FriendsItemsBar';
 import { DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZone';
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
-import { DragPayload } from '../state/drag';
-import { FRIEND_MAP } from '../game/friends';
+import { cardGoesToBar, ShopPack } from '../components/ShopPack';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -62,7 +45,6 @@ interface Props {
 export function HomeScreen({ save, onStart, ready = true }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
   const [algoOpen, setAlgoOpen] = useState(false);
@@ -73,9 +55,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   // a pack you tapped: its confirm screen
   const [packOpen, setPackOpen] = useState<string | null>(null);
   const [offerOpen, setOfferOpen] = useState<string | null>(null);
-  const [peek, setPeek] = useState<string | null>(null);
-  const [headerH, setHeaderH] = useState(140);
-  const cardW = (width - 32 - 4 * 8) / 5; // one card slot (rows are sized for 5)
   const b = runBalance(save);
   const shop = save.shop;
 
@@ -110,40 +89,9 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   };
   const pick = (choiceKey: string, replaceIndex?: number) => run().pickFromPack(choiceKey, replaceIndex);
 
-  const Offer = ({ o }: { o: ShopOffer }) => {
-    const c = describeChoice(o.kind, o.key, save);
-    const cost = offerCost(save, o);
-    const can = !o.sold && cost !== null && save.clout >= cost;
-    return (
-      <View style={[styles.row, o.sold && { opacity: 0.45 }]}>
-        {o.kind === 'friends' ? (
-          <FriendAvatar id={o.key} size={40} showName={false} />
-        ) : o.kind === 'phone' ? (
-          <UpgradeGlyph emoji={c.icon} size={30} />
-        ) : o.kind === 'items' ? (
-          <ItemTile itemKey={o.key} size={34} />
-        ) : null}
-        <View style={{ flex: 1 }}>
-          <ChoiceTitle kind={o.kind} keyId={o.key} fallback={c.title} level={o.kind === 'category' ? categoryLevel(save, parseCategory(o.key).type, parseCategory(o.key).action) + 1 : undefined} />
-          <ChoiceDetail
-            kind={o.kind}
-            keyId={o.key}
-            fallback={c.description}
-            seeAmount={b.categoryPerk.seenPerLevel}
-            likeAmount={b.categoryPerk.likePerLevel}
-            change={o.sold ? null : describeChange(save, o.kind, o.key)}
-          />
-        </View>
-        <Pressable disabled={!can} onPress={() => run().buyOffer(o.id)} style={[styles.buyBtn, !can && styles.buyBtnDisabled]} testID={`offer-${o.id}`}>
-          <IconText style={styles.buyText}>{o.sold ? (o.kind === 'friends' ? 'SENT' : 'SOLD') : cost === null ? 'Full' : cost === 0 ? 'free' : `👑 ${cost}`}</IconText>
-        </Pressable>
-      </View>
-    );
-  };
-
   return (
     <View style={styles.root}>
-      <View style={[styles.top, { paddingTop: insets.top + 10 }]} onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}>
+      <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
         {/* a profile: your handle, the brain as the profile picture, your clout (the shop's money) */}
         <Text style={styles.handle}>@dopamine.dealer</Text>
         <View style={styles.profileRow} onLayout={(e) => setProfile({ y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
@@ -191,7 +139,18 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         </View>
       </View>
 
-      {shop && (
+      {pack ? (
+        // an open pack: in place of the grid (your profile and bar stay: sell to make room, use a bag item)
+        <ShopPack
+          key={pack.id}
+          open={pack}
+          save={save}
+          onPick={(c) => pick(c.key)}
+          onUseTarot={(c, ids) => run().useFromPack(c.key, ids)}
+          onUseBagItem={(i, ids) => run().useBagItemOnPack(i, ids)}
+          onSkip={() => run().closePack()}
+        />
+      ) : shop && (
         // the shop: a virtualized, endless grid (only what's on screen is drawn)
         <ShopGrid
           save={save}
@@ -202,16 +161,15 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           onOffer={(id) => {
             setOfferOpen(id);
           }}
-          onPeek={setPeek}
           onPack={setPackOpen}
           onRefresh={() => run().reroll()}
         />
       )}
 
       {/* your algorithm (upgrades so far): a floating ••• (was the Algorithm tab) */}
-      <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel="Your algorithm">
+      {!pack && <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel="Your algorithm">
         <Icon name="more" size={22} color="#fff" strokeWidth={2.4} shadow={false} />
-      </Pressable>
+      </Pressable>}
       <AlgorithmSheet visible={algoOpen} save={save} onClose={() => setAlgoOpen(false)} />
 
       {/* BUY: over your friends / items bar while you drag an offer or a pack out of the grid (that's where it goes) */}
@@ -232,6 +190,25 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
             <Text style={styles.zoneText}>{why ?? (drag.kind === 'pack' ? 'OPEN' : 'BUY')}</Text>
             {!why && <IconText style={styles.zoneValue}>👑 {priceOf(drag)}</IconText>}
+          </View>
+        )}
+      </DropZone>
+
+      {/* an open pack's friend / item card: over your bar (ADD FRIEND / TO YOUR BAG); full: sell one first, the bar is right there */}
+      <DropZone
+        id="pack-take"
+        shows={(d) => d.kind === 'card' && cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key })}
+        why={(d) => {
+          if (d.kind !== 'card') return 'No';
+          if (d.choiceKind === 'friends') return save.friends.includes(d.key) ? 'Already your friend' : friendsFull(save) ? 'No room: sell a friend' : null;
+          return itemsFull(save) ? 'Bag full: sell an item' : null;
+        }}
+        onDrop={(d) => d.kind === 'card' && pick(d.key)}
+        style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
+      >
+        {({ hover, why, drag }) => (
+          <View style={zoneStyle(hover, !!why, ZONE_COLORS.take)}>
+            <Text style={styles.zoneText}>{why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')}</Text>
           </View>
         )}
       </DropZone>
@@ -282,15 +259,6 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           onClose={() => setPackOpen(null)}
         />
       )}
-      <PackModal
-        open={pack}
-        save={save}
-        installed={save.friends}
-        slots={b.friends.slots}
-        onPick={(c, replaceIndex) => pick(c.key, replaceIndex)}
-        onUseTarot={(c, ids) => run().useFromPack(c.key, ids)}
-        onDone={() => run().closePack()}
-      />
       <FriendNoticeLayer paused={!!pack || !ready} />
       {/* what you drag, at your finger, over everything */}
       <DragGhost save={save} />

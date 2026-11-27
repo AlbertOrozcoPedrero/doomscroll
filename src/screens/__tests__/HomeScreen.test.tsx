@@ -1,7 +1,8 @@
 /** Shop interactions: buy an offer, open a pack, pick from the carousel. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
-import { ensureShop, FEED_PACKS, PACK_MAP } from '../../game/shop';
+import { describeChoice, ensureShop, PACK_MAP } from '../../game/shop';
+import { runBalance } from '../../game/locations';
 import { useRunStore } from '../../state/runStore';
 import { DragPayload, useDrag } from '../../state/drag';
 import { HomeScreen } from '../HomeScreen';
@@ -58,94 +59,58 @@ describe('shop', () => {
     expect(useRunStore.getState().save!.items).toEqual([]);
   });
 
-  it('open a pack, pick a card: it leaves the carousel and the pack closes after the last pick', async () => {
+  it('drag a pack onto OPEN: it opens in place of the grid (your profile and bar stay)', async () => {
     await render(<App />);
-    // (Edit / Hashtag packs float over posts of your feed: tarot tests)
-    const pack = useRunStore.getState().save!.shop!.packs.find((p) => !FEED_PACKS.includes(PACK_MAP[p.packId].kind))!;
-    // tap: the pack's details; dragged onto your bar (OPEN): bought and opened
-    await fireEvent(screen.getByTestId(`pack-${pack.id}`), 'accessibilityTap'); // (a tile: tap = details)
+    const pack = useRunStore.getState().save!.shop!.packs[0];
+    // tap: the pack's details
+    await fireEvent(screen.getByTestId(`pack-${pack.id}`), 'accessibilityTap');
     expect(screen.getByTestId('pack-sheet')).toBeTruthy();
-    expect(useRunStore.getState().save!.openPack).toBeFalsy();
     await fireEvent.press(screen.getByTestId('pack-close'));
     await dropOnBuy({ kind: 'pack', id: pack.id }, 'OPEN');
-    await settle(500);
     expect(useRunStore.getState().save!.openPack).toBeTruthy();
-    await settle();
-    const reveal = screen.queryByTestId('pack-reveal');
-    if (reveal) await fireEvent.press(reveal);
-    await settle();
-    const op = useRunStore.getState().save!.openPack!;
-    const total = op.choices.length;
-    const picks = op.picksLeft;
-    // tapping the card itself never picks it: only the Take button does
-    const card = screen.queryByTestId(`card-${op.choices[0].key}`); // carousel packs only (friends use a list)
-    if (card) {
-      await fireEvent.press(card);
-      expect(useRunStore.getState().save!.openPack!.taken).toEqual([]);
-    }
-    await fireEvent.press(screen.getByTestId(`pick-${op.choices[0].key}`));
-    await settle(600);
-    if (picks > 1) {
-      // still open, one card fewer
-      expect(screen.getAllByTestId(/^pick-/)).toHaveLength(total - 1);
-      expect(screen.queryByTestId(`pick-${op.choices[0].key}`)).toBeNull();
-    } else {
-      expect(useRunStore.getState().save!.openPack).toBe(null);
-      expect(screen.queryByTestId('pack-modal')).toBeNull();
-    }
+    expect(screen.getByTestId('shop-pack')).toBeTruthy();
+    expect(screen.queryByTestId('shop-grid')).toBeNull();
+    expect(screen.getByTestId('friends-items-bar')).toBeTruthy();
+    expect(screen.getByTestId('start-night')).toBeTruthy();
+    // while it's open, another pack can't be opened
+    await act(async () => useDrag.getState().start({ kind: 'pack', id: useRunStore.getState().save!.shop!.packs[1].id }, 10, 10));
+    expect(screen.getByTestId('zone-shop-buy')).toHaveTextContent('Finish the open pack');
+    await act(async () => useDrag.getState().cancel());
   });
 
-  it('a keep-2 pack: first pick removes that card and stays open, second pick closes it', async () => {
-    const run = useRunStore.getState();
-    run.openPack(run.save!.shop!.packs[0].id);
-    // make it a "keep 2" pack for this scenario
-    useRunStore.setState((st) => ({ save: { ...st.save!, openPack: { ...st.save!.openPack!, picksLeft: 2 } } }));
-    await render(<App />);
-    await settle();
-    const reveal = screen.queryByTestId('pack-reveal');
-    if (reveal) await fireEvent.press(reveal);
-    await settle();
-    const op = useRunStore.getState().save!.openPack!;
-    expect(screen.getByText('Pick 2')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId(`pick-${op.choices[0].key}`));
-    await settle(600);
-    expect(useRunStore.getState().save!.openPack!.picksLeft).toBe(1);
-    expect(screen.getByText('1 left')).toBeTruthy();
-    expect(screen.queryByTestId(`pick-${op.choices[0].key}`)).toBeNull();
-    expect(screen.getAllByTestId(/^pick-/)).toHaveLength(op.choices.length - 1);
-    await fireEvent.press(screen.getByTestId(`pick-${op.choices[1].key}`));
-    await settle(600);
-    expect(useRunStore.getState().save!.openPack).toBe(null);
-    expect(screen.queryByTestId('pack-modal')).toBeNull();
-  });
-
-  it('friend packs are a list of suggestions with "Add friend"; other packs are a card carousel with a full-width Take', async () => {
-    const packs = useRunStore.getState().save!.shop!.packs;
-    const kinds = packs.map((p) => p.packId.split('-')[0]);
-    // seed 1 shop: friends, perk, friends
-    expect(kinds).toContain('friends');
-    useRunStore.getState().openPack(packs[kinds.indexOf('friends')].id);
-    await render(<App />);
-    await settle();
-    const r1 = screen.queryByTestId('pack-reveal');
-    if (r1) await fireEvent.press(r1);
-    await settle();
-    expect(screen.getByTestId('friend-suggestions')).toBeTruthy();
-    expect(screen.getAllByLabelText('Add').length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByTestId('pack-skip'));
-
-    // an Item pack (Edit / Hashtag packs float over posts of your feed: tarot tests)
+  it('a pack\'s friend / item cards go onto your bar (ADD FRIEND / TO YOUR BAG); the last pick closes the pack', async () => {
     const s0 = useRunStore.getState().save!;
-    const other = s0.shop!.packs.findIndex((p, i) => !p.sold && kinds[i] !== 'friends');
-    useRunStore.setState({ save: { ...s0, shop: { ...s0.shop!, packs: s0.shop!.packs.map((p, i) => (i === other ? { ...p, packId: 'items' } : p)) } } });
-    useRunStore.getState().openPack(useRunStore.getState().save!.shop!.packs[other].id);
-    await settle();
-    const r2 = screen.queryByTestId('pack-reveal');
-    if (r2) await fireEvent.press(r2);
-    await settle();
-    expect(screen.getByTestId('carousel')).toBeTruthy();
-    expect(screen.getAllByText('Take').length).toBeGreaterThan(0);
-    expect(screen.getByText('Pick 1')).toBeTruthy();
+    const choices = ['espresso', 'likecoupon', 'dopaminehit'].map((k) => describeChoice('items', k, s0));
+    useRunStore.setState({ save: { ...s0, items: [], openPack: { id: 'p1', pack: PACK_MAP['items-viral'], choices, picksLeft: 2, taken: [] } } });
+    await render(<App />);
+    expect(screen.getByTestId('shop-pack-picks')).toHaveTextContent('Pick 2');
+    await act(async () => useDrag.getState().start({ kind: 'card', key: 'espresso', choiceKind: 'items' }, 10, 10));
+    expect(screen.getByTestId('zone-pack-take')).toHaveTextContent('TO YOUR BAG');
+    expect(screen.queryByTestId('zone-pack-use')).toBeNull(); // not the middle
+    await act(async () => {
+      useDrag.getState().setRect('pack-take', { x: 0, y: 100, w: 390, h: 60 });
+      useDrag.getState().move(200, 130);
+    });
+    await act(async () => void useDrag.getState().end());
+    expect(useRunStore.getState().save!.items).toEqual(['espresso']);
+    expect(screen.queryByTestId('shop-card-espresso')).toBeNull();
+    expect(screen.getByTestId('shop-pack-picks')).toHaveTextContent('Pick 1');
+    // (screen readers: activate takes it)
+    await fireEvent(screen.getByTestId('shop-card-likecoupon'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    expect(useRunStore.getState().save!.items).toEqual(['espresso', 'likecoupon']);
+    expect(useRunStore.getState().save!.openPack).toBeNull();
+    expect(screen.getByTestId('shop-grid')).toBeTruthy();
+  });
+
+  it('friends full: ADD FRIEND says to sell one (SELL is right there, by your clout)', async () => {
+    const s0 = useRunStore.getState().save!;
+    const slots = runBalance(s0).friends.slots;
+    const friends = ['food-see', 'fitness-see', 'pets-see', 'travel-see', 'plug', 'snoop', 'insider', 'oracle'].slice(0, slots);
+    useRunStore.setState({ save: { ...s0, friends, openPack: { id: 'p1', pack: PACK_MAP.friends, choices: ['dad', 'stan'].map((k) => describeChoice('friends', k, s0)), picksLeft: 1, taken: [] } } });
+    await render(<App />);
+    await act(async () => useDrag.getState().start({ kind: 'card', key: 'dad', choiceKind: 'friends' }, 10, 10));
+    expect(screen.getByTestId('zone-pack-take')).toHaveTextContent('No room: sell a friend');
+    await act(async () => useDrag.getState().cancel());
   });
 
   it('the friends / items bar replaces the tabs; drag a friend or an item up onto SELL (by your clout) to sell it', async () => {
@@ -185,10 +150,6 @@ describe('shop', () => {
     await render(<App />);
     const id = useRunStore.getState().save!.shop!.packs[0].id;
     await dropOnBuy({ kind: 'pack', id }, 'OPEN');
-    await settle();
-    const reveal = screen.queryByTestId('pack-reveal');
-    if (reveal) await fireEvent.press(reveal);
-    await settle();
     await fireEvent.press(screen.getByTestId('pack-skip'));
     expect(useRunStore.getState().save!.openPack).toBe(null);
   });
