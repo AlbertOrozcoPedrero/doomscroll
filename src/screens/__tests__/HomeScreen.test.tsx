@@ -74,6 +74,12 @@ describe('shop', () => {
     await fireEvent.press(screen.getByTestId('shop-detail-close'));
     await dropOnBuy({ kind: 'pack', id: pack.id }, 'OPEN');
     expect(useRunStore.getState().save!.openPack).toBeTruthy();
+    // the opening plays first (tap skips it), then the cards come in where the grid was
+    expect(screen.getByTestId('pack-opening')).toBeTruthy();
+    expect(screen.queryByTestId('shop-pack')).toBeNull();
+    await fireEvent.press(screen.getByTestId('pack-reveal'));
+    await settle(1500);
+    expect(screen.queryByTestId('pack-opening')).toBeNull();
     expect(screen.getByTestId('shop-pack')).toBeTruthy();
     expect(screen.queryByTestId('shop-grid')).toBeNull();
     expect(screen.getByTestId('friends-items-bar')).toBeTruthy();
@@ -165,6 +171,8 @@ describe('shop', () => {
     await render(<App />);
     const id = useRunStore.getState().save!.shop!.packs[0].id;
     await dropOnBuy({ kind: 'pack', id }, 'OPEN');
+    await fireEvent.press(screen.getByTestId('pack-reveal'));
+    await settle(1500);
     await fireEvent.press(screen.getByTestId('pack-skip'));
     expect(useRunStore.getState().save!.openPack).toBe(null);
   });

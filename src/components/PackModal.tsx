@@ -51,6 +51,18 @@ export function PackModal(props: Props) {
   );
 }
 
+/** Just the opening (the pack shines, shakes, cracks, bursts), full screen: the shop shows the cards itself after it */
+export function PackReveal({ pack, onDone }: { pack: PackDef | null; onDone: () => void }) {
+  if (!pack) return null;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onDone}>
+      <View style={styles.backdrop} testID="pack-opening">
+        <Reveal pack={pack} onDone={onDone} />
+      </View>
+    </Modal>
+  );
+}
+
 function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
   const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
   const layout = usePrefs((p) => p.packLayout);

@@ -32,6 +32,7 @@ import { AwayWords, DropZone, ZONE_COLORS, zoneStyle } from '../components/DropZ
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
 import { cardGoesToBar, ShopPack } from '../components/ShopPack';
+import { PackReveal } from '../components/PackModal';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -60,7 +61,12 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   const b = runBalance(save);
   const shop = save.shop;
 
-  const buyPack = (offerId: string) => run().openPack(offerId);
+  // a pack you just opened: its opening plays first, then its cards come in where the grid was
+  const [opening, setOpening] = useState<string | null>(null);
+  const buyPack = (offerId: string) => {
+    run().openPack(offerId);
+    if (useRunStore.getState().save?.openPack?.id === offerId) setOpening(offerId);
+  };
   const allOffers = () => [...(shop?.offers ?? []), ...(save.vouchers?.offers ?? [])];
   const priceOf = (d: DragPayload) => {
     if (d.kind === 'pack') {
@@ -141,7 +147,10 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         </View>
       </View>
 
-      {pack ? (
+      {pack && opening === pack.id ? (
+        // (the opening plays over everything: the cards come in after it)
+        <View style={{ flex: 1 }} />
+      ) : pack ? (
         // an open pack: in place of the grid (your profile and bar stay: sell to make room, use a bag item)
         <ShopPack
           key={pack.id}
@@ -264,6 +273,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           );
         })()}
       </Popover>
+      <PackReveal pack={pack && opening === pack.id ? pack.pack : null} onDone={() => setOpening(null)} />
       <FriendNoticeLayer paused={!!pack || !ready} />
       {/* what you drag, at your finger, over everything */}
       <DragGhost save={save} />
