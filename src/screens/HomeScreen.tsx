@@ -19,6 +19,7 @@ import {
   refreshesLeft,
   rerollCost,
   unfriendValue,
+  packHand,
 } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
@@ -34,7 +35,7 @@ import { FriendsItemsBar } from '../components/FriendsItemsBar';
 import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from '../components/DropZone';
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
-import { cardGoesToBar, ShopPack } from '../components/ShopPack';
+import { cardGoesToBar, consumeCard, ShopPack } from '../components/ShopPack';
 import { PackReveal } from '../components/PackModal';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
@@ -53,6 +54,8 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   const insets = useSafeAreaInsets();
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
+  // a pack that shows no posts (boosts, account): its cards are used over your bar
+  const noPosts = !!pack && packHand(save).length === 0;
   const [algoOpen, setAlgoOpen] = useState(false);
   // where the profile row and the bar are (drop zones go over them)
   const [profile, setProfile] = useState({ y: 0, h: 64 });
@@ -215,21 +218,24 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         )}
       </DropZone>
 
-      {/* an open pack's friend / item card: over your bar (ADD FRIEND / TO YOUR BAG); full: sell one first, the bar is right there */}
+      {/* an open pack's friend / item card: over your bar (ADD FRIEND / TO YOUR BAG); full: sell one first, the bar is right there.
+          A pack without posts (boosts, account) uses its cards here too (USE) */}
       <DropZone
         id="pack-take"
-        shows={(d) => d.kind === 'card' && cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key })}
+        shows={(d) => d.kind === 'card' && (cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key }) || noPosts)}
         why={(d) => {
           if (d.kind !== 'card') return 'No';
+          if (!cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key })) return null;
           if (d.choiceKind === 'friends') return save.friends.includes(d.key) ? 'Already your friend' : friendsFull(save) ? 'No room: sell a friend' : null;
           return itemsFull(save) ? 'Bag full: sell an item' : null;
         }}
-        onDrop={(d) => d.kind === 'card' && pick(d.key)}
+        // (a card used here is used up: its animation plays in the pack first)
+        onDrop={(d) => d.kind === 'card' && (cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key }) ? pick(d.key) : consumeCard(d.key, () => pick(d.key)))}
         style={[styles.zoneAt, { top: bar.y - 4, height: bar.h + 8 }]}
       >
         {({ hover, why, drag }) => (
-          <View style={zoneStyle(hover, !!why, ZONE_COLORS.take)}>
-            <ZoneWords label={why ?? (drag.kind === 'card' && drag.choiceKind === 'friends' ? 'ADD FRIEND' : 'TO YOUR BAG')} />
+          <View style={zoneStyle(hover, !!why, drag.kind === 'card' && !cardGoesToBar({ kind: drag.choiceKind as Choice['kind'], key: drag.key }) ? ZONE_COLORS.use : ZONE_COLORS.take)}>
+            <ZoneWords label={why ?? (drag.kind !== 'card' ? '' : drag.choiceKind === 'friends' ? 'ADD FRIEND' : cardGoesToBar({ kind: drag.choiceKind as Choice['kind'], key: drag.key }) ? 'TO YOUR BAG' : 'USE')} testID="pack-take-words" />
           </View>
         )}
       </DropZone>

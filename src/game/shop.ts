@@ -537,11 +537,11 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   return { seen: [scale(def.view[0]) + upS, scale(def.view[1]) + upS], like: [scale(def.like[0]) + upL, scale(def.like[1]) + upL], extras };
 }
 
-/** The posts the open pack shows (balance.deck.choices, no ads): the same ones for as long as it's open */
+/** The posts the open pack shows (balance.deck.packPosts, no ads): the same ones for as long as it's open */
 export function packHand(save: SaveData): string[] {
   const op = save.openPack;
   if (!op || !packHasTarot(op)) return [];
-  return deckChoices(save.deck, rngFor(save.seed, 'pack-hand', op.id), runBalance(save).deck.choices);
+  return deckChoices(save.deck, rngFor(save.seed, 'pack-hand', op.id), runBalance(save).deck.packPosts);
 }
 /** Why a tarot card can't be used on these posts yet (null: it can) */
 export function tarotBlock(save: SaveData, key: string, ids: string[]): string | null {

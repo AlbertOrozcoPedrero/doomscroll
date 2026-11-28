@@ -84,6 +84,8 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
   if (!store.current) store.current = createStore<LayerState>(() => ({ cur: null, rect: null, origin: { x: 0, y: 0 } }));
   const layer = store.current;
   const ref = useRef<ViewRef>(null);
+  /** where the current touch went down */
+  const down = useRef<{ x: number; y: number } | null>(null);
   const drag = useDrag((s) => !!s.drag);
   // picking something up closes it too
   useEffect(() => {
@@ -100,7 +102,18 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
         onStartShouldSetResponderCapture={(e) => {
           const { cur, rect } = layer.getState();
           const { pageX: x, pageY: y } = e.nativeEvent;
+          down.current = { x, y };
           if (cur && !inRect(rect, x, y) && !inRect(cur.anchor, x, y)) cur.close();
+          return false;
+        }}
+        // a touch that starts moving (a drag, even of what it points at): it closes too
+        onMoveShouldSetResponderCapture={(e) => {
+          const { cur } = layer.getState();
+          const d = down.current;
+          if (cur && d && Math.hypot(e.nativeEvent.pageX - d.x, e.nativeEvent.pageY - d.y) > 10) {
+            const { rect } = layer.getState();
+            if (!inRect(rect, d.x, d.y)) cur.close();
+          }
           return false;
         }}
       >

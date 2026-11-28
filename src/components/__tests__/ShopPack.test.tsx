@@ -26,10 +26,10 @@ async function dropOnUse() {
   await act(async () => void useDrag.getState().end());
 }
 
-it('an Edit pack shows 6 posts; tapped posts only rise (no ring, no preview); drag a tarot card onto USE: it says what it needs', async () => {
+it('an Edit pack shows 8 posts; tapped posts only rise (no ring, no preview); drag a tarot card onto USE: it says what it needs', async () => {
   const { save, open, fns, hand } = setup(['glowup', 'filter-flash']);
   await render(<ShopPack open={open} save={save} {...fns} />);
-  expect(screen.getAllByTestId(/^pack-post-[a-z]+-\d+$/)).toHaveLength(6);
+  expect(screen.getAllByTestId(/^pack-post-[a-z]+-\d+$/)).toHaveLength(8);
   expect(screen.queryByTestId('zone-pack-use')).toBeNull(); // nothing held: no USE, no tap-to-use
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[0]}`));
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[1]}`));
@@ -57,7 +57,7 @@ it('tap a card: a popover with what it does; long-press a post: what it is and w
   await fireEvent(screen.getByTestId('shop-card-glowup'), 'accessibilityTap');
   await act(async () => jest.advanceTimersByTime(100));
   expect(screen.getByTestId('detail-card-glowup')).toBeTruthy();
-  expect(screen.getByTestId('drag-hint')).toHaveTextContent(/drag it into the middle/);
+  expect(screen.getByTestId('drag-hint')).toHaveTextContent(/drag it down onto the pack/);
   await fireEvent.press(screen.getByTestId('pack-detail-close'));
   await fireEvent(screen.getByTestId(`pack-post-${hand[0]}`), 'longPress');
   await act(async () => jest.advanceTimersByTime(100));
@@ -86,20 +86,13 @@ it('a feed item from your bag can be dragged onto USE too (it says what it needs
   expect(fns.onUseBagItem).toHaveBeenCalledWith(1, [hand[2]]);
 });
 
-it('a Boost card is used in the middle (no posts needed); Skip skips', async () => {
+it('a pack without posts (Boost): no USE here (its cards are used over your bar: the screen\'s zone); Skip skips', async () => {
   const { save, open, fns } = setup(['pets'], 'category');
   await render(<ShopPack open={open} save={save} {...fns} />);
   expect(screen.queryByTestId('pack-hand')).toBeNull();
   await act(async () => useDrag.getState().start({ kind: 'card', key: 'pets', choiceKind: 'category' }, 10, 10));
-  expect(screen.getByTestId('zone-pack-use')).toHaveTextContent('USE');
-  await act(async () => {
-    useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
-
-    useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
-    useDrag.getState().move(150, 40);
-  });
-  await act(async () => void useDrag.getState().end());
-  expect(fns.onPick).toHaveBeenCalledWith(expect.objectContaining({ key: 'pets' }));
+  expect(screen.queryByTestId('zone-pack-use')).toBeNull();
+  await act(async () => void useDrag.getState().cancel());
   await fireEvent.press(screen.getByTestId('pack-skip'));
   expect(fns.onSkip).toHaveBeenCalled();
 });

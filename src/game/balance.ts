@@ -30,7 +30,8 @@ export interface Balance {
    * The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run.
    * Deck items (Glow Up, Go Viral, Rebrand) show `choices` random posts of the deck; you pick up to `picks`.
    */
-  deck: { perSuit: number; ads: number; choices: number; picks: number; sealPicks: number };
+  /** `packPosts`: posts an Edit / Hashtag pack in the shop shows (its cards are used on them) */
+  deck: { perSuit: number; ads: number; choices: number; packPosts: number; picks: number; sealPicks: number };
   /**
    * Filters (Balatro's Enhancements, deck.ts → FILTERS). Points / Mult on Seen and Like alike.
    *   sharpenPoints, bwPoints   +Points (Black & White: no category)
@@ -455,7 +456,7 @@ export const BASE: Balance = {
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
   // seal items pick 1 of the 6 (seals are stronger than editions)
-  deck: { perSuit: 13, ads: 12, choices: 6, picks: 3, sealPicks: 1 },
+  deck: { perSuit: 13, ads: 12, choices: 6, packPosts: 8, picks: 3, sealPicks: 1 },
   // #motivation: +1 clout per like (Gold seal)
   seals: { motivationBank: 1, chaosChance: 0.5 },
   streak: { seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },

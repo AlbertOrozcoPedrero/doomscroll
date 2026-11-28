@@ -97,7 +97,7 @@ module.exports = {
       if (!card) break;
       const post = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-post-"]')].map((e) => e.getAttribute('data-testid')).find((id) => !id.endsWith('-on')));
       if (post) await p.tap(post);
-      const mid = await centreOf(p, 'shop-pack-hint');
+      const mid = await centreOf(p, 'pack-foot');
       const f = finger(p);
       const c = await centreOf(p, card);
       await f.down(c.x, c.y);

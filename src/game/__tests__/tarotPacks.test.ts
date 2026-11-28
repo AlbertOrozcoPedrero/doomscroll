@@ -29,7 +29,7 @@ describe('the posts a pack shows', () => {
   it(`${BASE.deck.choices} posts of your feed, no ads, the same for as long as the pack is open`, () => {
     const s = withPack(['glowup', 'espresso']);
     const hand = packHand(s);
-    expect(hand).toHaveLength(BASE.deck.choices);
+    expect(hand).toHaveLength(BASE.deck.packPosts);
     expect(new Set(hand).size).toBe(hand.length);
     expect(hand.every((id) => card(s, id) && card(s, id).type !== 'ads')).toBe(true);
     expect(packHand({ ...s })).toEqual(hand);
@@ -127,7 +127,7 @@ describe('the Edit and Hashtag packs (Balatro: Arcana, Spectral)', () => {
     const edit = { ...s, openPack: { ...s.openPack!, pack: PACK_MAP.edits, choices: keysOf('edits', 3).map((k: string) => describeChoice('edits', k, s)) } };
     expect(edit.openPack.choices.every((c: { kind: string }) => c.kind === 'items')).toBe(true);
     expect(packHasTarot(edit.openPack)).toBe(true);
-    expect(packHand(edit)).toHaveLength(BASE.deck.choices);
+    expect(packHand(edit)).toHaveLength(BASE.deck.packPosts);
     const size = (id: string) => PACKS.find((p: { id: string }) => p.id === id).size;
     expect([size('tags'), size('tags-trending'), size('tags-viral')]).toEqual([2, 4, 4]);
     expect([size('edits'), size('edits-trending'), size('edits-viral')]).toEqual([3, 5, 5]);

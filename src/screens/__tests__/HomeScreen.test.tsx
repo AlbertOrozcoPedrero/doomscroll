@@ -120,6 +120,30 @@ describe('shop', () => {
     expect(screen.getByTestId('shop-grid')).toBeTruthy();
   });
 
+  it('a pack without posts (Boost): its card is used over your bar (USE), used up with a burst, then the pick is spent', async () => {
+    const s0 = useRunStore.getState().save!;
+    const choices = ['pets:see', 'food:like'].map((k) => describeChoice('category', k, s0));
+    useRunStore.setState({ save: { ...s0, openPack: { id: 'p1', pack: PACK_MAP['category-viral'], choices, picksLeft: 2, taken: [] } } });
+    await render(<App />);
+    await act(async () => useDrag.getState().start({ kind: 'card', key: 'pets:see', choiceKind: 'category' }, 10, 10));
+    expect(screen.getByTestId('zone-pack-take')).toHaveTextContent('USE');
+    expect(screen.queryByTestId('zone-pack-use')).toBeNull();
+    await act(async () => {
+      useDrag.getState().setRect('pack-take', { x: 0, y: 100, w: 390, h: 60 });
+      useDrag.getState().move(-999, -999);
+      useDrag.getState().move(200, 130);
+    });
+    await act(async () => void useDrag.getState().end());
+    // the burst plays first
+    expect(screen.getByTestId('consuming-pets:see')).toBeTruthy();
+    expect(useRunStore.getState().save!.openPack!.picksLeft).toBe(2);
+    await settle(1500);
+    expect(screen.queryByTestId('consuming-pets:see')).toBeNull();
+    expect(useRunStore.getState().save!.openPack!.picksLeft).toBe(1);
+    expect(screen.queryByTestId('shop-card-pets:see')).toBeNull();
+    expect(screen.getByTestId('shop-card-food:like')).toBeTruthy();
+  });
+
   it('friends full: ADD FRIEND says to sell one (SELL is right there, by your clout)', async () => {
     const s0 = useRunStore.getState().save!;
     const slots = runBalance(s0).friends.slots;

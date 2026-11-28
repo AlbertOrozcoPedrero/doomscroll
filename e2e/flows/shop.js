@@ -189,7 +189,7 @@ module.exports = {
     await q.waitFor('shop-pack');
     await q.page.waitForTimeout(1200);
     const hand = await postIds(q);
-    check('Edit pack: cards drawn (no effect text), 6 posts', hand.length === 6 && (await q.has('effect-art-glowup')));
+    check('Edit pack: cards drawn (no effect text), 8 posts', hand.length === 8 && (await q.has('effect-art-glowup')));
     await q.tap(`pack-post-${hand[0]}`);
     await q.tap(`pack-post-${hand[1]}`);
     await q.page.waitForTimeout(400);
@@ -212,14 +212,16 @@ module.exports = {
     // reorder: a post dragged along its row, a card along the hand
     const xOf = async (id) => (await centreOf(q, id)).x;
     const p0 = `pack-post-${hand[0]}`;
-    await dragTo(q, p0, { x: (await xOf(`pack-post-${hand[3]}`)) + 4, y: (await centreOf(q, p0)).y });
-    await q.page.waitForTimeout(400);
-    check('drag a post along the row: it moves there, the others make room', (await xOf(p0)) > (await xOf(`pack-post-${hand[2]}`)) && (await xOf(p0)) < (await xOf(`pack-post-${hand[4]}`)));
+    const target = await centreOf(q, `pack-post-${hand[5]}`); // (2nd row, 2nd)
+    await dragTo(q, p0, { x: target.x, y: target.y + 4 });
+    await q.page.waitForTimeout(500);
+    const now = await centreOf(q, p0);
+    check('drag a post (2 rows of 4) to another place: it moves there, the others make room', Math.abs(now.x - target.x) < 8 && Math.abs(now.y - target.y) < 24 && (await xOf(`pack-post-${hand[1]}`)) < (await xOf(`pack-post-${hand[2]}`)));
     const gx = await xOf('shop-card-glowup');
     await dragTo(q, 'shop-card-glowup', { x: (await xOf('shop-card-hypeit')) + 10, y: (await centreOf(q, 'shop-card-hypeit')).y });
     await q.page.waitForTimeout(400);
     check('drag a card along the hand: it moves there; nothing used', (await xOf('shop-card-glowup')) > (await xOf('shop-card-hypeit')) && (await xOf('shop-card-hypeit')) < gx + 200 && (await q.has('shop-card-glowup')));
-    const mid = await centreOf(q, 'shop-pack-hint');
+    const mid = await centreOf(q, 'pack-foot');
     await dragTo(q, 'shop-card-filter-flash', mid, {
       before: async () => {
         check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-use-hint')) === 'Only 1 post');
@@ -257,7 +259,7 @@ module.exports = {
     await h.tap('menu-continue');
     await h.waitFor('shop-pack');
     await h.page.waitForTimeout(1200);
-    check('Hashtag pack: On Repeat, Go Viral, 6 posts', (await h.has('shop-card-onrepeat')) && (await h.has('shop-card-goviral')) && (await postIds(h)).length === 6);
+    check('Hashtag pack: On Repeat, Go Viral, 8 posts', (await h.has('shop-card-onrepeat')) && (await h.has('shop-card-goviral')) && (await postIds(h)).length === 8);
     await shot(h, '21-hashtag-pack');
     cleanEnd(h, check);
     await h.ctx.close();
