@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, ImageBackground } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
 import { totalNights } from '../game/run';
@@ -114,7 +114,8 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
   const pick = (choiceKey: string, replaceIndex?: number) => run().pickFromPack(choiceKey, replaceIndex);
 
   return (
-    <View style={styles.root}>
+    // the shop's colour: a violet wall of white doodles (scripts/shop-bg.ts), repeated
+    <ImageBackground source={SHOP_BG} resizeMode="repeat" style={styles.root} testID="shop-bg">
       <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
         {/* a profile: your handle, the brain as the profile picture, your clout (the shop's money) */}
         <Text style={styles.handle}>@dopamine.dealer</Text>
@@ -322,9 +323,11 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
       {/* what you drag, at your finger, over everything */}
       <DragGhost save={save} />
       <ItemFlyLayer />
-    </View>
+    </ImageBackground>
   );
 }
+
+const SHOP_BG = require('../../assets/shop/bg.png');
 
 const styles = StyleSheet.create({
   bar: { marginTop: 12, marginBottom: 10 },
@@ -336,10 +339,10 @@ const styles = StyleSheet.create({
   zoneValue: { color: '#fff', fontWeight: '800', fontSize: 14 },
   // the words: on the side away from the finger, never under what you hold
   zoneWhy: { fontSize: 14, letterSpacing: 0.2, lineHeight: 17 },
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: '#2b1857' },
   itemName: { color: colors.text, fontWeight: '800', fontSize: 15 },
   itemCount: { color: colors.dopamine, fontWeight: '900' },
-  top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
+  top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(12,8,28,0.62)' },
   header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   morning: { color: colors.textDim, fontWeight: '700' },
   balance: { color: colors.dopamine, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },

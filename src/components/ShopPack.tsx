@@ -513,7 +513,7 @@ export function ShopPack({
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, paddingTop: 10, gap: 10, backgroundColor: colors.bg },
+  wrap: { flex: 1, paddingTop: 10, gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 28 },
   title: { color: colors.text, fontWeight: '900', fontSize: 20 },
   sub: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },

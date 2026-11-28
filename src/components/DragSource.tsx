@@ -15,12 +15,14 @@ export const HOLD_MS = 200;
 const SLOP = 8;
 
 export function DragSource({
-  payload, onTap, onHeld, disabled, style, testID, accessibilityLabel, children,
+  payload, onTap, onHeld, disabled, immediate = false, style, testID, accessibilityLabel, children,
 }: {
   payload: () => DragPayload;
   onTap?: (anchor: Anchor | null) => void;
   onHeld?: (held: boolean) => void;
   disabled?: boolean;
+  /** not in a scrolling list: a move picks it up right away (no hold needed) */
+  immediate?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   accessibilityLabel?: string;
@@ -29,8 +31,8 @@ export function DragSource({
   const st = useRef({ timer: null as ReturnType<typeof setTimeout> | null, active: false, moved: false, x: 0, y: 0, x0: 0, y0: 0 });
   const view = useRef<React.ComponentRef<typeof View>>(null);
   const tap = () => measureOrNull(view, (a) => cb.current.onTap?.(a));
-  const cb = useRef({ payload, onTap, onHeld });
-  cb.current = { payload, onTap, onHeld };
+  const cb = useRef({ payload, onTap, onHeld, immediate });
+  cb.current = { payload, onTap, onHeld, immediate };
   const clear = () => {
     if (st.current.timer) clearTimeout(st.current.timer);
     st.current.timer = null;
@@ -77,8 +79,15 @@ export function DragSource({
         s.y = p.y;
         if (s.active) return useDrag.getState().move(p.x, p.y);
         if (Math.abs(p.x - s.x0) > SLOP || Math.abs(p.y - s.y0) > SLOP) {
-          s.moved = true; // a scroll: not a pick-up, not a tap
           clear();
+          if (cb.current.immediate) {
+            // nothing to scroll here: moving it picks it up
+            s.active = true;
+            cb.current.onHeld?.(true);
+            useDrag.getState().start(cb.current.payload(), p.x, p.y);
+            return;
+          }
+          s.moved = true; // a scroll: not a pick-up, not a tap
         }
       }}
       onResponderRelease={() => finish(true)}

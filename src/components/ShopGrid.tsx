@@ -1,14 +1,13 @@
 /**
- * The shop as an endless Instagram profile grid, gapless. It repeats in blocks: the same 3 offers and
- * 3 packs (the real offer art / pack art), shuffled differently in every block, then a Refresh
- * square that closes the block (the blocks flow on in one grid). Every copy is the same offer: buy one and all copies are sold.
- * More blocks load as you scroll (the screen asks for them).
+ * The shop as a bento board that doesn't scroll: the offers, the week's vouchers and the packs as they are
+ * (each once), Refresh, then empty squares to fill the screen. Rounded squares with a gap, so the shop's
+ * background (assets/shop/bg@2x.png) shows between them.
  *
- * Tap a tile: its details. Hold it a moment and drag it onto your friends / items bar to buy it (the screen
- * shows BUY there); a quick swipe still scrolls. While something is held the grid doesn't scroll.
+ * Tap a tile: its details. Drag it onto your friends / items bar to buy it (the screen shows BUY there): with
+ * nothing to scroll, a drag starts as soon as the finger moves (a short hold picks it up too).
  */
-import { memo, useCallback, useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TYPE_IDS } from '../game/content';
 import { describeChoice, offerCost, packCost, PACK_MAP } from '../game/shop';
 import { GameCard } from './GameCard';
@@ -21,7 +20,6 @@ import { KIND_STYLE, PackArt } from './PackArt';
 import { DragSource } from './DragSource';
 import { Anchor } from './Popover';
 import { useDrag } from '../state/drag';
-import { useState } from 'react';
 
 interface Props {
   save: SaveData;
@@ -40,21 +38,6 @@ interface Props {
 }
 
 type Entry = { kind: 'offer'; o: ShopOffer; voucher?: boolean } | { kind: 'pack'; p: PackOffer };
-
-/** The block's order: its 6 entries shuffled, seeded by the shop (day, refreshes) and the block */
-function blockOrder(shop: ShopState, b: number, vouchers: ShopOffer[]): Entry[] {
-  const all: Entry[] = [
-    ...shop.offers.slice(0, 3).map((o) => ({ kind: 'offer' as const, o })),
-    ...vouchers.map((o) => ({ kind: 'offer' as const, o, voucher: true })),
-    ...shop.packs.slice(0, 3).map((p) => ({ kind: 'pack' as const, p })),
-  ];
-  const r = rngFor(shop.day * 1000 + shop.rerolls * 37 + b, 'shop-grid');
-  for (let i = all.length - 1; i > 0; i--) {
-    const j = Math.floor(r() * (i + 1));
-    [all[i], all[j]] = [all[j], all[i]];
-  }
-  return all;
-}
 
 /** Faint category icons scattered behind a pack (seeded by the offer: same all morning, new tomorrow) */
 function Pattern({ seed, size, color }: { seed: string; size: number; color: string }) {
@@ -81,47 +64,44 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
   );
 }
 
-/** effectively endless (a cell list this long costs nothing: only what's on screen is drawn) */
-const CELLS = 9 * 3000;
-const DATA = Array.from({ length: CELLS }, (_, i) => i);
+const PAD = 12;
+const GAP = 8;
 
-export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPack, onRefresh }: Props) {
+export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPack, onRefresh }: Props) {
   const { width } = useWindowDimensions();
-  // something in your hand: the grid holds still, and the tile it came from dims
-  const [held, setHeld] = useState(false);
+  const [space, setSpace] = useState(0);
   const drag = useDrag((s) => s.drag);
   const heldId = drag?.kind === 'offer' || drag?.kind === 'pack' ? drag.id : null;
-  const cell = width / 3;
-  // each block's shuffle, worked out once per shop
-  // the week's vouchers (vouchers mode) sit in every block too: 3 offers + 2 vouchers + 3 packs + Refresh = 3×3
+  const cell = (width - PAD * 2 - GAP * 2) / 3;
   const vouchers = save.vouchers?.offers ?? [];
-  const BLOCK = Math.min(3, shop.offers.length) + vouchers.length + Math.min(3, shop.packs.length) + 1;
-  const orders = useMemo(() => new Map<number, Entry[]>(), [shop.day, shop.rerolls, shop.offers, shop.packs, vouchers]);
-  const orderOf = (b: number) => {
-    let o = orders.get(b);
-    if (!o) orders.set(b, (o = blockOrder(shop, b, vouchers)));
-    return o;
-  };
+  const entries: Entry[] = [
+    ...shop.offers.slice(0, 3).map((o) => ({ kind: 'offer' as const, o })),
+    ...vouchers.map((o) => ({ kind: 'offer' as const, o, voucher: true })),
+    ...shop.packs.slice(0, 3).map((p) => ({ kind: 'pack' as const, p })),
+  ];
+  // as many rows as fit (at least what the shop has + Refresh): the rest are empty squares
+  const need = Math.ceil((entries.length + 1) / 3);
+  const fit = space ? Math.floor((space - PAD - bottomInset + GAP) / (cell + GAP)) : need;
+  const total = Math.max(need, fit) * 3;
 
-  const offerTile = (o: ShopOffer, b: number, voucher = false) => {
+  const offerTile = (o: ShopOffer, voucher = false) => {
     const look = KIND_LOOK[o.kind];
     const cost = offerCost(save, o);
     const poor = cost === null || save.clout < cost;
-    // the first block's tiles are the "real" ones (tour targets and test ids); copies get a suffix
-    const id = b === 0 ? `offer-${o.id}` : `offer-${o.id}-b${b}`;
     return (
       <DragSource
+        key={o.id}
+        immediate
         // bought (sold / sent / used): it doesn't open or move anymore, like an opened pack
         disabled={o.sold}
         payload={() => ({ kind: 'offer', id: o.id, offerKind: o.kind, key: o.key, voucher })}
         onTap={(a) => onOffer(o.id, a)}
-        onHeld={setHeld}
-        style={{ width: cell, height: cell, opacity: heldId === o.id ? 0.35 : 1 }}
-        testID={id}
+        style={[styles.cell, { width: cell, height: cell, opacity: heldId === o.id ? 0.35 : 1 }]}
+        testID={`offer-${o.id}`}
         accessibilityLabel={shortName(o.kind, o.key)}
       >
         {/* the card itself (the same everywhere: shop, pack, bar, in your hand), on a tile in its kind's colour */}
-        <View style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${look.to}66` }, o.sold && { opacity: 0.4 }]}>
+        <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: `${look.to}cc` }, o.sold && { opacity: 0.4 }]}>
           {voucher && <Text style={styles.kind}>THIS WEEK</Text>}
           <GameCard c={describeChoice(o.kind, o.key, save)} w={cell * 0.56} />
         </View>
@@ -139,22 +119,23 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     );
   };
 
-  const packTile = (p: PackOffer, b: number) => {
+  const packTile = (p: PackOffer) => {
     const def = PACK_MAP[p.packId];
     const k = KIND_STYLE[def.kind];
     const cost = packCost(save, def.id);
     return (
       <DragSource
+        key={p.id}
+        immediate
         disabled={p.sold}
         payload={() => ({ kind: 'pack', id: p.id })}
         onTap={(a) => onPack(p.id, a)}
-        onHeld={setHeld}
-        style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}40`, opacity: heldId === p.id ? 0.35 : 1 }]}
-        testID={b === 0 ? `pack-${p.id}` : `pack-${p.id}-b${b}`}
+        style={[styles.cell, styles.center, { width: cell, height: cell, backgroundColor: `${k.to}aa`, opacity: heldId === p.id ? 0.35 : 1 }]}
+        testID={`pack-${p.id}`}
         accessibilityLabel={def.name}
       >
-        <Pattern seed={`${p.id}-${b}`} size={cell} color={k.from} />
-        {/* (the tile takes the touch: tap = details, hold + drag = buy) */}
+        <Pattern seed={p.id} size={cell} color={k.from} />
+        {/* (the tile takes the touch: tap = details, drag = buy) */}
         <View pointerEvents="none">
           <PackArt def={def} price={cost} width={cell * 0.42} state={p.sold ? 'sold' : save.clout >= cost ? 'buy' : 'poor'} onPress={() => {}} />
         </View>
@@ -162,54 +143,33 @@ export function ShopGrid({ save, shop, header, bottomInset = 0, refreshLabel, ca
     );
   };
 
-  const refreshTile = (b: number) => (
-    // Refresh closes every block: everything since the last Refresh is one shop
-    <Pressable onPress={onRefresh} disabled={!canRefresh} style={[styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID={b === 0 ? 'reroll' : `reroll-b${b}`}>
+  const refreshTile = (
+    <Pressable key="reroll" onPress={onRefresh} disabled={!canRefresh} style={[styles.cell, styles.center, styles.refresh, { width: cell, height: cell }, !canRefresh && { opacity: 0.45 }]} testID="reroll">
       <Icon name="refresh" size={cell * 0.24} color={colors.text} strokeWidth={2.2} shadow={false} />
       <Text style={styles.refreshText}>Refresh</Text>
       <IconText style={styles.refreshSub}>{refreshLabel}</IconText>
     </Pressable>
   );
 
-  const renderItem = ({ item: i }: { item: number }) => {
-    const b = Math.floor(i / BLOCK);
-    const pos = i % BLOCK;
-    if (pos === BLOCK - 1) return refreshTile(b);
-    const e = orderOf(b)[pos];
-    if (!e) return <View style={[styles.cell, styles.empty, { width: cell, height: cell }]} />;
-    return e.kind === 'offer' ? offerTile(e.o, b, e.voucher) : packTile(e.p, b);
-  };
+  const tiles = [
+    ...entries.map((e) => (e.kind === 'offer' ? offerTile(e.o, e.voucher) : packTile(e.p))),
+    refreshTile,
+    ...Array.from({ length: Math.max(0, total - entries.length - 1) }, (_, i) => <View key={`empty-${i}`} style={[styles.cell, styles.empty, { width: cell, height: cell }]} testID="shop-empty" />),
+  ];
 
   return (
-    <FlatList
-      data={DATA}
-      numColumns={3}
-      keyExtractor={keyOf}
-      renderItem={renderItem}
-      // every row is one cell tall: no measuring
-      getItemLayout={(_, index) => ({ length: cell, offset: cell * index, index })}
-      initialNumToRender={15}
-      maxToRenderPerBatch={9}
-      windowSize={5}
-      removeClippedSubviews
-      ListHeaderComponent={header}
-      scrollEnabled={!held}
-      contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
-      // redraw the visible cells when what they show changes (prices, sold, refresh cost)
-      extraData={`${heldId}|${save.clout}|${shop.day}|${shop.rerolls}|${shop.offers.map((o) => +o.sold).join('')}${shop.packs.map((p) => +p.sold).join('')}${vouchers.map((o) => +o.sold).join('')}|${refreshLabel}|${canRefresh}`}
-      showsVerticalScrollIndicator={false}
-      testID="shop-grid"
-    />
+    <View style={[styles.board, { paddingBottom: bottomInset }]} onLayout={(e) => setSpace(e.nativeEvent.layout.height)} testID="shop-grid">
+      <View style={styles.grid}>{tiles}</View>
+    </View>
   );
 }
 
-const keyOf = (i: number) => String(i);
-
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { overflow: 'hidden' },
+  board: { flex: 1, padding: PAD, overflow: 'hidden' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  cell: { overflow: 'hidden', borderRadius: 16 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  empty: { backgroundColor: colors.surface },
+  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(10,6,24,0.25)' },
   kind: { position: 'absolute', top: 6, left: 7, color: 'rgba(255,255,255,0.85)', fontWeight: '900', fontSize: 9, letterSpacing: 1 },
   price: { position: 'absolute', top: 5, right: 5, backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
   pricePoor: { backgroundColor: '#bdbdc7' },
