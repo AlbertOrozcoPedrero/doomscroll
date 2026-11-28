@@ -27,7 +27,8 @@ import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile, PostInfo } from './DeckCards';
 import { RichText, TagChip } from './Chips';
 import { FilterChip } from './FilterLook';
-import { edgeOf, GameCard } from './GameCard';
+import { GameCard } from './GameCard';
+import { Crumble } from './Crumble';
 import { ChoiceRow, DragHintLine } from './DetailRows';
 import { Anchor, measureOrNull, Popover } from './Popover';
 
@@ -45,10 +46,10 @@ export const cardGoesToBar = (c: Pick<Choice, 'kind' | 'key'>) => c.kind === 'fr
 
 /** One card of the hand: dealt in once, then still. Drag it (state/drag.ts: a ghost follows the finger, it stays, dimmed); tap: its words. */
 /**
- * `fx`: while a card is being used up (consume): `boom` for that card (0 → 0.5 it charges, → 1 it bursts), `others`
- * for the rest (1 shown, 0 hidden).
+ * `fx`: while a card is being used up (consume): `grow` (it comes to the middle, bigger), `pulse` (a gold ring: it's
+ * being used), `fly` (it crumbles into squares: Crumble), and `others` for the rest (1 shown, 0 hidden).
  */
-function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choice; w: number; x: number; index: number; count: number; held: boolean; fx: { consuming: boolean; boom: Animated.Value; others: Animated.Value }; onTap: (a: Anchor | null) => void; onMove: (pageX: number, pageY: number) => void }) {
+function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choice; w: number; x: number; index: number; count: number; held: boolean; fx: { consuming: boolean; grow: Animated.Value; pulse: Animated.Value; fly: Animated.Value; others: Animated.Value }; onTap: (a: Anchor | null) => void; onMove: (pageX: number, pageY: number) => void }) {
   const deal = useRef(new Animated.Value(0)).current;
   // its place along the row: glides there when the hand is reordered
   const pos = useRef(new Animated.Value(x)).current;
@@ -118,12 +119,9 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
       style={
         fx.consuming
           ? {
-              opacity: fx.boom.interpolate({ inputRange: [0, 0.5, 0.75, 1], outputRange: [1, 1, 0.6, 0] }),
-              transform: [
-                { scale: fx.boom.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1.9] }) },
-                // a little shake while it charges
-                { rotate: fx.boom.interpolate({ inputRange: [0, 0.2, 0.3, 0.4, 0.5, 1], outputRange: ['0deg', '-4deg', '4deg', '-3deg', '0deg', '0deg'] }) },
-              ],
+              // gone as it crumbles
+              opacity: fx.fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] }),
+              transform: [{ scale: Animated.multiply(fx.grow.interpolate({ inputRange: [0, 1], outputRange: [1, USED_BIG] }), fx.pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })) }],
             }
           : { opacity: fx.others }
       }
@@ -145,40 +143,17 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
       onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))}
     >
       <GameCard c={c} w={w} />
+      {fx.consuming && <Animated.View pointerEvents="none" style={[styles.usedRing, { opacity: fx.pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] }), transform: [{ scale: fx.pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] }) }] }]} />}
     </Animated.View>
     </Animated.View>
     </Animated.View>
   );
 }
 
-/** A used card bursting: a flash, a ring and sparks flying out (driven by the same `boom`, from 0.5 to 1) */
-function Burst({ boom, x, y, color }: { boom: Animated.Value; x: number; y: number; color: string }) {
-  const sparks = 12;
-  const on = boom.interpolate({ inputRange: [0, 0.5, 0.55, 1], outputRange: [0, 0, 1, 0] });
-  const out = boom.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1], extrapolate: 'clamp' });
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, zIndex: 6 }} testID="card-burst">
-      <Animated.View style={[styles.flash, { opacity: on, transform: [{ scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.3, 2.6] }) }] }]} />
-      <Animated.View style={[styles.ring, { borderColor: color, opacity: on, transform: [{ scale: out.interpolate({ inputRange: [0, 1], outputRange: [0.4, 3.2] }) }] }]} />
-      {Array.from({ length: sparks }, (_, i) => {
-        const a = (i / sparks) * Math.PI * 2;
-        const d = 90 + (i % 3) * 22;
-        return (
-          <Animated.View
-            key={i}
-            style={[
-              styles.spark,
-              { backgroundColor: i % 2 ? color : '#fff', opacity: on, transform: [{ translateX: out.interpolate({ inputRange: [0, 1], outputRange: [0, Math.cos(a) * d] }) }, { translateY: out.interpolate({ inputRange: [0, 1], outputRange: [0, Math.sin(a) * d] }) }, { scale: out.interpolate({ inputRange: [0, 1], outputRange: [1.4, 0.4] }) }] },
-            ]}
-          />
-        );
-      })}
-    </View>
-  );
-}
-
-/** a card being used up: the others hide, it goes to the middle, charges, bursts */
-const CONSUME = { hide: 160, toCentre: 230, charge: 230, burst: 300, back: 220 };
+/** a card being used up (as the night prize packs' used cards): the others hide, it goes to the middle growing,
+ * waits a moment, a gold ring pulses and it crumbles into squares; then the rest come back */
+const CONSUME = { hide: 220, toCentre: 380, still: 240, pulse: 360, crumble: 620, back: 260 };
+const USED_BIG = 1.3;
 
 // the screen's USE over your bar (packs without posts) uses a card up through the open pack
 let consumeHook: ((key: string, commit: () => void) => void) | null = null;
@@ -299,24 +274,31 @@ export function ShopPack({
   const [posts, setPosts] = useState<string[]>([]);
   const [applied, setApplied] = useState<{ key: string; ids: string[] } | null>(null);
   const [consuming, setConsuming] = useState<string | null>(null);
-  const boom = useRef(new Animated.Value(0)).current;
+  const grow = useRef(new Animated.Value(0)).current;
+  const pulse = useRef(new Animated.Value(0)).current;
+  const fly = useRef(new Animated.Value(0)).current;
   const others = useRef(new Animated.Value(1)).current;
-  /** a card used up: the others hide, it goes to the middle of the row, charges and bursts; then `commit`, and the rest come back */
+  /** a card used up: the others hide, it goes to the middle of the row, a gold ring pulses and it crumbles into squares; then `commit`, and the rest come back */
   const consume = (key: string, commit: () => void) => {
     setConsuming(key);
-    boom.setValue(0);
+    grow.setValue(0);
+    pulse.setValue(0);
+    fly.setValue(0);
     Animated.timing(others, { toValue: 0, duration: CONSUME.hide, useNativeDriver: ND }).start();
     Animated.sequence([
-      Animated.delay(CONSUME.toCentre),
-      Animated.timing(boom, { toValue: 0.5, duration: CONSUME.charge, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-      Animated.timing(boom, { toValue: 1, duration: CONSUME.burst, easing: Easing.out(Easing.cubic), useNativeDriver: ND }),
+      Animated.timing(grow, { toValue: 1, duration: CONSUME.toCentre, easing: Easing.out(Easing.cubic), useNativeDriver: ND }),
+      Animated.delay(CONSUME.still),
+      // it crumbles right at the ring's peak
+      Animated.parallel([
+        Animated.timing(pulse, { toValue: 1, duration: CONSUME.pulse, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
+        Animated.sequence([Animated.delay(60), Animated.timing(fly, { toValue: 1, duration: CONSUME.crumble, easing: Easing.out(Easing.cubic), useNativeDriver: ND })]),
+      ]),
     ]).start(() => {
       commit();
       setConsuming(null);
-      boom.setValue(0);
       Animated.timing(others, { toValue: 1, duration: CONSUME.back, delay: 60, useNativeDriver: ND }).start();
     });
-    setTimeout(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), CONSUME.toCentre + CONSUME.charge);
+    setTimeout(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), CONSUME.toCentre + CONSUME.still + 60);
   };
   const consumeRef = useRef(consume);
   consumeRef.current = consume;
@@ -469,12 +451,12 @@ export function ShopPack({
             index={i}
             count={choices.length}
             held={heldKey === c.key}
-            fx={{ consuming: consuming === c.key, boom, others }}
+            fx={{ consuming: consuming === c.key, grow, pulse, fly, others }}
             onTap={(anchor) => setDetail((d) => (d?.what === 'card' && d.key === c.key ? null : { what: 'card', key: c.key, anchor }))}
             onMove={(px, py) => cardMoved(c.key, px, py)}
           />
         ))}
-        {consuming && <Burst boom={boom} x={rowW / 2} y={(w * 1.42) / 2} color={edgeOf(choices.find((c) => c.key === consuming)?.rarity)[0]} />}
+        {consuming && <Crumble t={fly} x={rowW / 2} y={(w * 1.42) / 2} w={w * USED_BIG} h={w * 1.42 * USED_BIG} rarity={choices.find((c) => c.key === consuming)?.rarity} />}
       </View>
 
       <View style={{ flex: 1 }} />
@@ -525,9 +507,7 @@ const styles = StyleSheet.create({
   useSub: { color: '#fff', fontWeight: '700', fontSize: 12, opacity: 0.9 },
   handWrap: { paddingHorizontal: 16, gap: 8, alignItems: 'center' },
   hand: { marginTop: 2 },
-  flash: { position: 'absolute', left: -40, top: -40, width: 80, height: 80, borderRadius: 40, backgroundColor: '#fff' },
-  ring: { position: 'absolute', left: -40, top: -40, width: 80, height: 80, borderRadius: 40, borderWidth: 4 },
-  spark: { position: 'absolute', left: -5, top: -5, width: 10, height: 10, borderRadius: 5 },
+  usedRing: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 18, borderWidth: 3, borderColor: '#ffcc33' },
   postSlot: { position: 'absolute', top: 0, left: 0 },
   post: { alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   postLit: { shadowColor: '#ffd23f', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 12 },

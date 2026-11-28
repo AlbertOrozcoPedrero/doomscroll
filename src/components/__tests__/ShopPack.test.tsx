@@ -45,7 +45,7 @@ it('an Edit pack shows 8 posts; tapped posts only rise (no ring, no preview); dr
   expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('USE');
   await dropOnUse();
   expect(fns.onUseTarot).not.toHaveBeenCalled(); // the posts shine first
-  await act(async () => jest.advanceTimersByTime(1000));
+  await act(async () => jest.advanceTimersByTime(1600));
   expect(fns.onUseTarot).toHaveBeenCalledWith(expect.objectContaining({ key: 'filter-flash' }), [hand[0]]);
   expect(fns.onPick).not.toHaveBeenCalled();
 });
@@ -82,7 +82,7 @@ it('a feed item from your bag can be dragged onto USE too (it says what it needs
     useDrag.getState().move(150, 40);
   });
   await act(async () => void useDrag.getState().end());
-  await act(async () => jest.advanceTimersByTime(1000));
+  await act(async () => jest.advanceTimersByTime(1600));
   expect(fns.onUseBagItem).toHaveBeenCalledWith(1, [hand[2]]);
 });
 

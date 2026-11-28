@@ -5,6 +5,7 @@
  * card swaps the two (that card slides into the empty place). Moving cards is just for fun.
  */
 import { EffectArt } from './EffectArt';
+import { Crumble } from './Crumble';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -269,23 +270,6 @@ export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startSca
   const opacity = to ? fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 0.9, 0] }) : up ? fly.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.8, 0] }) : fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] });
   const ring = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] });
   const ringOp = pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] });
-  // the pieces it crumbles into: a grid over the (enlarged) card, each flying off its own way
-  const pieces = useMemo(() => {
-    if (to || up) return [];
-    const cols = 6;
-    const rows = 8;
-    const W = w * BIG;
-    const H = h * BIG;
-    const edge = EDGE[c.rarity ?? 'common'] ?? EDGE.common;
-    return Array.from({ length: cols * rows }, (_, i) => {
-      const cx = ((i % cols) + 0.5) * (W / cols) - W / 2;
-      const cy = (Math.floor(i / cols) + 0.5) * (H / rows) - H / 2;
-      const ang = Math.atan2(cy, cx) + (Math.random() - 0.5) * 1.2;
-      const dist = 50 + Math.random() * 110;
-      const colors = ['#ffcc33', '#fff1a8', edge[0], edge[1], '#2e2714'];
-      return { cx, cy, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist - 30, rot: `${(Math.random() - 0.5) * 540}deg`, size: Math.max(5, W / cols - 3), color: colors[i % colors.length], late: Math.random() * 0.25 };
-    });
-  }, [to, up, w, h, c.rarity]);
   return (
     <>
       {to && !real && <BagStandIn rect={to} opacity={fly.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] })} bump={hit} />}
@@ -295,31 +279,8 @@ export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startSca
           <CardFace c={c} effect={effect} selected w={w} />
         </View>
       </Animated.View>
-      {pieces.map((p, i) => {
-        const t = fly.interpolate({ inputRange: [0, p.late, 1], outputRange: [0, 0, 1], extrapolate: 'clamp' });
-        return (
-          <Animated.View
-            key={i}
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: mid.x + p.cx - p.size / 2,
-              top: mid.y + p.cy - p.size / 2,
-              width: p.size,
-              height: p.size,
-              borderRadius: 2,
-              backgroundColor: p.color,
-              opacity: fly.interpolate({ inputRange: [0, 0.02, 0.6, 1], outputRange: [0, 1, 0.8, 0] }),
-              transform: [
-                { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
-                { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
-                { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', p.rot] }) },
-                { scale: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0.3] }) },
-              ],
-            }}
-          />
-        );
-      })}
+      {/* the pieces it crumbles into: a grid over the (enlarged) card */}
+      {!to && !up && <Crumble t={fly} x={mid.x} y={mid.y} w={w * BIG} h={h * BIG} rarity={c.rarity} />}
     </>
   );
 }
