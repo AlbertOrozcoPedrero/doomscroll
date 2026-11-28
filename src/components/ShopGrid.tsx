@@ -1,7 +1,7 @@
 /**
- * The shop as a bento board that doesn't scroll: the offers, the week's vouchers and the packs as they are
- * (each once), Refresh, then empty squares to fill the screen. Rounded squares with a gap, so the shop's
- * background (assets/shop/bg@2x.png) shows between them.
+ * The shop as a grid of squares that doesn't scroll: the offers, the week's vouchers and the packs as they are
+ * (each once), Refresh, then empty squares to fill the screen. Gapless, a thin line between tiles; the shop's
+ * background (assets/shop/bg@2x.png) shows through the tiles' see-through colours.
  *
  * Tap a tile: its details. Drag it onto your friends / items bar to buy it (the screen shows BUY there): with
  * nothing to scroll, a drag starts as soon as the finger moves (a short hold picks it up too).
@@ -64,15 +64,15 @@ function Pattern({ seed, size, color }: { seed: string; size: number; color: str
   );
 }
 
-const PAD = 12;
-const GAP = 8;
+/** gapless squares (Instagram's grid), a thin line between them */
+const LINE = 1;
 
 export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh, onOffer, onPack, onRefresh }: Props) {
   const { width } = useWindowDimensions();
   const [space, setSpace] = useState(0);
   const drag = useDrag((s) => s.drag);
   const heldId = drag?.kind === 'offer' || drag?.kind === 'pack' ? drag.id : null;
-  const cell = (width - PAD * 2 - GAP * 2) / 3;
+  const cell = width / 3;
   const vouchers = save.vouchers?.offers ?? [];
   const entries: Entry[] = [
     ...shop.offers.slice(0, 3).map((o) => ({ kind: 'offer' as const, o })),
@@ -81,7 +81,7 @@ export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh
   ];
   // as many rows as fit (at least what the shop has + Refresh): the rest are empty squares
   const need = Math.ceil((entries.length + 1) / 3);
-  const fit = space ? Math.floor((space - PAD - bottomInset + GAP) / (cell + GAP)) : need;
+  const fit = space ? Math.ceil((space - bottomInset) / cell) : need;
   const total = Math.max(need, fit) * 3;
 
   const offerTile = (o: ShopOffer, voucher = false) => {
@@ -165,11 +165,11 @@ export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh
 }
 
 const styles = StyleSheet.create({
-  board: { flex: 1, padding: PAD, overflow: 'hidden' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  cell: { overflow: 'hidden', borderRadius: 16 },
+  board: { flex: 1, overflow: 'hidden' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { overflow: 'hidden', borderRightWidth: LINE, borderBottomWidth: LINE, borderColor: 'rgba(255,255,255,0.22)' },
   center: { alignItems: 'center', justifyContent: 'center' },
-  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(10,6,24,0.25)' },
+  empty: { backgroundColor: 'rgba(10,6,24,0.35)' },
   kind: { position: 'absolute', top: 6, left: 7, color: 'rgba(255,255,255,0.85)', fontWeight: '900', fontSize: 9, letterSpacing: 1 },
   price: { position: 'absolute', top: 5, right: 5, backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
   pricePoor: { backgroundColor: '#bdbdc7' },
