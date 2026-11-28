@@ -80,13 +80,14 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
 }
 
 /** The zone's words: centred, one line (they shrink to fit rather than wrap): "BUY · 👑 3", "No room: sell a friend" */
-export function ZoneWords({ label, value, testID }: { label: string; value?: string; testID?: string }) {
+/** `compact`: a 1/3 zone: less padding, no "·", the label never shrinks ("SELL +1 👑") */
+export function ZoneWords({ label, value, compact = false, testID }: { label: string; value?: string; compact?: boolean; testID?: string }) {
   return (
-    <View style={styles.wordsRow} testID={testID}>
-      <Text style={styles.words} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+    <View style={[styles.wordsRow, compact && styles.wordsCompact]} testID={testID}>
+      <Text style={[styles.words, compact && { flexShrink: 0 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {label}
       </Text>
-      {value ? <IconText style={styles.value}>{`· ${value}`}</IconText> : null}
+      {value ? <IconText style={[styles.value, compact && styles.valueCompact]} numberOfLines={1}>{compact ? value : `· ${value}`}</IconText> : null}
     </View>
   );
 }
@@ -100,7 +101,8 @@ export const zoneStyle = (hover: boolean, blocked: boolean, color: { bg: string;
 
 /**
  * Where a zone goes across the screen: `full` width, or two side by side in one row: the main one `wide`
- * (2/3, left: BUY, SELL) and USE `narrow` (1/3, right), with a gap. `margin`: from the screen's edges.
+ * (2/3, left) and `narrow` (1/3, right), with a gap: BUY 2/3 + USE 1/3 for an item offer; USE 2/3 + SELL 1/3 for an
+ * item from your bar. `margin`: from the screen's edges.
  */
 export type ZoneSpan = 'full' | 'wide' | 'narrow';
 export function zoneSpan(span: ZoneSpan, screenW: number, margin = 12, gap = 8): ViewStyle {
@@ -125,4 +127,6 @@ const styles = StyleSheet.create({
   wordsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, alignSelf: 'stretch' },
   words: { color: '#fff', fontWeight: '900', fontSize: 17, letterSpacing: 0.8, textAlign: 'center', flexShrink: 1 },
   value: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  wordsCompact: { paddingHorizontal: 4, gap: 4 },
+  valueCompact: { fontSize: 13 },
 });

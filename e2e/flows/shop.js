@@ -111,9 +111,9 @@ module.exports = {
     // use a bag item in the shop: the Upgrade Token (switch the bar to items)
     await p.tap('bar-switch');
     await page.waitForTimeout(500);
-    // a bag item's zones: above the bar (over your clout): SELL 2/3, USE 1/3
+    // a bag item's zones: above the bar (over your clout): USE 2/3, SELL 1/3
     const top = await centreOf(p, 'balance');
-    const under = { x: useX, y: top.y };
+    const under = { x: mainX, y: top.y }; // (USE: the left 2/3; SELL: the right 1/3)
     const up0 = levels(await stored(p));
     const tok = (await stored(p)).items.indexOf('upgradetoken');
     await dragTo(p, `bar-item-tile-${tok}`, under, {

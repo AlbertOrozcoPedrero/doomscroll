@@ -636,19 +636,19 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           </Pressable>
         </View>
       )}
-      {/* drop zones for what you drag from the bar: right above it (as in the shop). A friend: SELL. An item: SELL
-          (2/3) and USE (1/3); while a feed item's pick is open, SELL only */}
+      {/* drop zones for what you drag from the bar: right above it (as in the shop). A friend: SELL. An item: USE
+          (2/3) and SELL (1/3); while a feed item's pick is open, SELL only */}
       {(
         <>
           <DropZone
             id="night-sell"
             shows={(d) => d.kind === 'friend' || d.kind === 'item'}
             onDrop={(d) => (d.kind === 'friend' ? A().sellFriend(d.id) : d.kind === 'item' ? A().sellItem(d.index) : undefined)}
-            style={[nightZone, zoneSpan(heldBar?.kind === 'item' && overlay !== 'deckPick' ? 'wide' : 'full', W)]}
+            style={[nightZone, zoneSpan(heldBar?.kind === 'item' && overlay !== 'deckPick' ? 'narrow' : 'full', W)]}
           >
             {({ hover, why, drag }) => (
               <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-                <ZoneWords label="SELL" value={`+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && night.items[drag.index] ? itemSellValue(save, night.items[drag.index]) : 0} 👑`} />
+                <ZoneWords label="SELL" compact={drag.kind === 'item' && overlay !== 'deckPick'} value={`+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && night.items[drag.index] ? itemSellValue(save, night.items[drag.index]) : 0} 👑`} />
               </View>
             )}
           </DropZone>
@@ -656,7 +656,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             id="night-use"
             shows={(d) => d.kind === 'item' && overlay !== 'deckPick'}
             onDrop={(d) => d.kind === 'item' && A().useItemFromBar(d.index)}
-            style={[nightZone, zoneSpan('narrow', W)]}
+            style={[nightZone, zoneSpan('wide', W)]}
           >
             {({ hover, why }) => (
               <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>

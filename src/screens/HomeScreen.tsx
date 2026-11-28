@@ -267,18 +267,18 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
       )}
 
       {/* Zones for what comes from your bar: ABOVE it (over your clout and the Night button).
-          A friend: SELL. An item: SELL (2/3) and USE (1/3). A feed item while a pack shows posts: only USE
+          A friend: SELL. An item: USE (2/3) and SELL (1/3). A feed item while a pack shows posts: only USE
           (on the selected posts: use it or lose it, no selling) */}
       <DropZone
         id="shop-sell"
         shows={(d) => d.kind === 'friend' || (d.kind === 'item' && !feedInPack(d))}
         why={(d) => (d.kind === 'friend' && FRIEND_MAP[d.id]?.starter ? 'Can’t sell' : null)}
         onDrop={(d) => (d.kind === 'friend' ? run().unfriend(d.id) : d.kind === 'item' ? run().sellItem(d.index) : undefined)}
-        style={[styles.zoneAt, aboveBar, zoneSpan(held?.kind === 'item' ? 'wide' : 'full', W)]}
+        style={[styles.zoneAt, aboveBar, zoneSpan(held?.kind === 'item' ? 'narrow' : 'full', W)]}
       >
         {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-            <ZoneWords label={why ?? 'SELL'} value={why ? undefined : `+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑`} />
+            <ZoneWords label={why ?? 'SELL'} compact={drag.kind === 'item'} value={why ? undefined : `+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑`} />
           </View>
         )}
       </DropZone>
@@ -287,7 +287,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
         shows={(d) => d.kind === 'item'}
         why={(d) => (d.kind !== 'item' ? 'No' : feedInPack(d) ? packUse.why(d) : shopUseBlock(save, d.key))}
         onDrop={(d) => d.kind === 'item' && (feedInPack(d) ? packUse.drop(d) : afterUse(run().useItemInShop(d.index)))}
-        style={[styles.zoneAt, aboveBar, zoneSpan(held && feedInPack(held) ? 'full' : 'narrow', W)]}
+        style={[styles.zoneAt, aboveBar, zoneSpan(held && feedInPack(held) ? 'full' : 'wide', W)]}
       >
         {({ hover, why }) => (
           // (greyed out when it can't be used here, e.g. a night item: it still just says USE)
