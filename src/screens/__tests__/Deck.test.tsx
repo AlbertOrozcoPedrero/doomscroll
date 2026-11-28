@@ -182,6 +182,43 @@ describe('items next to friends (the bar under the HUD)', () => {
   });
 });
 
+describe('drop zones at night (above the bar, as in the shop)', () => {
+  const { useDrag } = jest.requireActual('../../state/drag');
+  const drop = async (zone: string) => {
+    await act(async () => {
+      useDrag.getState().setRect(zone, { x: 0, y: 0, w: 300, h: 60 });
+      useDrag.getState().move(-999, -999);
+      useDrag.getState().move(100, 30);
+    });
+    await act(async () => void useDrag.getState().end());
+  };
+
+  it('a friend: SELL only; an item: SELL and USE (USE uses it)', async () => {
+    const save = makeSave({ friends: ['pets-see'] });
+    const store = makeNightStore(save, { items: ['likecoupon', 'espresso'] });
+    await show(save, store);
+    await act(async () => useDrag.getState().start({ kind: 'friend', id: 'pets-see' }, 10, 10));
+    expect(screen.getByTestId('zone-night-sell')).toHaveTextContent(/SELL/);
+    expect(screen.queryByTestId('zone-night-use')).toBeNull();
+    await act(async () => void useDrag.getState().cancel());
+    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'likecoupon' }, 10, 10));
+    expect(screen.getByTestId('zone-night-sell')).toBeTruthy();
+    expect(screen.getByTestId('zone-night-use')).toHaveTextContent('USE');
+    await drop('night-use');
+    expect(store.getState().night.items).toEqual(['espresso']);
+  });
+
+  it('while a feed item\'s pick is open, items can only be sold', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { items: ['espresso'] }, { overlay: 'deckPick' });
+    await show(save, store);
+    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 10, 10));
+    expect(screen.getByTestId('zone-night-sell')).toBeTruthy();
+    expect(screen.queryByTestId('zone-night-use')).toBeNull();
+    await act(async () => void useDrag.getState().cancel());
+  });
+});
+
 describe('bag of 3, 6 friends', () => {
   it('the items bar shows a dashed slot for each free one (3 in all)', async () => {
     const save = makeSave();

@@ -64,6 +64,28 @@ describe('shop', () => {
     expect(useRunStore.getState().save!.items).toEqual([]);
   });
 
+  it('zones in one row: an item offer gets BUY and USE over the bar; a bag item SELL and USE above it (a night item: USE, greyed); a feed item while a pack shows posts: USE only', async () => {
+    const base = useRunStore.getState().save!;
+    useRunStore.setState({ save: { ...base, items: ['espresso', 'filter-sharpen'], shop: { ...base.shop!, offers: [{ id: 'i1', kind: 'items', key: 'espresso', sold: false }] } } });
+    await render(<App />);
+    await act(async () => useDrag.getState().start({ kind: 'offer', id: 'i1', offerKind: 'items', key: 'espresso' }, 10, 10));
+    expect(screen.getByTestId('zone-shop-buy')).toHaveTextContent(/BUY/);
+    expect(screen.getByTestId('zone-shop-buy-use')).toHaveTextContent(/^USE/);
+    await act(async () => void useDrag.getState().cancel());
+    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 10, 10));
+    expect(screen.getByTestId('zone-shop-sell')).toHaveTextContent(/SELL/);
+    expect(screen.getByTestId('zone-shop-use')).toHaveTextContent('USE'); // (greyed: a night item)
+    await act(async () => void useDrag.getState().cancel());
+    // a pack with posts open: the bag's feed item is used on them, not sold
+    const s1 = useRunStore.getState().save!;
+    useRunStore.setState({ save: { ...s1, openPack: { id: 'p1', pack: PACK_MAP['edits'], choices: ['glowup'].map((k) => describeChoice('items', k, s1)), picksLeft: 1, taken: [] } } });
+    await settle(100);
+    await act(async () => useDrag.getState().start({ kind: 'item', index: 1, key: 'filter-sharpen' }, 10, 10));
+    expect(screen.queryByTestId('zone-shop-sell')).toBeNull();
+    expect(screen.getByTestId('zone-shop-use')).toHaveTextContent('USE');
+    await act(async () => void useDrag.getState().cancel());
+  });
+
   it('drag a pack onto OPEN: it opens in place of the grid (your profile and bar stay)', async () => {
     await render(<App />);
     const pack = useRunStore.getState().save!.shop!.packs[0];

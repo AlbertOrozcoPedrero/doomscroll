@@ -8,6 +8,9 @@ import { NightOptions } from '../components/NightOptions';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { DropZone, ZONE_COLORS, zoneSpan, zoneStyle, ZoneWords } from '../components/DropZone';
+import { DragGhost } from '../components/DragGhost';
+import { useDrag } from '../state/drag';
 import { Animated, AppState, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -200,6 +203,19 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const sideways = useRef(false);
   // where the top bar ends (posts start): kept current for the gesture handler
   const topRef = useRef(0);
+  // the bar's place (its drop zones go right above it), in this screen's coordinates
+  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [rootAt, setRootAt] = useState({ x: 0, y: 0 });
+  const [barRect, setBarRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const heldBar = useDrag((s) => s.drag);
+  const barRef = useRef<React.ComponentRef<typeof View>>(null);
+  // measured when something is picked up (the phone slides in at the start of the night: measure it settled)
+  useEffect(() => {
+    if (heldBar) barRef.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => h > 0 && setBarRect({ x, y, w, h }));
+  }, [heldBar]);
+  const NIGHT_ZONE_H = 58;
+  // (until the bar has been measured: about where it is)
+  const nightZone = { position: 'absolute' as const, zIndex: 30, flexDirection: 'row' as const, top: Math.max(0, (barRect ? barRect.y - rootAt.y : insets.top + 60) - NIGHT_ZONE_H - 4), height: NIGHT_ZONE_H };
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -446,7 +462,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} ref={rootRef} collapsable={false} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
       <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
@@ -492,10 +508,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friendSlots={ctx.b.friends.slots}
             onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
             onUseItem={(i) => A().useItemFromBar(i)}
-            onSellItem={(i) => A().sellItem(i)}
-            onSellFriend={(id) => A().sellFriend(id)}
-            itemValue={(k) => itemSellValue(save, k)}
-            friendValue={(id) => unfriendValue(save, id)}
+            barRef={barRef}
             pickOpen={overlay === 'deckPick'}
             onTab={(t) => A().setTab(t)}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
@@ -623,6 +636,38 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           </Pressable>
         </View>
       )}
+      {/* drop zones for what you drag from the bar: right above it (as in the shop). A friend: SELL. An item: SELL
+          (2/3) and USE (1/3); while a feed item's pick is open, SELL only */}
+      {(
+        <>
+          <DropZone
+            id="night-sell"
+            shows={(d) => d.kind === 'friend' || d.kind === 'item'}
+            onDrop={(d) => (d.kind === 'friend' ? A().sellFriend(d.id) : d.kind === 'item' ? A().sellItem(d.index) : undefined)}
+            style={[nightZone, zoneSpan(heldBar?.kind === 'item' && overlay !== 'deckPick' ? 'wide' : 'full', W)]}
+          >
+            {({ hover, why, drag }) => (
+              <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
+                <ZoneWords label="SELL" value={`+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && night.items[drag.index] ? itemSellValue(save, night.items[drag.index]) : 0} 👑`} />
+              </View>
+            )}
+          </DropZone>
+          <DropZone
+            id="night-use"
+            shows={(d) => d.kind === 'item' && overlay !== 'deckPick'}
+            onDrop={(d) => d.kind === 'item' && A().useItemFromBar(d.index)}
+            style={[nightZone, zoneSpan('narrow', W)]}
+          >
+            {({ hover, why }) => (
+              <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
+                <ZoneWords label="USE" />
+              </View>
+            )}
+          </DropZone>
+        </>
+      )}
+      {/* what you hold follows your finger (the same card as in the shop) */}
+      <DragGhost save={save} />
       <FriendNoticeLayer />
       <ItemFlyLayer />
     </View>

@@ -69,33 +69,38 @@ module.exports = {
     check('tap it again: closed', !(await p.has('detail-offer-oEsp')));
 
     const bar = await centreOf(p, 'friends-items-bar');
-    const bottom = { x: 195, y: 610 };
-    await dragTo(p, 'offer-oUp', bar, {
+    // zones in one row: the main one on the left 2/3, USE on the right 1/3 (over the bar / above it)
+    const W = await page.evaluate(() => innerWidth);
+    const useX = 12 + ((W - 24 - 8) * 2) / 3 + 8 + (W - 24 - 8) / 6;
+    const mainX = 12 + (W - 24 - 8) / 3;
+    const buyAt = { x: mainX, y: bar.y };
+    const useOverBar = { x: useX, y: bar.y };
+    await dragTo(p, 'offer-oUp', buyAt, {
       hold: HOLD,
       before: async () => {
-        check('an item offer over the bar: BUY (keep it)', (await p.text('zone-shop-buy')).startsWith('BUY'));
-        check('…and BUY & USE waits at the bottom', await p.has('zone-shop-buy-use'));
+        check('an item offer over the bar: BUY (keep it, 2/3)', (await p.text('zone-shop-buy')).startsWith('BUY'));
+        check('…and USE beside it (1/3: buy and use)', (await p.text('zone-shop-buy-use')).startsWith('USE'));
         await shot(p, '03-item-offer-over-buy');
       },
     });
     const s1 = await stored(p);
     check('dropped on BUY: in your bag', s1.items.includes('upgradetoken'));
-    // BUY & USE: the Espresso offer (night only) says so
-    await dragTo(p, 'offer-oEsp', bottom, {
+    // USE (buy and use): the Espresso offer (night only): greyed, it still says USE, nothing happens
+    await dragTo(p, 'offer-oEsp', useOverBar, {
       hold: HOLD,
       before: async () => {
-        check('Espresso over BUY & USE: "Only works at night"', (await p.text('zone-shop-buy-use')).includes('Only works at night'));
+        check('Espresso over USE: greyed, still "USE"', (await p.text('zone-shop-buy-use')) === 'USE');
         await shot(p, '04-buy-use-blocked-night-item');
       },
     });
     check('…nothing bought', !(await stored(p)).shop.offers.find((o) => o.id === 'oEsp').sold);
-    // BUY & USE: a Friend Request offer → a new friend right away (never in the bag)
+    // USE: a Friend Request offer → bought, a new friend right away (never in the bag)
     const f0 = (await stored(p)).friends.length;
     const bag0 = (await stored(p)).items.length;
-    await dragTo(p, 'offer-oFr', bottom, {
+    await dragTo(p, 'offer-oFr', useOverBar, {
       hold: HOLD,
       before: async () => {
-        check('Friend Request over BUY & USE: lit, with its price', (await p.text('zone-shop-buy-use')).startsWith('BUY & USE'));
+        check('Friend Request over USE: lit', (await p.text('zone-shop-buy-use')) === 'USE');
         await shot(p, '04b-buy-and-use');
       },
     });
@@ -106,12 +111,14 @@ module.exports = {
     // use a bag item in the shop: the Upgrade Token (switch the bar to items)
     await p.tap('bar-switch');
     await page.waitForTimeout(500);
-    const under = { x: 195, y: bar.y + 72 };
+    // a bag item's zones: above the bar (over your clout): SELL 2/3, USE 1/3
+    const top = await centreOf(p, 'balance');
+    const under = { x: useX, y: top.y };
     const up0 = levels(await stored(p));
     const tok = (await stored(p)).items.indexOf('upgradetoken');
     await dragTo(p, `bar-item-tile-${tok}`, under, {
       before: async () => {
-        check('dragging a bag item: USE under the bar, lit (it works in the shop); SELL up top', (await p.text('zone-shop-use')) === 'USE' && (await p.has('zone-shop-sell')));
+        check('dragging a bag item: SELL and USE above the bar, USE lit (it works in the shop)', (await p.text('zone-shop-use')) === 'USE' && (await p.has('zone-shop-sell')));
         await shot(p, '05-bag-item-over-use');
       },
     });
@@ -123,7 +130,7 @@ module.exports = {
     const esp = (await stored(p)).items.indexOf('espresso');
     await dragTo(p, `bar-item-tile-${esp}`, under, {
       before: async () => {
-        check('a night item (Espresso): USE shows but grey, "Only at night"', (await p.text('zone-shop-use')).includes('Only at night'));
+        check('a night item (Espresso): USE shows greyed, still "USE"', (await p.text('zone-shop-use')) === 'USE');
         await shot(p, '07-bag-item-use-blocked');
       },
     });
@@ -200,9 +207,9 @@ module.exports = {
     await q.page.waitForTimeout(450); // (it fades in)
     await shot(q, '15-card-popover');
     await hold(q, 'shop-card-hypeit', async () => {
-      check('hold a card a moment: USE shows (and the open popover closed)', (await q.has('pack-use-hint')) && !(await q.has('detail-card-glowup')));
+      check('hold a card a moment: USE shows (and the open popover closed)', (await q.has('zone-pack-take')) && !(await q.has('detail-card-glowup')));
     });
-    check('let go: nothing used, USE gone', (await q.has('shop-card-hypeit')) && !(await q.has('pack-use-hint')));
+    check('let go: nothing used, USE gone', (await q.has('shop-card-hypeit')) && !(await q.has('zone-pack-take')));
     await longPress(q, `pack-post-${hand[3]}`);
     await q.page.waitForTimeout(400);
     check('long-press a post (a popover open): what it is and what it gives, the card\'s closed', (await q.has(`post-info-${hand[3]}`)) && !(await q.has('detail-card-glowup')));
@@ -221,30 +228,32 @@ module.exports = {
     await dragTo(q, 'shop-card-glowup', { x: (await xOf('shop-card-hypeit')) + 10, y: (await centreOf(q, 'shop-card-hypeit')).y });
     await q.page.waitForTimeout(400);
     check('drag a card along the hand: it moves there; nothing used', (await xOf('shop-card-glowup')) > (await xOf('shop-card-hypeit')) && (await xOf('shop-card-hypeit')) < gx + 200 && (await q.has('shop-card-glowup')));
-    const mid = await centreOf(q, 'pack-foot');
+    // USE for this pack's cards: over the bar (as for every pack); a bag item's USE: above the bar
+    const mid = await centreOf(q, 'friends-items-bar');
     await dragTo(q, 'shop-card-filter-flash', mid, {
       before: async () => {
-        check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-use-hint')) === 'Only 1 post');
+        check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-take-words')) === 'Only 1 post');
         await shot(q, '17-use-blocked');
       },
     });
     await dragTo(q, 'shop-card-glowup', mid, {
       before: async () => {
-        check('Glow Up over USE: "USE"', (await q.text('pack-use-hint')) === 'USE');
+        check('Glow Up over USE: "USE"', (await q.text('pack-take-words')) === 'USE');
         await shot(q, '18-use-ready');
       },
     });
-    await q.page.waitForTimeout(250);
-    await shot(q, '19-used-posts-shine');
-    await q.page.waitForTimeout(1200);
+    await q.page.waitForTimeout(700);
+    await shot(q, '19-used-card-crumbles');
+    await q.page.waitForTimeout(1000);
     const d = (await stored(q)).deck;
     check('Glow Up: both posts Rare, 1 pick left', d.find((c) => c.id === hand[0]).rarity === 'rare' && d.find((c) => c.id === hand[1]).rarity === 'rare' && (await q.text('shop-pack-picks')) === 'Pick 1');
     await q.tap('bar-switch');
     await q.page.waitForTimeout(500);
     await q.tap(`pack-post-${hand[2]}`);
-    await dragTo(q, 'bar-item-tile-0', mid, {
+    const above = await centreOf(q, 'balance');
+    await dragTo(q, 'bar-item-tile-0', above, {
       before: async () => {
-        check('a bag feed item (Sharpen) over the pack\'s USE: "USE"', (await q.text('pack-use-hint')) === 'USE');
+        check('a bag feed item (Sharpen) with posts showing: only USE (full width, no SELL), "USE"', (await q.text('zone-shop-use')) === 'USE' && !(await q.has('zone-shop-sell')));
         await shot(q, '20-bag-feed-item-over-use');
       },
     });
@@ -285,7 +294,7 @@ module.exports = {
     });
     check('Dad joined; the pack closed', (await stored(r)).friends.includes('dad') && !(await r.has('shop-pack')));
 
-    // ——— at night: the bar's SELL under it ———
+    // ——— at night: the bar's SELL right above it (as in the shop) ———
     await r.tap('start-night');
     await r.tap('play-night');
     await r.skipTo('like-button');
@@ -293,11 +302,13 @@ module.exports = {
     const a = await centreOf(r, 'bar-friend-cloutchaser');
     await f.down(a.x, a.y);
     await f.move(a.x + 46, a.y + 2);
-    await r.waitFor('zone-sell');
+    await r.waitFor('zone-night-sell');
+    const z = await centreOf(r, 'zone-night-sell');
+    check('night: a friend held: SELL above the bar, full width', z.y < a.y && !(await r.has('zone-night-use')));
     await shot(r, '24-night-friend-drag-sell');
     await f.up();
-    await r.page.waitForTimeout(300);
-    check('night: dropped back in the bar, SELL closes', !(await r.has('drop-zones')));
+    await r.page.waitForTimeout(400);
+    check('night: dropped back in the bar, SELL closes, still your friend', !(await r.has('zone-night-sell')) && (await stored(r)).friends.includes('cloutchaser'));
     cleanEnd(r, check);
     await r.ctx.close();
   },

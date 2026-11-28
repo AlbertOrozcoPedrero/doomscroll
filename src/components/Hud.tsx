@@ -49,11 +49,8 @@ interface Props {
   onReorderFriends?: (order: string[]) => void;
   /** Use the item at this bag index (from the items bar) */
   onUseItem?: (index: number) => void;
-  /** Sell from the bar (dragged onto SELL), and what they sell for */
-  onSellItem?: (index: number) => void;
-  onSellFriend?: (id: string) => void;
-  itemValue?: (key: string) => number;
-  friendValue?: (id: string) => number;
+  /** the friends / items bar's view (the screen measures it to put its drop zones right above it) */
+  barRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
   /** A feed item's pick is open: everything but the friends / items bar is blocked (and items can only be sold) */
   pickOpen?: boolean;
   /** bento layout: the 'what's active' banner lives in the post's bento instead */
@@ -63,7 +60,7 @@ interface Props {
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, onSellItem, onSellFriend, itemValue, friendValue, pickOpen = false, hideBanner = false }: Props) {
+export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   return (
     <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
@@ -134,6 +131,7 @@ export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCo
       {/* (no friends yet: the bar still holds their places, as dashed rings) */}
       {/* friends, or items: a switch slides between them (FriendsItemsBar) */}
       {!!friends && (
+        <View ref={barRef} collapsable={false}>
         <FriendsItemsBar
           friends={friends}
           slots={friendSlots}
@@ -141,12 +139,9 @@ export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCo
           items={night.items}
           itemSlots={getBalance().items.slots}
           onUseItem={(i) => onUseItem?.(i)}
-          onSellItem={(i) => onSellItem?.(i)}
-          onSellFriend={(id) => onSellFriend?.(id)}
-          itemValue={(k) => itemValue?.(k) ?? 0}
-          friendValue={(id) => friendValue?.(id) ?? 0}
           canUse={!pickOpen}
         />
+        </View>
       )}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}

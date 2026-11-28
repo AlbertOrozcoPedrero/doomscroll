@@ -69,7 +69,7 @@ async function held(p, testId, to, name, note) {
   const posts = await p.page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-post-"]')].map((e) => e.getAttribute('data-testid')).filter((id) => !id.endsWith('-on')));
   await p.tap(posts[0]);
   await p.page.waitForTimeout(300);
-  await held(p, 'shop-card-glowup', 'pack-foot', '12-pack-feed-card-over-use', 'the same with a post selected, over USE');
+  await held(p, 'shop-card-glowup', 'friends-items-bar', '12-pack-feed-card-over-use', 'the same with a post selected, over USE');
   await p.tap('bar-switch');
   await p.page.waitForTimeout(500);
   await held(p, 'bar-item-tile-0', NEUTRAL, '13-pack-bag-feed-item', 'Edit pack open: a feed item from your bag held');

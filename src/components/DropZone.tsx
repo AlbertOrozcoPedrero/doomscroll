@@ -98,6 +98,19 @@ export const zoneStyle = (hover: boolean, blocked: boolean, color: { bg: string;
   hover && !blocked && styles.on,
 ];
 
+/**
+ * Where a zone goes across the screen: `full` width, or two side by side in one row: the main one `wide`
+ * (2/3, left: BUY, SELL) and USE `narrow` (1/3, right), with a gap. `margin`: from the screen's edges.
+ */
+export type ZoneSpan = 'full' | 'wide' | 'narrow';
+export function zoneSpan(span: ZoneSpan, screenW: number, margin = 12, gap = 8): ViewStyle {
+  const cw = screenW - margin * 2;
+  const wide = ((cw - gap) * 2) / 3;
+  if (span === 'full') return { left: margin, right: margin };
+  if (span === 'wide') return { left: margin, width: wide, right: undefined };
+  return { left: margin + wide + gap, width: cw - wide - gap, right: undefined };
+}
+
 export const ZONE_COLORS = {
   sell: { bg: 'rgba(60,32,96,0.94)', border: '#c08bff' },
   buy: { bg: 'rgba(16,72,44,0.94)', border: '#3ddc84' },

@@ -4,10 +4,10 @@
  *   Tap it: it slides to the left end, the friends slide out to the left and your items slide in after it;
  *   the switch now shows the friends icon. Tap again: back the other way. A quick slide (~220 ms, native driver).
  * The items: one per slot (3), the free ones as dashed rounded squares (like the friends' dashed rings).
- * Tap an item: its card (name, rarity, what it does) with Use.
- * Drag and drop (Balatro): while you drag a friend or an item, drop zones show under the bar: SELL (+clout)
- * and, for items, USE. Drop it there to sell / use it; anywhere else it goes back. Friends still reorder by
- * dragging along the bar. While a feed item's pick is open only selling works (`canUse` false).
+ * Tap an item: its card (name, rarity, what it does), with Use when `onUseItem` is given (at night).
+ * Drag and drop (Balatro): every drag is told to the screen (state/drag.ts), which shows its drop zones
+ * (DropZone: SELL, USE, above the bar); what you hold follows your finger (DragGhost), the original stays,
+ * dimmed. Friends still reorder by dragging along the bar.
  */
 import { LiftShadow } from './LiftShadow';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,9 +28,6 @@ const SLOT = SIZE + 10; // same as FriendsBar
 /** an item in the bar: a mini card (the same card as in the shop / a pack), as tall as a friend's ring */
 const MINI_W = Math.round((SIZE + 6) / CARD_RATIO);
 const SLIDE_MS = 220;
-/** drop zones, in bar coordinates measured down from the bar's middle */
-const ZONE_TOP = SLOT * 0.9;
-const ZONE_H = 120;
 const DRAG_START = 6;
 
 type Zone = 'use' | 'sell';
@@ -115,12 +112,7 @@ export function FriendsItemsBar({
   items,
   itemSlots,
   onUseItem,
-  onSellItem,
-  onSellFriend,
-  itemValue,
-  friendValue,
   canUse = true,
-  zones = 'below',
 }: {
   friends: string[];
   slots: number;
@@ -128,25 +120,14 @@ export function FriendsItemsBar({
   items: string[];
   /** bag size (balance → items.slots) */
   itemSlots: number;
-  onUseItem: (index: number) => void;
-  onSellItem: (index: number) => void;
-  onSellFriend: (id: string) => void;
-  /** clout an item / a friend sells for */
-  itemValue: (key: string) => number;
-  friendValue: (id: string) => number;
+  /** an item's details get a Use button (night) */
+  onUseItem?: (index: number) => void;
   /** items can be used (not while a feed item's pick is open) */
   canUse?: boolean;
-  /**
-   * 'below': SELL / USE under the bar (the night). 'outside': the screen places its own drop zones
-   * (state/drag.ts + DropZone), e.g. the shop's SELL by your clout; the bar only tells it what you drag.
-   */
-  zones?: 'below' | 'outside';
 }) {
   const [mode, setMode] = useState<'friends' | 'items'>('friends');
   const [width, setWidth] = useState(0);
   const [tip, setTip] = useState<{ key: string; index: number; anchor: Anchor | null } | null>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const [hover, setHover] = useState<Zone | null>(null);
   // 0 = friends showing (switch on the right), 1 = items showing (switch on the left)
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -160,70 +141,30 @@ export function FriendsItemsBar({
   const itemsOpacity = t.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] });
   const showItems = mode === 'items';
 
-  /** which drop zone is under (x, y) for what you're dragging */
-  const zoneAt = (d: Drag, x: number, y: number): Zone | null => {
-    if (y < ZONE_TOP || y > ZONE_TOP + ZONE_H || x < 0 || x > w) return null;
-    if (d.kind === 'friend' || !canUse) return 'sell';
-    return x < w / 2 ? 'use' : 'sell';
-  };
-  // every drag is also told to the screen (state/drag.ts): zones it places elsewhere can take it
+  // every drag is told to the screen (state/drag.ts): its drop zones take it
   const payload = (d: Drag): DragPayload => (d.kind === 'friend' ? d : { kind: 'item', index: d.index, key: items[d.index] });
-  const move = (d: Drag, x: number, y: number, pageX = 0, pageY = 0) => {
+  const move = (d: Drag, pageX = 0, pageY = 0) => {
     const g = useDrag.getState();
     if (!g.drag) g.start(payload(d), pageX, pageY);
     else g.move(pageX, pageY);
-    if (zones === 'outside') return;
-    setDrag(d);
-    setHover(zoneAt(d, x, y));
   };
-  const drop = (d: Drag, x: number, y: number): boolean => {
-    if (zones === 'outside') return useDrag.getState().end();
-    useDrag.getState().cancel();
-    const z = zoneAt(d, x, y);
-    setDrag(null);
-    setHover(null);
-    if (!z) return false;
-    if (d.kind === 'friend') onSellFriend(d.id);
-    else if (z === 'use') onUseItem(d.index);
-    else onSellItem(d.index);
-    return true;
-  };
-  const value = drag ? (drag.kind === 'friend' ? friendValue(drag.id) : items[drag.index] ? itemValue(items[drag.index]) : 0) : 0;
-  const twoZones = drag?.kind === 'item' && canUse;
+  const drop = (): boolean => useDrag.getState().end();
 
   const shownItems = Math.max(items.length, Math.min(itemSlots, 6));
   return (
     <View style={[styles.bar, { height: SLOT }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} testID="friends-items-bar">
-      {/* drop zones (only while dragging): USE (items) and SELL */}
-      {drag && (
-        <View pointerEvents="none" style={[styles.zones, { top: SLOT / 2 + ZONE_TOP, height: ZONE_H, width: w }]} testID="drop-zones">
-          {twoZones && (
-            <View style={[styles.zone, styles.useZone, hover === 'use' && styles.zoneOn]} testID="zone-use">
-              <Icon name="check" size={22} color="#fff" shadow={false} />
-              <Text style={styles.zoneText}>USE</Text>
-            </View>
-          )}
-          <View style={[styles.zone, styles.sellZone, hover === 'sell' && styles.zoneOn]} testID="zone-sell">
-            <Text style={styles.zoneText}>SELL</Text>
-            <IconText style={styles.zoneValue}>+{value} 👑</IconText>
-          </View>
-        </View>
-      )}
       {/* friends (drag along the bar to reorder, down onto SELL to sell); out to the left while items show */}
       <Animated.View style={[styles.layer, { top: -6, opacity: friendsOpacity, transform: [{ translateX: friendsX }] }]} pointerEvents={showItems ? 'none' : 'box-none'}>
         <FriendsBar
           friends={friends}
           slots={slots}
           onReorder={onReorder}
-          ghost={zones === 'outside'}
-          onDrag={(id, x, y, pageX, pageY) => {
-            if (id) return move({ kind: 'friend', id }, x, y, pageX, pageY);
+          ghost
+          onDrag={(id, _x, _y, pageX, pageY) => {
+            if (id) return move({ kind: 'friend', id }, pageX, pageY);
             useDrag.getState().cancel(); // (dropped back in the bar: no zone took it)
-            // the drag ended (dropped back in the bar, or anywhere): close the drop zones
-            setDrag(null);
-            setHover(null);
           }}
-          onDrop={(id, x, y) => drop({ kind: 'friend', id }, x, y)}
+          onDrop={() => drop()}
         />
       </Animated.View>
       {/* items: in from the right, after the switch */}
@@ -235,11 +176,11 @@ export function FriendsItemsBar({
               <View key={`i${i}-${key}`} testID={`bar-item-${i}`}>
                 <DraggableItem
                   itemKey={key}
-                  ghost={zones === 'outside'}
+                  ghost
                   x={SLOT + i * SLOT + SLOT / 2}
                   onTap={(anchor) => setTip((t) => (t?.index === i ? null : { key, index: i, anchor }))}
-                  onMove={(x, y, px, py) => move({ kind: 'item', index: i }, x, y, px, py)}
-                  onEnd={(x, y) => drop({ kind: 'item', index: i }, x, y)}
+                  onMove={(_x, _y, px, py) => move({ kind: 'item', index: i }, px, py)}
+                  onEnd={() => drop()}
                   testID={`bar-item-tile-${i}`}
                 />
               </View>
@@ -268,13 +209,13 @@ export function FriendsItemsBar({
           <ItemRow
             itemKey={tip.key}
             trailing={
-              canUse && zones === 'below' ? (
+              canUse && onUseItem ? (
                 <Pressable
                   style={styles.use}
                   onPress={() => {
                     const i = tip.index;
                     setTip(null);
-                    onUseItem(i);
+                    onUseItem?.(i);
                   }}
                   testID="item-tip-use"
                 >
@@ -300,13 +241,6 @@ const styles = StyleSheet.create({
   switch: { width: SIZE + 4, height: SIZE + 4, borderRadius: (SIZE + 4) / 2, backgroundColor: 'rgba(14,12,24,0.75)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   badgeText: { color: '#fff', fontWeight: '900', fontSize: 10 },
-  zones: { position: 'absolute', left: 0, flexDirection: 'row', gap: 10 },
-  zone: { flex: 1, borderRadius: 18, borderWidth: 2, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  useZone: { backgroundColor: 'rgba(61,220,132,0.18)', borderColor: '#3ddc84' },
-  sellZone: { backgroundColor: 'rgba(192,139,255,0.18)', borderColor: '#c08bff' },
-  zoneOn: { borderStyle: 'solid', transform: [{ scale: 1.04 }] },
-  zoneText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
-  zoneValue: { color: '#fff', fontWeight: '800', fontSize: 15 },
   tip: { position: 'absolute', top: 150, left: 16, right: 16, backgroundColor: 'rgba(16,14,28,0.97)', borderRadius: 14, padding: 12, borderWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff' },
   tipName: { color: '#fff', fontWeight: '900', fontSize: 15 },
   use: { backgroundColor: colors.accent, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 9 },

@@ -1,6 +1,6 @@
-/** An open pack in the shop (in place of the grid): posts to select, tarot cards and bag feed items used in the middle. */
+/** An open pack in the shop (in place of the grid): posts to select; tarot cards and bag feed items used through `packUse` (the screen's USE zones). */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { ShopPack } from '../ShopPack';
+import { packUse, ShopPack } from '../ShopPack';
 import { describeChoice, OpenPack, PACK_MAP, packHand } from '../../game/shop';
 import { useDrag } from '../../state/drag';
 import { makeSave } from '../../../test/fixtures';
@@ -16,35 +16,22 @@ function setup(keys: string[], packId = 'edits', items: string[] = []) {
   return { save, open, fns, hand: packHand(save) };
 }
 
-/** drop the thing in hand on the middle (jest can't measure: USE's rect is set by hand) */
-async function dropOnUse() {
-  await act(async () => {
-    useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
-    useDrag.getState().move(-999, -999);
-    useDrag.getState().move(150, 40);
-  });
-  await act(async () => void useDrag.getState().end());
-}
-
-it('an Edit pack shows 8 posts; tapped posts only rise (no ring, no preview); drag a tarot card onto USE: it says what it needs', async () => {
+it('an Edit pack shows 8 posts; tapped posts only rise (no ring, no preview); a tarot card: USE says what it needs, then it\'s used up', async () => {
   const { save, open, fns, hand } = setup(['glowup', 'filter-flash']);
   await render(<ShopPack open={open} save={save} {...fns} />);
   expect(screen.getAllByTestId(/^pack-post-[a-z]+-\d+$/)).toHaveLength(8);
-  expect(screen.queryByTestId('zone-pack-use')).toBeNull(); // nothing held: no USE, no tap-to-use
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[0]}`));
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[1]}`));
   expect(screen.getByTestId(`pack-post-${hand[0]}-on`)).toBeTruthy();
-  await act(async () => useDrag.getState().start({ kind: 'card', key: 'filter-flash', choiceKind: 'items' }, 10, 10));
-  expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('Only 1 post');
+  const flash = { kind: 'card' as const, key: 'filter-flash', choiceKind: 'items' };
+  expect(packUse.why(flash)).toBe('Only 1 post');
   // (the posts don't show what they'd become)
   expect(screen.queryByTestId(`pack-post-${hand[0]}-seal-relatable`)).toBeNull();
-  await dropOnUse();
-  expect(fns.onUseTarot).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[1]}`));
-  await act(async () => useDrag.getState().start({ kind: 'card', key: 'filter-flash', choiceKind: 'items' }, 10, 10));
-  expect(screen.getByTestId('pack-use-hint')).toHaveTextContent('USE');
-  await dropOnUse();
-  expect(fns.onUseTarot).not.toHaveBeenCalled(); // the posts shine first
+  expect(packUse.why(flash)).toBeNull();
+  await act(async () => packUse.drop(flash));
+  expect(fns.onUseTarot).not.toHaveBeenCalled(); // it's used up first (the posts shine)
+  expect(screen.getByTestId('consuming-filter-flash')).toBeTruthy();
   await act(async () => jest.advanceTimersByTime(1600));
   expect(fns.onUseTarot).toHaveBeenCalledWith(expect.objectContaining({ key: 'filter-flash' }), [hand[0]]);
   expect(fns.onPick).not.toHaveBeenCalled();
@@ -57,7 +44,7 @@ it('tap a card: a popover with what it does; long-press a post: what it is and w
   await fireEvent(screen.getByTestId('shop-card-glowup'), 'accessibilityTap');
   await act(async () => jest.advanceTimersByTime(100));
   expect(screen.getByTestId('detail-card-glowup')).toBeTruthy();
-  expect(screen.getByTestId('drag-hint')).toHaveTextContent(/drag it down onto the pack/);
+  expect(screen.getByTestId('drag-hint')).toHaveTextContent(/drag it onto your bar to use it/);
   await fireEvent.press(screen.getByTestId('pack-detail-close'));
   await fireEvent(screen.getByTestId(`pack-post-${hand[0]}`), 'longPress');
   await act(async () => jest.advanceTimersByTime(100));
@@ -65,34 +52,27 @@ it('tap a card: a popover with what it does; long-press a post: what it is and w
   expect(screen.getByTestId(`post-info-values-${hand[0]}`)).toHaveTextContent(/\d+–\d+/);
 });
 
-it('a feed item from your bag can be dragged onto USE too (it says what it needs)', async () => {
+it('a feed item from your bag can be used on the selected posts too (USE says what it needs)', async () => {
   const { save, open, fns, hand } = setup(['glowup'], 'edits', ['espresso', 'filter-sharpen']);
   await render(<ShopPack open={open} save={save} {...fns} />);
-  // not a feed item: USE doesn't show for it
-  await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 10, 10));
-  expect(screen.queryByTestId('zone-pack-use')).toBeNull();
-  await act(async () => useDrag.getState().cancel());
+  const sharpen = { kind: 'item' as const, index: 1, key: 'filter-sharpen' };
+  expect(packUse.why(sharpen)).toMatch(/^Select/);
   await fireEvent.press(screen.getByTestId(`pack-post-${hand[2]}`));
-  await act(async () => useDrag.getState().start({ kind: 'item', index: 1, key: 'filter-sharpen' }, 10, 10));
-  expect(screen.getByTestId('zone-pack-use')).toHaveTextContent('USE');
-  await act(async () => {
-    useDrag.getState().setRect('pack-use', { x: 0, y: 0, w: 300, h: 80 });
-
-    useDrag.getState().move(-999, -999); // (the finger comes from outside the zone: it's armed)
-    useDrag.getState().move(150, 40);
-  });
-  await act(async () => void useDrag.getState().end());
+  expect(packUse.why(sharpen)).toBeNull();
+  await act(async () => packUse.drop(sharpen));
   await act(async () => jest.advanceTimersByTime(1600));
   expect(fns.onUseBagItem).toHaveBeenCalledWith(1, [hand[2]]);
 });
 
-it('a pack without posts (Boost): no USE here (its cards are used over your bar: the screen\'s zone); Skip skips', async () => {
-  const { save, open, fns } = setup(['pets'], 'category');
+it('a Boost card: used up through packUse (the screen\'s USE over your bar); Skip skips', async () => {
+  const { save, open, fns } = setup(['pets:see'], 'category');
   await render(<ShopPack open={open} save={save} {...fns} />);
   expect(screen.queryByTestId('pack-hand')).toBeNull();
-  await act(async () => useDrag.getState().start({ kind: 'card', key: 'pets', choiceKind: 'category' }, 10, 10));
-  expect(screen.queryByTestId('zone-pack-use')).toBeNull();
-  await act(async () => void useDrag.getState().cancel());
+  const card = { kind: 'card' as const, key: 'pets:see', choiceKind: 'category' };
+  expect(packUse.why(card)).toBeNull();
+  await act(async () => packUse.drop(card));
+  await act(async () => jest.advanceTimersByTime(1600));
+  expect(fns.onPick).toHaveBeenCalledWith(expect.objectContaining({ key: 'pets:see' }));
   await fireEvent.press(screen.getByTestId('pack-skip'));
   expect(fns.onSkip).toHaveBeenCalled();
 });

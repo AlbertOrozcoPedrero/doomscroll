@@ -90,20 +90,17 @@ module.exports = {
     await p.tap('menu-continue');
     await p.waitFor('shop-pack');
     check('an open pack survives a reload', true);
-    // take cards: friends / items onto the bar, the rest into the middle (tarot cards: a post first)
+    // take cards: every card goes onto the bar (ADD FRIEND / TO YOUR BAG / USE; tarot cards: a post first)
     for (let round = 0; round < 6 && (await p.has('shop-pack')); round++) {
       await page.waitForTimeout(700); // dealt
       const card = await page.evaluate(() => document.querySelector('[data-testid^="shop-card-"]')?.getAttribute('data-testid'));
       if (!card) break;
       const post = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-post-"]')].map((e) => e.getAttribute('data-testid')).find((id) => !id.endsWith('-on')));
       if (post) await p.tap(post);
-      const mid = await centreOf(p, 'pack-foot');
       const f = finger(p);
       const c = await centreOf(p, card);
       await f.down(c.x, c.y);
       await f.move(barAt.x, barAt.y, 12);
-      await page.waitForTimeout(150);
-      if (!(await p.has('zone-pack-take'))) await f.move(mid.x, mid.y, 12);
       await page.waitForTimeout(150);
       await f.up();
       await page.waitForTimeout(1300); // (a feed card: the posts shine first)

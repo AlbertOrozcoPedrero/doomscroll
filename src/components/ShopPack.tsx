@@ -23,7 +23,6 @@ import { DeckCard, SaveData } from '../game/types';
 import { colors } from '../theme';
 import { DragPayload, useDrag } from '../state/drag';
 import { HOLD_MS } from './DragSource';
-import { DropZone, ZONE_COLORS, zoneStyle, ZoneWords } from './DropZone';
 import { after, DeckCardTile, PostInfo } from './DeckCards';
 import { RichText, TagChip } from './Chips';
 import { FilterChip } from './FilterLook';
@@ -155,13 +154,15 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
 const CONSUME = { hide: 220, toCentre: 380, still: 240, pulse: 360, crumble: 620, back: 260 };
 const USED_BIG = 1.3;
 
-// the screen's USE over your bar (packs without posts) uses a card up through the open pack
-let consumeHook: ((key: string, commit: () => void) => void) | null = null;
-/** Use up a card of the open pack (its animation, then `commit`); straight to `commit` if no pack is on screen */
-export function consumeCard(key: string, commit: () => void) {
-  if (consumeHook) consumeHook(key, commit);
-  else commit();
-}
+// The screen's USE zones go through the open pack: a card used up (boosts, account upgrades, tarot cards on the
+// selected posts) or a feed item from your bag on the selected posts. The pack on screen registers how.
+type PackUse = { why: (d: DragPayload) => string | null; drop: (d: DragPayload) => void };
+let packUseHook: PackUse | null = null;
+/** USE with the open pack: why it can't take `d` now (null: it can), and using it (its animation plays first) */
+export const packUse: PackUse = {
+  why: (d) => (packUseHook ? packUseHook.why(d) : 'No pack open'),
+  drop: (d) => packUseHook?.drop(d),
+};
 
 /** posts slide in from the right, quickly, one after another */
 const POST_IN_MS = 200;
@@ -300,14 +301,6 @@ export function ShopPack({
     });
     setTimeout(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), CONSUME.toCentre + CONSUME.still + 60);
   };
-  const consumeRef = useRef(consume);
-  consumeRef.current = consume;
-  useEffect(() => {
-    consumeHook = (k, commit) => consumeRef.current(k, commit);
-    return () => {
-      consumeHook = null;
-    };
-  }, []);
   const [detail, setDetail] = useState<{ what: 'card' | 'post'; key: string; anchor: Anchor | null } | null>(null);
   const drag = useDrag((s) => s.drag);
   const heldKey = drag?.kind === 'card' ? drag.key : null;
@@ -372,10 +365,8 @@ export function ShopPack({
     }, APPLY_MS);
   };
 
-  // USE over the pack's name (packs with posts): tarot cards, boosts and feed items from your bag (drag and drop
-  // only). Packs without posts use their boosts over your bar (the screen's zone)
-  const usesMiddle = (d: DragPayload) =>
-    hand.length > 0 && ((d.kind === 'card' && !cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key })) || (d.kind === 'item' && !!itemDeckChange(d.key)));
+  // USE (the screen's zones, over / above your bar): boosts, account upgrades and tarot cards of this pack, and feed
+  // items from your bag on the selected posts (drag and drop only)
   const middleWhy = (d: DragPayload): string | null => {
     if (applied) return 'Wait…';
     if (d.kind === 'item') return bagItemBlock(save, d.index, posts);
@@ -403,6 +394,15 @@ export function ShopPack({
     } else consume(c.key, () => onPick(c));
   };
 
+  const useRef_ = useRef({ why: middleWhy, drop: dropMiddle });
+  useRef_.current = { why: middleWhy, drop: dropMiddle };
+  useEffect(() => {
+    packUseHook = { why: (d) => useRef_.current.why(d), drop: (d) => useRef_.current.drop(d) };
+    return () => {
+      packUseHook = null;
+    };
+  }, []);
+
   const detailCard = detail?.what === 'card' ? choices.find((c) => c.key === detail.key) : null;
   const detailPost = detail?.what === 'post' ? save.deck.find((d) => d.id === detail.key) : null;
 
@@ -410,7 +410,27 @@ export function ShopPack({
   return (
     // (nothing to touch while a card is being used up)
     <View style={styles.wrap} testID="shop-pack" pointerEvents={consuming ? 'none' : 'auto'} onLayout={(e) => setSpace(e.nativeEvent.layout.height)}>
-      {/* posts of your feed: on top, they slide in from the right */}
+      {/* its cards, on top: drag one along the row to move it, up onto your bar to take it or use it */}
+      <View ref={cardsRow} collapsable={false} onLayout={measureCards} style={[styles.cards, { width: rowW, height: cardH }]} testID="pack-cards">
+        {choices.map((c, i) => (
+          <PackCard
+            key={c.key}
+            c={c}
+            w={w}
+            x={consuming === c.key ? (rowW - w) / 2 : cardX0 + i * cardStep}
+            index={i}
+            count={choices.length}
+            held={heldKey === c.key}
+            fx={{ consuming: consuming === c.key, grow, pulse, fly, others }}
+            onTap={(anchor) => setDetail((d) => (d?.what === 'card' && d.key === c.key ? null : { what: 'card', key: c.key, anchor }))}
+            onMove={(px, py) => cardMoved(c.key, px, py)}
+          />
+        ))}
+        {consuming && <Crumble t={fly} x={rowW / 2} y={(w * 1.42) / 2} w={w * USED_BIG} h={w * 1.42 * USED_BIG} rarity={choices.find((c) => c.key === consuming)?.rarity} />}
+      </View>
+
+
+      {/* posts of your feed: under the cards, they slide in from the right */}
       {hand.length > 0 && (
         <View style={styles.handWrap} testID="pack-hand">
           <View style={[styles.hand, { width: rowW, height: 16 + rows * rowStep - GAP }]}>
@@ -440,28 +460,9 @@ export function ShopPack({
         </View>
       )}
 
-      {/* its cards: drag one along the row to move it, down onto USE to use it, up onto your bar to take it */}
-      <View ref={cardsRow} collapsable={false} onLayout={measureCards} style={[styles.cards, { width: rowW, height: cardH }]} testID="pack-cards">
-        {choices.map((c, i) => (
-          <PackCard
-            key={c.key}
-            c={c}
-            w={w}
-            x={consuming === c.key ? (rowW - w) / 2 : cardX0 + i * cardStep}
-            index={i}
-            count={choices.length}
-            held={heldKey === c.key}
-            fx={{ consuming: consuming === c.key, grow, pulse, fly, others }}
-            onTap={(anchor) => setDetail((d) => (d?.what === 'card' && d.key === c.key ? null : { what: 'card', key: c.key, anchor }))}
-            onMove={(px, py) => cardMoved(c.key, px, py)}
-          />
-        ))}
-        {consuming && <Crumble t={fly} x={rowW / 2} y={(w * 1.42) / 2} w={w * USED_BIG} h={w * 1.42 * USED_BIG} rarity={choices.find((c) => c.key === consuming)?.rarity} />}
-      </View>
-
       <View style={{ flex: 1 }} />
 
-      {/* the pack: name, picks, Skip; USE covers it while you hold something that's used here */}
+      {/* the pack: name, picks, Skip */}
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]} testID="pack-foot">
         <View style={styles.head}>
           <View style={{ alignItems: 'center', flexShrink: 1 }}>
@@ -472,20 +473,13 @@ export function ShopPack({
             <Text style={styles.skipText}>{open.taken.length ? 'Done' : 'Skip'}</Text>
           </Pressable>
         </View>
-        <DropZone id="pack-use" shows={usesMiddle} why={middleWhy} onDrop={dropMiddle} style={[StyleSheet.absoluteFill, { bottom: insets.bottom + 8, top: 4, left: 12, right: 12 }]}>
-          {({ hover, why }) => (
-            <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-              <ZoneWords label={why ?? 'USE'} testID="pack-use-hint" />
-            </View>
-          )}
-        </DropZone>
       </View>
 
       <Popover anchor={detail ? detail.anchor ?? { x: 150, y: 260, w: 80, h: 80 } : null} onClose={() => setDetail(null)} testID="pack-detail">
         {detailCard && (
           <>
             <ChoiceRow kind={detailCard.kind} keyId={detailCard.key} save={save} testID={`detail-card-${detailCard.key}`} />
-            <DragHintLine text={cardGoesToBar(detailCard) ? 'Drag it onto your bar to take it' : isTarot(detailCard) ? 'Select posts, then drag it down onto the pack' : hand.length ? 'Drag it down onto the pack to use it' : 'Drag it up onto your bar to use it'} />
+            <DragHintLine text={cardGoesToBar(detailCard) ? 'Drag it onto your bar to take it' : isTarot(detailCard) ? 'Select posts, then drag it onto your bar to use it' : 'Drag it onto your bar to use it'} />
           </>
         )}
         {detailPost && <PostInfo save={save} card={detailPost} />}
@@ -501,11 +495,11 @@ const styles = StyleSheet.create({
   sub: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },
   skip: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 18, backgroundColor: '#1d1c29' },
   skipText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  cards: { alignSelf: 'center', marginTop: 22 },
+  cards: { alignSelf: 'center', marginTop: 12 },
   foot: { paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
   useText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
   useSub: { color: '#fff', fontWeight: '700', fontSize: 12, opacity: 0.9 },
-  handWrap: { paddingHorizontal: 16, gap: 8, alignItems: 'center' },
+  handWrap: { paddingHorizontal: 16, gap: 8, alignItems: 'center', marginTop: 18 },
   hand: { marginTop: 2 },
   usedRing: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 18, borderWidth: 3, borderColor: '#ffcc33' },
   postSlot: { position: 'absolute', top: 0, left: 0 },
