@@ -10,6 +10,7 @@
  * long-press a post to see what it is and what it gives. A feed item from your bag can be dragged onto USE too
  * (it doesn't take a pick). Use it or lose it: tarot cards never go to the bag from a pack.
  */
+import { LiftShadow } from './LiftShadow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -247,6 +248,7 @@ function HandPost({ card, size, x, y, index, on, lit, onTap, onInfo, onDrag, onD
   return (
     <Animated.View {...pan.panHandlers} style={[styles.postSlot, { left: pos.x, top: pos.y, zIndex: lifted ? 10 : 1 }]} testID={`slot-pack-post-${card.id}`}>
       <Animated.View style={{ transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }, { scale: lifted ? 1.12 : 1 }] }}>
+        {lifted && <LiftShadow w={size} h={size * 1.3} r={7} />}
         <Pressable
           ref={view}
           onPress={onTap}

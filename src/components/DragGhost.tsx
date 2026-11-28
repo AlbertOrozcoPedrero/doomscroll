@@ -4,6 +4,7 @@
  * It looks the same as where it came from: a card (GameCard) for items, friends, boosts; a pack's art for a pack.
  * A screen renders one <DragGhost /> last. `save` names what a pack / card / offer is.
  */
+import { LiftShadow } from './LiftShadow';
 import { StyleSheet, View } from 'react-native';
 import { useDrag } from '../state/drag';
 import { PackArt } from './PackArt';
@@ -31,11 +32,13 @@ export function DragGhost({ save }: { save: SaveData }) {
   }
   return (
     <View pointerEvents="none" style={[styles.ghost, { left: at.x - W / 2, top: at.y - H / 2 }]} testID="drag-ghost">
+      {/* lifted: its shadow falls on the screen below */}
+      <LiftShadow w={W} h={H} r={W * 0.13} />
       {art}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  ghost: { position: 'absolute', width: W, height: H, alignItems: 'center', justifyContent: 'center', zIndex: 100, elevation: 20, transform: [{ scale: 1.1 }, { rotate: '-6deg' }], shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
+  ghost: { position: 'absolute', width: W, height: H, alignItems: 'center', justifyContent: 'center', zIndex: 100, elevation: 20, transform: [{ scale: 1.1 }, { rotate: '-6deg' }], },
 });

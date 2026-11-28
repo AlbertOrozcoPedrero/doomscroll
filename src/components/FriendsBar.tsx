@@ -4,6 +4,7 @@
  * swaps them, dropping inside the bar keeps the new order; let go anywhere else and it all snaps back.
  * Tap an avatar: its friend card (avatar, rarity, level, effect) in a tooltip under the bar.
  */
+import { LiftShadow } from './LiftShadow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -113,6 +114,8 @@ function Avatar({
   return (
     <Animated.View {...pan.panHandlers} style={[styles.slot, { opacity: ghost && up ? 0.3 : 1, zIndex: up ? 10 : 1, transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }]} testID={`bar-friend-${id}`}>
       {/* (takes no touches: the gesture's position must be the slot's) */}
+      {/* in your hand (moved itself, not a ghost): its shadow under it */}
+      {up && !ghost && <LiftShadow w={SIZE + 6} h={SIZE + 6} r={(SIZE + 6) / 2} dx={(SLOT - SIZE - 6) / 2 + 6} dy={(SLOT - SIZE - 6) / 2 + 12} />}
       <View pointerEvents="none">
         <FriendAvatar id={id} size={SIZE} showName={false} rarityRing />
       </View>

@@ -9,6 +9,7 @@
  * and, for items, USE. Drop it there to sell / use it; anywhere else it goes back. Friends still reorder by
  * dragging along the bar. While a feed item's pick is open only selling works (`canUse` false).
  */
+import { LiftShadow } from './LiftShadow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FriendsBar } from './FriendsBar';
@@ -99,6 +100,7 @@ function DraggableItem({ itemKey, x, ghost, onTap, onMove, onEnd, testID }: { it
   return (
     // (VoiceOver / TalkBack: activating the item is a tap, so its details and Use can be reached without dragging)
     <Animated.View ref={view} collapsable={false} {...pan.panHandlers} style={[styles.itemSlot, { opacity: ghost && up ? 0.3 : 1, zIndex: 10, transform: pos.getTranslateTransform() }]} accessible accessibilityRole="button" accessibilityLabel={itemInfo(itemKey).name} onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))} testID={testID}>
+      {up && !ghost && <LiftShadow w={MINI_W} h={MINI_W * CARD_RATIO} r={5} dx={(SLOT - MINI_W) / 2 + 6} dy={(SLOT - MINI_W * CARD_RATIO) / 2 + 12} />}
       <View pointerEvents="none">
         <GameCard c={itemCard(itemKey)} w={MINI_W} mini testID={`bar-card-${itemKey}`} />
       </View>
