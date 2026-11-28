@@ -27,6 +27,8 @@ const out =
   variant === 'shop' ? fixedOffers(ensureShop({ ...base, friends: [...base.friends, 'plug', 'cloutchaser'], items: ['mysterypack', 'espresso'], clout: 20 }))
   : variant === 'tarot' ? withPack('edits-trending', ['glowup', 'filter-flash', 'hypeit'], 2)
   : variant === 'tarot-only' ? withPack('tags', ['onrepeat', 'goviral'], 1)
+  : variant === 'boost-pack' ? withPack('category', ['pets:see', 'food:like', 'travel:see'], 1)
+  : variant === 'items-pack' ? withPack('items', ['espresso', 'likecoupon', 'dopaminehit'], 1)
   : variant === 'friends-pack' ? withPack('friends', ['dad', 'gambler', 'stan'], 1, { friends: [...base.friends, ...full] })
   : base;
 console.log(JSON.stringify(out));
