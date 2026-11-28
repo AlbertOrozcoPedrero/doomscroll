@@ -196,7 +196,7 @@ module.exports = {
     await q.waitFor('shop-pack');
     await q.page.waitForTimeout(1200);
     const hand = await postIds(q);
-    check('Edit pack: cards drawn (no effect text), 8 posts', hand.length === 8 && (await q.has('effect-art-glowup')));
+    check('Edit pack: cards show their name (no effect text), 8 posts', hand.length === 8 && (await q.text('shop-card-glowup')).includes('Glow Up'));
     await q.tap(`pack-post-${hand[0]}`);
     await q.tap(`pack-post-${hand[1]}`);
     await q.page.waitForTimeout(400);

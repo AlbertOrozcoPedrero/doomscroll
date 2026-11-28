@@ -4,18 +4,16 @@
  * then Confirm to take the selected ones; Skip leaves the pack. Drag a card to move it: hovering another
  * card swaps the two (that card slides into the empty place). Moving cards is just for fun.
  */
-import { EffectArt } from './EffectArt';
+import { CardFrame, cardTypeOf, CARD_LOOK } from './CardLook';
 import { Crumble } from './Crumble';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { FRIEND_MAP, friendText } from '../game/friends';
 import { Choice, describeChange, OpenPack, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
-import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
-import { FriendAvatar, RarityBadge } from './Friends';
-import { Glyph, UpgradeGlyph } from './Icons';
+import { colors } from '../theme';
+import { FriendAvatar } from './Friends';
 import { arcOffsets, BagStandIn, bagSpotFallback, bagTarget } from './ItemFly';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from './Chips';
@@ -24,13 +22,6 @@ const ND = Platform.OS !== 'web';
 const haptic = (f: () => Promise<void>) => {
   if (Platform.OS !== 'web') f().catch(() => {});
 };
-const EDGE: Record<string, [string, string]> = {
-  common: ['#3a3a4d', '#24242f'],
-  uncommon: ['#9bf0bf', '#1f9d57'],
-  rare: ['#9cc0ff', '#2f5fe0'],
-  legend: ['#fff1a8', '#ffb300'],
-};
-const GOLD: [string, string] = ['#fff1a8', '#ffb300'];
 /** a drag starts once the finger moves this far (less is a tap) */
 const DRAG_START = 6;
 /** how far floating cards bob up / down */
@@ -64,38 +55,25 @@ export function ringSlots(n: number, cx: number, cy: number, r: number): P[] {
   });
 }
 
-/** the card's drawing: the same as on every card (EffectArt) */
-function MiniArt({ c, size }: { c: Choice; size: number }) {
-  if (c.kind === 'friends' || c.kind === 'items' || c.kind === 'edits' || c.kind === 'tags') return <EffectArt c={c} size={size * 1.4} />;
-  return (
-    <View>
-      {c.kind === 'phone' || c.kind === 'category' ? <UpgradeGlyph emoji={c.icon} size={size * 0.7} /> : <Glyph emoji={c.icon} size={size * 0.7} />}
-      {c.rarity && c.rarity in RARITY_SCALE && (
-        <View style={{ position: 'absolute', left: -4, top: -4 }}>
-          <RarityBadge rarity={c.rarity as RarityName} size={18} />
-        </View>
-      )}
-    </View>
-  );
-}
-
 /** "Reveal", not "Reveal · Lvl 2/5" (the effect line says what changes) */
 const shortName = (c: Choice) => (c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title.split(' · ')[0]);
 
-/** The card itself: rarity edge (gold when selected), name, icon, effect */
+/** The card itself: its type's frame (CardLook), its name in the window, its effect at the bottom; a gold ring when selected */
 export function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.ReactNode; selected?: boolean; w: number }) {
+  const type = cardTypeOf(c.kind, c.key);
   return (
-    <LinearGradient colors={selected ? GOLD : EDGE[c.rarity ?? 'common'] ?? EDGE.common} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.edge} testID={selected ? `float-selected-${c.key}` : undefined}>
-      <View style={[styles.card, selected && styles.cardOn]}>
-        <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-          {shortName(c)}
-        </Text>
-        <View style={styles.art}>
-          <MiniArt c={c} size={w * 0.5} />
+    <View style={[styles.face, selected && styles.faceOn]} testID={selected ? `float-selected-${c.key}` : undefined}>
+      <CardFrame type={type} w={w}>
+        <View style={styles.inWindow}>
+          <View style={styles.nameBox}>
+            <Text style={[styles.name, { color: CARD_LOOK[type].text, fontSize: Math.max(10, Math.min(15, w * 0.13)) }]} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {shortName(c)}
+            </Text>
+          </View>
+          <View style={styles.effect}>{effect}</View>
         </View>
-        <View style={styles.effect}>{effect}</View>
-      </View>
-    </LinearGradient>
+      </CardFrame>
+    </View>
   );
 }
 
@@ -518,14 +496,14 @@ export function PackFloating({
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 18 },
   title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
-  edge: { flex: 1, borderRadius: 16, padding: 2.5 },
   ring: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 20, borderWidth: 3, borderColor: '#ffcc33' },
   glow: { borderRadius: 16, shadowColor: '#ffcc33', shadowOpacity: 0.85, shadowRadius: 14, shadowOffset: { width: 0, height: 0 }, elevation: 10 },
-  card: { flex: 1, backgroundColor: colors.surface, borderRadius: 13, paddingHorizontal: 6, paddingVertical: 7, alignItems: 'center', justifyContent: 'space-between', gap: 3 },
-  cardOn: { backgroundColor: '#2e2714' },
-  effect: { minHeight: 26, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  name: { color: colors.text, fontWeight: '800', fontSize: 11, textAlign: 'center' },
+  face: { flex: 1, borderRadius: 16 },
+  faceOn: { borderRadius: 18, borderWidth: 2.5, borderColor: '#ffcc33', margin: -2.5 },
+  inWindow: { alignSelf: 'stretch', flex: 1, justifyContent: 'space-between', gap: 4 },
+  nameBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  effect: { minHeight: 26, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,10,22,0.85)', borderRadius: 8, paddingHorizontal: 3, paddingVertical: 2 },
+  name: { fontWeight: '900', textAlign: 'center' },
   chip: { position: 'absolute', width: 100, height: 32, borderRadius: 16, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center' },
   chipText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13 },
   footer: { alignSelf: 'stretch', paddingHorizontal: 24, gap: 10, marginTop: 8 },
