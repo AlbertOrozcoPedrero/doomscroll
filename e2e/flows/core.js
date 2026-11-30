@@ -63,12 +63,17 @@ module.exports = {
     }, before, { timeout: 3000 }).catch(() => {});
     check('swiping still works after the modals', (await onScreen()) > before);
 
-    // scroll (liking on the way) until the night ends by itself
+    // Seen hands: the chain tracker is always there under the bar
+    check('the chain tracker shows under the friends bar', await p.has('hand-tracker'));
+    // scroll (liking on the way) until the night ends by itself; a hand scores on the way
+    let handSeen = false;
     for (let i = 0; i < 200 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {
       if (i % 2 === 0) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(100);
+      if (!handSeen && (await p.has('hand-score'))) handSeen = true;
     }
+    check('a Seen hand scored during the night (its moment played)', handSeen);
     check('the night ends (end card with Wake up)', await p.has('wake-button'));
     await p.tap('wake-button');
     await p.waitFor('morning-intro');

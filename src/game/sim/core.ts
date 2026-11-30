@@ -1,3 +1,4 @@
+import type { HandId } from '../hands';
 /**
  * Balance simulation lab: the run player.
  *
@@ -182,6 +183,9 @@ export interface NightRecord {
   posts: number;
   liked: number;
   combos: number;
+  /** Seen hands scored, by kind, and the 🧠 they added */
+  hands?: Partial<Record<HandId, number>>;
+  handBrains?: number;
   bank: number;
   friends: number;
   items: number;
@@ -426,6 +430,8 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       posts: r.postsSeen,
       liked: r.liked,
       combos: r.comboHits,
+      hands: (r.hands ?? []).reduce<Partial<Record<HandId, number>>>((a, h) => ({ ...a, [h.id]: (a[h.id] ?? 0) + 1 }), {}),
+      handBrains: (r.hands ?? []).reduce((a, h) => a + h.total, 0),
       bank: save.clout,
       friends: save.friends.length,
       items: save.items.length,
