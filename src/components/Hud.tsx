@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { HandTracker } from './HandTracker';
 import { getBalance } from '../game/balance';
 import { FriendsItemsBar } from './FriendsItemsBar';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
@@ -52,23 +54,43 @@ interface Props {
   pickOpen?: boolean;
   /** bento layout: the 'what's active' banner lives in the post's bento instead */
   hideBanner?: boolean;
+  /** 🧠 to show (hands still flying in aren't counted yet); default night.earned */
+  earnedShown?: number;
+  /** bumps when a hand's total lands in the counter (it pulses) */
+  pulse?: number;
+  /** post ids that left the chain in a scored hand (the tracker doesn't let them fall) */
+  scoredIds?: Set<string>;
+  /** the chain tracker's view (the screen measures it: the scoring moment starts there) */
+  trackerRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
+  /** the dopamine counter's view (the scoring moment's total flies into it) */
+  earnedRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }
+
+const NO_IDS = new Set<string>();
 
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false }: Props) {
-  const met = night.earned >= night.target;
+export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false, earnedShown, pulse = 0, scoredIds = NO_IDS, trackerRef, earnedRef }: Props) {
+  const earned = earnedShown ?? night.earned;
+  const met = earned >= night.target;
+  const bump = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!pulse) return;
+    bump.setValue(0);
+    Animated.timing(bump, { toValue: 1, duration: 380, useNativeDriver: true }).start();
+  }, [pulse, bump]);
+  const bumpScale = bump.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.35, 1] });
   return (
     <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
       {/* Phone-style status bar: dopamine on the left (pulled in from the rounded corners) */}
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
         <View style={styles.leftRow}>
-          <View style={styles.earnedRow} testID="hud-earned">
+          <Animated.View style={[styles.earnedRow, { transform: [{ scale: bumpScale }] }]} testID="hud-earned" ref={earnedRef} collapsable={false}>
             <Brain size={19} />
-            <Text style={styles.earned}>{short(night.earned)}</Text>
-          </View>
+            <Text style={styles.earned}>{short(earned)}</Text>
+          </Animated.View>
           <IconText style={[styles.target, met && styles.targetMet]} testID="hud-target">
             / {short(night.target)}
             {met ? ' ✓' : ''}
@@ -140,6 +162,11 @@ export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive
         />
         </View>
       )}
+
+      {/* Seen hands: the chain as it builds (a slim strip under the bar; never over the post) */}
+      <View ref={trackerRef} collapsable={false} style={pickOpen && styles.blocked}>
+        <HandTracker chain={night.chain ?? {}} scoredIds={scoredIds} />
+      </View>
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (

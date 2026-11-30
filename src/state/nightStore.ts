@@ -18,6 +18,7 @@ import {
   ctxFromSave,
   endOutcome,
   finishNight,
+  closeNightChain,
   likeCurrent,
   nextPost,
   revive,
@@ -196,6 +197,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           patch.prompt = out.reason;
         } else {
           patch.phase = 'outro-asleep';
+          // the night is over: the hand the chain has waiting scores now (and plays before the summary)
+          patch.night = closeNightChain(s.ctx, night);
           fx({ type: 'haptic', kind: 'error' });
         }
       }
@@ -535,7 +538,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const s = get();
         if (s.phase !== 'prompt' || !s.prompt) return;
         fx({ type: 'haptic', kind: 'error' });
-        set({ phase: 'outro-asleep', prompt: null });
+        set({ phase: 'outro-asleep', prompt: null, night: closeNightChain(s.ctx, s.night) });
       },
       outroDone: () => {
         if (get().phase === 'outro-asleep') set({ phase: 'end' });

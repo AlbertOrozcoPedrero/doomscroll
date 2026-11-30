@@ -6,12 +6,14 @@
 //   tarot-only    + an open Hashtag Pack (1 pick): On Repeat (#relatable), Go Viral
 //   boost-pack    + an open Boost Pack (1 pick)
 //   friends-pack  + an open Friend Requests pack (1 pick), and your friends bar full
+//   hands         a feed of only pets and food (no ads): Seen hands come often (Doubles, Fulls, Pokers)
 // (The game has no friends or items yet: these saves use the sample ones, and the flows load them with ?cards=sample.)
 import { loadSampleCards } from '../src/game/testing/samples';
 loadSampleCards();
 import { newSave } from '../src/game/economy';
 import { describeChoice, ensureShop, PACK_MAP } from '../src/game/shop';
 import { runBalance } from '../src/game/locations';
+import { startingDeck } from '../src/game/deck';
 import type { SaveData } from '../src/game/types';
 
 const variant = process.argv[2] ?? '';
@@ -33,5 +35,6 @@ const out =
   : variant === 'tarot-only' ? withPack('tags', ['onrepeat', 'goviral'], 1)
   : variant === 'boost-pack' ? withPack('category', ['pets:see', 'food:like', 'travel:see'], 1)
   : variant === 'friends-pack' ? withPack('friends', ['dad', 'gambler', 'stan'], 1, { friends: [...base.friends, ...full] })
+  : variant === 'hands' ? ensureShop({ ...base, deck: startingDeck(11).filter((c) => c.type === 'pets' || c.type === 'food') })
   : base;
 console.log(JSON.stringify(out));

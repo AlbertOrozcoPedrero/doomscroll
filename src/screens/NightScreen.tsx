@@ -26,6 +26,9 @@ import { usePrefs } from '../state/prefs';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
+import { HandScoreLayer, Point } from '../components/HandScoreLayer';
+import { CHIP, TRACKER_H } from '../components/HandTracker';
+import type { HandScore } from '../game/hands';
 import { PostCard } from '../components/PostCard';
 import { DeckPickSheet } from '../components/DeckCards';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
@@ -207,6 +210,15 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const [barRect, setBarRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const heldBar = useDrag((s) => s.drag);
   const barRef = useRef<React.ComponentRef<typeof View>>(null);
+  // ---- Seen hands: each scored hand plays its moment (queued); its 🧠 shows in the HUD once it lands ----
+  const trackerRef = useRef<React.ComponentRef<typeof View>>(null);
+  const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [handQ, setHandQ] = useState<HandScore[]>([]);
+  const [handPulse, setHandPulse] = useState(0);
+  const handsSeen = useRef<number | null>(null);
+  const [handFrom, setHandFrom] = useState<Point>({ x: 18, y: 160 });
+  const [handTo, setHandTo] = useState<Point>({ x: 40, y: 20 });
+  const outroWaiting = useRef(false);
   // measured when something is picked up (the phone slides in at the start of the night: measure it settled)
   useEffect(() => {
     if (heldBar) barRef.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => h > 0 && setBarRect({ x, y, w, h }));
@@ -405,6 +417,35 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
   topRef.current = topOffset;
   const total = projectedTotal(ctx, night);
+  // new hands (a night store handed in with hands already scored doesn't replay them)
+  useEffect(() => {
+    const all = night.hands ?? [];
+    if (handsSeen.current === null) handsSeen.current = all.length;
+    if (all.length <= handsSeen.current) return;
+    const fresh = all.slice(handsSeen.current);
+    handsSeen.current = all.length;
+    setHandQ((q) => [...q, ...fresh]);
+  }, [night.hands]);
+  // where the moment starts (the tracker's chips) and where its total flies (the 🧠 counter), in this screen
+  const headHand = handQ[0];
+  useEffect(() => {
+    if (!headHand) return;
+    trackerRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandFrom({ x: x - rootAt.x + 4, y: y - rootAt.y + 4 + (TRACKER_H - CHIP) / 2 }));
+    earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
+  }, [headHand, rootAt]);
+  const flying = handQ.reduce((a, h) => a + h.total, 0);
+  const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
+  // hands at the night's end play before the summary: the outro waits for the queue
+  const outroDone = useCallback(() => {
+    if (handQ.length) outroWaiting.current = true;
+    else A().outroDone();
+  }, [handQ.length, A]);
+  useEffect(() => {
+    if (!handQ.length && outroWaiting.current) {
+      outroWaiting.current = false;
+      A().outroDone();
+    }
+  }, [handQ.length, A]);
   // Missed the target: no "Wake up" card, straight to Game over once the outro has played.
   const result = useMemo(() => (phase === 'end' ? A().finish() : null), [phase, night]); // eslint-disable-line react-hooks/exhaustive-deps
   const runOver = !!result && !result.passed;
@@ -460,7 +501,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   return (
     <View style={styles.root} ref={rootRef} collapsable={false} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={() => A().outroDone()}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -504,6 +545,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
             onUseItem={(i) => A().useItemFromBar(i)}
             barRef={barRef}
+            trackerRef={trackerRef}
+            earnedRef={earnedRef}
+            earnedShown={night.earned - flying}
+            pulse={handPulse}
+            scoredIds={scoredIds}
             pickOpen={overlay === 'deckPick'}
             onTab={(t) => A().setTab(t)}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
@@ -513,6 +559,16 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
+      {/* a Seen hand scoring (over the stage, so night-end hands show during the outro too) */}
+      <HandScoreLayer
+        queue={handQ}
+        from={handFrom}
+        to={handTo}
+        screenW={W}
+        onHaptic={(k) => haptic(HAPTIC[k])}
+        onLand={() => setHandPulse((p) => p + 1)}
+        onNext={() => setHandQ((q) => q.slice(1))}
+      />
       {/* practice night: say so (and which event is coming) until it starts */}
       {practice && !event && !night.locEvent?.result && phase === 'playing' && overlay !== 'look' && (
         <View pointerEvents="none" style={[styles.practicePill, { top: topOffset + 6 }]} testID="practice-pill">

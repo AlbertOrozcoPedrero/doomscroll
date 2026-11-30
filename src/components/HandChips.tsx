@@ -50,7 +50,7 @@ export function HandChips({ runs, size = 16, testID }: { runs: { type: RunType; 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   run: { flexDirection: 'row', gap: 2 },
-  chip: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' },
+  chip: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
   center: { alignItems: 'center', justifyContent: 'center' },
   star: { backgroundColor: '#fff' },
 });
