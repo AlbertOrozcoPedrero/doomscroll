@@ -7,6 +7,9 @@ import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { FRIEND_MAP } from '../game/friends';
 import { colors, fmt } from '../theme';
+import { combosOn } from '../game/balance';
+import { HAND_NAMES, handRuns } from '../game/hands';
+import { HandChips } from '../components/HandChips';
 
 interface Props {
   result: NightResult;
@@ -33,6 +36,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const how = 'you fell asleep';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
+  const handSum = (result.hands ?? []).reduce((a, h) => a + h.total, 0);
   const who = (id: string) => (FRIEND_MAP[id] ? `${FRIEND_MAP[id].avatar} ${FRIEND_MAP[id].title}` : id);
 
   // Game over: just the verdict and the two ways out, centred on one screen.
@@ -94,7 +98,8 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       )}
 
       <View style={styles.card}>
-        <Row label="From scrolling & likes" value={fmt(result.earned - endSum)} />
+        <Row label="From scrolling & likes" value={fmt(result.earned - endSum - handSum)} />
+        {handSum > 0 && <Row label={`Seen hands (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
         {ends.map((e) => (
           <Row key={e.source} label={`${e.source} (night end)`} value={fmt(e.amount)} color={colors.dopamine} />
         ))}
@@ -103,9 +108,23 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         ))}
         {result.survivedBy && <Row label={`${who(result.survivedBy)} left you`} value="gone" color={colors.textDim} />}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
-        <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />
+        {combosOn(runBalance(save)) && <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />}
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
       </View>
+
+      {/* the Seen hands scored tonight, in order */}
+      {!!result.hands?.length && (
+        <View style={styles.card} testID="summary-hands">
+          <IconText style={styles.cardTitle}>{`Hands tonight · 🧠 ${fmt(result.hands.reduce((a, h) => a + h.total, 0))}`}</IconText>
+          {result.hands.map((h, i) => (
+            <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
+              <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
+              <HandChips runs={handRuns(h)} size={14} />
+              <IconText style={styles.handMath}>{`${h.points} × ${h.mult} = 🧠 ${fmt(h.total)}`}</IconText>
+            </View>
+          ))}
+        </View>
+      )}
 
       {result.bestPost && (
         <View style={styles.card}>
@@ -154,6 +173,9 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 }
 
 const styles = StyleSheet.create({
+  handRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  handName: { color: colors.text, fontWeight: '800', fontSize: 14, width: 92 },
+  handMath: { color: colors.dopamine, fontWeight: '700', fontSize: 13, marginLeft: 'auto' },
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 20 },
   sun: { fontSize: 64, textAlign: 'center' },

@@ -618,6 +618,9 @@ function deepMerge<T>(base: T, over: DeepPartial<T> | undefined): T {
   return out;
 }
 
+/** Combos are switched off (chance 0) since Seen hands: then they're hidden everywhere */
+export const combosOn = (b: Pick<Balance, 'combo'>) => b.combo.chance > 0;
+
 const cache: Partial<Record<Difficulty, Balance>> = {};
 export function getBalance(difficulty: Difficulty = 'normal'): Balance {
   return (cache[difficulty] ??= deepMerge(BASE, DIFFICULTIES[difficulty].overrides));

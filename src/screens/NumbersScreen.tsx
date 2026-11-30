@@ -10,6 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText, TypeChip } from '../components/Chips';
 import { Icon } from '../components/Icons';
 import type { Balance } from '../game/balance';
+import { combosOn } from '../game/balance';
+import { HAND_IDS, HAND_NAMES } from '../game/hands';
 import { TYPES_DISPLAY } from '../game/content';
 import { UPGRADES, upgradeMaxLevel } from '../game/economy';
 import { targetFor } from '../game/engine';
@@ -126,7 +128,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
         <Section title="Categories">
           <Table head={['Category', 'Shows up', 'Seen', 'Like', 'Sleepiness']} flex={[1.5, 1, 1, 1, 1]} rows={feedRows} />
           <Note text={`"Shows up": share of a feed rolled without a deck. Sleepiness per post = ${b.sleep.basePerPost} base + the category's own.`} />
-          <Note text="Linked effects (a post's combo, Next [X] post) only point at the post's own category or its pair partner." />
+          {combosOn(b) && <Note text="Linked effects (a post's combo, Next [X] post) only point at the post's own category or its pair partner." />}
         </Section>
         <Section title="Post upgrades (Boost pack)">
           <Line label="Per level" value={`every post of the category: [see] +${b.categoryPerk.seenPerLevel} [like] +${b.categoryPerk.likePerLevel} 🧠 (up to Lvl ${b.categoryPerk.maxLevel})`} />
@@ -140,12 +142,23 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           <Line label="Where from" value="Only from items that change posts of your feed (Glow Up, Hype It, Go Viral)" />
         </Section>
 
+        <Section title="Seen hands (posts you see in a row)">
+          <Table
+            head={['Hand', 'Runs', 'Points', 'Mult']}
+            flex={[1.4, 1, 0.8, 0.8]}
+            rows={HAND_IDS.map((id) => [<Text key={id} style={styles.handName}>{HAND_NAMES[id]}</Text>, { double: '2', triple: '3', twoDoubles: '2 + 2', full: '3 + 2', poker: '4' }[id], `${b.hands[id].points}`, `×${b.hands[id].mult}`])}
+          />
+          <Note text="A hand pays (its Points + its posts' Seen Points) × its Mult. An ad or a Black & White post breaks the chain; a run of 1 breaks it too. Crossover counts as the run's category." />
+        </Section>
+
+        {combosOn(b) && (
         <Section title="Combos (linked effects on a like)">
           <Line label="How often" value={`${pct(b.combo.chance)} of good posts carry one; it starts when you like the post (that like gives ×${b.combo.likeFactor} 🧠)`} />
           <Line label="Points at" value={`its own category ${pct(b.combo.sameTypeChance)} · its pair partner ${pct(1 - b.combo.sameTypeChance)}`} />
           <Line label="Kind" value={`[see] +N 🧠 ${pct(b.combo.addChance)} (N = ${b.combo.adds.join(' / ')}) · [both] Mult ${pct(1 - b.combo.addChance)} (${mults.map((m) => `×${m.v} ${pct(m.share)}`).join(', ')})`} />
           <Line label="For the next" value={windows.map((w) => `${w.v} post${w.v === 1 ? '' : 's'} ${pct(w.share)}`).join(' · ')} />
         </Section>
+        )}
 
         <Section title="Items">
           <Table
@@ -212,6 +225,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
 }
 
 const styles = StyleSheet.create({
+  handName: { color: '#fff', fontSize: 12, fontWeight: '800' },
   root: { backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },

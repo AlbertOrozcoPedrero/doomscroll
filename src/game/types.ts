@@ -187,6 +187,8 @@ export interface Stats {
   postsSeen: number;
   likes: number;
   combos: number;
+  /** Seen hands scored this run */
+  hands?: number;
   fellAsleep: number;
   bestNight: number;
 }

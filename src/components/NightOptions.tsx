@@ -9,6 +9,8 @@ import { dealtThisPass } from '../game/deck';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
 import { addRunCounts } from '../game/engine';
+import { combosOn } from '../game/balance';
+import { runBalance } from '../game/locations';
 import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
 
@@ -66,6 +68,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           seen: night.seenCount,
           liked: night.likedCount,
           combos: night.comboHits,
+          hands: night.hands?.length ?? 0,
           boss: night.boss ? bossLine(night.boss) : 'No boss tonight',
           bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Saturdays and Sundays have one',
           grid: { seen: night.typeSeen, liked: night.typeLiked },
@@ -77,6 +80,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           seen: save.stats.postsSeen + night.seenCount,
           liked: save.stats.likes + night.likedCount,
           combos: save.stats.combos + night.comboHits,
+          hands: (save.stats.hands ?? 0) + (night.hands?.length ?? 0),
           boss: `Sat ${bossLine(saturday)}`,
           bossSub: `Sun ${bossLine(sunday)} · this week`,
           grid: run,
@@ -113,7 +117,11 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? 'Clout' : 'Dopamine'} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
           <Tile icon="eye" label="Seen" value={d.seen} tint={TINT.eye} testID="opt-seen" />
           <Tile icon="heart" label="Liked" value={d.liked} tint={TINT.heart} testID="opt-liked" />
-          <Tile icon="bolt" label="Combos hit" value={d.combos} tint={TINT.bolt} testID="opt-combos" />
+          {combosOn(runBalance(save)) ? (
+            <Tile icon="bolt" label="Combos hit" value={d.combos} tint={TINT.bolt} testID="opt-combos" />
+          ) : (
+            <Tile icon="eye" label="Hands" value={d.hands} tint={TINT.bolt} testID="opt-hands" />
+          )}
           <Tile icon="warning" label="Boss" value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
         </View>
         <View>

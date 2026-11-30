@@ -956,6 +956,7 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       postsSeen: s.postsSeen + r.postsSeen,
       likes: s.likes + r.liked,
       combos: s.combos + r.comboHits,
+      hands: (s.hands ?? 0) + (r.hands?.length ?? 0),
       fellAsleep: s.fellAsleep + (r.reason === 'asleep' ? 1 : 0),
       bestNight: Math.max(s.bestNight, r.total),
     },

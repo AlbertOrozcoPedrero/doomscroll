@@ -66,6 +66,10 @@ export interface HandScore {
   /** the categories of its runs, in order */
   types: RunType[];
   postIds: string[];
+  /** how many posts each run has (in order) */
+  runSizes: number[];
+  /** each post's own category ('any': a Crossover post) */
+  postTypes: RunType[];
   /** each post's Seen Points, in order (the animation counts them up chip by chip) */
   postPoints: number[];
   /** the hand's base Points */
@@ -174,6 +178,8 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Run
     id: h.id,
     types: h.runs.map((r) => r.type),
     postIds: posts.map((p) => p.id),
+    runSizes: h.runs.map((r) => r.posts.length),
+    postTypes: posts.map((p) => p.type),
     postPoints: posts.map((p) => Math.max(0, p.points)),
     base: def.points,
     points,
@@ -186,3 +192,9 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Run
 
 /** Every post of the chain, run by run (the tracker draws them) */
 export const chainRuns = (c: Chain): Run[] => [c.pending, c.current].filter((r): r is Run => !!r);
+
+/** A scored hand's runs (for drawing its chips) */
+export function handRuns(h: Pick<HandScore, 'types' | 'runSizes' | 'postTypes'>): { type: RunType; posts: { type: RunType }[] }[] {
+  let k = 0;
+  return h.types.map((type, i) => ({ type, posts: Array.from({ length: h.runSizes[i] }, () => ({ type: h.postTypes[k++] })) }));
+}

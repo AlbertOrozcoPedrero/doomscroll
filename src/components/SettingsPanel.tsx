@@ -1,6 +1,6 @@
 import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { IconText } from './Icons';
-import { Difficulty, DIFFICULTIES } from '../game/balance';
+import { combosOn, Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { useRunStore } from '../state/runStore';
@@ -11,7 +11,7 @@ const EFFECTS_LAYOUTS: { id: EffectsLayout; label: string; desc: string }[] = [
   { id: 'box', label: 'Classic box', desc: 'One box with a row each for Seen and Like.' },
 ];
 const CALC_MODES: { id: CalcMode; label: string; desc: string }[] = [
-  { id: 'show', label: 'Show the maths', desc: 'What you actually get, and every step behind it (friends, combos, bosses). Tap to see why.' },
+  { id: 'show', label: 'Show the maths', desc: 'What you actually get, and every step behind it (friends, hands, bosses). Tap to see why.' },
   { id: 'hide', label: 'Hide the maths', desc: 'Only what the post itself gives; figure out the total yourself (like Balatro).' },
 ];
 
@@ -83,7 +83,7 @@ export function SettingsPanel({ save, onNewRun }: { save: SaveData; onNewRun?: (
       ))}
       <Text style={styles.section}>Stats</Text>
       <View style={styles.box}>
-        <Text style={styles.owned}>This run: {save.stats.nights} nights · {save.stats.postsSeen} posts · {save.stats.combos} combos</Text>
+        <Text style={styles.owned}>This run: {save.stats.nights} nights · {save.stats.postsSeen} posts · {combosOn(getBalance(save.difficulty)) ? `${save.stats.combos} combos` : `${save.stats.hands ?? 0} hands`}</Text>
         <IconText style={styles.owned}>
           Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight} · runs lost {save.meta.runs}
         </IconText>
