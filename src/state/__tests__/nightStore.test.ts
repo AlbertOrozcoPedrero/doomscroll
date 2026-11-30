@@ -2,9 +2,7 @@
  * Night interactions, driven through the night store exactly like the screen does
  * (open a sheet → tap a row, tap the rail, swipe…), starting from hand-built situations.
  */
-import { combo, makeNightStore, makeSave, postOf } from '../../../test/fixtures';
-import { applyResult } from '../../game/engine';
-import { getBalance } from '../../game/balance';
+import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { AMOUNTS } from '../../game/testing/sampleItems';
 
 

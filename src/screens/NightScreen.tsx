@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { DropZone, ZONE_COLORS, zoneSpan, zoneStyle, ZoneWords } from '../components/DropZone';
 import { DragGhost } from '../components/DragGhost';
 import { useDrag } from '../state/drag';
-import { Animated, AppState, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
@@ -27,14 +27,12 @@ import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { PostCard } from '../components/PostCard';
-import { ItemsTray } from '../components/ItemsTray';
 import { DeckPickSheet } from '../components/DeckCards';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { PackDef } from '../game/shop';
 import { describePlayable, projectedTotal, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
@@ -386,7 +384,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
-      items: () => A().open('items'),
       options: () => A().open('options'),
     }),
     [A],
@@ -445,7 +442,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onLike={postActions.like}
             itemsCount={night.items.length}
             footer={comboFooter}
-            onOpenItems={postActions.items}
             onOptions={postActions.options}
             onPlay={p.playable ? () => A().play() : undefined}
           />
@@ -500,7 +496,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             night={night}
             clout={save.clout}
             topInset={insets.top}
-            onOpenItems={() => A().open('items')}
             tab={tab}
             friendsCount={save.friends.length}
             friends={save.friends}
@@ -598,7 +593,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         onDone={() => A().closePrize()}
       />
 
-      <ItemsTray visible={overlay === 'items'} items={night.items} slots={ctx.b.items.slots} onUse={(i) => A().useItem(i)} onClose={() => A().close()} />
 
 
 
@@ -679,7 +673,6 @@ const styles = StyleSheet.create({
   practiceText: { color: colors.dopamine, fontWeight: '900', fontSize: 12, letterSpacing: 1 },
   root: { flex: 1, backgroundColor: '#000', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  endEmoji: { fontSize: 88 },
   endTitle: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 12 },
   endQuip: { color: '#ddd', fontSize: 16, textAlign: 'center', marginTop: 16, lineHeight: 22 },
   wakeBtn: { marginTop: 36, backgroundColor: colors.dopamine, paddingHorizontal: 32, paddingVertical: 14, borderRadius: 28 },
@@ -687,7 +680,6 @@ const styles = StyleSheet.create({
   promptBox: { position: 'absolute', left: 24, right: 24, top: '30%', alignItems: 'center', gap: 10 },
   promptEmoji: { fontSize: 64 },
   promptTitle: { color: '#fff', fontSize: 26, fontWeight: '900' },
-  promptText: { color: '#ddd', textAlign: 'center', fontSize: 15, lineHeight: 21 },
   watchBtn: { marginTop: 10, backgroundColor: colors.dopamine, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26 },
   watchText: { color: '#1a1a1a', fontWeight: '900', fontSize: 15 },
   giveUp: { color: 'rgba(255,255,255,0.7)', paddingVertical: 10, textDecorationLine: 'underline' },

@@ -148,7 +148,6 @@ const styles = StyleSheet.create({
   section: { color: '#e4e0f6', fontWeight: '900', fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', marginTop: 18, marginBottom: 10, marginHorizontal: 20, ...shadow },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 },
   tile: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,14,28,0.86)', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.08)' },
-  tileIcon: { fontSize: 28 },
   tileName: { color: colors.text, fontWeight: '900', fontSize: 15 },
   selected: { borderColor: colors.accent, backgroundColor: 'rgba(32,18,48,0.92)' },
   info: { marginHorizontal: 20, marginTop: 14, backgroundColor: 'rgba(16,14,28,0.8)', borderRadius: 14, padding: 12, gap: 6 },

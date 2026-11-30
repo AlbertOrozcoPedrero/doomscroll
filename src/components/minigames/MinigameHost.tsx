@@ -144,7 +144,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: { width: '100%', maxWidth: 380, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 26, padding: 22, alignItems: 'center', gap: 12 },
-  big: { fontSize: 64 },
   title: { color: '#fff', fontSize: 28, fontWeight: '900' },
   rows: { alignSelf: 'stretch', gap: 10, marginTop: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

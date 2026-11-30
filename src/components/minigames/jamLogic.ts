@@ -114,9 +114,6 @@ export function jamPath(size: number, blocks: Block[], limit = 40000): [number, 
   }
   return null;
 }
-/** Shortest solution in slides, or -1 */
-export const solveJam = (size: number, blocks: Block[]) => jamPath(size, blocks)?.length ?? -1;
-
 /**
  * Is the good post's way out held shut by a chain? True when at least one post in its way can't get off the
  * exit row in a single slide (something else has to move first). Boards without a chain feel like

@@ -18,6 +18,9 @@ import path from 'path';
 import { chromium } from 'playwright';
 import { TYPES } from '../src/game/content';
 import { FRIENDS } from '../src/game/friends';
+import { loadSampleCards } from '../src/game/testing/samples';
+// (the game has no friends yet: the wall shows the sample ones, as it was drawn)
+loadSampleCards();
 import { mulberry32, hash, pick } from '../src/game/rng';
 import { colors, RARITY } from '../src/theme';
 import { BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from '../src/components/iconPaths';
@@ -96,7 +99,7 @@ function friendCard(x: number, y: number, id: string) {
     <circle cx="${cx + 21}" cy="85" r="8" fill="${r.color}" stroke="${colors.bg}" stroke-width="2"/>
     <text x="${cx + 21}" y="88.5" font-size="9.5" font-weight="900" text-anchor="middle" fill="#0b0a12" font-family="Inter, Helvetica, Arial, sans-serif">${r.letter}</text>
     ${bar(cx - 34, 108, 68, 6, '#fff', 0.9)}
-    ${chip(cx - 11, 122, f.anyCategory ? 'all' : f.type)}
+    ${chip(cx - 11, 122, f.type ?? 'all')}
     ${bar(18, 150, 86, 4, colors.textDim, 0.7)}${bar(18, 159, 60, 4, colors.textDim, 0.7)}
     <rect x="18" y="${CARD_H - 38}" width="${CARD_W - 36}" height="24" rx="12" fill="#3b82f6"/>
     ${ui('plus', cx - 7, CARD_H - 33, 14, '#fff')}

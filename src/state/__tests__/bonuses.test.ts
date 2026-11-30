@@ -2,10 +2,9 @@
  * Share bonuses and like extras: 🧠, less sleepiness, "the next [X] post", a free item, a free pack.
  * Free packs open with the pack flow, one after another, and never during a location event.
  */
-import { combo, makeNight, makeNightStore, makeSave, postOf } from '../../../test/fixtures';
-import { BASE } from '../../game/balance';
-import { ctxFromSave, generatePost, likeCurrent, nextPost, useItem } from '../../game/engine';
-import { allItemKeys, itemInfo, itemStacks } from '../../game/items';
+import { combo, makeNight, makeSave } from '../../../test/fixtures';
+import { ctxFromSave, nextPost } from '../../game/engine';
+import { itemStacks } from '../../game/items';
 import { giftPack } from '../../game/shop';
 
 const save = makeSave({ friends: ['food-see'] });

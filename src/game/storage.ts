@@ -65,8 +65,3 @@ export async function writeSave(save: SaveData): Promise<void> {
   }
 }
 
-export async function resetSave(): Promise<SaveData> {
-  const fresh = newSave();
-  await writeSave(fresh);
-  return fresh;
-}

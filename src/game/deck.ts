@@ -12,7 +12,6 @@
  *   - Filters (Balatro's Enhancements, see FILTERS): one per post at most, from filter items.
  */
 import { Balance, BASE } from './balance';
-import { TYPE_MAP } from './content';
 import { Rng, rngFor } from './rng';
 import { DeckCard, FilterId, NightState, Rarity, SealId, TypeId } from './types';
 
@@ -101,8 +100,6 @@ export const FILTERS: Record<FilterId, FilterDef> = {
 export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
 /** What a post's filter does to its category: 'any' (Crossover), 'none' (Black & White) or its own */
 export const filterCategory = (f: FilterId | undefined) => (f ? FILTERS[f].category : undefined);
-export const isFilter = (t: unknown): t is FilterId => typeof t === 'string' && (FILTER_IDS as string[]).includes(t);
-
 /**
  * Is this post of that category? Its own category; Crossover counts as every suit; Black & White as none.
  * (Streaks, combos and friends' category effects go through this.)
@@ -111,8 +108,6 @@ export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boole
   const c = filterCategory(p.filter);
   return c === 'none' ? false : p.type === t || (c === 'any' && isSuit(t));
 };
-
-export const isSeal = (t: unknown): t is SealId => typeof t === 'string' && (SEAL_IDS as string[]).includes(t);
 
 /** A run's starting deck: perSuit common posts of each suit (no seals), then the ads. Same for every seed. */
 export function startingDeck(_seed: number, b: Balance = BASE): DeckCard[] {
@@ -182,12 +177,6 @@ export function deckBySuit(deck: DeckCard[]): { type: TypeId; cards: DeckCard[] 
   const types = [...SUITS, ...[...new Set(deck.map((c) => c.type))].filter((t) => !SUITS.includes(t) && t !== 'ads'), 'ads' as TypeId];
   return types.map((type) => ({ type, cards: deck.filter((c) => c.type === type) })).filter((g) => g.cards.length > 0);
 }
-
-/** How many cards carry a filter */
-export const deckFilters = (deck: DeckCard[]) => deck.filter((c) => c.filter).length;
-
-/** How many cards carry a seal */
-export const deckSeals = (deck: DeckCard[]) => deck.filter((c) => c.seal).length;
 
 /** How many cards of each rarity (ads not counted) */
 export function deckRarities(deck: DeckCard[]): Record<Rarity, number> {

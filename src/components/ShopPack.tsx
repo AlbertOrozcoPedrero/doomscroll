@@ -15,17 +15,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { bagItemBlock, Choice, isTarot, OpenPack, packHand, postValues, tarotBlock, tarotPicks } from '../game/shop';
+import { bagItemBlock, Choice, isTarot, OpenPack, packHand, tarotBlock, tarotPicks } from '../game/shop';
 import { changes } from '../game/deck';
 import { itemDeckChange } from '../game/items';
-import { TYPE_MAP } from '../game/content';
 import { DeckCard, SaveData } from '../game/types';
 import { colors } from '../theme';
 import { DragPayload, useDrag } from '../state/drag';
 import { HOLD_MS } from './DragSource';
 import { after, DeckCardTile, PostInfo } from './DeckCards';
-import { RichText, TagChip } from './Chips';
-import { FilterChip } from './FilterLook';
 import { GameCard } from './GameCard';
 import { Crumble } from './Crumble';
 import { ChoiceRow, DragHintLine } from './DetailRows';
@@ -497,8 +494,6 @@ const styles = StyleSheet.create({
   skipText: { color: '#fff', fontWeight: '800', fontSize: 14 },
   cards: { alignSelf: 'center', marginTop: 12 },
   foot: { paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
-  useText: { color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 1.5 },
-  useSub: { color: '#fff', fontWeight: '700', fontSize: 12, opacity: 0.9 },
   handWrap: { paddingHorizontal: 16, gap: 8, alignItems: 'center', marginTop: 18 },
   hand: { marginTop: 2 },
   usedRing: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 18, borderWidth: 3, borderColor: '#ffcc33' },

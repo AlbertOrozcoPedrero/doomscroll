@@ -91,7 +91,6 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
   });
 
   // ---- what a post can carry ----
-  const tier = shares(b.giftPacks.tierWeights);
   const mults = counts(b.combo.mults);
   const windows = counts(b.combo.windows);
 

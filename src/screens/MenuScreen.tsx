@@ -6,7 +6,7 @@ import { EventsScreen } from './EventsScreen';
 import { nightTarget } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
@@ -216,16 +216,9 @@ const styles = StyleSheet.create({
   btnTextSm: { color: '#fff', fontWeight: '900', fontSize: 17 },
   btnSub: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', fontSize: 12 },
   best: { color: '#cfc8ee', textAlign: 'center', fontSize: 12, ...readable },
-  sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, maxHeight: '88%' },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 22 },
   close: { color: colors.textDim, fontSize: 22, fontWeight: '900' },
-  diff: { backgroundColor: colors.surface, borderRadius: 16, padding: 14, borderWidth: 2, borderColor: 'transparent', gap: 2 },
-  diffSelected: { borderColor: colors.accent },
-  diffTest: { borderStyle: 'dashed', borderColor: colors.dopamine },
-  diffName: { color: colors.text, fontWeight: '900', fontSize: 17 },
-  diffDesc: { color: colors.textDim, fontSize: 13 },
   abandon: { marginTop: 22, borderRadius: 16, borderWidth: 2, borderColor: colors.danger, backgroundColor: 'rgba(229,57,53,0.12)', paddingVertical: 14, alignItems: 'center' },
   abandonText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
   abandonSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },

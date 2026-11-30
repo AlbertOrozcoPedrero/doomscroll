@@ -12,7 +12,7 @@
 import { Balance, BASE } from './balance';
 import { runBalance } from './locations';
 import type { Action } from './events';
-import { NightBuff, Rarity, SaveData, TypeId } from './types';
+import { NightBuff, SaveData, TypeId } from './types';
 import { DeckChange, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
@@ -166,9 +166,6 @@ export function randomItemKey(rng: () => number, b: Balance = BASE): string {
   return keys[keys.length - 1];
 }
 
-/** Items grouped by family (for docs / the inventory). */
-export const itemsByFamily = () => ITEM_FAMILIES.map((f) => ({ ...f, defs: DEFS.filter((d) => d.family === f.id) })).filter((f) => f.defs.length > 0);
-
 export const itemsFull = (save: SaveData) => save.items.length >= runBalance(save).items.slots;
 
 /** Adds an item; a full bag (items.slots, 3) takes no more (Balatro): nothing changes. */
@@ -191,7 +188,6 @@ export function itemStacks(items: string[]): { key: string; count: number; index
   return out.sort((a, b) => fam(a.key) - fam(b.key) || rar(a.key) - rar(b.key) || itemInfo(a.key).name.localeCompare(itemInfo(b.key).name));
 }
 
-const pct = (m: number) => Math.round(Math.abs(m - 1) * 100);
 /** Short description of a buff, as token text. */
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];

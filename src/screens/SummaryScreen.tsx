@@ -3,7 +3,6 @@ import { runBalance } from '../game/locations';
 import { CLOUT_COLOR, ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CHANNEL_MAP, TYPES } from '../game/content';
 import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { FRIEND_MAP } from '../game/friends';

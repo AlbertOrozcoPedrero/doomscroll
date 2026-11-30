@@ -197,9 +197,6 @@ export const LOCATION_EVENTS: LocationEventDef[] = [
 export const LOCATION_EVENT_MAP: Record<string, LocationEventDef> = Object.fromEntries(LOCATION_EVENTS.map((e) => [e.id, e]));
 export const eventsFor = (location: LocationId) => LOCATION_EVENTS.filter((e) => e.location === location);
 
-/** The numbers for one event (time, taps, reward, penalty) */
-export const eventTuning = (b: Balance, id: string): Balance['locationEvents']['events'][string] => b.locationEvents.events[id];
-
 /** Tonight's event, if the place has any (any night, or only boss nights if `bossNightsOnly`): which one and on which post it starts. */
 export function rollLocationEvent(b: Balance, seed: number, location: LocationId, bossNight: boolean): { id: string; at: number } | null {
   const list = eventsFor(location).filter((e) => b.locationEvents.events[e.id]);

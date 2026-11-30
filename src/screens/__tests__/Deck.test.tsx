@@ -62,9 +62,9 @@ describe('Feed tab: first, opens first, scrolled-by posts greyed out', () => {
 describe('deck item pick', () => {
   it('Use on Glow Up opens the pick; picking and Use changes the deck', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { items: ['glowup'] }, { overlay: 'items' });
+    const store = makeNightStore(save, { items: ['glowup'] });
     await show(save, store);
-    await fireEvent.press(screen.getByTestId('use-item-0'));
+    await act(async () => store.getState().useItemFromBar(0));
     const dp = store.getState().deckPick!;
     expect(screen.getByTestId('deck-pick')).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`deck-pick-${dp.choices[0]}`));

@@ -8,7 +8,6 @@ import { BASE } from '../balance';
 import { applyDeckChange, changes, deckPicks, SEAL_IDS, SEALS, startingDeck } from '../deck';
 import { applyResult, ctxFromSave, deckItemChoices, finishNight, likeCurrent, nextPost, startNight, upcomingPosts, useDeckItem } from '../engine';
 import { itemDeckChange, itemInfo } from '../items';
-import { newSave } from '../economy';
 import { rngFor } from '../rng';
 import { NightState } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';

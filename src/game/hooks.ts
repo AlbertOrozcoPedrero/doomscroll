@@ -4,7 +4,7 @@
  * Descriptions use tokens rendered as chips: [type:x] [kind:x] [mult:x] [see] [like] [+N].
  */
 import type { EventHandlers } from './events';
-import { ActiveCombo, FriendState, NightState, Post, RunInfo, TypeId } from './types';
+import { ActiveCombo, FriendState, NightState, Post, RunInfo } from './types';
 
 export interface HookState {
   seenCount: number;

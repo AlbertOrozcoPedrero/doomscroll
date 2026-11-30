@@ -8,21 +8,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo, ItemBadge, ITEM_ICON } from '../game/items';
-import { RARITY } from '../theme';
 import { Brain, Glyph, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { TYPE_MAP } from '../game/content';
 import { TypeId } from '../game/types';
-
-/** The green "level up" disc with an up arrow (also on account upgrades) */
-export function UpArrowBadge({ size }: { size: number }) {
-  return (
-    <View style={[styles.disc, { width: size, height: size, borderRadius: size / 2, backgroundColor: '#2fbf71', borderWidth: Math.max(1.5, size * 0.1) }]}>
-      <Svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24">
-        <Path d="M12 20V5M5 11.5 12 4.5l7 7" stroke="#fff" strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-    </View>
-  );
-}
 
 const ICON_BADGE: Partial<Record<ItemBadge, { icon: IconName; color: string; fill?: boolean }>> = {
   zzz: { icon: 'zzz', color: '#b9a8ff' },

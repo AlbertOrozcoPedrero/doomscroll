@@ -7,11 +7,10 @@
 import type { Hooks, HookState } from '../hooks';
 import type { Action } from '../events';
 import type { FriendDef } from '../friends';
-import { FriendRarity, NightState, Post, RunInfo, TypeId } from '../types';
+import { NightState, Post, RunInfo, TypeId } from '../types';
 import { TYPE_MAP } from '../content';
 import { postIs } from '../deck';
-import { allItemKeys, itemInfo, randomItemKey } from '../items';
-import { pick } from '../rng';
+import { randomItemKey } from '../items';
 
 /** each friend's main number, by role */
 export const FX = {
@@ -114,7 +113,6 @@ const times = (x: number, m: number) => (x > 0 && m !== 1 ? Math.round(x * m) : 
 const FIB = new Set([1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144]);
 /** A post's slot tonight: 1 = the first post */
 const slot = (p: Post) => p.index + 1;
-const legendItems = () => allItemKeys().filter((k) => itemInfo(k).rarity === 'legend');
 /** Bad posts (negative categories, ads included) seen tonight */
 const badSeen = (n?: NightState) => Object.entries(n?.typeSeen ?? {}).reduce((a, [t, c]) => a + (TYPE_MAP[t as TypeId]?.positive ? 0 : c ?? 0), 0);
 const tonight = (run?: RunInfo) => (run ? ` (tonight: [type:${run.nightCategory}])` : '');

@@ -3,7 +3,7 @@
  * The CLI is scripts/sim-lab.ts; the guard rails are src/game/__tests__/balanceGuard.test.ts.
  */
 import { LOCATIONS, LocationId } from '../locations';
-import { Difficulty, DIFFICULTIES as DIFF_DEFS } from '../balance';
+import { Difficulty } from '../balance';
 import { BOSS_MAP } from '../bosses';
 import { BOT_MAP, BOTS } from './bots';
 import { Component, COMPONENT_LABEL, COMPONENTS, RunRecord, simulateRun, SimParams } from './core';
@@ -238,4 +238,3 @@ export function expSensitivity(seeds: number[], bot: string, locations: Location
   return out;
 }
 
-export const difficultyLabel = (d: Difficulty) => DIFF_DEFS[d].label;

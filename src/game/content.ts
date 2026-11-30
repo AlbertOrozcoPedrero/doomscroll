@@ -214,17 +214,8 @@ export const TYPES_DISPLAY: TypeDef[] = [...TYPES.filter((t) => t.positive), ...
 
 export const TYPE_MAP = Object.fromEntries(TYPES.map((t) => [t.id, t])) as Record<TypeId, TypeDef>;
 export const TYPE_IDS = TYPES.map((t) => t.id);
-export const TAG_IDS = TAGS.map((t) => t.id);
 export const KINDS: PostKind[] = ['text', 'photo', 'video'];
 
-export type TagScope = { kind: 'own'; type: TypeId } | { kind: 'shared'; types: TypeId[] } | { kind: 'universal' };
-/** Which categories a tag can show up on. */
-export function tagScope(tag: TagId): TagScope {
-  if (UNIVERSAL_TAGS.includes(tag)) return { kind: 'universal' };
-  const own = TYPES.find((t) => t.ownTag === tag);
-  if (own) return { kind: 'own', type: own.id };
-  return { kind: 'shared', types: TYPES.filter((t) => t.sharedTags.includes(tag)).map((t) => t.id) };
-}
 /** Every tag a post of this category can carry. */
 export const tagsForType = (type: TypeId): TagId[] => [TYPE_MAP[type].ownTag, ...TYPE_MAP[type].sharedTags, ...UNIVERSAL_TAGS];
 
@@ -282,7 +273,6 @@ function buildChannels(): Channel[] {
 }
 
 export const CHANNELS = buildChannels();
-export const CHANNEL_MAP = Object.fromEntries(CHANNELS.map((c) => [c.id, c])) as Record<string, Channel>;
 export const channelsOfType = (type: TypeId) => CHANNELS.filter((c) => c.type === type);
 
 // End-of-night lines live with each location now (locations.ts: quips).

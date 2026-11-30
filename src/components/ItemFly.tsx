@@ -121,5 +121,3 @@ export function ItemFlyLayer() {
   );
 }
 
-const styles = StyleSheet.create({
-});

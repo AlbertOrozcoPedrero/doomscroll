@@ -1,6 +1,6 @@
 import { getBalance } from '../balance';
 import { newSave } from '../economy';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, typeWeight, useItem } from '../engine';
+import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, useItem } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
 import { allItemKeys, itemActions, itemDeckChange, itemGrant, itemInfo, itemWeight } from '../items';
 import { TYPE_MAP } from '../content';

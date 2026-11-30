@@ -3,17 +3,17 @@ import { EffectArt } from './EffectArt';
 import { Glyph, IconText, UpgradeGlyph } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { G, Path, Polyline } from 'react-native-svg';
+import Svg, { Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { FRIEND_MAP, friendText } from '../game/friends';
+import { FRIEND_MAP } from '../game/friends';
 import { Choice, describeChange, PackDef, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { FriendAvatar, FriendButton, FriendRow, RarityBadge } from './Friends';
-import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
+import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
-import { Aura, KIND_STYLE, PackArt, packAura } from './PackArt';
+import { Aura, PackArt, packAura } from './PackArt';
 import { PackFloating } from './PackFloating';
 import { usePrefs } from '../state/prefs';
 
@@ -95,23 +95,13 @@ const CRACKS = [
   '48,32 55,38 61,34 68,39',
   '68,39 74,33 81,37 88,34 96,37',
 ];
-const RAYS = Array.from({ length: 14 }, (_, i) => {
-  const a = (i / 14) * Math.PI * 2;
-  const w = 0.09;
-  const p = (ang: number) => `${50 + Math.cos(ang) * 60} ${50 + Math.sin(ang) * 60}`;
-  return `M50 50 L${p(a - w)} L${p(a + w)} Z`;
-});
 
 function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const packW = Math.min(width * 0.42, 190);
   const packH = packW * 1.6;
-  const k = KIND_STYLE[pack.kind];
   // gold / silver packs light the room in their tier colour
   const aura = packAura(pack);
-  const glowColor = aura?.color ?? k.from;
-  const rayA = aura ? aura.color : '#fff';
-  const rayB = aura ? '#fff' : k.from;
 
   const intro = useRef(new Animated.Value(0)).current; // zoom in
   const charge = useRef(new Animated.Value(0)).current; // 0..1 build-up (glow / rays)
@@ -172,9 +162,6 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   );
   const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-5deg', '5deg'] });
   const tx = shake.interpolate({ inputRange: [-1, 1], outputRange: [-4, 4] });
-  const glow = Animated.add(charge, burst).interpolate({ inputRange: [0, 1, 2], outputRange: [0.15, 0.9, 0] });
-  const raysScale = Animated.add(charge, burst).interpolate({ inputRange: [0, 1, 2], outputRange: [0.6, 1.1, 2.4] });
-  const spinDeg = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   const shineX = shine.interpolate({ inputRange: [0, 1, 2], outputRange: [-packW, packW, -packW] });
   const crackOp = (n: number) => crack.interpolate({ inputRange: [n - 1, n], outputRange: [0, 1], extrapolate: 'clamp' });
   const flash = burst.interpolate({ inputRange: [0, 0.12, 0.5], outputRange: [0, 1, 0], extrapolate: 'clamp' });
@@ -432,7 +419,7 @@ function PackFooter({ open, onDone }: { open: OpenPack; onDone: () => void }) {
 }
 
 /** Friend Requests pack: a vertical list of friend suggestions, each with "Add friend". */
-function FriendSuggestions({ open, save, installed, slots, onPick, onDone }: { open: OpenPack; save: SaveData; installed: string[]; slots: number; onPick: (c: Choice, replaceIndex?: number) => void; onDone: () => void }) {
+function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: OpenPack; save: SaveData; installed: string[]; slots: number; onPick: (c: Choice, replaceIndex?: number) => void; onDone: () => void }) {
   const [replacing, setReplacing] = useState<Choice | null>(null);
   const full = installed.length >= slots;
   const done = open.picksLeft <= 0;
@@ -540,7 +527,6 @@ const styles = StyleSheet.create({
   cardHead: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
   rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2 },
   cardArt: { flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' },
-  cardIcon: { fontSize: 72 },
   friendName: { color: colors.text, fontWeight: '900', fontSize: 18, textAlign: 'center' },
   cardText: { alignSelf: 'stretch', gap: 4 },
   stamp: { position: 'absolute', top: '38%', borderWidth: 3, borderColor: '#3ddc84', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 4, transform: [{ rotate: '-12deg' }], backgroundColor: 'rgba(0,0,0,0.55)' },
@@ -556,18 +542,10 @@ const styles = StyleSheet.create({
   skipBtn: { alignSelf: 'stretch', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
   skipText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   suggestList: { alignSelf: 'stretch', paddingHorizontal: 16, gap: 10, marginTop: 8 },
-  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 16, padding: 12 },
-  suggestName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  suggestRarity: { fontSize: 9, fontWeight: '900', letterSpacing: 1.5 },
-  addBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  addText: { color: '#fff', fontWeight: '900', fontSize: 13 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
   dotOn: { backgroundColor: '#fff', width: 20 },
-  dotTaken: { backgroundColor: '#3ddc84' },
 
   skip: { color: colors.textDim, textAlign: 'center', paddingVertical: 12, textDecorationLine: 'underline' },
-  doneBtn: { backgroundColor: colors.accent, borderRadius: 20, paddingHorizontal: 36, paddingVertical: 12, marginTop: 8 },
-  doneText: { color: '#fff', fontWeight: '900', fontSize: 16 },
 
   replaceBox: { margin: 16, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 10 },
   replaceTitle: { color: colors.text, fontWeight: '800', textAlign: 'center' },

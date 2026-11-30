@@ -1,6 +1,6 @@
 import { BOSS_MAP } from '../bosses';
 import { newSave } from '../economy';
-import { ctxFromSave, nextPost, startNight, typeWeight } from '../engine';
+import { ctxFromSave, nextPost, startNight } from '../engine';
 import { bossFor, bossTier, isBossNight, skipNight } from '../run';
 
 describe('weekend bosses', () => {

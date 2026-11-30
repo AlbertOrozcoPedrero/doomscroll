@@ -45,7 +45,4 @@ export function weightedPick<T>(rng: Rng, items: readonly T[], weights: readonly
 /** Seed for a player's regular night. */
 export const nightSeed = (playerSeed: number, day: number) => hash('night', playerSeed, day);
 
-/** Same seed for everyone on a given UTC date, for future daily community events. */
-export const dailySeed = (isoDate: string) => hash('daily', isoDate);
-
 export const newPlayerSeed = () => Math.floor(Math.random() * 2 ** 31);

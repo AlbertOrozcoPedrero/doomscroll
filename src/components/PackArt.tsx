@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Clout, Glyph, IconText } from './Icons';
+import { Clout, Glyph } from './Icons';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { PackDef, PackKind, packTier } from '../game/shop';

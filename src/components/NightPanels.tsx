@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { colors } from '../theme';
 import { FriendsSection } from './PhoneCollection';
 
 /**
@@ -30,5 +29,4 @@ export function FriendsPanel({ friends, slots, width, topOffset, onReorder, onUn
 const styles = StyleSheet.create({
   panel: { backgroundColor: 'rgba(11,11,18,0.98)' },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
-  _unused: { color: colors.text },
 });

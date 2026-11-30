@@ -27,7 +27,6 @@ import {
 } from '../engine';
 import { applyActions } from '../events';
 import { FRIEND_MAP } from '../friends';
-import { itemInfo } from '../items';
 import { newSave } from '../economy';
 import { rngFor, Rng } from '../rng';
 import { bossFor, isBossNight, skipNight, skipRewardFor, totalNights, weekOf, weekdayOf } from '../run';
@@ -454,4 +453,3 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
   };
 }
 
-export const describeItem = (k: string) => itemInfo(k).name;

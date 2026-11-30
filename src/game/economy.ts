@@ -1,14 +1,14 @@
-import { Balance, BASE as BASE_BALANCE, getBalance, roundPrice } from './balance';
+import { Balance, BASE as BASE_BALANCE, roundPrice } from './balance';
 
 /** Clout (the shop's money) in texts: drawn as its icon by IconText / RichText */
 export const CLOUT = '👑';
 import { DEFAULT_LOCATION, locationOf, runBalance } from './locations';
-import { TAG_IDS, TYPE_IDS } from './content';
+import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { STARTER_FRIENDS } from './friends';
 import { newPlayerSeed } from './rng';
 import { startingDeck } from './deck';
-import { SaveData, TagId, TypeId, UpgradeId } from './types';
+import { SaveData, TypeId, UpgradeId } from './types';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -86,10 +86,6 @@ export function buyCategoryPerk(save: SaveData, type: TypeId, action: PerkAction
 
 const fill = <K extends string>(keys: K[], v: number) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, number>;
 export const defaultTypeRecord = (v: number) => fill(TYPE_IDS, v);
-export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
-
-
-
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
     version: 7,

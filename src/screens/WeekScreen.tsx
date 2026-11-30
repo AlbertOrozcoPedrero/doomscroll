@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BottomSheet } from '../components/BottomSheet';
 import { DeckView } from '../components/DeckCards';
-import { locationOf, runBalance } from '../game/locations';
+import { locationOf } from '../game/locations';
 import { LOCATION_ICON } from '../components/scenes/LocationScene';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, Icon, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
-import { getBalance } from '../game/balance';
 import { describeBuff } from '../game/items';
 import { nightTarget } from '../game/engine';
 import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
@@ -55,9 +54,8 @@ function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; l
 }
 
 /** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then the location's start button ("Go to bed", "Catch the night bus"…). */
-export function WeekScreen({ save, onPlay, onSkip, onExit }: Props) {
+export function WeekScreen({ save, onPlay, onSkip }: Props) {
   const insets = useSafeAreaInsets();
-  const b = runBalance(save);
   const day = save.day;
   const week = weekOf(day);
   const weekStart = weekStartDay(week);
@@ -187,8 +185,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { paddingHorizontal: 18, gap: 10 },
   header: { paddingHorizontal: 18, paddingBottom: 10, gap: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  kicker: { color: colors.textDim, fontWeight: '800' },
-  title: { color: colors.text, fontSize: 30, fontWeight: '900' },
   days: { flexDirection: 'row', gap: 5, marginTop: 6 },
   day: { flex: 1, alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 8, gap: 2 },
   dayToday: { backgroundColor: colors.accent2 },
@@ -207,13 +203,8 @@ const styles = StyleSheet.create({
   dayTarget: { color: colors.textDim, fontSize: 10, fontVariant: ['tabular-nums'] },
   help: { color: colors.textDim, fontSize: 11 },
   card: { backgroundColor: colors.surface, borderRadius: 18, padding: 14, gap: 5 },
-  tonight: { flexGrow: 1 },
-  bossCard: { borderWidth: 2, borderColor: '#e53935' },
-  bossPreview: { borderWidth: 1, borderColor: 'rgba(229,57,53,0.5)' },
   cardKicker: { color: colors.textDim, fontWeight: '900', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
-  target: { color: colors.dopamine, fontSize: 34, fontWeight: '900' },
   cardText: { color: colors.text, fontSize: 14 },
-  bossLine: { color: '#ff8a80', fontWeight: '800', marginTop: 4 },
   bossName: { color: colors.text, fontSize: 20, fontWeight: '900' },
   buffRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface2, borderRadius: 12, padding: 10, marginTop: 4 },

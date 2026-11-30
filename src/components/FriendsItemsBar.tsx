@@ -11,15 +11,14 @@
  */
 import { LiftShadow } from './LiftShadow';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FriendsBar } from './FriendsBar';
 import { Anchor, measureOrNull, Popover } from './Popover';
 import { ItemRow } from './DetailRows';
 import { DragPayload, useDrag } from '../state/drag';
 import { HOLD_MS } from './DragSource';
 import { CARD_RATIO, GameCard, itemCard } from './GameCard';
-import { Icon, IconText } from './Icons';
-import { RarityChip, RichText } from './Chips';
+import { Icon } from './Icons';
 import { itemInfo } from '../game/items';
 import { colors } from '../theme';
 
@@ -30,7 +29,6 @@ const MINI_W = Math.round((SIZE + 6) / CARD_RATIO);
 const SLIDE_MS = 220;
 const DRAG_START = 6;
 
-type Zone = 'use' | 'sell';
 type Drag = { kind: 'friend'; id: string } | { kind: 'item'; index: number };
 
 /** One item tile: tap for its card, drag to the drop zones */
@@ -241,8 +239,6 @@ const styles = StyleSheet.create({
   switch: { width: SIZE + 4, height: SIZE + 4, borderRadius: (SIZE + 4) / 2, backgroundColor: 'rgba(14,12,24,0.75)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -3, right: -3, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   badgeText: { color: '#fff', fontWeight: '900', fontSize: 10 },
-  tip: { position: 'absolute', top: 150, left: 16, right: 16, backgroundColor: 'rgba(16,14,28,0.97)', borderRadius: 14, padding: 12, borderWidth: 1.5, borderColor: colors.accent2 ?? '#7c5cff' },
-  tipName: { color: '#fff', fontWeight: '900', fontSize: 15 },
   use: { backgroundColor: colors.accent, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 9 },
   useText: { color: '#fff', fontWeight: '900', fontSize: 14 },
 });

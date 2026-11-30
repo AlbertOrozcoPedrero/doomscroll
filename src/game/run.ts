@@ -2,10 +2,8 @@
  * Run structure: 3 weeks × 7 nights. Saturdays (minor boss) and Sundays (boss) are boss nights. Non-boss nights can be skipped
  * for a reward (that also skips that night's shop).
  */
-import { getBalance } from './balance';
 import { runBalance } from './locations';
 import { GOOD_TYPES, addItem, describeBuff, itemInfo, itemKeysFor, itemWeight } from './items';
-import { TYPE_MAP } from './content';
 import { buyCategoryPerk, categoryLevel, CLOUT } from './economy';
 import { pick, randInt, rngFor, weightedPick } from './rng';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
@@ -15,8 +13,6 @@ import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
 export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
 /** A week is a calendar week (Mon–Sun); Saturday is a minor boss night, Sunday the boss night. */
 export const NIGHTS_PER_WEEK = WEEKDAYS.length;
 export const BOSS_WEEKDAY = NIGHTS_PER_WEEK - 1;
@@ -107,4 +103,3 @@ export function skipNight(save: SaveData): SaveData {
   };
 }
 
-export const typeLabel = (t: string) => TYPE_MAP[t as keyof typeof TYPE_MAP]?.label ?? t;

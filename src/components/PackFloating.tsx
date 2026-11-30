@@ -272,9 +272,6 @@ export function choiceEffect(save: SaveData, c: Choice): string {
   return `${ch.from} → ${ch.to}`;
 }
 
-/** Card size for floating cards (shared by packs and the offer dialog) */
-export const floatCardW = (width: number, n: number) => Math.min(width * (n >= 4 ? 0.27 : 0.3), 124);
-
 export function PackFloating({
   open, save, installed, slots, onPick, onDone,
 }: {

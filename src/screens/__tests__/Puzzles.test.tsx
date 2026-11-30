@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BASE } from '../../game/balance';
 import { rngFor } from '../../game/rng';
-import { badCount, canSwap, collapse, CrushState, findClear, findLines, findMove, hasMove, newCrush, reshuffle, swapCells, swapMatches } from '../../components/minigames/crushLogic';
+import { badCount, canSwap, collapse, CrushState, findClear, findLines, findMove, hasMove, newCrush, swapCells, swapMatches } from '../../components/minigames/crushLogic';
 import type { TypeId } from '../../game/types';
 import { FeedSort } from '../../components/minigames/FeedSort';
 import { chained, jamPath, newJam, slideRange, slideTo } from '../../components/minigames/jamLogic';

@@ -1,7 +1,7 @@
 import { UNLIMITED_SLOTS } from '../game/balance';
 import { IconText } from './Icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { FRIEND_MAP, friendText } from '../game/friends';
+import { FRIEND_MAP } from '../game/friends';
 import { colors } from '../theme';
 import { RichText } from './Chips';
 
@@ -42,7 +42,7 @@ interface FriendsProps {
   help?: string;
 }
 
-export function FriendsSection({ friends, slots, unfriendValue, onReorder, onUnfriend, onDragStateChange, help }: FriendsProps) {
+export function FriendsSection({ friends, slots, unfriendValue, onUnfriend, help }: FriendsProps) {
   return (
     <View style={styles.section} testID="friends-section">
       <Header title="🫂 Friends" count={friends.length} slots={slots} />
@@ -73,18 +73,7 @@ const styles = StyleSheet.create({
   section: { gap: 8, marginTop: 8 },
   title: { color: colors.text, fontWeight: '900', fontSize: 18 },
   count: { color: colors.textDim, fontWeight: '700', fontSize: 15 },
-  help: { color: colors.textDim, fontSize: 12, lineHeight: 17, marginBottom: 2 },
-  row: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 16, paddingLeft: 10, paddingRight: 4 },
   friendRow: { flex: 1, paddingVertical: 8, paddingRight: 4 },
-  rowDragging: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.accent2 },
-  slot: { color: colors.textDim, fontWeight: '900', width: 12, textAlign: 'center' },
-  name: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  level: { flexShrink: 0, color: '#0b0a12', backgroundColor: colors.dopamine, fontWeight: '900', fontSize: 11, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, overflow: 'hidden' },
-  sub: { color: colors.textDim, fontWeight: '600', fontSize: 12 },
-  desc: { color: colors.text, fontSize: 13, marginTop: 1 },
-  remove: { color: colors.danger, fontSize: 11, fontWeight: '800', marginTop: 3 },
   emptyBox: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border },
   emptyText: { color: colors.text, fontWeight: '700' },
   emptySub: { color: colors.textDim, fontSize: 12, marginTop: 2 },

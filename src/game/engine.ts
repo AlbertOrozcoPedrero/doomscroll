@@ -1,13 +1,13 @@
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
-import { FRIEND_MAP, friendHooks } from './friends';
+import { friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
 import { bossEffect } from './bosses';
-import { Balance, getBalance, PlayableEffect } from './balance';
+import { Balance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
-import { defaultTypeRecord, sleepMultiplier } from './economy';
+import { sleepMultiplier } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, randomDeckItemKey } from './items';
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
@@ -947,16 +947,6 @@ export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' 
   const seals = r.sealBank ?? 0;
   const filters = r.filterClout ?? 0;
   return { night, likes, interest, seals, filters, total: night + likes + interest + seals + filters };
-}
-
-export function describeMatch(m: ComboMatch): string {
-  return m.kind === 'type' ? TYPE_MAP[m.id].label : `#${m.id}`;
-}
-
-export function describeCombo(c: Combo): string {
-  const what = describeMatch(c.match);
-  if (c.window === 1) return `If the next post is ${what}: ×${c.mult}`;
-  return `Next ${what} post within ${c.window}: ×${c.mult}`;
 }
 
 const addCounts = <K extends string>(a: Partial<Record<K, number>>, b: Partial<Record<K, number>>) => {

@@ -1,18 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { ItemTile } from './ItemTile';
-import { runBalance } from '../game/locations';
-import { Glyph, Icon, ICON_COLOR, IconText, TypeIcon, UpgradeGlyph } from './Icons';
-import { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { getBalance } from '../game/balance';
+import { Icon, ICON_COLOR, TypeIcon, UpgradeGlyph } from './Icons';
+import { StyleSheet, View } from 'react-native';
 import { TYPE_MAP } from '../game/content';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo } from '../game/items';
-import { describeChange, describeChoice, parseCategory, GOING_VIRAL } from '../game/shop';
-import { SaveData, ShopOffer, TypeId } from '../game/types';
+import { parseCategory, GOING_VIRAL } from '../game/shop';
+import { ShopOffer } from '../game/types';
 import { UPGRADES } from '../game/economy';
-import { colors } from '../theme';
-import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { FriendAvatar } from './Friends';
 
 /** Card colour per offer kind (matches the pack colours). */
@@ -61,124 +55,6 @@ export function shortName(kind: ShopOffer['kind'], key: string): string {
   return `${TYPE_MAP[type]?.label ?? type} ${action === 'post' ? 'posts' : action === 'see' ? 'Seen' : 'Like'}`;
 }
 
-/** A card-shaped tile: kind colour, big art, short name. Used for offers and items. */
-export function MiniCard({
-  kind,
-  keyId,
-  width,
-  price,
-  priceState,
-  dim,
-  stamp,
-  onPress,
-  onLongPress,
-  onPressOut,
-  testID,
-}: {
-  kind: ShopOffer['kind'];
-  keyId: string;
-  width: number;
-  price?: string;
-  priceState?: 'ok' | 'poor';
-  dim?: boolean;
-  stamp?: string;
-  onPress?: () => void;
-  /** Hold to peek (tooltip); release to hide */
-  onLongPress?: () => void;
-  onPressOut?: () => void;
-  testID?: string;
-}) {
-  const look = KIND_LOOK[kind];
-  const height = width * CARD_RATIO;
-  return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} onPressOut={onPressOut} delayLongPress={280} disabled={!onPress && !onLongPress} style={{ width, height: height + 10 }} testID={testID}>
-      <LinearGradient colors={[look.from, look.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { width, height, marginTop: 10 }, dim && { opacity: 0.4 }]}>
-        <Text style={[styles.kind, { fontSize: Math.max(7, width * 0.1) }]}>{look.label}</Text>
-        <View style={styles.art}>
-          <Face kind={kind} keyId={keyId} width={width} />
-        </View>
-        <Text style={[styles.name, { fontSize: Math.max(9, Math.min(12, width * 0.15)) }]} numberOfLines={2}>
-          {shortName(kind, keyId)}
-        </Text>
-      </LinearGradient>
-      {price !== undefined && (
-        <View style={styles.priceWrap} pointerEvents="none">
-          <View style={[styles.price, priceState === 'poor' && styles.pricePoor]}>
-            <IconText style={styles.priceText} numberOfLines={1}>
-              {price}
-            </IconText>
-          </View>
-        </View>
-      )}
-      {stamp && (
-        <View style={[styles.stampWrap, { top: 10 + height * 0.4 }]} pointerEvents="none">
-          <Text style={styles.stamp}>{stamp}</Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
-
-/** Dashed placeholder for an empty slot. */
-export function EmptyCard({ width, label }: { width: number; label?: string }) {
-  return (
-    <View style={{ width, height: width * CARD_RATIO + 10 }}>
-      <View style={[styles.empty, { width, height: width * CARD_RATIO, marginTop: 10 }]}>
-        {label ? <Text style={styles.emptyText}>{label}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
-/** A row of card slots: sized as if `max` were shown, spread out when fewer. */
-export function CardRow({ count, max = 5, children }: { count: number; max?: number; children: ReactNode }) {
-  return <View style={[styles.row, { justifyContent: count < max ? 'space-around' : 'space-between' }]}>{children}</View>;
-}
-
-/**
- * Peek bubble shown while an offer / item is held down (placed by the screen, away from the thumb).
- */
-export function CardTooltip({ offer, save }: { offer: ShopOffer; save: SaveData }) {
-  const b = runBalance(save);
-  const c = describeChoice(offer.kind, offer.key, save);
-  return (
-    <View style={styles.tip} testID="offer-tooltip">
-      <ChoiceTitle kind={offer.kind} keyId={offer.key} fallback={c.title} />
-      <ChoiceDetail
-        kind={offer.kind}
-        keyId={offer.key}
-        fallback={c.description}
-        seeAmount={b.categoryPerk.seenPerLevel}
-        likeAmount={b.categoryPerk.likePerLevel}
-        change={offer.sold || offer.kind === 'friends' ? null : describeChange(save, offer.kind, offer.key)}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', marginTop: 2 },
-  card: { borderRadius: 10, padding: 5, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  kind: { color: 'rgba(255,255,255,0.8)', fontWeight: '900', letterSpacing: 1, marginTop: 6 },
-  art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  name: { color: '#fff', fontWeight: '900', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 3 },
-  tagText: { fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   badge: { position: 'absolute', right: -8, bottom: -2, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff' },
-  badgeText: { color: '#fff', fontWeight: '900', fontSize: 14, lineHeight: 16 },
-  priceWrap: { position: 'absolute', top: 2, left: 0, right: 0, alignItems: 'center', zIndex: 2 },
-  price: { backgroundColor: '#fff6d6', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1.5 },
-  pricePoor: { backgroundColor: '#bdbdc7' },
-  priceText: { color: '#1a1a1a', fontWeight: '900', fontSize: 11, fontVariant: ['tabular-nums'] },
-  stampWrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  stamp: { color: '#fff', fontWeight: '900', fontSize: 11, letterSpacing: 1, backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', transform: [{ rotate: '-10deg' }] },
-  empty: { borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
-  tip: { backgroundColor: '#24203a', borderRadius: 14, padding: 12, gap: 4, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
-  tipArrow: { position: 'absolute', bottom: -7, width: 14, height: 14, backgroundColor: '#24203a', borderRightWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(255,255,255,0.15)', transform: [{ rotate: '45deg' }] },
-  sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 24 },
-  sheet: { backgroundColor: colors.surface, borderRadius: 22, padding: 18, gap: 10 },
-  buy: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 12, alignItems: 'center', marginTop: 6 },
-  buyText: { color: '#fff', fontWeight: '900', fontSize: 16 },
-  sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 18 },
-  close: { color: colors.textDim, textAlign: 'center', paddingVertical: 6, textDecorationLine: 'underline' },
 });

@@ -2,10 +2,10 @@
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 import { applyLike, applySeen, HookState } from '../hooks';
 import { getBalance } from '../balance';
-import { activeBoss, applyResult, ctxFromSave, finishNight, likeCurrent, projectedTotal, startNight } from '../engine';
+import { activeBoss, applyResult, ctxFromSave, finishNight, projectedTotal, startNight } from '../engine';
 import { dispatch } from '../events';
 import { FRIEND_MAP, friendHooks, friendText } from '../friends';
-import { allItemKeys, itemInfo } from '../items';
+import { allItemKeys } from '../items';
 import { skipNight } from '../run';
 import { countersOf, nightCategory, runInfo } from '../runInfo';
 import { addFriend, closePack, ensureShop, packCost, PACK_MAP, reroll, unfriend } from '../shop';

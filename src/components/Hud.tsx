@@ -1,10 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
 import { FriendsItemsBar } from './FriendsItemsBar';
-import { Brain, Clout, Icon, ICON_COLOR, IconLabel, IconName, IconText } from './Icons';
-import { ComboStack } from './ComboStack';
+import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { ActiveBanner } from './ActiveEffects';
-import { BOSS_MAP } from '../game/bosses';
 import { NightState } from '../game/types';
 import { colors, short } from '../theme';
 
@@ -34,7 +32,6 @@ interface Props {
   clout?: number;
   night: NightState;
   topInset: number;
-  onOpenItems: () => void;
   tab: NightTab;
   friendsCount: number;
   /** opens / closes the active-effects dropdown */
@@ -60,7 +57,7 @@ interface Props {
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false }: Props) {
+export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false }: Props) {
   const met = night.earned >= night.target;
   return (
     <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
@@ -157,8 +154,6 @@ export function Hud({ night, clout, topInset, onOpenItems, tab, onTab, friendsCo
 const styles = StyleSheet.create({
   // blocked while a feed item's pick is open (only the friends / items bar works)
   blocked: { opacity: 0.35 },
-  exit: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 4 },
-  exitText: { color: 'rgba(255,255,255,0.7)', fontWeight: '900', fontSize: 16 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
   leftRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -171,7 +166,6 @@ const styles = StyleSheet.create({
   earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIconBox: { width: 20, alignItems: 'center' },
-  sleepIcon: { fontSize: 15, width: 20, textAlign: 'center' },
   sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },
   sleepFace: { position: 'absolute', top: 0, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#2b3561', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.sleep },
   sleepTrack: { height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
@@ -186,6 +180,4 @@ const styles = StyleSheet.create({
   tabOff: { opacity: 0.4 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { marginTop: 6, minHeight: 28, zIndex: 10, marginHorizontal: -6 },
-  activeChip: { backgroundColor: 'rgba(124,92,255,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
-  bossChip: { backgroundColor: 'rgba(229,57,53,0.85)', borderRadius: 12, paddingHorizontal: 8, height: 26, justifyContent: 'center' },
 });

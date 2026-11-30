@@ -2,27 +2,24 @@ import { boxFill } from './boxFill';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
-import { itemInfo } from '../game/items';
-import { PACK_NAMES } from '../game/packNames';
 import { FRIENDS } from '../game/friends';
 import { TipChip } from './TipChip';
 import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
-import { PACK_MAP } from '../game/shop';
 import { FILTERS, SEALS } from '../game/deck';
 import { CrossoverStar, FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
-import { Combo, Post, Step, TypeId } from '../game/types';
+import { Combo, Post, Step } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
 import { usePrefs } from '../state/prefs';
 import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
-import { colors, fmt, RARITY } from '../theme';
-import { Brain, Icon, ICON_COLOR, IconName, IconText, TypeIcon } from './Icons';
+import { colors, fmt } from '../theme';
+import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ViewsMeter } from './Views';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 
@@ -47,12 +44,10 @@ interface Props {
   itemsCount: number;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
   footer?: React.ReactNode;
-  onOpenItems: () => void;
   onOptions: () => void;
 }
 
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
-const APP_RARITY = { common: RARITY.common.color, uncommon: RARITY.uncommon.color, rare: RARITY.rare.color } as const;
 const RAIL_W = 48;
 /** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
 const CARD_INSET = 5;
@@ -169,13 +164,7 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
   );
 }
 
-/** What a pack's cards are, for "5 items, pick 1" */
-const PACK_NOUN: Record<string, string> = { friends: 'friends', items: 'items', phone: 'account upgrades', category: 'category upgrades' };
 
-/** A linked effect, compact: [link] [Pets] ×2 (or +3) */
-function linkText(c: { type: TypeId; mult?: number; add?: number }): string {
-  return `[icon:link] [type:${c.type}] ${c.add ? `[+${c.add}]` : `[mult:${c.mult ?? 1}]`}`;
-}
 
 /**
  * One box of the effects bento (Seen / Like), stacked one under the other: tinted in its action's
@@ -240,15 +229,6 @@ function StatBox({
   );
 }
 
-/** Indented bullet under a row */
-function Bullet({ children, text }: { children?: React.ReactNode; text?: string }) {
-  return (
-    <View style={styles.bullet}>
-      <Text style={styles.bulletDot}>•</Text>
-      {text ? <Text style={styles.bulletText}>{text}</Text> : <View style={{ flexShrink: 1 }}>{children}</View>}
-    </View>
-  );
-}
 
 /** Full-screen post, Instagram Reels layout. */
 function PostCardBase(p: Props) {
@@ -300,7 +280,6 @@ function PostCardBase(p: Props) {
   const layout = usePrefs((pr) => pr.effectsLayout);
   const showCalc = usePrefs((pr) => pr.calcMode) === 'show';
   const [breakdown, setBreakdown] = useState(false);
-  const comboHit = viewSteps.some((st) => st.source === '🔗 Combo') || post.boost > 1;
 
   // Linked lines sit right under the row they belong to (Seen / Like); status lines go last.
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
@@ -572,21 +551,14 @@ const styles = StyleSheet.create({
   specialBg: { backgroundColor: '#07070c' },
   specialCard: { position: 'absolute', top: CARD_INSET, left: CARD_INSET, right: CARD_INSET, bottom: CARD_INSET, borderRadius: CARD_R, overflow: 'hidden' },
   outerGlow: { overflow: 'visible', borderWidth: 2, shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
-  innerGlow: { position: 'absolute', borderWidth: 6 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
   subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 0 },
   extraRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, minHeight: 22 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  badgeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 12, letterSpacing: 0.5 },
   bgArt: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
   bigIcon: { opacity: 0.85 },
   iconRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   streakSlot: { width: 76, alignItems: 'center' },
-  bigEmoji: { textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.25)', textShadowRadius: 30, textShadowOffset: { width: 0, height: 10 } },
-  textBubble: { backgroundColor: 'rgba(0,0,0,0.3)', padding: 18, borderRadius: 20, alignItems: 'center', maxWidth: 300 },
-  textEmoji: { fontSize: 44, marginBottom: 8 },
-  textCaption: { color: '#fff', fontSize: 22, fontWeight: '800', textAlign: 'center', ...shadow },
   effectsInner: { gap: 6 },
   // the bento: no grey box around it (its boxes are enough)
   effectsBare: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0, shadowOpacity: 0 },
@@ -597,10 +569,8 @@ const styles = StyleSheet.create({
   statLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statLabel: { fontSize: 14, fontWeight: '900' },
   statHit: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-  statLink: { flex: 1, alignItems: 'flex-start', paddingLeft: 4 },
   statNum: { fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
   effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { width: 24, alignItems: 'center' },
   subIcon: { width: 24, height: 22, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 1 },
@@ -608,13 +578,7 @@ const styles = StyleSheet.create({
   effectLabel: { color: '#fff', fontSize: 17, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
-  bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 6, marginTop: 1 },
-  bulletDot: { color: 'rgba(255,255,255,0.7)', fontSize: 14, lineHeight: 22 },
-  bulletText: { color: 'rgba(255,255,255,0.95)', fontSize: 14, fontWeight: '600', flexShrink: 1, lineHeight: 22, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   baseValue: { color: 'rgba(255,255,255,0.6)', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, marginTop: 1 },
-  stepValue: { fontWeight: '900', fontSize: 13, width: 44, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  stepSource: { color: 'rgba(255,255,255,0.9)', fontSize: 13, flexShrink: 1, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
@@ -622,16 +586,9 @@ const styles = StyleSheet.create({
   // starts where the linked-effect icons start (so ⚡ and 🔗 line up)
   breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 9 },
   bRow: { alignSelf: 'stretch' }, // column parent: the wrapping line gets the full width (a row parent made iOS wrap early)
-  bRule: { alignItems: 'flex-start' },
-  bAdd: { fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
-  bSource: { flexShrink: 1 },
-  bDelta: { width: 40, textAlign: 'right', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
-  hitStep: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  hitValue: { color: '#3ddc84', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5 },
   hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
-  gameIcon: { fontSize: 88 },
   stakes: { alignSelf: 'stretch', gap: 8, marginTop: 6, backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 16, padding: 12 },
   stakeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stakeLabel: { color: '#fff', fontWeight: '800', fontSize: 14, width: 38 },
@@ -639,23 +596,17 @@ const styles = StyleSheet.create({
   playBtn: { backgroundColor: colors.accent },
   promoBox: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.35)', padding: 20, borderRadius: 26, maxWidth: 300 },
   promoName: { color: '#fff', fontSize: 26, fontWeight: '900', marginTop: 6 },
-  appRarity: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5 },
-  appDesc: { color: '#fff', fontSize: 15, textAlign: 'center' },
   getBtn: { marginTop: 8, backgroundColor: '#0a84ff', paddingHorizontal: 34, paddingVertical: 10, borderRadius: 20 },
   getBtnDone: { backgroundColor: 'rgba(255,255,255,0.25)' },
   getText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   promoNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
-  leftRail: { position: 'absolute', left: 14, alignItems: 'center', minWidth: RAIL_W },
-  leftRailLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 3, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
-  leftRailSub: { color: '#fff', fontSize: 13, fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 },
   edge: { position: 'absolute', left: 0, right: 0 },
   edgeV: { position: 'absolute', top: 0, bottom: 0 },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
   railBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railBadgeText: { color: '#1a1426', fontWeight: '900', fontSize: 11 },
-  railIcon: { fontSize: 30, ...shadow },
   railCount: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 2, ...shadow },
   bottom: { position: 'absolute', left: 0, right: RAIL_W + 8, bottom: 0, paddingHorizontal: 14, gap: 8 },
   channelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

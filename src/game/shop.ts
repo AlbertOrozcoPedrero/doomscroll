@@ -10,12 +10,12 @@ import { FRIEND_MAP, friendHooks, FRIENDS, friendText } from './friends';
 import { addItem, GOOD_TYPES, itemActions, itemDeckChange, itemGrant, itemInfo, itemKeysFor, itemsFull, itemWeight } from './items';
 import { applyDeckChange, changes, deckChoices, deckPicks, FILTERS, SEALS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
-import { TYPE_MAP, TYPES } from './content';
+import { TYPE_MAP } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
 import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO, PackKindId } from './packNames';
-import { bumpCounter, countersOf, friendStateOf, notify, syncFriendState } from './runInfo';
+import { bumpCounter, friendStateOf, notify, syncFriendState } from './runInfo';
 import { FriendRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 /** Kinds of cards (what a pack or an offer holds): the shop's offer kinds, plus packs of feed items (their cards are items) */
@@ -51,8 +51,6 @@ export type PackTier = 'basic' | 'trending' | 'viral';
 export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
   p.picks > BASE.packs.tiers.basic.picks ? 'viral' : p.size > BASE.packs.tiers.basic.size ? 'trending' : 'basic';
 export const PACK_KINDS: PackKindId[] = PACK_KIND_INFO.map((k) => k.kind);
-/** Packs whose cards change posts of your feed: they show posts to use them on (shop) */
-export const FEED_PACKS: PackKind[] = ['edits', 'tags'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
 
 export interface Choice {
@@ -507,20 +505,6 @@ export const tarotPicks = (save: SaveData, key: string) => {
   const ch = itemDeckChange(key);
   return ch ? deckPicks(ch, runBalance(save)) : 0;
 };
-/** What a tarot card does, short (for a card in a pack): "Up to 3 posts: [post:rare] +8 Points" */
-export function tarotText(save: SaveData, key: string): string {
-  const ch = itemDeckChange(key);
-  if (!ch) return '';
-  const b = runBalance(save);
-  const n = tarotPicks(save, key);
-  const what =
-    ch.kind === 'rarity'
-      ? `[post:${ch.rarity}] ${ch.rarity === 'rare' ? `+${b.editions.rarePoints} Points` : ch.rarity === 'trending' ? `+${b.editions.trendingMult} Mult` : `[mult:${b.editions.viralXMult}]`}`
-      : ch.kind === 'seal' ? `[tag:${ch.seal}]`
-      : ch.kind === 'filter' ? `${FILTERS[ch.filter].glyph} ${FILTERS[ch.filter].name}`
-      : `→ [type:${ch.type}]`;
-  return `${n === 1 ? '1 post' : `Up to ${n} posts`}: ${what}`;
-}
 /**
  * What a post of your feed gives (the pack's long-press info): its base Seen / Like range (its category,
  * the difficulty, category upgrades) and what its edition, filter and seal add, in words.

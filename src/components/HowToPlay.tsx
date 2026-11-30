@@ -1,7 +1,7 @@
 /**
  * How to Play: short rule cards (one per topic). Numbers come from balance.ts.
  */
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
 import { IconText } from './Icons';

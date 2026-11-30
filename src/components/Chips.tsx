@@ -3,7 +3,7 @@ import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from '
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 import { EditionName } from './Views';
-import { colors, RARITY, RarityName } from '../theme';
+import { RARITY, RarityName } from '../theme';
 
 /**
  * One visual language for categories and tags. The same boxed chip is used for the
@@ -228,10 +228,8 @@ const styles = StyleSheet.create({
   tries: { color: 'rgba(255,255,255,0.6)', fontWeight: '800' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 3, flexShrink: 1 },
   line: { fontSize: 13, fontWeight: '600' },
-  mult: { color: '#ffd23f', fontWeight: '900' },
   title: { color: '#fff', fontWeight: '800', fontSize: 15 },
   detail: { color: '#fff', fontSize: 13, marginTop: 2 },
-  gain: { color: '#ffd23f', fontWeight: '900', fontSize: 13 },
   from: { color: 'rgba(255,255,255,0.55)', fontWeight: '700' },
   arrow: { color: 'rgba(255,255,255,0.55)', fontWeight: '900' },
   to: { fontWeight: '900' },

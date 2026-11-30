@@ -1,5 +1,5 @@
 /** The friends / items bar: every drag is told to the screen, whose drop zones take it. */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { FriendsItemsBar } from '../FriendsItemsBar';
 
 // FriendsBar's gestures can't be driven in jest: capture its props and call its callbacks like it would

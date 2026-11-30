@@ -7,7 +7,7 @@
  */
 import { Hooks } from '../hooks';
 import { runBalance } from '../locations';
-import { Difficulty, getBalance } from '../balance';
+import { Difficulty } from '../balance';
 import { TYPES } from '../content';
 import { buyUpgrade, newSave } from '../economy';
 import {
