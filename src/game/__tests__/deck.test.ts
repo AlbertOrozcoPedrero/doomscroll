@@ -91,9 +91,17 @@ describe('dealing a night', () => {
     }
   });
 
-  it('combos are rolled when shown (not part of the card) and always target the post\'s own category', () => {
+  it('combos are off (Seen hands took their place): no post carries one', () => {
     const save = makeSave();
     const ctx = ctxFromSave(save);
+    expect(ctx.b.combo.chance).toBe(0);
+    expect(upcomingPosts(ctx, startNight(save, 4321, ctx), 200).some((p) => p.combo)).toBe(false);
+  });
+
+  it('switched back on, combos are rolled when shown (not part of the card) and always target the post\'s own category', () => {
+    const save = makeSave();
+    const base = ctxFromSave(save);
+    const ctx = { ...base, b: { ...base.b, combo: { ...base.b.combo, chance: 0.3 } } };
     const night = startNight(save, 4321, ctx);
     const feed = upcomingPosts(ctx, night, 200).filter((p) => p.card);
     const withCombo = feed.filter((p) => p.combo);

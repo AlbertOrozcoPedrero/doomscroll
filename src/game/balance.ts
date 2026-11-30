@@ -2,6 +2,7 @@
  * Every tunable number in the game lives here.
  * Difficulty presets are partial overrides that get deep-merged onto BASE.
  */
+import type { HandId } from './hands';
 
 /** One possible Play / Lose effect of a playable ad */
 export type PlayableEffect =
@@ -346,8 +347,14 @@ export interface Balance {
     maxCarrySleep: number;
   };
 
+  /**
+   * Seen hands (hands.ts): the categories of the posts you see in a row make a hand. A hand pays
+   * (points + its posts' Seen Points) × mult. `level` is always 1 for now (hand levels come later).
+   */
+  hands: Record<HandId, { points: number; mult: number; level: number }>;
+
   combo: {
-    /** Chance a (positive-type) post carries a combo */
+    /** Chance a (positive-type) post carries a combo (0 = off: Seen hands replaced them; the code stays) */
     chance: number;
     /** A post whose like carries a combo gives this much of its normal like value */
     likeFactor: number;
@@ -534,7 +541,16 @@ export const BASE: Balance = {
 
   night: { maxCarrySleep: 95 },
 
-  combo: { chance: 0.3, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
+  hands: {
+    double: { points: 10, mult: 2, level: 1 },
+    triple: { points: 25, mult: 3, level: 1 },
+    twoDoubles: { points: 30, mult: 3, level: 1 },
+    full: { points: 40, mult: 4, level: 1 },
+    poker: { points: 60, mult: 6, level: 1 },
+  },
+
+  // combos are off (chance 0): Seen hands took their place. Their code stays.
+  combo: { chance: 0, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
 
   giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
@@ -573,7 +589,6 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
       // Sleep also builds with real time, faster the longer the night goes on.
       sleep: { basePerPost: 2.5, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
       target: { mult: 1 },
-      combo: { chance: 0.25 },
       costs: { growth: 1.6 },
     },
   },

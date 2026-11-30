@@ -13,6 +13,7 @@ import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, random
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
+import { chainStep, closeChain, HandShape, RunType, scoreHand } from './hands';
 import { aheadOps, editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
@@ -603,11 +604,22 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     activeCombos: post.seenCombo ? [...stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : stillActive,
     bestPost: trackBest(night, seen, viewReward),
   };
+  // Seen hands: an ad or a post with no category breaks the chain; any other post joins it (promos are skipped)
+  let handsNow: HandShape[] = [];
+  if (!isSponsored(post)) {
+    const step = chainStep(
+      night.chain ?? {},
+      post.type === 'ads' || fcat === 'none' ? { kind: 'break' } : { kind: 'post', post: { id: post.id, type: fcat === 'any' ? 'any' : post.type, points: ownView } },
+    );
+    next = { ...next, chain: step.chain };
+    handsNow = step.hands;
+  }
   // Events (before the next post is generated, so feed changes already apply to it).
   if (!isSponsored(post)) {
     const before = next;
     if (hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits }, OPTS);
     next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
+    next = scoreHands(ctx, next, handsNow);
     // an upcoming post that already exists follows the new feed rules
     next = settle(ctx, before, next);
   }
@@ -615,6 +627,30 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   if (!next.ended && !next.posts[i + 1]) next = { ...next, posts: [...next.posts, feedPost(ctx, next, i + 1)] };
   return next;
 }
+
+const runEmoji = (t: RunType) => (t === 'any' ? '⭐' : TYPE_MAP[t].icon);
+
+/** Seen hands that just formed: each scores as its own moment (added to the night's 🧠, listed, an event) */
+function scoreHands(ctx: Ctx, night: NightState, shapes: HandShape[], atEnd = false): NightState {
+  let n = night;
+  for (const sh of shapes) {
+    const h = { ...scoreHand(ctx.b, sh, n.seenCount, runEmoji), ...(atEnd ? { atEnd: true } : {}) };
+    n = { ...n, earned: n.earned + h.total, hands: [...(n.hands ?? []), h] };
+    n = dispatch(ctx, ctx.hooks, n, { type: 'hand', hand: h.id, types: h.types, postIds: h.postIds, points: h.points, mult: h.mult, total: h.total }, OPTS);
+  }
+  return n;
+}
+
+/** The night ends: what the chain has waiting scores (once; the chain is empty after) */
+export function closeNightChain(ctx: Ctx, night: NightState): NightState {
+  if (!night.chain) return night;
+  const { hands } = closeChain(night.chain);
+  return scoreHands(ctx, { ...night, chain: undefined }, hands, true);
+}
+
+/** 🧠 the chain's waiting hand would add if the night ended now */
+export const waitingHandTotal = (ctx: Ctx, night: NightState): number =>
+  night.chain ? closeChain(night.chain).hands.reduce((a, h) => a + scoreHand(ctx.b, h, night.seenCount).total, 0) : 0;
 
 /** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
 export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day), ctx: Ctx = ctxFromSave(save)): NightState {
@@ -803,7 +839,7 @@ const endBonusTotal = (ctx: Ctx, night: NightState) => endBonus(ctx, night).redu
 
 /** Total the night would score right now (incl. friends' night-end 🧠). */
 export function projectedTotal(ctx: Ctx, night: NightState): number {
-  return night.earned + endBonusTotal(ctx, night);
+  return night.earned + endBonusTotal(ctx, night) + waitingHandTotal(ctx, night);
 }
 
 /** Rewarded ad "stay awake": undo the ending a little. */
@@ -814,7 +850,7 @@ export function revive(ctx: Ctx, night: NightState): NightState {
 }
 
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
-  const night = goldHour(ctx, cozySeal(ctx, ended));
+  const night = goldHour(ctx, cozySeal(ctx, closeNightChain(ctx, ended)));
   const reason = night.ended ?? 'asleep';
   const ends = endBonus(ctx, night);
   // friends' night-end 🧠 is part of what you earned tonight
@@ -838,6 +874,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     liked: night.likedCount,
     likesLeft: night.likesLeft,
     comboHits: night.comboHits,
+    ...(night.hands?.length ? { hands: night.hands } : {}),
     bestPost: night.bestPost,
     target: night.target,
     passed: total >= night.target || !!saver,

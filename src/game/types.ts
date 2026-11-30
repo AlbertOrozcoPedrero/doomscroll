@@ -1,3 +1,4 @@
+import type { Chain, HandScore } from './hands';
 import type { Difficulty } from './balance';
 
 export type TypeId = 'pets' | 'fitness' | 'food' | 'travel' | 'ads';
@@ -365,6 +366,9 @@ export interface NightState {
   filterClout?: number;
   /** Deck cards a Flash post deleted tonight (gone from your feed when the night is banked) */
   flashDeleted?: string[];
+  /** Seen hands (hands.ts): tonight's chain of runs, and the hands that scored so far */
+  chain?: Chain;
+  hands?: HandScore[];
 }
 
 /** Permanent changes earned during a night (from items or event actions). */
@@ -394,6 +398,8 @@ export interface NightResult {
   postsSeen: number;
   liked: number;
   comboHits: number;
+  /** Seen hands scored tonight (incl. the ones the night's end scored) */
+  hands?: HandScore[];
   bestPost: NightState['bestPost'];
   target: number;
   passed: boolean;

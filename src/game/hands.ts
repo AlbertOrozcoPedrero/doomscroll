@@ -1,0 +1,188 @@
+/**
+ * Seen hands: the categories of the posts you SEE in a row make a poker-like hand (liked or not).
+ *
+ * Hands are built from runs (posts of one category in a row; a run of 1 adds nothing):
+ *   Double 2 · Triple 3 · Two Doubles 2+2 · Full 3+2 / 2+3 / 3+3 · Poker 4
+ *
+ * The chain (pure, deterministic; one step per post seen):
+ *   1. An ad or a post with no category (Black & White): the chain breaks. What's waiting scores, reset.
+ *   2. Same category as the current run (Crossover counts as it): length + 1. At 4 Poker scores right away
+ *      (a pending run scores first, as its own hand). Reset.
+ *   3. Another category: the current run closes.
+ *        length 1          the chain breaks: the pending run (if any) scores; a new run starts with this post
+ *        2–3, no pending   it becomes the pending run; a new run starts with this post
+ *        2–3, pending      the two score as Two Doubles / Full; a new run starts with this post
+ *   4. The night ends: what's waiting scores.
+ * A hand waits while it can still grow (🐾🐾 ✈️ may become 🐾🐾 ✈️✈️) and scores when the chain breaks or hits 4.
+ *
+ * Crossover with no current run starts a run of "any" category: the next real post gives it its category
+ * (two Crossovers in a row and then a break still make a Double).
+ *
+ * A hand pays (its base Points + the Seen Points of its posts) × its Mult, as its own scoring moment.
+ * Numbers: balance.hands.
+ */
+import type { Balance } from './balance';
+import { runStages, ScoreOp } from './scoring';
+import type { Step, TypeId } from './types';
+
+export const HAND_IDS = ['double', 'triple', 'twoDoubles', 'full', 'poker'] as const;
+export type HandId = (typeof HAND_IDS)[number];
+
+export const HAND_NAMES: Record<HandId, string> = { double: 'Double', triple: 'Triple', twoDoubles: 'Two Doubles', full: 'Full', poker: 'Poker' };
+/** rarer = louder (the scoring animation, the tracker) */
+export const HAND_RANK: Record<HandId, number> = { double: 0, triple: 1, twoDoubles: 2, full: 3, poker: 4 };
+
+/** A run's category: a suit, or "any" (only Crossover posts so far) */
+export type RunType = TypeId | 'any';
+
+export interface ChainPost {
+  id: string;
+  /** the post's own category ('any' for a Crossover post) */
+  type: RunType;
+  /** its Seen Points (what the post shows as its own Seen) */
+  points: number;
+}
+
+export interface Run {
+  type: RunType;
+  posts: ChainPost[];
+}
+
+/** Tonight's chain: a completed run of 2–3 waiting for its partner, and the run being built */
+export interface Chain {
+  pending?: Run;
+  current?: Run;
+}
+
+/** A hand made by the chain, before it's scored */
+export interface HandShape {
+  id: HandId;
+  runs: Run[];
+}
+
+/** A hand that scored */
+export interface HandScore {
+  id: HandId;
+  /** the categories of its runs, in order */
+  types: RunType[];
+  postIds: string[];
+  /** each post's Seen Points, in order (the animation counts them up chip by chip) */
+  postPoints: number[];
+  /** the hand's base Points */
+  base: number;
+  /** base + its posts' Seen Points */
+  points: number;
+  mult: number;
+  /** 🧠 it added to the night: points × mult */
+  total: number;
+  /** the breakdown (base, each post, ×Mult), for "why" */
+  steps: Step[];
+  /** posts seen tonight when it scored */
+  at: number;
+  /** scored when the night ended */
+  atEnd?: boolean;
+}
+
+export type ChainInput = { kind: 'break' } | { kind: 'post'; post: ChainPost };
+
+const len = (r?: Run) => r?.posts.length ?? 0;
+
+/** The hand a set of runs makes (runs of 2–4; one or two of them) */
+export function handOf(runs: Run[]): HandId {
+  const [a, b] = runs.map((r) => r.posts.length);
+  if (b === undefined) return a >= 4 ? 'poker' : a === 3 ? 'triple' : 'double';
+  return a === 2 && b === 2 ? 'twoDoubles' : 'full';
+}
+
+const shape = (...runs: Run[]): HandShape => ({ id: handOf(runs), runs });
+
+/** What's waiting, as one hand: the pending run with the current one (if it's ≥ 2), or either alone */
+function waiting(c: Chain): HandShape | null {
+  const cur = len(c.current) >= 2 ? c.current : undefined;
+  if (c.pending && cur) return shape(c.pending, cur);
+  if (c.pending) return shape(c.pending);
+  if (cur) return shape(cur);
+  return null;
+}
+
+/** The chain breaks (or the night ends): what's waiting scores, everything resets */
+export function closeChain(c: Chain): { chain: Chain; hands: HandShape[] } {
+  const w = waiting(c);
+  return { chain: {}, hands: w ? [w] : [] };
+}
+
+/** One post seen (or a break): the next chain and the hands that score now (0, 1 or 2) */
+export function chainStep(c: Chain, input: ChainInput): { chain: Chain; hands: HandShape[] } {
+  if (input.kind === 'break') return closeChain(c);
+  const p = input.post;
+  const cur = c.current;
+  if (!cur) return { chain: { ...c, current: { type: p.type, posts: [p] } }, hands: [] };
+  // same category (Crossover joins any run; a run of only Crossovers takes the first real category)
+  if (p.type === 'any' || cur.type === 'any' || p.type === cur.type) {
+    const run: Run = { type: cur.type === 'any' ? p.type : cur.type, posts: [...cur.posts, p] };
+    if (run.posts.length >= 4) return { chain: {}, hands: [...(c.pending ? [shape(c.pending)] : []), shape(run)] };
+    return { chain: { ...c, current: run }, hands: [] };
+  }
+  // another category: the current run closes
+  const fresh: Run = { type: p.type, posts: [p] };
+  if (cur.posts.length === 1) return { chain: { current: fresh }, hands: c.pending ? [shape(c.pending)] : [] };
+  if (!c.pending) return { chain: { pending: cur, current: fresh }, hands: [] };
+  return { chain: { current: fresh }, hands: [shape(c.pending, cur)] };
+}
+
+/** The hand the chain makes right now (what would score if it broke now), or null */
+export const handNow = (c: Chain): HandId | null => waiting(c)?.id ?? null;
+
+/**
+ * What the chain could become next, one step up each way: the next post of the same category, or of another
+ * one (a run of 2–3 that closes waits for a partner: Two Doubles / Full). Only hands better than now.
+ * (🐾🐾 → Triple · Two Doubles; 🐾🐾🐾 → Poker · Full; 🐾🐾 ✈️ → Two Doubles)
+ */
+export function handCould(c: Chain): HandId[] {
+  const cur = c.current;
+  if (!cur) return [];
+  const now = handNow(c);
+  const rank = now ? HAND_RANK[now] : -1;
+  const same: RunType = cur.type === 'any' ? 'pets' : cur.type;
+  const other: RunType = same === 'pets' ? 'food' : 'pets';
+  const out = new Set<HandId>();
+  for (const type of [same, other]) {
+    const step = chainStep(c, { kind: 'post', post: { id: '?', type, points: 0 } });
+    const cands: HandId[] = [...step.hands.map((h) => h.id)];
+    const after = handNow(step.chain);
+    if (after) cands.push(after);
+    // a run that just closed waits for a partner
+    if (!step.hands.length && step.chain.pending && step.chain.pending !== c.pending) cands.push(len(step.chain.pending) === 2 ? 'twoDoubles' : 'full');
+    const better = cands.filter((h) => HAND_RANK[h] > rank).sort((x, y) => HAND_RANK[x] - HAND_RANK[y]);
+    if (better.length) out.add(better[0]);
+  }
+  return HAND_IDS.filter((h) => out.has(h));
+}
+
+/** Scores a hand: (base Points + its posts' Seen Points) × Mult, through the scoring stages */
+export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: RunType) => string = () => ''): HandScore {
+  const def = b.hands[h.id];
+  const posts = h.runs.flatMap((r) => r.posts);
+  const name = HAND_NAMES[h.id];
+  const ops: ScoreOp[] = [
+    ...posts.map((p, i): ScoreOp => ({ stage: 'points', side: 'seen', kind: 'add', value: Math.max(0, p.points), label: `${emojiOf(p.type)} Post ${i + 1}`.trim() })),
+    { stage: 'xmult', side: 'seen', kind: 'x', value: def.mult, label: `${name} ×${def.mult}` },
+  ];
+  const s = runStages(b, { view: def.points, like: 0, viewSteps: [{ source: `${name} (level ${def.level})`, delta: def.points }], likeSteps: [] }, ops);
+  const points = def.points + posts.reduce((a, p) => a + Math.max(0, p.points), 0);
+  return {
+    id: h.id,
+    types: h.runs.map((r) => r.type),
+    postIds: posts.map((p) => p.id),
+    postPoints: posts.map((p) => Math.max(0, p.points)),
+    base: def.points,
+    points,
+    mult: def.mult,
+    total: s.view,
+    steps: s.viewSteps,
+    at,
+  };
+}
+
+/** Every post of the chain, run by run (the tracker draws them) */
+export const chainRuns = (c: Chain): Run[] => [c.pending, c.current].filter((r): r is Run => !!r);

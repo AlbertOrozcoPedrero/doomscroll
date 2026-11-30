@@ -1,6 +1,6 @@
 /**
  * Golden scoring snapshot: the exact Seen / Like value of every post (and the steps that built it) across
- * deterministic nights that touch every filter, seal, edition, streaks, combos, a spread of friends and every boss.
+ * deterministic nights that touch every filter, seal, edition, streaks, Seen hands (combos are off), a spread of friends and every boss.
  *
  * Its job is to guard refactors of the scoring pipeline (e.g. "scoring in named stages"): the snapshot must
  * not change. If a change is MEANT to move numbers (balance tweak, new rule), review the diff and run
@@ -69,6 +69,7 @@ function play(save: SaveData): string[] {
     n = nextPost(ctx, n);
   }
   const r = finishNight(ctx, { ...n, ended: n.ended ?? 'asleep' });
+  for (const h of r.hands ?? []) lines.push(`HAND ${h.id} ${h.types.join('+')} · ${h.postPoints.join(',')} · (${h.base}+${h.points - h.base}) × ${h.mult} = ${h.total} · at ${h.at}${h.atEnd ? ' (night end)' : ''}`);
   lines.push(`END ${n.ended ?? 'cut'} · earned ${n.earned} · sleep ${Math.round(n.sleepiness)} · passed ${r.passed} · filterClout ${r.filterClout ?? 0} · sealBank ${JSON.stringify(r.sealBank ?? null)}`);
   return lines;
 }

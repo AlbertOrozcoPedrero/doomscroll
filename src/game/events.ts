@@ -14,6 +14,7 @@
  *  - Run changes (category / feed levels) go to `night.runDelta`: active right away, saved when the night is banked.
  */
 import type { Balance } from './balance';
+import type { HandId, RunType } from './hands';
 import { TYPE_MAP } from './content';
 import { isItemKey, itemActions } from './items';
 import { PACK_KIND_INFO, PACK_NAMES } from './packNames';
@@ -27,10 +28,12 @@ export type GameEvent =
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
   /** You used an item */
-  | { type: 'item'; key: string };
+  | { type: 'item'; key: string }
+  /** A Seen hand scored (hands.ts): which, its categories and posts, its Points × Mult = total */
+  | { type: 'hand'; hand: HandId; types: RunType[]; postIds: string[]; points: number; mult: number; total: number };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'item'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'item', 'hand'];
 
 export type Charge = 'likes';
 export const CHARGES: Charge[] = ['likes'];
