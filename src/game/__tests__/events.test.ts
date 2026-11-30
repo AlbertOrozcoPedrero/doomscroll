@@ -7,6 +7,7 @@ import { TYPE_MAP } from '../content';
 import { rngFor } from '../rng';
 import { applyGrant } from '../shop';
 import { NightState } from '../types';
+import { AMOUNTS } from '../testing/sampleItems';
 
 const save = newSave(21);
 const fresh = () => {
@@ -129,8 +130,8 @@ describe('items', () => {
   it('Dopamine Hit gives a share of tonight\'s target; All In has no max', () => {
     const ctx = ctxFromSave(save);
     const n = { ...startNight(save), earned: 500 };
-    expect(useItem(ctx, { ...n, items: ['dopaminehit'] }, 0).earned).toBe(500 + Math.round(n.target * ctx.b.items.dopamineHitPct));
-    expect(useItem(ctx, { ...n, items: ['doubledown'] }, 0).earned).toBe(500 + ctx.b.items.doubleDownMax);
+    expect(useItem(ctx, { ...n, items: ['dopaminehit'] }, 0).earned).toBe(500 + Math.round(n.target * AMOUNTS.dopamineHitPct));
+    expect(useItem(ctx, { ...n, items: ['doubledown'] }, 0).earned).toBe(500 + AMOUNTS.doubleDownMax);
     expect(useItem(ctx, { ...n, items: ['allin'] }, 0).earned).toBe(1000);
   });
 

@@ -4,7 +4,11 @@
 //   tarot         + 2 friends, a Sharpen Filter and an Espresso in the bag, an open Edit Pack (2 picks):
 //                 Glow Up, Flash Filter, Hype It
 //   tarot-only    + an open Hashtag Pack (1 pick): On Repeat (#relatable), Go Viral
+//   boost-pack    + an open Boost Pack (1 pick)
 //   friends-pack  + an open Friend Requests pack (1 pick), and your friends bar full
+// (The game has no friends or items yet: these saves use the sample ones, and the flows load them with ?cards=sample.)
+import { loadSampleCards } from '../src/game/testing/samples';
+loadSampleCards();
 import { newSave } from '../src/game/economy';
 import { describeChoice, ensureShop, PACK_MAP } from '../src/game/shop';
 import { runBalance } from '../src/game/locations';
@@ -28,7 +32,6 @@ const out =
   : variant === 'tarot' ? withPack('edits-trending', ['glowup', 'filter-flash', 'hypeit'], 2)
   : variant === 'tarot-only' ? withPack('tags', ['onrepeat', 'goviral'], 1)
   : variant === 'boost-pack' ? withPack('category', ['pets:see', 'food:like', 'travel:see'], 1)
-  : variant === 'items-pack' ? withPack('items', ['espresso', 'likecoupon', 'dopaminehit'], 1)
   : variant === 'friends-pack' ? withPack('friends', ['dad', 'gambler', 'stan'], 1, { friends: [...base.friends, ...full] })
   : base;
 console.log(JSON.stringify(out));

@@ -10,10 +10,10 @@ import { skipNight } from '../run';
 import { countersOf, nightCategory, runInfo } from '../runInfo';
 import { addFriend, closePack, ensureShop, packCost, PACK_MAP, reroll, unfriend } from '../shop';
 import { NightState, SaveData } from '../types';
+import { FX, R } from '../testing/sampleFriends';
 
 const B = getBalance('normal');
-const R = B.friendRules;
-const V = B.friendFx;
+const V = FX;
 const st = (save: SaveData, night: Partial<NightState> = {}, o: Partial<HookState> = {}): HookState => ({
   seenCount: 0,
   likedCount: 0,
@@ -33,7 +33,7 @@ describe('friends: values', () => {
       expect(f).toBeDefined();
       expect(f.description.length).toBeGreaterThan(5);
       expect(f.type).toBeNull();
-      expect(B.friendFx[f.role as keyof typeof B.friendFx]).toBeDefined();
+      expect(FX[f.role as keyof typeof FX]).toBeDefined();
     }
   });
 
@@ -177,7 +177,7 @@ describe('friends: the run', () => {
   it('counters: refreshes, packs closed without a card, items used', () => {
     const s = ensureShop(makeSave({ day: 2, clout: 1000, friends: [] }));
     expect(countersOf(reroll(s)).refreshes).toBe(1);
-    const open = { ...s, openPack: { id: 'p', pack: PACK_MAP.items, choices: [], picksLeft: 1, taken: [] } };
+    const open = { ...s, openPack: { id: 'p', pack: PACK_MAP.edits, choices: [], picksLeft: 1, taken: [] } };
     expect(countersOf(closePack(open)).packsSkipped).toBe(1);
     expect(countersOf(closePack({ ...open, openPack: { ...open.openPack, taken: ['x'] } })).packsSkipped).toBe(0);
     const ctx = ctxFromSave(s);

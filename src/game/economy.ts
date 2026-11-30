@@ -92,7 +92,7 @@ export const defaultTagRecord = (v: number) => fill(TAG_IDS, v);
 
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
-    version: 6,
+    version: 7,
     deck: startingDeck(seed),
     seed,
     location: DEFAULT_LOCATION,

@@ -1,7 +1,6 @@
 /**
  * Save migration: a save from this version keeps everything (missing fields get defaults);
  * anything older starts a new run, keeping the meta stats, difficulty and location.
- * (Written with the cleanup; not run yet: a test cleanup comes later.)
  */
 import { newSave } from '../economy';
 import { migrateSave, SAVE_VERSION } from '../storage';
@@ -27,6 +26,20 @@ describe('save migration', () => {
     expect(m.meta.bestDay).toBe(7);
     expect((m as unknown as Record<string, unknown>).apps).toBeUndefined();
     expect((m as unknown as Record<string, unknown>).batteryPct).toBeUndefined();
+  });
+
+  it('a v6 save (before the friends / items cleanup) starts a new run', () => {
+    const m = migrateSave({ ...newSave(5), version: 6, day: 9, friends: ['pets-see'], items: ['espresso'] } as never);
+    expect(m.day).toBe(1);
+    expect(m.friends).toEqual([]);
+    expect(m.items).toEqual([]);
+  });
+
+  it('friends, items and packs the game doesn\'t have are dropped', () => {
+    const s = { ...newSave(3), friends: ['pets-see', 'gone-friend'], items: ['espresso', 'gone-item'] };
+    const m = migrateSave(s);
+    expect(m.friends).toEqual(['pets-see']);
+    expect(m.items).toEqual(['espresso']);
   });
 
   it('a save with an unknown location goes back to bed', () => {

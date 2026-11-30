@@ -115,7 +115,7 @@ describe('shop', () => {
   it('a pack\'s friend / item cards go onto your bar (ADD FRIEND / TO YOUR BAG); the last pick closes the pack', async () => {
     const s0 = useRunStore.getState().save!;
     const choices = ['espresso', 'likecoupon', 'dopaminehit'].map((k) => describeChoice('items', k, s0));
-    useRunStore.setState({ save: { ...s0, items: [], openPack: { id: 'p1', pack: PACK_MAP['items-viral'], choices, picksLeft: 2, taken: [] } } });
+    useRunStore.setState({ save: { ...s0, items: [], openPack: { id: 'p1', pack: { id: 'test-items', name: 'Item test pack', icon: '🎒', kind: 'items' as const, size: 5, picks: 2, baseCost: 0, weight: 0 } /* (no item packs in the game now: the pack screen still takes item cards) */, choices, picksLeft: 2, taken: [] } } });
     await render(<App />);
     expect(screen.getByTestId('shop-pack-picks')).toHaveTextContent('Pick 2');
     await act(async () => useDrag.getState().start({ kind: 'card', key: 'espresso', choiceKind: 'items' }, 10, 10));

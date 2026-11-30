@@ -6,6 +6,8 @@ import { itemInfo } from '../items';
 import { collectionEntries } from '../collection';
 import { UPGRADES } from '../economy';
 import { FRIEND_MAP } from '../friends';
+import { FX } from '../testing/sampleFriends';
+import { AMOUNTS } from '../testing/sampleItems';
 
 const B = getBalance('normal');
 const withUp = (foresee: number, friends: string[] = []) => makeSave({ friends, upgrades: { ...makeSave().upgrades, foresee } });
@@ -28,10 +30,10 @@ describe('reveal', () => {
   });
 
   it('friends and the upgrade stack (Reveal 1 + The Snoop = 1 + 2), capped at the strip size', () => {
-    expect(foreseeCount(ctxFromSave(withUp(1, ['snoop'])))).toBe(1 + B.friendFx.foresee);
-    expect(foreseeCount(ctxFromSave(withUp(0, ['snoop', 'insider'])))).toBe(B.friendFx.foresee + B.friendFx.foreseeBig);
+    expect(foreseeCount(ctxFromSave(withUp(1, ['snoop'])))).toBe(1 + FX.foresee);
+    expect(foreseeCount(ctxFromSave(withUp(0, ['snoop', 'insider'])))).toBe(FX.foresee + FX.foreseeBig);
     const s = withUp(1, ['snoop']);
-    expect(upcomingPosts(ctxFromSave(s), makeNight(s))).toHaveLength(1 + B.friendFx.foresee);
+    expect(upcomingPosts(ctxFromSave(s), makeNight(s))).toHaveLength(1 + FX.foresee);
     expect(foreseeCount(ctxFromSave(withUp(B.foresee.maxLevel, ['snoop', 'insider'])))).toBeLessThanOrEqual(B.foresee.max);
     expect(['snoop', 'insider', 'oracle', 'grandpa'].map((id) => FRIEND_MAP[id].rarity)).toEqual(['common', 'uncommon', 'rare', 'legend']);
   });
@@ -42,11 +44,11 @@ describe('reveal', () => {
     const key = 'sneakpreview';
     expect(itemInfo(key).family).toBe('reveal');
     let n = useItem(ctx, makeNight(s, { items: [key] }), 0);
-    expect(n.revealBonus).toBe(B.items.revealUncommon);
-    expect(foreseeCount(ctx, n)).toBe(1 + B.items.revealUncommon);
-    expect(upcomingPosts(ctx, n)).toHaveLength(1 + B.items.revealUncommon);
+    expect(n.revealBonus).toBe(AMOUNTS.revealUncommon);
+    expect(foreseeCount(ctx, n)).toBe(1 + AMOUNTS.revealUncommon);
+    expect(upcomingPosts(ctx, n)).toHaveLength(1 + AMOUNTS.revealUncommon);
     n = nextPost(ctx, { ...n, sleepiness: 0 });
-    expect(foreseeCount(ctx, n)).toBe(B.items.revealUncommon);
+    expect(foreseeCount(ctx, n)).toBe(AMOUNTS.revealUncommon);
     expect(['peek', 'sneakpreview', 'spoileralert', 'crystalball'].map((k) => itemInfo(k).rarity)).toEqual(['common', 'uncommon', 'rare', 'legend']);
   });
 

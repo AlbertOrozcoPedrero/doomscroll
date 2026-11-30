@@ -2,8 +2,9 @@
 import { makeSave, postOf } from '../../../test/fixtures';
 import { getBalance } from '../balance';
 import { applyLike, applySeen } from '../hooks';
-import { FRIEND_MAP, friendHooks, friendText, roleValue } from '../friends';
+import { FRIEND_MAP, friendHooks, friendText } from '../friends';
 import { addFriend, buyOffer, ensureShop, friendCandidates, offerCost, unfriend, unfriendValue } from '../shop';
+import { roleValue } from '../testing/sampleFriends';
 
 const s0 = { seenCount: 0, likedCount: 0, activeCombos: [], firstOfType: false };
 

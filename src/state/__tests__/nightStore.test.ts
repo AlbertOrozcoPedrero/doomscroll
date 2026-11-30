@@ -5,6 +5,7 @@
 import { combo, makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { applyResult } from '../../game/engine';
 import { getBalance } from '../../game/balance';
+import { AMOUNTS } from '../../game/testing/sampleItems';
 
 
 describe('like', () => {
@@ -25,7 +26,7 @@ describe('items', () => {
     const st = makeNightStore(makeSave({ friends: [] }), { items: ['friendrequest', 'upgradetoken'] });
     st.getState().open('items');
     st.getState().useItem(0);
-    expect(st.getState().save.friends.length).toBe(getBalance().items.friendsUncommon);
+    expect(st.getState().save.friends.length).toBe(AMOUNTS.friendsUncommon);
     st.getState().open('items');
     st.getState().useItem(0);
     expect(Object.values(st.getState().save.upgrades).reduce((a, x) => a + x, 0)).toBe(Object.values(makeSave().upgrades).reduce((a, x) => a + x, 0) + 1);

@@ -8,7 +8,7 @@ import { getBalance } from '../game/balance';
 import { TYPE_MAP } from '../game/content';
 import { FRIEND_MAP } from '../game/friends';
 import { itemInfo } from '../game/items';
-import { describeChange, describeChoice, parseCategory } from '../game/shop';
+import { describeChange, describeChoice, parseCategory, GOING_VIRAL } from '../game/shop';
 import { SaveData, ShopOffer, TypeId } from '../game/types';
 import { UPGRADES } from '../game/economy';
 import { colors } from '../theme';
@@ -37,6 +37,8 @@ export function Face({ kind, keyId, width }: { kind: ShopOffer['kind']; keyId: s
     );
   if (kind === 'items') return <ItemTile itemKey={keyId} size={big * 1.1} />;
   if (kind === 'phone') return <UpgradeGlyph emoji={UPGRADES.find((u) => u.id === keyId)?.emoji ?? '📱'} size={big} />;
+  // Going Viral (every category): a flame
+  if (keyId === GOING_VIRAL) return <Icon name="flame" size={big} color="#ff6a3d" />;
   // category upgrade: the category's icon with a Seen / Like badge
   const { type, action } = parseCategory(keyId);
   return (
@@ -54,8 +56,9 @@ export function shortName(kind: ShopOffer['kind'], key: string): string {
   if (kind === 'friends') return FRIEND_MAP[key].title.replace(/^The /, '');
   if (kind === 'items') return itemInfo(key).name;
   if (kind === 'phone') return UPGRADES.find((u) => u.id === key)?.name ?? key;
+  if (key === GOING_VIRAL) return 'Going Viral';
   const { type, action } = parseCategory(key);
-  return `${TYPE_MAP[type].label} ${action === 'see' ? 'Seen' : 'Like'}`;
+  return `${TYPE_MAP[type]?.label ?? type} ${action === 'post' ? 'posts' : action === 'see' ? 'Seen' : 'Like'}`;
 }
 
 /** A card-shaped tile: kind colour, big art, short name. Used for offers and items. */

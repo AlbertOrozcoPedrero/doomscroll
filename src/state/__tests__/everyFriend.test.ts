@@ -15,10 +15,10 @@ import { countersOf, nightCategory, runInfo } from '../../game/runInfo';
 import { ensureShop, packCost } from '../../game/shop';
 import { NightState, Post, SaveData, TypeId } from '../../game/types';
 import { useRunStore } from '../runStore';
+import { FX, R } from '../../game/testing/sampleFriends';
 
 const B = getBalance('normal');
-const V = B.friendFx;
-const R = B.friendRules;
+const V = FX;
 const covered = new Set<string>();
 const cover = (...ids: string[]) => ids.forEach((id) => covered.add(id));
 
@@ -251,11 +251,11 @@ describe('friends that act in the shop, mornings and skips (through the run stor
 
   it('The Dreamer: opening a pack gives a random item (and says so)', () => {
     cover('dreamer');
-    const run = store(withPack(save(['dreamer'], { day: 2 }), 'items'));
+    const run = store(withPack(save(['dreamer'], { day: 2 }), 'category'));
     run().openPack('pk');
     expect(run().save!.items).toHaveLength(1);
     expect(run().save!.friendNotices?.[0]).toMatchObject({ friend: 'dreamer', item: run().save!.items[0] });
-    const plain = store(withPack(save([], { day: 2 }), 'items'));
+    const plain = store(withPack(save([], { day: 2 }), 'category'));
     plain().openPack('pk');
     expect(plain().save!.items).toHaveLength(0);
   });
@@ -276,7 +276,7 @@ describe('friends that act in the shop, mornings and skips (through the run stor
 
   it('The Picky One: closing a pack without a card counts, and adds to likes', () => {
     cover('picky');
-    const run = store(withPack(save(['picky'], { day: 2 }), 'items'));
+    const run = store(withPack(save(['picky'], { day: 2 }), 'category'));
     run().openPack('pk');
     run().closePack();
     expect(countersOf(run().save!).packsSkipped).toBe(1);

@@ -30,10 +30,11 @@ describe('"the next [X] post"', () => {
 
 describe('free packs', () => {
   it('have the same kind of cards as the shop pack', () => {
-    for (const id of ['items', 'phone', 'friends', 'friends-viral', 'items-trending']) {
+    for (const id of ['category', 'edits', 'friends', 'friends-viral', 'tags-trending']) {
       const open = giftPack(save, id, `t-${id}`)!;
       expect(open.choices.length).toBeGreaterThan(0);
-      expect(open.choices.every((c) => c.kind === open.pack.kind)).toBe(true);
+      // (Edit / Hashtag cards are items)
+      expect(open.choices.every((c) => c.kind === (['edits', 'tags'].includes(open.pack.kind) ? 'items' : open.pack.kind))).toBe(true);
     }
   });
 });

@@ -1,7 +1,8 @@
 /**
  * Morning shop: a random selection each day (single offers of any kind + packs).
- * Kinds: Account upgrades (id 'phone'), category upgrades, friends, items.
- * Packs: open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
+ * Offer kinds: Account upgrades (id 'phone': the week's vouchers), category upgrades, friends, items.
+ * Packs (Balatro's): Friend Requests, Boost, Edit, Hashtag. Open, see N cards, keep 1 or 2. Tiers: basic, Trending
+ * (more cards), Viral (keep 2). A pack whose cards don't exist yet (no friends / no feed items) isn't offered.
  */
 import { sum } from './hooks';
 import { runBalance } from './locations';
@@ -13,11 +14,11 @@ import { TYPE_MAP, TYPES } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
 import { isBossNight, weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
-import { PACK_KIND_INFO } from './packNames';
+import { PACK_KIND_INFO, PackKindId } from './packNames';
 import { bumpCounter, countersOf, friendStateOf, notify, syncFriendState } from './runInfo';
 import { FriendRarity, PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
-/** Pack kinds: the shop's offer kinds, plus packs of feed items (their cards are items) */
+/** Kinds of cards (what a pack or an offer holds): the shop's offer kinds, plus packs of feed items (their cards are items) */
 export type PackKind = ShopOfferKind | 'edits' | 'tags';
 
 /** What each kind is called in the UI ('phone' is the Account) */
@@ -35,7 +36,7 @@ export interface PackDef {
 }
 
 // Sizes, picks, prices and weights live in balance.ts → packs.
-const tiers = (kind: PackKind, name: string, icon: string): PackDef[] => {
+const tiers = (kind: PackKindId, name: string, icon: string): PackDef[] => {
   const k = BASE.packs.kinds[kind];
   const T = BASE.packs.tiers;
   const tier = (id: string, title: string, t: (typeof T)['basic']): PackDef => ({
@@ -49,7 +50,7 @@ export type PackTier = 'basic' | 'trending' | 'viral';
 /** Tier of a pack, for its look (silver = Trending: more cards, gold = Viral: keep more) */
 export const packTier = (p: Pick<PackDef, 'size' | 'picks'>): PackTier =>
   p.picks > BASE.packs.tiers.basic.picks ? 'viral' : p.size > BASE.packs.tiers.basic.size ? 'trending' : 'basic';
-export const PACK_KINDS: PackKind[] = ['friends', 'phone', 'category', 'items', 'edits', 'tags'];
+export const PACK_KINDS: PackKindId[] = PACK_KIND_INFO.map((k) => k.kind);
 /** Packs whose cards change posts of your feed: they show posts to use them on (shop) */
 export const FEED_PACKS: PackKind[] = ['edits', 'tags'];
 export const PACK_MAP = Object.fromEntries(PACKS.map((p) => [p.id, p])) as Record<string, PackDef>;
@@ -66,8 +67,15 @@ export interface Choice {
 /** How often a pack shows up (difficulty-aware; 0 = hidden) */
 const packWeight = (p: PackDef, b: ReturnType<typeof getBalance>) => {
   const tierId = p.id === p.kind ? 'basic' : (p.id.slice(p.kind.length + 1) as PackTier);
-  return b.packs.kinds[p.kind].weight * b.packs.tiers[tierId].weightMult;
+  return (b.packs.kinds[p.kind as PackKindId]?.weight ?? 0) * b.packs.tiers[tierId].weightMult;
 };
+/** Does this kind of pack have any card to show you? (friends you don't have, feed items, category levels) */
+export function packKindAvailable(save: SaveData, kind: PackKind): boolean {
+  if (kind === 'friends') return friendCandidates(save).length > 0;
+  if (kind === 'edits' || kind === 'tags') return itemKeysFor(save).some((k) => feedPackOf(k) === kind);
+  if (kind === 'category') return categoryKeys(save).length > 0;
+  return false;
+}
 
 /** Account upgrades come as weekly vouchers (Balatro): never as offers or Account packs */
 export const usesVouchers = (_save?: unknown) => true;
@@ -172,7 +180,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   if (!packs) {
     // N random packs: any kind, any tier (weighted by tier rarity).
     const prng = rngFor(save.seed, 'packs', save.day, rerolls);
-    packs = sample(prng, PACKS.filter((p) => packWeight(p, b) > 0 && !(usesVouchers(save) && p.kind === 'phone')), b.shop.packOffers, (p) => packWeight(p, b)).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
+    packs = sample(prng, PACKS.filter((p) => packWeight(p, b) > 0 && packKindAvailable(save, p.kind)), b.shop.packOffers, (p) => packWeight(p, b)).map((p, i) => ({ id: `pack-${save.day}-${rerolls}-${i}`, packId: p.id, sold: false }));
   }
   return { day: save.day, rerolls, offers, packs };
 }
@@ -286,7 +294,7 @@ function useInShop(save: SaveData, key: string, tag: string): { save: SaveData; 
     // a random pack: any kind (as often as in the shop), the size the item says
     let packId = act.packId;
     if (packId.startsWith('random-')) {
-      const kinds = PACK_KIND_INFO.map((k) => k.kind).filter((k) => b.packs.kinds[k].weight > 0);
+      const kinds = PACK_KINDS.filter((k) => b.packs.kinds[k].weight > 0);
       const kind = weightedPick(rngFor(save.seed, 'shop-use-pack', save.day, tag), kinds, kinds.map((k) => b.packs.kinds[k].weight));
       const tier = packId.slice('random-'.length);
       packId = tier === 'basic' ? kind : `${kind}-${tier}`;
@@ -370,10 +378,9 @@ export function packKeys(save: SaveData, pack: PackDef, rng: Rng): string[] {
     const w = new Map(cands.map((f, i) => [f.id, ws[i]]));
     return sample(rng, cands, pack.size, (f) => w.get(f.id) ?? 0).map((f) => f.id);
   }
-  if (pack.kind === 'phone') return sample(rng, phoneKeys(save), pack.size);
-  // the Item pack: utility items; the Edit / Hashtag packs: feed items (same odds as single item offers)
-  if (pack.kind === 'items' || pack.kind === 'edits' || pack.kind === 'tags') {
-    const keys = itemKeysFor(save).filter((k) => feedPackOf(k) === (pack.kind === 'items' ? null : pack.kind));
+  // the Edit / Hashtag packs: feed items (same odds as single item offers)
+  if (pack.kind === 'edits' || pack.kind === 'tags') {
+    const keys = itemKeysFor(save).filter((k) => feedPackOf(k) === pack.kind);
     return sample(rng, keys, pack.size, (k) => itemWeight(k, b));
   }
   return sample(rng, categoryKeys(save), pack.size, categoryWeight(b));

@@ -83,12 +83,6 @@ async function held(p, testId, to, name, note) {
   await held(p, boost, NEUTRAL, '14-pack-boost-card', 'Boost pack (no posts): a card held');
   await p.ctx.close();
 
-  p = await phone(browser, url, { save: save('items-pack') });
-  await p.tap('menu-continue');
-  await p.waitFor('shop-pack');
-  await p.page.waitForTimeout(1500);
-  await held(p, 'shop-card-espresso', NEUTRAL, '15-pack-item-card', 'Item pack: an item card held');
-  await p.ctx.close();
 
   p = await phone(browser, url, { save: save('friends-pack') });
   await p.tap('menu-continue');

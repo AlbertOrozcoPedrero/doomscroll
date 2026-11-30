@@ -10,7 +10,7 @@ import { makeSave } from '../../../test/fixtures';
 /** a save with an open item pack holding these cards */
 function withPack(keys: string[], picks = 2, id = 'pack-2-0-0', o: Partial<SaveData> = {}): SaveData {
   const s = makeSave({ day: 2, ...o });
-  return { ...s, openPack: { id, pack: PACK_MAP.items, choices: keys.map((k) => describeChoice('items', k, s)), picksLeft: picks, taken: [] } };
+  return { ...s, openPack: { id, pack: PACK_MAP.edits, choices: keys.map((k) => describeChoice('items', k, s)), picksLeft: picks, taken: [] } };
 }
 const card = (s: SaveData, id: string) => s.deck.find((c) => c.id === id)!;
 
@@ -108,7 +108,7 @@ describe('the Edit and Hashtag packs (Balatro: Arcana, Spectral)', () => {
   const { rngFor } = jest.requireActual('../rng');
   const keysOf = (id: string, seed: number) => packKeys(makeSave(), PACK_MAP[id], rngFor(seed, 'test'));
 
-  it('Edit: editions, Rebrand, filters · Hashtag: seals and Go Viral · Item: no feed items', () => {
+  it('Edit: editions, Rebrand, filters · Hashtag: seals and Go Viral', () => {
     expect(feedPackOf('glowup')).toBe('edits');
     expect(feedPackOf('filter-flash')).toBe('edits');
     expect(feedPackOf('rebrand-pets')).toBe('edits');
@@ -118,7 +118,6 @@ describe('the Edit and Hashtag packs (Balatro: Arcana, Spectral)', () => {
     for (let seed = 1; seed < 40; seed++) {
       expect(keysOf('edits', seed).every((k: string) => feedPackOf(k) === 'edits')).toBe(true);
       expect(keysOf('tags-trending', seed).every((k: string) => feedPackOf(k) === 'tags')).toBe(true);
-      expect(keysOf('items-viral', seed).every((k: string) => feedPackOf(k) === null)).toBe(true);
     }
   });
 

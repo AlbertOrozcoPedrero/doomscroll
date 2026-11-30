@@ -9,16 +9,6 @@ export type PlayableEffect =
   | { kind: 'sleep'; amount: number }
   | { kind: 'likes'; amount: number };
 
-/** Friend roles with numbers in friendFx (see friends.ts) */
-export type FriendFxId =
-  | 'catAdd' | 'charge' | 'perFriend' | 'anyAdd' | 'anyMult' | 'remove' | 'foresee' | 'foreseeBig' | 'foreseeRare' | 'foreseeLegend'
-  | 'gambler' | 'icecream' | 'mathnerd' | 'regular' | 'stargazer' | 'glowguru' | 'doomer' | 'tarot' | 'loner' | 'stuntkid' | 'grandma'
-  | 'minimalist' | 'likesaver' | 'sponsor' | 'planner' | 'trendsetter'
-  | 'earlybird' | 'hacker'
-  | 'stan' | 'witch' | 'picky' | 'shopaholic' | 'nostalgic'
-  | 'dreamer' | 'coach' | 'littlebro'
-  | 'situationship' | 'ramen' | 'partyanimal' | 'rideordie' | 'wrestler' | 'ghost';
-
 export interface Balance {
   /**
    * Clout: the shop's money (Balatro's $), apart from dopamine (the night's score). Every night you pass pays
@@ -114,33 +104,6 @@ export interface Balance {
     slots: number;
     /** How often an item of each rarity shows up in item offers / packs / skip rewards / gifts (per item) */
     rarityWeights: { common: number; uncommon: number; rare: number; legend: number };
-    /** Sleepiness: Espresso Shot / Energy Drink, − sleepiness points */
-    espressoSleep: number;
-    energyDrinkSleep: number;
-    /** Charges, tonight: Like Coupon / Like Bundle / Like Storm */
-    likeCouponLikes: number;
-    likeBundleLikes: number;
-    likeStormLikes: number;
-    /** Dopamine Hit: + this share of tonight's target */
-    dopamineHitPct: number;
-    /** Double Down / Big Double Down: doubles tonight's 🧠 so far, adding at most this (All In: no max) */
-    doubleDownMax: number;
-    bigDoubleDownMax: number;
-    /** Friend Request / Two Requests / Group Invite: random friends you don't have (if you have room) */
-    friendsUncommon: number;
-    friendsRare: number;
-    friendsLegend: number;
-    /** Upgrade Token / Upgrade ×2 / Upgrade ×3: random account upgrade levels */
-    upgradesUncommon: number;
-    upgradesRare: number;
-    upgradesLegend: number;
-    /** Peek / Sneak Preview / Spoiler Alert / Crystal Ball: reveal this many more upcoming posts tonight, 1 less each scroll */
-    revealCommon: number;
-    revealUncommon: number;
-    revealRare: number;
-    revealLegend: number;
-    /** Rebrand items (one per deck suit, uncommon): offer weight × this each, so the 4 together are about as likely as 2 other uncommons */
-    rebrandWeight: number;
   };
 
   /** Skipping a (non-boss) night gives one of these */
@@ -178,7 +141,7 @@ export interface Balance {
    */
   packs: {
     /** `sizeDelta`: cards added to every tier's size (the Hashtag pack is a card smaller: 1 of 2 / 1 of 4 / 2 of 4) */
-    kinds: Record<'friends' | 'phone' | 'category' | 'items' | 'edits' | 'tags', { price: number; weight: number; sizeDelta?: number }>;
+    kinds: Record<'friends' | 'category' | 'edits' | 'tags', { price: number; weight: number; sizeDelta?: number }>;
     tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
   };
 
@@ -201,38 +164,6 @@ export interface Balance {
     { view: [number, number]; like: [number, number]; sleep: number; weight: number }
   >;
 
-  /**
-   * Friend effects, by role (see friends.ts: the roster is generated from roles): the number each one uses.
-   * Friends don't level up: you can have each friend once.
-   *   catAdd   common: [see] / [like] +N on one category
-   *   charge   +N likes every night   perFriend +N per friend you have
-   *   anyAdd   uncommon: [see] / [like] any post +N                 anyMult   legend (your dad): [see] every post ×N
-   *   remove   rare: a bad category never shows up
-   * Most friends have one role each, named after the friend; their other fixed numbers are in friendRules.
-   */
-  friendFx: Record<FriendFxId, number>;
-  /** More fixed numbers of some friends (their main number is in friendFx) */
-  friendRules: {
-    /** The Gambler: every Nth post */
-    gamblerEvery: number;
-    /** The Regular: every Nth like */
-    regularEvery: number;
-    /** The Stunt Kid: likes it costs every night */
-    stuntLikes: number;
-    /** The Hacker: posts first..last count their Seen twice */
-    hackerSlots: [number, number];
-    /** The Situationship: chance to leave after each like */
-    situationshipLeave: number;
-    /** The Ramen Guy: his × drops this much per post seen since he came; leaves at ×1 */
-    ramenDecay: number;
-    /** The Party Animal: × on Seen and Like of the posts he lasts */
-    partyMult: number;
-    /** The Ride-or-Die: covers for you with at least this share of the target; next night starts at this sleepiness */
-    bonesMinPct: number;
-    bonesSleep: number;
-    /** The Ghost: nights before unfriending him clones a friend */
-    ghostNights: number;
-  };
 
   /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
   target: { base: number; perNight: number; accel: number; mult: number };
@@ -484,25 +415,6 @@ export const BASE: Balance = {
     slots: 3, // Balatro-like: 3 items at most (a full bag takes no more)
     // per item, by rarity: about 54% common, 34% uncommon, 11% rare, 1.6% legend (5 / 8 / 8 / 4 items)
     rarityWeights: { common: 8, uncommon: 4, rare: 1.5, legend: 0.4 },
-    espressoSleep: 15,
-    energyDrinkSleep: 30,
-    likeCouponLikes: 1,
-    likeBundleLikes: 2,
-    likeStormLikes: 3,
-    dopamineHitPct: 0.1,
-    doubleDownMax: 50,
-    bigDoubleDownMax: 100,
-    friendsUncommon: 1,
-    friendsRare: 2,
-    friendsLegend: 3,
-    upgradesUncommon: 1,
-    upgradesRare: 2,
-    upgradesLegend: 3,
-    revealCommon: 4,
-    revealUncommon: 8,
-    revealRare: 12,
-    revealLegend: 18,
-    rebrandWeight: 0.5,
   },
 
   skip: {
@@ -520,9 +432,7 @@ export const BASE: Balance = {
     kinds: {
       // prices in clout (Balatro-like: packs 4 / 6 / 8)
       friends: { price: 4, weight: 2 },
-      phone: { price: 4, weight: 1 }, // (off in the vouchers system: account upgrades come as weekly vouchers)
       category: { price: 4, weight: 1 }, // the Boost pack: post upgrades
-      items: { price: 4, weight: 1 }, // utility items (feed items come in the Edit / Hashtag packs)
       // Balatro's Arcana: editions, Rebrand, filters, used right away on posts the pack shows
       edits: { price: 4, weight: 1 },
       // Balatro's Spectral: seals and Go Viral, rarer and a card smaller
@@ -546,57 +456,6 @@ export const BASE: Balance = {
     fitness: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
   },
 
-  friendFx: {
-    // toned down: friends were too strong
-    catAdd: 2,
-    charge: 1,
-    // The Networker / Clout Chaser / Connector: +N per friend you have (themselves included)
-    perFriend: 3,
-    anyAdd: 6,
-    // Your dad: ×3 on every good post
-    anyMult: 3,
-    remove: 0,
-    // Reveal friends (The Snoop / The Insider / The Oracle / Your grandpa): reveal +N upcoming posts
-    foresee: 2,
-    foreseeBig: 5,
-    foreseeRare: 9,
-    foreseeLegend: 18,
-    // ---- friends with their own role (friends.ts) ----
-    gambler: 0.5, // chance of an item on every 8th post
-    icecream: 5, // [see] +N on the first post, 1 less each post
-    mathnerd: 5, // [like] +N on Fibonacci posts
-    regular: 2, // every 6th like ×N
-    stargazer: 0.25, // chance a like levels its category
-    glowguru: 0, // rare posts go viral
-    doomer: 1, // [see] +N per bad post seen tonight
-    tarot: 1, // items every night
-    loner: 0.35, // ×(1 + N per empty friend slot)
-    stuntkid: 6, // [see] +N, −2 likes
-    grandma: 0, // no bosses
-    minimalist: 1, // [like] +N per like left
-    likesaver: 10, // +N 🧠 per like left at night end
-    sponsor: 8, // +N 🧠 at night end
-    planner: 10, // [like] +N on the category of the night
-    trendsetter: 1.5, // ×N on the category of the night
-    earlybird: 1, // the first post counts its Seen N more times
-    hacker: 1, // posts 2–5 count their Seen N more times
-    stan: 1, // [like] +N per like of that category this run
-    witch: 1, // [like] +N per item used this run
-    picky: 5, // [like] +N per pack closed without picking
-    shopaholic: 2, // [like] +N per shop refresh
-    nostalgic: 0.5, // ×(1 + N per skipped night)
-    dreamer: 1, // chance of an item when you open a pack
-    coach: 0, // Boost packs free
-    littlebro: 0, // copies an item every morning
-    situationship: 8, // [like] +N, may leave
-    ramen: 1.3, // [see] ×N, drops per post
-    partyanimal: 4, // the next N posts count ×2
-    rideordie: 0, // covers a missed target once
-    wrestler: 0, // unfriend on a boss night: no boss
-    ghost: 0, // unfriend after 2 nights: clone a friend
-  },
-
-  friendRules: { gamblerEvery: 8, regularEvery: 6, stuntLikes: 2, hackerSlots: [2, 5], situationshipLeave: 1 / 6, ramenDecay: 0.01, partyMult: 2, bonesMinPct: 0.75, bonesSleep: 0.5, ghostNights: 2 },
 
   target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
 

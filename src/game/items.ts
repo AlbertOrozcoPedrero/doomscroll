@@ -1,31 +1,19 @@
 /**
- * Items: one-use consumables. You get them from item offers, Item packs, skip rewards and gifts,
- * keep up to `items.slots` (3; a full bag takes no more), and use them during a night from the items bar.
- * Each one is a list of event actions (events.ts), except the friend / upgrade grants (the night store
- * applies those to your save). Odds and prices go by rarity (balance → items.rarityWeights, shop.itemPrice):
+ * Items: one-use consumables (Balatro's Tarot / Planet / Spectral cards and the like). You get them from item offers,
+ * packs, skip rewards and gifts, keep up to `items.slots` (3; a full bag takes no more), and use them during a night
+ * from the items bar. Each one is a list of event actions (events.ts), a friend / upgrade grant (the night store
+ * applies those to your save) or a change to posts of your feed (`deck`, tarot style: used on posts a pack shows or
+ * picked at night). Odds and prices go by rarity (balance → items.rarityWeights, shop.itemPrice).
  *
- *   common    Espresso Shot, Like Coupon, Mystery Pack, Dopamine Hit
- *   uncommon  Energy Drink, Like Bundle, Trending Pack, Double Down,
- *             Friend Request, Upgrade Token, Rebrand: [Suit] (one per deck suit)
- *   rare      Like Storm, Glow Up, Hype It, On Repeat, Sponsored Content, Bedtime Story, Plot Twist, Viral Pack, Big Double Down,
- *             Two Requests, Upgrade ×2
- *   legend    Go Viral, All In, Group Invite, Upgrade ×3
- *
- * Filter items (uncommon; Crossover and Sparkle rare): "[Name] Filter", pick 1 or 2 of 6 posts, they get the filter.
- *
- * Deck items (tarot style, family 'deck'): using one shows balance.deck.choices random posts of your deck
- * (never ads); you pick up to balance.deck.picks and they change for the rest of the run: Glow Up → rare,
- * Go Viral → viral, Rebrand: [Suit] → that category.
- *
- * Every item shows the same bag icon on a square tile: the rarity on the border + a letter (top left)
- * and a badge for what it does (bottom right).
+ * The list is empty: it was cleaned up on 2026-11-30 to be rebuilt from the Balatro set (claude/BALATRO_COPY.md; the
+ * old items are archived in claude/ARCHIVE_FRIENDS_ITEMS.md). Tests, the e2e flows and the sim load the old ones as
+ * samples (testing/sampleItems.ts) through `registerItems`.
  */
 import { Balance, BASE } from './balance';
 import { runBalance } from './locations';
-import { TYPE_MAP } from './content';
 import type { Action } from './events';
 import { NightBuff, Rarity, SaveData, TypeId } from './types';
-import { DeckChange, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
+import { DeckChange, SUITS } from './deck';
 
 export type ItemRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 export type ItemFamily = 'sleep' | 'charges' | 'dopamine' | 'packs' | 'friends' | 'upgrades' | 'reveal' | 'deck';
@@ -65,7 +53,7 @@ export interface ItemGrant {
   repeats: boolean;
 }
 
-interface ItemDef {
+export interface ItemDef {
   id: string;
   family: ItemFamily;
   rarity: ItemRarity;
@@ -75,7 +63,7 @@ interface ItemDef {
   actions: (b: Balance) => Action[];
   grant?: (b: Balance) => ItemGrant;
   type?: TypeId;
-  /** offer weight × this (Rebrand items use balance → items.rebrandWeight) */
+  /** offer weight × this */
   weight?: number;
   /** Deck items: what they do to the posts you pick from your deck */
   deck?: DeckChange;
@@ -84,91 +72,22 @@ interface ItemDef {
 /** The good categories that matter now: the deck's suits (pets, fitness, food, travel) */
 export const GOOD_TYPES: TypeId[] = [...SUITS];
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const pack = (id: string, name: string, rarity: ItemRarity, tier: 'basic' | 'trending' | 'viral', what: string): ItemDef => ({
-  id, family: 'packs', rarity, badge: 'pack', name,
-  description: () => `Opens a random pack right now: ${what}`,
-  actions: () => [{ kind: 'pack', packId: `random-${tier}` }],
-});
-const friends = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
-  id, family: 'friends', rarity, badge: 'dad', name,
-  description: (b) => `${n(b) === 1 ? 'A random friend you don\'t have' : `${n(b)} random friends you don\'t have`} (if you have room)`,
-  actions: () => [],
-  grant: (b) => ({ kind: 'friends', count: n(b), repeats }),
-});
-/** Reveal items: more upcoming posts in the strip tonight, on top of your own; 1 less each scroll */
-const reveal = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number): ItemDef => ({
-  id, family: 'reveal', rarity, badge: 'lighthouse', name,
-  description: (b) => `[icon:lighthouse] Reveal ${n(b)} more upcoming posts, 1 less each scroll`,
-  actions: (b) => [{ kind: 'reveal', amount: n(b) }],
-});
-/** "Pick up to 3 of 6 posts from your feed: …" (the deck is "your feed" in the UI) */
-// players call the deck "your feed"
-const pickText = (b: Balance, what: string) => `Pick up to ${b.deck.picks} of ${b.deck.choices} posts from your feed: ${what} for the rest of the run`;
-/** Seal items (Balatro's Talisman, Déjà Vu, Trance, Medium): pick 1 of 6 posts from your feed, it gets the seal (a new one replaces the old) */
-const sealItem = (seal: (typeof SEAL_IDS)[number]): ItemDef => ({
-  id: SEALS[seal].item, family: 'deck', rarity: 'rare', badge: 'hash', name: SEALS[seal].name,
-  description: (b) => `Pick ${b.deck.sealPicks} of ${b.deck.choices} posts from your feed: it gets [tag:${seal}] (${SEALS[seal].text(b)})`,
-  actions: () => [],
-  deck: { kind: 'seal', seal },
-});
-/** Filter items (Balatro's Enhancement tarots): pick 1 or 2 of 6 posts from your feed, they get the filter (a new one replaces the old) */
-const filterItem = (f: (typeof FILTER_IDS)[number]): ItemDef => ({
-  id: `filter-${f}`, family: 'deck', rarity: FILTERS[f].itemRarity, badge: 'camera', name: `${FILTERS[f].name} Filter`,
-  description: (b) => `Pick ${FILTERS[f].picks === 1 ? '1' : `up to ${FILTERS[f].picks}`} of ${b.deck.choices} posts from your feed: ${FILTERS[f].picks === 1 ? 'it gets' : 'they get'} the ${FILTERS[f].glyph} ${FILTERS[f].name} filter (${FILTERS[f].text(b)})`,
-  actions: () => [],
-  deck: { kind: 'filter', filter: f },
-});
-/** Rebrand: the posts you pick from your deck become this category (Balatro's suit tarots) */
-const rebrand = (t: TypeId): ItemDef => ({
-  id: `rebrand-${t}`, family: 'deck', rarity: 'uncommon', badge: 'type', type: t, name: `Rebrand: ${TYPE_MAP[t].label}`,
-  description: (b) => pickText(b, `they become [type:${t}]`),
-  actions: () => [],
-  deck: { kind: 'type', type: t },
-});
-const upgrades = (id: string, name: string, rarity: ItemRarity, n: (b: Balance) => number, repeats: boolean): ItemDef => ({
-  id, family: 'upgrades', rarity, badge: 'upgrade', name,
-  description: (b) => `${n(b) === 1 ? 'A random account upgrade level' : `${n(b)} random account upgrade levels${repeats ? ' (can repeat)' : ''}`}`,
-  actions: () => [],
-  grant: (b) => ({ kind: 'upgrades', count: n(b), repeats }),
-});
-
-// Amounts live in balance.ts → items.
-const DEFS: ItemDef[] = [
-  // ---- common ----
-  { id: 'espresso', family: 'sleep', rarity: 'common', badge: 'zzz', name: 'Espresso Shot', description: (b) => `−${b.items.espressoSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.espressoSleep }] },
-  { id: 'likecoupon', family: 'charges', rarity: 'common', badge: 'heart', name: 'Like Coupon', description: (b) => `+${b.items.likeCouponLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeCouponLikes }] },
-  pack('mysterypack', 'Mystery Pack', 'common', 'basic', 'pick 1 of 3'),
-  reveal('peek', 'Peek', 'common', (b) => b.items.revealCommon),
-  { id: 'dopaminehit', family: 'dopamine', rarity: 'common', badge: 'brain', name: 'Dopamine Hit', description: (b) => `+${Math.round(b.items.dopamineHitPct * 100)}% of tonight's target in 🧠`, actions: (b) => [{ kind: 'dopamineTarget', pct: b.items.dopamineHitPct }] },
-  // ---- uncommon ----
-  { id: 'energydrink', family: 'sleep', rarity: 'uncommon', badge: 'zzz', name: 'Energy Drink', description: (b) => `−${b.items.energyDrinkSleep}% sleepiness right now`, actions: (b) => [{ kind: 'sleep', amount: -b.items.energyDrinkSleep }] },
-  { id: 'likebundle', family: 'charges', rarity: 'uncommon', badge: 'heart', name: 'Like Bundle', description: (b) => `+${b.items.likeBundleLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeBundleLikes }] },
-  pack('trendingpack', 'Trending Pack', 'uncommon', 'trending', 'pick 1 of 5'),
-  reveal('sneakpreview', 'Sneak Preview', 'uncommon', (b) => b.items.revealUncommon),
-  { id: 'doubledown', family: 'dopamine', rarity: 'uncommon', badge: 'brain', name: 'Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.doubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.doubleDownMax }] },
-  friends('friendrequest', 'Friend Request', 'uncommon', (b) => b.items.friendsUncommon, false),
-  upgrades('upgradetoken', 'Upgrade Token', 'uncommon', (b) => b.items.upgradesUncommon, false),
-  ...SUITS.map(rebrand),
-  ...SEAL_IDS.map(sealItem),
-  ...FILTER_IDS.map(filterItem),
-  // ---- rare ----
-  { id: 'likestorm', family: 'charges', rarity: 'rare', badge: 'heart', name: 'Like Storm', description: (b) => `+${b.items.likeStormLikes} [icon:heart] tonight`, actions: (b) => [{ kind: 'charges', charge: 'likes', amount: b.items.likeStormLikes }] },
-  { id: 'glowup', family: 'deck', rarity: 'rare', badge: 'sparkle', name: 'Glow Up', description: (b) => pickText(b, `they go [post:rare] (+${b.editions.rarePoints} Points on [see] and [like])`), actions: () => [], deck: { kind: 'rarity', rarity: 'rare' } },
-  pack('viralpack', 'Viral Pack', 'rare', 'viral', 'pick 2 of 5'),
-  reveal('spoileralert', 'Spoiler Alert', 'rare', (b) => b.items.revealRare),
-  { id: 'bigdoubledown', family: 'dopamine', rarity: 'rare', badge: 'brain', name: 'Big Double Down', description: (b) => `Doubles the 🧠 you've earned tonight (max [+${b.items.bigDoubleDownMax}])`, actions: (b) => [{ kind: 'doubleEarned', max: b.items.bigDoubleDownMax }] },
-  friends('tworequests', 'Two Requests', 'rare', (b) => b.items.friendsRare, false),
-  upgrades('upgrade2', 'Upgrade ×2', 'rare', (b) => b.items.upgradesRare, false),
-  // ---- legend ----
-  { id: 'hypeit', family: 'deck', rarity: 'rare', badge: 'bolt', name: 'Hype It', description: (b) => pickText(b, `they go [post:trending] (+${b.editions.trendingMult} Mult on [see] and [like])`), actions: () => [], deck: { kind: 'rarity', rarity: 'trending' } },
-  { id: 'goviral', family: 'deck', rarity: 'legend', badge: 'flame', name: 'Go Viral', description: (b) => pickText(b, `they go [post:viral] ([mult:${b.editions.viralXMult}] after everything else)`), actions: () => [], deck: { kind: 'rarity', rarity: 'viral' } },
-  { id: 'allin', family: 'dopamine', rarity: 'legend', badge: 'brain', name: 'All In', description: () => `Doubles the 🧠 you've earned tonight (no max)`, actions: () => [{ kind: 'doubleEarned', max: 1_000_000 }] },
-  friends('groupinvite', 'Group Invite', 'legend', (b) => b.items.friendsLegend, true),
-  reveal('crystalball', 'Crystal Ball', 'legend', (b) => b.items.revealLegend),
-  upgrades('upgrade3', 'Upgrade ×3', 'legend', (b) => b.items.upgradesLegend, true),
-];
-const DEF_MAP = Object.fromEntries(DEFS.map((d) => [d.id, d])) as Record<string, ItemDef>;
+/** Every item in the game (empty until the Balatro set is written) */
+const DEFS: ItemDef[] = [];
+const DEF_MAP: Record<string, ItemDef> = {};
+/** Adds items to the game (the sample set in tests / e2e; later the real cards) */
+/** Removes every item (tests: the game as it ships) */
+export function clearItems() {
+  DEFS.length = 0;
+  for (const k of Object.keys(DEF_MAP)) delete DEF_MAP[k];
+}
+export function registerItems(defs: ItemDef[]) {
+  for (const d of defs) {
+    if (DEF_MAP[d.id]) continue;
+    DEFS.push(d);
+    DEF_MAP[d.id] = d;
+  }
+}
 
 function parse(key: string): { def: ItemDef } | null {
   const def = DEF_MAP[String(key)];
@@ -226,7 +145,7 @@ export function itemKeysWith(_catSeen?: Partial<Record<TypeId, number>>, _max?: 
 /** Offer weight: by rarity (balance → items.rarityWeights). */
 export function itemWeight(key: string, b: Balance = BASE): number {
   const p = parse(key);
-  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.id.startsWith('rebrand-') ? b.items.rebrandWeight : p.def.weight ?? 1) : 0;
+  return p ? b.items.rarityWeights[p.def.rarity] * (p.def.weight ?? 1) : 0;
 }
 
 /** A random feed item (family 'deck', shop odds): #chaos gives one */

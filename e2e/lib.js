@@ -30,7 +30,8 @@ async function phone(browser, url, { save } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url);
+  // (the game ships with no friends or items yet: load the sample ones)
+  await page.goto(url.includes('?') ? `${url}&cards=sample` : `${url}?cards=sample`);
   const has = async (id) => (await page.locator(sel(id)).count()) > 0;
   const waitFor = (id, timeout = 8000) => page.locator(sel(id)).first().waitFor({ state: 'attached', timeout });
   const gone = (id, timeout = 8000) => page.locator(sel(id)).first().waitFor({ state: 'detached', timeout });

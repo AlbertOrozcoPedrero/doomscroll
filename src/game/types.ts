@@ -243,7 +243,7 @@ export interface PostSpec {
 
 export interface SaveData {
   /** 6: the cleanup (no apps, shares, saves, battery, old categories); 5: clout; 4: the deck. Older saves start a new run */
-  version: 6;
+  version: 7;
   /** Your deck (deck.ts): the posts every night deals, shuffled */
   deck: DeckCard[];
   /** Practice (main menu → Try an event): this location event happens on the first post */

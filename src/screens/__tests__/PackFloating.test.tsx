@@ -14,7 +14,8 @@ afterEach(() => jest.useRealTimers());
 
 const pack = (keys: string[], picks: number): OpenPack => ({
   id: 'p1',
-  pack: Object.values(PACK_MAP).find((p) => p.kind === 'items')!,
+  // (no item packs in the game now: the night prize packs still show item cards)
+  pack: { id: 'test-items', name: 'Item test pack', icon: '🎒', kind: 'items' as const, size: 5, picks: 2, baseCost: 0, weight: 0 },
   choices: keys.map((k) => describeChoice('items', k, save)),
   picksLeft: picks,
   taken: [],
