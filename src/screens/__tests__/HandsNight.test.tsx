@@ -43,7 +43,7 @@ const textOf = (id: string) => {
 };
 
 describe('the chain tracker', () => {
-  it('chips by run, the hand now and what it could become; nothing named before a hand', async () => {
+  it('left of the big icon: the hand now, its chips by run and the score it would pay; nothing named before a hand', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
     await show(save, store);
@@ -53,12 +53,14 @@ describe('the chain tracker', () => {
     expect(screen.getByTestId('hand-chip-p1')).toBeTruthy();
     expect(screen.queryByTestId('hand-now')).toBeNull();
     await see(store, 'pets');
-    expect(textOf('hand-now')).toBe('Double');
-    expect(textOf('hand-could')).toBe('→ Triple · Two Doubles');
+    expect(textOf('hand-now')).toBe('DOUBLE');
+    expect(screen.queryByTestId('hand-could')).toBeNull();
+    // (10 + 4 + 4) × 2
+    expect(textOf('hand-preview-total')).toBe('36');
     await see(store, 'food');
     await see(store, 'food');
-    expect(textOf('hand-now')).toBe('Two Doubles');
-    expect(textOf('hand-could')).toBe('→ Full');
+    expect(textOf('hand-now')).toBe('TWO DOUBLES');
+    expect(textOf('hand-preview-total')).toBe(String((30 + 16) * 3));
   });
 });
 

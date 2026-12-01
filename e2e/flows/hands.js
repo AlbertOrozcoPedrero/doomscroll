@@ -1,5 +1,5 @@
-// Seen hands: a feed of only pets and food (the "hands" save) so hands come often. The chain tracker
-// (a Double waiting, a Full waiting, empty after a hand), and a Poker scoring stage by stage: a paused
+// Seen hands: a feed of only pets and food (the "hands" save) so hands come often. The chain tracker beside
+// the post's big icon (a Double waiting, a Full waiting, empty after a hand), and a Poker scoring stage by stage: a paused
 // clock steps through its moment. SHOTS=dir saves a 2× screenshot of each.
 const path = require('path');
 const { phone, sel, cleanEnd } = require('../lib');
@@ -23,7 +23,7 @@ module.exports = {
     await page.waitForTimeout(600);
     check('the tracker shows the first post as a chip, no hand yet', (await p.has('hand-tracker')) && !(await p.has('hand-now')));
     const now = async () => ((await p.has('hand-now')) ? p.text('hand-now') : '');
-    const waiting = { Double: false, Full: false };
+    const waiting = { DOUBLE: false, FULL: false };
     let poker = false;
     for (let i = 0; i < 80 && !poker; i++) {
       // pause the clock right before each swipe: if it makes a Poker, step through the moment
@@ -37,9 +37,9 @@ module.exports = {
       await page.clock.resume();
       await page.waitForTimeout(450);
       const n = await now();
-      if ((n === 'Double' || n === 'Full') && !waiting[n] && !(await p.has('hand-score'))) {
+      if ((n === 'DOUBLE' || n === 'FULL') && !waiting[n] && !(await p.has('hand-score'))) {
         waiting[n] = true;
-        if (n === 'Double') check('a Double waits, and says what it could become', (await p.text('hand-could')).includes('Triple'));
+        if (n === 'DOUBLE') check('a Double waits beside the icon, with the score it would pay under it', (await p.has('hand-preview-total')) && (await p.text('hand-preview-total')).length > 0);
         else check('a Full waits', true);
         await shot(p, `waiting-${n.toLowerCase()}`);
       }
@@ -56,21 +56,21 @@ module.exports = {
     }
     check('the Poker counts Points, slams its ×6 and shows its total', sawTotal && (await page.locator(sel('hand-score-layer')).count()) === 0);
     check('its total landed in the 🧠 counter', (await p.text('hud-earned')) !== earnedBefore);
-    check('the tracker is empty after the Poker (dashed slots, no hand)', !(await p.has('hand-now')));
+    check('the tracker is empty after the Poker (dashed slots, no hand, no score)', !(await p.has('hand-now')) && !(await p.has('hand-preview')));
     await shot(p, 'tracker-empty');
     await page.clock.resume();
     // keep scrolling for whatever hasn't waited yet (a Full)
-    for (let i = 0; i < 60 && !(waiting.Double && waiting.Full) && !(await p.has('wake-button')); i++) {
+    for (let i = 0; i < 60 && !(waiting.DOUBLE && waiting.FULL) && !(await p.has('wake-button')); i++) {
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(450);
       const n = await now();
-      if ((n === 'Double' || n === 'Full') && !waiting[n] && !(await p.has('hand-score'))) {
+      if ((n === 'DOUBLE' || n === 'FULL') && !waiting[n] && !(await p.has('hand-score'))) {
         waiting[n] = true;
         await shot(p, `waiting-${n.toLowerCase()}`);
       }
       if (await p.has('hand-score')) await page.waitForSelector(sel('hand-score-layer'), { state: 'detached', timeout: 6000 }).catch(() => {});
     }
-    check('a Double and a Full waited in the tracker', waiting.Double && waiting.Full);
+    check('a Double and a Full waited in the tracker', waiting.DOUBLE && waiting.FULL);
     cleanEnd(p, check);
     await p.ctx.close();
   },

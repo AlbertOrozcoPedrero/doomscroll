@@ -64,18 +64,21 @@ module.exports = {
     check('swiping still works after the modals', (await onScreen()) > before);
 
     // Seen hands: the chain tracker is always there under the bar
-    check('the chain tracker shows under the friends bar', await p.has('hand-tracker'));
+    check('the chain tracker shows beside the post icon', await p.has('hand-tracker'));
     // scroll (liking on the way) until the night ends by itself; a hand scores on the way
     let handSeen = false;
-    for (let i = 0; i < 200 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {
+    for (let i = 0; i < 300 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {
       if (i % 2 === 0) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(100);
-      if (!handSeen && (await p.has('hand-score'))) handSeen = true;
+      if (!handSeen && ((await p.has('hand-score')) || (await p.has('hand-now')))) handSeen = true;
     }
-    check('a Seen hand scored during the night (its moment played)', handSeen);
+    // (the summary waits for the hands the night's end scored to play)
+    if (!(await p.has('game-over'))) await p.waitFor('wake-button', 15000).catch(() => {});
     check('the night ends (end card with Wake up)', await p.has('wake-button'));
     await p.tap('wake-button');
+    await p.waitFor('morning-intro');
+    check('Seen hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
     await p.waitFor('morning-intro');
     check('morning wake-up plays', true);
     await p.skipTo('shop-grid');

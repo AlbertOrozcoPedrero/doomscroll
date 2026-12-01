@@ -44,6 +44,8 @@ interface Props {
   itemsCount: number;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
   footer?: React.ReactNode;
+  /** Seen hands: the chain tracker, left of the big icon (the post on screen only) */
+  handSlot?: (slotWidth: number) => React.ReactNode;
   onOptions: () => void;
 }
 
@@ -238,6 +240,8 @@ function PostCardBase(p: Props) {
   const game = post.playable ? MINIGAME_MAP[post.playable.game] : null;
   // playable ads have their own body (no art, no effects box)
   const promo = !!game;
+  // the space on each side of the big icon (the hand tracker sits on the left)
+  const sideW = Math.floor((width - Math.min(width * 0.5, 200)) / 2);
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
@@ -359,8 +363,8 @@ function PostCardBase(p: Props) {
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
           {/* the post's big icon, with the Seen streak on its left and the Like streak on its right (on fire from 2 in a row) */}
           <View style={styles.iconRow}>
-            <View style={styles.streakSlot}>
-              <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />
+            <View style={[styles.streakSlot, p.handSlot && { width: sideW, alignItems: 'flex-start' }]}>
+              {p.handSlot ? p.handSlot(sideW) : getBalance().streak.on && <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />}
             </View>
             <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]}>
               {/* Gold Hour: a halo bigger than the icon, centred on it */}
@@ -372,9 +376,9 @@ function PostCardBase(p: Props) {
                 <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
               )}
             </View>
-            <View style={styles.streakSlot}>
+            <View style={[styles.streakSlot, p.handSlot && { width: sideW }]}>
               {/* the like streak liking it makes: dim until you like it */}
-              <StreakBadge kind="like" count={post.likeStreak ?? 0} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />
+              {getBalance().streak.on && <StreakBadge kind="like" count={post.likeStreak ?? 0} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />}
             </View>
           </View>
           {!!p.upcoming?.length && <UpcomingStrip posts={p.upcoming} width={Math.min(width * 0.62, 240)} />}

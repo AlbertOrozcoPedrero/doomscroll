@@ -27,7 +27,7 @@ import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { HandScoreLayer, Point } from '../components/HandScoreLayer';
-import { CHIP, TRACKER_H } from '../components/HandTracker';
+import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
 import { PostCard } from '../components/PostCard';
 import { DeckPickSheet } from '../components/DeckCards';
@@ -36,7 +36,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { describePlayable, projectedTotal, upcomingPosts } from '../game/engine';
+import { describePlayable, projectedTotal, upcomingPosts, waitingHand } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -428,18 +428,26 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   }, [night.hands]);
   // where the moment starts (the tracker's chips) and where its total flies (the 🧠 counter), in this screen
   const headHand = handQ[0];
+  // the tracker sits at the same place on every post: measured once the post on screen has settled
+  useEffect(() => {
+    const t = setTimeout(() => trackerRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandFrom({ x: x - rootAt.x, y: y - rootAt.y })), 420);
+    return () => clearTimeout(t);
+  }, [night.index, phase, rootAt]);
   useEffect(() => {
     if (!headHand) return;
-    trackerRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandFrom({ x: x - rootAt.x + 4, y: y - rootAt.y + 4 + (TRACKER_H - CHIP) / 2 }));
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
   }, [headHand, rootAt]);
+  const handPreview = useMemo(() => waitingHand(ctx, night), [ctx, night]);
   const flying = handQ.reduce((a, h) => a + h.total, 0);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
   // hands at the night's end play before the summary: the outro waits for the queue
+  // (a ref: the stage may call an old copy of this callback; it must see the queue as it is now)
+  const handQLen = useRef(0);
+  handQLen.current = handQ.length;
   const outroDone = useCallback(() => {
-    if (handQ.length) outroWaiting.current = true;
+    if (handQLen.current) outroWaiting.current = true;
     else A().outroDone();
-  }, [handQ.length, A]);
+  }, [A]);
   useEffect(() => {
     if (!handQ.length && outroWaiting.current) {
       outroWaiting.current = false;
@@ -483,6 +491,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onLike={postActions.like}
             itemsCount={night.items.length}
             footer={comboFooter}
+            handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} /> : undefined}
             onOptions={postActions.options}
             onPlay={p.playable ? () => A().play() : undefined}
           />
@@ -545,11 +554,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
             onUseItem={(i) => A().useItemFromBar(i)}
             barRef={barRef}
-            trackerRef={trackerRef}
             earnedRef={earnedRef}
             earnedShown={night.earned - flying}
             pulse={handPulse}
-            scoredIds={scoredIds}
             pickOpen={overlay === 'deckPick'}
             onTab={(t) => A().setTab(t)}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}

@@ -104,7 +104,8 @@ function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }:
   // the chips: from the tracker strip into the panel, pulled together and bigger
   const nChips = hand.postIds.length;
   const rowW = (gap: number) => nChips * CHIP + (nChips - runs.length) * CHIP_GAP + (runs.length - 1) * gap;
-  const panelTop = from.y + CHIP + 14;
+  // over the post's big icon, just above where the tracker's chips are
+  const panelTop = Math.max(40, from.y - 56);
   const panelLeft = (screenW - PANEL_W) / 2;
   const chipTop = lift.interpolate({ inputRange: [0, 1], outputRange: [from.y, panelTop + 14] });
   const chipLeft = lift.interpolate({ inputRange: [0, 1], outputRange: [from.x, screenW / 2 - rowW(CHIP_GAP) / 2] });

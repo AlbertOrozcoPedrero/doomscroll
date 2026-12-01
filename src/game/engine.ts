@@ -13,7 +13,7 @@ import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, random
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
-import { chainStep, closeChain, HandShape, RunType, scoreHand } from './hands';
+import { chainStep, closeChain, HandScore, HandShape, RunType, scoreHand } from './hands';
 import { aheadOps, editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
@@ -646,6 +646,12 @@ export function closeNightChain(ctx: Ctx, night: NightState): NightState {
   if (!night.chain) return night;
   const { hands } = closeChain(night.chain);
   return scoreHands(ctx, { ...night, chain: undefined }, hands, true);
+}
+
+/** The hand the chain has waiting, scored as it would be if the chain broke now (the tracker's preview), or null */
+export function waitingHand(ctx: Ctx, night: NightState): HandScore | null {
+  const shape = night.chain ? closeChain(night.chain).hands[0] : undefined;
+  return shape ? scoreHand(ctx.b, shape, night.seenCount, runEmoji) : null;
 }
 
 /** 🧠 the chain's waiting hand would add if the night ended now */

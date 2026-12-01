@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { HandTracker } from './HandTracker';
 import { getBalance } from '../game/balance';
 import { FriendsItemsBar } from './FriendsItemsBar';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
@@ -58,20 +57,15 @@ interface Props {
   earnedShown?: number;
   /** bumps when a hand's total lands in the counter (it pulses) */
   pulse?: number;
-  /** post ids that left the chain in a scored hand (the tracker doesn't let them fall) */
-  scoredIds?: Set<string>;
-  /** the chain tracker's view (the screen measures it: the scoring moment starts there) */
-  trackerRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
   /** the dopamine counter's view (the scoring moment's total flies into it) */
   earnedRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }
 
-const NO_IDS = new Set<string>();
 
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false, earnedShown, pulse = 0, scoredIds = NO_IDS, trackerRef, earnedRef }: Props) {
+export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -162,11 +156,6 @@ export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive
         />
         </View>
       )}
-
-      {/* Seen hands: the chain as it builds (a slim strip under the bar; never over the post) */}
-      <View ref={trackerRef} collapsable={false} style={pickOpen && styles.blocked}>
-        <HandTracker chain={night.chain ?? {}} scoredIds={scoredIds} />
-      </View>
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (
