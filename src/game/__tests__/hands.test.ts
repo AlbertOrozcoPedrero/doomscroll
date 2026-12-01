@@ -4,7 +4,7 @@
  */
 import { BASE, getBalance } from '../balance';
 import { chainStep, closeChain, Chain, ChainInput, handCould, handNow, HandShape, RunType, scoreHand } from '../hands';
-import { ctxFromSave, finishNight, nextPost, projectedTotal, startNight } from '../engine';
+import { ctxFromSave, finishNight, likeCurrent, nextPost, projectedTotal, startNight } from '../engine';
 import { dispatch } from '../events';
 import { NightState, Post, TypeId } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
@@ -18,7 +18,7 @@ function feed(seq: string, end = false) {
   let chain: Chain = {};
   const out: HandShape[] = [];
   [...seq.replace(/ /g, '')].forEach((ch, i) => {
-    const input: ChainInput = ch === 'A' || ch === 'B' ? { kind: 'break' } : { kind: 'post', post: { id: `${ch}${i}`, type: CAT[ch], points: 1 } };
+    const input: ChainInput = ch === 'A' || ch === 'B' ? { kind: 'break' } : { kind: 'post', post: { id: `${ch}${i}`, type: CAT[ch], seen: 1 } };
     const s = chainStep(chain, input);
     chain = s.chain;
     out.push(...s.hands);
@@ -139,54 +139,74 @@ describe('the chain', () => {
 
 describe('scoring a hand', () => {
   const b = getBalance('normal');
+  const P = (id: string, seen: number, like?: number) => ({ id, type: 'pets' as const, seen, ...(like !== undefined ? { liked: true, like } : {}) });
 
-  it('numbers live in balance.hands, every hand at level 1', () => {
+  it('numbers live in balance.hands: a fixed 🧠 per hand (level 1), and the likes\' bonus by place', () => {
     expect(BASE.hands).toEqual({
-      double: { points: 10, mult: 2, level: 1 },
-      triple: { points: 25, mult: 3, level: 1 },
-      twoDoubles: { points: 30, mult: 3, level: 1 },
-      full: { points: 40, mult: 4, level: 1 },
-      poker: { points: 60, mult: 6, level: 1 },
+      kinds: {
+        double: { points: 10, level: 1 },
+        triple: { points: 25, level: 1 },
+        twoDoubles: { points: 30, level: 1 },
+        full: { points: 40, level: 1 },
+        poker: { points: 60, level: 1 },
+      },
+      likeBonus: [3, 2, 1, 0],
     });
   });
 
-  it('(base Points + its posts\' Seen Points) × Mult, with a breakdown', () => {
-    const runs = [{ type: 'pets' as const, posts: [{ id: 'a', type: 'pets' as const, points: 4 }, { id: 'b', type: 'pets' as const, points: 6 }] }];
-    const h = scoreHand(b, { id: 'double', runs }, 7, () => '🐾');
-    expect(h).toMatchObject({ id: 'double', types: ['pets'], postIds: ['a', 'b'], postPoints: [4, 6], base: 10, points: 20, mult: 2, total: 40, at: 7 });
-    expect(h.steps.map((s) => s.delta)).toEqual([10, 4, 6, 20]);
-    expect(h.steps[3]).toMatchObject({ source: 'Double ×2', mult: 2 });
+  it('no likes: the fixed 🧠 + its posts\' Seen, ×1; it adds only the fixed 🧠 (the posts already paid theirs)', () => {
+    const h = scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', 4), P('b', 6)] }] }, 7, () => '🐾');
+    expect(h).toMatchObject({ id: 'double', postIds: ['a', 'b'], postPoints: [4, 6], liked: [false, false], base: 10, points: 20, mult: 1, total: 20, extra: 10, at: 7 });
+    expect(h.steps.map((s) => s.delta)).toEqual([10, 4, 6]);
   });
 
-  it('a post with negative Seen adds nothing (never takes Points away)', () => {
-    const runs = [{ type: 'pets' as const, posts: [{ id: 'a', type: 'pets' as const, points: -5 }, { id: 'b', type: 'pets' as const, points: 2 }] }];
-    expect(scoreHand(b, { id: 'double', runs }, 0).total).toBe((10 + 2) * 2);
+  it('a liked post brings its Like 🧠 too, and its place\'s bonus to the multiplier (the earlier, the more)', () => {
+    const first = scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', 4, 6), P('b', 6)] }] }, 0);
+    expect(first).toMatchObject({ points: 10 + 10 + 6, mult: 1 + 3, total: 26 * 4, extra: 26 * 4 - 16, likeBonus: [3, 0] });
+    const second = scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', 4), P('b', 6, 6)] }] }, 0);
+    expect(second.mult).toBe(1 + 2);
+    expect(first.total).toBeGreaterThan(second.total);
+    expect(first.steps[first.steps.length - 1]).toMatchObject({ mult: 4, source: '❤️ Likes (1st +3)' });
   });
 
-  it('every hand type pays its own base × Mult', () => {
-    const run = (n: number, t: TypeId) => ({ type: t, posts: Array.from({ length: n }, (_, i) => ({ id: `${t}${i}`, type: t, points: 0 })) });
+  it('every like adds: 1st +3, 2nd +2, 3rd +1, 4th or later +0 (places count across both runs)', () => {
+    const run = (ids: string[], liked: boolean) => ({ type: 'pets' as const, posts: ids.map((id) => P(id, 0, liked ? 0 : undefined)) });
+    expect(scoreHand(b, { id: 'poker', runs: [run(['a', 'b', 'c', 'd'], true)] }, 0).mult).toBe(1 + 3 + 2 + 1 + 0);
+    // Two Doubles: a like on the 3rd post (the second run's first) is a 3rd place: +1
+    const td = scoreHand(b, { id: 'twoDoubles', runs: [run(['a', 'b'], false), { type: 'food', posts: [{ id: 'c', type: 'food', seen: 0, liked: true, like: 0 }, { id: 'd', type: 'food', seen: 0 }] }] }, 0);
+    expect(td.likeBonus).toEqual([0, 0, 1, 0]);
+    expect(td.mult).toBe(2);
+  });
+
+  it('a post with negative Seen adds nothing (never takes 🧠 away)', () => {
+    expect(scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', -5), P('b', 2)] }] }, 0).total).toBe(10 + 2);
+  });
+
+  it('every hand type pays its own fixed 🧠', () => {
+    const run = (n: number, t: TypeId) => ({ type: t, posts: Array.from({ length: n }, (_, i) => ({ id: `${t}${i}`, type: t, seen: 0 })) });
     const total = (id: HandShape['id'], runs: HandShape['runs']) => scoreHand(b, { id, runs }, 0).total;
-    expect(total('double', [run(2, 'pets')])).toBe(20);
-    expect(total('triple', [run(3, 'pets')])).toBe(75);
-    expect(total('twoDoubles', [run(2, 'pets'), run(2, 'food')])).toBe(90);
-    expect(total('full', [run(3, 'pets'), run(2, 'food')])).toBe(160);
-    expect(total('poker', [run(4, 'pets')])).toBe(360);
+    expect(total('double', [run(2, 'pets')])).toBe(10);
+    expect(total('triple', [run(3, 'pets')])).toBe(25);
+    expect(total('twoDoubles', [run(2, 'pets'), run(2, 'food')])).toBe(30);
+    expect(total('full', [run(3, 'pets'), run(2, 'food')])).toBe(40);
+    expect(total('poker', [run(4, 'pets')])).toBe(60);
   });
 });
 
-/** In a night: see `types` one after another (each 4 Seen), after a post that isn't part of the chain */
-function play(types: (TypeId | 'bw' | 'cross')[]) {
+/** In a night: see `types` one after another (each 4 Seen / 6 Like), after a post that isn't part of the chain; like the k-th when like(k) */
+function play(types: (TypeId | 'bw' | 'cross')[], like: (k: number) => boolean = () => false) {
   const save = makeSave();
   const events: string[] = [];
   const ctx = ctxFromSave(save);
-  ctx.hooks = [...ctx.hooks, { label: 'spy', on: { hand: (e) => void events.push(`${e.hand}:${e.points}x${e.mult}=${e.total}`) } }];
+  ctx.hooks = [...ctx.hooks, { label: 'spy', on: { hand: (e) => void events.push(`${e.hand}:${e.points}x${e.mult}=${e.total}+${e.extra}`) } }];
   let n: NightState = makeNight(save, { current: postOf({ id: 'cur', type: 'ads' }) });
   const start = n.earned;
   types.forEach((t, k) => {
     const posts = n.posts.slice();
     const o: Partial<Post> & { type: TypeId } = t === 'bw' ? { type: 'pets', filter: 'bw' } : t === 'cross' ? { type: 'pets', filter: 'crossover' } : { type: t };
     posts[n.index + 1] = postOf({ id: `s${k}`, index: n.index + 1, viewReward: 4, likeReward: 6, ...o });
-    n = nextPost(ctx, { ...n, posts, sleepiness: 0 });
+    n = nextPost(ctx, { ...n, posts, sleepiness: 0, likesLeft: 99 });
+    if (like(k)) n = likeCurrent(n, ctx);
   });
   return { n, ctx, events, start };
 }
@@ -197,11 +217,33 @@ describe('hands in a night', () => {
     expect(n.hands).toHaveLength(1);
     const h = n.hands![0];
     expect(h).toMatchObject({ id: 'double', types: ['pets'], postIds: ['s0', 's1'], at: n.seenCount });
-    // each post's own Seen (4, then 4 more with the Seen streak's ×2 on its value; the hand counts what the post shows)
-    expect(h.points).toBe(10 + h.postPoints[0] + h.postPoints[1]);
-    expect(events).toEqual([`double:${h.points}x2=${h.total}`]);
+    expect(h.points).toBe(10 + 4 + 4);
+    expect(events).toEqual([`double:18x1=18+10`]);
+    // the posts paid their own Seen; the hand adds the rest (counted once)
     const postsEarned = n.posts.filter((p) => p.seen && p.id !== 'cur').reduce((a, p) => a + p.viewReward, 0);
-    expect(n.earned - start).toBe(postsEarned + h.total);
+    expect(n.earned - start).toBe(postsEarned + h.extra);
+    expect(postsEarned + h.extra).toBe(postsEarned - 8 + h.total);
+  });
+
+  it('likes in the hand: the earliest like counts most; the liked post\'s Like joins the hand (counted once)', () => {
+    const first = play(['pets', 'pets', 'pets', 'ads'], (k) => k === 0);
+    const third = play(['pets', 'pets', 'pets', 'ads'], (k) => k === 2);
+    const h1 = first.n.hands![0];
+    const h3 = third.n.hands![0];
+    expect(h1).toMatchObject({ id: 'triple', liked: [true, false, false], points: 25 + 4 + 6 + 4 + 4, mult: 4 });
+    expect(h3).toMatchObject({ liked: [false, false, true], mult: 2 });
+    expect(h1.total).toBeGreaterThan(h3.total);
+    // the night: posts' Seen + the like's own 🧠 + the hand's extra = everything once
+    // (the test's ad also shows +4 Seen)
+    const posts = 4 * 4 + 6;
+    expect(first.n.earned - first.start).toBe(posts + h1.extra);
+    expect(h1.extra).toBe(h1.total - (4 + 6 + 4 + 4));
+  });
+
+  it('a like on a post that ends up in no hand gives just its own Like (a high card)', () => {
+    const { n, start } = play(['pets', 'food', 'ads'], (k) => k === 0);
+    expect(n.hands).toBeUndefined();
+    expect(n.earned - start).toBe(4 + 6 + 4 + 4);
   });
 
   it('an ad breaks it; Black & White breaks it; a Crossover joins', () => {
@@ -223,7 +265,7 @@ describe('hands in a night', () => {
     const r = finishNight(ctx, { ...n, ended: 'asleep' });
     expect(r.hands?.map((h) => [h.id, h.atEnd])).toEqual([['twoDoubles', true]]);
     expect(r.total).toBe(projected);
-    expect(r.total).toBe(n.earned + r.hands![0].total);
+    expect(r.total).toBe(n.earned + r.hands![0].extra);
   });
 
   it('determinism: the same seed makes the same hands', () => {
@@ -244,7 +286,7 @@ describe('hands in a night', () => {
     const save = makeSave();
     const ctx = ctxFromSave(save);
     let seen = 0;
-    const n = dispatch(ctx, [{ on: { hand: () => void seen++ } }], makeNight(save), { type: 'hand', hand: 'poker', types: ['pets'], postIds: [], points: 60, mult: 6, total: 360 }, {});
+    const n = dispatch(ctx, [{ on: { hand: () => void seen++ } }], makeNight(save), { type: 'hand', hand: 'poker', types: ['pets'], postIds: [], liked: [], points: 60, mult: 1, total: 60, extra: 60 }, {});
     expect(seen).toBe(1);
     expect(n.earned).toBe(makeNight(save).earned);
   });

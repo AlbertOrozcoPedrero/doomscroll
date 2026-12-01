@@ -25,9 +25,11 @@ module.exports = {
     const now = async () => ((await p.has('hand-now')) ? p.text('hand-now') : '');
     const waiting = { DOUBLE: false, FULL: false };
     let poker = false;
+    let liked = false;
     for (let i = 0; i < 80 && !poker; i++) {
       // pause the clock right before each swipe: if it makes a Poker, step through the moment
-      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10);
+      // (a little ahead: the page's clock keeps running while we ask it the time)
+      await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 120).catch(() => page.clock.pauseAt(Date.now() + 2000));
       await page.keyboard.press('ArrowDown');
       for (let t = 0; t < 30 && !poker; t++) {
         await page.clock.runFor(20);
@@ -36,6 +38,10 @@ module.exports = {
       if (poker) break;
       await page.clock.resume();
       await page.waitForTimeout(450);
+      // like the first post of a chain (the earliest like counts most)
+      if (!(await p.has('hand-now')) && (await p.has('hand-chip-^'))) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
+      await page.waitForTimeout(150);
+      if (!liked && (await p.has('hand-like-badge'))) { liked = true; await shot(p, 'tracker-liked'); }
       const n = await now();
       if ((n === 'DOUBLE' || n === 'FULL') && !waiting[n] && !(await p.has('hand-score'))) {
         waiting[n] = true;
@@ -45,16 +51,36 @@ module.exports = {
       }
       if (await p.has('hand-score')) await page.waitForSelector(sel('hand-score-layer'), { state: 'detached', timeout: 6000 }).catch(() => {});
     }
+    check('a liked post shows a small heart on its chip', liked);
     check('a Poker scored', poker);
     const earnedBefore = await p.text('hud-earned');
-    const steps = [[170, '1-lift'], [260, '2-name'], [500, '3-points'], [380, '4-points-more'], [330, '5-mult'], [330, '6-total'], [480, '7-fly'], [400, '8-landed']];
+    // step through the moment; a screenshot at each stage (the frame before the total flies = the total)
+    const save = async (name, buf) => { if (process.env.SHOTS) require('fs').writeFileSync(path.join(process.env.SHOTS, `hands-poker-${name}.png`), buf); };
+    const frame = () => (process.env.SHOTS ? page.screenshot() : Promise.resolve(Buffer.alloc(0)));
+    const got = new Set();
+    let last = null;
     let sawTotal = false;
-    for (const [ms, name] of steps) {
-      await page.clock.runFor(ms);
-      if (name === '6-total') sawTotal = (await p.text('hand-score-total')).length > 0;
-      await shot(p, `poker-${name}`);
+    for (let t = 0; t < 6000 && (await page.locator(sel('hand-score-layer')).count()) > 0; t += 60) {
+      await page.clock.runFor(60);
+      const buf = await frame();
+      const at = async (name, cond) => { if (!got.has(name) && cond) { got.add(name); await save(name, buf); } };
+      await at('1-lift', t >= 120);
+      await at('2-name', t >= 420);
+      await at('3-points', t >= 720);
+      await at('4-like-pop', await p.has('hand-score-pop'));
+      await at('5-mult', (await p.has('hand-score-mult')) && !(await p.has('hand-score-pop')));
+      if (!got.has('7-fly') && (await p.has('hand-score-flyer'))) {
+        sawTotal = true;
+        if (last) await save('6-total', last);
+        got.add('7-fly');
+        await page.clock.runFor(140);
+        await save('7-fly', await frame());
+      }
+      last = buf;
     }
-    check('the Poker counts Points, slams its ×6 and shows its total', sawTotal && (await page.locator(sel('hand-score-layer')).count()) === 0);
+    await page.clock.runFor(200);
+    await save('8-landed', await frame());
+    check('the Poker counts its 🧠 up, shows its total, then flies in', sawTotal && (await page.locator(sel('hand-score-layer')).count()) === 0);
     check('its total landed in the 🧠 counter', (await p.text('hud-earned')) !== earnedBefore);
     check('the tracker is empty after the Poker (dashed slots, no hand, no score)', !(await p.has('hand-now')) && !(await p.has('hand-preview')));
     await shot(p, 'tracker-empty');

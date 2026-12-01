@@ -69,7 +69,7 @@ function play(save: SaveData): string[] {
     n = nextPost(ctx, n);
   }
   const r = finishNight(ctx, { ...n, ended: n.ended ?? 'asleep' });
-  for (const h of r.hands ?? []) lines.push(`HAND ${h.id} ${h.types.join('+')} · ${h.postPoints.join(',')} · (${h.base}+${h.points - h.base}) × ${h.mult} = ${h.total} · at ${h.at}${h.atEnd ? ' (night end)' : ''}`);
+  for (const h of r.hands ?? []) lines.push(`HAND ${h.id} ${h.types.join('+')} · ${h.postPoints.map((x, i) => `${x}${h.liked[i] ? '♥' : ''}`).join(',')} · (${h.base}+${h.points - h.base}) × ${h.mult} = ${h.total} (+${h.extra}) · at ${h.at}${h.atEnd ? ' (night end)' : ''}`);
   lines.push(`END ${n.ended ?? 'cut'} · earned ${n.earned} · sleep ${Math.round(n.sleepiness)} · passed ${r.passed} · filterClout ${r.filterClout ?? 0} · sealBank ${JSON.stringify(r.sealBank ?? null)}`);
   return lines;
 }

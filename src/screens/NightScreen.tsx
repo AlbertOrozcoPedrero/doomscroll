@@ -438,7 +438,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
   }, [headHand, rootAt]);
   const handPreview = useMemo(() => waitingHand(ctx, night), [ctx, night]);
-  const flying = handQ.reduce((a, h) => a + h.total, 0);
+  // (what each hand adds: its posts already paid their own 🧠)
+  const flying = handQ.reduce((a, h) => a + h.extra, 0);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
   // hands at the night's end play before the summary: the outro waits for the queue
   // (a ref: the stage may call an old copy of this callback; it must see the queue as it is now)

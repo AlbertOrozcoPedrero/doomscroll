@@ -13,7 +13,7 @@ import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, random
 import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
-import { chainStep, closeChain, HandScore, HandShape, RunType, scoreHand } from './hands';
+import { chainStep, closeChain, HandScore, HandShape, likeInChain, RunType, scoreHand } from './hands';
 import { aheadOps, editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
@@ -609,7 +609,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   if (!isSponsored(post)) {
     const step = chainStep(
       night.chain ?? {},
-      post.type === 'ads' || fcat === 'none' ? { kind: 'break' } : { kind: 'post', post: { id: post.id, type: fcat === 'any' ? 'any' : post.type, points: ownView } },
+      post.type === 'ads' || fcat === 'none' ? { kind: 'break' } : { kind: 'post', post: { id: post.id, type: fcat === 'any' ? 'any' : post.type, seen: viewReward } },
     );
     next = { ...next, chain: step.chain };
     handsNow = step.hands;
@@ -635,8 +635,9 @@ function scoreHands(ctx: Ctx, night: NightState, shapes: HandShape[], atEnd = fa
   let n = night;
   for (const sh of shapes) {
     const h = { ...scoreHand(ctx.b, sh, n.seenCount, runEmoji), ...(atEnd ? { atEnd: true } : {}) };
-    n = { ...n, earned: n.earned + h.total, hands: [...(n.hands ?? []), h] };
-    n = dispatch(ctx, ctx.hooks, n, { type: 'hand', hand: h.id, types: h.types, postIds: h.postIds, points: h.points, mult: h.mult, total: h.total }, OPTS);
+    // its posts already paid their own 🧠: the hand adds the rest
+    n = { ...n, earned: n.earned + h.extra, hands: [...(n.hands ?? []), h] };
+    n = dispatch(ctx, ctx.hooks, n, { type: 'hand', hand: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra }, OPTS);
   }
   return n;
 }
@@ -656,7 +657,7 @@ export function waitingHand(ctx: Ctx, night: NightState): HandScore | null {
 
 /** 🧠 the chain's waiting hand would add if the night ended now */
 export const waitingHandTotal = (ctx: Ctx, night: NightState): number =>
-  night.chain ? closeChain(night.chain).hands.reduce((a, h) => a + scoreHand(ctx.b, h, night.seenCount).total, 0) : 0;
+  night.chain ? closeChain(night.chain).hands.reduce((a, h) => a + scoreHand(ctx.b, h, night.seenCount).extra, 0) : 0;
 
 /** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
 export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day), ctx: Ctx = ctxFromSave(save)): NightState {
@@ -802,6 +803,8 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
           ? { type: night.likeStreak.type, count: night.likeStreak.count + 1 }
           : { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
     earned: night.earned + post.likeReward,
+    // a like on a post of the chain: it joins the hand's 🧠, and its place sets its multiplier bonus
+    ...(night.chain ? { chain: likeInChain(night.chain, post.id, post.likeReward) } : {}),
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };

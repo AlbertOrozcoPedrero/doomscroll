@@ -1,11 +1,13 @@
 /**
- * The scoring moment of a Seen hand (the Balatro moment), one hand at a time (they queue):
- *   1. the hand's chips leave the tracker, pull together and lift; its name lands big with a bounce
- *      (bigger and louder for rarer hands)
- *   2. the Points count up chip by chip (each chip jiggles as its Seen Points add; a light haptic tick)
- *   3. the Mult slams in (×N, a heavier haptic); then Points × Mult = 🧠 total
- *   4. the total flies into the dopamine counter (it pulses); the moment clears
- * ~1.1 s for a Double, ~2.2 s for a Poker. Tap it to speed it up. It never blocks scrolling: only its
+ * The scoring moment of a Seen hand, one hand at a time (they queue):
+ *   1. the hand's chips leave the tracker and lift (liked ones with their heart); its name lands big with a
+ *      bounce (bigger and louder for rarer hands)
+ *   2. its 🧠 counts up from the hand's fixed 🧠, chip by chip (each chip jiggles as its Seen + Like add;
+ *      a light haptic tick)
+ *   3. with likes: each liked chip's heart turns gold and pops its bonus into the multiplier (+3 /
+ *      +2 / +1, by its place: bigger pops for bigger bonuses, a haptic each), the multiplier slams; = total
+ *   4. what the hand adds (its posts already paid their own 🧠) flies into the dopamine counter (it pulses)
+ * ~1.3 s for a Double, ~2.4 s for a Poker. Tap it to speed it up. It never blocks scrolling: only its
  * own panel takes a tap, the chain keeps building underneath, and new hands wait their turn.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +17,7 @@ import type { HapticKind } from '../state/nightStore';
 import { colors, short } from '../theme';
 import { HandChip } from './HandChips';
 import { Brain } from './Icons';
-import { CHIP, CHIP_GAP, RUN_GAP } from './HandTracker';
+import { CHIP, CHIP_GAP, LikeBadge, RUN_GAP } from './HandTracker';
 
 export const HAND_COLOR: Record<HandScore['id'], string> = { double: '#ffffff', triple: '#7fd3ff', twoDoubles: '#9dff8a', full: '#ffb84d', poker: '#ffd23f' };
 const BIG = 1.45;
@@ -29,11 +31,12 @@ export interface Point {
 /** How long each stage takes (ms at speed 1), by rank: rarer hands take longer */
 export function handTiming(h: Pick<HandScore, 'id' | 'postIds'>) {
   const r = HAND_RANK[h.id];
-  return { lift: 240 + r * 40, perChip: 95 + r * 15, mult: 170 + r * 40, hold: 190 + r * 70, fly: 320 };
+  return { lift: 240 + r * 40, perChip: 95 + r * 15, perLike: 260, mult: 170 + r * 40, hold: 190 + r * 70, fly: 320 };
 }
-export const handDuration = (h: Pick<HandScore, 'id' | 'postIds'>) => {
+export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult'>) => {
   const t = handTiming(h);
-  return t.lift + t.perChip * (h.postIds.length + 1) + t.mult + t.hold + t.fly;
+  const pops = h.liked.filter((l, i) => l && h.likeBonus[i]).length;
+  return t.lift + t.perChip * (h.postIds.length + 1) + (h.mult > 1 ? t.perLike * (pops + 1) + t.mult : 0) + 140 + t.hold + t.fly;
 };
 
 function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }: { hand: HandScore; from: Point; to: Point; screenW: number; rush: boolean; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void }) {
@@ -44,7 +47,12 @@ function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }:
   const total = useRef(new Animated.Value(0)).current;
   const fly = useRef(new Animated.Value(0)).current;
   const jig = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
+  const gold = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
   const [points, setPoints] = useState<number | null>(null);
+  const [multNow, setMultNow] = useState(1);
+  const [pop, setPop] = useState<{ k: number; text: string } | null>(null);
+  // only a real multiplier is shown (a like on the 4th post or later adds +0: no ×1, no "84 = 84")
+  const multiplied = hand.mult > 1;
   const [stage, setStage] = useState<'lift' | 'points' | 'mult' | 'total' | 'fly'>('lift');
   const runs = handRuns(hand);
   const rank = HAND_RANK[hand.id];
@@ -78,10 +86,28 @@ function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }:
         await wait(t.perChip);
       }
       if (!alive) return;
-      // 3. the Mult slams in, then the total
-      setStage('mult');
-      onHaptic('heavy');
-      await go(mult, t.mult, Easing.out(Easing.back(3)));
+      // 3. likes: each liked chip's heart turns gold and pops its bonus into the multiplier; the multiplier slams
+      if (multiplied) {
+        setStage('mult');
+        mult.setValue(1);
+        await wait(t.perLike);
+        let m = 1;
+        for (let k = 0; k < hand.postIds.length; k++) {
+          if (!alive) return;
+          if (!hand.liked[k] || !hand.likeBonus[k]) continue;
+          m += hand.likeBonus[k];
+          setMultNow(m);
+          setPop({ k, text: `+${hand.likeBonus[k]}` });
+          onHaptic(hand.likeBonus[k] >= 3 ? 'heavy' : hand.likeBonus[k] > 0 ? 'medium' : 'light');
+          Animated.timing(gold[k], { toValue: 1, duration: 200 / speed.current, useNativeDriver: false }).start();
+          await wait(t.perLike);
+        }
+        if (!alive) return;
+        setPop(null);
+        mult.setValue(0);
+        onHaptic('heavy');
+        await go(mult, t.mult, Easing.out(Easing.back(3)));
+      }
       setStage('total');
       await go(total, 140);
       await wait(t.hold);
@@ -127,19 +153,26 @@ function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }:
             {HAND_NAMES[hand.id].toUpperCase()}
           </Animated.Text>
           <View style={styles.math}>
-            <Text style={styles.points} testID="hand-score-points">
-              {points ?? ''}
-            </Text>
-            <Animated.Text style={[styles.mult, { opacity: mult, transform: [{ scale: multScale }] }]} testID="hand-score-mult">
-              ×{hand.mult}
-            </Animated.Text>
+            <View style={styles.pointsRow}>
+              <Brain size={18} />
+              <Text style={styles.points} testID="hand-score-points">
+                {points ?? ''}
+              </Text>
+            </View>
+            {multiplied && multNow > 1 && (stage === 'mult' || stage === 'total' || stage === 'fly') && (
+              <Animated.Text style={[styles.mult, { transform: [{ scale: multScale }] }]} testID="hand-score-mult">
+                ×{multNow}
+              </Animated.Text>
+            )}
+            {/* (no multiplier: its 🧠 is already the total) */}
+            {multiplied && (
             <Animated.View style={[styles.totalRow, { opacity: Animated.multiply(total, fly.interpolate({ inputRange: [0, 0.01, 1], outputRange: [1, 0, 0] })) }]}>
               <Text style={styles.eq}>=</Text>
-              <Brain size={18} />
               <Text style={styles.total} testID="hand-score-total">
                 {short(hand.total)}
               </Text>
             </Animated.View>
+            )}
           </View>
         </Pressable>
       </Animated.View>
@@ -152,9 +185,24 @@ function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }:
               const j = jig[k];
               const s = j.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.35, 1] });
               const rot = j.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-12deg', '10deg', '-5deg', '0deg'] });
+              const kk = k;
               return (
                 <Animated.View key={k} style={{ transform: [{ scale: s }, { rotate: rot }] }}>
                   <HandChip type={run.type} cross={p.type === 'any'} size={CHIP} />
+                  {hand.liked[kk] && (
+                    <>
+                      <LikeBadge size={CHIP} />
+                      {/* turns gold as its bonus pops into the multiplier */}
+                      <Animated.View style={[styles.goldHeart, { opacity: gold[kk] }]} testID={`hand-score-gold-${kk}`}>
+                        <LikeBadge size={CHIP} gold />
+                      </Animated.View>
+                    </>
+                  )}
+                  {pop?.k === kk && (
+                    <Text style={[styles.pop, { fontSize: 11 + hand.likeBonus[kk] * 3 }]} testID="hand-score-pop">
+                      {pop.text}
+                    </Text>
+                  )}
                 </Animated.View>
               );
             })}
@@ -175,8 +223,8 @@ function HandMoment({ hand, from, to, screenW, rush, onHaptic, onLand, onDone }:
           ]}
           testID="hand-score-flyer"
         >
+          <Text style={styles.total}>+{short(hand.extra)}</Text>
           <Brain size={18} />
-          <Text style={styles.total}>{short(hand.total)}</Text>
         </Animated.View>
       )}
     </>
@@ -208,7 +256,10 @@ const styles = StyleSheet.create({
   press: { alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12 },
   name: { fontWeight: '900', letterSpacing: 1.5, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 },
   math: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, height: 30 },
-  points: { color: '#6aa8ff', fontWeight: '900', fontSize: 22, fontVariant: ['tabular-nums'], minWidth: 30, textAlign: 'right' },
+  pointsRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  goldHeart: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  pop: { position: 'absolute', top: -22, alignSelf: 'center', color: '#ffd23f', fontWeight: '900', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4 },
+  points: { color: colors.dopamine, fontWeight: '900', fontSize: 22, fontVariant: ['tabular-nums'], minWidth: 30, textAlign: 'right' },
   mult: { color: '#ff4f6d', fontWeight: '900', fontSize: 24 },
   totalRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   eq: { color: 'rgba(255,255,255,0.7)', fontWeight: '900', fontSize: 20 },

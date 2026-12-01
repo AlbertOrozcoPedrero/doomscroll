@@ -36,7 +36,8 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const how = 'you fell asleep';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
-  const handSum = (result.hands ?? []).reduce((a, h) => a + h.total, 0);
+  // what hands added on top of their posts' own 🧠
+  const handSum = (result.hands ?? []).reduce((a, h) => a + h.extra, 0);
   const who = (id: string) => (FRIEND_MAP[id] ? `${FRIEND_MAP[id].avatar} ${FRIEND_MAP[id].title}` : id);
 
   // Game over: just the verdict and the two ways out, centred on one screen.
@@ -115,12 +116,12 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {/* the Seen hands scored tonight, in order */}
       {!!result.hands?.length && (
         <View style={styles.card} testID="summary-hands">
-          <IconText style={styles.cardTitle}>{`Hands tonight · 🧠 ${fmt(result.hands.reduce((a, h) => a + h.total, 0))}`}</IconText>
+          <IconText style={styles.cardTitle}>{`Hands tonight · 🧠 ${fmt(handSum)}`}</IconText>
           {result.hands.map((h, i) => (
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
               <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
               <HandChips runs={handRuns(h)} size={14} />
-              <IconText style={styles.handMath}>{`${h.points} × ${h.mult} = 🧠 ${fmt(h.total)}`}</IconText>
+              <IconText style={styles.handMath}>{h.mult > 1 ? `${h.points} × ${h.mult} = 🧠 ${h.total}` : `🧠 ${h.total}`}</IconText>
             </View>
           ))}
         </View>

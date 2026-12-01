@@ -29,8 +29,8 @@ export type GameEvent =
   | { type: 'combo'; post: Post; hits: number }
   /** You used an item */
   | { type: 'item'; key: string }
-  /** A Seen hand scored (hands.ts): which, its categories and posts, its Points × Mult = total */
-  | { type: 'hand'; hand: HandId; types: RunType[]; postIds: string[]; points: number; mult: number; total: number };
+  /** A Seen hand scored (hands.ts): which, its categories and posts (and which were liked), (fixed + posts) × likes' mult = total; extra = what it added */
+  | { type: 'hand'; hand: HandId; types: RunType[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
 export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'item', 'hand'];

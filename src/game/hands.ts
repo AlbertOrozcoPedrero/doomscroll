@@ -18,11 +18,13 @@
  * Crossover with no current run starts a run of "any" category: the next real post gives it its category
  * (two Crossovers in a row and then a break still make a Double).
  *
- * A hand pays (its base Points + the Seen Points of its posts) × its Mult, as its own scoring moment.
+ * A hand pays a fixed 🧠 plus the 🧠 its posts gave (their Seen, and their Like if liked), × the likes'
+ * multiplier: 1 + a bonus for each liked post by its place in the hand (the earlier, the more: 1st +3,
+ * 2nd +2, 3rd +1, 4th+ +0). The posts' own 🧠 counts once: they paid it when seen / liked, the hand adds
+ * the rest (`extra`). A post in no hand (a "high card") just gives its own Seen / Like.
  * Numbers: balance.hands.
  */
 import type { Balance } from './balance';
-import { runStages, ScoreOp } from './scoring';
 import type { Step, TypeId } from './types';
 
 export const HAND_IDS = ['double', 'triple', 'twoDoubles', 'full', 'poker'] as const;
@@ -39,8 +41,11 @@ export interface ChainPost {
   id: string;
   /** the post's own category ('any' for a Crossover post) */
   type: RunType;
-  /** its Seen Points (what the post shows as its own Seen) */
-  points: number;
+  /** the 🧠 its Seen paid (never below 0 in a hand) */
+  seen: number;
+  /** liked: the 🧠 its Like paid */
+  like?: number;
+  liked?: boolean;
 }
 
 export interface Run {
@@ -70,16 +75,22 @@ export interface HandScore {
   runSizes: number[];
   /** each post's own category ('any': a Crossover post) */
   postTypes: RunType[];
-  /** each post's Seen Points, in order (the animation counts them up chip by chip) */
+  /** each post's 🧠 (Seen + Like if liked), in order (the animation counts them up chip by chip) */
   postPoints: number[];
-  /** the hand's base Points */
+  /** which posts were liked, and the multiplier bonus each like brings (by its place in the hand) */
+  liked: boolean[];
+  likeBonus: number[];
+  /** the hand's fixed 🧠 */
   base: number;
-  /** base + its posts' Seen Points */
+  /** base + its posts' 🧠 */
   points: number;
+  /** 1 + the likes' bonuses */
   mult: number;
-  /** 🧠 it added to the night: points × mult */
+  /** what the hand is worth: points × mult (its posts' own 🧠 included) */
   total: number;
-  /** the breakdown (base, each post, ×Mult), for "why" */
+  /** what it adds now (its posts already paid their own 🧠): total − their 🧠 */
+  extra: number;
+  /** the breakdown (fixed, each post, each like), for "why" */
   steps: Step[];
   /** posts seen tonight when it scored */
   at: number;
@@ -151,7 +162,7 @@ export function handCould(c: Chain): HandId[] {
   const other: RunType = same === 'pets' ? 'food' : 'pets';
   const out = new Set<HandId>();
   for (const type of [same, other]) {
-    const step = chainStep(c, { kind: 'post', post: { id: '?', type, points: 0 } });
+    const step = chainStep(c, { kind: 'post', post: { id: '?', type, seen: 0 } });
     const cands: HandId[] = [...step.hands.map((h) => h.id)];
     const after = handNow(step.chain);
     if (after) cands.push(after);
@@ -163,31 +174,59 @@ export function handCould(c: Chain): HandId[] {
   return HAND_IDS.filter((h) => out.has(h));
 }
 
-/** Scores a hand: (base Points + its posts' Seen Points) × Mult, through the scoring stages */
+/** A post's 🧠 in a hand: its Seen (≥ 0) + its Like if liked */
+export const postWorth = (p: ChainPost) => Math.max(0, p.seen) + (p.liked ? Math.max(0, p.like ?? 0) : 0);
+/** The multiplier bonus of a like on the post at place `i` (0-based) in a hand: the earlier, the more */
+export const likeBonusAt = (b: Pick<Balance, 'hands'>, i: number) => b.hands.likeBonus[Math.min(i, b.hands.likeBonus.length - 1)] ?? 0;
+
+/** Scores a hand: (fixed 🧠 + its posts' Seen + Like) × (1 + each like's bonus by its place) */
 export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: RunType) => string = () => ''): HandScore {
-  const def = b.hands[h.id];
+  const def = b.hands.kinds[h.id];
   const posts = h.runs.flatMap((r) => r.posts);
   const name = HAND_NAMES[h.id];
-  const ops: ScoreOp[] = [
-    ...posts.map((p, i): ScoreOp => ({ stage: 'points', side: 'seen', kind: 'add', value: Math.max(0, p.points), label: `${emojiOf(p.type)} Post ${i + 1}`.trim() })),
-    { stage: 'xmult', side: 'seen', kind: 'x', value: def.mult, label: `${name} ×${def.mult}` },
+  const worth = posts.map(postWorth);
+  const bonus = posts.map((p, i) => (p.liked ? likeBonusAt(b, i) : 0));
+  const points = def.points + worth.reduce((a, x) => a + x, 0);
+  const mult = 1 + bonus.reduce((a, x) => a + x, 0);
+  const total = Math.round(points * mult);
+  const paid = worth.reduce((a, x) => a + x, 0);
+  const steps: Step[] = [
+    { source: `${name} (level ${def.level})`, delta: def.points },
+    ...posts.map((p, i): Step => ({ source: `${emojiOf(p.type)} Post ${i + 1}${p.liked ? ' (seen + liked)' : ''}`.trim(), delta: worth[i] })),
+    ...(mult > 1 ? [{ source: `❤️ Likes (${posts.map((p, i) => (p.liked ? `${i + 1}${['st', 'nd', 'rd'][i] ?? 'th'} +${bonus[i]}` : '')).filter(Boolean).join(' · ')})`, delta: total - points, mult }] : []),
   ];
-  const s = runStages(b, { view: def.points, like: 0, viewSteps: [{ source: `${name} (level ${def.level})`, delta: def.points }], likeSteps: [] }, ops);
-  const points = def.points + posts.reduce((a, p) => a + Math.max(0, p.points), 0);
   return {
     id: h.id,
     types: h.runs.map((r) => r.type),
     postIds: posts.map((p) => p.id),
     runSizes: h.runs.map((r) => r.posts.length),
     postTypes: posts.map((p) => p.type),
-    postPoints: posts.map((p) => Math.max(0, p.points)),
+    postPoints: worth,
+    liked: posts.map((p) => !!p.liked),
+    likeBonus: bonus,
     base: def.points,
     points,
-    mult: def.mult,
-    total: s.view,
-    steps: s.viewSteps,
+    mult,
+    total,
+    extra: total - paid,
+    steps,
     at,
   };
+}
+
+/** A like on a post of the chain (the post on screen): it's marked, with the 🧠 its Like paid */
+export function likeInChain(c: Chain, postId: string, like: number): Chain {
+  const mark = (r?: Run): Run | undefined => (r && r.posts.some((p) => p.id === postId) ? { ...r, posts: r.posts.map((p) => (p.id === postId ? { ...p, liked: true, like } : p)) } : r);
+  const pending = mark(c.pending);
+  const current = mark(c.current);
+  return pending === c.pending && current === c.current ? c : { ...(pending ? { pending } : {}), ...(current ? { current } : {}) };
+}
+
+/** Where a like on this post would sit in the chain's hand (0-based; null: not in the chain) */
+export function placeInChain(c: Chain, postId: string): number | null {
+  const all = chainRuns(c).flatMap((r) => r.posts);
+  const i = all.findIndex((p) => p.id === postId);
+  return i < 0 ? null : i;
 }
 
 /** Every post of the chain, run by run (the tracker draws them) */

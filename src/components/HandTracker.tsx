@@ -1,7 +1,8 @@
 /**
- * The chain tracker (Seen hands), on the post on screen, left of its big icon (easy to spot):
- *   the hand it is now ("DOUBLE"), the chain's chips (one row per run, in suit colours), and under it
- *   the score it would pay right now (Points × Mult = 🧠). Nothing named while there's no hand yet.
+ * The chain tracker (Seen hands), on the post on screen, left of its big icon (easy to spot), no box:
+ *   the hand it is now ("DOUBLE"), the chain's chips on one line in the order they were seen (a small gap
+ *   between runs; a small heart on liked ones), and under it what it would pay right now (🧠, × the likes'
+ *   multiplier when there are likes). Nothing named while there's no hand yet.
  * A chip pops in when a post joins; chips that leave without scoring (a run of 1 that broke the chain)
  * fall away. Chips that leave because their hand scored are taken by the scoring moment (HandScoreLayer).
  */
@@ -9,30 +10,49 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Chain, chainRuns, HAND_NAMES, HAND_RANK, handNow, HandScore, RunType } from '../game/hands';
 import { HandChip } from './HandChips';
-import { Brain } from './Icons';
+import { Brain, Icon, ICON_COLOR } from './Icons';
 import { short } from '../theme';
 
 export const CHIP = 18;
 export const CHIP_GAP = 2;
-/** between runs in the scoring moment's row */
-export const RUN_GAP = 8;
-const ROW_GAP = 4;
+/** between runs */
+export const RUN_GAP = 5;
 
 interface Placed {
   id: string;
   type: RunType;
   cross: boolean;
+  liked: boolean;
   x: number;
-  y: number;
+  size: number;
 }
 
-/** Where each chip of the chain sits: one row per run */
-export function placeChain(chain: Chain): Placed[] {
+/** Where each chip of the chain sits: one line, in the order seen, a small gap between runs; smaller chips if they don't fit */
+export function placeChain(chain: Chain, width: number): Placed[] {
+  const runs = chainRuns(chain);
+  const n = runs.reduce((a, r) => a + r.posts.length, 0);
+  const gaps = Math.max(0, n - runs.length) * CHIP_GAP + Math.max(0, runs.length - 1) * RUN_GAP;
+  const size = n ? Math.max(11, Math.min(CHIP, Math.floor((width - gaps) / n))) : CHIP;
   const out: Placed[] = [];
-  chainRuns(chain).forEach((run, r) =>
-    run.posts.forEach((p, k) => out.push({ id: p.id, type: run.type, cross: p.type === 'any', x: k * (CHIP + CHIP_GAP), y: r * (CHIP + ROW_GAP) })),
-  );
+  let x = 0;
+  runs.forEach((run, r) => {
+    if (r > 0) x += RUN_GAP - CHIP_GAP;
+    for (const p of run.posts) {
+      out.push({ id: p.id, type: run.type, cross: p.type === 'any', liked: !!p.liked, x, size });
+      x += size + CHIP_GAP;
+    }
+  });
   return out;
+}
+
+/** A liked post's small heart, on its chip's corner */
+export function LikeBadge({ size, gold }: { size: number; gold?: boolean }) {
+  const s = Math.max(9, Math.round(size * 0.6));
+  return (
+    <View style={[styles.heart, { width: s, height: s, top: -s * 0.4, right: -s * 0.4 }]} testID={gold ? undefined : 'hand-like-badge'}>
+      <Icon name="heart" size={s} fill={gold ? '#ffd23f' : ICON_COLOR.heart} color="#fff" strokeWidth={2.2} shadow={false} />
+    </View>
+  );
 }
 
 function LiveChip({ c }: { c: Placed }) {
@@ -42,8 +62,9 @@ function LiveChip({ c }: { c: Placed }) {
   }, [pop]);
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] });
   return (
-    <Animated.View style={[styles.slot, { left: c.x, top: c.y, opacity: pop, transform: [{ scale }] }]} testID={`hand-chip-${c.id}`}>
-      <HandChip type={c.type} cross={c.cross} size={CHIP} />
+    <Animated.View style={[styles.slot, { left: c.x, opacity: pop, transform: [{ scale }] }]} testID={`hand-chip-${c.id}`}>
+      <HandChip type={c.type} cross={c.cross} size={c.size} />
+      {c.liked && <LikeBadge size={c.size} />}
     </Animated.View>
   );
 }
@@ -60,14 +81,14 @@ function FallingChip({ c, onDone }: { c: Placed; onDone: () => void }) {
         styles.slot,
         {
           left: c.x,
-          top: c.y,
           opacity: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
           transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) }, { rotate: t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '25deg'] }) }],
         },
       ]}
       testID="hand-chip-falling"
     >
-      <HandChip type={c.type} cross={c.cross} size={CHIP} />
+      <HandChip type={c.type} cross={c.cross} size={c.size} />
+      {c.liked && <LikeBadge size={c.size} />}
     </Animated.View>
   );
 }
@@ -88,7 +109,8 @@ export function HandTracker({
   /** the chips' box (the scoring moment starts there) */
   chipsRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }) {
-  const placed = placeChain(chain);
+  const inner = width - 10;
+  const placed = placeChain(chain, inner);
   const prev = useRef<Placed[]>([]);
   const [falling, setFalling] = useState<(Placed & { key: string })[]>([]);
   const seq = useRef(0);
@@ -106,9 +128,8 @@ export function HandTracker({
     name.setValue(0.6);
     Animated.spring(name, { toValue: 1, friction: 4, tension: 180, useNativeDriver: true }).start();
   }, [now, name]);
-  const rows = Math.max(1, chainRuns(chain).length, ...falling.map((f) => f.y / (CHIP + ROW_GAP) + 1));
   return (
-    <View style={[styles.wrap, { width: width - 6 }]} pointerEvents="none" testID="hand-tracker">
+    <View style={[styles.wrap, { width }]} pointerEvents="none" testID="hand-tracker">
       <View style={styles.nameBox}>
         {!now && <Text style={styles.placeholder}>HAND</Text>}
         {now && (
@@ -117,7 +138,7 @@ export function HandTracker({
           </Animated.Text>
         )}
       </View>
-      <View style={{ height: rows * (CHIP + ROW_GAP) - ROW_GAP, width: 4 * (CHIP + CHIP_GAP) }} ref={chipsRef} collapsable={false}>
+      <View style={{ height: CHIP + 2, width: inner }} ref={chipsRef} collapsable={false}>
         {!placed.length && !falling.length && [0, 1, 2, 3].map((k) => <View key={k} style={[styles.slot, styles.empty, { left: k * (CHIP + CHIP_GAP) }]} />)}
         {placed.map((c) => (
           <LiveChip key={c.id} c={c} />
@@ -129,13 +150,15 @@ export function HandTracker({
       {/* what it would pay right now */}
       {preview && (
         <View style={styles.score} testID="hand-preview">
-          <Text style={styles.math}>
-            <Text style={styles.points}>{preview.points}</Text>
-            <Text style={styles.times}> × </Text>
-            <Text style={styles.mult}>{preview.mult}</Text>
-          </Text>
+          {preview.mult > 1 && (
+            <Text style={styles.math}>
+              <Text style={styles.points}>{preview.points}</Text>
+              <Text style={styles.times}> × </Text>
+              <Text style={styles.mult} testID="hand-preview-mult">{preview.mult}</Text>
+            </Text>
+          )}
           <View style={styles.totalRow}>
-            <Text style={styles.times}>= </Text>
+            {preview.mult > 1 && <Text style={styles.times}>= </Text>}
             <Brain size={14} />
             <Text style={styles.total} testID="hand-preview-total">
               {short(preview.total)}
@@ -149,9 +172,10 @@ export function HandTracker({
 
 const shadow = { textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'flex-start', marginLeft: 4, padding: 6, gap: 4, borderRadius: 12, backgroundColor: 'rgba(10,8,20,0.55)' },
+  wrap: { alignItems: 'flex-start', paddingLeft: 10, gap: 4 },
   nameBox: { height: 20, justifyContent: 'flex-end', alignSelf: 'stretch' },
-  slot: { position: 'absolute', top: 0 },
+  slot: { position: 'absolute', top: 2 },
+  heart: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   empty: { width: CHIP, height: CHIP, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)' },
   now: { color: '#fff', fontWeight: '900', fontSize: 15, letterSpacing: 0.5, ...shadow },
   nowBig: { color: '#ffd23f' },

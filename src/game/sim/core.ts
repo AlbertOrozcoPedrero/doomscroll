@@ -183,7 +183,7 @@ export interface NightRecord {
   posts: number;
   liked: number;
   combos: number;
-  /** Seen hands scored, by kind, and the 🧠 they added */
+  /** Seen hands scored, by kind, and the 🧠 they added (on top of their posts' own) */
   hands?: Partial<Record<HandId, number>>;
   handBrains?: number;
   bank: number;
@@ -431,7 +431,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       liked: r.liked,
       combos: r.comboHits,
       hands: (r.hands ?? []).reduce<Partial<Record<HandId, number>>>((a, h) => ({ ...a, [h.id]: (a[h.id] ?? 0) + 1 }), {}),
-      handBrains: (r.hands ?? []).reduce((a, h) => a + h.total, 0),
+      handBrains: (r.hands ?? []).reduce((a, h) => a + h.extra, 0),
       bank: save.clout,
       friends: save.friends.length,
       items: save.items.length,

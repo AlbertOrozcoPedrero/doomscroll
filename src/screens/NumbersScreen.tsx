@@ -144,11 +144,11 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
 
         <Section title="Seen hands (posts you see in a row)">
           <Table
-            head={['Hand', 'Runs', 'Points', 'Mult']}
-            flex={[1.4, 1, 0.8, 0.8]}
-            rows={HAND_IDS.map((id) => [<Text key={id} style={styles.handName}>{HAND_NAMES[id]}</Text>, { double: '2', triple: '3', twoDoubles: '2 + 2', full: '3 + 2', poker: '4' }[id], `${b.hands[id].points}`, `×${b.hands[id].mult}`])}
+            head={['Hand', 'Runs', 'Fixed 🧠']}
+            flex={[1.4, 1, 1]}
+            rows={HAND_IDS.map((id) => [<Text key={id} style={styles.handName}>{HAND_NAMES[id]}</Text>, { double: '2', triple: '3', twoDoubles: '2 + 2', full: '3 + 2', poker: '4' }[id], `${b.hands.kinds[id].points}`])}
           />
-          <Note text="A hand pays (its Points + its posts' Seen Points) × its Mult. An ad or a Black & White post breaks the chain; a run of 1 breaks it too. Crossover counts as the run's category." />
+          <Note text={`A hand pays its fixed 🧠 + its posts' Seen and Like, × (1 + a bonus per liked post by its place in the hand: ${b.hands.likeBonus.map((x, i) => `${i + 1}${['st', 'nd', 'rd'][i] ?? 'th'}${i === b.hands.likeBonus.length - 1 ? '+' : ''} +${x}`).join(' · ')}). An ad or a Black & White post breaks the chain; a run of 1 breaks it too. Crossover counts as the run's category.`} />
         </Section>
 
         {combosOn(b) && (
