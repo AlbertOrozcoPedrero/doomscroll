@@ -26,6 +26,7 @@ module.exports = {
     const waiting = { DOUBLE: false, FULL: false };
     let poker = false;
     let liked = false;
+    let multShot = false;
     for (let i = 0; i < 80 && !poker; i++) {
       // pause the clock right before each swipe: if it makes a Poker, step through the moment
       // (a little ahead: the page's clock keeps running while we ask it the time)
@@ -42,6 +43,7 @@ module.exports = {
       if (!(await p.has('hand-now')) && (await p.has('hand-chip-^'))) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.waitForTimeout(150);
       if (!liked && (await p.has('hand-like-badge'))) { liked = true; await shot(p, 'tracker-liked'); }
+      if (!multShot && (await p.has('hand-preview-mult'))) { multShot = true; await shot(p, 'tracker-multiplied'); }
       const n = await now();
       if ((n === 'DOUBLE' || n === 'FULL') && !waiting[n] && !(await p.has('hand-score'))) {
         waiting[n] = true;

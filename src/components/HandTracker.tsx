@@ -148,24 +148,35 @@ export function HandTracker({
         ))}
       </View>
       {/* what it would pay right now */}
-      {preview && (
-        <View style={styles.score} testID="hand-preview">
-          {preview.mult > 1 && (
-            <Text style={styles.math}>
-              <Text style={styles.points}>{preview.points}</Text>
-              <Text style={styles.times}> × </Text>
-              <Text style={styles.mult} testID="hand-preview-mult">{preview.mult}</Text>
-            </Text>
-          )}
-          <View style={styles.totalRow}>
-            {preview.mult > 1 && <Text style={styles.times}>= </Text>}
-            <Brain size={14} />
-            <Text style={styles.total} testID="hand-preview-total">
-              {short(preview.total)}
-            </Text>
-          </View>
-        </View>
+      {/* (it may run a little over the big icon: it is background art) */}
+      {preview && <Preview hand={preview} width={inner + 28} />}
+    </View>
+  );
+}
+
+/** What the hand would pay now, on one line: "🧠 18", or "24 × 3 = 🧠 72" (smaller type if it wouldn't fit) */
+function Preview({ hand, width }: { hand: HandScore; width: number }) {
+  const multiplied = hand.mult > 1;
+  const total = short(hand.total);
+  const chars = multiplied ? `${hand.points} × ${hand.mult} = ${total}`.length : total.length;
+  // (a digit is about 0.62 of the font size wide; the 🧠 about 1.1)
+  const size = Math.max(9, Math.min(14, Math.floor(width / (0.62 * chars + 1.3))));
+  return (
+    <View style={styles.previewRow} testID="hand-preview">
+      {multiplied && (
+        <>
+          <Text style={[styles.points, styles.num, { fontSize: size }]}>{hand.points}</Text>
+          <Text style={[styles.times, { fontSize: size - 1 }]}> × </Text>
+          <Text style={[styles.mult, styles.num, { fontSize: size }]} testID="hand-preview-mult">
+            {hand.mult}
+          </Text>
+          <Text style={[styles.times, { fontSize: size - 1 }]}> = </Text>
+        </>
       )}
+      <Brain size={size} />
+      <Text style={[styles.total, { fontSize: size + 1 }]} testID="hand-preview-total">
+        {total}
+      </Text>
     </View>
   );
 }
@@ -173,18 +184,18 @@ export function HandTracker({
 const shadow = { textShadowColor: 'rgba(0,0,0,0.65)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
 const styles = StyleSheet.create({
   wrap: { alignItems: 'flex-start', paddingLeft: 10, gap: 4 },
-  nameBox: { height: 20, justifyContent: 'flex-end', alignSelf: 'stretch' },
+  nameBox: { height: 16, justifyContent: 'flex-end', alignSelf: 'stretch' },
   slot: { position: 'absolute', top: 2 },
   heart: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   empty: { width: CHIP, height: CHIP, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)' },
-  now: { color: '#fff', fontWeight: '900', fontSize: 15, letterSpacing: 0.5, ...shadow },
-  nowBig: { color: '#ffd23f' },
+  // just context: greyish and smaller than the numbers under it
+  now: { color: 'rgba(225,225,235,0.72)', fontWeight: '800', fontSize: 11.5, letterSpacing: 0.6, ...shadow },
+  nowBig: { color: 'rgba(255,225,140,0.8)' },
   placeholder: { color: 'rgba(255,255,255,0.35)', fontWeight: '900', fontSize: 12, letterSpacing: 1 },
-  score: { marginTop: 2 },
-  math: { fontWeight: '900', fontSize: 14, ...shadow },
-  points: { color: '#9ccbff' },
+  previewRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'nowrap', marginTop: 2 },
+  num: { fontWeight: '900', ...shadow },
+  points: { color: '#ffffff' },
   times: { color: 'rgba(255,255,255,0.85)', fontWeight: '900', fontSize: 13, ...shadow },
   mult: { color: '#ff8aa0' },
-  totalRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  total: { color: '#ffd23f', fontWeight: '900', fontSize: 15, fontVariant: ['tabular-nums'], ...shadow },
+  total: { color: '#ffd23f', fontWeight: '900', marginLeft: 2, fontVariant: ['tabular-nums'], ...shadow },
 });
