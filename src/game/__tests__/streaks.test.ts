@@ -4,7 +4,7 @@
  *                app promos / playable ads are skipped over
  *   Like streak  posts of the same category liked in a row, on Like; liking another category resets it,
  *                scrolling past without a like doesn't
- * (Written with the deck redesign; not run yet: a test cleanup comes later.)
+ * Switched off since Seen hands (balance.streak.on = false): these tests switch them on (the code stays).
  */
 import { BASE } from '../balance';
 import { ctxFromSave, likeCurrent, nextPost } from '../engine';
@@ -14,7 +14,9 @@ import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 /** See `types` one after another (each worth 4 Seen / 6 Like), starting after a post of `start` */
 function run(types: TypeId[], start: TypeId = 'food', o: Partial<Post> = {}, like: (k: number) => boolean = () => false) {
   const save = makeSave();
-  const ctx = ctxFromSave(save);
+  // streaks are switched off (balance.streak.on); these tests switch them back on: the code stays
+  const base = ctxFromSave(save);
+  const ctx = { ...base, b: { ...base.b, streak: { ...base.b.streak, on: true } } };
   let n: NightState = makeNight(save, { current: postOf({ id: 'cur', type: start }), streak: { type: start, count: 1 } });
   const seen: Post[] = [];
   types.forEach((t, k) => {
@@ -29,7 +31,18 @@ function run(types: TypeId[], start: TypeId = 'food', o: Partial<Post> = {}, lik
 
 describe('streaks', () => {
   it('numbers: +1 Mult per post in a row, at most +5', () => {
-    expect(BASE.streak).toEqual({ seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } });
+    expect(BASE.streak).toEqual({ on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } });
+  });
+
+  it('off (the feature flag): no streak Mult and no streak on the post', () => {
+    const save = makeSave();
+    const ctx = ctxFromSave(save);
+    let n: NightState = makeNight(save, { current: postOf({ id: 'cur', type: 'food' }), streak: { type: 'food', count: 1 } });
+    const posts = n.posts.slice();
+    posts[n.index + 1] = postOf({ id: 'x', type: 'food', index: n.index + 1, viewReward: 4, likeReward: 6 });
+    n = nextPost(ctx, { ...n, posts, sleepiness: 0 });
+    expect(n.posts[n.index].viewReward).toBe(4);
+    expect(n.posts[n.index].streak).toBeUndefined();
   });
 
   it('Seen streak: 2 in a row ×2, 3 in a row ×3, on Seen only', () => {

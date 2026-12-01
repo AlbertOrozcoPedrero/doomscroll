@@ -44,7 +44,8 @@ export interface Balance {
    *   like  posts of the same category LIKED in a row: on their Like value; liking another category resets it
    *         (posts you scroll past without a like don't)
    */
-  streak: { seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
+  /** on: the feature flag (off: no streak Mult, no badges; the code stays) */
+  streak: { on: boolean; seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
   /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
   seals: { motivationBank: number; chaosChance: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
@@ -397,7 +398,8 @@ export const BASE: Balance = {
   deck: { perSuit: 13, ads: 12, choices: 6, packPosts: 8, picks: 3, sealPicks: 1 },
   // #motivation: +1 clout per like (Gold seal)
   seals: { motivationBank: 1, chaosChance: 0.5 },
-  streak: { seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
+  // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
+  streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
   // Balatro's Bonus +30 / Mult +4 / Glass ×2 (1 in 4) / Steel ×1.5 / Stone +50 / Gold $3 / Lucky 1 in 5 +20 Mult, 1 in 15 $20, scaled to our Points
   filters: {
     sharpenPoints: 5, bwPoints: 8, saturateMult: 1, flashXMult: 2, flashDelete: 0.25,

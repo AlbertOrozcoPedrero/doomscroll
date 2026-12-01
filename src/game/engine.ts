@@ -484,11 +484,11 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
       : fcat === 'any' && night.streak && night.streak.count > 0
         ? { type: night.streak.type, count: night.streak.count + 1 }
         : { type: post.type, count: night.streak && night.streak.count > 0 && postIs({ type: post.type, filter: filt }, night.streak.type) ? night.streak.count + 1 : 1 };
-  const streakMult = edited && streak && streak.count > 1 ? Math.min(b.streak.seen.maxMult, (streak.count - 1) * b.streak.seen.perPost) : 0;
+  const streakMult = b.streak.on && edited && streak && streak.count > 1 ? Math.min(b.streak.seen.maxMult, (streak.count - 1) * b.streak.seen.perPost) : 0;
   // Like streak: liking this post would make it the Nth like of its category in a row. Only the post on screen
   // can be liked, so this is known now and already goes in its Like value (the night's count moves on the like).
   const likeCount = !edited || fcat === 'none' ? 0 : night.likeStreak && (night.likeStreak.type === post.type || fcat === 'any') ? night.likeStreak.count + 1 : 1;
-  const likeStreakMult = likeCount > 1 ? Math.min(b.streak.like.maxMult, (likeCount - 1) * b.streak.like.perPost) : 0;
+  const likeStreakMult = b.streak.on && likeCount > 1 ? Math.min(b.streak.like.maxMult, (likeCount - 1) * b.streak.like.perPost) : 0;
   // A filter's luck (Sparkle), rolled once when it's seen: its own dice
   const luck = fdef?.luck?.(b);
   const sr = luck ? rngFor(night.seed, filt!, post.id) : null;
@@ -576,7 +576,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // a filter that may break (Flash, Balatro's Glass): deleted from your feed when the night is banked
   const del = fdef?.deleteChance?.(b);
   const flashGone = !!del && !!post.card && rngFor(night.seed, filt!, post.id)() < del;
-  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(flashGone ? { flashGone: true } : {}), ...(streak && streak.count > 1 ? { streak: streak.count } : {}), ...(likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(flashGone ? { flashGone: true } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
