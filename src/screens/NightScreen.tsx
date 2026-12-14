@@ -29,7 +29,7 @@ import { Hud, hudBottom } from '../components/Hud';
 import { HandScoreLayer, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
-import { PostCard } from '../components/PostCard';
+import { PostCard, postArt } from '../components/PostCard';
 import { DeckPickSheet } from '../components/DeckCards';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
@@ -438,8 +438,13 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
   }, [headHand, rootAt]);
   const handPreview = useMemo(() => waitingHand(ctx, night), [ctx, night]);
-  // (what each hand adds: its posts already paid their own 🧠)
+  // (what each hand adds: its whole total)
   const flying = handQ.reduce((a, h) => a + h.extra, 0);
+  // a post's picture by id (the strip's cards, the cut-in's faces)
+  const artOf = useCallback((id: string) => {
+    const post = night.posts.find((x) => x.id === id);
+    return post ? postArt(post) : undefined;
+  }, [night.posts]);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
   // hands at the night's end play before the summary: the outro waits for the queue
   // (a ref: the stage may call an old copy of this callback; it must see the queue as it is now)
@@ -492,7 +497,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onLike={postActions.like}
             itemsCount={night.items.length}
             footer={comboFooter}
-            handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} /> : undefined}
+            handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
             onOptions={postActions.options}
             onPlay={p.playable ? () => A().play() : undefined}
           />
@@ -573,6 +578,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         from={handFrom}
         to={handTo}
         screenW={W}
+        artOf={artOf}
         onHaptic={(k) => haptic(HAPTIC[k])}
         onLand={() => setHandPulse((p) => p + 1)}
         onNext={() => setHandQ((q) => q.slice(1))}

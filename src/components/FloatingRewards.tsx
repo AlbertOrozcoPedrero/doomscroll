@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { Icon, ICON_COLOR, IconText, isIconName } from './Icons';
+import { Brain, Icon, ICON_COLOR, IconText, isIconName } from './Icons';
+import { OutlinedText } from './AnimeText';
 import { colors, fmt } from '../theme';
 
 export interface FloatItem {
@@ -22,7 +23,7 @@ function Floater({ item, onDone }: { item: FloatItem; onDone: (key: number) => v
   const color = item.amount >= 0 ? colors.dopamine : colors.danger;
   return (
     <Animated.View
-      style={[styles.floater, { opacity, transform: [{ translateX: ((item.key % 3) - 1) * 70 }, { translateY }, { scale }] }]}
+      style={[styles.floater, { opacity, transform: [{ translateX: ((item.key % 3) - 1) * 70 }, { translateY }, { scale }, { rotate: '-5deg' }] }]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         {isIconName(item.label) ? (
@@ -30,8 +31,22 @@ function Floater({ item, onDone }: { item: FloatItem; onDone: (key: number) => v
         ) : item.label ? (
           <Text style={[styles.text, { color }]}>{item.label}</Text>
         ) : null}
-        {item.text ? <IconText style={[styles.text, styles.gift]}>{item.text}</IconText> : <IconText style={[styles.text, { color }]}>{fmt(item.amount)} 🧠</IconText>}
+        {item.text ? (
+          <IconText style={[styles.text, styles.gift]}>{item.text}</IconText>
+        ) : (
+          <>
+            <OutlinedText style={[styles.num, { color }]} stroke={4}>{fmt(item.amount)}</OutlinedText>
+            <Brain size={34} />
+          </>
+        )}
       </View>
+      {/* two sparkles, anime style */}
+      {!item.text && (
+        <>
+          <OutlinedText style={[styles.spark, { color: '#fff' }]} stroke={1.5} wrapStyle={{ position: 'absolute', left: -18, top: -10 }}>✦</OutlinedText>
+          <OutlinedText style={[styles.spark, { color: colors.dopamine, fontSize: 14 }]} stroke={1.5} wrapStyle={{ position: 'absolute', right: -14, bottom: -6 }}>✧</OutlinedText>
+        </>
+      )}
     </Animated.View>
   );
 }
@@ -48,7 +63,10 @@ export function FloatingRewards({ items, onDone }: { items: FloatItem[]; onDone:
 
 const styles = StyleSheet.create({
   gift: { color: '#fff', fontSize: 24 },
-  floater: { position: 'absolute', alignSelf: 'center', top: '55%' },
+  num: { fontSize: 38 },
+  spark: { fontSize: 20 },
+  // above the hand strip (at 60%)
+  floater: { position: 'absolute', alignSelf: 'center', top: '40%' },
   text: {
     fontSize: 36,
     fontWeight: '900',

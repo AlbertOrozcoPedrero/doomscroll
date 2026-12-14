@@ -2,26 +2,28 @@
  * Seen hands: the categories of the posts you SEE in a row make a poker-like hand (liked or not).
  *
  * Hands are built from runs (posts of one category in a row; a run of 1 adds nothing):
- *   Double 2 · Triple 3 · Two Doubles 2+2 · Full 3+2 / 2+3 / 3+3 · Poker 4
+ *   Double 2 · Triple 3 · Two Doubles 2+2 · Full 3+2 / 2+3 · Poker 4
  *
  * The chain (pure, deterministic; one step per post seen):
  *   1. An ad or a post with no category (Black & White): the chain breaks. What's waiting scores, reset.
- *   2. Same category as the current run (Crossover counts as it): length + 1. At 4 Poker scores right away
- *      (a pending run scores first, as its own hand). Reset.
+ *   2. Same category as the current run (Crossover counts as it): length + 1. A finished hand scores right
+ *      away and the chain resets: 5 posts with a pending run (Full: 3+2 or 2+3), or a run of 4 (Poker).
+ *      (Nothing grows past 5: the strip never offers a 6th slot.)
  *   3. Another category: the current run closes.
  *        length 1          the chain breaks: the pending run (if any) scores; a new run starts with this post
  *        2–3, no pending   it becomes the pending run; a new run starts with this post
  *        2–3, pending      the two score as Two Doubles / Full; a new run starts with this post
  *   4. The night ends: what's waiting scores.
- * A hand waits while it can still grow (🐾🐾 ✈️ may become 🐾🐾 ✈️✈️) and scores when the chain breaks or hits 4.
+ * A hand waits while it can still grow (🐾🐾 ✈️ may become 🐾🐾 ✈️✈️) and scores when the chain breaks or it's
+ * finished (Full, Poker).
  *
  * Crossover with no current run starts a run of "any" category: the next real post gives it its category
  * (two Crossovers in a row and then a break still make a Double).
  *
  * A hand pays a fixed 🧠 plus the 🧠 its posts gave (their Seen, and their Like if liked), × the likes'
- * multiplier: 1 + a bonus for each liked post by its place in the hand (the earlier, the more: 1st +3,
- * 2nd +2, 3rd +1, 4th+ +0). The posts' own 🧠 counts once: they paid it when seen / liked, the hand adds
- * the rest (`extra`). A post in no hand (a "high card") just gives its own Seen / Like.
+ * multiplier: 1 + likeMult (1) for each liked post, wherever it sits. It adds all of that (`extra` = `total`:
+ * what the hand shows is what you get, even though its posts paid their own 🧠 when seen / liked).
+ * A post in no hand (a "high card") just gives its own Seen / Like.
  * Numbers: balance.hands.
  */
 import type { Balance } from './balance';
@@ -77,7 +79,7 @@ export interface HandScore {
   postTypes: RunType[];
   /** each post's 🧠 (Seen + Like if liked), in order (the animation counts them up chip by chip) */
   postPoints: number[];
-  /** which posts were liked, and the multiplier bonus each like brings (by its place in the hand) */
+  /** which posts were liked, and the multiplier bonus each like brings (balance.hands.likeMult) */
   liked: boolean[];
   likeBonus: number[];
   /** the hand's fixed 🧠 */
@@ -88,7 +90,7 @@ export interface HandScore {
   mult: number;
   /** what the hand is worth: points × mult (its posts' own 🧠 included) */
   total: number;
-  /** what it adds now (its posts already paid their own 🧠): total − their 🧠 */
+  /** what it adds to the night: the total, all of it (what the hand shows is what you get) */
   extra: number;
   /** the breakdown (fixed, each post, each like), for "why" */
   steps: Step[];
@@ -135,6 +137,8 @@ export function chainStep(c: Chain, input: ChainInput): { chain: Chain; hands: H
   // same category (Crossover joins any run; a run of only Crossovers takes the first real category)
   if (p.type === 'any' || cur.type === 'any' || p.type === cur.type) {
     const run: Run = { type: cur.type === 'any' ? p.type : cur.type, posts: [...cur.posts, p] };
+    // a Full is finished at 5 posts: it scores now
+    if (c.pending && len(c.pending) + run.posts.length >= 5) return { chain: {}, hands: [shape(c.pending, run)] };
     if (run.posts.length >= 4) return { chain: {}, hands: [...(c.pending ? [shape(c.pending)] : []), shape(run)] };
     return { chain: { ...c, current: run }, hands: [] };
   }
@@ -176,24 +180,20 @@ export function handCould(c: Chain): HandId[] {
 
 /** A post's 🧠 in a hand: its Seen (≥ 0) + its Like if liked */
 export const postWorth = (p: ChainPost) => Math.max(0, p.seen) + (p.liked ? Math.max(0, p.like ?? 0) : 0);
-/** The multiplier bonus of a like on the post at place `i` (0-based) in a hand: the earlier, the more */
-export const likeBonusAt = (b: Pick<Balance, 'hands'>, i: number) => b.hands.likeBonus[Math.min(i, b.hands.likeBonus.length - 1)] ?? 0;
-
-/** Scores a hand: (fixed 🧠 + its posts' Seen + Like) × (1 + each like's bonus by its place) */
+/** Scores a hand: (fixed 🧠 + its posts' Seen + Like) × (1 + likeMult per liked post) */
 export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: RunType) => string = () => ''): HandScore {
   const def = b.hands.kinds[h.id];
   const posts = h.runs.flatMap((r) => r.posts);
   const name = HAND_NAMES[h.id];
   const worth = posts.map(postWorth);
-  const bonus = posts.map((p, i) => (p.liked ? likeBonusAt(b, i) : 0));
+  const bonus = posts.map((p) => (p.liked ? b.hands.likeMult : 0));
   const points = def.points + worth.reduce((a, x) => a + x, 0);
   const mult = 1 + bonus.reduce((a, x) => a + x, 0);
   const total = Math.round(points * mult);
-  const paid = worth.reduce((a, x) => a + x, 0);
   const steps: Step[] = [
     { source: `${name} (level ${def.level})`, delta: def.points },
     ...posts.map((p, i): Step => ({ source: `${emojiOf(p.type)} Post ${i + 1}${p.liked ? ' (seen + liked)' : ''}`.trim(), delta: worth[i] })),
-    ...(mult > 1 ? [{ source: `❤️ Likes (${posts.map((p, i) => (p.liked ? `${i + 1}${['st', 'nd', 'rd'][i] ?? 'th'} +${bonus[i]}` : '')).filter(Boolean).join(' · ')})`, delta: total - points, mult }] : []),
+    ...(mult > 1 ? [{ source: `❤️ ${mult - 1} like${mult - 1 === 1 ? '' : 's'}`, delta: total - points, mult }] : []),
   ];
   return {
     id: h.id,
@@ -208,7 +208,7 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Run
     points,
     mult,
     total,
-    extra: total - paid,
+    extra: total,
     steps,
     at,
   };
@@ -236,4 +236,16 @@ export const chainRuns = (c: Chain): Run[] => [c.pending, c.current].filter((r):
 export function handRuns(h: Pick<HandScore, 'types' | 'runSizes' | 'postTypes'>): { type: RunType; posts: { type: RunType }[] }[] {
   let k = 0;
   return h.types.map((type, i) => ({ type, posts: Array.from({ length: h.runSizes[i] }, () => ({ type: h.postTypes[k++] })) }));
+}
+
+/** Posts seen in a row, then a break: the last hand they make (the animation lab builds its hands this way), or null */
+export function handOfPosts(posts: ChainPost[]): HandShape | null {
+  let c: Chain = {};
+  let last: HandShape | null = null;
+  for (const p of posts) {
+    const s = chainStep(c, { kind: 'post', post: p });
+    c = s.chain;
+    if (s.hands.length) last = s.hands[s.hands.length - 1];
+  }
+  return closeChain(c).hands[0] ?? last;
 }

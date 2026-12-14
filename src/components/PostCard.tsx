@@ -2,7 +2,9 @@ import { boxFill } from './boxFill';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, GestureResponderEvent, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { POST_ART } from './postArt.generated';
+import { artPick } from '../game/postArt';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
@@ -22,6 +24,7 @@ import { colors, fmt } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ViewsMeter } from './Views';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
+import { FONT, Halftone, OutlinedText } from './AnimeText';
 
 export interface Counts {
   likes: number;
@@ -44,9 +47,16 @@ interface Props {
   itemsCount: number;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
   footer?: React.ReactNode;
-  /** Seen hands: the chain tracker, left of the big icon (the post on screen only) */
+  /** Seen hands: the chain's photo strip, centred at 60% of the post's height (the post on screen only) */
   handSlot?: (slotWidth: number) => React.ReactNode;
   onOptions: () => void;
+}
+
+/** The post's background picture: its slot in tonight's pile for its category (none: no slot, or no pictures yet) */
+export function postArt(post: Pick<Post, 'art' | 'type'>): number | undefined {
+  const list = POST_ART[post.type];
+  if (!post.art || !list?.length) return undefined;
+  return list[artPick(post.art, post.type, list.length)];
 }
 
 const RARITY_COLOR = { common: 'transparent', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
@@ -56,6 +66,8 @@ const CARD_INSET = 5;
 const CARD_R = 40;
 /** How far the rare/viral glow fades in from the edge */
 const GLOW = 18; // how far the rare/viral edge colour fades inwards
+/** the double-tap heart's size */
+const HEART_POP = 120;
 
 function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; tag?: string; label: string; testID: string }) {
   const { icon, activeFill, count, active, disabled, onPress, onLongPress, badge, tag, label, testID } = props;
@@ -175,9 +187,11 @@ function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], 
  * the maths shown) a tap opens its own breakdown.
  */
 function StatBox({
-  icon, label, value, base, done, tint, hits = [], link, steps, children, testID,
+  icon, label, value, base, done, tint, hits = [], link, steps, children, testID, tilt = 0,
 }: {
   icon: IconName; label: string; value: number; base?: number; done: boolean; tint: string; hits?: Combo[]; link?: React.ReactNode;
+  /** a sticker's slight tilt (deg) */
+  tilt?: number;
   /** the maths shown: tapping the box opens its breakdown in a popover */
   steps?: Step[]; children?: React.ReactNode; testID?: string;
 }) {
@@ -191,11 +205,11 @@ function StatBox({
       ref={ref}
       onPress={(e) => (anchor ? setAnchor(null) : anchorFor(e, ref, size.current, setAnchor))}
       onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: `${tint}${done ? 'cc' : '59'}` }, anchor && styles.statBoxOpen]} testID={testID}>
+      style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: done ? '#ffffff' : 'rgba(255,255,255,0.78)', transform: [{ rotate: `${anchor ? 0 : tilt}deg` }] }, anchor && styles.statBoxOpen]} testID={testID}>
       {/* (the line takes no touches: a tap lands on the box itself, so the popover knows where the box is) */}
       <View style={styles.statLine} pointerEvents="none">
         <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
-        <Text style={[styles.statLabel, { color: tint }]}>{label}</Text>
+        <Text style={[styles.statLabel, { color: tint }]} numberOfLines={1}>{label}</Text>
         {hits.length > 0 && (
           <View style={styles.statHit} testID={`${testID}-hit`}>
             {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
@@ -209,8 +223,8 @@ function StatBox({
             <Icon name="arrow" size={13} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />
           </>
         )}
-        <Text style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
-        <Brain size={18} />
+        <OutlinedText style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} stroke={2}>{fmt(value)}</OutlinedText>
+        <Brain size={17} />
         {/* it opens (the maths): an arrow like the tonight tile's, up while open */}
         {canOpen && (
           <View style={{ marginLeft: 2, transform: [{ rotate: anchor ? '-90deg' : '90deg' }] }} testID={`${testID}-arrow`}>
@@ -223,7 +237,7 @@ function StatBox({
       <View pointerEvents="box-none">{children}</View>
       {canOpen && (
         // hangs off the box, in the box's own colours
-        <Popover anchor={anchor} onClose={() => setAnchor(null)} color={boxFill(tint, 'fa')} border={`${tint}${done ? 'cc' : '59'}`} attached framed testID={`${testID}-maths`}>
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} color={boxFill(tint, 'fa')} border="#ffffff" attached framed testID={`${testID}-maths`}>
           <Breakdown steps={steps!} hits={hits} />
         </Popover>
       )}
@@ -240,11 +254,16 @@ function PostCardBase(p: Props) {
   const game = post.playable ? MINIGAME_MAP[post.playable.game] : null;
   // playable ads have their own body (no art, no effects box)
   const promo = !!game;
-  // the space on each side of the big icon (the hand tracker sits on the left)
-  const sideW = Math.floor((width - Math.min(width * 0.5, 200)) / 2);
+  // with a picture behind it, the category icon shrinks to a badge so it doesn't cover the art
+  const art = promo ? undefined : postArt(post);
+  // (a post with no picture yet: its category icon, smaller than it used to be so the hand strip below it stays clear)
+  const iconSize = art !== undefined ? Math.min(width * 0.16, 64) : Math.min(width * 0.36, 140);
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
   const [heartShown, setHeartShown] = useState(false);
+  /** where the heart pops: the double tap's spot on the card (null: the middle, e.g. the rail's like button) */
+  const [heartAt, setHeartAt] = useState<{ x: number; y: number; tilt: number } | null>(null);
+  const cardRef = useRef<ViewRef>(null);
 
   // keep the effects box (and the combo pile under it) above the right-column buttons
   const [railTop, setRailTop] = useState(height);
@@ -258,9 +277,11 @@ function PostCardBase(p: Props) {
   // like: once
   const canLike = interactive && !post.liked && counts.likes > 0;
 
-  const like = () => {
+  const like = (at: { x: number; y: number } | null = null) => {
     if (!canLike) return;
     p.onLike();
+    // a little random tilt, so each heart looks hand-placed
+    setHeartAt(at && { ...at, tilt: Math.random() * 30 - 15 });
     setHeartShown(true);
     heart.setValue(0);
     Animated.sequence([
@@ -270,11 +291,15 @@ function PostCardBase(p: Props) {
   };
   useEffect(() => () => heart.stopAnimation(), [heart]);
 
-  const onTap = () => {
+  const onTap = (e: GestureResponderEvent) => {
     const now = Date.now();
     if (now - lastTap.current < 300) {
-      like();
       lastTap.current = 0;
+      // the tap in screen coordinates, made relative to the card (locationX/Y is relative to whichever child was hit)
+      const { pageX, pageY } = e.nativeEvent;
+      const card = cardRef.current;
+      if (!card) return like();
+      card.measureInWindow((cx: number, cy: number) => like({ x: pageX - cx, y: pageY - cy }));
     } else lastTap.current = now;
   };
 
@@ -328,11 +353,20 @@ function PostCardBase(p: Props) {
     ) : null;
 
   return (
-    <Pressable onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
+    <Pressable ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
       {/* Rare / viral posts float as a rounded card with a coloured glow */}
       <View style={[StyleSheet.absoluteFill, special && styles.specialBg]} pointerEvents="none">
         <View style={[StyleSheet.absoluteFill, special && styles.specialCard]}>
           <LinearGradient colors={filterColors(post.filter, post.colors)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          {/* anime art in the category's colours, tinted a little more so the category still reads at a glance */}
+          {art !== undefined && (
+            <>
+              <Image source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" testID="post-art" />
+              <LinearGradient colors={[`${post.colors[0]}26`, `${post.colors[1]}40`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+              {/* manga screen-tone dots, fading out from the top-left corner */}
+              <Halftone width={width} height={height} />
+            </>
+          )}
           {/* its filter's motif (Balatro's Enhancements): brackets, dots, stripes, rays, a beam, scanlines, gold, stars */}
           <FilterLook filter={post.filter} width={width} height={height} />
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
@@ -361,27 +395,38 @@ function PostCardBase(p: Props) {
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!promo && (
         <View style={[styles.bgArt, { top: topOffset, bottom: bottomInset + 90 }]} pointerEvents="none">
-          {/* the post's big icon, with the Seen streak on its left and the Like streak on its right (on fire from 2 in a row) */}
+          {/* the post's big icon (none on a post with a picture: its art and colour say the category), with the
+              Seen streak on its left and the Like streak on its right (on fire from 2 in a row) */}
           <View style={styles.iconRow}>
-            <View style={[styles.streakSlot, p.handSlot && { width: sideW, alignItems: 'flex-start' }]}>
-              {p.handSlot ? p.handSlot(sideW) : getBalance().streak.on && <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />}
+            <View style={styles.streakSlot}>
+              {getBalance().streak.on && <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />}
             </View>
-            <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]}>
+            {/* (Crossover keeps its star on a picture too: it says the post counts as every category) */}
+            {(art === undefined || (post.filter && FILTER_LOOK[post.filter].star)) && (
+            <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]} testID="post-big-icon">
               {/* Gold Hour: a halo bigger than the icon, centred on it */}
-              {post.filter && FILTER_LOOK[post.filter].halo && <GoldHalo size={Math.min(width * 0.5, 200) * 1.45} />}
+              {post.filter && FILTER_LOOK[post.filter].halo && <GoldHalo size={iconSize * 1.45} />}
               {/* Crossover: a 4-colour star instead of the category icon (it counts as every category) */}
               {post.filter && FILTER_LOOK[post.filter].star ? (
-                <CrossoverStar size={Math.min(width * 0.5, 200) * 1.1} />
+                <CrossoverStar size={iconSize * 1.1} />
               ) : (
-                <TypeIcon type={post.type} size={Math.min(width * 0.5, 200)} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+                <TypeIcon type={post.type} size={iconSize} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
               )}
             </View>
-            <View style={[styles.streakSlot, p.handSlot && { width: sideW }]}>
+            )}
+            <View style={styles.streakSlot}>
               {/* the like streak liking it makes: dim until you like it */}
               {getBalance().streak.on && <StreakBadge kind="like" count={post.likeStreak ?? 0} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />}
             </View>
           </View>
           {!!p.upcoming?.length && <UpcomingStrip posts={p.upcoming} width={Math.min(width * 0.62, 240)} />}
+        </View>
+      )}
+
+      {/* Seen hands: the chain's photo strip, centred, a bit below the middle (x 50%, y 60%) */}
+      {!promo && p.handSlot && (
+        <View style={[styles.handLayer, { top: height * 0.6 }]} pointerEvents="none">
+          {p.handSlot(width - 2 * (RAIL_W + 8))}
         </View>
       )}
 
@@ -453,14 +498,21 @@ function PostCardBase(p: Props) {
                   <View style={styles.bento}>
                     {/* what's active tonight: the HUD banner moves here in the bento */}
                     {p.activeTile}
-                    <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={showCalc ? viewSteps : undefined} testID="box-seen">
-                      {extras(seenExtras, true)}
-                    </StatBox>
-                    {interactive && (
-                      <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
-                        {extras(likeExtras, true)}
-                      </StatBox>
-                    )}
+                    {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
+                    <View style={styles.statRow}>
+                      <View style={styles.statHalf}>
+                        <StatBox icon="eye" label="Seen" tilt={interactive ? -1 : 0} tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={showCalc ? viewSteps : undefined} testID="box-seen">
+                          {extras(seenExtras, true)}
+                        </StatBox>
+                      </View>
+                      {interactive && (
+                        <View style={styles.statHalf}>
+                          <StatBox icon="heart" label="Like" tilt={1} tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
+                            {extras(likeExtras, true)}
+                          </StatBox>
+                        </View>
+                      )}
+                    </View>
                   </View>
                 );
               }
@@ -499,7 +551,7 @@ function PostCardBase(p: Props) {
         {!promo && <ViewsMeter rarity={post.rarity} />}
         {interactive && (
           <>
-            <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={like} label="Like" testID="like-button" />
+            <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
           </>
         )}
         {/* (items moved to the bar under the HUD, next to friends: FriendsItemsBar) */}
@@ -534,9 +586,14 @@ function PostCardBase(p: Props) {
       {heartShown && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.heartPop, { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.2] }) }] }]}
+          style={[
+            styles.heartPop,
+            heartAt && { top: heartAt.y - HEART_POP / 2, left: heartAt.x - HEART_POP / 2, alignSelf: undefined },
+            { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.2] }) }, { rotate: `${heartAt?.tilt ?? 0}deg` }] },
+          ]}
+          testID="heart-pop"
         >
-          <Icon name="heart" size={120} fill={ICON_COLOR.heart} strokeWidth={1.2} />
+          <Icon name="heart" size={HEART_POP} fill={ICON_COLOR.heart} strokeWidth={1.2} />
         </Animated.View>
       )}
 
@@ -569,11 +626,14 @@ const styles = StyleSheet.create({
   statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
   statBoxOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  statBox: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 10, paddingVertical: 7, gap: 4 },
-  statLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statLabel: { fontSize: 14, fontWeight: '900' },
+  statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  statHalf: { flex: 1, minWidth: 0 },
+  // a sticker: thick white border, round corners, a hard drop shadow
+  statBox: { borderRadius: 16, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 6, gap: 4, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 0, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  statLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statLabel: { fontSize: 13.5, fontFamily: FONT.heavy, flexShrink: 1 },
   statHit: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-  statNum: { fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statNum: { fontSize: 17, fontVariant: ['tabular-nums'] },
   effects: { alignSelf: 'center', backgroundColor: 'rgba(14,12,24,0.42)', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   effectIcon: { width: 24, alignItems: 'center' },
@@ -619,4 +679,5 @@ const styles = StyleSheet.create({
   handle: { color: '#fff', fontWeight: '800', fontSize: 15, flexShrink: 1, ...shadow },
   caption: { color: '#fff', fontSize: 14, ...shadow },
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
+  handLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

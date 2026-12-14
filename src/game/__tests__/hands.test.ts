@@ -3,7 +3,7 @@
  * Runs: Double 2 · Triple 3 · Two Doubles 2+2 · Full 3+2 / 2+3 / 3+3 · Poker 4.
  */
 import { BASE, getBalance } from '../balance';
-import { chainStep, closeChain, Chain, ChainInput, handCould, handNow, HandShape, RunType, scoreHand } from '../hands';
+import { chainStep, closeChain, Chain, ChainInput, ChainPost, handCould, handNow, handOfPosts, HandShape, RunType, scoreHand } from '../hands';
 import { ctxFromSave, finishNight, likeCurrent, nextPost, projectedTotal, startNight } from '../engine';
 import { dispatch } from '../events';
 import { NightState, Post, TypeId } from '../types';
@@ -44,13 +44,18 @@ describe('the chain', () => {
     expect(feed('PP A').hands).toEqual(['double:PP']);
     expect(feed('PPP A').hands).toEqual(['triple:PPP']);
     expect(feed('PP FF A').hands).toEqual(['twoDoubles:PP+FF']);
-    expect(feed('PPP FF A').hands).toEqual(['full:PPP+FF']);
-    expect(feed('PP FFF A').hands).toEqual(['full:PP+FFF']);
+    expect(feed('PPP FF').hands).toEqual(['full:PPP+FF']);
+    expect(feed('PP FFF').hands).toEqual(['full:PP+FFF']);
     expect(feed('PPPP').hands).toEqual(['poker:PPPP']);
   });
 
-  it('3+3 counts as Full', () => {
-    expect(feed('PPP FFF A').hands).toEqual(['full:PPP+FFF']);
+  it('a Full is finished at 5 posts: it scores right away (no 6th post, no 3+3)', () => {
+    expect(feed('PPP FF').chain).toEqual({});
+    expect(feed('PP FFF').chain).toEqual({});
+    // the 6th post starts a new chain
+    const { hands, chain } = feed('PPP FFF');
+    expect(hands).toEqual(['full:PPP+FF']);
+    expect(chain).toEqual({ current: { type: 'food', posts: [expect.objectContaining({ id: 'F5' })] } });
   });
 
   it('Two runs of 2–3 score together as soon as a third category comes; the new run starts with that post', () => {
@@ -90,11 +95,11 @@ describe('the chain', () => {
     expect(feed('PP B PP B').hands).toEqual(['double:PP', 'double:PP']);
   });
 
-  it('Poker scores at 4 right away; a pending run scores first, as its own hand', () => {
+  it('Poker scores at 4 right away; with a pending run, the 5th post finishes a Full first', () => {
     expect(feed('PPPP P').hands).toEqual(['poker:PPPP']);
     expect(feed('PPPP P').chain.current?.posts).toHaveLength(1);
-    expect(feed('FF PPPP').hands).toEqual(['double:FF', 'poker:PPPP']);
-    expect(feed('FFF PPPP').hands).toEqual(['triple:FFF', 'poker:PPPP']);
+    expect(feed('FF PPPP').hands).toEqual(['full:FF+PPP']);
+    expect(feed('FFF PPPP').hands).toEqual(['full:FFF+PP']);
   });
 
   it('Crossover counts as the current run\'s category', () => {
@@ -132,8 +137,9 @@ describe('the chain', () => {
     expect(at('PP F')).toEqual({ now: 'double', could: ['twoDoubles'] });
     expect(at('PP FF')).toEqual({ now: 'twoDoubles', could: ['full'] });
     expect(at('PPP F')).toEqual({ now: 'triple', could: ['full'] });
-    expect(at('PPP FF')).toEqual({ now: 'full', could: [] });
-    expect(at('PP FFF')).toEqual({ now: 'full', could: ['poker'] });
+    // a Full has already scored: the chain is empty again
+    expect(at('PPP FF')).toEqual({ now: null, could: [] });
+    expect(at('PP FFF')).toEqual({ now: null, could: [] });
   });
 });
 
@@ -141,7 +147,7 @@ describe('scoring a hand', () => {
   const b = getBalance('normal');
   const P = (id: string, seen: number, like?: number) => ({ id, type: 'pets' as const, seen, ...(like !== undefined ? { liked: true, like } : {}) });
 
-  it('numbers live in balance.hands: a fixed 🧠 per hand (level 1), and the likes\' bonus by place', () => {
+  it('numbers live in balance.hands: a fixed 🧠 per hand (level 1), and +1 to the multiplier per like', () => {
     expect(BASE.hands).toEqual({
       kinds: {
         double: { points: 10, level: 1 },
@@ -150,29 +156,30 @@ describe('scoring a hand', () => {
         full: { points: 40, level: 1 },
         poker: { points: 60, level: 1 },
       },
-      likeBonus: [3, 2, 1, 0],
+      likeMult: 1,
     });
   });
 
-  it('no likes: the fixed 🧠 + its posts\' Seen, ×1; it adds only the fixed 🧠 (the posts already paid theirs)', () => {
+  it('no likes: the fixed 🧠 + its posts\' Seen, ×1; it adds all of it (what it shows is what you get)', () => {
     const h = scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', 4), P('b', 6)] }] }, 7, () => '🐾');
-    expect(h).toMatchObject({ id: 'double', postIds: ['a', 'b'], postPoints: [4, 6], liked: [false, false], base: 10, points: 20, mult: 1, total: 20, extra: 10, at: 7 });
+    expect(h).toMatchObject({ id: 'double', postIds: ['a', 'b'], postPoints: [4, 6], liked: [false, false], base: 10, points: 20, mult: 1, total: 20, extra: 20, at: 7 });
     expect(h.steps.map((s) => s.delta)).toEqual([10, 4, 6]);
   });
 
-  it('a liked post brings its Like 🧠 too, and its place\'s bonus to the multiplier (the earlier, the more)', () => {
+  it('a liked post brings its Like 🧠 too, and +1 to the multiplier wherever it sits', () => {
     const first = scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', 4, 6), P('b', 6)] }] }, 0);
-    expect(first).toMatchObject({ points: 10 + 10 + 6, mult: 1 + 3, total: 26 * 4, extra: 26 * 4 - 16, likeBonus: [3, 0] });
+    expect(first).toMatchObject({ points: 10 + 10 + 6, mult: 2, total: 26 * 2, extra: 26 * 2, likeBonus: [1, 0] });
     const second = scoreHand(b, { id: 'double', runs: [{ type: 'pets', posts: [P('a', 4), P('b', 6, 6)] }] }, 0);
-    expect(second.mult).toBe(1 + 2);
-    expect(first.total).toBeGreaterThan(second.total);
-    expect(first.steps[first.steps.length - 1]).toMatchObject({ mult: 4, source: '❤️ Likes (1st +3)' });
+    expect(second.mult).toBe(2);
+    expect(first.total).toBe(second.total);
+    expect(first.steps[first.steps.length - 1]).toMatchObject({ mult: 2, source: '❤️ 1 like' });
   });
 
-  it('every like adds: 1st +3, 2nd +2, 3rd +1, 4th or later +0 (places count across both runs)', () => {
+  it('every like adds +1, across both runs', () => {
     const run = (ids: string[], liked: boolean) => ({ type: 'pets' as const, posts: ids.map((id) => P(id, 0, liked ? 0 : undefined)) });
-    expect(scoreHand(b, { id: 'poker', runs: [run(['a', 'b', 'c', 'd'], true)] }, 0).mult).toBe(1 + 3 + 2 + 1 + 0);
-    // Two Doubles: a like on the 3rd post (the second run's first) is a 3rd place: +1
+    const poker = scoreHand(b, { id: 'poker', runs: [run(['a', 'b', 'c', 'd'], true)] }, 0);
+    expect(poker.mult).toBe(5);
+    expect(poker.steps[poker.steps.length - 1].source).toBe('❤️ 4 likes');
     const td = scoreHand(b, { id: 'twoDoubles', runs: [run(['a', 'b'], false), { type: 'food', posts: [{ id: 'c', type: 'food', seen: 0, liked: true, like: 0 }, { id: 'd', type: 'food', seen: 0 }] }] }, 0);
     expect(td.likeBonus).toEqual([0, 0, 1, 0]);
     expect(td.mult).toBe(2);
@@ -218,26 +225,25 @@ describe('hands in a night', () => {
     const h = n.hands![0];
     expect(h).toMatchObject({ id: 'double', types: ['pets'], postIds: ['s0', 's1'], at: n.seenCount });
     expect(h.points).toBe(10 + 4 + 4);
-    expect(events).toEqual([`double:18x1=18+10`]);
-    // the posts paid their own Seen; the hand adds the rest (counted once)
+    expect(events).toEqual([`double:18x1=18+18`]);
+    // the posts paid their own Seen; the hand adds its whole total on top
     const postsEarned = n.posts.filter((p) => p.seen && p.id !== 'cur').reduce((a, p) => a + p.viewReward, 0);
-    expect(n.earned - start).toBe(postsEarned + h.extra);
-    expect(postsEarned + h.extra).toBe(postsEarned - 8 + h.total);
+    expect(n.earned - start).toBe(postsEarned + h.total);
   });
 
-  it('likes in the hand: the earliest like counts most; the liked post\'s Like joins the hand (counted once)', () => {
+  it('likes in the hand: a like counts +1 wherever it sits; the liked post\'s Like joins the hand', () => {
     const first = play(['pets', 'pets', 'pets', 'ads'], (k) => k === 0);
     const third = play(['pets', 'pets', 'pets', 'ads'], (k) => k === 2);
     const h1 = first.n.hands![0];
     const h3 = third.n.hands![0];
-    expect(h1).toMatchObject({ id: 'triple', liked: [true, false, false], points: 25 + 4 + 6 + 4 + 4, mult: 4 });
+    expect(h1).toMatchObject({ id: 'triple', liked: [true, false, false], points: 25 + 4 + 6 + 4 + 4, mult: 2 });
     expect(h3).toMatchObject({ liked: [false, false, true], mult: 2 });
-    expect(h1.total).toBeGreaterThan(h3.total);
-    // the night: posts' Seen + the like's own 🧠 + the hand's extra = everything once
+    expect(h1.total).toBe(h3.total);
+    // the night: posts' Seen + the like's own 🧠 + the hand's whole total
     // (the test's ad also shows +4 Seen)
     const posts = 4 * 4 + 6;
     expect(first.n.earned - first.start).toBe(posts + h1.extra);
-    expect(h1.extra).toBe(h1.total - (4 + 6 + 4 + 4));
+    expect(h1.extra).toBe(h1.total);
   });
 
   it('a like on a post that ends up in no hand gives just its own Like (a high card)', () => {
@@ -252,10 +258,10 @@ describe('hands in a night', () => {
     expect(play(['pets', 'ads', 'pets']).n.hands).toBeUndefined();
   });
 
-  it('Poker scores on the 4th post, with the pending run first', () => {
+  it('a Full scores on its 5th post; the next post starts a new chain', () => {
     const { n } = play(['food', 'food', 'pets', 'pets', 'pets', 'pets']);
-    expect(n.hands?.map((h) => h.id)).toEqual(['double', 'poker']);
-    expect(n.chain).toEqual({});
+    expect(n.hands?.map((h) => h.id)).toEqual(['full']);
+    expect(n.chain?.current?.posts).toHaveLength(1);
   });
 
   it('the night ends: the waiting hand scores (once), and the projected total already counts it', () => {
@@ -289,5 +295,20 @@ describe('hands in a night', () => {
     const n = dispatch(ctx, [{ on: { hand: () => void seen++ } }], makeNight(save), { type: 'hand', hand: 'poker', types: ['pets'], postIds: [], liked: [], points: 60, mult: 1, total: 60, extra: 60 }, {});
     expect(seen).toBe(1);
     expect(n.earned).toBe(makeNight(save).earned);
+  });
+});
+
+describe('handOfPosts (the animation lab)', () => {
+  const P = (id: string, type: RunType, liked = false): ChainPost => ({ id, type, seen: 4, ...(liked ? { liked: true, like: 6 } : {}) });
+  it('posts seen in a row, then a break: the hand they make', () => {
+    expect(handOfPosts([P('a', 'pets'), P('b', 'pets')])?.id).toBe('double');
+    expect(handOfPosts([P('a', 'pets'), P('b', 'pets'), P('c', 'pets'), P('d', 'food'), P('e', 'food')])?.id).toBe('full');
+    expect(handOfPosts([P('a', 'pets'), P('b', 'pets'), P('c', 'food'), P('d', 'food')])?.id).toBe('twoDoubles');
+    expect(handOfPosts(['a', 'b', 'c', 'd'].map((id) => P(id, 'pets')))?.id).toBe('poker');
+    expect(handOfPosts([P('a', 'pets'), P('b', 'any')])?.id).toBe('double');
+    expect(handOfPosts([P('a', 'pets')])).toBeNull();
+  });
+  it('keeps the likes', () => {
+    expect(handOfPosts([P('a', 'pets', true), P('b', 'pets')])?.runs[0].posts[0]).toMatchObject({ liked: true, like: 6 });
   });
 });

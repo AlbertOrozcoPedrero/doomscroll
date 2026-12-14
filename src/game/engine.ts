@@ -10,11 +10,12 @@ import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from
 import { sleepMultiplier } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch, GameEvent } from './events';
 import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, randomDeckItemKey } from './items';
-import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
+import { applyDeckChange, changes, dealtThisPass, deckCardAt, deckPosition, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
 import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { chainStep, closeChain, HandScore, HandShape, likeInChain, RunType, scoreHand } from './hands';
 import { aheadOps, editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
+import { artSlot } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -635,7 +636,7 @@ function scoreHands(ctx: Ctx, night: NightState, shapes: HandShape[], atEnd = fa
   let n = night;
   for (const sh of shapes) {
     const h = { ...scoreHand(ctx.b, sh, n.seenCount, runEmoji), ...(atEnd ? { atEnd: true } : {}) };
-    // its posts already paid their own 🧠: the hand adds the rest
+    // the hand adds its whole total (what it shows is what you get)
     n = { ...n, earned: n.earned + h.extra, hands: [...(n.hands ?? []), h] };
     n = dispatch(ctx, ctx.hooks, n, { type: 'hand', hand: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra }, OPTS);
   }
@@ -771,8 +772,12 @@ export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(
  */
 function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   const card = deckCardAt(n, j);
+  if (!card) return generatePost(ctx, n, j);
   // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
-  return card ? generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id }) : generatePost(ctx, n, j);
+  const post = generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id });
+  // its background picture: the card's slot in tonight's pile for its category (no repeats within a pass)
+  const slot = post.type === card.type ? artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length)) : null;
+  return slot === null ? post : { ...post, art: { seed: n.seed, slot } };
 }
 
 function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {

@@ -4,6 +4,7 @@ import { getBalance } from '../game/balance';
 import { FriendsItemsBar } from './FriendsItemsBar';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { ActiveBanner } from './ActiveEffects';
+import { OutlinedText } from './AnimeText';
 import { NightState } from '../game/types';
 import { colors, short } from '../theme';
 
@@ -83,7 +84,7 @@ export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive
         <View style={styles.leftRow}>
           <Animated.View style={[styles.earnedRow, { transform: [{ scale: bumpScale }] }]} testID="hud-earned" ref={earnedRef} collapsable={false}>
             <Brain size={19} />
-            <Text style={styles.earned}>{short(earned)}</Text>
+            <OutlinedText style={styles.earned} stroke={2}>{short(earned)}</OutlinedText>
           </Animated.View>
           <IconText style={[styles.target, met && styles.targetMet]} testID="hud-target">
             / {short(night.target)}
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
   earnedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
-  earned: { color: colors.dopamine, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
+  earned: { color: colors.dopamine, fontSize: 18, fontVariant: ['tabular-nums'] },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   sleepIconBox: { width: 20, alignItems: 'center' },
   sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },

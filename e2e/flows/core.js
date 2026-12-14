@@ -64,7 +64,7 @@ module.exports = {
     check('swiping still works after the modals', (await onScreen()) > before);
 
     // Seen hands: the chain tracker is always there under the bar
-    check('the chain tracker shows beside the post icon', await p.has('hand-tracker'));
+    check('the photo strip shows on the post', await p.has('hand-tracker'));
     // scroll (liking on the way) until the night ends by itself; a hand scores on the way
     let handSeen = false;
     for (let i = 0; i < 300 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {

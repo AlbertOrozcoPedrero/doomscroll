@@ -12,6 +12,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
 import { NumbersScreen } from './NumbersScreen';
+import { AnimationLabScreen } from './AnimationLabScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
@@ -49,6 +50,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   // every friend, app, item, upgrade and boss, with filters
   const [collection, setCollection] = useState(false);
   const [numbers, setNumbers] = useState(false);
+  // the animation lab: hand scoring and the feed's effects, replayed on their own
+  const [anims, setAnims] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
@@ -56,7 +59,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall paused={pickDifficulty || games || events || collection} />
+      <MenuWall paused={pickDifficulty || games || events || collection || anims} />
       <View style={styles.logoWrap}>
         <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
@@ -106,6 +109,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
             <Text style={styles.btnTextSm}>Settings</Text>
           </Pressable>
         </View>
+        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setAnims(true)} testID="menu-animations">
+          <Icon name="bolt" size={22} />
+          <Text style={styles.btnTextSm}>Animations</Text>
+        </Pressable>
       </View>
 
       <IconText style={styles.best}>
@@ -180,6 +187,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       )}
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {numbers && <NumbersScreen b={runBalance(save)} label={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setNumbers(false)} />}
+      {anims && <AnimationLabScreen onBack={() => setAnims(false)} />}
       {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}

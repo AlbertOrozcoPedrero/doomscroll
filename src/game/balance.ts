@@ -350,10 +350,11 @@ export interface Balance {
 
   /**
    * Seen hands (hands.ts): the categories of the posts you see in a row make a hand. A hand pays
-   * (kinds[hand].points + its posts' Seen + Like 🧠) × (1 + likeBonus[place] for each liked post in it).
+   * (kinds[hand].points + its posts' Seen + Like 🧠) × (1 + likeMult for each liked post in it), all of it
+   * (the posts' own 🧠 counts again: what the hand shows is what it adds).
    * `level` is always 1 for now (hand levels come later).
    */
-  hands: { kinds: Record<HandId, { points: number; level: number }>; likeBonus: number[] };
+  hands: { kinds: Record<HandId, { points: number; level: number }>; likeMult: number };
 
   combo: {
     /** Chance a (positive-type) post carries a combo (0 = off: Seen hands replaced them; the code stays) */
@@ -552,8 +553,8 @@ export const BASE: Balance = {
       full: { points: 40, level: 1 },
       poker: { points: 60, level: 1 },
     },
-    // a like on the 1st post of a hand +3 to its multiplier, 2nd +2, 3rd +1, 4th or later +0
-    likeBonus: [3, 2, 1, 0],
+    // each liked post in a hand +1 to its multiplier, wherever it sits
+    likeMult: 1,
   },
 
   // combos are off (chance 0): Seen hands took their place. Their code stays.

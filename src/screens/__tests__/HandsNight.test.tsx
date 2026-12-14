@@ -1,6 +1,6 @@
 /**
- * Seen hands at night: the chain tracker (chips by run, the hand now and what it could become) and the
- * scoring moment (queued, never blocking; its 🧠 shows in the HUD once it lands; night-end hands play
+ * Seen hands at night: the chain tracker (the photo strip: cards by run, the hand now and what it would pay)
+ * and the scoring moment (the anime cut-in) (queued, never blocking; its 🧠 shows in the HUD once it lands; night-end hands play
  * before the summary).
  */
 import { act, render, screen } from '@testing-library/react-native';
@@ -43,7 +43,7 @@ const textOf = (id: string) => {
 };
 
 describe('the chain tracker', () => {
-  it('left of the big icon: the hand now, its chips in order (a heart on liked ones) and what it would pay; nothing named before a hand', async () => {
+  it('the photo strip: the hand now, its cards in order (a heart on liked ones) and what it would pay; nothing named before a hand', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
     await show(save, store);
@@ -56,17 +56,17 @@ describe('the chain tracker', () => {
     expect(textOf('hand-now')).toBe('DOUBLE');
     expect(screen.queryByTestId('hand-could')).toBeNull();
     // no likes: its fixed 🧠 + its posts' Seen (10 + 4 + 4), no multiplier shown
-    expect(textOf('hand-preview-total')).toBe('18');
+    expect(textOf('hand-preview-total')).toBe('+18');
     expect(screen.queryByTestId('hand-preview-mult')).toBeNull();
-    // like the 2nd pets post: a heart on its chip, and ×(1 + 2)
+    // like the 2nd pets post: a heart on its card, and ×(1 + 1)
     await act(async () => store.getState().like());
     expect(screen.getAllByTestId('hand-like-badge')).toHaveLength(1);
-    expect(textOf('hand-preview-mult')).toBe('3');
-    expect(textOf('hand-preview-total')).toBe(String((10 + 4 + 4 + 6) * 3));
+    expect(textOf('hand-preview-mult')).toBe('×2');
+    expect(textOf('hand-preview-total')).toBe(`+${(10 + 4 + 4 + 6) * 2}`);
     await see(store, 'food');
     await see(store, 'food');
     expect(textOf('hand-now')).toBe('TWO DOUBLES');
-    expect(textOf('hand-preview-total')).toBe(String((30 + 16 + 6) * 3));
+    expect(textOf('hand-preview-total')).toBe(`+${(30 + 16 + 6) * 2}`);
   });
 });
 
@@ -93,7 +93,7 @@ describe('the scoring moment', () => {
     expect(shown()).toBe(String(store.getState().night.earned));
   });
 
-  it('likes: each liked chip\'s heart turns gold and pops its bonus into the multiplier; what the hand adds flies in', async () => {
+  it('likes: each like\'s heart turns gold and pops +1 into the multiplier; the hand\'s total flies in', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
     await show(save, store);
@@ -102,27 +102,35 @@ describe('the scoring moment', () => {
     await see(store, 'pets');
     await see(store, 'ads');
     const h = store.getState().night.hands![0];
-    expect(h).toMatchObject({ liked: [true, false], mult: 4 });
+    expect(h).toMatchObject({ liked: [true, false], mult: 2 });
     let popped = '';
     for (let t = 0; t < handDuration(h) + 400; t += 40) {
       await act(async () => void jest.advanceTimersByTime(40));
       if (!popped && screen.queryByTestId('hand-score-pop')) popped = textOf('hand-score-pop');
     }
-    expect(popped).toBe('+3');
+    expect(popped).toBe('+1');
     expect(textOf('hud-earned')).toBe(String(store.getState().night.earned));
   });
 
-  it('hands queue: a Poker right after a pending Double plays both, one after the other', async () => {
+  it('hands queue: a hand that scores while another is playing waits its turn', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
     await show(save, store);
-    for (const t of ['food', 'food', 'pets', 'pets', 'pets', 'pets'] as TypeId[]) await see(store, t);
-    const hands = store.getState().night.hands!;
-    expect(hands.map((x) => x.id)).toEqual(['double', 'poker']);
+    // a Full scores on its 5th post (no 6th slot) …
+    for (const t of ['food', 'food', 'pets', 'pets', 'pets'] as TypeId[]) await see(store, t);
+    const full = store.getState().night.hands!;
+    expect(full.map((x) => x.id)).toEqual(['full']);
+    expect(store.getState().night.chain).toEqual({});
+    expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
+    // … and while it plays, a Double breaks on an ad
+    for (const t of ['travel', 'travel', 'ads'] as TypeId[]) await see(store, t);
+    const dbl = store.getState().night.hands!.slice(1);
+    expect(store.getState().night.hands!.map((x) => x.id)).toEqual(['full', 'double']);
+    expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
+    // (the test clock steps 50 ms at a time: wait for the next moment rather than an exact time)
+    for (let t = 0; t < handDuration(full[0]) + 1500 && !screen.queryByTestId('hand-score-name-double'); t += 50) await tick(50);
     expect(screen.getByTestId('hand-score-name-double')).toBeTruthy();
-    await tick(handDuration(hands[0]) + 100);
-    expect(screen.getByTestId('hand-score-name-poker')).toBeTruthy();
-    await tick(handDuration(hands[1]) + 400);
+    await tick(handDuration(dbl[0]) + 400);
     expect(screen.queryByTestId('hand-score-layer')).toBeNull();
   });
 

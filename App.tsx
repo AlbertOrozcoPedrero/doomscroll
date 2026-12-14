@@ -1,4 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { MPLUSRounded1c_800ExtraBold, MPLUSRounded1c_900Black } from '@expo-google-fonts/m-plus-rounded-1c';
 import { useEffect } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LocationScene } from './src/components/scenes/LocationScene';
@@ -47,6 +49,8 @@ function Game() {
   const save = useRunStore((s) => s.save);
   const screen = useRunStore((s) => s.screen);
   const run = useRunStore.getState;
+  // the feed's anime type (components/AnimeText); a font that fails to load falls back to the system font
+  const [fontsLoaded, fontError] = useFonts({ MPLUSRounded1c_800ExtraBold, MPLUSRounded1c_900Black });
 
   // Web is only for quick testing: stop the page itself from bouncing/scrolling.
   useEffect(() => {
@@ -66,7 +70,7 @@ function Game() {
     };
   }, [run]);
 
-  if (!save) {
+  if (!save || (!fontsLoaded && !fontError)) {
     return (
       <View style={[styles.root, styles.center]}>
         <ActivityIndicator color={colors.accent} />

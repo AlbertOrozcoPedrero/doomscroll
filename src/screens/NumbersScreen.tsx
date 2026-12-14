@@ -148,7 +148,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
             flex={[1.4, 1, 1]}
             rows={HAND_IDS.map((id) => [<Text key={id} style={styles.handName}>{HAND_NAMES[id]}</Text>, { double: '2', triple: '3', twoDoubles: '2 + 2', full: '3 + 2', poker: '4' }[id], `${b.hands.kinds[id].points}`])}
           />
-          <Note text={`A hand pays its fixed 🧠 + its posts' Seen and Like, × (1 + a bonus per liked post by its place in the hand: ${b.hands.likeBonus.map((x, i) => `${i + 1}${['st', 'nd', 'rd'][i] ?? 'th'}${i === b.hands.likeBonus.length - 1 ? '+' : ''} +${x}`).join(' · ')}). An ad or a Black & White post breaks the chain; a run of 1 breaks it too. Crossover counts as the run's category.`} />
+          <Note text={`A hand pays its fixed 🧠 + its posts' Seen and Like, × (1 + ${b.hands.likeMult} per liked post), and adds all of it. An ad or a Black & White post breaks the chain; a run of 1 breaks it too. Crossover counts as the run's category.`} />
         </Section>
 
         {combosOn(b) && (

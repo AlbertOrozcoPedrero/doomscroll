@@ -89,6 +89,14 @@ export interface Channel {
  * One post of your deck (deck.ts): what the post IS. Everything else (channel, caption, values, the combo
  * on its like) is rolled when it's shown.
  */
+/** A post's slot in its category's picture pile for the night (postArt.ts) */
+export interface PostArt {
+  /** the night's seed: whose pile */
+  seed: number;
+  /** the post's place in its category's pile tonight */
+  slot: number;
+}
+
 export interface DeckCard {
   id: string;
   type: TypeId;
@@ -162,6 +170,8 @@ export interface Post {
   seal?: SealId;
   /** Its filter (from its deck card) */
   filter?: FilterId;
+  /** Its background picture's slot in tonight's pile (postArt.ts; none: no deck card, the plain gradient) */
+  art?: PostArt;
   /** Sparkle: what the luck gave when it was seen */
   sparkled?: { mult?: boolean; clout?: number };
   /** Flash: it'll be deleted from your feed when the night is banked */

@@ -31,36 +31,36 @@ exports[`scoring golden snapshot boss burnout 1`] = `
    seen: 🧐 The Pet Lurker +2 | 😵 Sunday Burnout -3 (×0.5)
 12 pets/rare · Seen 6 Like 19 · earned 152
    seen: [icon:sparkle] Rare +8 | 🧐 The Pet Lurker +2 | 😵 Sunday Burnout -6 (×0.5)
-13 ads/common · Seen -3 Like 10 · earned 159
-14 ads/common · Seen 0 Like 0 · earned 159
-15 travel/viral/bw · Seen 14 Like 32 · earned 173
+13 ads/common · Seen -3 Like 10 · earned 168
+14 ads/common · Seen 0 Like 0 · earned 168
+15 travel/viral/bw · Seen 14 Like 32 · earned 182
    seen: ◐ Black & White +8 | ◎ Spotlight coming up +6 (×1.5) | 😵 Sunday Burnout -9 (×0.5) | [icon:flame] Viral +5 (×1.5)
-16 ads/common · Seen -2 Like 10 · earned 171
-17 food/common/spotlight #relatable · Seen 4 Like 16 · earned 175
+16 ads/common · Seen -2 Like 10 · earned 180
+17 food/common/spotlight #relatable · Seen 4 Like 16 · earned 184
    seen: 😵 Sunday Burnout -2 (×0.5) | [tag:relatable] (counts 2×) +2 (×2)
-18 travel/viral · Seen 2 Like 20 · earned 177
+18 travel/viral · Seen 2 Like 20 · earned 186
    seen: 😵 Sunday Burnout -2 (×0.5) | [icon:flame] Viral +1 (×1.5)
-19 food/viral #chaos · Seen 3 Like 21 · earned 180
+19 food/viral #chaos · Seen 3 Like 21 · earned 189
    seen: 😵 Sunday Burnout -2 (×0.5) | [icon:flame] Viral +1 (×1.5)
-20 ads/common · Seen -3 Like 10 · earned 177
-21 fitness/trending · Seen 7 Like 19 · earned 184
+20 ads/common · Seen -3 Like 10 · earned 186
+21 fitness/trending · Seen 7 Like 19 · earned 193
    seen: [icon:bolt] Trending +2 Mult +10 (×3) | 😵 Sunday Burnout -8 (×0.5)
-22 pets/trending · Seen 8 Like 21 · earned 192
+22 pets/trending · Seen 8 Like 21 · earned 201
    seen: [icon:bolt] Trending +2 Mult +10 (×3) | 🧐 The Pet Lurker +2 | 😵 Sunday Burnout -9 (×0.5)
-23 travel/common/sharpen · Seen 4 Like 18 · earned 196
+23 travel/common/sharpen · Seen 4 Like 18 · earned 205
    seen: ◆ Sharpen +5 | 😵 Sunday Burnout -4 (×0.5)
-24 fitness/viral · Seen 3 Like 23 · earned 199
+24 fitness/viral · Seen 3 Like 23 · earned 208
    seen: 😵 Sunday Burnout -3 (×0.5) | [icon:flame] Viral +1 (×1.5)
-25 ads/common · Seen -3 Like 10 · earned 196
-26 travel/rare #motivation · Seen 6 Like 19 · earned 202
+25 ads/common · Seen -3 Like 10 · earned 205
+26 travel/rare #motivation · Seen 6 Like 19 · earned 211
    seen: [icon:sparkle] Rare +8 | 😵 Sunday Burnout -6 (×0.5)
-27 travel/rare · Seen 6 Like 19 · earned 208
+27 travel/rare · Seen 6 Like 19 · earned 217
    seen: [icon:sparkle] Rare +8 | 😵 Sunday Burnout -7 (×0.5)
-28 food/viral/saturate · Seen 8 Like 24 · earned 216
+28 food/viral/saturate · Seen 8 Like 24 · earned 225
    seen: ◉ Saturate +1 Mult +5 (×2) | 😵 Sunday Burnout -5 (×0.5) | [icon:flame] Viral +3 (×1.5)
-HAND double pets · 3,6 · (10+9) × 1 = 19 (+10) · at 14
-HAND double travel · 6,6 · (10+12) × 1 = 22 (+10) · at 30
-END asleep · earned 227 · sleep 100 · passed true · filterClout 3 · sealBank 1"
+HAND double pets · 3,6 · (10+9) × 1 = 19 (+19) · at 14
+HAND double travel · 6,6 · (10+12) × 1 = 22 (+22) · at 30
+END asleep · earned 248 · sleep 100 · passed true · filterClout 3 · sealBank 1"
 `;
 
 exports[`scoring golden snapshot boss fatigue 1`] = `
@@ -74,58 +74,58 @@ exports[`scoring golden snapshot boss fatigue 1`] = `
    like: [icon:sparkle] Rare +8 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 🥱 Algorithm Fatigue -1 (×0.97)
 3 food/rare/flash · Seen 25 Like 49 · earned 155
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +13 (×2) | 🥱 Algorithm Fatigue -1 (×0.97)
-4 ads/common · Seen -2 Like 21 · earned 307
-5 food/viral #chaos · Seen 3 Like 39 · earned 310
+4 ads/common · Seen -2 Like 21 · earned 297
+5 food/viral #chaos · Seen 3 Like 39 · earned 300
    seen: [icon:flame] Viral +1 (×1.5)
-6 food/rare · Seen 11 Like 38 ♥ · earned 359
+6 food/rare · Seen 11 Like 38 ♥ · earned 349
    seen: [icon:sparkle] Rare +8 | 🥱 Algorithm Fatigue -1 (×0.91)
    like: [icon:sparkle] Rare +8 | 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 🥱 Algorithm Fatigue -4 (×0.91)
-7 ads/common · Seen -3 Like 20 · earned 490
-8 food/viral · Seen 6 Like 41 ♥ · earned 537
+7 ads/common · Seen -3 Like 20 · earned 470
+8 food/viral · Seen 6 Like 41 ♥ · earned 517
    seen: 🥱 Algorithm Fatigue -1 (×0.88) | [icon:flame] Viral +2 (×1.5)
    like: 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 🥱 Algorithm Fatigue -4 (×0.88) | [icon:flame] Viral +14 (×1.5)
-9 ads/common · Seen -2 Like 20 · earned 535
-10 ads/common · Seen -2 Like 19 · earned 533
-11 food/rare · Seen 9 Like 31 · earned 542
+9 ads/common · Seen -2 Like 20 · earned 515
+10 ads/common · Seen -2 Like 19 · earned 513
+11 food/rare · Seen 9 Like 31 · earned 522
    seen: [icon:sparkle] Rare +8 | 🥱 Algorithm Fatigue -2 (×0.85)
-12 food/viral/saturate · Seen 5 Like 51 ♥ · earned 598
+12 food/viral/saturate · Seen 5 Like 51 ♥ · earned 578
    seen: ◉ Saturate +1 Mult +2 (×2) | 🥱 Algorithm Fatigue -1 (×0.82) | [icon:flame] Viral +2 (×1.5)
    like: ◉ Saturate +1 Mult +9 (×2) | 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 🥱 Algorithm Fatigue -7 (×0.82) | [icon:flame] Viral +17 (×1.5)
-13 pets/common · Seen 6 Like 24 · earned 604
+13 pets/common · Seen 6 Like 24 · earned 584
    seen: 🧐 The Pet Lurker +2
-14 ads/common · Seen -4 Like 18 · earned 760
-15 travel/common/sharpen · Seen 8 Like 32 · earned 768
+14 ads/common · Seen -4 Like 18 · earned 730
+15 travel/common/sharpen · Seen 8 Like 32 · earned 738
    seen: ◆ Sharpen +5
-16 travel/trending #cozy · Seen 12 Like 35 ♥ · earned 815
+16 travel/trending #cozy · Seen 12 Like 35 ♥ · earned 785
    seen: [icon:bolt] Trending +2 Mult +8 (×3)
    like: [icon:bolt] Trending +2 Mult +10 (×3) | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 🥱 Algorithm Fatigue -1 (×0.97)
-17 fitness/trending · Seen 6 Like 45 · earned 821
+17 fitness/trending · Seen 6 Like 45 · earned 791
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-18 food/trending/crossover · Seen 6 Like 37 · earned 827
+18 food/trending/crossover · Seen 6 Like 37 · earned 797
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 🧐 The Pet Lurker +2 | 🥱 Algorithm Fatigue -2 (×0.79)
-19 travel/viral · Seen 6 Like 38 · earned 1057
+19 travel/viral · Seen 6 Like 38 · earned 997
    seen: [icon:flame] Viral +2 (×1.5)
-20 ads/common · Seen 0 Like 0 · earned 1057
-21 fitness/trending · Seen 6 Like 44 · earned 1063
+20 ads/common · Seen 0 Like 0 · earned 997
+21 fitness/trending · Seen 6 Like 44 · earned 1003
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-22 travel/rare · Seen 12 Like 34 · earned 1075
+22 travel/rare · Seen 12 Like 34 · earned 1015
    seen: [icon:sparkle] Rare +8 | 🥱 Algorithm Fatigue -1 (×0.91)
-23 pets/viral/saturate · Seen 8 Like 45 · earned 1083
+23 pets/viral/saturate · Seen 8 Like 45 · earned 1023
    seen: ◉ Saturate +1 Mult +2 (×2) | 🧐 The Pet Lurker +2 | 🥱 Algorithm Fatigue -1 (×0.91) | [icon:flame] Viral +3 (×1.5)
-24 pets/trending · Seen 10 Like 32 · earned 1093
+24 pets/trending · Seen 10 Like 32 · earned 1033
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🧐 The Pet Lurker +2 | 🥱 Algorithm Fatigue -1 (×0.88)
-25 food/trending · Seen 9 Like 38 · earned 1102
+25 food/trending · Seen 9 Like 38 · earned 1042
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | 🥱 Algorithm Fatigue -3 (×0.76)
-26 food/common · Seen 4 Like 25 · earned 1106
+26 food/common · Seen 4 Like 25 · earned 1046
    seen: 🥱 Algorithm Fatigue -1 (×0.73)
-27 pets/viral · Seen 5 Like 39 · earned 1141
+27 pets/viral · Seen 5 Like 39 · earned 1112
    seen: 🧐 The Pet Lurker +2 | 🥱 Algorithm Fatigue -1 (×0.85) | [icon:flame] Viral +2 (×1.5)
-HAND double pets · 10,52♥ · (10+62) × 3 = 216 (+154) · at 5
-HAND double food · 3,49♥ · (10+52) × 3 = 186 (+134) · at 8
-HAND double food · 9,56♥ · (10+65) × 3 = 225 (+160) · at 15
-HAND twoDoubles travel+fitness · 8,47♥,6,6 · (30+67) × 3 = 291 (+224) · at 20
-HAND twoDoubles pets+food · 8,10,9,4 · (30+31) × 1 = 61 (+30) · at 28
-END asleep · earned 1149 · sleep 100 · passed true · filterClout 6 · sealBank 1"
+HAND double pets · 10,52♥ · (10+62) × 2 = 144 (+144) · at 5
+HAND double food · 3,49♥ · (10+52) × 2 = 124 (+124) · at 8
+HAND double food · 9,56♥ · (10+65) × 2 = 150 (+150) · at 15
+HAND twoDoubles travel+fitness · 8,47♥,6,6 · (30+67) × 2 = 194 (+194) · at 20
+HAND twoDoubles pets+food · 8,10,9,4 · (30+31) × 1 = 61 (+61) · at 28
+END asleep · earned 1120 · sleep 100 · passed true · filterClout 6 · sealBank 1"
 `;
 
 exports[`scoring golden snapshot boss lateshift 1`] = `
@@ -139,48 +139,48 @@ exports[`scoring golden snapshot boss lateshift 1`] = `
    like: [icon:bolt] Trending +2 Mult +10 (×3) | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
 3 pets/common · Seen 5 Like 27 · earned 95
    seen: 🧐 The Pet Lurker +2
-4 food/trending · Seen 15 Like 44 ♥ · earned 292
+4 food/trending · Seen 15 Like 44 ♥ · earned 282
    seen: [icon:bolt] Trending +2 Mult +10 (×3)
    like: [icon:bolt] Trending +2 Mult +14 (×3) | 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-5 food/viral · Seen 5 Like 50 · earned 297
+5 food/viral · Seen 5 Like 50 · earned 287
    seen: [icon:flame] Viral +2 (×1.5)
-6 fitness/common/sharpen · Seen 8 Like 36 ♥ · earned 341
+6 fitness/common/sharpen · Seen 8 Like 36 ♥ · earned 331
    seen: ◆ Sharpen +5
    like: ◆ Sharpen +5 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-7 travel/viral · Seen 8 Like 45 · earned 581
+7 travel/viral · Seen 8 Like 45 · earned 487
    seen: [icon:flame] Viral +3 (×1.5)
-8 ads/common · Seen -4 Like 21 · earned 577
-9 pets/viral/saturate · Seen 12 Like 53 · earned 589
+8 ads/common · Seen -4 Like 21 · earned 483
+9 pets/viral/saturate · Seen 12 Like 53 · earned 495
    seen: ◉ Saturate +1 Mult +3 (×2) | 🧐 The Pet Lurker +2 | [icon:flame] Viral +4 (×1.5)
-10 pets/rare #motivation · Seen 13 Like 34 ♥ · earned 636
+10 pets/rare #motivation · Seen 13 Like 34 ♥ · earned 542
    seen: [icon:sparkle] Rare +8 | 🧐 The Pet Lurker +2
    like: [icon:sparkle] Rare +8 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-11 ads/common · Seen 0 Like 0 · earned 636
-12 travel/trending/goldhour · Seen 15 Like 39 ♥ · earned 690
+11 ads/common · Seen 0 Like 0 · earned 542
+12 travel/trending/goldhour · Seen 15 Like 39 ♥ · earned 596
    seen: [icon:bolt] Trending +2 Mult +10 (×3)
    like: [icon:bolt] Trending +2 Mult +12 (×3) | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-13 travel/common/sharpen · Seen 8 Like 36 · earned 698
+13 travel/common/sharpen · Seen 8 Like 36 · earned 604
    seen: ◆ Sharpen +5
-14 fitness/trending/goldhour · Seen 12 Like 42 · earned 1193
+14 fitness/trending/goldhour · Seen 12 Like 42 · earned 1069
    seen: [icon:bolt] Trending +2 Mult +8 (×3)
-15 travel/viral/saturate #chaos · Seen 12 Like 56 · earned 1205
+15 travel/viral/saturate #chaos · Seen 12 Like 56 · earned 1081
    seen: ◉ Saturate +1 Mult +4 (×2) | [icon:flame] Viral +4 (×1.5)
-16 food/trending #cozy · Seen 9 Like 41 · earned 1214
+16 food/trending #cozy · Seen 9 Like 41 · earned 1090
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
-17 ads/common · Seen -4 Like 21 · earned 1210
-18 fitness/viral · Seen 3 Like 42 · earned 1213
+17 ads/common · Seen -4 Like 21 · earned 1086
+18 fitness/viral · Seen 3 Like 42 · earned 1089
    seen: [icon:flame] Viral +1 (×1.5)
-19 travel/rare/sparkle · Seen 11 Like 37 · earned 1224
+19 travel/rare/sparkle · Seen 11 Like 37 · earned 1100
    seen: [icon:sparkle] Rare +8
-20 fitness/rare · Seen 10 Like 36 · earned 1234
+20 fitness/rare · Seen 10 Like 36 · earned 1110
    seen: [icon:sparkle] Rare +8
-21 ads/common · Seen -2 Like 21 · earned 1232
-22 travel/viral/bw · Seen 17 Like 53 · earned 1249
+21 ads/common · Seen -2 Like 21 · earned 1108
+22 travel/viral/bw · Seen 17 Like 53 · earned 1125
    seen: ◐ Black & White +8 | [icon:flame] Viral +6 (×1.5)
-HAND double fitness · 12,42♥ · (10+54) × 3 = 192 (+138) · at 5
-HAND double food · 59♥,5 · (10+64) × 4 = 296 (+232) · at 8
-HAND twoDoubles pets+travel · 12,47♥,54♥,8 · (30+121) × 4 = 604 (+483) · at 15
-END asleep · earned 1254 · sleep 100 · passed true · filterClout 20 · sealBank 1"
+HAND double fitness · 12,42♥ · (10+54) × 2 = 128 (+128) · at 5
+HAND double food · 59♥,5 · (10+64) × 2 = 148 (+148) · at 8
+HAND twoDoubles pets+travel · 12,47♥,54♥,8 · (30+121) × 3 = 453 (+453) · at 15
+END asleep · earned 1130 · sleep 100 · passed true · filterClout 20 · sealBank 1"
 `;
 
 exports[`scoring golden snapshot boss muted 1`] = `
@@ -197,48 +197,48 @@ exports[`scoring golden snapshot boss muted 1`] = `
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
    like: [icon:bolt] Trending +2 Mult +16 (×3) | 😍 The Foodie Fan +2
 5 food/common · Seen 4 Like 7 · earned 93
-6 travel/viral/saturate #chaos · Seen 6 Like 15 ♥ · earned 548
+6 travel/viral/saturate #chaos · Seen 6 Like 15 ♥ · earned 417
    seen: ◉ Saturate +1 Mult +2 (×2) | [icon:flame] Viral +2 (×1.5)
    like: ◉ Saturate +1 Mult +5 (×2) | [icon:flame] Viral +5 (×1.5)
-7 ads/common · Seen -2 Like 0 · earned 546
-8 ads/common · Seen -4 Like 0 · earned 542
-9 food/rare · Seen 12 Like 19 · earned 554
+7 ads/common · Seen -2 Like 0 · earned 415
+8 ads/common · Seen -4 Like 0 · earned 411
+9 food/rare · Seen 12 Like 19 · earned 423
    seen: [icon:sparkle] Rare +8
-10 pets/trending · Seen 14 Like 27 ♥ · earned 595
+10 pets/trending · Seen 14 Like 27 ♥ · earned 464
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | 🧐 The Pet Lurker +2
    like: [icon:bolt] Trending +2 Mult +18 (×3)
-11 food/common · Seen 2 Like 9 · earned 597
-12 food/viral/saturate · Seen 6 Like 33 · earned 603
+11 food/common · Seen 2 Like 9 · earned 466
+12 food/viral/saturate · Seen 6 Like 33 · earned 472
    seen: ◉ Saturate +1 Mult +2 (×2) | [icon:flame] Viral +2 (×1.5)
-13 travel/common · Seen 2 Like 9 · earned 605
-14 fitness/trending · Seen 6 Like 21 · earned 621
+13 travel/common · Seen 2 Like 9 · earned 474
+14 fitness/trending · Seen 6 Like 21 · earned 498
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-15 ads/common · Seen -3 Like 0 · earned 618
-16 pets/common · Seen 5 Like 5 · earned 623
+15 ads/common · Seen -3 Like 0 · earned 495
+16 pets/common · Seen 5 Like 5 · earned 500
    seen: 🧐 The Pet Lurker +2
-17 food/rare/flash · Seen 24 Like 32 · earned 647
+17 food/rare/flash · Seen 24 Like 32 · earned 524
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +12 (×2)
-18 fitness/rare/sparkle #motivation · Seen 55 Like 65 · earned 702
+18 fitness/rare/sparkle #motivation · Seen 55 Like 65 · earned 579
    seen: [icon:sparkle] Rare +8 | ✦ Sparkle +4 Mult +44 (×5)
-19 ads/common · Seen 0 Like 0 · earned 702
-20 fitness/viral · Seen 6 Like 8 · earned 708
+19 ads/common · Seen 0 Like 0 · earned 579
+20 fitness/viral · Seen 6 Like 8 · earned 585
    seen: [icon:flame] Viral +2 (×1.5)
-21 pets/rare #motivation · Seen 14 Like 18 · earned 722
+21 pets/rare #motivation · Seen 14 Like 18 · earned 599
    seen: [icon:sparkle] Rare +8 | 🧐 The Pet Lurker +2
-22 travel/rare · Seen 11 Like 13 · earned 743
+22 travel/rare · Seen 11 Like 13 · earned 681
    seen: [icon:sparkle] Rare +8
-23 ads/common · Seen -4 Like 0 · earned 739
-24 pets/common/sharpen · Seen 9 Like 12 · earned 748
+23 ads/common · Seen -4 Like 0 · earned 677
+24 pets/common/sharpen · Seen 9 Like 12 · earned 686
    seen: ◆ Sharpen +5 | 🧐 The Pet Lurker +2
-25 food/trending/crossover · Seen 20 Like 25 · earned 768
+25 food/trending/crossover · Seen 20 Like 25 · earned 706
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | ◎ Spotlight coming up +6 (×1.5) | 🧐 The Pet Lurker +2
-26 fitness/common · Seen 6 Like 9 · earned 774
+26 fitness/common · Seen 6 Like 9 · earned 712
    seen: ◎ Spotlight coming up +2 (×1.5)
-HAND twoDoubles travel+food · 27♥,5,35♥,4 · (30+71) × 5 = 505 (+434) · at 7
-HAND double food · 2,6 · (10+8) × 1 = 18 (+10) · at 15
-HAND double fitness · 55,6 · (10+61) × 1 = 71 (+10) · at 23
-HAND double pets · 9,20 · (10+29) × 1 = 39 (+10) · at 28
-END asleep · earned 782 · sleep 100 · passed true · filterClout 6 · sealBank null"
+HAND twoDoubles travel+food · 27♥,5,35♥,4 · (30+71) × 3 = 303 (+303) · at 7
+HAND double food · 2,6 · (10+8) × 1 = 18 (+18) · at 15
+HAND double fitness · 55,6 · (10+61) × 1 = 71 (+71) · at 23
+HAND double pets · 9,20 · (10+29) × 1 = 39 (+39) · at 28
+END asleep · earned 749 · sleep 100 · passed true · filterClout 6 · sealBank null"
 `;
 
 exports[`scoring golden snapshot boss overexposed 1`] = `
@@ -258,50 +258,50 @@ exports[`scoring golden snapshot boss overexposed 1`] = `
 6 travel/viral · Seen 3 Like 41 ♥ · earned 207
    seen: [icon:flame] Viral +1 (×1.5)
    like: 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | [icon:flame] Viral +14 (×1.5)
-7 food/rare/flash · Seen 26 Like 61 · earned 802
+7 food/rare/flash · Seen 26 Like 61 · earned 641
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +13 (×2)
-8 fitness/rare · Seen 10 Like 36 ♥ · earned 848
+8 fitness/rare · Seen 10 Like 36 ♥ · earned 687
    seen: [icon:sparkle] Rare +8 | 📵 Overexposed -1 (×0.9)
    like: [icon:sparkle] Rare +8 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 📵 Overexposed -4 (×0.9)
-9 ads/common · Seen -3 Like 21 · earned 845
-10 food/viral #chaos · Seen 6 Like 50 ♥ · earned 901
+9 ads/common · Seen -3 Like 21 · earned 684
+10 food/viral #chaos · Seen 6 Like 50 ♥ · earned 740
    seen: [icon:flame] Viral +2 (×1.5)
    like: 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | [icon:flame] Viral +17 (×1.5)
-11 pets/trending · Seen 19 Like 46 · earned 920
+11 pets/trending · Seen 19 Like 46 · earned 759
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | ◎ Spotlight coming up +6 (×1.5) | 🧐 The Pet Lurker +2 | 📵 Overexposed -1 (×0.95)
-12 travel/viral/bw · Seen 26 Like 63 · earned 946
+12 travel/viral/bw · Seen 26 Like 63 · earned 785
    seen: ◐ Black & White +8 | ◎ Spotlight coming up +6 (×1.5) | 📵 Overexposed -1 (×0.95) | [icon:flame] Viral +9 (×1.5)
-13 ads/common · Seen -4 Like 21 · earned 942
-14 food/common/spotlight #relatable · Seen 6 Like 27 · earned 948
+13 ads/common · Seen -4 Like 21 · earned 781
+14 food/common/spotlight #relatable · Seen 6 Like 27 · earned 787
    seen: [tag:relatable] (counts 2×) +3 (×2)
-15 ads/common · Seen -2 Like 21 · earned 946
-16 ads/common · Seen -4 Like 21 · earned 942
-17 food/rare · Seen 10 Like 34 · earned 952
+15 ads/common · Seen -2 Like 21 · earned 785
+16 ads/common · Seen -4 Like 21 · earned 781
+17 food/rare · Seen 10 Like 34 · earned 791
    seen: [icon:sparkle] Rare +8 | 📵 Overexposed -1 (×0.95)
-18 pets/viral/saturate · Seen 17 Like 62 · earned 969
+18 pets/viral/saturate · Seen 17 Like 62 · earned 808
    seen: ◉ Saturate +1 Mult +5 (×2) | 🧐 The Pet Lurker +2 | 📵 Overexposed -1 (×0.95) | [icon:flame] Viral +6 (×1.5)
-19 food/trending #cozy · Seen 11 Like 39 · earned 980
+19 food/trending #cozy · Seen 11 Like 39 · earned 819
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | 📵 Overexposed -1 (×0.95)
-20 travel/trending · Seen 6 Like 48 · earned 986
+20 travel/trending · Seen 6 Like 48 · earned 825
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-21 fitness/viral · Seen 3 Like 38 · earned 989
+21 fitness/viral · Seen 3 Like 38 · earned 828
    seen: [icon:flame] Viral +1 (×1.5)
-22 fitness/common/sharpen · Seen 8 Like 28 · earned 997
+22 fitness/common/sharpen · Seen 8 Like 28 · earned 836
    seen: ◆ Sharpen +5 | 📵 Overexposed -1 (×0.85)
-23 pets/trending · Seen 10 Like 51 · earned 1007
+23 pets/trending · Seen 10 Like 51 · earned 846
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🧐 The Pet Lurker +2 | 📵 Overexposed -1 (×0.95)
-24 pets/rare · Seen 13 Like 36 · earned 1020
+24 pets/rare · Seen 13 Like 36 · earned 859
    seen: [icon:sparkle] Rare +8 | 🧐 The Pet Lurker +2 | 📵 Overexposed -1 (×0.95)
-25 pets/rare/flash · Seen 27 Like 47 · earned 1047
+25 pets/rare/flash · Seen 27 Like 47 · earned 987
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +13 (×2) | 🧐 The Pet Lurker +2 | 📵 Overexposed -1 (×0.95)
-26 fitness/viral · Seen 5 Like 35 · earned 1092
+26 fitness/viral · Seen 5 Like 35 · earned 992
    seen: [icon:flame] Viral +2 (×1.5)
-27 travel/viral · Seen 3 Like 44 · earned 1095
+27 travel/viral · Seen 3 Like 44 · earned 995
    seen: [icon:flame] Viral +1 (×1.5)
-HAND triple fitness · 54♥,14,43♥ · (25+111) × 5 = 680 (+569) · at 8
-HAND full fitness+pets · 3,8,10,13,27 · (40+61) × 1 = 101 (+40) · at 27
-HAND double travel · 3,3 · (10+6) × 1 = 16 (+10) · at 29 (night end)
-END asleep · earned 1098 · sleep 100 · passed true · filterClout 3 · sealBank 1"
+HAND triple fitness · 54♥,14,43♥ · (25+111) × 3 = 408 (+408) · at 8
+HAND full fitness+pets · 3,8,10,13,27 · (40+61) × 1 = 101 (+101) · at 26
+HAND double travel · 3,3 · (10+6) × 1 = 16 (+16) · at 29 (night end)
+END asleep · earned 998 · sleep 100 · passed true · filterClout 3 · sealBank 1"
 `;
 
 exports[`scoring golden snapshot boss slump 1`] = `
@@ -315,56 +315,56 @@ exports[`scoring golden snapshot boss slump 1`] = `
    like: [icon:bolt] Trending +2 Mult +20 (×3) | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 😑 Saturday Slump -13 (×0.75)
 3 travel/rare #motivation · Seen 9 Like 26 · earned 95
    seen: [icon:sparkle] Rare +8 | 😑 Saturday Slump -3 (×0.75)
-4 food/common · Seen 2 Like 23 ♥ · earned 589
+4 food/common · Seen 2 Like 23 ♥ · earned 453
    seen: 😑 Saturday Slump -1 (×0.75)
    like: 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 😑 Saturday Slump -8 (×0.75)
-5 pets/trending/crossover #cozy · Seen 10 Like 30 · earned 599
+5 pets/trending/crossover #cozy · Seen 10 Like 30 · earned 463
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -4 (×0.75)
-6 fitness/rare/sparkle #motivation · Seen 7 Like 29 ♥ · earned 635
+6 fitness/rare/sparkle #motivation · Seen 7 Like 29 ♥ · earned 499
    seen: [icon:sparkle] Rare +8 | 😑 Saturday Slump -3 (×0.75)
    like: [icon:sparkle] Rare +8 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 😑 Saturday Slump -10 (×0.75)
-7 ads/common · Seen -4 Like 15 · earned 776
-8 ads/common · Seen -3 Like 15 · earned 773
-9 pets/viral · Seen 6 Like 32 · earned 779
+7 ads/common · Seen -4 Like 15 · earned 585
+8 ads/common · Seen -3 Like 15 · earned 582
+9 pets/viral · Seen 6 Like 32 · earned 588
    seen: 🧐 The Pet Lurker +2 | 😑 Saturday Slump -2 (×0.75) | [icon:flame] Viral +2 (×1.5)
-10 pets/common/sharpen · Seen 7 Like 24 ♥ · earned 810
+10 pets/common/sharpen · Seen 7 Like 24 ♥ · earned 619
    seen: ◆ Sharpen +5 | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -3 (×0.75)
    like: ◆ Sharpen +5 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 😑 Saturday Slump -9 (×0.75)
-11 pets/rare · Seen 9 Like 28 · earned 819
+11 pets/rare · Seen 9 Like 28 · earned 628
    seen: [icon:sparkle] Rare +8 | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -4 (×0.75)
-12 ads/common · Seen -2 Like 15 · earned 984
-13 fitness/common #relatable · Seen 6 Like 22 · earned 990
+12 ads/common · Seen -2 Like 15 · earned 768
+13 fitness/common #relatable · Seen 6 Like 22 · earned 774
    seen: ◎ Spotlight coming up +2 (×1.5) | 😑 Saturday Slump -2 (×0.75) | [tag:relatable] (counts 2×) +3 (×2)
-14 fitness/rare · Seen 17 Like 46 ♥ · earned 1053
+14 fitness/rare · Seen 17 Like 46 ♥ · earned 837
    seen: [icon:sparkle] Rare +8 | ◎ Spotlight coming up +13 (×2.25) | 😑 Saturday Slump -6 (×0.75)
    like: [icon:sparkle] Rare +8 | ◎ Spotlight coming up +23 (×2.25) | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | 😑 Saturday Slump -16 (×0.75)
-15 food/trending · Seen 15 Like 52 · earned 1068
+15 food/trending · Seen 15 Like 52 · earned 852
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | ◎ Spotlight coming up +11 (×2.25) | 😑 Saturday Slump -5 (×0.75)
-16 pets/common/spotlight · Seen 6 Like 24 · earned 1242
+16 pets/common/spotlight · Seen 6 Like 24 · earned 1016
    seen: ◎ Spotlight coming up +2 (×1.5) | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -2 (×0.75)
-17 food/common/spotlight #relatable · Seen 6 Like 24 · earned 1248
+17 food/common/spotlight #relatable · Seen 6 Like 24 · earned 1022
    seen: 😑 Saturday Slump -1 (×0.75) | [tag:relatable] (counts 2×) +3 (×2)
-18 travel/viral · Seen 5 Like 36 · earned 1253
+18 travel/viral · Seen 5 Like 36 · earned 1027
    seen: 😑 Saturday Slump -2 (×0.75) | [icon:flame] Viral +2 (×1.5)
-19 food/viral/saturate · Seen 6 Like 45 · earned 1259
+19 food/viral/saturate · Seen 6 Like 45 · earned 1033
    seen: ◉ Saturate +1 Mult +3 (×2) | 😑 Saturday Slump -2 (×0.75) | [icon:flame] Viral +2 (×1.5)
-20 travel/trending/goldhour · Seen 4 Like 27 · earned 1263
+20 travel/trending/goldhour · Seen 4 Like 27 · earned 1037
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 😑 Saturday Slump -2 (×0.75)
-21 pets/trending · Seen 8 Like 33 · earned 1271
+21 pets/trending · Seen 8 Like 33 · earned 1045
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -3 (×0.75)
-22 fitness/common · Seen 2 Like 20 · earned 1273
+22 fitness/common · Seen 2 Like 20 · earned 1047
    seen: 😑 Saturday Slump -1 (×0.75)
-23 pets/rare/flash · Seen 18 Like 35 · earned 1291
+23 pets/rare/flash · Seen 18 Like 35 · earned 1065
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +11 (×2) | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -6 (×0.75)
-24 ads/common · Seen -3 Like 15 · earned 1288
-25 ads/common · Seen -4 Like 15 · earned 1284
-26 pets/trending · Seen 8 Like 38 · earned 1292
+24 ads/common · Seen -3 Like 15 · earned 1062
+25 ads/common · Seen -4 Like 15 · earned 1058
+26 pets/trending · Seen 8 Like 38 · earned 1066
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🧐 The Pet Lurker +2 | 😑 Saturday Slump -3 (×0.75)
-HAND triple fitness · 33♥,9,44♥ · (25+86) × 5 = 555 (+469) · at 5
-HAND double food · 25♥,10 · (10+35) × 4 = 180 (+145) · at 8
-HAND triple pets · 6,31♥,9 · (25+46) × 3 = 213 (+167) · at 13
-HAND double fitness · 6,63♥ · (10+69) × 3 = 237 (+168) · at 17
-END asleep · earned 1300 · sleep 100 · passed true · filterClout 23 · sealBank 1"
+HAND triple fitness · 33♥,9,44♥ · (25+86) × 3 = 333 (+333) · at 5
+HAND double food · 25♥,10 · (10+35) × 2 = 90 (+90) · at 8
+HAND triple pets · 6,31♥,9 · (25+46) × 2 = 142 (+142) · at 13
+HAND double fitness · 6,63♥ · (10+69) × 2 = 158 (+158) · at 17
+END asleep · earned 1074 · sleep 100 · passed true · filterClout 23 · sealBank 1"
 `;
 
 exports[`scoring golden snapshot friends A, seed 1 1`] = `
@@ -386,43 +386,43 @@ exports[`scoring golden snapshot friends A, seed 1 1`] = `
    like: 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6 | [icon:flame] Viral +14 (×1.5)
 7 pets/common/sharpen · Seen 12 Like 37 · earned 240
    seen: ◆ Sharpen +5 | 🧐 The Pet Lurker +2
-8 travel/rare/sparkle · Seen 12 Like 34 ♥ · earned 903
+8 travel/rare/sparkle · Seen 12 Like 34 ♥ · earned 730
    seen: [icon:sparkle] Rare +8
    like: [icon:sparkle] Rare +8 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-9 ads/common · Seen -4 Like 21 · earned 899
-10 food/rare/flash · Seen 24 Like 53 ♥ · earned 976
+9 ads/common · Seen -4 Like 21 · earned 726
+10 food/rare/flash · Seen 24 Like 53 ♥ · earned 803
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +12 (×2)
    like: [icon:sparkle] Rare +8 | ⚡ Flash +15 (×2) | 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-11 ads/common · Seen -2 Like 21 · earned 974
-12 ads/common · Seen -4 Like 21 · earned 970
-13 pets/viral · Seen 6 Like 39 · earned 976
+11 ads/common · Seen -2 Like 21 · earned 801
+12 ads/common · Seen -4 Like 21 · earned 797
+13 pets/viral · Seen 6 Like 39 · earned 803
    seen: 🧐 The Pet Lurker +2 | [icon:flame] Viral +2 (×1.5)
-14 pets/common · Seen 5 Like 28 · earned 981
+14 pets/common · Seen 5 Like 28 · earned 808
    seen: 🧐 The Pet Lurker +2
-15 travel/common · Seen 3 Like 31 · earned 984
-16 ads/common · Seen -3 Like 21 · earned 991
-17 food/trending · Seen 6 Like 44 · earned 997
+15 travel/common · Seen 3 Like 31 · earned 811
+16 ads/common · Seen -3 Like 21 · earned 829
+17 food/trending · Seen 6 Like 44 · earned 835
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-18 fitness/viral · Seen 12 Like 44 · earned 1009
+18 fitness/viral · Seen 12 Like 44 · earned 847
    seen: ◎ Spotlight coming up +3 (×1.5) | [icon:flame] Viral +4 (×1.5)
-19 fitness/common · Seen 3 Like 33 · earned 1012
+19 fitness/common · Seen 3 Like 33 · earned 850
    seen: ◎ Spotlight coming up +1 (×1.5)
-20 travel/common/sharpen · Seen 14 Like 44 · earned 1026
+20 travel/common/sharpen · Seen 14 Like 44 · earned 864
    seen: ◆ Sharpen +5 | ◎ Spotlight coming up +5 (×1.5)
-21 pets/common/spotlight · Seen 7 Like 32 · earned 1043
+21 pets/common/spotlight · Seen 7 Like 32 · earned 896
    seen: 🧐 The Pet Lurker +2
-22 pets/rare #motivation · Seen 15 Like 39 · earned 1058
+22 pets/rare #motivation · Seen 15 Like 39 · earned 911
    seen: [icon:sparkle] Rare +8 | 🧐 The Pet Lurker +2
-23 pets/trending · Seen 8 Like 54 · earned 1066
+23 pets/trending · Seen 8 Like 54 · earned 919
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 🧐 The Pet Lurker +2
-24 pets/common · Seen 6 Like 30 · earned 1132
+24 pets/common · Seen 6 Like 30 · earned 1021
    seen: 🧐 The Pet Lurker +2
-25 food/common · Seen 2 Like 32 · earned 1134
-HAND triple food · 68♥,8,47♥ · (25+123) × 5 = 740 (+617) · at 9
-HAND double pets · 6,5 · (10+11) × 1 = 21 (+10) · at 17
-HAND double fitness · 12,3 · (10+15) × 1 = 25 (+10) · at 22
-HAND poker pets · 7,15,8,6 · (60+36) × 1 = 96 (+60) · at 25
-END asleep · earned 1137 · sleep 100 · passed true · filterClout 6 · sealBank null"
+25 food/common · Seen 2 Like 32 · earned 1023
+HAND triple food · 68♥,8,47♥ · (25+123) × 3 = 444 (+444) · at 9
+HAND double pets · 6,5 · (10+11) × 1 = 21 (+21) · at 17
+HAND double fitness · 12,3 · (10+15) × 1 = 25 (+25) · at 22
+HAND poker pets · 7,15,8,6 · (60+36) × 1 = 96 (+96) · at 25
+END asleep · earned 1026 · sleep 100 · passed true · filterClout 6 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends A, seed 2 1`] = `
@@ -438,50 +438,50 @@ exports[`scoring golden snapshot friends A, seed 2 1`] = `
 4 food/common · Seen 3 Like 40 ♥ · earned 170
    seen: ◎ Spotlight coming up +1 (×1.5)
    like: ◎ Spotlight coming up +6 (×1.5) | 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-5 ads/common · Seen -4 Like 21 · earned 431
-6 food/common/spotlight #relatable · Seen 4 Like 30 ♥ · earned 465
+5 ads/common · Seen -4 Like 21 · earned 336
+6 food/common/spotlight #relatable · Seen 4 Like 30 ♥ · earned 370
    seen: [tag:relatable] (counts 2×) +2 (×2)
    like: 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-7 travel/viral · Seen 6 Like 39 · earned 471
+7 travel/viral · Seen 6 Like 39 · earned 376
    seen: [icon:flame] Viral +2 (×1.5)
-8 pets/trending · Seen 17 Like 45 ♥ · earned 533
+8 pets/trending · Seen 17 Like 45 ♥ · earned 438
    seen: [icon:bolt] Trending +2 Mult +10 (×3) | 🧐 The Pet Lurker +2
    like: [icon:bolt] Trending +2 Mult +16 (×3) | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-9 ads/common · Seen -4 Like 21 · earned 529
-10 food/trending/crossover · Seen 8 Like 41 ♥ · earned 578
+9 ads/common · Seen -4 Like 21 · earned 434
+10 food/trending/crossover · Seen 8 Like 41 ♥ · earned 483
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 🧐 The Pet Lurker +2
    like: [icon:bolt] Trending +2 Mult +12 (×3) | 😍 The Foodie Fan +2 | 😎 The Clout Chaser +15 | 🥳 The Hype Beast +6
-11 fitness/rare · Seen 12 Like 34 · earned 590
+11 fitness/rare · Seen 12 Like 34 · earned 495
    seen: [icon:sparkle] Rare +8
-12 food/viral/saturate · Seen 12 Like 65 · earned 602
+12 food/viral/saturate · Seen 12 Like 65 · earned 507
    seen: ◉ Saturate +1 Mult +4 (×2) | [icon:flame] Viral +4 (×1.5)
-13 ads/common · Seen -3 Like 21 · earned 822
-14 food/viral #chaos · Seen 6 Like 42 · earned 828
+13 ads/common · Seen -3 Like 21 · earned 646
+14 food/viral #chaos · Seen 6 Like 42 · earned 652
    seen: [icon:flame] Viral +2 (×1.5)
-15 pets/trending · Seen 11 Like 51 · earned 839
+15 pets/trending · Seen 11 Like 51 · earned 663
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🧐 The Pet Lurker +2
-16 ads/common · Seen -2 Like 21 · earned 837
-17 fitness/trending/goldhour · Seen 9 Like 42 · earned 846
+16 ads/common · Seen -2 Like 21 · earned 661
+17 fitness/trending/goldhour · Seen 9 Like 42 · earned 670
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
-18 ads/common · Seen 0 Like 0 · earned 846
-19 food/common · Seen 3 Like 37 · earned 849
+18 ads/common · Seen 0 Like 0 · earned 670
+19 food/common · Seen 3 Like 37 · earned 673
    seen: ◎ Spotlight coming up +1 (×1.5)
-20 ads/common · Seen -3 Like 21 · earned 846
-21 travel/trending #cozy · Seen 18 Like 48 · earned 864
+20 ads/common · Seen -3 Like 21 · earned 670
+21 travel/trending #cozy · Seen 18 Like 48 · earned 688
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | ◎ Spotlight coming up +6 (×1.5)
-22 pets/common/spotlight · Seen 6 Like 29 · earned 870
+22 pets/common/spotlight · Seen 6 Like 29 · earned 694
    seen: 🧐 The Pet Lurker +2
-23 fitness/common · Seen 5 Like 28 · earned 875
-24 travel/rare #motivation · Seen 11 Like 37 · earned 886
+23 fitness/common · Seen 5 Like 28 · earned 699
+24 travel/rare #motivation · Seen 11 Like 37 · earned 710
    seen: [icon:sparkle] Rare +8
-25 pets/viral #chaos · Seen 11 Like 44 · earned 897
+25 pets/viral #chaos · Seen 11 Like 44 · earned 721
    seen: 🧐 The Pet Lurker +2 | [icon:flame] Viral +4 (×1.5)
-26 fitness/viral · Seen 8 Like 42 · earned 905
+26 fitness/viral · Seen 8 Like 42 · earned 729
    seen: [icon:flame] Viral +3 (×1.5)
-HAND double travel · 52♥,23 · (10+75) × 4 = 340 (+265) · at 6
-HAND double fitness · 49♥,12 · (10+61) × 4 = 284 (+223) · at 14
-HAND double fitness · 8,5 · (10+13) × 1 = 23 (+10) · at 28 (night end)
-END asleep · earned 910 · sleep 100 · passed true · filterClout 3 · sealBank null"
+HAND double travel · 52♥,23 · (10+75) × 2 = 170 (+170) · at 6
+HAND double fitness · 49♥,12 · (10+61) × 2 = 142 (+142) · at 14
+HAND double fitness · 8,5 · (10+13) × 1 = 23 (+23) · at 28 (night end)
+END asleep · earned 734 · sleep 100 · passed true · filterClout 3 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends B, seed 1 1`] = `
@@ -503,39 +503,39 @@ exports[`scoring golden snapshot friends B, seed 1 1`] = `
    like: 🌟 The Stan +1 | [icon:flame] Viral +3 (×1.5)
 7 pets/common/sharpen · Seen 10 Like 22 · earned 153
    seen: ◆ Sharpen +5
-8 travel/rare/sparkle · Seen 12 Like 13 ♥ · earned 591
+8 travel/rare/sparkle · Seen 12 Like 13 ♥ · earned 469
    seen: [icon:sparkle] Rare +8
    like: [icon:sparkle] Rare +8
-9 ads/common · Seen -4 Like 0 · earned 587
-10 food/rare/flash · Seen 24 Like 32 · earned 611
+9 ads/common · Seen -4 Like 0 · earned 465
+10 food/rare/flash · Seen 24 Like 32 · earned 489
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +12 (×2)
-11 ads/common · Seen -2 Like 0 · earned 609
-12 ads/common · Seen -4 Like 5 · earned 605
-13 pets/viral · Seen 3 Like 9 · earned 608
+11 ads/common · Seen -2 Like 0 · earned 487
+12 ads/common · Seen -4 Like 5 · earned 483
+13 pets/viral · Seen 3 Like 9 · earned 486
    seen: [icon:flame] Viral +1 (×1.5)
-14 pets/common · Seen 3 Like 8 · earned 611
-15 travel/common · Seen 3 Like 11 · earned 614
-16 ads/common · Seen -3 Like 0 · earned 621
-17 food/trending · Seen 6 Like 23 · earned 627
+14 pets/common · Seen 3 Like 8 · earned 489
+15 travel/common · Seen 3 Like 11 · earned 492
+16 ads/common · Seen -3 Like 0 · earned 505
+17 food/trending · Seen 6 Like 23 · earned 511
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-18 fitness/viral · Seen 12 Like 14 · earned 639
+18 fitness/viral · Seen 12 Like 14 · earned 523
    seen: ◎ Spotlight coming up +3 (×1.5) | [icon:flame] Viral +4 (×1.5)
-19 fitness/common · Seen 3 Like 13 · earned 642
+19 fitness/common · Seen 3 Like 13 · earned 526
    seen: ◎ Spotlight coming up +1 (×1.5)
-20 travel/common/sharpen · Seen 14 Like 29 · earned 656
+20 travel/common/sharpen · Seen 14 Like 29 · earned 540
    seen: ◆ Sharpen +5 | ◎ Spotlight coming up +5 (×1.5)
-21 pets/common/spotlight · Seen 5 Like 12 · earned 671
-22 pets/rare #motivation · Seen 13 Like 19 · earned 684
+21 pets/common/spotlight · Seen 5 Like 12 · earned 570
+22 pets/rare #motivation · Seen 13 Like 19 · earned 583
    seen: [icon:sparkle] Rare +8
-23 pets/trending · Seen 6 Like 34 · earned 690
+23 pets/trending · Seen 6 Like 34 · earned 589
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-24 pets/common · Seen 4 Like 10 · earned 754
-25 food/common · Seen 2 Like 11 · earned 756
-HAND triple food · 50♥,8,14♥ · (25+72) × 5 = 485 (+413) · at 9
-HAND double pets · 3,3 · (10+6) × 1 = 16 (+10) · at 17
-HAND double fitness · 12,3 · (10+15) × 1 = 25 (+10) · at 22
-HAND poker pets · 5,13,6,4 · (60+28) × 1 = 88 (+60) · at 25
-END asleep · earned 759 · sleep 100 · passed true · filterClout 6 · sealBank null"
+24 pets/common · Seen 4 Like 10 · earned 681
+25 food/common · Seen 2 Like 11 · earned 683
+HAND triple food · 50♥,8,14♥ · (25+72) × 3 = 291 (+291) · at 9
+HAND double pets · 3,3 · (10+6) × 1 = 16 (+16) · at 17
+HAND double fitness · 12,3 · (10+15) × 1 = 25 (+25) · at 22
+HAND poker pets · 5,13,6,4 · (60+28) × 1 = 88 (+88) · at 25
+END asleep · earned 686 · sleep 100 · passed true · filterClout 6 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends B, seed 2 1`] = `
@@ -551,48 +551,48 @@ exports[`scoring golden snapshot friends B, seed 2 1`] = `
 4 food/common · Seen 3 Like 23 ♥ · earned 106
    seen: ◎ Spotlight coming up +1 (×1.5)
    like: ◎ Spotlight coming up +6 (×1.5) | 🤓 The Math Nerd +5 | 🌟 The Stan +1
-5 ads/common · Seen -4 Like 0 · earned 307
-6 food/common/spotlight #relatable · Seen 4 Like 9 ♥ · earned 320
+5 ads/common · Seen -4 Like 0 · earned 232
+6 food/common/spotlight #relatable · Seen 4 Like 9 ♥ · earned 245
    seen: [tag:relatable] (counts 2×) +2 (×2)
    like: 🌟 The Stan +2
-7 travel/viral · Seen 6 Like 15 · earned 326
+7 travel/viral · Seen 6 Like 15 · earned 251
    seen: [icon:flame] Viral +2 (×1.5)
-8 pets/trending · Seen 15 Like 25 ♥ · earned 366
+8 pets/trending · Seen 15 Like 25 ♥ · earned 291
    seen: [icon:bolt] Trending +2 Mult +10 (×3)
    like: [icon:bolt] Trending +2 Mult +16 (×3) | 🌟 The Stan +1
-9 ads/common · Seen -4 Like 0 · earned 362
-10 food/trending/crossover · Seen 6 Like 21 · earned 368
+9 ads/common · Seen -4 Like 0 · earned 287
+10 food/trending/crossover · Seen 6 Like 21 · earned 293
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-11 fitness/rare · Seen 12 Like 13 · earned 380
+11 fitness/rare · Seen 12 Like 13 · earned 305
    seen: [icon:sparkle] Rare +8
-12 food/viral/saturate · Seen 12 Like 42 · earned 392
+12 food/viral/saturate · Seen 12 Like 42 · earned 317
    seen: ◉ Saturate +1 Mult +4 (×2) | [icon:flame] Viral +4 (×1.5)
-13 ads/common · Seen -3 Like 0 · earned 399
-14 food/viral #chaos · Seen 6 Like 12 · earned 405
+13 ads/common · Seen -3 Like 0 · earned 342
+14 food/viral #chaos · Seen 6 Like 12 · earned 348
    seen: [icon:flame] Viral +2 (×1.5)
-15 pets/trending · Seen 9 Like 32 · earned 414
+15 pets/trending · Seen 9 Like 32 · earned 357
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
-16 ads/common · Seen -2 Like 0 · earned 412
-17 fitness/trending/goldhour · Seen 9 Like 21 · earned 421
+16 ads/common · Seen -2 Like 0 · earned 355
+17 fitness/trending/goldhour · Seen 9 Like 21 · earned 364
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
-18 ads/common · Seen 0 Like 0 · earned 421
-19 food/common · Seen 3 Like 17 · earned 424
+18 ads/common · Seen 0 Like 0 · earned 364
+19 food/common · Seen 3 Like 17 · earned 367
    seen: ◎ Spotlight coming up +1 (×1.5)
-20 ads/common · Seen -3 Like 5 · earned 421
-21 travel/trending #cozy · Seen 18 Like 27 · earned 439
+20 ads/common · Seen -3 Like 5 · earned 364
+21 travel/trending #cozy · Seen 18 Like 27 · earned 382
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | ◎ Spotlight coming up +6 (×1.5)
-22 pets/common/spotlight · Seen 4 Like 10 · earned 443
-23 fitness/common · Seen 5 Like 7 · earned 448
-24 travel/rare #motivation · Seen 11 Like 16 · earned 459
+22 pets/common/spotlight · Seen 4 Like 10 · earned 386
+23 fitness/common · Seen 5 Like 7 · earned 391
+24 travel/rare #motivation · Seen 11 Like 16 · earned 402
    seen: [icon:sparkle] Rare +8
-25 pets/viral #chaos · Seen 8 Like 15 · earned 467
+25 pets/viral #chaos · Seen 8 Like 15 · earned 410
    seen: [icon:flame] Viral +3 (×1.5)
-26 fitness/viral · Seen 8 Like 11 · earned 475
+26 fitness/viral · Seen 8 Like 11 · earned 418
    seen: [icon:flame] Viral +3 (×1.5)
-HAND double travel · 32♥,23 · (10+55) × 4 = 260 (+205) · at 6
-HAND double fitness · 6,12 · (10+18) × 1 = 28 (+10) · at 14
-HAND double fitness · 8,5 · (10+13) × 1 = 23 (+10) · at 28 (night end)
-END asleep · earned 480 · sleep 100 · passed true · filterClout 3 · sealBank null"
+HAND double travel · 32♥,23 · (10+55) × 2 = 130 (+130) · at 6
+HAND double fitness · 6,12 · (10+18) × 1 = 28 (+28) · at 14
+HAND double fitness · 8,5 · (10+13) × 1 = 23 (+23) · at 28 (night end)
+END asleep · earned 423 · sleep 100 · passed true · filterClout 3 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends C, seed 1 1`] = `
@@ -616,48 +616,48 @@ exports[`scoring golden snapshot friends C, seed 1 1`] = `
    like: [icon:flame] Viral +3 (×1.5)
 7 pets/common/sharpen · Seen 18 Like 16 · earned 207
    seen: ◆ Sharpen +5 | 🗿 The Doomer +2 | 🤖 The Algorithm +6
-8 travel/rare/sparkle · Seen 20 Like 13 ♥ · earned 773
+8 travel/rare/sparkle · Seen 20 Like 13 ♥ · earned 621
    seen: [icon:sparkle] Rare +8 | 🗿 The Doomer +2 | 🤖 The Algorithm +6
    like: [icon:sparkle] Rare +8
-9 ads/common · Seen 4 Like 0 · earned 777
+9 ads/common · Seen 4 Like 0 · earned 625
    seen: 🗿 The Doomer +2 | 🤖 The Algorithm +6
-10 food/rare/flash · Seen 33 Like 30 · earned 810
+10 food/rare/flash · Seen 33 Like 30 · earned 658
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +12 (×2) | 🗿 The Doomer +3 | 🤖 The Algorithm +6
-11 ads/common · Seen 7 Like 0 · earned 817
+11 ads/common · Seen 7 Like 0 · earned 665
    seen: 🗿 The Doomer +3 | 🤖 The Algorithm +6
-12 ads/common · Seen 6 Like 0 · earned 823
+12 ads/common · Seen 6 Like 0 · earned 671
    seen: 🗿 The Doomer +4 | 🤖 The Algorithm +6
-13 pets/viral · Seen 20 Like 8 · earned 843
+13 pets/viral · Seen 20 Like 8 · earned 691
    seen: 🗿 The Doomer +5 | 🤖 The Algorithm +6 | [icon:flame] Viral +7 (×1.5)
-14 pets/common · Seen 14 Like 7 · earned 857
+14 pets/common · Seen 14 Like 7 · earned 705
    seen: 🗿 The Doomer +5 | 🤖 The Algorithm +6
-15 travel/common · Seen 14 Like 10 · earned 871
+15 travel/common · Seen 14 Like 10 · earned 719
    seen: 🗿 The Doomer +5 | 🤖 The Algorithm +6
-16 ads/common · Seen 8 Like 0 · earned 889
+16 ads/common · Seen 8 Like 0 · earned 771
    seen: 🗿 The Doomer +5 | 🤖 The Algorithm +6
-17 food/trending · Seen 18 Like 21 · earned 907
+17 food/trending · Seen 18 Like 21 · earned 789
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-18 fitness/viral · Seen 30 Like 12 · earned 937
+18 fitness/viral · Seen 30 Like 12 · earned 819
    seen: ◎ Spotlight coming up +3 (×1.5) | 🗿 The Doomer +6 | 🤖 The Algorithm +6 | [icon:flame] Viral +10 (×1.5)
-19 fitness/common · Seen 15 Like 12 · earned 952
+19 fitness/common · Seen 15 Like 12 · earned 834
    seen: ◎ Spotlight coming up +1 (×1.5) | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-20 travel/common/sharpen · Seen 26 Like 23 · earned 978
+20 travel/common/sharpen · Seen 26 Like 23 · earned 860
    seen: ◆ Sharpen +5 | ◎ Spotlight coming up +5 (×1.5) | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-21 pets/common/spotlight · Seen 17 Like 11 · earned 1005
+21 pets/common/spotlight · Seen 17 Like 11 · earned 932
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6
-22 pets/rare #motivation · Seen 25 Like 18 · earned 1030
+22 pets/rare #motivation · Seen 25 Like 18 · earned 957
    seen: [icon:sparkle] Rare +8 | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-23 pets/trending · Seen 18 Like 33 · earned 1048
+23 pets/trending · Seen 18 Like 33 · earned 975
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-24 pets/common · Seen 16 Like 9 · earned 1124
+24 pets/common · Seen 16 Like 9 · earned 1127
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6
-25 food/common · Seen 14 Like 9 · earned 1138
+25 food/common · Seen 14 Like 9 · earned 1141
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6
-HAND triple food · 53♥,24,25♥ · (25+102) × 5 = 635 (+533) · at 9
-HAND double pets · 20,14 · (10+34) × 1 = 44 (+10) · at 17
-HAND double fitness · 30,15 · (10+45) × 1 = 55 (+10) · at 22
-HAND poker pets · 17,25,18,16 · (60+76) × 1 = 136 (+60) · at 25
-END asleep · earned 1159 · sleep 100 · passed true · filterClout 6 · sealBank null"
+HAND triple food · 53♥,24,25♥ · (25+102) × 3 = 381 (+381) · at 9
+HAND double pets · 20,14 · (10+34) × 1 = 44 (+44) · at 17
+HAND double fitness · 30,15 · (10+45) × 1 = 55 (+55) · at 22
+HAND poker pets · 17,25,18,16 · (60+76) × 1 = 136 (+136) · at 25
+END asleep · earned 1162 · sleep 100 · passed true · filterClout 6 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends C, seed 2 1`] = `
@@ -674,54 +674,54 @@ exports[`scoring golden snapshot friends C, seed 2 1`] = `
 4 food/common · Seen 10 Like 17 ♥ · earned 126
    seen: ◎ Spotlight coming up +1 (×1.5) | 🗿 The Doomer +1 | 🤖 The Algorithm +6
    like: ◎ Spotlight coming up +6 (×1.5)
-5 ads/common · Seen 3 Like 0 · earned 370
+5 ads/common · Seen 3 Like 0 · earned 283
    seen: 🗿 The Doomer +1 | 🤖 The Algorithm +6
-6 food/common/spotlight #relatable · Seen 20 Like 7 ♥ · earned 397
+6 food/common/spotlight #relatable · Seen 20 Like 7 ♥ · earned 310
    seen: 🗿 The Doomer +2 | 🤖 The Algorithm +6 | [tag:relatable] (counts 2×) +10 (×2)
-7 travel/viral · Seen 18 Like 8 · earned 415
+7 travel/viral · Seen 18 Like 8 · earned 328
    seen: 🗿 The Doomer +2 | 🤖 The Algorithm +6 | [icon:flame] Viral +6 (×1.5)
-8 pets/trending · Seen 23 Like 24 ♥ · earned 462
+8 pets/trending · Seen 23 Like 24 ♥ · earned 375
    seen: [icon:bolt] Trending +2 Mult +10 (×3) | 🗿 The Doomer +2 | 🤖 The Algorithm +6
    like: [icon:bolt] Trending +2 Mult +16 (×3)
-9 ads/common · Seen 4 Like 0 · earned 466
+9 ads/common · Seen 4 Like 0 · earned 379
    seen: 🗿 The Doomer +2 | 🤖 The Algorithm +6
-10 food/trending/crossover · Seen 15 Like 18 · earned 481
+10 food/trending/crossover · Seen 15 Like 18 · earned 394
    seen: [icon:bolt] Trending +2 Mult +4 (×3) | 🗿 The Doomer +3 | 🤖 The Algorithm +6
-11 fitness/rare · Seen 21 Like 13 · earned 502
+11 fitness/rare · Seen 21 Like 13 · earned 415
    seen: [icon:sparkle] Rare +8 | 🗿 The Doomer +3 | 🤖 The Algorithm +6
-12 food/viral/saturate · Seen 26 Like 30 · earned 528
+12 food/viral/saturate · Seen 26 Like 30 · earned 441
    seen: ◉ Saturate +1 Mult +4 (×2) | 🗿 The Doomer +3 | 🤖 The Algorithm +6 | [icon:flame] Viral +9 (×1.5)
-13 ads/common · Seen 6 Like 0 · earned 544
+13 ads/common · Seen 6 Like 0 · earned 493
    seen: 🗿 The Doomer +3 | 🤖 The Algorithm +6
-14 food/viral #chaos · Seen 21 Like 8 · earned 565
+14 food/viral #chaos · Seen 21 Like 8 · earned 514
    seen: 🗿 The Doomer +4 | 🤖 The Algorithm +6 | [icon:flame] Viral +7 (×1.5)
-15 pets/trending · Seen 19 Like 30 · earned 584
+15 pets/trending · Seen 19 Like 30 · earned 533
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🗿 The Doomer +4 | 🤖 The Algorithm +6
-16 ads/common · Seen 8 Like 0 · earned 592
+16 ads/common · Seen 8 Like 0 · earned 541
    seen: 🗿 The Doomer +4 | 🤖 The Algorithm +6
-17 fitness/trending/goldhour · Seen 20 Like 21 · earned 612
+17 fitness/trending/goldhour · Seen 20 Like 21 · earned 561
    seen: [icon:bolt] Trending +2 Mult +6 (×3) | 🗿 The Doomer +5 | 🤖 The Algorithm +6
-18 ads/common · Seen 0 Like 0 · earned 612
-19 food/common · Seen 14 Like 14 · earned 626
+18 ads/common · Seen 0 Like 0 · earned 561
+19 food/common · Seen 14 Like 14 · earned 575
    seen: ◎ Spotlight coming up +1 (×1.5) | 🗿 The Doomer +5 | 🤖 The Algorithm +6
-20 ads/common · Seen 8 Like 0 · earned 634
+20 ads/common · Seen 8 Like 0 · earned 583
    seen: 🗿 The Doomer +5 | 🤖 The Algorithm +6
-21 travel/trending #cozy · Seen 30 Like 27 · earned 664
+21 travel/trending #cozy · Seen 30 Like 27 · earned 613
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | ◎ Spotlight coming up +6 (×1.5) | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-22 pets/common/spotlight · Seen 16 Like 8 · earned 680
+22 pets/common/spotlight · Seen 16 Like 8 · earned 629
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6
-23 fitness/common · Seen 17 Like 7 · earned 697
+23 fitness/common · Seen 17 Like 7 · earned 646
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6
-24 travel/rare #motivation · Seen 23 Like 16 · earned 720
+24 travel/rare #motivation · Seen 23 Like 16 · earned 669
    seen: [icon:sparkle] Rare +8 | 🗿 The Doomer +6 | 🤖 The Algorithm +6
-25 pets/viral #chaos · Seen 26 Like 12 · earned 746
+25 pets/viral #chaos · Seen 26 Like 12 · earned 695
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6 | [icon:flame] Viral +9 (×1.5)
-26 fitness/viral · Seen 26 Like 11 · earned 772
+26 fitness/viral · Seen 26 Like 11 · earned 721
    seen: 🗿 The Doomer +6 | 🤖 The Algorithm +6 | [icon:flame] Viral +9 (×1.5)
-HAND double travel · 34♥,33 · (10+67) × 4 = 308 (+241) · at 6
-HAND double fitness · 15,21 · (10+36) × 1 = 46 (+10) · at 14
-HAND double fitness · 26,23 · (10+49) × 1 = 59 (+10) · at 28 (night end)
-END asleep · earned 795 · sleep 100 · passed true · filterClout 3 · sealBank null"
+HAND double travel · 34♥,33 · (10+67) × 2 = 154 (+154) · at 6
+HAND double fitness · 15,21 · (10+36) × 1 = 46 (+46) · at 14
+HAND double fitness · 26,23 · (10+49) × 1 = 59 (+59) · at 28 (night end)
+END asleep · earned 744 · sleep 100 · passed true · filterClout 3 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends starters, seed 1 1`] = `
@@ -743,39 +743,39 @@ exports[`scoring golden snapshot friends starters, seed 1 1`] = `
    like: [icon:flame] Viral +3 (×1.5)
 7 pets/common/sharpen · Seen 10 Like 16 · earned 137
    seen: ◆ Sharpen +5
-8 travel/rare/sparkle · Seen 12 Like 13 ♥ · earned 551
+8 travel/rare/sparkle · Seen 12 Like 13 ♥ · earned 435
    seen: [icon:sparkle] Rare +8
    like: [icon:sparkle] Rare +8
-9 ads/common · Seen -4 Like 0 · earned 547
-10 food/rare/flash · Seen 24 Like 30 · earned 571
+9 ads/common · Seen -4 Like 0 · earned 431
+10 food/rare/flash · Seen 24 Like 30 · earned 455
    seen: [icon:sparkle] Rare +8 | ⚡ Flash +12 (×2)
-11 ads/common · Seen -2 Like 0 · earned 569
-12 ads/common · Seen -4 Like 0 · earned 565
-13 pets/viral · Seen 3 Like 8 · earned 568
+11 ads/common · Seen -2 Like 0 · earned 453
+12 ads/common · Seen -4 Like 0 · earned 449
+13 pets/viral · Seen 3 Like 8 · earned 452
    seen: [icon:flame] Viral +1 (×1.5)
-14 pets/common · Seen 3 Like 7 · earned 571
-15 travel/common · Seen 3 Like 10 · earned 574
-16 ads/common · Seen -3 Like 0 · earned 581
-17 food/trending · Seen 6 Like 21 · earned 587
+14 pets/common · Seen 3 Like 7 · earned 455
+15 travel/common · Seen 3 Like 10 · earned 458
+16 ads/common · Seen -3 Like 0 · earned 471
+17 food/trending · Seen 6 Like 21 · earned 477
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-18 fitness/viral · Seen 12 Like 12 · earned 599
+18 fitness/viral · Seen 12 Like 12 · earned 489
    seen: ◎ Spotlight coming up +3 (×1.5) | [icon:flame] Viral +4 (×1.5)
-19 fitness/common · Seen 3 Like 12 · earned 602
+19 fitness/common · Seen 3 Like 12 · earned 492
    seen: ◎ Spotlight coming up +1 (×1.5)
-20 travel/common/sharpen · Seen 14 Like 23 · earned 616
+20 travel/common/sharpen · Seen 14 Like 23 · earned 506
    seen: ◆ Sharpen +5 | ◎ Spotlight coming up +5 (×1.5)
-21 pets/common/spotlight · Seen 5 Like 11 · earned 631
-22 pets/rare #motivation · Seen 13 Like 18 · earned 644
+21 pets/common/spotlight · Seen 5 Like 11 · earned 536
+22 pets/rare #motivation · Seen 13 Like 18 · earned 549
    seen: [icon:sparkle] Rare +8
-23 pets/trending · Seen 6 Like 33 · earned 650
+23 pets/trending · Seen 6 Like 33 · earned 555
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-24 pets/common · Seen 4 Like 9 · earned 714
-25 food/common · Seen 2 Like 9 · earned 716
-HAND triple food · 45♥,8,13♥ · (25+66) × 5 = 455 (+389) · at 9
-HAND double pets · 3,3 · (10+6) × 1 = 16 (+10) · at 17
-HAND double fitness · 12,3 · (10+15) × 1 = 25 (+10) · at 22
-HAND poker pets · 5,13,6,4 · (60+28) × 1 = 88 (+60) · at 25
-END asleep · earned 719 · sleep 100 · passed true · filterClout 6 · sealBank null"
+24 pets/common · Seen 4 Like 9 · earned 647
+25 food/common · Seen 2 Like 9 · earned 649
+HAND triple food · 45♥,8,13♥ · (25+66) × 3 = 273 (+273) · at 9
+HAND double pets · 3,3 · (10+6) × 1 = 16 (+16) · at 17
+HAND double fitness · 12,3 · (10+15) × 1 = 25 (+25) · at 22
+HAND poker pets · 5,13,6,4 · (60+28) × 1 = 88 (+88) · at 25
+END asleep · earned 652 · sleep 100 · passed true · filterClout 6 · sealBank null"
 `;
 
 exports[`scoring golden snapshot friends starters, seed 2 1`] = `
@@ -791,45 +791,45 @@ exports[`scoring golden snapshot friends starters, seed 2 1`] = `
 4 food/common · Seen 3 Like 17 ♥ · earned 87
    seen: ◎ Spotlight coming up +1 (×1.5)
    like: ◎ Spotlight coming up +6 (×1.5)
-5 ads/common · Seen -4 Like 0 · earned 273
-6 food/common/spotlight #relatable · Seen 4 Like 7 ♥ · earned 284
+5 ads/common · Seen -4 Like 0 · earned 203
+6 food/common/spotlight #relatable · Seen 4 Like 7 ♥ · earned 214
    seen: [tag:relatable] (counts 2×) +2 (×2)
-7 travel/viral · Seen 6 Like 8 · earned 290
+7 travel/viral · Seen 6 Like 8 · earned 220
    seen: [icon:flame] Viral +2 (×1.5)
-8 pets/trending · Seen 15 Like 24 ♥ · earned 329
+8 pets/trending · Seen 15 Like 24 ♥ · earned 259
    seen: [icon:bolt] Trending +2 Mult +10 (×3)
    like: [icon:bolt] Trending +2 Mult +16 (×3)
-9 ads/common · Seen -4 Like 0 · earned 325
-10 food/trending/crossover · Seen 6 Like 18 · earned 331
+9 ads/common · Seen -4 Like 0 · earned 255
+10 food/trending/crossover · Seen 6 Like 18 · earned 261
    seen: [icon:bolt] Trending +2 Mult +4 (×3)
-11 fitness/rare · Seen 12 Like 13 · earned 343
+11 fitness/rare · Seen 12 Like 13 · earned 273
    seen: [icon:sparkle] Rare +8
-12 food/viral/saturate · Seen 12 Like 30 · earned 355
+12 food/viral/saturate · Seen 12 Like 30 · earned 285
    seen: ◉ Saturate +1 Mult +4 (×2) | [icon:flame] Viral +4 (×1.5)
-13 ads/common · Seen -3 Like 0 · earned 362
-14 food/viral #chaos · Seen 6 Like 8 · earned 368
+13 ads/common · Seen -3 Like 0 · earned 310
+14 food/viral #chaos · Seen 6 Like 8 · earned 316
    seen: [icon:flame] Viral +2 (×1.5)
-15 pets/trending · Seen 9 Like 30 · earned 377
+15 pets/trending · Seen 9 Like 30 · earned 325
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
-16 ads/common · Seen -2 Like 0 · earned 375
-17 fitness/trending/goldhour · Seen 9 Like 21 · earned 384
+16 ads/common · Seen -2 Like 0 · earned 323
+17 fitness/trending/goldhour · Seen 9 Like 21 · earned 332
    seen: [icon:bolt] Trending +2 Mult +6 (×3)
-18 ads/common · Seen 0 Like 0 · earned 384
-19 food/common · Seen 3 Like 14 · earned 387
+18 ads/common · Seen 0 Like 0 · earned 332
+19 food/common · Seen 3 Like 14 · earned 335
    seen: ◎ Spotlight coming up +1 (×1.5)
-20 ads/common · Seen -3 Like 0 · earned 384
-21 travel/trending #cozy · Seen 18 Like 27 · earned 402
+20 ads/common · Seen -3 Like 0 · earned 332
+21 travel/trending #cozy · Seen 18 Like 27 · earned 350
    seen: [icon:bolt] Trending +2 Mult +8 (×3) | ◎ Spotlight coming up +6 (×1.5)
-22 pets/common/spotlight · Seen 4 Like 8 · earned 406
-23 fitness/common · Seen 5 Like 7 · earned 411
-24 travel/rare #motivation · Seen 11 Like 16 · earned 422
+22 pets/common/spotlight · Seen 4 Like 8 · earned 354
+23 fitness/common · Seen 5 Like 7 · earned 359
+24 travel/rare #motivation · Seen 11 Like 16 · earned 370
    seen: [icon:sparkle] Rare +8
-25 pets/viral #chaos · Seen 8 Like 12 · earned 430
+25 pets/viral #chaos · Seen 8 Like 12 · earned 378
    seen: [icon:flame] Viral +3 (×1.5)
-26 fitness/viral · Seen 8 Like 11 · earned 438
+26 fitness/viral · Seen 8 Like 11 · earned 386
    seen: [icon:flame] Viral +3 (×1.5)
-HAND double travel · 27♥,23 · (10+50) × 4 = 240 (+190) · at 6
-HAND double fitness · 6,12 · (10+18) × 1 = 28 (+10) · at 14
-HAND double fitness · 8,5 · (10+13) × 1 = 23 (+10) · at 28 (night end)
-END asleep · earned 443 · sleep 100 · passed true · filterClout 3 · sealBank null"
+HAND double travel · 27♥,23 · (10+50) × 2 = 120 (+120) · at 6
+HAND double fitness · 6,12 · (10+18) × 1 = 28 (+28) · at 14
+HAND double fitness · 8,5 · (10+13) × 1 = 23 (+23) · at 28 (night end)
+END asleep · earned 391 · sleep 100 · passed true · filterClout 3 · sealBank null"
 `;
