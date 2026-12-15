@@ -10,7 +10,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient as LG } from 'expo-linear-gradient';
-import Svg, { Defs, Line, Mask, RadialGradient, Rect, Stop, LinearGradient } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop, LinearGradient } from 'react-native-svg';
 import { FILTERS, SEALS } from '../game/deck';
 import { FilterId, Rarity, SealId } from '../game/types';
 import { FONT } from './AnimeText';
@@ -131,29 +131,11 @@ export function FilterLayer({
   let body: React.ReactNode = null;
   switch (filter) {
     case 'bw':
-      // a manga panel: grey, more contrast, speed lines
+      // grey, more contrast (no lines)
       body = (
         <>
           {self('overlay', 0.35)}
           {tone('saturation', '#808080')}
-          <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Defs>
-              <RadialGradient id="bwLinesFade" cx="50%" cy="40%" r="65%">
-                <Stop offset="0.45" stopColor="#fff" stopOpacity={0} />
-                <Stop offset="1" stopColor="#fff" stopOpacity={1} />
-              </RadialGradient>
-              <Mask id="bwLinesMask">
-                <Rect width={W} height={H} fill="url(#bwLinesFade)" />
-              </Mask>
-            </Defs>
-            {Array.from({ length: 64 }, (_, i) => {
-              const a = (i / 64) * Math.PI * 2;
-              const r = Math.hypot(W, H);
-              return (
-                <Line key={i} x1={W / 2} y1={H * 0.4} x2={W / 2 + Math.cos(a) * r} y2={H * 0.4 + Math.sin(a) * r} stroke="#fff" strokeWidth={i % 3 ? 1 : 2.2} opacity={0.35} mask="url(#bwLinesMask)" />
-              );
-            })}
-          </Svg>
         </>
       );
       break;

@@ -1,7 +1,7 @@
 /**
  * Filters on screen (Balatro's Enhancements, deck.ts → FILTERS): each filter has its own motif, so it reads at
  * a glance on any category (see the mock in the project doc):
- *   Black & White grey with still scanlines               Gold Hour  golden, a halo around the icon, a shine sweeping across
+ *   Black & White grey, nothing moving                     Gold Hour  golden, a halo around the icon, a shine sweeping across
  *   Sparkle       twinkling stars
  * (Posts with a picture use PostLook's FilterLayer instead.) Only Gold Hour and Sparkle move: transform / opacity loops on the native driver; still with Reduce
  * Motion on, and always still on small tiles (`still`).
@@ -9,7 +9,7 @@
 import { ReactElement, useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { FilterId } from '../game/types';
 import { FILTERS } from '../game/deck';
 import { useReduceMotion } from './StreakFire';
@@ -34,18 +34,8 @@ function useLoop(still: boolean, duration: number, delay = 0, from = 0): Animate
 /** A 4-point star path centred at (0, 0), radius r */
 const starPath = (r: number) => `M0 ${-r}L${r * 0.28} ${-r * 0.28}L${r} 0L${r * 0.28} ${r * 0.28}L0 ${r}L${-r * 0.28} ${r * 0.28}L${-r} 0L${-r * 0.28} ${-r * 0.28}Z`;
 
-function BlackWhite({ w, h }: { w: number; h: number }) {
-  const step = Math.max(3, Math.min(w, h) * 0.025);
-  return (
-    <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-      <Defs>
-        <Pattern id="scan" width={w} height={step} patternUnits="userSpaceOnUse">
-          <Rect width={w} height={step * 0.4} fill="rgba(0,0,0,0.28)" />
-        </Pattern>
-      </Defs>
-      <Rect width={w} height={h} fill="url(#scan)" />
-    </Svg>
-  );
+function BlackWhite(_: { w: number; h: number }) {
+  return null;
 }
 
 function GoldShine({ w, h, still }: { w: number; h: number; still: boolean }) {
