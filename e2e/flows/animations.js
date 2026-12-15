@@ -55,9 +55,11 @@ module.exports = {
       await shot(`style-${st}-1-name`);
       if (st === 'burst') {
         // a card's 🧠 flying into the line, then a like's +1 into the ×
-        await page.locator(sel('hand-score-flying')).waitFor({ state: 'attached', timeout: 6000 });
+        await page.locator(sel('hand-score-pop')).first().waitFor({ state: 'attached', timeout: 6000 });
         await page.waitForTimeout(150);
         await shot('style-burst-1b-flying');
+        await page.waitForTimeout(700);
+        await shot('style-burst-1c-flying');
       }
       await page.locator(sel('hand-score-mult')).waitFor({ state: 'attached', timeout: 8000 });
       await page.waitForTimeout(300);

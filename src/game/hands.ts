@@ -71,6 +71,9 @@ export interface HandScore {
   runSizes: number[];
   /** each post's 🧠 (Seen + Like if liked), in order (the animation counts them up chip by chip) */
   postPoints: number[];
+  /** the same, apart: each post's Seen 🧠 (≥ 0) and its Like 🧠 (0 if not liked) */
+  postSeen: number[];
+  postLike: number[];
   /** which posts were liked, and the multiplier bonus each like brings (balance.hands.likeMult) */
   liked: boolean[];
   likeBonus: number[];
@@ -193,6 +196,8 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Typ
     postIds: posts.map((p) => p.id),
     runSizes: h.runs.map((r) => r.posts.length),
     postPoints: worth,
+    postSeen: posts.map((p) => Math.max(0, p.seen)),
+    postLike: posts.map((p) => (p.liked ? Math.max(0, p.like ?? 0) : 0)),
     liked: posts.map((p) => !!p.liked),
     likeBonus: bonus,
     base: def.points,

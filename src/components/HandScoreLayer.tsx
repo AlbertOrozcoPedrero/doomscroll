@@ -8,7 +8,7 @@
  *   4. with likes: each liked card hops and pops "+1"; the multiplier slams in
  *   5. "= total" joins the same line and holds so it can be read ("82 🧠 ×3 = 246 🧠"); then the
  *      cards lift away and the total flies into the dopamine counter (it pulses)
- * ~3 s for a Double, ~4.5 s for a Poker. Tap it to speed it up. It never blocks scrolling: only the row
+ * ~3 s for a Double, ~4.5 s for a Poker. Holding it fast-forwards it. It never blocks scrolling: only the row
  * takes a tap, the chain keeps building underneath, and new hands wait their turn.
  * `pace` slows it down or speeds it up (the animation lab: 0.5 = half speed).
  */
@@ -54,16 +54,53 @@ export interface Point {
   y: number;
 }
 
+/**
+ * Holding the scoring moment fast-forwards it: the speed ramps up smoothly while the finger is down (up to
+ * 4× its pace after 2 s of holding) and drops back to its pace on release. Each step picks up the speed as
+ * it starts.
+ */
+const HOLD_MAX = 4;
+const HOLD_TICK = 80;
+/** each tick's factor: ×4 over 2 s */
+const HOLD_STEP = Math.pow(HOLD_MAX, HOLD_TICK / 2000);
+export function useFastHold(speed: { current: number }, pace: number) {
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stop = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+  };
+  useEffect(() => stop, []);
+  return {
+    onPressIn: () => {
+      stop();
+      timer.current = setInterval(() => (speed.current = Math.min(HOLD_MAX * pace, speed.current * HOLD_STEP)), HOLD_TICK);
+    },
+    onPressOut: () => {
+      stop();
+      speed.current = pace;
+    },
+  };
+}
+
 /** How long each stage takes (ms at speed 1), by rank: rarer hands take longer */
 export function handTiming(h: Pick<HandScore, 'id' | 'postIds'>) {
   const r = HAND_RANK[h.id];
-  return { slide: 420, stagger: 110, name: 380 + r * 40, perChip: 230 + r * 15, flight: 320, gap: 110, perLike: 380, mult: 260 + r * 40, total: 620, hold: 600 + r * 140, fly: 420 };
+  return { band: 320, slide: 400, stagger: 150, name: 520 + r * 40, look: 650, flight: 480, wave: 260, gap: 160, mult: 260 + r * 40, total: 620, hold: 650 + r * 140, fly: 420 };
 }
-export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult'>) => {
+/** a hand's numbers in the order they fly: each card's Seen, then its Like (0s skipped) */
+export function handChips(h: Pick<HandScore, 'postIds' | 'postSeen' | 'postLike'>) {
+  const out: { k: number; kind: 'seen' | 'like'; value: number }[] = [];
+  h.postIds.forEach((_, k) => {
+    if (h.postSeen[k] > 0) out.push({ k, kind: 'seen', value: h.postSeen[k] });
+    if (h.postLike[k] > 0) out.push({ k, kind: 'like', value: h.postLike[k] });
+  });
+  return out;
+}
+export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult' | 'postSeen' | 'postLike'>) => {
   const t = handTiming(h);
   const n = h.postIds.length;
   const pops = h.liked.filter((l, i) => l && h.likeBonus[i]).length;
-  return t.slide + t.stagger * (n - 1) + t.name + t.perChip + (t.flight + t.gap) * (n + pops) + t.total + t.hold + t.fly;
+  return t.band + t.slide + t.stagger * (n - 1) + t.name + t.look + t.wave * Math.max(0, handChips(h).length + pops - 1) + t.flight + t.gap + t.total + t.hold + t.fly;
 };
 
 /** where each card sits in the row (centred), and its size */
@@ -96,13 +133,24 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
   const mult = useRef(new Animated.Value(0)).current;
   const total = useRef(new Animated.Value(0)).current;
   const fly = useRef(new Animated.Value(0)).current;
-  // a number flying from a card into the line ("+12" into the 🧠, "+1" from a heart into the ×), and the
-  // bumps of the line's numbers as they change
-  const flyNum = useRef(new Animated.Value(0)).current;
+  // the bumps of the line's numbers as they change
   const bumpX = useRef(new Animated.Value(1)).current;
   const bumpN = useRef(new Animated.Value(1)).current;
   const bumpR = useRef(new Animated.Value(1)).current;
-  const [flying, setFlying] = useState<{ k: number; text: string; to: 'x' | 'n' } | null>(null);
+  // the numbers in the air (a wave: the next one leaves before the one before has landed)
+  // Burst's line keeps the hand's 🧠 apart: (base + Seen + Like), each part with its bump
+  const [seenNow, setSeenNow] = useState(0);
+  const [likeNow, setLikeNow] = useState(0);
+  const bumpS = useRef(new Animated.Value(1)).current;
+  const bumpL = useRef(new Animated.Value(1)).current;
+  // each card's numbers, in the order they fly: card 1's Seen, card 1's Like, card 2's Seen, … (0s skipped);
+  // `sent`: how many have left their card
+  const chips = handChips(hand);
+  const [sent, setSent] = useState(0);
+  // a like: its heart pulses and a "+1" rises over the multiplier
+  const pulse = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
+  // "+X" rising off the line's number it just went into (a card's Seen, its Like, a like's +1)
+  const [rises, setRises] = useState<{ id: string; at: 'seen' | 'like' | 'n'; text: string; v: Animated.Value }[]>([]);
   const [points, setPoints] = useState<number | null>(null);
   const [adds, setAdds] = useState<{ k: number; text: string } | null>(null);
   const [multNow, setMultNow] = useState(1);
@@ -124,9 +172,10 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       Animated.timing(v, { toValue: 1, duration: ms / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
     };
     (async () => {
-      // 1. dim, and the cards slide in from the right, one after another
+      // 1. the dim and the band first, then the cards drop in one after another
       onHaptic('medium');
-      Animated.timing(dim, { toValue: 1, duration: 220 / speed.current, useNativeDriver: false }).start();
+      await go(dim, t.band);
+      if (!alive) return;
       for (let k = 0; k < n; k++) {
         if (!alive) return;
         Animated.timing(slide[k], { toValue: 1, duration: t.slide / speed.current, easing: Easing.out(Easing.back(1.3)), useNativeDriver: false }).start();
@@ -146,53 +195,66 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       let m = 1;
       setPoints(p);
       setMultNow(1);
-      await wait(t.perChip);
-      // a number flies from card k into the line; when it lands, the line's number goes up (and the result)
-      const flyIn = async (k: number, text: string, to: 'x' | 'n') => {
-        setFlying({ k, text, to });
-        flyNum.setValue(0);
-        await go(flyNum, t.flight, Easing.in(Easing.quad));
-        setFlying(null);
-      };
+      // a moment to take it all in (the cards, their numbers, the line) before anything moves
+      await wait(t.look);
       const bump = (v: Animated.Value) => {
         v.setValue(1.35);
         Animated.spring(v, { toValue: 1, friction: 4, tension: 220, useNativeDriver: false }).start();
       };
-      // 4. each card's 🧠, left to right, into the 🧠
+      // a "+X" rising off the line's number `at`
+      const riseOff = (id: string, at: 'seen' | 'like' | 'n', text: string) => {
+        const v = new Animated.Value(0);
+        setRises((r) => [...r, { id, at, text, v }]);
+        Animated.timing(v, { toValue: 1, duration: t.flight / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
+          if (alive) setRises((r) => r.filter((x) => x.id !== id));
+        });
+      };
+      // 4. card by card, left to right, in one wave (a step every `t.wave`): its Seen 🧠, its Like 🧠, then
+      // its like's +1 to the multiplier. A card that has no such number skips it (no wait, no gap).
+      // Each 🧠: the card's badge goes, its part of the line goes up and a "+X" rises off it; each like:
+      // its heart pulses, the multiplier goes up and a "+1" rises over it.
+      let seen = 0;
+      let like = 0;
+      let sentNow = 0;
       for (let k = 0; k < n; k++) {
-        if (!alive) return;
-        setAdds({ k, text: `+${hand.postPoints[k]}` });
-        beat(hop[k], 300);
-        await flyIn(k, `+${hand.postPoints[k]}`, 'x');
-        if (!alive) return;
-        setAdds(null);
-        p += hand.postPoints[k];
-        setPoints(p);
-        bump(bumpX);
-        bump(bumpR);
-        onHaptic('select');
-        await wait(t.gap);
-      }
-      if (!alive) return;
-      // 5. each like's +1, from its heart into the ×
-      if (multiplied) {
-        setStage('mult');
-        for (let k = 0; k < n; k++) {
+        for (const c of chips.filter((x) => x.k === k)) {
           if (!alive) return;
-          if (!hand.liked[k] || !hand.likeBonus[k]) continue;
+          sentNow += 1;
+          setSent(sentNow);
+          setAdds({ k, text: `+${c.value}` }); // (the other looks show it by the card)
+          p += c.value;
+          setPoints(p);
+          if (c.kind === 'seen') {
+            seen += c.value;
+            setSeenNow(seen);
+            bump(bumpS);
+          } else {
+            like += c.value;
+            setLikeNow(like);
+            bump(bumpL);
+          }
+          riseOff(`${c.kind}${k}`, c.kind, `+${c.value}`);
+          onHaptic('select');
+          await wait(t.wave);
+        }
+        if (hand.liked[k] && hand.likeBonus[k]) {
+          if (!alive) return;
+          setStage('mult');
           setPop({ k, text: `+${hand.likeBonus[k]}` });
-          beat(hop[k], 300);
-          await flyIn(k, `+${hand.likeBonus[k]}`, 'n');
-          if (!alive) return;
-          setPop(null);
+          beat(pulse[k], 420);
           m += hand.likeBonus[k];
           setMultNow(m);
           bump(bumpN);
           bump(bumpR);
+          riseOff(`mult${k}`, 'n', `+${hand.likeBonus[k]}`);
           onHaptic('medium');
-          await wait(t.gap);
+          await wait(t.wave);
         }
       }
+      // the last "+X" finishes rising
+      await wait(Math.max(0, t.flight - t.wave) + t.gap);
+      setAdds(null);
+      setPop(null);
       if (!alive) return;
       bump(bumpR);
       onHaptic('heavy');
@@ -217,7 +279,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { speed, dim, slide, hop, name, mult, total, fly, flyNum, bumpX, bumpN, bumpR, flying, points, adds, multNow, pop, multiplied, stage, rank };
+  return { speed, dim, slide, hop, name, mult, total, fly, bumpX, bumpN, bumpR, bumpS, bumpL, seenNow, likeNow, chips, sent, pulse, rises, points, adds, multNow, pop, multiplied, stage, rank };
 }
 export type Moment = ReturnType<typeof useHandMoment>;
 
@@ -236,7 +298,8 @@ export interface LookProps {
 
 /** The current look: the post dims, the cards slide in mid-screen, the name above, the maths under */
 function CardsLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
-  const { speed, dim, slide, hop, name, mult, total, fly, points, adds, multNow, pop, multiplied, stage, rank } = m;
+  const hold = useFastHold(m.speed, pace);
+  const { dim, slide, hop, name, mult, total, fly, points, adds, multNow, pop, multiplied, stage, rank } = m;
   const { w, h, xs, runOf } = layout(hand, screenW);
   const runs = handRuns(hand);
   // the row a little above the middle; the name above it, the maths under it
@@ -257,7 +320,7 @@ function CardsLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
     <>
       {/* the post dims behind the cards */}
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, { opacity: Animated.multiply(dim, out) }]} />
-      <Pressable onPress={() => (speed.current = 4 * pace)} style={[styles.press, { top: nameTop - 10, height: mathTop + 90 - nameTop }]} testID="hand-score" />
+      <Pressable {...hold} style={[styles.press, { top: nameTop - 10, height: mathTop + 90 - nameTop }]} testID="hand-score" />
       {/* the name */}
       <Animated.View pointerEvents="none" style={[styles.center, { top: nameTop, opacity: Animated.multiply(name, out), transform: [{ scale: name.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }, { rotate: '-3deg' }] }]}>
         <OutlinedText style={[styles.name, { fontSize: nameSize, color: nameColor }]} stroke={4} testID={`hand-score-name-${hand.id}`}>

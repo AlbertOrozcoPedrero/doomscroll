@@ -355,7 +355,7 @@ export function AnimationLabScreen({ onBack }: { onBack: () => void }) {
                 <Brain size={18} />
               </Pressable>
             </View>
-            <Text style={styles.hint}>Double-tap the picture for the like heart · tap a scoring hand to speed it up</Text>
+            <Text style={styles.hint}>Double-tap the picture for the like heart</Text>
           </>
         )}
       </View>

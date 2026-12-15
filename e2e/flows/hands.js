@@ -51,7 +51,7 @@ module.exports = {
         else check('a Full waits', true);
         await shot(p, `waiting-${n.toLowerCase()}`);
       }
-      if (await p.has('hand-score')) await page.waitForSelector(sel('hand-score-layer'), { state: 'detached', timeout: 6000 }).catch(() => {});
+      if (await p.has('hand-score')) await page.waitForSelector(sel('hand-score-layer'), { state: 'detached', timeout: 12000 }).catch(() => {});
     }
     check('a liked post shows a small heart on its card', liked);
     check('a Poker scored', poker);
@@ -62,7 +62,7 @@ module.exports = {
     const got = new Set();
     let last = null;
     let sawTotal = false;
-    for (let t = 0; t < 6000 && (await page.locator(sel('hand-score-layer')).count()) > 0; t += 60) {
+    for (let t = 0; t < 14000 && (await page.locator(sel('hand-score-layer')).count()) > 0; t += 60) {
       await page.clock.runFor(60);
       const buf = await frame();
       const at = async (name, cond) => { if (!got.has(name) && cond) { got.add(name); await save(name, buf); } };
@@ -102,7 +102,7 @@ module.exports = {
         fullScored = true;
         await shot(p, 'full-scores');
       }
-      if (await p.has('hand-score')) await page.waitForSelector(sel('hand-score-layer'), { state: 'detached', timeout: 8000 }).catch(() => {});
+      if (await p.has('hand-score')) await page.waitForSelector(sel('hand-score-layer'), { state: 'detached', timeout: 12000 }).catch(() => {});
     }
     check('a Double waited in the strip', waiting.DOUBLE);
     if (fullScored) check('a Full scored on its 5th post, without waiting in the strip', !waiting.FULL);

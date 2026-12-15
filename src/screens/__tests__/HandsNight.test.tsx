@@ -93,7 +93,7 @@ describe('the scoring moment', () => {
     expect(shown()).toBe(String(store.getState().night.earned));
   });
 
-  it('likes: each like\'s +1 flies into the multiplier (the line reads "X × 2 = R"); the hand\'s total flies in', async () => {
+  it('likes: each like\'s heart pulses and a +1 rises over the multiplier (the line reads "X × 2 = R"); the hand\'s total flies in', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
     await show(save, store);
@@ -107,8 +107,7 @@ describe('the scoring moment', () => {
     let mult = '';
     for (let t = 0; t < handDuration(h) + 400; t += 40) {
       await act(async () => void jest.advanceTimersByTime(40));
-      const f = screen.queryByTestId('hand-score-flying');
-      if (f && textOf('hand-score-flying') === '+1') flew = '+1';
+      if (screen.queryAllByTestId('hand-score-pop').length) flew = '+1';
       if (screen.queryByTestId('hand-score-mult')) mult = textOf('hand-score-mult');
     }
     expect(flew).toBe('+1');

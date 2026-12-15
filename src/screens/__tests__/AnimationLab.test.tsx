@@ -3,6 +3,7 @@
  * rules and lands in the lab's 🧠 counter; "Score now" plays the moment straight away.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { handDuration } from '../../components/HandScoreLayer';
 import { AnimationLabScreen, labPosts } from '../AnimationLabScreen';
 import { handOfPosts, scoreHand } from '../../game/hands';
 import { getBalance } from '../../game/balance';
@@ -52,7 +53,8 @@ describe('the lab screen', () => {
     await fireEvent.press(screen.getByTestId('anim-lab-score'));
     await tick(100);
     expect(screen.getByTestId('hand-score-name-poker')).toBeTruthy();
-    await tick(4000);
+    // at 2× it's done well within its full length
+    await tick(handDuration(scoreHand(getBalance(), handOfPosts(labPosts('poker', 'pictures', 0, 1))!, 0)) + 500);
     expect(screen.queryByTestId('hand-score-layer')).toBeNull();
   });
 });
