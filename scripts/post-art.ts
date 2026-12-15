@@ -84,20 +84,12 @@ const SETS: Record<string, ArtSet> = {
     'lying on her bedroom floor holding up a tiny hamster, delighted, the hamster eating a seed',
     'at her desk with a sleepy cat sprawled across her keyboard and notebook, giving a tired smile',
   ] },
+  // new set (2026-12-15): 01–04 made; the rest are planned in post-art-prompt.md (her old first set was removed)
   kaede: { type: 'fitness', girl: 'kaede', scenes: [
-    'She is jogging along a riverside path at sunrise, earbuds in, determined smile, motion lines',
-    'She is sitting on a gym bench doing a dumbbell bicep curl, sports bra and gym shorts, focused look, a big bright gym with windows behind her',
-    'She is squatting on the gym floor between sets, resting her arms on her knees, black tank top, loose cargo pants and sneakers, thoughtful look',
-    'She is holding a yoga warrior pose on a mat in a bright studio full of plants, leggings and a fitted top, calm smile',
-    'She is mid-jump shooting a basketball on an outdoor court, jersey and shorts, ponytail flying',
-    'She is jumping to spike a volleyball in a beach volleyball match, athletic two-piece sports swimsuit, sand flying, net and sea behind her',
-    'She is punching a heavy bag in a boxing gym, boxing gloves and hand wraps, tank top and shorts, fierce grin',
-    'She is riding a road bike down a winding road through green hills, cycling jersey and helmet, wind in her hair',
-    'She is serving in a tennis match on a green hard court, tennis dress and visor, ball tossed high',
-    'She is climbing a colourful bouldering wall, chalk on her hands, looking up at the next hold, leggings and tank top',
-    'She is resting at the edge of a swimming pool after a lap, one-piece competition swimsuit, swim cap and goggles pushed up, laughing',
-    'She is kicking a football on a grass pitch at golden hour, team jersey, shorts and shin guards, grass flying',
-    'She is lifting a barbell in a deadlift, chalk dust in the air, gym shorts and fitted tee, gritted-teeth effort',
+    'Low-angle hero shot, camera low on the court: on an outdoor basketball court she leaps for a dunk attempt, ball raised toward the hoop, ponytail flying, a huge determined grin.',
+    'Dutch angle, mid-motion: a beach volleyball match, she is mid-air spiking the ball over the net in a green sporty two-piece kit, sand spraying, a teammate diving behind.',
+    'Side profile with strong rim light: on a green tennis court at sunset she tosses the ball high and arches into a powerful serve, the low sun outlining her.',
+    'Wide establishing shot: she is small in a huge green football stadium, standing over the ball for a free kick, a defensive wall in front of the goal, packed stands.',
   ] },
   freya: { type: 'fitness', girl: 'freya', scenes: [
     'Mirror selfie seen from slightly above: she holds her phone up in the gym mirror and winks, green sports bra and leggings, racks of dumbbells behind her.',
@@ -115,8 +107,21 @@ const SETS: Record<string, ArtSet> = {
     'Three-quarter view at golden hour: she leans against the gym\'s big window, headphones around her neck, blowing a kiss toward the camera, city behind her.',
   ] },
 
-  // scenes to come: yoga, pilates, aerial silks, karate / kendo, climbing, stretching, tai chi in the park, ballet barre
-  rin: { type: 'fitness', girl: 'rin', scenes: [] },
+  rin: { type: 'fitness', girl: 'rin', scenes: [
+    'Three-quarter view at sunrise: she sits cross-legged in a yoga pose on a rooftop mat, eyes calm, the city waking up behind her.',
+    'Low-angle hero shot, camera low looking up: she hangs in green aerial silks high above a studio floor, one leg wrapped, graceful.',
+    "Top-down bird's-eye view from high above: she sits upright on a pilates reformer in a bright studio, doing an arm series with the straps.",
+    'Side profile with strong rim light: a karate kata in a wooden dojo, white gi with a green belt, a sharp punch extended.',
+    'Dutch angle, mid-motion: kendo practice, green-tinted armour with her helmet under one arm, a fast shinai strike, an opponent blurred behind.',
+    'Seen from behind, framed from the waist up: she clings to a green bouldering wall, chalky hands, looking back over her shoulder with a calm, knowing look.',
+    'Candid, as if a friend filmed it: tai chi in a green park while a row of cheerful old men behind her copy her pose badly.',
+    'Reflection: mostly seen in the ballet studio mirror as she stretches one leg along the barre, a modest green leotard and wrap skirt.',
+    'Wide establishing shot: she is small in a huge empty green-lit gymnasium, holding a perfectly straight handstand.',
+    'Extreme close-up, framed a little low: she meditates under a waterfall, eyes closed, water on her bangs, a hint of a proud smile.',
+    'POV: after training she sits on a tatami mat and holds a steaming cup of matcha out to the viewer with both hands, a tiny proud smile.',
+    'Detail shot: the green slackline and its ratchet sharp in the foreground; she balances on the line in the middle distance, arms out, softly blurred.',
+    "Selfie from above, arm's-length phone: she sits in full front splits on a green mat, looking up at the phone, deadpan with a tiny proud smile.",
+  ] },
   food: { type: 'food', scenes: [
     'slurping a huge bowl of ramen at a late-night noodle stand, steam rising, eyes sparkling',
     'baking in a cozy kitchen, pulling a tray of strawberry cupcakes from the oven, flour on her cheek',
@@ -135,6 +140,8 @@ const STYLE = [
   'Anime illustration, modern TV-anime key visual style, clean line art, cel shading, soft glow, highly polished.',
   'Vertical phone wallpaper composition (2:3); she is the centre and the main subject.',
   'No text, no letters, no logos, no watermark, no UI, no borders.',
+  // the game's HUD and Seen/Like boxes cover the top ~19% of the screen (measured on a 393×852 phone: they end at 162 px)
+  'Headroom: the top 22% of the image is empty background only (ceiling, sky, wall): no head, hair, face or hands there; her head starts about a quarter of the way down.',
 ].join(' ');
 const ANYONE = 'An original character: an adult woman in her twenties, friendly and expressive, in an outfit suited to the activity.';
 const WHOLESOME = 'Sporty and wholesome, never sexualized: no fanservice, no suggestive pose or camera angle, normal athletic proportions.';

@@ -5,6 +5,8 @@ How to use it:
 - **Part 2** has the girl cards. Paste a card when that girl is ready, either alone or after Part 1.
 - **When a girl is defined or changed here,** paste her new card into the image chat.
 - **Commands** you type in the image chat: `NEXT`, `REDO fitness/freya-04 <what to change>`, `STATUS`.
+- **Better than a bare NEXT:** give each picture its ID, its shot and its scene yourself (e.g. `fitness/rin-04: Side profile with strong rim light: karate kata in a dojo ...`) and repeat the HEADROOM and COLOUR lines. A bare NEXT let ChatGPT pick an off-card pose and drift from the green.
+- **ChatGPT's filter** refused a lying-on-her-back shot from above and a card that names chest size. Say "slim, lean dancer's build, modest athletic figure" in the message instead.
 
 ---
 
@@ -23,6 +25,7 @@ FORMAT (every picture)
 - Portrait 2:3 (1024×1536), full bleed, vertical phone wallpaper.
 - Anime illustration, modern TV-anime key visual style: clean line art, cel shading, soft glow, highly polished. Same art style across the whole collection.
 - No text, letters, numbers, logos, watermarks, UI, frames or borders in the picture.
+- HEADROOM: the game's buttons cover the top of every picture. Keep the top 22% of the image (about the top 340 px of 1536) as empty background only (ceiling, sky, wall, lights): no head, hair, face or hands there. Her head (and any reflection of it) starts about a quarter of the way down. Close-ups too: frame them a little lower. (Sheets don't need it.)
 - After each picture, reply with ONE line only: <ID> · <shot type> · <short scene>. Nothing else.
 
 COLOUR: each category has one colour that must dominate the whole picture (light, background, clothes or props). Other colours appear only as small accents. This is how players recognise the category at a glance.
@@ -99,7 +102,7 @@ Personality: gym rat who loves mirror selfies, chases personal records, always c
 How flirty: playful-flirty (winks, smirks, blowing kisses).
 Sheet expressions: smirk, laugh, wink.
 Her 13 scenes: mirror selfie; squat rack; deadlift PR; protein shake; bench press with a spotter; kettlebell swing in a neon gym; laughing at the cable machine with a friend; battle ropes; locker-room selfie in a hoodie; box jump; meal prep at home; flexing for a progress pic in the mirror; leaning on the gym window at golden hour blowing a kiss.
-Already done: fitness/freya-01 to fitness/freya-11. Still to do: 12 (flexing for a progress pic in the mirror, seen from behind with her face in the reflection, framed from the waist up) and 13 (leaning on the gym window at golden hour, headphones round her neck, blowing a kiss, three-quarter view). I will attach her sheet.
+Already done: all 13 (fitness/freya-01 to fitness/freya-13).
 ```
 
 ```
@@ -112,7 +115,7 @@ Personality: zen and quiet, a little mysterious; drinks tea after training; stay
 How flirty: a little (a calm, knowing look; never posing for the camera).
 Sheet expressions: calm and neutral, a tiny proud smile, fierce focus.
 Her 13 scenes: yoga at sunrise on a rooftop; pilates reformer; aerial silks; karate kata in a dojo; kendo practice; bouldering; splits stretch; tai chi in a park with old men copying her; ballet barre; handstand; meditation under a waterfall; tea after training; balancing on a slackline.
-Already done: none.
+Already done: all 13 (01 yoga sunrise, 02 aerial silks low angle, 03 pilates from above, 04 karate profile, 05 kendo dutch angle, 06 bouldering from behind, 07 tai chi candid, 08 ballet barre mirror, 09 handstand wide, 10 waterfall close-up, 11 matcha POV, 12 slackline detail, 13 splits selfie).
 ```
 
 ```
@@ -125,7 +128,17 @@ Personality: loud, competitive team captain who trash-talks with a grin and alwa
 How flirty: a little (cocky grins, a wink after scoring).
 Sheet expressions: cocky grin, shouting, laughing.
 Her 13 scenes: basketball dunk attempt; beach volley spike (sporty two-piece); tennis serve; football free kick; badminton smash; softball swing; dodgeball chaos; sprint start on a track; coaching her team in a huddle; arguing with the referee; ice bath after a game, furious; trophy lift; 1v1 challenge pointing at the camera.
-Already done: none (her old pictures will be replaced).
+Already done: 01 to 04 (new set). Her old first set was taken out of the game; it is backed up in reports/old-kaede and in git history. Sheet: reports/post-art-sheets/kaede-sheet.jpg.
+Plan for the rest, one message each (ID: shot: scene), in her chat "Generate Anime Game Pictures":
+05 from behind, looking back over her shoulder: badminton, ready to serve, cocky grin and a wink
+06 detail shot: softball bat and ball sharp in front, her mid-swing blurred behind
+07 candid, a friend filmed it: dodgeball chaos, she laughs as a ball flies past a teammate
+08 top-down bird's-eye view: sprint start, crouched in the blocks on a green track
+09 POV: the viewer is in the team huddle, her hand in the middle, shouting a pep talk
+10 unusual light (night floodlights in rain): arguing nose to nose with the referee, three-quarter view
+11 extreme close-up, framed low: furious in an ice bath after the game, steam and ice
+12 selfie from above: lifting the trophy with the team behind her, laughing
+13 reflection: in the locker-room mirror, pointing at the camera, challenging the viewer to a 1v1
 ```
 
 ```
