@@ -1,6 +1,5 @@
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
-import { friendHooks } from './friends';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
 import { bossEffect } from './bosses';
 import { Balance, PlayableEffect } from './balance';
@@ -9,10 +8,8 @@ import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { sleepMultiplier } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch, GameEvent } from './events';
-import { itemActions, itemDeckChange, itemInfo, itemKeysWith, itemWeight, randomDeckItemKey } from './items';
-import { applyDeckChange, changes, deckCardAt, deckPosition, deckChoices, deckPicks, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
+import { deckCardAt, deckPosition, filterCategory, filterLabel, FILTERS, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
-import { bumpCounter, nightPassed, runInfo } from './runInfo';
 import { chainStep, closeChain, duetId, HandScore, HandShape, likeInChain, scoreHand } from './hands';
 import { editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
 import { artSlot } from './postArt';
@@ -30,7 +27,6 @@ import {
   PlayableRoll,
   BossId,
   Rarity,
-  RunInfo,
   SaveData,
   Step,
   TagId,
@@ -45,38 +41,27 @@ export interface Ctx {
   /** Category upgrade levels (Seen / Like) */
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
-  /** The location's hooks, then friends (in order), then tonight's boss. They also listen to events (`on`). */
+  /** The location's hooks, then tonight's boss. They also listen to events (`on`). */
   hooks: Hooks[];
-  /** Tonight's boss, if any (its effect is already in `hooks` / the active friends) */
+  /** Tonight's boss, if any (its effect is already in `hooks`) */
   boss: BossId | null;
-  /** The run as friends see it tonight (counters, empty slots, category of the night…) */
-  run?: RunInfo;
 }
 
-/** Tonight's boss is off: a friend who stops bosses (Your grandma), or one unfriended tonight to do it (The Wrestler) */
-export const bossOff = (save: SaveData): boolean => save.bossOffDay === save.day || friendHooks(save.friends).some((h) => h.noBoss);
-/** Tonight's boss, if it's on */
-export const activeBoss = (save: SaveData): BossId | null => (bossOff(save) ? null : bossFor(save, save.day));
-/** Tonight's boss effect (bosses.ts): its hooks and rules */
+/** Tonight's boss, if any */
+export const activeBoss = (save: SaveData): BossId | null => bossFor(save, save.day);
+/** Tonight's boss effect (bosses.ts): its hooks */
 export const tonightBoss = (save: SaveData) => bossEffect(activeBoss(save), runBalance(save), save);
-/** Friends that work tonight: all of them, or only the leftmost few if the boss says so */
-export const activeFriends = (save: SaveData): string[] => {
-  const n = tonightBoss(save).friendsActive;
-  return n === undefined ? save.friends : save.friends.slice(0, n);
-};
 
 export const ctxFromSave = (save: SaveData): Ctx => {
-  const run = runInfo(save, activeFriends(save));
   const boss = tonightBoss(save);
   return {
-  b: runBalance(save),
-  upgrades: save.upgrades,
-  catSeen: save.catSeen,
-  catLike: save.catLike,
-  // the location's always-on effects (none yet) run first, then friends, then tonight's boss
-  hooks: [...locationHooks(save), ...friendHooks(activeFriends(save), run), ...(boss.hooks ? [boss.hooks] : [])],
-  boss: activeBoss(save),
-  run,
+    b: runBalance(save),
+    upgrades: save.upgrades,
+    catSeen: save.catSeen,
+    catLike: save.catLike,
+    // the location's always-on effects (none yet) run first, then tonight's boss
+    hooks: [...locationHooks(save), ...(boss.hooks ? [boss.hooks] : [])],
+    boss: activeBoss(save),
   };
 };
 
@@ -208,7 +193,7 @@ export function generatePost(
     likeBase = Math.max(1, Math.round(baseLike * b.combo.likeFactor));
     sl2 = scaleTraced(likeBase);
   }
-  // Seen-combo: off by default; some friends give good posts a small chance of one.
+  // Seen-combo: off by default; effects with seenComboChance give good posts a small chance of one.
   const seenChance = def.positive ? sum(ctx.hooks, 'seenComboChance') : 0;
   const sr = rngFor(feed.seed, 'seencombo', index);
   const seenCombo = (!spec || !!spec.card) && seenChance > 0 && sr() < seenChance ? rollCombo(sr) : null;
@@ -244,79 +229,16 @@ export function generatePost(
   };
 }
 
-/** A random item that would do something now (same odds as the shop's item offers) */
-export function rollItemKey(ctx: Pick<Ctx, 'b' | 'catSeen'>, rng: Rng): string {
-  const keys = itemKeysWith(ctx.catSeen, ctx.b.categoryPerk.maxLevel, ctx.b);
-  return weightedPick(rng, keys, keys.map((k) => itemWeight(k, ctx.b)));
-}
-
-const OPTS = { itemName: (k: string) => itemInfo(k).name };
-
 /**
- * Sends an event to friends and applies what they do; if it filled the sleep bar, the night ends.
+ * Sends an event to the hooks and applies what they do; if it filled the sleep bar, the night ends.
  */
 function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
-  const out = dispatch(ctx, ctx.hooks, n, event, OPTS);
+  const out = dispatch(ctx, ctx.hooks, n, event);
   return settle(ctx, n, out);
 }
 /** After actions ran: check the end. */
 function settle(_ctx: Ctx, _before: NightState, out: NightState): NightState {
   return checkEnd(out);
-}
-
-/**
- * A deck item's choices tonight: `balance.deck.choices` random posts of tonight's deck (never ads).
- * Deterministic (the night, the item, how many items you've used): closing the pick and using it again shows the same ones.
- */
-export function deckItemChoices(ctx: Ctx, night: NightState, index: number): string[] {
-  const key = night.items[index];
-  if (!key || !itemDeckChange(key) || !night.deck?.length) return [];
-  return deckChoices(night.deck, rngFor(night.seed, 'deckpick', key, night.itemsUsed ?? 0), ctx.b.deck.choices);
-}
-
-/**
- * Use the deck item at `index` on the posts you picked (up to `balance.deck.picks`, among its choices; posts it
- * wouldn't change are ignored): they change in tonight's deck (saved with the night) and the item is used up.
- * The post on screen stays as it is; the upcoming one is dealt again from the new deck.
- */
-export function useDeckItem(ctx: Ctx, night: NightState, index: number, picked: string[]): NightState {
-  const key = night.items[index];
-  const ch = key ? itemDeckChange(key) : null;
-  if (!key || !ch || night.ended || !night.deck) return night;
-  const allowed = deckItemChoices(ctx, night, index);
-  const ids = [...new Set(picked)].filter((id) => allowed.includes(id) && night.deck!.some((c) => c.id === id && changes(c, ch))).slice(0, deckPicks(ch, ctx.b));
-  if (!ids.length) return night;
-  const info = itemInfo(key, ctx.b);
-  const what = ch.kind === 'rarity' ? `[post:${ch.rarity}]` : ch.kind === 'seal' ? `[tag:${ch.seal}]` : ch.kind === 'filter' ? `${FILTERS[ch.filter].glyph} ${FILTERS[ch.filter].name}` : `[type:${ch.type}]`;
-  const log = [...(night.eventLog ?? []), { source: `${info.icon} ${info.name}`, text: `${ids.length === 1 ? '1 post' : `${ids.length} posts`} of your feed: ${what}`, at: night.seenCount }];
-  const n: NightState = {
-    ...night,
-    deck: applyDeckChange(night.deck, ids, ch, night.seed, ctx.b),
-    items: night.items.filter((_, i) => i !== index),
-    itemsUsed: (night.itemsUsed ?? 0) + 1,
-    eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)),
-  };
-  const dealt = n.posts.length > n.index + 1 ? refreshUpcoming(ctx, n) : n;
-  return fire(ctx, dealt, { type: 'item', key });
-}
-
-/** Use the item at `index` in your bag (tonight): runs its actions, then the "item" event. */
-/** `got`: what a friend / upgrade grant gave (the night store applies those to the save), logged under Triggered */
-export function useItem(ctx: Ctx, night: NightState, index: number, got: string[] = []): NightState {
-  const key = night.items[index];
-  if (!key || night.ended) return night;
-  // a deck item used without the pick (bots, fuzz): the first choices it would change
-  const ch = itemDeckChange(key);
-  if (ch) {
-    const auto = deckItemChoices(ctx, night, index).filter((id) => night.deck?.some((c) => c.id === id && changes(c, ch)));
-    return useDeckItem(ctx, night, index, auto);
-  }
-  const info = itemInfo(key, ctx.b);
-  const gotLog = got.map((text) => ({ source: info.name, text, at: night.seenCount }));
-  const log = [...(night.eventLog ?? []), ...gotLog];
-  const n = { ...night, items: night.items.filter((_, i) => i !== index), itemsUsed: (night.itemsUsed ?? 0) + 1, ...(got.length ? { eventLog: log.slice(Math.max(0, log.length - ctx.b.events.logSize)) } : {}) };
-  const used = applyActions(ctx, n, itemActions(key, ctx.b), `${info.icon} ${info.name}`, OPTS);
-  return fire(ctx, settle(ctx, n, used), { type: 'item', key });
 }
 
 /** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
@@ -379,24 +301,22 @@ export function eventRoll(e: PlayableEffect, target: number): PlayableRoll {
   return { kind: e.kind, amount: e.amount };
 }
 
-/** A location event's gift when won: a random item, or (rarer) a free pack, or nothing. Deterministic. */
-export function locationGift(ctx: Pick<Ctx, 'b' | 'catSeen'>, seed: number, id: string): { item?: string; pack?: string } {
+/** A location event's gift when won: a free pack (by chance), or nothing. Deterministic. */
+export function locationGift(ctx: Pick<Ctx, 'b'>, seed: number, id: string): { pack?: string } {
   const t = ctx.b.locationEvents.events[id];
   if (!t) return {};
   const r = rngFor(seed, 'locgift', id);
-  const roll = r();
-  if (roll < t.gift.item) return { item: rollItemKey(ctx, r) };
-  if (roll < t.gift.item + t.gift.pack) return { pack: rollGiftPack(ctx.b, r) };
+  if (r() < t.gift.pack) return { pack: rollGiftPack(ctx.b, r) };
   return {};
 }
 
-/** What winning an event gives, as token text: "[+12], a random item (75%) or a free pack (25%)" */
+/** What winning an event gives, as token text: "[+12] + a free pack (25%)" */
 export function describeEventReward(b: Balance, id: string, target: number): string {
   const t = b.locationEvents.events[id];
   if (!t) return '';
   const parts = t.reward.map((e) => describePlayable(eventRoll(e, target)));
   const pct = (v: number) => `${Math.round(v * 100)}%`;
-  const gift = [t.gift.item > 0 ? `a random item (${pct(t.gift.item)})` : '', t.gift.pack > 0 ? `a free pack (${pct(t.gift.pack)})` : ''].filter(Boolean).join(' or ');
+  const gift = t.gift.pack > 0 ? `a free pack (${pct(t.gift.pack)})` : '';
   return [parts.join(', '), gift].filter(Boolean).join(' + ');
 }
 
@@ -409,9 +329,9 @@ export function resolveLocationEvent(ctx: Ctx, night: NightState, won: boolean):
   const gift = won ? locationGift(ctx, night.seed, ev.id) : {};
   const n: NightState = { ...night, locEvent: { ...ev, result: won ? 'won' : 'lost', ...(won ? { gift } : {}) } };
   const actions: Action[] = won
-    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target))), ...(gift.item ? [{ kind: 'item', key: gift.item } as Action] : []), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
+    ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target))), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
     : [playableAction(eventRoll(t.penalty, night.target))];
-  return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { ...OPTS, log: false }));
+  return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { log: false }));
 }
 
 /** Can the post on screen be played (a playable ad not played yet)? */
@@ -431,7 +351,7 @@ export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): Night
   const posts = night.posts.slice();
   posts[night.index] = { ...post, playable: { ...pa, result: won ? 'won' : 'lost' } };
   const actions = won ? [playableAction(pa.play)] : [playableAction(pa.play), playableAction(pa.lose)];
-  const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? 'Playable ad'}`, { ...OPTS, log: false });
+  const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? 'Playable ad'}`, { log: false });
   return checkEnd(n);
 }
 
@@ -507,7 +427,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
       continue;
     }
     if (comboMatches(c.match, post)) {
-      // record the multiplier actually applied (Combo Coach / Combo Kid add +1), so "tap to see why" matches
+      // record the multiplier actually applied (comboBonus hooks add to it), so "tap to see why" matches
       hitCombos.push({ match: c.match, mult: c.add ? c.mult : c.mult + comboBonus, add: c.add, window: c.window, ...(c.untilHit ? { untilHit: true } : {}) });
       if (c.add) comboAdd += c.add;
       else boost *= c.mult + comboBonus;
@@ -517,7 +437,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     if (!c.untilHit && c.remaining > 1) stillActive.push({ ...c, remaining: c.remaining - 1 });
   }
 
-  const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night, run: ctx.run };
+  const st: HookState = { seenCount: night.seenCount, likedCount: night.likedCount, activeCombos: stillActive, firstOfType: seenBefore === 0, night };
   // Tolerance: repeated types lose punch (positive values only). Off by default (decay 1).
   const tol = isSponsored(post) ? 1 : Math.max(b.tolerance.floor, Math.pow(b.tolerance.decay, seenBefore));
   // Category upgrades (incl. levels earned tonight). A Black & White post has no category: none.
@@ -540,14 +460,14 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ...eops.filter((o) => o.stage === 'mult'),
     ...fops.mult,
     ...streakOps(streakMult, streak?.count ?? 0, likeStreakMult, likeCount),
-    // ×Mult: combos, the post's own filter (Flash), filters coming up (Spotlight)
+    // ×Mult: combos
     ...(boost > 1 ? [{ stage: 'xmult', side: 'both', kind: 'x', value: boost, label: '🔗 Combo' } as ScoreOp] : []),
-    // retriggers: friends first, then the seal
+    // retriggers: hooks first, then the seal
     ...(isSponsored(post) ? [] : [...retriggerOps(ctx.hooks, post, st), ...sealOps(post.seal ? SEALS[post.seal] : undefined, `[tag:${post.seal}]`)]),
     // ×Mult last (Viral)
     ...eops.filter((o) => o.stage === 'last'),
   ];
-  // the location, friends (in order), then tonight's boss (bosses.ts): between ×Mult and retriggers
+  // the location, then tonight's boss (bosses.ts): between ×Mult and retriggers
   const scored = runStages(b, { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps }, ops, isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st });
   const viewReward = scored.view;
   const likeReward = scored.like;
@@ -601,8 +521,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   // Events (before the next post is generated, so feed changes already apply to it).
   if (!isSponsored(post)) {
     const before = next;
-    if (hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits }, OPTS);
-    next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 }, OPTS);
+    if (hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits });
+    next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 });
     next = scoreHands(ctx, next, handsNow);
     // an upcoming post that already exists follows the new feed rules
     next = settle(ctx, before, next);
@@ -621,7 +541,7 @@ function scoreHands(ctx: Ctx, night: NightState, shapes: HandShape[], atEnd = fa
     const h = { ...scoreHand(ctx.b, sh, n.seenCount, runEmoji), ...(atEnd ? { atEnd: true } : {}) };
     // the hand adds its whole total (what it shows is what you get)
     n = { ...n, earned: n.earned + h.extra, hands: [...(n.hands ?? []), h] };
-    n = dispatch(ctx, ctx.hooks, n, { type: 'hand', hand: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra }, OPTS);
+    n = dispatch(ctx, ctx.hooks, n, { type: 'hand', hand: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra });
   }
   return n;
 }
@@ -666,7 +586,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     revivesLeft: b.monetization.revivesPerNight,
     playableSlots: [],
     elapsed: 0,
-    items: [...save.items],
     buffs: [...save.nextNightBuffs],
     boss: ctx.boss,
     typeLiked: {},
@@ -695,7 +614,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     }
   }
   // nightStart can't end the night before it begins: the first post's checks do that
-  const started = dispatch(ctx, ctx.hooks, base, { type: 'nightStart' }, OPTS);
+  const started = dispatch(ctx, ctx.hooks, base, { type: 'nightStart' });
   const first = { ...started, posts: [feedPost(ctx, started, 0)] };
   return seePost(ctx, first, 0);
 }
@@ -703,48 +622,22 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
 /** Swipe: move to the next post. Only ever one step forward. */
 export function nextPost(ctx: Ctx, night: NightState): NightState {
   if (night.ended) return night;
-  // a Reveal item wears off: 1 less upcoming post each scroll
-  let n = night.revealBonus ? { ...night, revealBonus: night.revealBonus - 1 } : night;
-  n = chaosSeal(ctx, n);
-  return seePost(ctx, n, night.index + 1);
+  return seePost(ctx, night, night.index + 1);
 }
 
-/** A seal that pays when you scroll past it without a like (#chaos): maybe a random feed item (once per post) */
-function chaosSeal(ctx: Ctx, n: NightState): NightState {
-  const post = n.posts[n.index];
-  const chance = post?.seal ? SEALS[post.seal].passItemChance?.(ctx.b) : undefined;
-  if (!post || chance === undefined || post.liked || post.chaosDone) return n;
-  const posts = n.posts.slice();
-  posts[n.index] = { ...post, chaosDone: true };
-  const marked = { ...n, posts };
-  if (rngFor(n.seed, post.seal!, post.id)() >= chance) return marked;
-  return applyActions(ctx, marked, [{ kind: 'item', key: randomDeckItemKey(rngFor(n.seed, `${post.seal}-item`, post.id), ctx.b) }], `[tag:${post.seal}]`, OPTS);
-}
-
-/** Re-roll the not-yet-seen next post after the feed rules changed (an item, a friend…). */
-function refreshUpcoming(ctx: Ctx, n: NightState): NightState {
-  // the first not-yet-seen post after the current one
-  let j = n.index + 1;
-  while (n.posts[j] && n.posts[j].seen) j++;
-  const posts = n.posts.slice();
-  posts[j] = feedPost(ctx, n, j);
-  return { ...n, posts };
-}
+/**
+ * How many upcoming posts are revealed: none by default; the Reveal upgrade and foresee hooks add to it.
+ * Capped at balance.foresee.max.
+ */
+export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'hooks'>): number =>
+  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.hooks, 'foresee')));
 
 /**
  * The next `count` posts after the one on screen, as the feed would make them right now. The feed is
- * deterministic (seed + slot + the feed rules), so this is exactly what's coming unless something changes
- * the rules first (an item, a friend…): then it's simply worked out again.
+ * deterministic (seed + slot + the feed rules), so this is exactly what's coming.
  * Already-made posts (the next one) are used as they are.
  */
-/**
- * How many upcoming posts are revealed: none by default; the Reveal upgrade and friends add to it for good,
- * Reveal items for a while tonight (`night.revealBonus`, 1 less each scroll). Capped at balance.foresee.max.
- */
-export const foreseeCount = (ctx: Pick<Ctx, 'b' | 'upgrades' | 'hooks'>, night?: Pick<NightState, 'revealBonus'>): number =>
-  Math.max(0, Math.min(ctx.b.foresee.max, ctx.b.start.foresee + (ctx.upgrades.foresee ?? 0) * ctx.b.perLevel.foresee + sum(ctx.hooks, 'foresee') + (night?.revealBonus ?? 0)));
-
-export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx, night)): Post[] {
+export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(ctx)): Post[] {
   const out: Post[] = [];
   for (let j = night.index + 1; out.length < count; j++) out.push(night.posts[j] ?? feedPost(ctx, night, j));
   return out;
@@ -770,7 +663,7 @@ function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: 
 
 const current = (n: NightState) => n.posts[n.index];
 
-/** Like the post on screen (friends can react to it through events). */
+/** Like the post on screen (hooks can react to it through events). */
 export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   const post = current(night);
   if (night.ended || !post || !isInteractive(post) || post.liked || night.likesLeft <= 0) return night;
@@ -818,18 +711,18 @@ export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
   return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
 }
 
-/** 🧠 friends add when the night ends (from the night as it is now), by friend */
+/** 🧠 hooks add when the night ends (from the night as it is now), by source */
 export function endBonus(ctx: Ctx, night: NightState): { source: string; amount: number }[] {
   const out: { source: string; amount: number }[] = [];
   for (const h of ctx.hooks) {
-    const v = h.endBrains ? Math.round(h.endBrains(night, ctx.run)) : 0;
-    if (v) out.push({ source: h.label ?? 'Friend', amount: v });
+    const v = h.endBrains ? Math.round(h.endBrains(night)) : 0;
+    if (v) out.push({ source: h.label ?? 'Effect', amount: v });
   }
   return out;
 }
 const endBonusTotal = (ctx: Ctx, night: NightState) => endBonus(ctx, night).reduce((a, e) => a + e.amount, 0);
 
-/** Total the night would score right now (incl. friends' night-end 🧠). */
+/** Total the night would score right now (incl. hooks' night-end 🧠). */
 export function projectedTotal(ctx: Ctx, night: NightState): number {
   return night.earned + endBonusTotal(ctx, night) + waitingHandTotal(ctx, night);
 }
@@ -845,16 +738,11 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const night = closeNightChain(ctx, ended);
   const reason = night.ended ?? 'asleep';
   const ends = endBonus(ctx, night);
-  // friends' night-end 🧠 is part of what you earned tonight
+  // hooks' night-end 🧠 is part of what you earned tonight
   const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
   const total = earned;
-  // missed the target: a friend who covers for you (not one who left tonight) keeps the run going
-  const saver = total < night.target ? ctx.hooks.find((h) => h.survive && !(h.friendId && night.left?.includes(h.friendId)) && total >= night.target * h.survive.minPct) : undefined;
   return {
     ...(ends.length ? { endBonus: ends } : {}),
-    ...(night.itemsUsed ? { itemsUsed: night.itemsUsed } : {}),
-    ...(night.left?.length ? { left: night.left } : {}),
-    ...(saver ? { survivedBy: saver.friendId ?? saver.label ?? 'friend' } : {}),
     day: night.day,
     reason,
     sleepiness: night.sleepiness,
@@ -869,8 +757,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     ...(night.hands?.length ? { hands: night.hands } : {}),
     bestPost: night.bestPost,
     target: night.target,
-    passed: total >= night.target || !!saver,
-    items: night.items,
+    passed: total >= night.target,
     boss: night.boss,
     typeSeen: night.typeSeen,
     typeLiked: night.typeLiked,
@@ -885,14 +772,6 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
   const b = runBalance(save);
   const s = save.stats;
   const gained = Math.max(0, r.total);
-  const saver = r.survivedBy ? friendHooks(save.friends).find((h) => h.friendId === r.survivedBy)?.survive : undefined;
-  const counted = bumpCounter(bumpCounter(save, 'postsSeen', r.postsSeen), 'itemsUsed', r.itemsUsed ?? 0);
-  // friends who left tonight, and the one who covered for you, are gone; everyone else has one more night with you
-  const after = nightPassed({ ...counted, items: r.items }, [...(r.left ?? []), ...(r.survivedBy ? [r.survivedBy] : [])], rngFor(save.seed, 'morning', save.day));
-  return applyResultTo(after, r, b, s, gained, saver);
-}
-
-function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['stats'], gained: number, saver?: { sleepPct: number }): SaveData {
   return {
     ...save,
     day: save.day + 1,
@@ -903,8 +782,7 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
     ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
     runCounts: addRunCounts(save.runCounts, r),
     nextNightBuffs: [],
-    items: save.items,
-    // category levels earned tonight (items, events)
+    // category levels earned tonight (events)
     ...(() => {
       const { catSeen, catLike } = applyRunDelta(save, r.runDelta, b);
       return { catSeen, catLike };
@@ -920,9 +798,8 @@ function applyResultTo(save: SaveData, r: NightResult, b: Balance, s: SaveData['
       bestNight: Math.max(save.meta.bestNight, r.total),
       lifetimeDopamine: save.meta.lifetimeDopamine + gained,
     },
-    // you slept: the next night starts rested (a friend who covered for you: at their sleepiness)
-    sleepPct: saver ? Math.round(saver.sleepPct * 100) : 0,
-    // deck items used tonight changed it for good
+    // you slept: the next night starts rested
+    sleepPct: 0,
     deck: r.deck ?? save.deck,
     stats: {
       nights: s.nights + 1,

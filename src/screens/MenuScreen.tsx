@@ -47,7 +47,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [pickDifficulty, setPickDifficulty] = useState(false);
   // practice minigames: a full screen like New run
   const [games, setGames] = useState(false);
-  // every friend, app, item, upgrade and boss, with filters
+  // every upgrade and boss, with filters
   const [collection, setCollection] = useState(false);
   const [numbers, setNumbers] = useState(false);
   // the animation lab: hand scoring and the feed's effects, replayed on their own
@@ -146,7 +146,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
             <ConfirmModal
               visible={abandonAsk}
               title="Abandon this run?"
-              message="Your dopamine, friends, apps and upgrades are lost. Best stats are kept."
+              message="Your clout and upgrades are lost. Best stats are kept."
               confirmLabel="Abandon"
               destructive
               onCancel={() => setAbandonAsk(false)}
@@ -163,7 +163,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       <ConfirmModal
         visible={confirm}
         title="Start a new run?"
-        message="Your current run (dopamine, friends, apps, upgrades) is lost. Best stats are kept."
+        message="Your current run (clout, upgrades) is lost. Best stats are kept."
         confirmLabel="New run"
         destructive
         onCancel={() => setConfirm(false)}

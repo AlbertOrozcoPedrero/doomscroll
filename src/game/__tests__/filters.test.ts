@@ -1,12 +1,11 @@
 /**
- * Filters (Balatro's Enhancements): one per post, from filter items.
+ * Filters (Balatro's Enhancements): one per post.
  *   Black & White +8 Points, no category · Gold Hour +1 Mult · Sparkle 1 in 5 +4 Mult, 1 in 15 +20 clout
  * (Dec 2026: cut to these 3, each with its own look on the post.)
  */
 import { BASE } from '../balance';
-import { applyDeckChange, changes, deckPicks, FILTER_IDS, FILTERS, startingDeck } from '../deck';
+import { FILTER_IDS, FILTERS, startingDeck } from '../deck';
 import { comboMatches, ctxFromSave, nextPost } from '../engine';
-import { itemDeckChange, itemInfo } from '../items';
 import { migrateSave } from '../storage';
 import { newSave } from '../economy';
 import { FilterId, Post } from '../types';
@@ -22,23 +21,13 @@ function see(next: Partial<Post> & { type: Post['type'] }, o: Parameters<typeof 
   return { n, p: n.posts[n.index], ctx, save };
 }
 
-describe('filter items', () => {
-  it('one per filter, family "deck", pick 1 or 2 (2 for Gold Hour, Sparkle)', () => {
-    for (const f of FILTER_IDS) {
-      const ch = itemDeckChange(`filter-${f}`)!;
-      expect(ch).toEqual({ kind: 'filter', filter: f });
-      expect(itemInfo(`filter-${f}`).family).toBe('deck');
-      expect(deckPicks(ch)).toBe(['goldhour', 'sparkle'].includes(f) ? 2 : 1);
-    }
+describe('filters', () => {
+  it('the filters', () => {
     expect(FILTER_IDS).toEqual(['bw', 'goldhour', 'sparkle']);
-    expect(itemInfo('filter-goldhour').name).toBe('Gold Hour Filter');
   });
 
-  it('a filter goes on a post (a new one replaces it), never on ads; saves keep it', () => {
-    let deck = applyDeckChange(startingDeck(1), ['pets-0'], { kind: 'filter', filter: 'bw' });
-    deck = applyDeckChange(deck, ['pets-0'], { kind: 'filter', filter: 'sparkle' });
-    expect(deck.find((c) => c.id === 'pets-0')!.filter).toBe('sparkle');
-    expect(changes(deck.find((c) => c.type === 'ads')!, { kind: 'filter', filter: 'goldhour' })).toBe(false);
+  it('saves keep a post\'s filter', () => {
+    const deck = startingDeck(1).map((c) => (c.id === 'pets-0' ? { ...c, filter: 'sparkle' as const } : c));
     const s = { ...newSave(1), deck };
     expect(migrateSave(s).deck.find((c) => c.id === 'pets-0')!.filter).toBe('sparkle');
   });

@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "include": ["scripts/**/*.ts", "e2e/**/*.ts"],
-  "exclude": ["node_modules", "scripts/build-friend-picker.ts"]
+  "exclude": ["node_modules"]
 }

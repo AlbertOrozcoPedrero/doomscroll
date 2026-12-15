@@ -1,5 +1,5 @@
 /**
- * A chip you can tap for what it is: a friend, an app, an item or a pack mentioned in the effects box.
+ * A chip you can tap for what it is: something mentioned in the effects box.
  * The tooltip is a popover (always on top: never behind the HUD or another post) above the chip, so the thumb that
  * tapped it doesn't cover it (below it only when there's no room above).
  * Tap the chip again, or anything else, to close it.
@@ -10,7 +10,7 @@ import { anchorFor, Popover } from './Popover';
 import { colors } from '../theme';
 import { RichText } from './Chips';
 
-/** `card`: show this inside the tooltip instead of the title + text (e.g. the friend item itself) */
+/** `card`: show this inside the tooltip instead of the title + text (e.g. the card itself) */
 export function TipChip({ icon, label, title, text, card, testID }: { icon?: ReactNode; label: string; title?: string; text?: string; card?: ReactNode; testID?: string }) {
   const ref = useRef<React.ComponentRef<typeof View>>(null);
   const size = useRef({ w: 0, h: 0 });

@@ -1,7 +1,6 @@
-/** Wake-up animation → shop, and the friend rarity badge. */
+/** Wake-up animation → shop, and the game over screen. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
-import { FriendDetails, FriendRow } from '../../components/Friends';
 import { ensureShop } from '../../game/shop';
 import { useRunStore } from '../../state/runStore';
 import { MorningScreen } from '../MorningScreen';
@@ -32,17 +31,6 @@ describe('morning', () => {
       jest.advanceTimersByTime(8000);
     });
     expect(onAwake).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('friend rarity badge', () => {
-  it('the details show the rarity as a letter badge; the row (avatar) shows none', async () => {
-    await render(<FriendRow id="pets-see" />);
-    expect(screen.queryByTestId('rarity-chip-common')).toBeNull();
-    await render(<FriendDetails id="pets-see" />);
-    expect(screen.getByTestId('rarity-chip-common')).toBeTruthy();
-    expect(screen.getByText('C')).toBeTruthy();
-    expect(screen.queryByText('COMMON')).toBeNull();
   });
 });
 

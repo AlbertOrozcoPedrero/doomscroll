@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { getBalance } from '../game/balance';
-import { FriendsItemsBar } from './FriendsItemsBar';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { ActiveBanner } from './ActiveEffects';
 import { OutlinedText } from './AnimeText';
 import { NightState } from '../game/types';
 import { colors, short } from '../theme';
-
-export type { NightTab } from '../state/nightStore';
-import type { NightTab } from '../state/nightStore';
 
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 100;
@@ -34,24 +29,11 @@ interface Props {
   clout?: number;
   night: NightState;
   topInset: number;
-  tab: NightTab;
-  friendsCount: number;
   /** opens / closes the active-effects dropdown */
   onActive: () => void;
   activeOpen?: boolean;
-  /** the HUD's real height (status bar, sleep bar, tabs and the banner row): posts start below it */
+  /** the HUD's real height (status bar, sleep bar, title and the banner row): posts start below it */
   onHeight?: (h: number) => void;
-  onTab: (tab: NightTab) => void;
-  /** your friends, shown as story avatars under the tabs (drag to reorder) */
-  friends?: string[];
-  friendSlots?: number;
-  onReorderFriends?: (order: string[]) => void;
-  /** Use the item at this bag index (from the items bar) */
-  onUseItem?: (index: number) => void;
-  /** the friends / items bar's view (the screen measures it to put its drop zones right above it) */
-  barRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
-  /** A feed item's pick is open: everything but the friends / items bar is blocked (and items can only be sold) */
-  pickOpen?: boolean;
   /** bento layout: the 'what's active' banner lives in the post's bento instead */
   hideBanner?: boolean;
   /** 🧠 to show (hands still flying in aren't counted yet); default night.earned */
@@ -66,7 +48,7 @@ interface Props {
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive, activeOpen = false, onHeight, friends, friendSlots = 5, onReorderFriends, onUseItem, barRef, pickOpen = false, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
+export function Hud({ night, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -108,7 +90,7 @@ export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={[styles.sleepRow, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'} testID="hud-sleep">
+      <View style={styles.sleepRow} pointerEvents="box-none" testID="hud-sleep">
         <View style={styles.sleepIconBox}>
           <Icon name="zzz" size={18} color="#fff" />
         </View>
@@ -126,41 +108,14 @@ export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive
         </View>
       </View>
 
-      {/* Instagram-style tabs */}
-      <View style={[styles.tabs, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'}>
-        <Pressable onPress={() => onTab('foryou')} hitSlop={8} testID="tab-foryou">
-          <Text style={[styles.tab, tab === 'foryou' && styles.tabActive]}>DoomScroll</Text>
-        </Pressable>
-        <Pressable onPress={() => onTab('friends')} disabled={friendsCount === 0} hitSlop={8} testID="tab-friends">
-          <View style={[styles.friendsTab, friendsCount === 0 && styles.tabOff]}>
-            <Text style={[styles.tab, tab === 'friends' && styles.tabActive]}>Friends</Text>
-            <View style={styles.countBadge}>
-              <Text style={styles.countText}>{friendsCount}</Text>
-            </View>
-          </View>
-        </Pressable>
+      {/* Instagram-style title */}
+      <View style={styles.tabs} pointerEvents="none">
+        <Text style={[styles.tab, styles.tabActive]} testID="tab-foryou">DoomScroll</Text>
       </View>
-
-      {/* your friends as story avatars (tap: their card; drag: reorder) */}
-      {/* (no friends yet: the bar still holds their places, as dashed rings) */}
-      {/* friends, or items: a switch slides between them (FriendsItemsBar) */}
-      {!!friends && (
-        <View ref={barRef} collapsable={false}>
-        <FriendsItemsBar
-          friends={friends}
-          slots={friendSlots}
-          onReorder={(o) => onReorderFriends?.(o)}
-          items={night.items}
-          itemSlots={getBalance().items.slots}
-          onUseItem={(i) => onUseItem?.(i)}
-          canUse={!pickOpen}
-        />
-        </View>
-      )}
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (
-        <View style={[styles.chips, pickOpen && styles.blocked]} pointerEvents={pickOpen ? 'none' : 'box-none'}>
+        <View style={styles.chips} pointerEvents="box-none">
           <ActiveBanner night={night} open={activeOpen} onToggle={onActive} />
         </View>
       )}
@@ -169,8 +124,6 @@ export function Hud({ night, clout, topInset, tab, onTab, friendsCount, onActive
 }
 
 const styles = StyleSheet.create({
-  // blocked while a feed item's pick is open (only the friends / items bar works)
-  blocked: { opacity: 0.35 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
   leftRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -191,10 +144,6 @@ const styles = StyleSheet.create({
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
   tabs: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 6 },
   tab: { color: 'rgba(255,255,255,0.6)', fontSize: 14.5, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
-  friendsTab: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  countBadge: { minWidth: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  countText: { color: '#fff', fontWeight: '900', fontSize: 11 },
-  tabOff: { opacity: 0.4 },
   tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { marginTop: 6, minHeight: 28, zIndex: 10, marginHorizontal: -6 },
 });

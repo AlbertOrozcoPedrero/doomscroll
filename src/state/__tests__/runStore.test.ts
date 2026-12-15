@@ -94,13 +94,16 @@ describe('shop and packs', () => {
     const packOffer = run().save!.shop!.packs[0];
     run().openPack(packOffer.id);
     const { choices } = run().save!.openPack!;
-    const friendsBefore = run().save!.friends.length;
-    const itemsBefore = run().save!.items.length;
+    const levels = () => {
+      const s = run().save!;
+      return [...Object.values(s.catSeen), ...Object.values(s.upgrades)].reduce((a, v) => a + v, 0);
+    };
+    const before = levels();
+    const picks = run().save!.openPack!.picksLeft;
     run().pickFromPack(choices[0].key);
     run().pickFromPack(choices[1].key); // ignored if the pack only allowed 1 pick
     const s = run().save!;
-    const applied = s.friends.length - friendsBefore + (s.items.length - itemsBefore);
-    expect(applied).toBeLessThanOrEqual(2);
+    expect(levels() - before).toBe(Math.min(2, picks));
     expect(s.openPack ?? null).toBe(null);
   });
 

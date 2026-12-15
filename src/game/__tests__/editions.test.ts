@@ -1,13 +1,10 @@
 /**
  * Editions (Balatro style) on 🧠 = Points × Mult: Rare (Foil) +8 Points, Trending (Holographic) +2 Mult,
- * Viral (Polychrome) ×1.5 last. Only from feed items (Glow Up, Hype It, Go Viral).
- * (Written with the deck redesign; not run yet: a test cleanup comes later.)
+ * Viral (Polychrome) ×1.5 last.
  */
 import { BASE } from '../balance';
 import { ctxFromSave, nextPost } from '../engine';
 import { applyAction } from '../events';
-import { itemDeckChange } from '../items';
-import { applyDeckChange, changes, startingDeck } from '../deck';
 import { Post } from '../types';
 import { combo, makeNight, makeSave, postOf } from '../../../test/fixtures';
 
@@ -65,16 +62,5 @@ describe('editions', () => {
     const n = applyAction(ctx, night, { kind: 'postRarity', rarity: 'viral' }, 'test');
     expect(n.posts[n.index].rarity).toBe('viral');
     expect(n.posts[n.index].viewReward).toBe(18);
-  });
-});
-
-describe('edition items', () => {
-  it('Glow Up → rare, Hype It → trending, Go Viral → viral; never a downgrade', () => {
-    expect(itemDeckChange('hypeit')).toEqual({ kind: 'rarity', rarity: 'trending' });
-    const deck = applyDeckChange(startingDeck(1), ['pets-0'], { kind: 'rarity', rarity: 'trending' }, 1);
-    const card = deck.find((c) => c.id === 'pets-0')!;
-    expect(card.rarity).toBe('trending');
-    expect(changes(card, { kind: 'rarity', rarity: 'rare' })).toBe(false);
-    expect(changes(card, { kind: 'rarity', rarity: 'viral' })).toBe(true);
   });
 });

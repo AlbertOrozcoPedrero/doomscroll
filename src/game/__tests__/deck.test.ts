@@ -1,13 +1,11 @@
 /**
  * The deck (deck.ts): a fixed set of posts, shuffled every night, looped when the night outlasts it.
- * (Written with the deck redesign; not run yet: a test cleanup comes later.)
  */
 import { BASE } from '../balance';
-import { applyDeckChange, changes, deckBySuit, deckCardAt, deckChoices, deckOrder, deckPosition, deckRarities, dealtThisPass, startingDeck, SUITS } from '../deck';
+import { deckBySuit, deckCardAt, deckOrder, deckPosition, deckRarities, dealtThisPass, startingDeck, SUITS } from '../deck';
 import { applyResult, ctxFromSave, finishNight, startNight, upcomingPosts } from '../engine';
 import { newSave } from '../economy';
 import { migrateSave, SAVE_VERSION } from '../storage';
-import { rngFor } from '../rng';
 import { DeckCard, NightState, Post } from '../types';
 import { makeSave } from '../../../test/fixtures';
 
@@ -144,46 +142,14 @@ describe('scrolled by this pass (Feed view greys them out)', () => {
   });
 });
 
-describe('deck changes (tarot-style items)', () => {
-  const deck = startingDeck(9);
-  const pets = deck.filter((c) => c.type === 'pets').slice(0, 3).map((c) => c.id);
-
-  it('choices are different posts, never ads', () => {
-    const ch = deckChoices(deck, rngFor('t'), BASE.deck.choices);
-    expect(ch).toHaveLength(6);
-    expect(new Set(ch).size).toBe(6);
-    expect(ch.every((id) => deck.find((c) => c.id === id)!.type !== 'ads')).toBe(true);
+describe('the deck view', () => {
+  it('groups by suit, ads last', () => {
+    expect(deckBySuit(startingDeck(9)).map((g) => g.type)).toEqual([...SUITS, 'ads']);
   });
 
-  it('Glow Up / Go Viral make posts rare / viral, never a downgrade', () => {
-    const rare = applyDeckChange(deck, pets, { kind: 'rarity', rarity: 'rare' }, 1);
-    expect(pets.every((id) => rare.find((c) => c.id === id)!.rarity === 'rare')).toBe(true);
-    const viral = applyDeckChange(rare, pets.slice(0, 1), { kind: 'rarity', rarity: 'viral' }, 1);
-    expect(viral.find((c) => c.id === pets[0])!.rarity).toBe('viral');
-    const back = applyDeckChange(viral, pets.slice(0, 1), { kind: 'rarity', rarity: 'rare' }, 1);
-    expect(back.find((c) => c.id === pets[0])!.rarity).toBe('viral');
-    expect(changes(back.find((c) => c.id === pets[0])!, { kind: 'rarity', rarity: 'rare' })).toBe(false);
-    expect(deckRarities(viral)).toEqual({ common: 49, rare: 2, trending: 0, viral: 1 });
-  });
-
-  it('Rebrand changes the category, keeps the edition and the seal', () => {
-    const glow = applyDeckChange(deck, pets.slice(0, 1), { kind: 'rarity', rarity: 'rare' }, 1);
-    const re = applyDeckChange(glow, pets, { kind: 'type', type: 'fitness' }, 1);
-    for (const id of pets) expect(re.find((c) => c.id === id)!.type).toBe('fitness');
-    expect(re.find((c) => c.id === pets[0])!.rarity).toBe('rare');
-    expect(re.filter((c) => c.type === 'fitness')).toHaveLength(16);
-    expect(re.filter((c) => c.type === 'pets')).toHaveLength(10);
-    expect(re).toHaveLength(64);
-  });
-
-  it('ads never change', () => {
-    const ad = deck.find((c) => c.type === 'ads')!;
-    expect(changes(ad, { kind: 'rarity', rarity: 'viral' })).toBe(false);
-    expect(applyDeckChange(deck, [ad.id], { kind: 'type', type: 'pets' }, 1)).toEqual(deck);
-  });
-
-  it('the deck view groups by suit, ads last', () => {
-    expect(deckBySuit(deck).map((g) => g.type)).toEqual([...SUITS, 'ads']);
+  it('counts the cards of each rarity (ads not counted)', () => {
+    const deck = startingDeck(9).map((c, i) => (i === 0 ? { ...c, rarity: 'viral' as const } : c));
+    expect(deckRarities(deck)).toEqual({ common: 51, rare: 0, trending: 0, viral: 1 });
   });
 });
 
@@ -192,7 +158,7 @@ describe('the deck lasts the run', () => {
     const save = makeSave();
     const ctx = ctxFromSave(save);
     const night = startNight(save, 1, ctx);
-    const changed: DeckCard[] = applyDeckChange(night.deck!, [night.deck![0].id], { kind: 'rarity', rarity: 'viral' }, 1);
+    const changed: DeckCard[] = night.deck!.map((c, i) => (i === 0 ? { ...c, rarity: 'viral' as const } : c));
     const ended: NightState = { ...night, deck: changed, ended: 'asleep', earned: 10_000 };
     const after = applyResult(save, finishNight(ctx, ended));
     expect(after.deck).toEqual(changed);
@@ -200,7 +166,7 @@ describe('the deck lasts the run', () => {
   });
 
   it('saves of this version keep their deck', () => {
-    const s = { ...newSave(3), deck: applyDeckChange(startingDeck(3), ['pets-0'], { kind: 'type', type: 'travel' }, 1) };
+    const s = { ...newSave(3), deck: startingDeck(3).map((c) => (c.id === 'pets-0' ? { ...c, type: 'travel' as const } : c)) };
     expect(migrateSave(s).deck).toEqual(s.deck);
   });
 });

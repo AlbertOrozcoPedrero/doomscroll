@@ -1,6 +1,6 @@
 /**
  * Fuzz / invariant harness: plays whole runs with random (seeded) choices — every night action,
- * items, shop offers, packs, refreshes, skips — plus synthetic event listeners that fire on every
+ * shop offers, packs, refreshes, skips — plus synthetic event listeners that fire on every
  * event and return random actions of every kind. After every step the invariants are checked.
  *
  * Used by src/game/__tests__/fuzz.test.ts (a few seeds) and `npm run fuzz` (many seeds).
@@ -20,11 +20,8 @@ import {
   revive,
   startNight,
   tick,
-  useItem,
 } from '../engine';
 import { Action, ACTION_KINDS, catLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
-import { FRIENDS } from '../friends';
-import { allItemKeys, isItemKey } from '../items';
 import { pick, rngFor, Rng } from '../rng';
 import { isBossNight, skipNight, totalNights } from '../run';
 import {
@@ -34,13 +31,9 @@ import {
   offerCost,
   packCost,
   pickFromPack,
-  isTarot,
-  packHand,
-  useFromPack,
   reroll,
   rerollCost,
   startPack,
-  unfriend,
 } from '../shop';
 import { NightState, SaveData, TypeId } from '../types';
 import { UPGRADES, upgradeMaxLevel } from '../economy';
@@ -50,7 +43,7 @@ export interface FuzzOpts {
   difficulty?: Difficulty;
   /** Add synthetic listeners that fire random actions on every event */
   chaos?: boolean;
-  /** Start with random friends / levels / items */
+  /** Start with random upgrades / levels */
   loaded?: boolean;
   maxNights?: number;
   /** Steps per night before forcing sleep */
@@ -89,7 +82,6 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   if (n.sleepiness < 0 || n.sleepiness > 100) fail(`sleepiness ${n.sleepiness}`, where);
   for (const k of ['likesLeft'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
   if (!Number.isInteger(n.earned)) fail(`earned not an integer: ${n.earned}`, where);
-  if (n.items.length > b.items.slots) fail(`items ${n.items.length} > ${b.items.slots}`, where);
   if (n.eventActions > b.events.maxActionsPerNight) fail(`event actions ${n.eventActions}`, where);
   if (n.eventLog.length > b.events.logSize) fail(`event log ${n.eventLog.length}`, where);
   if (!n.ended && !n.posts[n.index]) fail('no post on screen', where);
@@ -123,10 +115,6 @@ export function checkSave(s: SaveData, where: string) {
   for (const t of TYPES) {
     for (const rec of [s.catSeen, s.catLike]) if (rec[t.id] < 0 || rec[t.id] > b.categoryPerk.maxLevel) fail(`category level ${t.id} ${rec[t.id]}`, where);
   }
-  if (new Set(s.friends).size !== s.friends.length) fail(`a friend twice: ${s.friends.join(',')}`, where);
-  if (new Set(s.friends).size !== s.friends.length) fail('duplicate friends', where);
-  if (s.items.length > b.items.slots) fail(`items ${s.items.length}`, where);
-  if (s.items.some((k) => !isItemKey(k))) fail(`bad item ${s.items}`, where);
   // prices: non-negative multiples of the price step (or null = unavailable)
   if (s.shop) {
     const step = b.shop.priceStep;
@@ -162,20 +150,14 @@ function randomAction(r: Rng): Action {
       return { kind, type: t, seenAdd: amt };
     case 'categoryLevel':
       return { kind, type: t, action: r() < 0.5 ? 'see' : 'like', amount: Math.round((r() - 0.4) * 4) };
-    case 'item':
-      return { kind, key: pick(r, allItemKeys()) };
     case 'pack':
-      return { kind, packId: r() < 0.8 ? pick(r, ['items', 'feed-trending', 'friends-viral', 'phone', 'random-basic', 'random-viral']) : 'nope' };
+      return { kind, packId: r() < 0.8 ? pick(r, ['category', 'category-trending', 'category-viral']) : 'nope' };
     case 'doubleEarned':
       return { kind, max: Math.floor(r() * 100) };
     case 'dopamineTarget':
       return { kind, pct: r() < 0.2 ? -r() : r() * 0.5 };
     case 'postRarity':
       return { kind, rarity: r() < 0.5 ? 'rare' : 'viral' };
-    case 'reveal':
-      return { kind, amount: Math.round(r() * 20) - 2 };
-    case 'leave':
-      return { kind, friend: r() < 0.8 ? pick(r, ['situationship', 'pets-see', 'dad']) : 'nobody' };
   }
 }
 
@@ -193,13 +175,13 @@ export function chaosListeners(count = 2): Hooks[] {
             { kind: 'dopamine', amount: NaN } as Action,
             { kind: 'combo', type: 'pets', mult: 1e9, window: -4 },
             { kind: 'charges', charge: 'likes' } as unknown as Action,
-            { kind: 'item', key: 'tagboost:cute' },
+            { kind: 'pack', packId: 'tagboost:cute' },
             { kind: 'buff', type: 'nope' as TypeId, seenAdd: 3 },
             null as unknown as Action,
           );
         if (s.rng() < 0.01) throw new Error('handler blew up');
         // handlers get a frozen night: trying to mutate it throws (and is ignored), never corrupts state
-        if (s.rng() < 0.02) (s as unknown as { night: NightState }).night.items.push('powerbank');
+        if (s.rng() < 0.02) (s as unknown as { night: NightState }).night.eventLog.push(null as never);
         return out;
       };
     }
@@ -210,12 +192,10 @@ export function chaosListeners(count = 2): Hooks[] {
 // ---------- the run ----------
 function loadUp(save: SaveData, r: Rng): SaveData {
   let s = { ...save, clout: 100000 };
-  for (const f of FRIENDS) if (!f.starter && r() < 0.3) s = { ...s, friends: [...s.friends, f.id] };
   for (let i = 0; i < 15; i++) s = buyUpgrade(s, pick(r, UPGRADES).id);
   const b = runBalance(s);
   const lvl = () => Math.floor(r() * (b.categoryPerk.maxLevel + 1));
   s = { ...s, catSeen: Object.fromEntries(TYPES.map((t) => [t.id, lvl()])) as SaveData['catSeen'], catLike: Object.fromEntries(TYPES.map((t) => [t.id, lvl()])) as SaveData['catLike'] };
-  s = { ...s, items: Array.from({ length: b.items.slots }, () => pick(r, allItemKeys())) };
   return { ...s, clout: Math.floor(r() * 500) };
 }
 
@@ -234,7 +214,6 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     const before = n;
     if (roll < 0.45) n = nextPost(ctx, n);
     else if (roll < 0.58) n = likeCurrent(n, ctx);
-    else if (roll < 0.88) n = n.items.length ? useItem(ctx, n, Math.floor(r() * n.items.length)) : n;
     else if (roll < 0.97) n = tick(ctx, n, r() * 5);
     else if (roll < 0.975) n = { ...n, ended: 'asleep' };
     else n = nextPost(ctx, n);
@@ -258,13 +237,10 @@ function morning(save: SaveData, r: Rng): SaveData {
       const op = s.openPack;
       const left = op.choices.filter((c) => !op.taken.includes(c.key));
       const card = left.length && r() < 0.8 ? pick(r, left) : null;
-      // a tarot card: on a random few of the shown posts (maybe too many, maybe none that change)
-      if (card && isTarot(card)) s = useFromPack(s, card.key, packHand(s).filter(() => r() < 0.4));
-      else s = card ? pickFromPack(s, card.key, s.friends.length ? 0 : undefined) : closePack(s);
+      s = card ? pickFromPack(s, card.key) : closePack(s);
     } else if (roll < 0.35 && s.shop!.offers.length) s = buyOffer(s, pick(r, s.shop!.offers).id);
     else if (roll < 0.6 && s.shop!.packs.length) s = startPack(s, pick(r, s.shop!.packs).id);
     else if (roll < 0.7) s = reroll(s);
-    else if (roll < 0.78 && s.friends.length) s = unfriend(s, pick(r, s.friends));
     checkSave(s, `morning ${s.day} action ${i}`);
   }
   return closePack(s);
@@ -298,5 +274,5 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
     if (save.runWon) break;
     save = morning(save, r);
   }
-  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike, save.items, save.friends]) };
+  return { nights, ...stats, won: save.runWon, over: save.runOver, fingerprint: JSON.stringify([trail, save.clout, save.catSeen, save.catLike]) };
 }

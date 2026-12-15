@@ -79,7 +79,7 @@ export function DropZone({ id, shows, why, onDrop, style, testID, children }: Dr
   );
 }
 
-/** The zone's words: centred, one line (they shrink to fit rather than wrap): "BUY · 👑 3", "No room: sell a friend" */
+/** The zone's words: centred, one line (they shrink to fit rather than wrap): "BUY · 👑 3", "Not enough clout" */
 /** `compact`: a 1/3 zone: less padding, no "·", the label never shrinks ("SELL +1 👑") */
 export function ZoneWords({ label, value, compact = false, testID }: { label: string; value?: string; compact?: boolean; testID?: string }) {
   return (

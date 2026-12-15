@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
 import { Icon, IconText } from './Icons';
 import { BOSS_MAP } from '../game/bosses';
-import { describeBuff } from '../game/items';
+import { describeBuff } from '../game/run';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
 import { colors } from '../theme';
@@ -17,8 +17,7 @@ export interface ActiveEffect {
 }
 
 /**
- * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only), items you
- * used and skip buffs. Week = effects that last the whole week (none in the game yet: the
+ * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only) and skip buffs. Week = effects that last the whole week (none in the game yet: the
  * section only shows once something gives one).
  */
 export function activeEffects(night: NightState): { week: ActiveEffect[]; tonight: ActiveEffect[]; run: ActiveEffect[]; log: ActiveEffect[] } {
@@ -28,7 +27,7 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
     tonight.push({ source: `${b.icon} ${b.name} · ${b.tier === 'minor' ? 'Saturday boss' : 'boss'}`, text: b.description, short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
-  // levels earned tonight (items / events): already active, kept for the rest of the run
+  // levels earned tonight (events): already active, kept for the rest of the run
   const run: ActiveEffect[] = [];
   const d = night.runDelta ?? {};
   for (const t of TYPES) {

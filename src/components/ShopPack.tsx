@@ -1,28 +1,19 @@
 /**
- * An open pack in the shop, in place of the grid (your profile and the friends / items bar stay on screen,
- * so you can sell to make room, or use a bag item). Rows, top to bottom:
- *   posts of your feed (Edit / Hashtag packs: 6 posts to use their cards on; they slide in from the right) ·
- *   its cards, a hand · the pack (name, picks left, Skip), where USE shows while you hold something used here.
- * Posts and cards can be put in any order by dragging them along their row.
+ * An open pack in the shop, in place of the grid (your profile stays on screen). Rows, top to bottom:
+ *   its cards, a hand · the pack (name, picks left, Skip).
+ * Cards can be put in any order by dragging them along their row.
  * Cards show their name and a drawing of what they do (EffectArt); tap one for the words (a popover).
- * Drag a card where it goes: a friend or an item onto your bar (the screen shows ADD FRIEND / TO YOUR BAG there),
- * a boost or a tarot card down onto USE (over the pack's name). Tarot cards need posts: tap posts first (they rise a little);
- * long-press a post to see what it is and what it gives. A feed item from your bag can be dragged onto USE too
- * (it doesn't take a pick). Use it or lose it: tarot cards never go to the bag from a pack.
+ * Drag a card onto USE (the screen shows it over your profile) to use it.
  */
-import { LiftShadow } from './LiftShadow';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { bagItemBlock, Choice, isTarot, OpenPack, packHand, tarotBlock, tarotPicks } from '../game/shop';
-import { changes } from '../game/deck';
-import { itemDeckChange } from '../game/items';
-import { DeckCard, SaveData } from '../game/types';
+import { Choice, OpenPack } from '../game/shop';
+import { SaveData } from '../game/types';
 import { colors } from '../theme';
 import { DragPayload, useDrag } from '../state/drag';
 import { HOLD_MS } from './DragSource';
-import { after, DeckCardTile, PostInfo } from './DeckCards';
 import { GameCard } from './GameCard';
 import { Crumble } from './Crumble';
 import { ChoiceRow, DragHintLine } from './DetailRows';
@@ -34,11 +25,6 @@ const haptic = (f: () => Promise<void>) => {
 };
 /** a drag starts once the finger moves this far (less is a tap) */
 const DRAG_START = 6;
-/** a used feed card: how long its posts shine before it's saved */
-const APPLY_MS = 900;
-
-/** Where a card of the pack goes: the bar (friends, items) or the middle (boosts, tarot cards) */
-export const cardGoesToBar = (c: Pick<Choice, 'kind' | 'key'>) => c.kind === 'friends' || (c.kind === 'items' && !isTarot(c));
 
 /** One card of the hand: dealt in once, then still. Drag it (state/drag.ts: a ghost follows the finger, it stays, dimmed); tap: its words. */
 /**
@@ -151,8 +137,8 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
 const CONSUME = { hide: 220, toCentre: 380, still: 240, pulse: 360, crumble: 620, back: 260 };
 const USED_BIG = 1.3;
 
-// The screen's USE zones go through the open pack: a card used up (boosts, account upgrades, tarot cards on the
-// selected posts) or a feed item from your bag on the selected posts. The pack on screen registers how.
+// The screen's USE zone goes through the open pack: a card used up (boosts, account upgrades). The pack on screen
+// registers how.
 type PackUse = { why: (d: DragPayload) => string | null; drop: (d: DragPayload) => void };
 let packUseHook: PackUse | null = null;
 /** USE with the open pack: why it can't take `d` now (null: it can), and using it (its animation plays first) */
@@ -160,86 +146,6 @@ export const packUse: PackUse = {
   why: (d) => (packUseHook ? packUseHook.why(d) : 'No pack open'),
   drop: (d) => packUseHook?.drop(d),
 };
-
-/** posts slide in from the right, quickly, one after another */
-const POST_IN_MS = 200;
-const POST_STAGGER_MS = 35;
-
-/**
- * A post of the pack's hand: slides in from the right; tap to select (it rises), long-press for what it is,
- * drag it to put it somewhere else among the posts.
- */
-function HandPost({ card, size, x, y, index, on, lit, onTap, onInfo, onDrag, onDragEnd }: { card: Pick<DeckCard, 'id' | 'type' | 'rarity' | 'seal' | 'filter'>; size: number; x: number; y: number; index: number; on: boolean; lit: boolean; onTap: () => void; onInfo: (a: Anchor | null) => void; onDrag: (x: number, y: number) => void; onDragEnd: () => void }) {
-  const { width } = useWindowDimensions();
-  const up = useRef(new Animated.Value(on ? 1 : 0)).current;
-  const enter = useRef(new Animated.Value(0)).current;
-  const pos = useRef(new Animated.ValueXY({ x, y })).current;
-  const dragging = useRef(false);
-  const [lifted, setLifted] = useState(false);
-  const at = useRef({ x, y });
-  at.current = { x, y };
-  const view = useRef<React.ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    Animated.timing(enter, { toValue: 1, duration: POST_IN_MS, delay: index * POST_STAGGER_MS, easing: Easing.out(Easing.cubic), useNativeDriver: ND }).start();
-    // (only when it first shows)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    Animated.spring(up, { toValue: on ? 1 : 0, friction: 7, tension: 140, useNativeDriver: ND }).start();
-  }, [on, up]);
-  useEffect(() => {
-    if (!dragging.current) Animated.spring(pos, { toValue: { x, y }, friction: 8, tension: 120, useNativeDriver: false }).start();
-  }, [x, y, pos]);
-  const cb = useRef({ onDrag, onDragEnd });
-  cb.current = { onDrag, onDragEnd };
-  const pan = useMemo(() => {
-    let base = { x: 0, y: 0 };
-    const end = () => {
-      dragging.current = false;
-      setLifted(false);
-      cb.current.onDragEnd();
-      Animated.spring(pos, { toValue: at.current, friction: 8, tension: 120, useNativeDriver: false }).start();
-    };
-    return PanResponder.create({
-      // a move takes it from the tap / long-press: it's being put somewhere else among the posts
-      onMoveShouldSetPanResponderCapture: (_, g) => Math.hypot(g.dx, g.dy) > DRAG_START,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
-        dragging.current = true;
-        base = at.current;
-        setLifted(true);
-        haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-      },
-      onPanResponderMove: (_, g) => {
-        pos.setValue({ x: base.x + g.dx, y: base.y + g.dy });
-        cb.current.onDrag(base.x + g.dx, base.y + g.dy);
-      },
-      onPanResponderRelease: end,
-      onPanResponderTerminate: end,
-    });
-  }, [pos]);
-  return (
-    <Animated.View {...pan.panHandlers} style={[styles.postSlot, { left: pos.x, top: pos.y, zIndex: lifted ? 10 : 1 }]} testID={`slot-pack-post-${card.id}`}>
-      <Animated.View style={{ transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }, { scale: lifted ? 1.12 : 1 }] }}>
-        {lifted && <LiftShadow w={size} h={size * 1.3} r={7} />}
-        <Pressable
-          ref={view}
-          onPress={onTap}
-          onLongPress={() => measureOrNull(view, onInfo)}
-          delayLongPress={350}
-          style={[styles.post, lit && styles.postLit]}
-          testID={`pack-post-${card.id}`}
-          accessibilityRole="button"
-          accessibilityState={{ selected: on }}
-        >
-          <Animated.View style={{ transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [0, -16] }) }] }} testID={on ? `pack-post-${card.id}-on` : undefined}>
-            <DeckCardTile card={card} size={size} />
-          </Animated.View>
-        </Pressable>
-      </Animated.View>
-    </Animated.View>
-  );
-}
 
 /** `order` with `id` moved to `to` */
 const moveTo = (order: string[], id: string, to: number) => {
@@ -251,26 +157,20 @@ const moveTo = (order: string[], id: string, to: number) => {
 const ordered = (ids: string[], order: string[]) => [...order.filter((x) => ids.includes(x)), ...ids.filter((x) => !order.includes(x))];
 
 export function ShopPack({
-  open, save, onPick, onUseTarot, onUseBagItem, onSkip,
+  open, save, onPick, onSkip,
 }: {
   open: OpenPack;
   save: SaveData;
-  /** take a friend / item / boost card */
+  /** take a boost / account card */
   onPick: (c: Choice) => void;
-  onUseTarot: (c: Choice, postIds: string[]) => void;
-  onUseBagItem: (index: number, postIds: string[]) => void;
   onSkip: () => void;
 }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  // the order you put the cards and posts in (drag them along their row)
+  // the order you put the cards in (drag them along their row)
   const [cardOrder, setCardOrder] = useState<string[]>([]);
-  const [postOrder, setPostOrder] = useState<string[]>([]);
   const left = open.choices.filter((c) => !open.taken.includes(c.key));
   const choices = ordered(left.map((c) => c.key), cardOrder).map((k) => left.find((c) => c.key === k)!);
-  const hand = ordered(packHand(save), postOrder);
-  const [posts, setPosts] = useState<string[]>([]);
-  const [applied, setApplied] = useState<{ key: string; ids: string[] } | null>(null);
   const [consuming, setConsuming] = useState<string | null>(null);
   const grow = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
@@ -298,35 +198,22 @@ export function ShopPack({
     });
     setTimeout(() => haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)), CONSUME.toCentre + CONSUME.still + 60);
   };
-  const [detail, setDetail] = useState<{ what: 'card' | 'post'; key: string; anchor: Anchor | null } | null>(null);
+  const [detail, setDetail] = useState<{ key: string; anchor: Anchor | null } | null>(null);
   const drag = useDrag((s) => s.drag);
   const heldKey = drag?.kind === 'card' ? drag.key : null;
-  // how many posts can be selected: the most any card here (or a feed item in your bag) takes
-  const maxPosts = Math.max(1, ...choices.filter(isTarot).map((c) => tarotPicks(save, c.key)), ...save.items.filter((k) => itemDeckChange(k)).map((k) => tarotPicks(save, k)));
 
   const n = choices.length;
   // everything shrinks a little on short screens so the rows always fit (`fit`, from the space it has)
   const [space, setSpace] = useState(0);
-  const handRows = Math.ceil(packHand(save).length / 4);
   const FOOT_H = 64 + insets.bottom + 14;
-  const natural = (k: number) => 10 + (handRows ? 16 + handRows * (58 * k * 1.3 + 22) : 0) + 10 + 22 + 104 * k * 1.42 + 16 + 10 + FOOT_H;
+  const natural = (k: number) => 10 + 10 + 22 + 104 * k * 1.42 + 16 + 10 + FOOT_H;
   // natural(k) = A + B·k: the largest k (up to 1, at least 0.6) that fits
   const fit = space ? Math.max(0.6, Math.min(1, (space - natural(0)) / (natural(1) - natural(0)))) : 1;
   const w = Math.min((n <= 3 ? 104 : 86) * fit, (width - 32 - (n - 1) * 8) / Math.max(n, 3));
-  // posts: 2 rows of 4
-  const COLS = 4;
-  const GAP = 14;
-  const postW = Math.min(58 * fit, (width - 32 - (COLS - 1) * GAP) / COLS);
-  const postH = postW * 1.3;
-  const rowStep = postH + GAP + 8;
-  // rows: cards / posts at fixed places along the row (centred), so they can glide when reordered
+  // the row: cards at fixed places along it (centred), so they can glide when reordered
   const rowW = width - 32;
   const cardStep = w + 8;
   const cardX0 = (rowW - (n * w + (n - 1) * 8)) / 2;
-  const postStep = postW + GAP;
-  const postX0 = (rowW - (COLS * postW + (COLS - 1) * GAP)) / 2;
-  const rows = Math.ceil(hand.length / COLS);
-  const slotOf = (i: number) => ({ x: postX0 + (i % COLS) * postStep, y: 16 + Math.floor(i / COLS) * rowStep });
   const cardsRow = useRef<React.ComponentRef<typeof View>>(null);
   const cardsAt = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
   const measureCards = () => cardsRow.current?.measureInWindow?.((x: number, y: number, ww: number, hh: number) => (cardsAt.current = { x, y, w: ww, h: hh }));
@@ -338,57 +225,12 @@ export function ShopPack({
     const keys = choices.map((c) => c.key);
     if (keys.indexOf(key) !== to) setCardOrder(moveTo(keys, key, to));
   };
-  const postMoved = (id: string, x: number, y: number) => {
-    const col = Math.max(0, Math.min(COLS - 1, Math.round((x - postX0) / postStep)));
-    const row = Math.max(0, Math.min(rows - 1, Math.round((y - 16) / rowStep)));
-    const to = Math.min(hand.length - 1, row * COLS + col);
-    if (hand.indexOf(id) !== to) setPostOrder(moveTo(hand, id, to));
-  };
-
-  const togglePost = (id: string) => {
-    if (applied) return;
-    haptic(() => Haptics.selectionAsync());
-    setPosts((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id].slice(-maxPosts)));
-  };
-  /** a feed card / bag item used on the selected posts: they shine with their new look, then it's saved */
-  const shine = (key: string, commit: () => void) => {
-    const ids = posts.slice();
-    setPosts([]);
-    setApplied({ key, ids });
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    setTimeout(() => {
-      setApplied(null);
-      commit();
-    }, APPLY_MS);
-  };
-
-  // USE (the screen's zones, over / above your bar): boosts, account upgrades and tarot cards of this pack, and feed
-  // items from your bag on the selected posts (drag and drop only)
-  const middleWhy = (d: DragPayload): string | null => {
-    if (applied) return 'Wait…';
-    if (d.kind === 'item') return bagItemBlock(save, d.index, posts);
-    if (d.kind === 'card' && isTarot({ kind: 'items', key: d.key })) return tarotBlock(save, d.key, posts);
-    return null;
-  };
+  // USE (the screen's zone, over your profile): boosts and account upgrades of this pack (drag and drop only)
+  const middleWhy = (_d: DragPayload): string | null => null;
   const dropMiddle = (d: DragPayload) => {
-    if (d.kind === 'item') {
-      const ids = posts.slice();
-      shine(d.key, () => onUseBagItem(d.index, ids));
-      return;
-    }
     const c = d.kind === 'card' ? choices.find((x) => x.key === d.key) : null;
     if (!c) return;
-    if (isTarot(c)) {
-      // the posts take their new look while the card is used up
-      const ids = posts.slice();
-      setPosts([]);
-      setApplied({ key: c.key, ids });
-      haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-      consume(c.key, () => {
-        setApplied(null);
-        onUseTarot(c, ids);
-      });
-    } else consume(c.key, () => onPick(c));
+    consume(c.key, () => onPick(c));
   };
 
   const useRef_ = useRef({ why: middleWhy, drop: dropMiddle });
@@ -400,14 +242,13 @@ export function ShopPack({
     };
   }, []);
 
-  const detailCard = detail?.what === 'card' ? choices.find((c) => c.key === detail.key) : null;
-  const detailPost = detail?.what === 'post' ? save.deck.find((d) => d.id === detail.key) : null;
+  const detailCard = detail ? choices.find((c) => c.key === detail.key) : null;
 
   const cardH = w * 1.42 + Math.abs(0 - (n - 1) / 2) * 6 + 10;
   return (
     // (nothing to touch while a card is being used up)
     <View style={styles.wrap} testID="shop-pack" pointerEvents={consuming ? 'none' : 'auto'} onLayout={(e) => setSpace(e.nativeEvent.layout.height)}>
-      {/* its cards, on top: drag one along the row to move it, up onto your bar to take it or use it */}
+      {/* its cards, on top: drag one along the row to move it, up onto USE to use it */}
       <View ref={cardsRow} collapsable={false} onLayout={measureCards} style={[styles.cards, { width: rowW, height: cardH }]} testID="pack-cards">
         {choices.map((c, i) => (
           <PackCard
@@ -419,43 +260,13 @@ export function ShopPack({
             count={choices.length}
             held={heldKey === c.key}
             fx={{ consuming: consuming === c.key, grow, pulse, fly, others }}
-            onTap={(anchor) => setDetail((d) => (d?.what === 'card' && d.key === c.key ? null : { what: 'card', key: c.key, anchor }))}
+            onTap={(anchor) => setDetail((d) => (d?.key === c.key ? null : { key: c.key, anchor }))}
             onMove={(px, py) => cardMoved(c.key, px, py)}
           />
         ))}
         {consuming && <Crumble t={fly} x={rowW / 2} y={(w * 1.42) / 2} w={w * USED_BIG} h={w * 1.42 * USED_BIG} rarity={choices.find((c) => c.key === consuming)?.rarity} />}
       </View>
 
-
-      {/* posts of your feed: under the cards, they slide in from the right */}
-      {hand.length > 0 && (
-        <View style={styles.handWrap} testID="pack-hand">
-          <View style={[styles.hand, { width: rowW, height: 16 + rows * rowStep - GAP }]}>
-            {hand.map((id, i) => {
-              const saved = save.deck.find((d) => d.id === id);
-              if (!saved) return null;
-              const ach = applied ? itemDeckChange(applied.key) : null;
-              const lit = !!ach && applied!.ids.includes(id) && changes(saved, ach);
-              return (
-                <HandPost
-                  key={id}
-                  card={lit ? { ...saved, ...after(saved, ach!) } : saved}
-                  size={postW}
-                  x={slotOf(i).x}
-                  y={slotOf(i).y}
-                  index={i}
-                  on={posts.includes(id)}
-                  lit={lit}
-                  onTap={() => togglePost(id)}
-                  onInfo={(anchor) => setDetail((d) => (d?.what === 'post' && d.key === id ? null : { what: 'post', key: id, anchor }))}
-                  onDrag={(x, y) => postMoved(id, x, y)}
-                  onDragEnd={() => undefined}
-                />
-              );
-            })}
-          </View>
-        </View>
-      )}
 
       <View style={{ flex: 1 }} />
 
@@ -476,10 +287,9 @@ export function ShopPack({
         {detailCard && (
           <>
             <ChoiceRow kind={detailCard.kind} keyId={detailCard.key} save={save} testID={`detail-card-${detailCard.key}`} />
-            <DragHintLine text={cardGoesToBar(detailCard) ? 'Drag it onto your bar to take it' : isTarot(detailCard) ? 'Select posts, then drag it onto your bar to use it' : 'Drag it onto your bar to use it'} />
+            <DragHintLine text="Drag it up onto USE to use it" />
           </>
         )}
-        {detailPost && <PostInfo save={save} card={detailPost} />}
       </Popover>
     </View>
   );
@@ -494,10 +304,5 @@ const styles = StyleSheet.create({
   skipText: { color: '#fff', fontWeight: '800', fontSize: 14 },
   cards: { alignSelf: 'center', marginTop: 12 },
   foot: { paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.12)' },
-  handWrap: { paddingHorizontal: 16, gap: 8, alignItems: 'center', marginTop: 18 },
-  hand: { marginTop: 2 },
   usedRing: { position: 'absolute', left: -6, top: -6, right: -6, bottom: -6, borderRadius: 18, borderWidth: 3, borderColor: '#ffcc33' },
-  postSlot: { position: 'absolute', top: 0, left: 0 },
-  post: { alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
-  postLit: { shadowColor: '#ffd23f', shadowOpacity: 1, shadowRadius: 12, shadowOffset: { width: 0, height: 0 }, elevation: 12 },
 });

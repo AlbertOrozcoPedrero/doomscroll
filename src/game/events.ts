@@ -1,9 +1,9 @@
 /**
- * Event triggers. Friends and items can react to what happens in a night through a CLOSED
+ * Event triggers. Effects can react to what happens in a night through a CLOSED
  * list of actions, so every effect stays bounded, testable and explainable:
  *
- *   event (seen / like / combo / item / nightStart)
- *     → handlers on friends, in order (`Hooks.on`)
+ *   event (seen / like / combo / hand / nightStart)
+ *     → handlers on hooks, in order (`Hooks.on`)
  *       → Action[] → applyAction (clamped, logged, capped)
  *
  * Rules that keep it solid:
@@ -16,10 +16,9 @@
 import type { Balance } from './balance';
 import type { HandId } from './hands';
 import { TYPE_MAP } from './content';
-import { isItemKey, itemActions } from './items';
-import { PACK_KIND_INFO, PACK_NAMES } from './packNames';
-import { rngFor, Rng, weightedPick } from './rng';
-import { ActiveCombo, NightBuff, NightState, Post, RunDelta, RunInfo, TypeId } from './types';
+import { PACK_NAMES } from './packNames';
+import { rngFor, Rng } from './rng';
+import { ActiveCombo, NightBuff, NightState, Post, RunDelta, TypeId } from './types';
 
 export type GameEvent =
   | { type: 'nightStart' }
@@ -27,18 +26,16 @@ export type GameEvent =
   | { type: 'like'; post: Post; firstOfType: boolean }
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
-  /** You used an item */
-  | { type: 'item'; key: string }
   /** A Seen hand scored (hands.ts): which, its categories and posts (and which were liked), (fixed + posts) × likes' mult = total; extra = what it added */
   | { type: 'hand'; hand: HandId; types: TypeId[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
-export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'item', 'hand'];
+export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'hand'];
 
 export type Charge = 'likes';
 export const CHARGES: Charge[] = ['likes'];
 
-/** Everything an event (or an item) can do. Tonight-only unless it says "run". */
+/** Everything an event can do. Tonight-only unless it says "run". */
 export type Action =
   | { kind: 'dopamine'; amount: number }
   /** ± sleepiness points */
@@ -50,30 +47,22 @@ export type Action =
   | { kind: 'buff'; type: TypeId; seenAdd: number }
   /** run: category upgrade levels */
   | { kind: 'categoryLevel'; type: TypeId; action: 'see' | 'like'; amount: number }
-  /** An item goes into your bag */
-  | { kind: 'item'; key: string }
-  /** A free pack: it opens as soon as nothing else is on screen (`random-basic` / `random-trending` / `random-viral`: any kind, that size) */
+  /** A free pack: it opens as soon as nothing else is on screen */
   | { kind: 'pack'; packId: string }
   /** + a share of tonight's target, in 🧠 */
   | { kind: 'dopamineTarget'; pct: number }
   /** The post on screen becomes rare / viral (its Seen gets the difference now, its Like when you like it) */
   | { kind: 'postRarity'; rarity: 'rare' | 'trending' | 'viral' }
   /** Doubles the 🧠 earned tonight so far, adding at most `max` */
-  | { kind: 'doubleEarned'; max: number }
-  /** A friend leaves you: they stop working now and are gone when the night is banked */
-  | { kind: 'leave'; friend: string }
-  /** Reveal this many more upcoming posts tonight (on top of your own); 1 less each scroll */
-  | { kind: 'reveal'; amount: number };
+  | { kind: 'doubleEarned'; max: number };
 export type ActionKind = Action['kind'];
-export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'combo', 'buff', 'categoryLevel', 'item', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity', 'leave', 'reveal'];
+export const ACTION_KINDS: ActionKind[] = ['dopamine', 'sleep', 'charges', 'combo', 'buff', 'categoryLevel', 'pack', 'doubleEarned', 'dopamineTarget', 'postRarity'];
 
 export interface EventState {
   /** The night as it is right now (after earlier handlers of this event) */
   night: NightState;
   /** This event's dice (deterministic) */
   rng: Rng;
-  /** The run (counters that last, category of the night…) when the engine knows it */
-  run?: RunInfo;
 }
 export type EventHandlers = { [K in EventType]?: (e: EventOf<K>, s: EventState) => Action[] | void };
 
@@ -82,8 +71,6 @@ export interface ActionCtx {
   b: Balance;
   catSeen: Record<TypeId, number>;
   catLike: Record<TypeId, number>;
-  /** The run, for handlers that read it */
-  run?: RunInfo;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
@@ -115,15 +102,12 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
   };
 }
 
-/** The random packs items open: any kind, this size */
-export const RANDOM_PACK_NAME: Record<string, string> = { 'random-basic': 'Mystery Pack', 'random-trending': 'Trending Mystery Pack', 'random-viral': 'Viral Mystery Pack' };
-
 // ---------- describing ----------
 const CHARGE_ICON: Record<Charge, string> = { likes: 'heart' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
 
 /** Token text for an action ("[see] [type:pets] [+10] tonight"). */
-export function describeAction(a: Action, itemName?: (key: string) => string): string {
+export function describeAction(a: Action): string {
   switch (a.kind) {
     case 'dopamine':
       return a.amount >= 0 ? `[+${a.amount}]` : `−${Math.abs(a.amount)} 🧠`;
@@ -138,28 +122,21 @@ export function describeAction(a: Action, itemName?: (key: string) => string): s
       return `[see] [type:${a.type}] [+${a.seenAdd}] tonight`;
     case 'categoryLevel':
       return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
-    case 'item':
-      return `Got ${itemName ? itemName(a.key) : a.key}`;
     case 'pack':
-      return `Got a free ${PACK_NAMES[a.packId] ?? RANDOM_PACK_NAME[a.packId] ?? 'pack'}`;
+      return `Got a free ${PACK_NAMES[a.packId] ?? 'pack'}`;
     case 'dopamineTarget':
       return `+${Math.round(a.pct * 100)}% of tonight's target 🧠`;
     case 'postRarity':
       return `This post went ${a.rarity}`;
     case 'doubleEarned':
       return `Tonight's 🧠 doubled (max [+${a.max}])`;
-    case 'leave':
-      return 'Left you';
-    case 'reveal':
-      return `[icon:lighthouse] Reveal ${a.amount} more upcoming posts (1 less each scroll)`;
   }
 }
 
 // ---------- applying ----------
 export interface ApplyOpts {
-  /** Counts toward the night's event cap (events do; items you use don't) */
+  /** Counts toward the night's event cap (events do; direct rewards don't) */
   counted?: boolean;
-  itemName?: (key: string) => string;
   /** Write it to the night's "Triggered" log (default yes). (off: what a post itself gives, not a trigger) */
   log?: boolean;
 }
@@ -220,26 +197,9 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       n = { ...night, earned: night.earned + add };
       break;
     }
-    case 'item': {
-      if (typeof a.key !== 'string' || !isItemKey(a.key)) break;
-      // a "Free … Pack" item won at night isn't put in the bag: the pack opens right away instead
-      const gift = itemActions(a.key, b).find((x) => x.kind === 'pack');
-      if (gift && gift.kind === 'pack') return applyAction(actx, night, gift, source, opts);
-      // a full bag takes no more (Balatro): the item is lost
-      if (night.items.length >= b.items.slots) break;
-      n = { ...night, items: [...night.items, a.key] };
-      break;
-    }
     case 'pack': {
       if (typeof a.packId !== 'string') break;
-      // a random pack: any kind (as often as in the shop), the size the item says
-      let packId = a.packId;
-      if (packId in RANDOM_PACK_NAME) {
-        const kinds = PACK_KIND_INFO.map((k) => k.kind).filter((k) => b.packs.kinds[k].weight > 0);
-        const kind = weightedPick(rngFor(night.seed, 'randompack', night.packSeq ?? 0), kinds, kinds.map((k) => b.packs.kinds[k].weight));
-        const tier = packId.slice('random-'.length);
-        packId = tier === 'basic' ? kind : `${kind}-${tier}`;
-      }
+      const packId = a.packId;
       if (!(packId in PACK_NAMES)) break;
       const queue = night.pendingPacks ?? [];
       n = { ...night, pendingPacks: [...queue, { id: `gift-${night.seed}-${night.packSeq ?? 0}`, packId }], packSeq: (night.packSeq ?? 0) + 1 };
@@ -273,20 +233,14 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       n = { ...night, earned: night.earned + seenExtra, posts: night.posts.map((q, j) => (j === i ? next : q)) };
       break;
     }
-    case 'reveal':
-      if (amt(a.amount) && a.amount > 0) n = { ...night, revealBonus: Math.min(b.foresee.max, (night.revealBonus ?? 0) + Math.round(a.amount)) };
-      break;
-    case 'leave':
-      if (typeof a.friend === 'string' && !(night.left ?? []).includes(a.friend)) n = { ...night, left: [...(night.left ?? []), a.friend] };
-      break;
   }
   if (!n) return night;
   if (opts.log === false) return { ...n, eventActions: night.eventActions + (opts.counted ? 1 : 0) };
-  const log = [...(n.eventLog ?? []), { source, text: describeAction(a, opts.itemName), at: night.seenCount }];
+  const log = [...(n.eventLog ?? []), { source, text: describeAction(a), at: night.seenCount }];
   return { ...n, eventLog: log.slice(Math.max(0, log.length - b.events.logSize)), eventActions: night.eventActions + (opts.counted ? 1 : 0) };
 }
 
-/** Applies a list of actions from one source (an item, a friend…). */
+/** Applies a list of actions from one source (an event, a boss…). */
 export function applyActions(actx: ActionCtx, night: NightState, actions: Action[], source: string, opts: ApplyOpts = {}): NightState {
   return actions.reduce((n, a) => applyAction(actx, n, a, source, opts), night);
 }
@@ -301,7 +255,7 @@ function readOnly(n: NightState): NightState {
   return Object.freeze(n);
 }
 
-/** Anything that can react to events: friends (in order). */
+/** Anything that can react to events: hooks (in order). */
 export interface EventListener {
   label?: string;
   on?: EventHandlers;
@@ -322,9 +276,9 @@ export function dispatch(actx: ActionCtx, listeners: EventListener[], night: Nig
     if (!h) continue;
     let actions: Action[] | void;
     try {
-      // each listener gets its own dice, so adding / moving an app never changes another one's rolls
+      // each listener gets its own dice, so adding / moving one never changes another one's rolls
       const rng = rngFor(night.seed, 'event', seq, event.type, l.label ?? li);
-      actions = h(event, { night: readOnly(n), rng, run: actx.run });
+      actions = h(event, { night: readOnly(n), rng });
     } catch {
       continue; // a broken handler never breaks the night
     }

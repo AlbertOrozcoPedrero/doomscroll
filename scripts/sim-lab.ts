@@ -92,7 +92,7 @@ if (arg('merge')) {
     fs.writeFileSync(path.join(OUT, `${name}.csv`), [cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
   };
   if (report.bots) {
-    csv('bots', report.bots.bots.map((b: any) => ({ bot: b.id, runs: b.summary.n, winRate: b.summary.winRate, winCI: b.summary.winCI, survivedMean: b.summary.survivedMean, skipRate: b.summary.skipRate, levels: b.summary.final.levels, friends: b.summary.final.friends })));
+    csv('bots', report.bots.bots.map((b: any) => ({ bot: b.id, runs: b.summary.n, winRate: b.summary.winRate, winCI: b.summary.winCI, survivedMean: b.summary.survivedMean, skipRate: b.summary.skipRate, levels: b.summary.final.levels })));
     csv('picks', report.bots.picks);
     csv('curves_bots', report.bots.bots.flatMap((b: any) => b.summary.curve.map((c: any) => ({ bot: b.id, ...c }))));
   }

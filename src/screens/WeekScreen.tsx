@@ -7,13 +7,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Brain, Icon, IconText } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
-import { describeBuff } from '../game/items';
 import { nightTarget } from '../game/engine';
-import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
+import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeBuff, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
 import { BossId, SaveData } from '../game/types';
 import { colors, short } from '../theme';
-import { FriendNoticeLayer } from '../components/FriendNotice';
-import { ItemFlyLayer } from '../components/ItemFly';
 
 interface Props {
   save: SaveData;
@@ -175,8 +172,6 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
         <Text style={styles.deckTitle}>Your feed</Text>
         <DeckView deck={save.deck ?? []} save={save} testID="week-deck-view" />
       </BottomSheet>
-      <FriendNoticeLayer />
-      <ItemFlyLayer />
     </View>
   );
 }

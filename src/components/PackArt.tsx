@@ -6,18 +6,14 @@ import { PackDef, PackKind, packTier } from '../game/shop';
 
 /**
  * A booster-pack look. Everything about the pack is implicit in the design:
- *  - colour  = what's inside (friends / account / feed / category / items)
+ *  - colour  = what's inside (account / category)
  *  - aura = tier (none = basic, silver = Trending: more cards, gold = Viral: keep 2)
  * The price hangs from the top on a tag.
  */
 
 export const KIND_STYLE: Record<PackKind, { from: string; to: string; label: string }> = {
-  friends: { from: '#ff5fa2', to: '#6a3df0', label: 'Friends' },
   phone: { from: '#55b6ff', to: '#2b3a9e', label: 'Account' },
   category: { from: '#4fe39a', to: '#11806a', label: 'Boost' },
-  items: { from: '#c084fc', to: '#5b21b6', label: 'Items' },
-  edits: { from: '#ffb86b', to: '#d9468f', label: 'Edits' },
-  tags: { from: '#7af0ff', to: '#3b2fd1', label: 'Hashtags' },
 };
 
 /** Tier aura: silver for big packs, gold when you keep 2. Also tints the opening animation. */

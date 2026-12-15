@@ -1,43 +1,15 @@
 /**
- * Seals (Balatro style): one hashtag per post, from seal items (pick 1 of 6).
- *   #relatable (Red)  Seen counts twice · #motivation (Gold) a like banks +5 🧠 for the shop
- *   #cozy (Blue)      the night ends on it: +1 post level · #chaos (Purple) scrolled past unliked: 1 in 2, a feed item
- * (Written with the deck redesign; not run yet: a test cleanup comes later.)
+ * Seals (Balatro style): one hashtag per post.
+ *   #relatable (Red)  Seen counts twice · #motivation (Gold) a like banks clout for the shop · #duet two posts in a hand
  */
 import { BASE } from '../balance';
-import { applyDeckChange, changes, deckPicks, SEAL_IDS, SEALS, startingDeck } from '../deck';
-import { applyResult, ctxFromSave, deckItemChoices, finishNight, likeCurrent, nextPost, startNight, upcomingPosts, useDeckItem } from '../engine';
-import { itemDeckChange, itemInfo } from '../items';
-import { rngFor } from '../rng';
-import { NightState } from '../types';
+import { SEAL_IDS, SEALS, startingDeck } from '../deck';
+import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, upcomingPosts } from '../engine';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
-describe('seal items', () => {
-  it('On Repeat, Sponsored Content, Duet, Plot Twist: pick 1 post', () => {
-    expect(SEAL_IDS).toEqual(['relatable', 'motivation', 'duet', 'chaos']);
-    for (const s of SEAL_IDS) {
-      const ch = itemDeckChange(SEALS[s].item)!;
-      expect(ch).toEqual({ kind: 'seal', seal: s });
-      expect(deckPicks(ch)).toBe(1);
-      expect(itemInfo(SEALS[s].item).family).toBe('deck');
-    }
-    expect(itemInfo('onrepeat').name).toBe('On Repeat');
-  });
-
-  it('a seal goes on a post; a new one replaces it; ads never get one', () => {
-    let deck = applyDeckChange(startingDeck(1), ['pets-0'], { kind: 'seal', seal: 'duet' });
-    expect(deck.find((c) => c.id === 'pets-0')!.seal).toBe('duet');
-    deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'chaos' });
-    expect(deck.find((c) => c.id === 'pets-0')!.seal).toBe('chaos');
-    expect(changes(deck.find((c) => c.type === 'ads')!, { kind: 'seal', seal: 'duet' })).toBe(false);
-  });
-
-  it('using one changes only 1 post even if more are picked', () => {
-    const save = makeSave({ items: ['plottwist'] });
-    const ctx = ctxFromSave(save);
-    const night = startNight(save, 3, ctx);
-    const n = useDeckItem(ctx, night, 0, deckItemChoices(ctx, night, 0));
-    expect(n.deck!.filter((c) => c.seal === 'chaos')).toHaveLength(1);
+describe('seals', () => {
+  it('the seals', () => {
+    expect(SEAL_IDS).toEqual(['relatable', 'motivation', 'duet']);
   });
 
   it('a dealt post shows its seal as its tag', () => {
@@ -78,24 +50,5 @@ describe('seal effects', () => {
 
   it('#duet: counts as two posts in a Seen hand (hands.test.ts plays it out)', () => {
     expect(SEALS.duet.handTimes).toBe(2);
-    expect(itemInfo(SEALS.duet.item).name).toBe('Duet');
-  });
-
-  it('#chaos: scrolled past without a like: 1 in 2 chance of a feed item, once; a like rules it out', () => {
-    let got = 0;
-    for (let k = 0; k < 40; k++) {
-      const { ctx, night } = see({ id: `c${k}`, type: 'travel', seal: 'chaos' });
-      const before = night.items.length;
-      const after: NightState = nextPost(ctx, night);
-      if (after.items.length > before) {
-        got++;
-        expect(itemInfo(after.items[after.items.length - 1]).family).toBe('deck');
-      }
-      const liked = nextPost(ctx, likeCurrent(night, ctx));
-      expect(liked.items.length).toBe(before);
-    }
-    expect(got).toBeGreaterThan(5);
-    expect(got).toBeLessThan(35);
-    void rngFor;
   });
 });

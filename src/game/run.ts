@@ -3,11 +3,10 @@
  * for a reward (that also skips that night's shop).
  */
 import { runBalance } from './locations';
-import { GOOD_TYPES, addItem, describeBuff, itemInfo, itemKeysFor, itemWeight } from './items';
+import { SUITS } from './deck';
 import { buyCategoryPerk, categoryLevel, CLOUT } from './economy';
-import { pick, randInt, rngFor, weightedPick } from './rng';
+import { pick, randInt, rngFor } from './rng';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
-import { nightPassed } from './runInfo';
 import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
 
 export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
@@ -37,7 +36,6 @@ export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number)
 // ---------- Skip rewards ----------
 export type SkipReward =
   | { kind: 'clout'; amount: number }
-  | { kind: 'item'; key: string }
   | { kind: 'category'; type: TypeId }
   | { kind: 'buff'; buff: NightBuff };
 
@@ -45,24 +43,28 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
   const b = runBalance(save);
   const rng = rngFor(save.seed, 'skip', day);
   const w = b.skip.kindWeights;
-  const roll = rng() * (w.clout + w.item + w.category + w.buff);
+  const roll = rng() * (w.clout + w.category + w.buff);
   const clout = b.skip.cloutBase + b.skip.cloutPerWeek * (weekOf(day) - 1);
   if (roll < w.clout) return { kind: 'clout', amount: clout };
-  if (roll < w.clout + w.item) {
-    const keys = itemKeysFor(save);
-    return { kind: 'item', key: weightedPick(rng, keys, keys.map((k) => itemWeight(k, b))) };
-  }
-  if (roll < w.clout + w.item + w.category) {
+  if (roll < w.clout + w.category) {
     // only categories that can still level up (all maxed: clout instead)
-    const open = GOOD_TYPES.filter((t) => categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel);
+    const open = SUITS.filter((t) => categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel);
     if (open.length) return { kind: 'category', type: pick(rng, open) };
     return { kind: 'clout', amount: clout };
   }
   const buffs: NightBuff[] = [
-    { source: '⏭ Skip bonus', type: pick(rng, GOOD_TYPES), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
+    { source: '⏭ Skip bonus', type: pick(rng, SUITS), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
     { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
   ];
   return { kind: 'buff', buff: pick(rng, buffs) };
+}
+
+/** Short description of a buff, as token text. */
+export function describeBuff(b: NightBuff): string {
+  const parts: string[] = [];
+  if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
+  if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
+  return parts.join(', ');
 }
 
 /** Token text describing a skip reward. */
@@ -70,10 +72,6 @@ export function describeSkipReward(r: SkipReward): { icon: string; text: string 
   switch (r.kind) {
     case 'clout':
       return { icon: CLOUT, text: `+${r.amount} ${CLOUT} clout right away` };
-    case 'item': {
-      const i = itemInfo(r.key);
-      return { icon: i.icon, text: `Item: ${i.name} (${i.description})` };
-    }
     case 'category':
       return { icon: '⬆️', text: `Free category upgrade: [see] [type:${r.type}] +1 level` };
     case 'buff':
@@ -87,12 +85,9 @@ export function skipNight(save: SaveData): SaveData {
   const r = skipRewardFor(save);
   let next: SaveData = { ...save };
   if (r.kind === 'clout') next = { ...next, clout: next.clout + r.amount };
-  else if (r.kind === 'item') next = addItem(next, r.key);
   else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, clout: next.clout + 1e9 }, r.type, 'see'), clout: next.clout };
   else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
   const newWeek = weekOf(next.day + 1) !== weekOf(next.day);
-  // friends have one more night with you (some leave), morning effects happen
-  next = nightPassed(next, [], rngFor(next.seed, 'morning', next.day));
   return {
     ...next,
     day: next.day + 1,

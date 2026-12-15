@@ -1,18 +1,15 @@
 import { boxFill } from './boxFill';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
-import { memo, ReactNode, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Animated, GestureResponderEvent, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { POST_ART } from './postArt.generated';
 import { artPick } from '../game/postArt';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
-import { FRIENDS } from '../game/friends';
-import { TipChip } from './TipChip';
 import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
-import { FriendRow } from './Friends';
 import { FILTERS, SEALS } from '../game/deck';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
@@ -46,7 +43,6 @@ interface Props {
   upcoming?: Post[];
   /** Playable ad: open its minigame */
   onPlay?: () => void;
-  itemsCount: number;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
   footer?: React.ReactNode;
   /** Seen hands: the chain's photo strip, centred at 60% of the post's height (the post on screen only) */
@@ -106,7 +102,7 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
   return (
     <View style={styles.breakdown}>
       {lines.map((l, i) => (
-        // one flowing line: "👩 The Hype Friend: +3 🧠" · "⚡ If the next post is [Pets]: Mult ×2 (+2)"
+        // one flowing line: "⚡ If the next post is [Pets]: Mult ×2 (+2)"
         <View key={i} style={styles.bRow}>
           <SourceLine line={l} />
         </View>
@@ -115,25 +111,9 @@ function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
   );
 }
 
-/** A friend this breakdown line comes from, as a tappable chip (the friend's card in the tooltip) */
-function sourceChip(source: string): ReactNode | null {
-  const base = source.replace(/ Lvl \d+$/, '');
-  const f = FRIENDS.find((x) => `${x.avatar} ${x.title}` === base);
-  // the tooltip is the friend item itself (avatar, rarity, categories, effect), as everywhere else
-  if (f) return <TipChip icon={<Text style={{ fontSize: 13 }}>{f.avatar}</Text>} label={f.title} card={<FriendRow id={f.id} style={{ paddingVertical: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }} />} />;
-  return null;
-}
-
-/** One breakdown line; a friend is a chip you can tap */
+/** One breakdown line */
 function SourceLine({ line }: { line: ReturnType<typeof breakdownLines>[number] }) {
-  const chip = sourceChip(line.source);
-  if (!chip) return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
-      {chip}
-      <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText({ ...line, source: '' }).replace(/^: /, '')} iconTypes />
-    </View>
-  );
+  return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
 }
 
 /** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
@@ -456,7 +436,7 @@ function PostCardBase(p: Props) {
             onTouchCancel={() => lockPagerScroll(false)}
             onScrollEndDrag={() => lockPagerScroll(false)}
           >
-          {/* what the post itself gives (Balatro-style: friends and combos aren't added in; the number that pops up is what you got) */}
+          {/* what the post itself gives (Balatro-style: combos aren't added in; the number that pops up is what you got) */}
           <View style={styles.effectsInner} testID="effects">
             {(() => {
               const hits = post.hitCombos ?? [];
@@ -528,7 +508,6 @@ function PostCardBase(p: Props) {
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
           </>
         )}
-        {/* (items moved to the bar under the HUD, next to friends: FriendsItemsBar) */}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 

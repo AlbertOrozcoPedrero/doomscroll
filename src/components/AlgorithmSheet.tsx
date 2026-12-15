@@ -1,6 +1,5 @@
 /**
  * Your algorithm (what you've tuned so far: account upgrades, category upgrades), from the shop's ••• button.
- * (Was the shop's Algorithm tab; the shop's tab row is now the friends / items bar.)
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';

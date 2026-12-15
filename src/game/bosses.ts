@@ -9,14 +9,11 @@ import { BossId, BossTier, SaveData, TypeId } from './types';
 
 /**
  * What a boss does to a night, worked out once when the night starts (engine.ctxFromSave). The engine never
- * checks which boss it is: it runs the boss's hooks after your friends' (so a boss halves what friends gave
- * too) and applies its rules.
+ * checks which boss it is: it runs the boss's hooks after the location's.
  */
 export interface BossEffect {
-  /** Hooks like a friend's (seen / like transforms, sleepFlat…), run after every friend */
+  /** Hooks (seen / like transforms, sleepFlat…), run after the location's */
   hooks?: Hooks;
-  /** Only this many friends (leftmost first) work tonight */
-  friendsActive?: number;
 }
 
 export interface BossDef {
@@ -48,8 +45,6 @@ const scaled = (label: string, b: Balance, factor: (type: TypeId, s: Parameters<
 
 export const BOSSES: BossDef[] = [
   // Sunday
-  { id: 'muted', tier: 'major', name: 'Group Chat Muted', icon: '🔇', description: `Only your ${X.mutedActive} leftmost friends work tonight (drag the ones you want to the front)`,
-    effect: (b) => ({ friendsActive: b.bosses.mutedActive }) },
   { id: 'burnout', tier: 'major', name: 'Sunday Burnout', icon: '😵', description: `Every post: [both] [mult:${X.burnoutMult}] (rounded down)`,
     effect: (b) => ({ hooks: cut('😵 Sunday Burnout', b.bosses.burnoutMult) }) },
   { id: 'fatigue', tier: 'major', name: 'Algorithm Fatigue', icon: '🥱', memory: 'seen', description: `[both] −${pct(X.fatiguePerSeen)} per post of that category you saw this week (min ${pct(X.fatigueFloor)})`,

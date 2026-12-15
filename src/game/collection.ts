@@ -1,22 +1,20 @@
 /**
- * The Collection: every friend, item, upgrade and boss in the game, as one flat list of entries
+ * The Collection: every upgrade and boss in the game, as one flat list of entries
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
- *   group   what kind of effect it is (🧠 boosts, sleepiness, charges, items…)
- *   types   the categories it mentions ([type:x] in its text, and a friend's category)
+ *   group   what kind it is (account / category upgrade, Saturday / Sunday boss)
+ *   types   the categories it mentions ([type:x] in its text)
  *   values  which value it touches: Seen and/or Like
  */
-import { Hooks } from './hooks';
 import { BASE, Balance } from './balance';
 import { BOSSES } from './bosses';
 import { TYPE_MAP, TYPES } from './content';
+import { SUITS } from './deck';
 import { offeredUpgrades, levelLabel, upgradeMaxLevel } from './economy';
-import { FRIENDS } from './friends';
-import { GOOD_TYPES, ITEM_FAMILIES, itemInfo, offeredItemKeys } from './items';
 import { TypeId } from './types';
 
-export type CollectionTab = 'friends' | 'items' | 'upgrades' | 'bosses';
+export type CollectionTab = 'upgrades' | 'bosses';
 export type ValueTag = 'see' | 'like';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -31,8 +29,8 @@ export interface CollectionEntry {
   group: string;
   types: TypeId[];
   values: ValueTag[];
-  /** what to draw: a friend avatar, the item icon, an upgrade / boss emoji (drawn as icons) */
-  look: { kind: 'friend' | 'item' | 'emoji' | 'type' | 'upgrade'; id: string };
+  /** what to draw: an upgrade / boss emoji (drawn as icons) or a category */
+  look: { kind: 'emoji' | 'type' | 'upgrade'; id: string };
 }
 
 export interface GroupDef {
@@ -42,8 +40,6 @@ export interface GroupDef {
 
 /** Groups per tab, in display order */
 export const GROUPS: Record<CollectionTab, GroupDef[]> = {
-  friends: EFFECT_GROUPS(),
-  items: ITEM_FAMILIES.map((f) => ({ id: f.id, label: f.label })),
   upgrades: [
     { id: 'account', label: 'Account' },
     { id: 'category', label: 'Category upgrades' },
@@ -54,80 +50,25 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   ],
 };
 
-function EFFECT_GROUPS(): GroupDef[] {
-  return [
-    { id: 'dopamine', label: 'Dopamine boosts' },
-    { id: 'gifts', label: 'Items' },
-    { id: 'combos', label: 'Combos' },
-    { id: 'charges', label: 'Charges & shop' },
-    { id: 'sleep', label: 'Sleepiness' },
-    { id: 'reveal', label: 'Reveal' },
-    { id: 'special', label: 'Special' },
-  ];
-}
-
 const typesIn = (text: string): TypeId[] => [...new Set([...text.matchAll(/\[type:(\w+)\]/g)].map((m) => m[1] as TypeId))].filter((t) => t in TYPE_MAP);
 
 /** Which value(s) a text talks about: [see] [like] [both] */
-function valuesIn(text: string, hooks?: Hooks): ValueTag[] {
+function valuesIn(text: string): ValueTag[] {
   const out = new Set<ValueTag>();
   if (/\[see\]|\[both\]/.test(text)) out.add('see');
   if (/\[like\]|\[both\]/.test(text)) out.add('like');
-  // a hook that changes Seen / Like values but whose text doesn't say which (e.g. "Mult combos +1")
-  if (hooks?.seen && !out.has('see')) out.add('see');
-  if (hooks?.like && !out.has('like')) out.add('like');
   return [...out];
-}
-
-/** What kind of effect a friend / app has, from its hooks */
-function effectGroup(h: Hooks, text: string, special?: boolean): string {
-  if (special) return 'special';
-  if (h.on?.item || /item/i.test(text)) return 'gifts';
-  if (h.comboBonus || h.seenComboChance) return 'combos';
-  if (h.sleepMult || h.sleepFlat) return 'sleep';
-  if (h.extraLikes || h.freeRefreshes) return 'charges';
-  if (h.foresee) return 'reveal';
-  return 'dopamine';
 }
 
 /** Everything in the game right now: what's off (feature flags) or retired with the deck redesign isn't listed */
 export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   const out: CollectionEntry[] = [];
-  for (const f of FRIENDS) {
-    const { description, hooks } = f.at();
-    out.push({
-      id: f.id,
-      tab: 'friends',
-      name: f.title,
-      description,
-      rarity: f.rarity,
-      group: f.starter ? 'special' : effectGroup(hooks, description),
-      // the categories its effect names, plus its own
-      types: [...new Set([...f.types, ...typesIn(description)])],
-      values: valuesIn(description, hooks),
-      look: { kind: 'friend', id: f.id },
-    });
-  }
-  for (const key of offeredItemKeys(b)) {
-    const it = itemInfo(key, b);
-    out.push({
-      id: key,
-      tab: 'items',
-      name: it.name,
-      description: it.description,
-      rarity: it.rarity,
-      group: it.family,
-      types: [...new Set([...(key.includes(':') ? [key.split(':')[1] as TypeId] : []), ...typesIn(it.description)])],
-      values: valuesIn(it.description),
-      look: { kind: 'item', id: key },
-    });
-  }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);
     out.push({ id: u.id, tab: 'upgrades', name: `${u.name} · ${levelLabel(1, upgradeMaxLevel(u.id, b))}`, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.emoji } });
   }
-  // category upgrades are off for now (no offers, skip rewards or Level Up items): not listed
-  for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => GOOD_TYPES.includes(x.id)) : []) {
+  // category upgrades are off for now (no offers or skip rewards): not listed
+  for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
     out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
   }

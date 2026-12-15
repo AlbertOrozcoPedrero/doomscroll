@@ -1,18 +1,19 @@
 /**
- * The deck on screen: the Deck tab of the night options, the deck between nights (week screen), the
- * deck item pick, and the buttons turned off by feature flags.
- * (Written with the deck redesign; not run yet: a test cleanup comes later.)
+ * The deck on screen: the Deck tab of the night options, the deck between nights (week screen), and the
+ * buttons turned off by feature flags.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { dealtThisPass } from '../../game/deck';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
-import { SaveData } from '../../game/types';
+import { DeckCard, SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
 import { WeekScreen } from '../WeekScreen';
-import { applyDeckChange } from '../../game/deck';
+
+/** `deck` with these cards changed */
+const edit = (deck: DeckCard[], ids: string[], change: Partial<DeckCard>) => deck.map((c) => (ids.includes(c.id) ? { ...c, ...change } : c));
 
 jest.useFakeTimers();
 
@@ -28,7 +29,7 @@ const rail = (id: string) => screen.getAllByTestId(id)[screen.getAllByTestId(id)
 describe('Deck tab (night options)', () => {
   it('shows tonight\'s deck by suit, with no totals', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { deck: applyDeckChange(save.deck, ['pets-0'], { kind: 'rarity', rarity: 'viral' }, 1) }, { overlay: 'options' });
+    const store = makeNightStore(save, { deck: edit(save.deck, ['pets-0'], { rarity: 'viral' }) }, { overlay: 'options' });
     await show(save, store);
     await fireEvent.press(screen.getByTestId('opt-tab-deck'));
     expect(screen.getByTestId('opt-deck')).toBeTruthy();
@@ -59,21 +60,6 @@ describe('Feed tab: first, opens first, scrolled-by posts greyed out', () => {
   });
 });
 
-describe('deck item pick', () => {
-  it('Use on Glow Up opens the pick; picking and Use changes the deck', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { items: ['glowup'] });
-    await show(save, store);
-    await act(async () => store.getState().useItemFromBar(0));
-    const dp = store.getState().deckPick!;
-    expect(screen.getByTestId('deck-pick')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId(`deck-pick-${dp.choices[0]}`));
-    await fireEvent.press(screen.getByTestId('deck-pick-use'));
-    expect(store.getState().night.deck!.find((c) => c.id === dp.choices[0])!.rarity).toBe('rare');
-    expect(store.getState().night.items).toEqual([]);
-  });
-});
-
 describe('feature flags on screen', () => {
   it('no Share, Report, Save, Follow or Go to sleep buttons; Like is still there', async () => {
     const save = makeSave();
@@ -87,8 +73,8 @@ describe('feature flags on screen', () => {
 describe('Feed view: badges and tags', () => {
   it('each post shows its edition badge and its seal; tap one: what it has and what it gives', async () => {
     const save = makeSave();
-    let deck = applyDeckChange(save.deck, ['pets-0', 'food-1'], { kind: 'rarity', rarity: 'trending' });
-    deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'duet' });
+    let deck = edit(save.deck, ['pets-0', 'food-1'], { rarity: 'trending' });
+    deck = edit(deck, ['pets-0'], { seal: 'duet' });
     const store = makeNightStore(save, { deck }, { overlay: 'options' });
     await show(save, store);
     expect(screen.getByTestId('deck-view-card-pets-0-edition-trending')).toBeTruthy();
@@ -130,101 +116,13 @@ describe('filters on screen', () => {
 
   it('the Feed view shows filters on the tiles, and in a post\'s info', async () => {
     const save = makeSave();
-    const deck = applyDeckChange(save.deck, ['food-2'], { kind: 'filter', filter: 'sparkle' });
+    const deck = edit(save.deck, ['food-2'], { filter: 'sparkle' });
     const store = makeNightStore(save, { deck }, { overlay: 'options' });
     await show(save, store);
     expect(screen.getAllByTestId('filter-sparkle').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('deck-view-card-food-2-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
     expect(screen.getAllByTestId('filter-chip-sparkle').length).toBeGreaterThan(0);
-  });
-});
-
-describe('items next to friends (the bar under the HUD)', () => {
-  it('the switch shows items instead of friends and back; tapping an item and Use uses it', async () => {
-    const save = makeSave({ friends: ['pets-see'] });
-    const store = makeNightStore(save, { items: ['likecoupon', 'likecoupon', 'espresso'] });
-    await show(save, store);
-    expect(screen.queryAllByTestId('open-items')).toHaveLength(0); // no bag button on the post any more
-    await fireEvent.press(screen.getByTestId('bar-switch'));
-    expect(screen.getByLabelText('Show friends')).toBeTruthy();
-    await fireEvent(screen.getByTestId('bar-item-tile-0'), 'accessibilityTap');
-    await act(async () => jest.advanceTimersByTime(100)); // (the popover measures where the item is)
-    const likes = store.getState().night.likesLeft;
-    await fireEvent.press(screen.getByTestId('item-tip-use'));
-    expect(store.getState().night.items).toEqual(['likecoupon', 'espresso']);
-    expect(store.getState().night.likesLeft).toBeGreaterThan(likes);
-    await fireEvent.press(screen.getByTestId('bar-switch'));
-    expect(screen.getByLabelText(/Show items/)).toBeTruthy();
-  });
-
-  it('a feed item used from the bar opens its pick', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { items: ['glowup'] });
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('bar-switch'));
-    await fireEvent(screen.getByTestId('bar-item-tile-0'), 'accessibilityTap');
-    await act(async () => jest.advanceTimersByTime(100)); // (the popover measures where the item is)
-    await fireEvent.press(screen.getByTestId('item-tip-use'));
-    expect(store.getState().overlay).toBe('deckPick');
-  });
-});
-
-describe('drop zones at night (above the bar, as in the shop)', () => {
-  const { useDrag } = jest.requireActual('../../state/drag');
-  const drop = async (zone: string) => {
-    await act(async () => {
-      useDrag.getState().setRect(zone, { x: 0, y: 0, w: 300, h: 60 });
-      useDrag.getState().move(-999, -999);
-      useDrag.getState().move(100, 30);
-    });
-    await act(async () => void useDrag.getState().end());
-  };
-
-  it('a friend: SELL only; an item: SELL and USE (USE uses it)', async () => {
-    const save = makeSave({ friends: ['pets-see'] });
-    const store = makeNightStore(save, { items: ['likecoupon', 'espresso'] });
-    await show(save, store);
-    await act(async () => useDrag.getState().start({ kind: 'friend', id: 'pets-see' }, 10, 10));
-    expect(screen.getByTestId('zone-night-sell')).toHaveTextContent(/SELL/);
-    expect(screen.queryByTestId('zone-night-use')).toBeNull();
-    await act(async () => void useDrag.getState().cancel());
-    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'likecoupon' }, 10, 10));
-    expect(screen.getByTestId('zone-night-sell')).toBeTruthy();
-    expect(screen.getByTestId('zone-night-use')).toHaveTextContent('USE');
-    await drop('night-use');
-    expect(store.getState().night.items).toEqual(['espresso']);
-  });
-
-  it('while a feed item\'s pick is open, items can only be sold', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { items: ['espresso'] }, { overlay: 'deckPick' });
-    await show(save, store);
-    await act(async () => useDrag.getState().start({ kind: 'item', index: 0, key: 'espresso' }, 10, 10));
-    expect(screen.getByTestId('zone-night-sell')).toBeTruthy();
-    expect(screen.queryByTestId('zone-night-use')).toBeNull();
-    await act(async () => void useDrag.getState().cancel());
-  });
-});
-
-describe('bag of 3, 6 friends', () => {
-  it('the items bar shows a dashed slot for each free one (3 in all)', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { items: ['espresso'] });
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('bar-switch'));
-    expect(screen.getByTestId('bar-item-0')).toBeTruthy();
-    expect(screen.getByTestId('bar-item-empty-1')).toBeTruthy();
-    expect(screen.getByTestId('bar-item-empty-2')).toBeTruthy();
-    expect(screen.queryByTestId('bar-item-empty-3')).toBeNull();
-  });
-
-  it('the friends bar has 6 slots', async () => {
-    const save = makeSave({ friends: [] });
-    const store = makeNightStore(save);
-    await show(save, store);
-    expect(screen.getByTestId('bar-empty-5')).toBeTruthy();
-    expect(screen.queryByTestId('bar-empty-6')).toBeNull();
   });
 });
 

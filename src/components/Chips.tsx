@@ -95,7 +95,7 @@ export function MultChip({ value, small = true }: { value: string; small?: boole
   );
 }
 
-/** A friend / app rarity as a round letter chip (C / U / R / L), same look as the avatar badges */
+/** A rarity as a round letter chip (C / U / R / L), same look as the avatar badges */
 export function RarityChip({ rarity }: { rarity: RarityName }) {
   const r = RARITY[rarity];
   return (

@@ -3,7 +3,6 @@
  * (open a sheet → tap a row, tap the rail, swipe…), starting from hand-built situations.
  */
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
-import { AMOUNTS } from '../../game/testing/sampleItems';
 
 
 describe('like', () => {
@@ -19,31 +18,6 @@ describe('like', () => {
   });
 });
 
-describe('items', () => {
-  it('Friend Request / Upgrade Token change your save right away and say who you got', () => {
-    const st = makeNightStore(makeSave({ friends: [] }), { items: ['friendrequest', 'upgradetoken'] });
-    st.getState().open('items');
-    st.getState().useItem(0);
-    expect(st.getState().save.friends.length).toBe(AMOUNTS.friendsUncommon);
-    st.getState().open('items');
-    st.getState().useItem(0);
-    expect(Object.values(st.getState().save.upgrades).reduce((a, x) => a + x, 0)).toBe(Object.values(makeSave().upgrades).reduce((a, x) => a + x, 0) + 1);
-    expect(st.getState().night.items).toEqual([]);
-    expect(st.getState().night.eventLog.some((l) => l.source === 'Friend Request')).toBe(true);
-  });
-
-  it('needs the bag open; one tap uses exactly one item', () => {
-    const st = makeNightStore(makeSave(), { items: ['likecoupon', 'espresso'], likesLeft: 5 });
-    st.getState().useItem(0);
-    expect(st.getState().night.items).toHaveLength(2);
-    st.getState().open('items');
-    st.getState().useItem(0);
-    st.getState().useItem(0); // second tap while the bag closes
-    expect(st.getState().night.items).toEqual(['espresso']);
-    expect(st.getState().night.likesLeft).toBe(6);
-  });
-});
-
 describe('pausing', () => {
   it('an open sheet or tab freezes swiping and drowsiness', () => {
     const st = makeNightStore(makeSave(), { sleepiness: 10 });
@@ -53,18 +27,6 @@ describe('pausing', () => {
     expect(st.getState().night.sleepiness).toBe(10);
     st.getState().close();
     expect(st.getState().swipe()).toBe(true);
-  });
-
-  it('empty tabs can not be opened, and a tab that empties closes itself', () => {
-    const st = makeNightStore(makeSave({ friends: [] }));
-    st.getState().setTab('friends');
-    expect(st.getState().tab).toBe('foryou');
-    const withFriend = makeSave({ friends: ['food-see'] });
-    st.getState().setSave(withFriend);
-    st.getState().setTab('friends');
-    expect(st.getState().tab).toBe('friends');
-    st.getState().setSave({ ...withFriend, friends: [] });
-    expect(st.getState().tab).toBe('foryou');
   });
 });
 
@@ -92,7 +54,7 @@ describe('end of the night', () => {
     const st = makeNightStore(makeSave(), { current: postOf({ type: 'pets' }), sleepiness: 99.99, earned: 9999 });
     st.getState().swipe();
     st.getState().like();
-    st.getState().open('items');
+    st.getState().open('options');
     expect(st.getState().overlay).toBe(null);
   });
 

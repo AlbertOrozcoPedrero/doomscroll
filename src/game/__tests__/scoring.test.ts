@@ -6,8 +6,8 @@ const base = { view: 10, like: 4, viewSteps: [], likeSteps: [] };
 const op = (o: Partial<ScoreOp> & Pick<ScoreOp, 'stage' | 'kind' | 'value'>): ScoreOp => ({ side: 'both', label: o.stage, ...o });
 
 describe('runStages', () => {
-  it('stages run in order (+Points → +Mult → ×Mult → friends → retrigger → last), whatever order ops come in', () => {
-    expect(STAGES).toEqual(['points', 'mult', 'xmult', 'friends', 'retrigger', 'last']);
+  it('stages run in order (+Points → +Mult → ×Mult → hooks → retrigger → last), whatever order ops come in', () => {
+    expect(STAGES).toEqual(['points', 'mult', 'xmult', 'hooks', 'retrigger', 'last']);
     const ops = [op({ stage: 'last', kind: 'x', value: 2 }), op({ stage: 'xmult', kind: 'x', value: 3 }), op({ stage: 'mult', kind: 'mult', value: 1 }), op({ stage: 'points', kind: 'add', value: 5 })];
     const a = runStages(BASE, base, ops);
     const b = runStages(BASE, base, [...ops].reverse());

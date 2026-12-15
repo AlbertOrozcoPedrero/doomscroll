@@ -1,7 +1,7 @@
 /**
- * Collection (main menu): every friend, item, upgrade and boss in the game.
+ * Collection (main menu): every upgrade and boss in the game.
  *
- *   tabs      Friends · Items · Upgrades · Bosses (with counts)
+ *   tabs      Upgrades · Bosses (with counts)
  *   group     one chip per group (what kind of effect), with counts; tap again to clear
  *   category  icon-only category chips: show what mentions any of the picked categories
  *   value     Seen / Like chips: show what touches any of them
@@ -9,12 +9,11 @@
  *
  * No search bar: a couple of taps narrow dozens of entries down to a handful.
  */
-import { GameCard, itemCard } from '../components/GameCard';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
-import { FriendAvatar, FriendRow, RarityBadge } from '../components/Friends';
+import { RarityBadge } from '../components/RarityBadge';
 import { Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
@@ -23,8 +22,6 @@ import { TypeId } from '../game/types';
 import { colors } from '../theme';
 
 const TABS: { id: CollectionTab; label: string }[] = [
-  { id: 'friends', label: 'Friends' },
-  { id: 'items', label: 'Items' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'bosses', label: 'Bosses' },
 ];
@@ -38,7 +35,7 @@ const VALUES: ValueTag[] = ['see', 'like'];
 export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const all = useMemo(() => collectionEntries(b), [b]);
-  const [tab, setTab] = useState<CollectionTab>('friends');
+  const [tab, setTab] = useState<CollectionTab>('upgrades');
   const [group, setGroup] = useState<string | null>(null);
   const [types, setTypes] = useState<TypeId[]>([]);
   const [values, setValues] = useState<ValueTag[]>([]);
@@ -163,17 +160,13 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
 }
 
 function EntryLook({ e }: { e: CollectionEntry }) {
-  if (e.look.kind === 'friend') return <FriendAvatar id={e.look.id} size={40} showName={false} badge />;
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
-  if (e.look.kind === 'item') return <GameCard c={itemCard(e.look.id)} w={30} mini />;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
   if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
   return box(<Glyph emoji={e.look.id} size={24} mono />);
 }
 
 function EntryRow({ e }: { e: CollectionEntry }) {
-  // friends look exactly like everywhere else (the one shared friend row: avatar, category under it, effect)
-  if (e.look.kind === 'friend') return <FriendRow id={e.id} testID={`col-entry-${e.id}`} />;
   return (
     <View style={styles.entry} testID={`col-entry-${e.id}`}>
       <EntryLook e={e} />

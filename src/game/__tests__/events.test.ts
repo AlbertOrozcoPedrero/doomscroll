@@ -1,13 +1,8 @@
 import { getBalance } from '../balance';
 import { newSave } from '../economy';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, useItem } from '../engine';
+import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
-import { allItemKeys, itemActions, itemDeckChange, itemGrant, itemInfo, itemWeight } from '../items';
 import { TYPE_MAP } from '../content';
-import { rngFor } from '../rng';
-import { applyGrant } from '../shop';
-import { NightState } from '../types';
-import { AMOUNTS } from '../testing/sampleItems';
 
 const save = newSave(21);
 const fresh = () => {
@@ -102,62 +97,6 @@ describe('run changes (runDelta)', () => {
   });
 });
 
-describe('items', () => {
-  it('every item does something, has a name and a weight from its rarity', () => {
-    const b = getBalance('normal');
-    for (const k of allItemKeys()) {
-      expect(itemActions(k, b).length > 0 || !!itemGrant(k, b) || !!itemDeckChange(k)).toBe(true);
-      expect(itemInfo(k).name).not.toBe(k);
-      expect(itemWeight(k, b)).toBeGreaterThan(0);
-    }
-    const count = (r: string) => allItemKeys().filter((k) => itemInfo(k).rarity === r).length;
-    for (const r of ['common', 'uncommon', 'rare', 'legend']) expect(count(r)).toBeGreaterThan(0);
-  });
-
-  it('using each item changes the night and logs it', () => {
-    const ctx = ctxFromSave(save);
-    let base: NightState = { ...startNight(save), sleepiness: 50, earned: 20 };
-    // a good, ordinary post on screen (for Glow Up / Go Viral)
-    for (let i = 0; i < 40 && (!TYPE_MAP[base.posts[base.index].type].positive || base.posts[base.index].rarity !== 'common' || base.posts[base.index].playable); i++) base = nextPost(ctx, base);
-    for (const k of allItemKeys()) {
-      const got = itemGrant(k, ctx.b) ? ['🤖 someone · Lvl 2/5'] : [];
-      const n = useItem(ctx, { ...base, items: [k] }, 0, got);
-      expect(n.items).toEqual([]);
-      expect(n.eventLog.at(-1)?.source).toContain(itemInfo(k).name);
-    }
-  });
-
-  it('Dopamine Hit gives a share of tonight\'s target; All In has no max', () => {
-    const ctx = ctxFromSave(save);
-    const n = { ...startNight(save), earned: 500 };
-    expect(useItem(ctx, { ...n, items: ['dopaminehit'] }, 0).earned).toBe(500 + Math.round(n.target * AMOUNTS.dopamineHitPct));
-    expect(useItem(ctx, { ...n, items: ['doubledown'] }, 0).earned).toBe(500 + AMOUNTS.doubleDownMax);
-    expect(useItem(ctx, { ...n, items: ['allin'] }, 0).earned).toBe(1000);
-  });
-
-  it('the pack items open a random pack of their size', () => {
-    const ctx = ctxFromSave(save);
-    const n = startNight(save);
-    const ids = ['mysterypack', 'trendingpack', 'viralpack'].map((k) => useItem(ctx, { ...n, items: [k] }, 0).pendingPacks?.[0]?.packId ?? '');
-    expect(ids[0]).not.toMatch(/-/);
-    expect(ids[1]).toMatch(/-trending$/);
-    expect(ids[2]).toMatch(/-viral$/);
-  });
-
-  it('friend / upgrade grants add to the save (friends you don\'t have; upgrades repeat only when the item says so)', () => {
-    const rng = rngFor(1, 'grant');
-    const f = applyGrant(save, { kind: 'friends', count: 2, repeats: false }, rng);
-    expect(f.got).toHaveLength(2);
-    expect(new Set(f.got).size).toBe(2);
-    expect(f.save.friends.length).toBe(save.friends.length + 2);
-    expect(new Set(f.save.friends).size).toBe(f.save.friends.length);
-    const u = applyGrant(save, { kind: 'upgrades', count: 3, repeats: true }, rng);
-    const levels = (s: typeof save) => Object.values(s.upgrades).reduce((a, x) => a + x, 0);
-    expect(levels(u.save)).toBe(levels(save) + 3);
-    expect(u.save.clout).toBe(save.clout);
-  });
-});
-
 describe('category counts', () => {
   it('tonight\'s seen / liked by category add up into the run', () => {
     const { addRunCounts } = require('../engine');
@@ -193,15 +132,13 @@ describe('upcoming posts', () => {
 });
 
 describe('effects box values', () => {
-  it('a post shows what it gives itself (base × rarity + its post upgrades), not your friends\' multipliers', () => {
-    const s = { ...newSave(4), friends: ['dad'], catSeen: { ...newSave(4).catSeen } };
+  it('a post shows what it gives itself (base × rarity + its post upgrades)', () => {
+    const s = { ...newSave(4), catSeen: { ...newSave(4).catSeen } };
     const ctx = ctxFromSave(s);
     let n = startNight(s);
     for (let i = 0; i < 30 && !(TYPE_MAP[n.posts[n.index].type].positive && n.posts[n.index].viewReward > 0); i++) n = nextPost(ctx, n);
     const p = n.posts[n.index];
     expect(p.ownView).toBeDefined();
-    // your dad (×3 on every Seen) is in what you get, not in what the post shows
-    expect(p.viewReward).toBeGreaterThan(p.ownView!);
     const lvl = { ...s, catSeen: { ...s.catSeen, [p.type]: 1 }, catLike: { ...s.catLike, [p.type]: 1 } };
     let m = startNight(lvl);
     const c2 = ctxFromSave(lvl);
@@ -213,14 +150,14 @@ describe('effects box values', () => {
 describe('post upgrades (Boost pack)', () => {
   it('a card levels its category (Seen + Like + Share); Going Viral levels every good category; shares pay the upgrade', () => {
     const { applyChoice, describeChoice, GOING_VIRAL, postLevel } = require('../shop');
-    const { GOOD_TYPES } = require('../items');
+    const { SUITS } = require('../deck');
     const s = newSave(8);
     const a = applyChoice(s, describeChoice('category', 'pets', s));
     expect(postLevel(a, 'pets')).toBe(1);
     expect(a.catSeen.pets).toBe(1);
     expect(a.catLike.pets).toBe(1);
     const v = applyChoice(a, describeChoice('category', GOING_VIRAL, a));
-    for (const t of GOOD_TYPES) expect(postLevel(v, t)).toBe(t === 'pets' ? 2 : 1);
+    for (const t of SUITS) expect(postLevel(v, t)).toBe(t === 'pets' ? 2 : 1);
   });
 });
 

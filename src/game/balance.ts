@@ -17,12 +17,8 @@ export interface Balance {
    * + 1 for every interestPer you hold (at most interestMax). A run starts with `start`.
    */
   clout: { start: number; perNight: { normal: number; minor: number; major: number }; perUnusedLike: number; interestPer: number; interestMax: number };
-  /**
-   * The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run.
-   * Deck items (Glow Up, Go Viral, Rebrand) show `choices` random posts of the deck; you pick up to `picks`.
-   */
-  /** `packPosts`: posts an Edit / Hashtag pack in the shop shows (its cards are used on them) */
-  deck: { perSuit: number; ads: number; choices: number; packPosts: number; picks: number; sealPicks: number };
+  /** The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run. */
+  deck: { perSuit: number; ads: number };
   /**
    * Filters (Balatro's Enhancements, deck.ts → FILTERS). Points / Mult on Seen and Like alike.
    *   bwPoints                  +Points (Black & White: no category)
@@ -42,9 +38,9 @@ export interface Balance {
    */
   /** on: the feature flag (off: no streak Mult, no badges; the code stays) */
   streak: { on: boolean; seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
-  /** Seals (deck.ts → SEALS): #motivation gives this much clout per like; #chaos: chance of a feed item when scrolled past unliked */
-  seals: { motivationBank: number; chaosChance: number };
-  /** foresee: how many upcoming posts are revealed under the post (0 = none; friends, the Reveal upgrade and items add to it) */
+  /** Seals (deck.ts → SEALS): #motivation gives this much clout per like */
+  seals: { motivationBank: number };
+  /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   start: { likes: number; foresee: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; foresee: number };
@@ -97,20 +93,13 @@ export interface Balance {
   /** A run = weeks × 7 nights (Mon–Sun); every Sunday is a boss night, one boss per week */
   run: { weeks: number };
 
-  /** Items: bag size and what each one does (see items.ts; every item runs as event actions) */
-  items: {
-    slots: number;
-    /** How often an item of each rarity shows up in item offers / packs / skip rewards / gifts (per item) */
-    rarityWeights: { common: number; uncommon: number; rare: number; legend: number };
-  };
-
   /** Skipping a (non-boss) night gives one of these */
   skip: {
     /** Clout reward: base + perWeek × (week − 1) */
     cloutBase: number;
     cloutPerWeek: number;
     /** Odds of each reward kind (relative weights) */
-    kindWeights: { clout: number; item: number; category: number; buff: number };
+    kindWeights: { clout: number; category: number; buff: number };
     /** "Next night" buff options (one is picked at random) */
     buffSeenAdd: [number, number];
     buffLikes: number;
@@ -126,8 +115,6 @@ export interface Balance {
     /** Overexposed: −x per post of that category liked this week, down to floor */
     overexposedPerLike: number;
     overexposedFloor: number;
-    /** Group Chat Muted: only this many friends (from the left) work tonight */
-    mutedActive: number;
     /** Saturday (minor) bosses */
     lateShiftSleep: number;
     slumpMult: number;
@@ -138,14 +125,13 @@ export interface Balance {
    * basic (no prefix), trending (more cards), viral (keep 2).
    */
   packs: {
-    /** `sizeDelta`: cards added to every tier's size (the Hashtag pack is a card smaller: 1 of 2 / 1 of 4 / 2 of 4) */
-    kinds: Record<'friends' | 'category' | 'edits' | 'tags', { price: number; weight: number; sizeDelta?: number }>;
+    kinds: Record<'category', { price: number; weight: number }>;
     tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
   };
 
-  /** Event triggers (friends / items reacting to what you do): safety caps */
+  /** Event triggers (effects reacting to what you do): safety caps */
   events: {
-    /** Actions one event can cause in total (all friends together) */
+    /** Actions one event can cause in total (all listeners together) */
     maxActionsPerEvent: number;
     /** Actions a whole night can cause */
     maxActionsPerNight: number;
@@ -172,29 +158,20 @@ export interface Balance {
     free: boolean;
     /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
     priceStep: number;
-    /** Random single offers of any kind (account / category / friend / item) */
+    /** Random single offers of any kind (account / category) */
     offers: number;
     /** How likely each kind is to fill an offer slot */
-    offerKindWeights: { phone: number; category: number; friends: number; items: number };
+    offerKindWeights: { phone: number; category: number };
     /** Random packs (any kind, any tier) */
     packOffers: number;
-    /** Price of single friend / item offers by rarity */
-    friendPrice: { common: number; uncommon: number; rare: number };
-    itemPrice: { common: number; uncommon: number; rare: number; legend: number };
     rerollBase: number;
     rerollStep: number;
-    /** Refreshes allowed per morning (friends can add more) */
+    /** Refreshes allowed per morning */
     maxRefreshes: number;
     /** Pack prices grow this much per night */
     packPriceGrowthPerNight: number;
   };
 
-  /**
-   * unfriendValue: clout back when you remove a friend, by rarity (legends like rares). You can have each friend once.
-   * rarityWeights: the share of friend offers (packs, shop, grants) each rarity gets; within a rarity every friend has the same chance,
-   * so adding friends to a rarity never changes how often that rarity shows up.
-   */
-  friends: { slots: number; rarityWeights: { common: number; uncommon: number; rare: number; legend: number }; unfriendValue: { common: number; uncommon: number; rare: number } };
 
 
   /**
@@ -316,8 +293,8 @@ export interface Balance {
     bossNightsOnly: boolean;
     slotMin: number;
     slotMax: number;
-    /** reward: every effect applies; gift: chance of a random item, else (chance) a free pack */
-    events: Record<string, { seconds: number; taps: number; reward: PlayableEffect[]; gift: { item: number; pack: number }; penalty: PlayableEffect }>;
+    /** reward: every effect applies; gift: chance of a free pack */
+    events: Record<string, { seconds: number; taps: number; reward: PlayableEffect[]; gift: { pack: number }; penalty: PlayableEffect }>;
   };
 
   /** Real (monetization) ads. See src/ads */
@@ -327,14 +304,14 @@ export interface Balance {
     reviveSleep: number;
   };
 
-  /** Repeat-category fatigue. decay 1 = off (default); kept for friends/bosses that may want it */
+  /** Repeat-category fatigue. decay 1 = off (default); kept for effects / bosses that may want it */
   tolerance: { decay: number; floor: number };
 
   /**
    * Editions (Balatro style) on a post's 🧠 = Points × Mult, Seen and Like alike:
-   *   rare      (Foil)        +rarePoints Points, first (before upgrades, combos, friends)
+   *   rare      (Foil)        +rarePoints Points, first (before upgrades, combos, hooks)
    *   trending  (Holographic) +trendingMult Mult, added to the other +Mult (streaks) before combos' ×Mult
-   *   viral     (Polychrome)  ×viralXMult, last (after friends, combos, bosses, retriggers)
+   *   viral     (Polychrome)  ×viralXMult, last (after combos, hooks, bosses, retriggers)
    */
   editions: { rarePoints: number; trendingMult: number; viralXMult: number };
 
@@ -394,10 +371,9 @@ export const BASE: Balance = {
   // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
-  // seal items pick 1 of the 6 (seals are stronger than editions)
-  deck: { perSuit: 13, ads: 12, choices: 6, packPosts: 8, picks: 3, sealPicks: 1 },
+  deck: { perSuit: 13, ads: 12 },
   // #motivation: +1 clout per like (Gold seal)
-  seals: { motivationBank: 1, chaosChance: 0.5 },
+  seals: { motivationBank: 1 },
   // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
   streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
   // Balatro's Stone +50 / Mult +4 / Lucky 1 in 5 +20 Mult, 1 in 15 $20, scaled to our Points
@@ -419,33 +395,21 @@ export const BASE: Balance = {
 
   run: { weeks: 3 },
 
-  items: {
-    // 3 at most (Balatro-like); the items bar shows the empty slots dashed
-    slots: 3, // Balatro-like: 3 items at most (a full bag takes no more)
-    // per item, by rarity: about 54% common, 34% uncommon, 11% rare, 1.6% legend (5 / 8 / 8 / 4 items)
-    rarityWeights: { common: 8, uncommon: 4, rare: 1.5, legend: 0.4 },
-  },
-
   skip: {
     cloutBase: 4,
     cloutPerWeek: 1,
     // category upgrades are off for now (weight 0)
-    kindWeights: { clout: 25, item: 25, category: 0, buff: 30 },
+    kindWeights: { clout: 25, category: 0, buff: 30 },
     buffSeenAdd: [4, 8],
     buffLikes: 2,
   },
 
-  bosses: { burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, mutedActive: 2, lateShiftSleep: 1, slumpMult: 0.75 },
+  bosses: { burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, lateShiftSleep: 1, slumpMult: 0.75 },
 
   packs: {
     kinds: {
       // prices in clout (Balatro-like: packs 4 / 6 / 8)
-      friends: { price: 4, weight: 2 },
       category: { price: 4, weight: 1 }, // the Boost pack: post upgrades
-      // Balatro's Arcana: editions, Rebrand, filters, used right away on posts the pack shows
-      edits: { price: 4, weight: 1 },
-      // Balatro's Spectral: seals and Go Viral, rarer and a card smaller
-      tags: { price: 4, weight: 0.5, sizeDelta: -1 },
     },
     tiers: {
       basic: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
@@ -473,16 +437,11 @@ export const BASE: Balance = {
     priceStep: 1,
     offers: 3,
     // category upgrades are off for now (weight 0)
-    offerKindWeights: { phone: 2, category: 0, friends: 3, items: 2.5 },
+    offerKindWeights: { phone: 2, category: 0 },
     packOffers: 3,
-    friendPrice: { common: 4, uncommon: 6, rare: 8 },
-    itemPrice: { common: 2, uncommon: 3, rare: 5, legend: 8 },
-    // unlimited refreshes, each one +5 more (friends can make the first ones free)
+    // unlimited refreshes, each one +1 more
     rerollBase: 3, rerollStep: 1, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
 
-  // 6 friends at most: they all sit in the story bar on top of the feed
-  // rarity shares kept from the old per-friend weights (24 commons ×0.6, 18 uncommons ×0.3, 18 rares ×0.1, your dad as a rare)
-  friends: { slots: 6, rarityWeights: { common: 0.66, uncommon: 0.25, rare: 0.08, legend: 0.01 }, unfriendValue: { common: 2, uncommon: 3, rare: 5 } },
 
 
   playables: {
@@ -520,15 +479,15 @@ export const BASE: Balance = {
     slotMin: 5,
     slotMax: 14,
     events: {
-      'bathroom.knock': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
-      'bathroom.legs': { seconds: 6, taps: 12, reward: [{ kind: 'sleep', amount: -12 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'sleep', amount: 15 } },
-      'bus.stop': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
-      'bus.ticket': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
+      'bathroom.knock': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
+      'bathroom.legs': { seconds: 6, taps: 12, reward: [{ kind: 'sleep', amount: -12 }, { kind: 'dopamine', targetPct: 0.06 }], gift: { pack: 0.25 }, penalty: { kind: 'sleep', amount: 15 } },
+      'bus.stop': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
+      'bus.ticket': { seconds: 7, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
       // taps = scratches (changes of direction without lifting the finger)
-      'couch.pet': { seconds: 7, taps: 16, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.08 } },
-      'couch.fight': { seconds: 6, taps: 6, reward: [{ kind: 'sleep', amount: -8 }, { kind: 'dopamine', targetPct: 0.08 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
-      'couch.still': { seconds: 5, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
-      'office.boss': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { item: 0.75, pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
+      'couch.pet': { seconds: 7, taps: 16, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.08 } },
+      'couch.fight': { seconds: 6, taps: 6, reward: [{ kind: 'sleep', amount: -8 }, { kind: 'dopamine', targetPct: 0.08 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.1 } },
+      'couch.still': { seconds: 5, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.1 }], gift: { pack: 0.25 }, penalty: { kind: 'sleep', amount: 12 } },
+      'office.boss': { seconds: 6, taps: 1, reward: [{ kind: 'dopamine', targetPct: 0.12 }], gift: { pack: 0.25 }, penalty: { kind: 'dopamine', targetPct: -0.12 } },
     },
   },
 

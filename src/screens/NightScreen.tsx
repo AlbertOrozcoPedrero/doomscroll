@@ -1,5 +1,4 @@
 import { ComboStack } from '../components/ComboStack';
-import { itemSellValue, unfriendValue } from '../game/shop';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
@@ -8,20 +7,14 @@ import { NightOptions } from '../components/NightOptions';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { DropZone, ZONE_COLORS, zoneSpan, zoneStyle, ZoneWords } from '../components/DropZone';
-import { DragGhost } from '../components/DragGhost';
-import { useDrag } from '../state/drag';
 import { Animated, AppState, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ads } from '../ads/AdService';
-import { FriendsPanel } from '../components/NightPanels';
 import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
-import { flyItem, ItemFlyLayer } from '../components/ItemFly';
-import { FriendNoticeLayer } from '../components/FriendNotice';
 import { usePrefs } from '../state/prefs';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
@@ -31,7 +24,6 @@ import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
 import { chainPostId } from '../game/hands';
 import { PostCard, postArt } from '../components/PostCard';
-import { DeckPickSheet } from '../components/DeckCards';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
@@ -139,12 +131,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const phase = useStore(store, (s) => s.phase);
   const prompt = useStore(store, (s) => s.prompt);
   const overlay = useStore(store, (s) => s.overlay);
-  const tab = useStore(store, (s) => s.tab);
   const lookDir = useStore(store, (s) => s.lookDir);
   const [menuFromLook, setMenuFromLook] = useState<'left' | 'right' | null>(null);
   const run = useRunStore.getState;
 
-  // the run's save can change mid-night (unfriend / reorder)
+  // the run's save can change mid-night (a playable ad's prize)
   useEffect(() => {
     if (A().save !== save) A().setSave(save);
   }, [save, A]);
@@ -205,12 +196,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const sideways = useRef(false);
   // where the top bar ends (posts start): kept current for the gesture handler
   const topRef = useRef(0);
-  // the bar's place (its drop zones go right above it), in this screen's coordinates
+  // this screen's place in the window (the hand moments are drawn in this screen's coordinates)
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [rootAt, setRootAt] = useState({ x: 0, y: 0 });
-  const [barRect, setBarRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const heldBar = useDrag((s) => s.drag);
-  const barRef = useRef<React.ComponentRef<typeof View>>(null);
   // ---- Seen hands: each scored hand plays its moment (queued); its 🧠 shows in the HUD once it lands ----
   const trackerRef = useRef<React.ComponentRef<typeof View>>(null);
   const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -220,25 +208,18 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const [handFrom, setHandFrom] = useState<Point>({ x: 18, y: 160 });
   const [handTo, setHandTo] = useState<Point>({ x: 40, y: 20 });
   const outroWaiting = useRef(false);
-  // measured when something is picked up (the phone slides in at the start of the night: measure it settled)
-  useEffect(() => {
-    if (heldBar) barRef.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => h > 0 && setBarRect({ x, y, w, h }));
-  }, [heldBar]);
-  const NIGHT_ZONE_H = 58;
-  // (until the bar has been measured: about where it is)
-  const nightZone = { position: 'absolute' as const, zIndex: 30, flexDirection: 'row' as const, top: Math.max(0, (barRect ? barRect.y - rootAt.y : insets.top + 60) - NIGHT_ZONE_H - 4), height: NIGHT_ZONE_H };
   const pan = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (e, g) => {
-          // not from the top bar: dragging a friend / an item down onto Sell / Use is theirs, not the feed's
+          // not from the top bar: a swipe that starts in the HUD isn't the feed's
           if (e.nativeEvent.pageY - g.dy <= topRef.current) return false;
           const v = canSwipe() && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
           if (v) sideways.current = false;
           return v;
         },
         onMoveShouldSetPanResponder: (e, g) => {
-          // a swipe that starts in the top bar (tabs, the friends bar) never looks away from the phone
+          // a swipe that starts in the top bar never looks away from the phone
           // (where it started = where the finger is now minus how far it moved: y0 isn't set yet here)
           const startY = e.nativeEvent.pageY - g.dy;
           const h = !A().isPaused() && startY > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
@@ -340,8 +321,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
   // ---- playable ads ----
   const prize = useStore(store, (s) => s.prize);
-  const deckPick = useStore(store, (s) => s.deckPick);
-  // a free pack right after a sheet closed (items): iOS can't present a modal while another is
+  // a free pack right after a sheet closed: iOS can't present a modal while another is
   // dismissing, so the pack opens a moment later (one pack after another stays on screen: no wait)
   const [shownPrize, setShownPrize] = useState<typeof prize>(null);
   useEffect(() => {
@@ -373,26 +353,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
   const current = night.posts[night.index];
-  // any item you get tonight (an event, a game, an item…) flies into the bag button;
-  // prize packs in the floating layout already fly their own
-  const packLayout = usePrefs((p) => p.packLayout);
   // bento layout: the 'what's active' banner becomes the bento's first tile (the HUD row goes away)
   const effectsLayout = usePrefs((p) => p.effectsLayout);
   const activeTile = useMemo(() => (effectsLayout === 'bento' ? <ActiveTile night={night} /> : undefined), [effectsLayout, night]);
-  const prevItems = useRef(night.items);
-  useEffect(() => {
-    const before = prevItems.current;
-    prevItems.current = night.items;
-    if (night.items.length <= before.length || (shownPrize && packLayout === 'floating')) return;
-    const left = [...before];
-    const added = night.items.filter((k) => {
-      const i = left.indexOf(k);
-      if (i < 0) return true;
-      left.splice(i, 1);
-      return false;
-    });
-    added.forEach((k, i) => flyItem(k, null, i * 160));
-  }, [night.items, shownPrize, packLayout]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
     () => ({
@@ -497,7 +460,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            itemsCount={night.items.length}
             footer={comboFooter}
             handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
             onOptions={postActions.options}
@@ -526,47 +488,16 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
           )}
-          {tab === 'friends' && (
-            <FriendsPanel
-              friends={save.friends}
-              slots={ctx.b.friends.slots}
-              width={W}
-              topOffset={topOffset}
-              onReorder={(o) => run().reorderFriends(o)}
-              onUnfriend={(id) => run().unfriend(id)}
-              unfriendValue={(id) => unfriendValue(save, id)}
-            />
-          )}
           {/* tap outside the active-effects dropdown to close it */}
           {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
-          {/* a feed item's pick: blocks the night under the HUD (its friends / items bar stays usable) */}
-          <DeckPickSheet
-            visible={overlay === 'deckPick' && !!deckPick}
-            itemKey={deckPick?.key ?? null}
-            deck={night.deck ?? []}
-            choices={deckPick?.choices ?? []}
-            picked={deckPick?.picked ?? []}
-            onToggle={(id) => A().toggleDeckPick(id)}
-            onConfirm={() => A().confirmDeckPick()}
-            onClose={() => A().close()}
-          />
           <Hud
             night={night}
             clout={save.clout}
             topInset={insets.top}
-            tab={tab}
-            friendsCount={save.friends.length}
-            friends={save.friends}
             hideBanner={effectsLayout === 'bento'}
-            friendSlots={ctx.b.friends.slots}
-            onReorderFriends={(o) => useRunStore.getState().reorderFriends(o)}
-            onUseItem={(i) => A().useItemFromBar(i)}
-            barRef={barRef}
             earnedRef={earnedRef}
             earnedShown={night.earned - flying}
             pulse={handPulse}
-            pickOpen={overlay === 'deckPick'}
-            onTab={(t) => A().setTab(t)}
             onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
             activeOpen={overlay === 'active'}
             onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
@@ -659,8 +590,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       <PackModal
         open={shownPrize ? { ...shownPrize, pack: shownPrize.queued ? { ...shownPrize.pack, name: `${shownPrize.pack.name} · ${shownPrize.queued} more after this` } : shownPrize.pack } : null}
         save={save}
-        installed={save.friends}
-        slots={ctx.b.friends.slots}
         onPick={(c) => A().pickPrize(c.key)}
         onDone={() => A().closePrize()}
       />
@@ -702,40 +631,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           </Pressable>
         </View>
       )}
-      {/* drop zones for what you drag from the bar: right above it (as in the shop). A friend: SELL. An item: USE
-          (2/3) and SELL (1/3); while a feed item's pick is open, SELL only */}
-      {(
-        <>
-          <DropZone
-            id="night-sell"
-            shows={(d) => d.kind === 'friend' || d.kind === 'item'}
-            onDrop={(d) => (d.kind === 'friend' ? A().sellFriend(d.id) : d.kind === 'item' ? A().sellItem(d.index) : undefined)}
-            style={[nightZone, zoneSpan(heldBar?.kind === 'item' && overlay !== 'deckPick' ? 'narrow' : 'full', W)]}
-          >
-            {({ hover, why, drag }) => (
-              <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-                <ZoneWords label="SELL" compact={drag.kind === 'item' && overlay !== 'deckPick'} value={`+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && night.items[drag.index] ? itemSellValue(save, night.items[drag.index]) : 0} 👑`} />
-              </View>
-            )}
-          </DropZone>
-          <DropZone
-            id="night-use"
-            shows={(d) => d.kind === 'item' && overlay !== 'deckPick'}
-            onDrop={(d) => d.kind === 'item' && A().useItemFromBar(d.index)}
-            style={[nightZone, zoneSpan('wide', W)]}
-          >
-            {({ hover, why }) => (
-              <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-                <ZoneWords label="USE" />
-              </View>
-            )}
-          </DropZone>
-        </>
-      )}
-      {/* what you hold follows your finger (the same card as in the shop) */}
-      <DragGhost save={save} />
-      <FriendNoticeLayer />
-      <ItemFlyLayer />
     </View>
   );
 }

@@ -63,7 +63,7 @@ export interface Summary {
   curve: NightPoint[];
   skipRate: number;
   buys: Record<string, number>;
-  final: { levels: number; friends: number; items: number };
+  final: { levels: number };
 }
 
 export function summarize(runs: RunRecord[]): Summary {
@@ -118,7 +118,7 @@ export function summarize(runs: RunRecord[]): Summary {
     curve,
     skipRate: r3(nights.filter((x) => x.skipped).length / Math.max(1, nights.length)),
     buys,
-    final: { levels: r2(mean(runs.map((r) => r.final.levels))), friends: r2(mean(runs.map((r) => r.final.friends.length))), items: r2(mean(runs.map((r) => r.final.items))) },
+    final: { levels: r2(mean(runs.map((r) => r.final.levels))) },
   };
 }
 

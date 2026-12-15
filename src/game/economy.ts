@@ -5,7 +5,6 @@ export const CLOUT = '👑';
 import { DEFAULT_LOCATION, locationOf, runBalance } from './locations';
 import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
-import { STARTER_FRIENDS } from './friends';
 import { newPlayerSeed } from './rng';
 import { startingDeck } from './deck';
 import { SaveData, TypeId, UpgradeId } from './types';
@@ -45,9 +44,9 @@ const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : rou
 export const upgradeCost = (id: UpgradeId, level: number, b: Balance) => cost(b.costs[id], level, b);
 export const categoryPerkCost = (level: number, b: Balance) => cost(b.costs.categoryPerk, level, b);
 
-/** The one way a level is written everywhere (upgrades, friends): "Lvl 2/5" */
+/** The one way a level is written everywhere (upgrades): "Lvl 2/5" */
 export const levelLabel = (level: number, max: number) => `Lvl ${level}/${max}`;
-/** Account upgrades that are offered (vouchers, Upgrade items, the Account list): all of them */
+/** Account upgrades that are offered (vouchers, the Account list): all of them */
 export const offeredUpgrades = (_b: Balance) => UPGRADES;
 
 export const upgradeMaxLevel = (id: UpgradeId, b: Balance) => UPGRADES.find((u) => u.id === id)?.maxLevel?.(b) ?? b.maxUpgradeLevel;
@@ -88,7 +87,7 @@ const fill = <K extends string>(keys: K[], v: number) => Object.fromEntries(keys
 export const defaultTypeRecord = (v: number) => fill(TYPE_IDS, v);
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
-    version: 7,
+    version: 8,
     deck: startingDeck(seed),
     seed,
     location: DEFAULT_LOCATION,
@@ -108,9 +107,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
       fellAsleep: 0,
       bestNight: 0,
     },
-    friends: [...STARTER_FRIENDS],
     shop: null,
-    items: [],
     nextNightBuffs: [],
     bossOrder: bossOrderFor(seed),
     history: [],

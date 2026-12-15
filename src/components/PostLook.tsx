@@ -272,7 +272,6 @@ export const SEAL_COLOR: Record<SealId, { bg: string; ink: string }> = {
   relatable: { bg: '#ff4d5e', ink: '#fff' },
   motivation: { bg: '#f2b51a', ink: '#2a1a00' },
   duet: { bg: '#3d7bff', ink: '#fff' },
-  chaos: { bg: '#9b5cff', ink: '#fff' },
 };
 export const hashtag = (s: SealId) => `#${SEALS[s].name.replace(/[^A-Za-z0-9]/g, '')}`;
 

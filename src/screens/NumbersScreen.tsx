@@ -1,7 +1,7 @@
 /**
  * The numbers (main menu): every rule and number that drives a run, read live from the run's balance
  * (difficulty + location), so it's always what the game really does. What each category gives and how
- * often it shows up, what a post can carry and the odds, items, friends, upgrades, the shop, packs,
+ * often it shows up, what a post can carry and the odds, upgrades, the shop, packs,
  * targets, playable ads and location events. For thinking about the balance, not for playing.
  */
 import { ReactNode } from 'react';
@@ -15,7 +15,6 @@ import { HAND_IDS, HAND_NAMES } from '../game/hands';
 import { TYPES_DISPLAY } from '../game/content';
 import { UPGRADES, upgradeMaxLevel } from '../game/economy';
 import { targetFor } from '../game/engine';
-import { itemInfo, ItemRarity, offeredItemKeys } from '../game/items';
 import { LOCATION_EVENTS } from '../game/locationEvents';
 import { LOCATION_MAP } from '../game/locations';
 import { MINIGAMES } from '../game/minigames';
@@ -96,18 +95,13 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
   const mults = counts(b.combo.mults);
   const windows = counts(b.combo.windows);
 
-  // ---- items ----
-  const rarities: ItemRarity[] = ['common', 'uncommon', 'rare', 'legend'];
-  const keys = offeredItemKeys(b);
-  const totalItemW = keys.reduce((a, k) => a + b.items.rarityWeights[itemInfo(k, b).rarity], 0);
-
   // ---- shop ----
   const offerShare = shares(b.shop.offerKindWeights);
   const packKinds = Object.entries(b.packs.kinds).filter(([, v]) => v.weight > 0) as [string, { price: number; weight: number }][];
   const packKindShare = shares(Object.fromEntries(packKinds.map(([k, v]) => [k, v.weight])) as Record<string, number>);
   const tierShare = shares(Object.fromEntries(Object.entries(b.packs.tiers).map(([k, v]) => [k, v.weightMult])) as Record<string, number>);
-  const KIND_NAME: Record<string, string> = { friends: 'Friend Requests', phone: 'Account Pack', items: 'Item Pack', category: 'Boost Pack' };
-  const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', category: 'Post upgrade', friends: 'Friend', items: 'Item' };
+  const KIND_NAME: Record<string, string> = { phone: 'Account Pack', category: 'Boost Pack' };
+  const OFFER_NAME: Record<string, string> = { phone: 'Account upgrade', category: 'Post upgrade' };
 
   const pe = b.playables;
   const firstPlayable = pe.chances[0] ?? 0;
@@ -139,7 +133,7 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           <Line label="Hyped" value={`+${b.editions.rarePoints} Points on [both] (Foil)`} />
           <Line label="Trending" value={`+${b.editions.trendingMult} Mult on [both] (Holographic)`} />
           <Line label="Viral" value={`[both] [mult:${b.editions.viralXMult}] after everything else (Polychrome)`} />
-          <Line label="Where from" value="Only from items that change posts of your feed (Glow Up, Hype It, Go Viral)" />
+          <Line label="Where from" value="Nothing gives them for now (the feed items that did were removed); an event action can still make a post one" />
         </Section>
 
         <Section title="Seen hands (posts you see in a row)">
@@ -159,28 +153,6 @@ export function NumbersScreen({ b, label, onBack }: { b: Balance; /** "Normal ·
           <Line label="For the next" value={windows.map((w) => `${w.v} post${w.v === 1 ? '' : 's'} ${pct(w.share)}`).join(' · ')} />
         </Section>
         )}
-
-        <Section title="Items">
-          <Table
-            head={['Rarity', 'Items', 'Each', 'Any of them', 'Price']}
-            flex={[1.1, 0.7, 1, 1.1, 0.8]}
-            rows={rarities.map((r) => {
-              const n = keys.filter((k) => itemInfo(k, b).rarity === r).length;
-              const w = b.items.rarityWeights[r];
-              return [r, `${n}`, pct(w / totalItemW, 1), pct((w * n) / totalItemW, 1), `${b.shop.itemPrice[r]}`];
-            })}
-          />
-          {rarities.map((r) => (
-            <Line key={r} label={r} value={keys.filter((k) => itemInfo(k, b).rarity === r).map((k) => itemInfo(k, b).name).join(', ')} />
-          ))}
-          <Note text="Every source (item offers, Item packs, skip rewards, events) uses these odds. No bag limit." />
-        </Section>
-
-        <Section title="Friends">
-          <Line label="Odds by rarity" value={`common ${pct(b.friends.rarityWeights.common)} · uncommon ${pct(b.friends.rarityWeights.uncommon)} · rare ${pct(b.friends.rarityWeights.rare)} · legend ${pct(b.friends.rarityWeights.legend)} of friend offers; every friend of a rarity has the same chance`} />
-          <Line label="Friend price" value={`${b.shop.friendPrice.common} / ${b.shop.friendPrice.uncommon} / ${b.shop.friendPrice.rare}; removing gives ${b.friends.unfriendValue.common} / ${b.friends.unfriendValue.uncommon} / ${b.friends.unfriendValue.rare} (legends like rares)`} />
-          <Line label="Each friend once" value="friends don't level up: a friend you have is never offered again" />
-        </Section>
 
         <Section title="Account upgrades">
           <Table

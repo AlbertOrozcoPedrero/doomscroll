@@ -7,12 +7,11 @@ import { migrateSave, SAVE_VERSION } from '../storage';
 
 describe('save migration', () => {
   it('a save from this version is kept, with defaults for what it lacks', () => {
-    const s = { ...newSave(3), clout: 42, friends: ['pets-see'] };
+    const s = { ...newSave(3), clout: 42 };
     const { stats: _s, ...partial } = s;
     const m = migrateSave(partial);
     expect(m.version).toBe(SAVE_VERSION);
     expect(m.clout).toBe(42);
-    expect(m.friends).toEqual(['pets-see']);
     expect(m.stats).toEqual(newSave().stats);
   });
 
@@ -28,18 +27,17 @@ describe('save migration', () => {
     expect((m as unknown as Record<string, unknown>).batteryPct).toBeUndefined();
   });
 
-  it('a v6 save (before the friends / items cleanup) starts a new run', () => {
-    const m = migrateSave({ ...newSave(5), version: 6, day: 9, friends: ['pets-see'], items: ['espresso'] } as never);
+  it('a v7 save (with the old friends and items) starts a new run, without them', () => {
+    const m = migrateSave({ ...newSave(5), version: 7, day: 9, friends: ['pets-see'], items: ['espresso'] } as never);
     expect(m.day).toBe(1);
-    expect(m.friends).toEqual([]);
-    expect(m.items).toEqual([]);
+    expect((m as unknown as Record<string, unknown>).friends).toBeUndefined();
+    expect((m as unknown as Record<string, unknown>).items).toBeUndefined();
   });
 
-  it('friends, items and packs the game doesn\'t have are dropped', () => {
-    const s = { ...newSave(3), friends: ['pets-see', 'gone-friend'], items: ['espresso', 'gone-item'] };
-    const m = migrateSave(s);
-    expect(m.friends).toEqual(['pets-see']);
-    expect(m.items).toEqual(['espresso']);
+  it('packs the game doesn\'t have are dropped', () => {
+    const s0 = newSave(3);
+    const s = { ...s0, shop: { day: 1, rerolls: 0, offers: [], packs: [{ id: 'a', packId: 'category', sold: false }, { id: 'b', packId: 'friends', sold: false }] } };
+    expect(migrateSave(s).shop!.packs.map((p) => p.id)).toEqual(['a']);
   });
 
   it('a save with an unknown location goes back to bed', () => {

@@ -3,7 +3,7 @@ import type { HandId } from '../hands';
  * Balance simulation lab: the run player.
  *
  * Plays whole runs (nights + mornings) with a Policy (a bot) making every decision a player makes:
- * per post (like / items / play), free packs and prizes,
+ * per post (like / play), free packs and prizes,
  * the morning shop (offers, packs, vouchers, refresh) and skipping nights.
  *
  * Every decision is logged as a `Decision` with the same shape real-player telemetry will use later
@@ -26,8 +26,6 @@ import {
   startNight,
   tick,
 } from '../engine';
-import { applyActions } from '../events';
-import { FRIEND_MAP } from '../friends';
 import { newSave } from '../economy';
 import { rngFor, Rng } from '../rng';
 import { bossFor, isBossNight, skipNight, skipRewardFor, totalNights, weekOf, weekdayOf } from '../run';
@@ -38,15 +36,11 @@ import {
   Choice,
   closePack,
   ensureShop,
-  friendsFull,
   giftPack,
   offerCost,
   PACK_MAP,
   packCost,
   pickFromPack,
-  isTarot,
-  tarotTargets,
-  useFromPack,
   prizeChoices,
   refreshesLeft,
   reroll,
@@ -57,10 +51,8 @@ import { NightState, SaveData, UpgradeId } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
 export const COMPONENTS = [
-  'friends',
   'boosts',
   'vouchers',
-  'items',
   'packs',
   'refresh',
   'minigames',
@@ -69,10 +61,8 @@ export const COMPONENTS = [
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
-  friends: 'Friends',
   boosts: 'Boosts (category levels)',
   vouchers: 'Vouchers (account)',
-  items: 'Items',
   packs: 'Buying packs',
   refresh: 'Shop refresh',
   minigames: 'Playable ads',
@@ -107,12 +97,11 @@ export type DecisionType =
   | 'gift.pick'
   | 'night.skip'
   | 'night.play'
-  | 'item.use'
   | 'minigame';
 export interface Decision {
   t: DecisionType;
   day: number;
-  /** What was picked: offer kind:key, pack id, item key, 'won'/'lost' … */
+  /** What was picked: offer kind:key, pack id, 'won'/'lost' … */
   key: string;
   kind?: string;
   cost?: number;
@@ -125,7 +114,7 @@ export interface Decision {
 export interface ShopOption {
   id: string;
   type: 'offer' | 'pack' | 'voucher' | 'refresh';
-  /** offer / card kind (friends, items, feed, category, phone) or pack kind */
+  /** offer / card kind (category, phone) or pack kind */
   kind: string;
   key: string;
   cost: number;
@@ -133,8 +122,6 @@ export interface ShopOption {
 
 export interface CardPick {
   key: string;
-  /** a friend to replace when the friend bar is full */
-  replaceIndex?: number;
 }
 
 export interface Env {
@@ -154,7 +141,7 @@ export interface Env {
 export interface Policy {
   id: string;
   label: string;
-  /** One post: anything but swiping (like, items…). Return the night after. */
+  /** One post: anything but swiping (like…). Return the night after. */
   onPost(ctx: Ctx, n: NightState, env: Env, save: SaveData): NightState;
   /** Go to sleep now (before the next swipe)? */
   /** Play the playable ad on screen? */
@@ -187,8 +174,6 @@ export interface NightRecord {
   hands?: Partial<Record<HandId, number>>;
   handBrains?: number;
   bank: number;
-  friends: number;
-  items: number;
   /** how many category / feed / account levels the save has */
   levels: number;
 }
@@ -205,7 +190,7 @@ export interface RunRecord {
   diedReason: string | null;
   nights: NightRecord[];
   decisions: Decision[];
-  final: { friends: string[]; items: number; clout: number; levels: number };
+  final: { clout: number; levels: number };
 }
 
 // ---------- helpers ----------
@@ -216,8 +201,6 @@ export const levelsOf = (s: SaveData) =>
 
 /** Is a pack / offer / card of this kind allowed with these components off? */
 export function kindAllowed(kind: string, off: Set<Component>): boolean {
-  if (kind === 'friends') return !off.has('friends');
-  if (kind === 'items' || kind === 'edits' || kind === 'tags') return !off.has('items'); // (Edit / Hashtag packs: feed items)
   if (kind === 'category') return !off.has('boosts');
   if (kind === 'phone') return !off.has('vouchers');
   return true;
@@ -250,35 +233,8 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
   return out;
 }
 
-/** The friend to drop for a new one: the weakest (lowest level, commons first), never the starter. */
-export function weakestFriendIndex(s: SaveData): number {
-  const rank = { common: 0, uncommon: 1, rare: 2, legend: 3 } as Record<string, number>;
-  let best = -1;
-  let bestScore = Infinity;
-  s.friends.forEach((id, i) => {
-    const f = FRIEND_MAP[id];
-    if (!f || f.starter) return;
-    const score = rank[f.rarity];
-    if (score < bestScore) (bestScore = score), (best = i);
-  });
-  return best;
-}
-
-/** Can this card be taken as it is (friends: room, or a level up of one you have)? */
-export function cardUsable(s: SaveData, c: Choice): boolean {
-  if (c.kind !== 'friends') return true;
-  if (s.friends.includes(c.key)) return false;
-  return !friendsFull(s) || weakestFriendIndex(s) >= 0;
-}
-
-/** Cards a bot may take (allowed + usable) */
-export const allowedCards = (s: SaveData, choices: Choice[], off: Set<Component>) => choices.filter((c) => kindAllowed(c.kind, off) && cardUsable(s, c));
-
-/** Fill in the replace index for friends when the bar is full */
-export function withReplace(s: SaveData, c: Choice): CardPick {
-  if (c.kind === 'friends' && friendsFull(s) && !s.friends.includes(c.key)) return { key: c.key, replaceIndex: weakestFriendIndex(s) };
-  return { key: c.key };
-}
+/** Cards a bot may take (allowed) */
+export const allowedCards = (_s: SaveData, choices: Choice[], off: Set<Component>) => choices.filter((c) => kindAllowed(c.kind, off));
 
 // ---------- the night ----------
 interface NightOut {
@@ -286,15 +242,14 @@ interface NightOut {
   save: SaveData;
 }
 
-/** Cards from a free pack / prize: items go to tonight's bag, the rest to the save right away. */
+/** Cards from a free pack / prize: to the save right away. */
 function takeCards(ctx: Ctx, n: NightState, save: SaveData, choices: Choice[], picks: number, policy: Policy, env: Env, t: DecisionType, log?: Decision[]): NightOut {
   const allowed = allowedCards(save, choices, env.off);
   const taken = policy.pickCards(save, allowed, picks, env).slice(0, picks);
   for (const pk of taken) {
     const c = allowed.find((x) => x.key === pk.key);
     if (!c) continue;
-    if (c.kind === 'items') n = applyActions(ctx, n, [{ kind: 'item', key: c.key }], 'sim', { log: false });
-    else save = applyChoice(save, c, pk.replaceIndex);
+    save = applyChoice(save, c);
     log?.push({ t, day: n.day, key: `${c.kind}:${c.key}`, kind: c.kind, options: choices.map((x) => `${x.kind}:${x.key}`) });
   }
   return { night: n, save };
@@ -314,7 +269,7 @@ function openGifts(ctx: Ctx, n: NightState, save: SaveData, policy: Policy, env:
 
 /**
  * Plays one night. `log` collects decisions (left out in rollouts).
- * Returns the ended night and the save (friends / upgrades taken mid-night land in it right away).
+ * Returns the ended night and the save (upgrades taken mid-night land in it right away).
  */
 export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decision[]): NightOut {
   const ctx = ctxFromSave(save);
@@ -337,9 +292,7 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
       if (won && !n.ended) ({ night: n, save } = takeCards(ctx, n, save, prizeChoices(save, post.id), ctx.b.playables.winPicks, policy, env, 'prize.pick', log));
       if (n.ended) break;
     }
-    const items = n.items.length;
     n = policy.onPost(ctx, n, env, save);
-    if (log && n.items.length < items) log.push({ t: 'item.use', day: n.day, key: 'item', kind: 'item' });
     ({ night: n, save } = openGifts(ctx, n, save, policy, env, log));
     if (n.ended) break;
     n = tick(ctx, n, env.p.secondsPerPost);
@@ -378,9 +331,7 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
         const picks = policy.pickCards(s, allowedCards(s, op.choices, env.off), op.picksLeft, env).slice(0, op.picksLeft);
         for (const pk of picks) {
           if (!s.openPack) break;
-          const card = op.choices.find((c) => c.key === pk.key);
-          // tarot cards are used on the posts the pack shows (never kept)
-          const next = card && isTarot(card) ? useFromPack(s, pk.key, tarotTargets(s, pk.key)) : pickFromPack(s, pk.key, pk.replaceIndex);
+          const next = pickFromPack(s, pk.key);
           if (next !== s) log.push({ t: 'pack.pick', day: s.day, key: `${op.pack.kind}:${pk.key}`, kind: op.pack.kind, options: op.choices.map((c) => `${c.kind}:${c.key}`) });
           s = next;
         }
@@ -411,7 +362,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       const r = skipRewardFor(save);
       save = skipNight(save);
       decisions.push({ t: 'night.skip', day, key: r.kind });
-      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, combos: 0, bank: save.clout, friends: save.friends.length, items: save.items.length, levels: levelsOf(save) });
+      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, combos: 0, bank: save.clout, levels: levelsOf(save) });
       continue;
     }
     const played = playNight(save, policy, env, decisions);
@@ -433,8 +384,6 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       hands: (r.hands ?? []).reduce<Partial<Record<HandId, number>>>((a, h) => ({ ...a, [h.id]: (a[h.id] ?? 0) + 1 }), {}),
       handBrains: (r.hands ?? []).reduce((a, h) => a + h.extra, 0),
       bank: save.clout,
-      friends: save.friends.length,
-      items: save.items.length,
       levels: levelsOf(save),
     });
     if (!r.passed) {
@@ -455,7 +404,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
     diedReason,
     nights,
     decisions,
-    final: { friends: save.friends, items: save.items.length, clout: save.clout, levels: levelsOf(save) },
+    final: { clout: save.clout, levels: levelsOf(save) },
   };
 }
 

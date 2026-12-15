@@ -24,33 +24,18 @@ import {
   revive,
   startNight,
   tick,
-  useItem,
-  useDeckItem,
-  deckItemChoices,
 } from '../game/engine';
-import { applyActions } from '../game/events';
-import { itemDeckChange, itemGrant, itemInfo } from '../game/items';
-import { changes, deckPicks } from '../game/deck';
-import { rngFor } from '../game/rng';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
-import { applyChoice, applyGrant, giftPack, itemSellValue, OpenPack, PRIZE_PACK, prizeChoices, unfriend, unfriendValue } from '../game/shop';
+import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
-export type NightTab = 'foryou' | 'friends';
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'items' | 'options' | 'active' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize' | 'deckPick';
+export type NightOverlay = null | 'options' | 'active' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
 
-/** A deck item being used (overlay 'deckPick'): its bag index, the posts it shows and the ones you picked */
-export interface DeckPick {
-  index: number;
-  key: string;
-  choices: string[];
-  picked: string[];
-}
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
-/** float: "+N 🧠" (with an icon label), or `text` instead of the number (a gift: "🔋 Power Bank") */
+/** float: "+N 🧠" (with an icon label), or `text` instead of the number ("+3 👑") */
 export type Fx = { type: 'float'; amount: number; label?: string; text?: string } | { type: 'haptic'; kind: HapticKind };
 
 export interface NightDeps {
@@ -103,13 +88,10 @@ export interface NightStoreState {
   /** why the night ended, while the "stay awake" offer is up */
   prompt: NightEnd | null;
   overlay: NightOverlay;
-  tab: NightTab;
   /** Looking around (overlay 'look'): the side the phone was moved to */
   lookDir: 'left' | 'right';
   /** A won playable ad's offers or a free pack (overlay 'prize') */
   prize: Prize | null;
-  /** A deck item being used (overlay 'deckPick') */
-  deckPick: DeckPick | null;
   /** Tonight's location event, while it runs */
   event: ActiveEvent | null;
   eventToast: EventToast | null;
@@ -121,27 +103,15 @@ export interface NightStoreState {
   /** swiping and idle drowsiness are frozen */
   isPaused(): boolean;
 
-  /** the run's save changed mid-night (install / uninstall / unfriend / reorder) */
+  /** the run's save changed mid-night (a playable ad's prize) */
   setSave(save: SaveData): void;
   introDone(): void;
   tick(seconds: number): void;
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
-  useItem(index: number): void;
-  /** Use an item straight from the items bar (next to friends): same as useItem, without the items sheet */
-  useItemFromBar(index: number): void;
-  /** Sell an item from the bar (dragged onto Sell): half its price in clout. Also while a feed item's pick is open */
-  sellItem(index: number): void;
-  /** Sell (unfriend) a friend from the bar (dragged onto Sell): their unfriend value in clout. Also while a pick is open */
-  sellFriend(id: string): void;
-  /** Deck item pick: tap a post to pick / unpick it (up to balance.deck.picks; only posts it would change) */
-  toggleDeckPick(cardId: string): void;
-  /** Use the deck item on the picked posts (the item is used up); closing the pick instead keeps the item */
-  confirmDeckPick(): void;
   open(o: Exclude<NightOverlay, null>): void;
   close(): void;
-  setTab(t: NightTab): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
   look(dir: 'left' | 'right'): void;
   /** Start tonight's location event if its post has come (called after the intro and each swipe) */
@@ -175,23 +145,19 @@ export interface NightStoreState {
 
 export type NightStore = StoreApi<NightStoreState>;
 
-const tabCount = (s: Pick<NightStoreState, 'tab' | 'save' | 'night'>) =>
-  s.tab === 'friends' ? s.save.friends.length : 1;
-
-export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Partial<Pick<NightStoreState, 'night' | 'phase' | 'overlay' | 'tab'>>): NightStore {
+export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Partial<Pick<NightStoreState, 'night' | 'phase' | 'overlay'>>): NightStore {
   const fx = deps.fx ?? (() => {});
   const adReady = deps.adReady ?? (() => false);
 
   return createStore<NightStoreState>()((set, get) => {
     const editSave = deps.editSave ?? ((fn: (s: SaveData) => SaveData) => get().setSave(fn(get().save)));
-    /** Apply a new night state + everything that follows from it (end of night, emptied tab). */
+    /** Apply a new night state + everything that follows from it (end of night, free packs). */
     const commit = (night: NightState) => {
       const s = get();
       const patch: Partial<NightStoreState> = { night };
       if (night.ended && s.phase === 'playing') {
         const out = endOutcome(s.ctx, night, adReady('stay_awake'))!;
         patch.overlay = null;
-        patch.tab = 'foryou';
         if (out.kind === 'prompt') {
           patch.phase = 'prompt';
           patch.prompt = out.reason;
@@ -203,8 +169,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
       }
       set(patch);
-      const t = get();
-      if (tabCount(t) === 0) set({ tab: 'foryou' });
       if (night.pendingPacks?.length) get().openNextPack();
     };
     /** Run an engine action on the current night; returns [before, after] or null if nothing changed. */
@@ -214,12 +178,6 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       const next = fn(night, ctx);
       if (next === night) return null;
       commit(next);
-      // gifts: a float for each item that landed in the bag
-      if (next.items.length > night.items.length) {
-        const added = next.items.slice();
-        for (const k of night.items) added.splice(added.indexOf(k), 1);
-        for (const k of added) fx({ type: 'float', amount: 0, text: `${itemInfo(k).icon} ${itemInfo(k).name}` });
-      }
       return [night, next];
     };
 
@@ -238,7 +196,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       set({ event: null, lastEvent: { id: s.event.id, won, at: Date.now() } });
       const r = act((n, ctx) => resolveLocationEvent(ctx, n, won));
       const gift = r?.[1].locEvent?.gift;
-      const giftText = gift?.item ? `${itemInfo(gift.item).icon} ${itemInfo(gift.item).name}` : gift?.pack ? `📦 a free ${PACK_NAMES[gift.pack] ?? 'pack'}` : '';
+      const giftText = gift?.pack ? `📦 a free ${PACK_NAMES[gift.pack] ?? 'pack'}` : '';
       const effect = !t ? '' : won ? [...t.reward.map((e) => describePlayable(eventRoll(e, s.night.target))), giftText].filter(Boolean).join(' + ') : describePlayable(eventRoll(t.penalty, s.night.target));
       set({ eventToast: { won, text: won ? def?.wonText ?? 'Done!' : def?.lostText ?? 'Too late!', effect } });
       get().openNextPack();
@@ -256,10 +214,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       phase: init?.phase ?? 'intro',
       prompt: null,
       overlay: init?.overlay ?? null,
-      tab: init?.tab ?? 'foryou',
       lookDir: 'right',
       prize: null,
-      deckPick: null,
       event: null,
       eventToast: null,
       swipeLock: null,
@@ -267,12 +223,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
 
       isPaused: () => {
         const s = get();
-        return s.phase !== 'playing' || s.overlay !== null || s.tab !== 'foryou' || !!s.night.ended;
+        return s.phase !== 'playing' || s.overlay !== null || !!s.night.ended;
       },
 
       setSave: (next) => {
         set({ save: next, ctx: ctxFromSave(next) });
-        if (tabCount(get()) === 0) set({ tab: 'foryou' });
       },
 
       introDone: () => {
@@ -329,101 +284,14 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
-      sellItem: (index) => {
-        const s = get();
-        const key = s.night.items[index];
-        // while playing: nothing open, or a feed item's pick (you may need the room)
-        if (!key || s.phase !== 'playing' || s.night.ended || (s.overlay !== null && s.overlay !== 'deckPick')) return;
-        // the item you're picking for can't be sold from under the pick
-        if (s.overlay === 'deckPick' && s.deckPick?.index === index) return;
-        const value = itemSellValue(s.save, key);
-        const items = s.night.items.filter((_, i) => i !== index);
-        // the pick points at a bag index: it moves down if the sold item was before it
-        const dp = s.deckPick && s.deckPick.index > index ? { ...s.deckPick, index: s.deckPick.index - 1 } : s.deckPick;
-        set({ night: { ...s.night, items }, deckPick: dp });
-        editSave((sv) => ({ ...sv, clout: sv.clout + value }));
-        fx({ type: 'float', amount: 0, text: `+${value} 👑` });
-        fx({ type: 'haptic', kind: 'success' });
-      },
-      sellFriend: (id) => {
-        const s = get();
-        if (!s.save.friends.includes(id) || s.phase !== 'playing' || s.night.ended || (s.overlay !== null && s.overlay !== 'deckPick')) return;
-        const value = unfriendValue(s.save, id);
-        editSave((sv) => unfriend(sv, id));
-        fx({ type: 'float', amount: 0, text: `+${value} 👑` });
-        fx({ type: 'haptic', kind: 'success' });
-      },
-      useItemFromBar: (index) => {
-        const s = get();
-        // only while playing, nothing else open
-        if (s.phase !== 'playing' || s.night.ended || s.overlay !== null) return;
-        set({ overlay: 'items' });
-        get().useItem(index);
-        if (get().overlay === 'items') set({ overlay: null });
-      },
-      useItem: (index) => {
-        if (get().overlay !== 'items') return;
-        const key = get().night.items[index];
-        // deck items (Glow Up, Go Viral, Rebrand): show the posts to pick from first; the item is only used on confirm
-        if (key && itemDeckChange(key)) {
-          const { ctx, night } = get();
-          const choices = deckItemChoices(ctx, night, index);
-          if (!choices.length) return;
-          set({ overlay: 'deckPick', deckPick: { index, key, choices, picked: [] } });
-          return;
-        }
-        set({ overlay: null });
-        // friend / upgrade grants change your save (like a pick from a pack): random friends or upgrade levels
-        const grant = key ? itemGrant(key, get().ctx.b) : null;
-        let got: string[] = [];
-        if (grant) {
-          const { night, save } = get();
-          const r = applyGrant(save, grant, rngFor(save.seed, 'grant', night.day, night.seenCount, index, night.eventSeq ?? 0));
-          got = r.got;
-          editSave(() => r.save);
-        }
-        if (act((n, ctx) => useItem(ctx, n, index, got))) {
-          // who you got / what levelled up (a proper animation comes later)
-          for (const g of got) fx({ type: 'float', amount: 0, text: g });
-          fx({ type: 'haptic', kind: 'success' });
-        }
-      },
-      toggleDeckPick: (cardId) => {
-        const s = get();
-        const dp = s.deckPick;
-        if (s.overlay !== 'deckPick' || !dp || !dp.choices.includes(cardId)) return;
-        if (dp.picked.includes(cardId)) return set({ deckPick: { ...dp, picked: dp.picked.filter((id) => id !== cardId) } });
-        const ch = itemDeckChange(dp.key);
-        const card = s.night.deck?.find((c) => c.id === cardId);
-        if (!ch || !card || !changes(card, ch) || dp.picked.length >= deckPicks(ch, s.ctx.b)) return;
-        set({ deckPick: { ...dp, picked: [...dp.picked, cardId] } });
-        fx({ type: 'haptic', kind: 'light' });
-      },
-      confirmDeckPick: () => {
-        const s = get();
-        const dp = s.deckPick;
-        if (s.overlay !== 'deckPick' || !dp || !dp.picked.length) return;
-        set({ overlay: null, deckPick: null });
-        if (act((n, ctx) => useDeckItem(ctx, n, dp.index, dp.picked))) {
-          fx({ type: 'haptic', kind: 'success' });
-        }
-        afterOverlay();
-      },
       open: (o) => {
         const s = get();
         if (s.phase !== 'playing' || s.night.ended) return;
         set({ overlay: o });
       },
       close: () => {
-        // closing a deck pick keeps the item
-        set({ overlay: null, deckPick: null });
+        set({ overlay: null });
         afterOverlay();
-      },
-      setTab: (t) => {
-        const s = get();
-        if (t !== 'foryou' && tabCount({ ...s, tab: t }) === 0) return;
-        set({ tab: t });
-        if (t === 'foryou') afterOverlay();
       },
       look: (dir) => {
         const s = get();
@@ -434,8 +302,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       maybeStartEvent: () => {
         const s = get();
         const ev = s.night.locEvent;
-        // never while something else is on screen (a pack opening, a playable ad, a sheet, another tab): it waits until it's closed
-        if (s.event || s.phase !== 'playing' || s.night.ended || s.overlay !== null || s.tab !== 'foryou' || !ev || ev.result || s.night.index < ev.at) return;
+        // never while something else is on screen (a pack opening, a playable ad, a sheet): it waits until it's closed
+        if (s.event || s.phase !== 'playing' || s.night.ended || s.overlay !== null || !ev || ev.result || s.night.index < ev.at) return;
         const t = s.ctx.b.locationEvents.events[ev.id];
         if (!t) return;
         const now = Date.now();
@@ -499,9 +367,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (s.overlay !== 'prize' || !pz || pz.picksLeft <= 0 || pz.taken.includes(key)) return;
         const choice = pz.choices.find((c) => c.key === key);
         if (!choice) return;
-        // items go to tonight's bag (the save's items are tonight's when the night is banked)
-        if (choice.kind === 'items') act((n, ctx) => applyActions(ctx, n, [{ kind: 'item', key }], `🎒 ${itemInfo(key).name}`, { log: false }));
-        else editSave((sv) => applyChoice(sv, choice));
+        editSave((sv) => applyChoice(sv, choice));
         fx({ type: 'haptic', kind: 'success' });
         const left = pz.picksLeft - 1;
         if (left <= 0) {

@@ -1,13 +1,12 @@
 /**
- * Share bonuses and like extras: 🧠, less sleepiness, "the next [X] post", a free item, a free pack.
+ * Share bonuses and like extras: 🧠, less sleepiness, "the next [X] post", a free pack.
  * Free packs open with the pack flow, one after another, and never during a location event.
  */
 import { combo, makeNight, makeSave } from '../../../test/fixtures';
 import { ctxFromSave, nextPost } from '../../game/engine';
-import { itemStacks } from '../../game/items';
 import { giftPack } from '../../game/shop';
 
-const save = makeSave({ friends: ['food-see'] });
+const save = makeSave();
 
 describe('"the next [X] post"', () => {
   it('waits however long it takes, lands once, then it is gone', () => {
@@ -29,18 +28,11 @@ describe('"the next [X] post"', () => {
 
 describe('free packs', () => {
   it('have the same kind of cards as the shop pack', () => {
-    for (const id of ['category', 'edits', 'friends', 'friends-viral', 'tags-trending']) {
+    for (const id of ['category', 'category-trending', 'category-viral']) {
       const open = giftPack(save, id, `t-${id}`)!;
       expect(open.choices.length).toBeGreaterThan(0);
-      // (Edit / Hashtag cards are items)
-      expect(open.choices.every((c) => c.kind === (['edits', 'tags'].includes(open.pack.kind) ? 'items' : open.pack.kind))).toBe(true);
+      expect(open.choices.every((c) => c.kind === open.pack.kind)).toBe(true);
     }
   });
 });
 
-describe('the bag', () => {
-  it('stacks the same item', () => {
-    const st = itemStacks(['espresso', 'likecoupon', 'espresso']);
-    expect(st.find((x) => x.key === 'espresso')).toEqual({ key: 'espresso', count: 2, index: 0 });
-  });
-});

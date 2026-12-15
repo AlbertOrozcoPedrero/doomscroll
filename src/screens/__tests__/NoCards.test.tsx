@@ -1,13 +1,11 @@
-/** The shop as the game ships today: no friends, no items (tests load samples in test/setup.js; this file drops them). */
+/** The shop as the game ships today: Boosts, Boost packs and the week's vouchers. */
 import { act, render } from '@testing-library/react-native';
 import { HomeScreen } from '../HomeScreen';
 import { ensureShop, GOING_VIRAL, PACK_MAP } from '../../game/shop';
-import { unloadSampleCards } from '../../game/testing/samples';
 import { makeSave } from '../../../test/fixtures';
 
 jest.useFakeTimers();
-beforeAll(() => unloadSampleCards());
-const shopFor = (seed: number) => ensureShop(makeSave({ seed, day: 2, friends: [], items: [], history: ['played'] }));
+const shopFor = (seed: number) => ensureShop(makeSave({ seed, day: 2, history: ['played'] }));
 
 it('only Boosts and Boost packs are offered (and the week\'s vouchers); Going Viral shows up', () => {
   let viral = false;
@@ -20,7 +18,7 @@ it('only Boosts and Boost packs are offered (and the week\'s vouchers); Going Vi
   expect(viral).toBe(true);
 });
 
-it.each([3, 7, 11])('the shop renders with no cards (seed %i; 3 has Going Viral)', async (seed) => {
+it.each([3, 7, 11])('the shop renders (seed %i; 3 has Going Viral)', async (seed) => {
   const save = shopFor(seed);
   const r = await render(<HomeScreen save={save} onStart={() => {}} />);
   await act(async () => void jest.advanceTimersByTime(100));

@@ -3,7 +3,7 @@
  * (each once), Refresh, then empty squares to fill the screen. Gapless, a thin line between tiles; the shop's
  * background (assets/shop/bg@2x.png) shows through the tiles' see-through colours.
  *
- * Tap a tile: its details. Drag it onto your friends / items bar to buy it (the screen shows BUY there): with
+ * Tap a tile: its details. Drag it up onto your profile to buy it (the screen shows BUY there): with
  * nothing to scroll, a drag starts as soon as the finger moves (a short hold picks it up too).
  */
 import { useMemo, useState } from 'react';
@@ -112,7 +112,7 @@ export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh
         )}
         {o.sold && (
           <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-            <Text style={styles.stamp}>{o.kind === 'friends' ? 'SENT' : 'SOLD'}</Text>
+            <Text style={styles.stamp}>SOLD</Text>
           </View>
         )}
       </DragSource>

@@ -51,8 +51,7 @@ describe('clout', () => {
   });
 
   it('prices are in clout (Balatro-like)', () => {
-    expect(BASE.shop.friendPrice).toEqual({ common: 4, uncommon: 6, rare: 8 });
-    expect(BASE.shop.itemPrice.legend).toBe(8);
+    expect(BASE.packs.kinds.category.price).toBe(4);
     expect(BASE.shop.priceStep).toBe(1);
   });
 });

@@ -56,13 +56,12 @@ describe('bosses are data (bosses.ts → effect)', () => {
   it('every boss has an effect: hooks and / or rules', () => {
     for (const b of BOSSES) {
       const e = bossEffect(b.id, BASE, newSave(1));
-      expect(!!e.hooks || e.friendsActive !== undefined).toBe(true);
+      expect(!!e.hooks).toBe(true);
     }
     expect(bossEffect(null, BASE, newSave(1))).toEqual({});
   });
 
-  it('Muted: only the leftmost friends work; Late Shift: more sleepiness per post', () => {
-    expect(bossEffect('muted', BASE, newSave(1)).friendsActive).toBe(BASE.bosses.mutedActive);
+  it('Late Shift: more sleepiness per post', () => {
     expect(bossEffect('lateshift', BASE, newSave(1)).hooks.sleepFlat()).toBe(BASE.bosses.lateShiftSleep);
   });
 

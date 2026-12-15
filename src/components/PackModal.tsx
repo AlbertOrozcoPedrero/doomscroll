@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EffectArt } from './EffectArt';
-import { Glyph, IconText, UpgradeGlyph } from './Icons';
+import { IconText, UpgradeGlyph } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { FRIEND_MAP } from '../game/friends';
 import { Choice, describeChange, PackDef, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
 import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
-import { FriendAvatar, FriendButton, FriendRow, RarityBadge } from './Friends';
+import { RarityBadge } from './RarityBadge';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, PackArt, packAura } from './PackArt';
@@ -23,9 +21,7 @@ import type { OpenPack } from '../game/shop';
 interface Props {
   open: OpenPack | null;
   save: SaveData;
-  installed: string[];
-  slots: number;
-  onPick: (choice: Choice, replaceIndex?: number) => void;
+  onPick: (choice: Choice) => void;
   onDone: () => void;
 }
 
@@ -63,7 +59,7 @@ export function PackReveal({ pack, onDone }: { pack: PackDef | null; onDone: () 
   );
 }
 
-function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
+function PackFlow({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
   const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
   const layout = usePrefs((p) => p.packLayout);
   return (
@@ -71,13 +67,11 @@ function PackFlow({ open, save, installed, slots, onPick, onDone }: Props & { op
       {phase === 'reveal' ? (
         <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
       ) : (
-        // Layout 2: every pack (friend suggestions too) is floating cards
+        // Layout 2: every pack is floating cards
         layout === 'floating' ? (
-          <PackFloating open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
-        ) : open.pack.kind === 'friends' ? (
-          <FriendSuggestions open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+          <PackFloating open={open} save={save} onPick={onPick} onDone={onDone} />
         ) : (
-          <Carousel open={open} save={save} installed={installed} slots={slots} onPick={onPick} onDone={onDone} />
+          <Carousel open={open} save={save} onPick={onPick} onDone={onDone} />
         )
       )}
     </View>
@@ -227,9 +221,8 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
 // ------------------------------------------------------------------
 // Phase 2: swipeable card carousel
 // ------------------------------------------------------------------
-function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { open: OpenPack }) {
+function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
   const { width, height } = useWindowDimensions();
-  const [replacing, setReplacing] = useState<Choice | null>(null);
   const [index, setIndex] = useState(0);
   const pos = useRef(new Animated.Value(0)).current; // float index of the centred card
   const posNow = useRef(0);
@@ -245,7 +238,6 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
   const step = cardW + gap;
   const side = (width - cardW) / 2;
   const cardH = Math.min(cardW * 1.4, height * 0.5);
-  const full = installed.length >= slots;
   // picked cards leave the carousel; the pack closes once you've picked all you can
   const choices = open.choices.filter((c) => !open.taken.includes(c.key));
   const n = choices.length;
@@ -331,29 +323,8 @@ function Carousel({ open, save, installed, slots, onPick, onDone }: Props & { op
   const take = (c: Choice) => {
     if (done || open.taken.includes(c.key)) return;
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    if (c.kind === 'friends' && full) setReplacing(c);
-    else onPick(c);
+    onPick(c);
   };
-
-  if (replacing) {
-    return (
-      <View style={styles.replaceBox}>
-        <Text style={styles.replaceTitle}>
-          You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].title}?
-        </Text>
-        <View style={styles.replaceRow}>
-          {installed.map((id, i) => (
-            <Pressable key={id} onPress={() => { onPick(replacing, i); setReplacing(null); }} testID={`replace-${id}`}>
-              <FriendAvatar id={id} size={46} />
-            </Pressable>
-          ))}
-        </View>
-        <Pressable onPress={() => setReplacing(null)}>
-          <Text style={styles.skip}>Cancel</Text>
-        </Pressable>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.chooseWrap}>
@@ -418,75 +389,21 @@ function PackFooter({ open, onDone }: { open: OpenPack; onDone: () => void }) {
   );
 }
 
-/** Friend Requests pack: a vertical list of friend suggestions, each with "Add friend". */
-function FriendSuggestions({ open, installed, slots, onPick, onDone }: { open: OpenPack; save: SaveData; installed: string[]; slots: number; onPick: (c: Choice, replaceIndex?: number) => void; onDone: () => void }) {
-  const [replacing, setReplacing] = useState<Choice | null>(null);
-  const full = installed.length >= slots;
-  const done = open.picksLeft <= 0;
-  const people = open.choices.filter((c) => !open.taken.includes(c.key));
-  const add = (c: Choice) => {
-    if (done) return;
-    haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    if (full) setReplacing(c);
-    else onPick(c);
-  };
-  if (replacing) {
-    return (
-      <View style={styles.replaceBox}>
-        <Text style={styles.replaceTitle}>
-          You already have {slots} friends. Who makes room for {FRIEND_MAP[replacing.key].title}?
-        </Text>
-        <View style={styles.replaceRow}>
-          {installed.map((id, i) => (
-            <Pressable key={id} onPress={() => { onPick(replacing, i); setReplacing(null); }} testID={`replace-${id}`}>
-              <FriendAvatar id={id} size={46} />
-            </Pressable>
-          ))}
-        </View>
-        <Pressable onPress={() => setReplacing(null)}>
-          <Text style={styles.skipText}>Cancel</Text>
-        </Pressable>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.chooseWrap} testID="friend-suggestions">
-      <View style={styles.header}>
-        <Text style={styles.title}>Friend suggestions</Text>
-      </View>
-      <View style={styles.suggestList}>
-        {people.map((c) => (
-          <FriendRow
-            key={c.key}
-            id={c.key}
-            action={<FriendButton label="Add" onPress={() => add(c)} disabled={done} testID={`pick-${c.key}`} />}
-          />
-        ))}
-      </View>
-      <PackFooter open={open} onDone={onDone} />
-    </View>
-  );
-}
-
 function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: boolean; dim: boolean; b: ReturnType<typeof getBalance> }) {
   const r = RARITY[c.rarity ?? 'common'] ?? RARITY.common;
-  const change = useMemo(() => (c.kind === 'friends' ? null : describeChange(save, c.kind, c.key)), [c, save]);
+  const change = useMemo(() => describeChange(save, c.kind, c.key), [c, save]);
   return (
     <LinearGradient colors={r.edge} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardEdge}>
       <View style={[styles.card, dim && { opacity: 0.45 }]}>
         {/* name, then rarity (small) */}
         <View style={styles.cardHead}>
-          {c.kind === 'friends' ? (
-            <View style={{ alignItems: 'center', gap: 4 }}>
-              <Text style={styles.friendName}>{FRIEND_MAP[c.key].title}</Text>
-            </View>
-          ) : <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} level={c.kind === 'category' ? categoryLevel(save, parseCategory(c.key).type, parseCategory(c.key).action) + 1 : undefined} />}
+          <ChoiceTitle kind={c.kind} keyId={c.key} fallback={c.title} level={c.kind === 'category' ? categoryLevel(save, parseCategory(c.key).type, parseCategory(c.key).action) + 1 : undefined} />
           <Text style={[styles.rarity, { color: r.text }]}>{r.label}</Text>
         </View>
         <View style={styles.cardArt}>
-          {c.kind === 'friends' || c.kind === 'items' ? <EffectArt c={c} size={110} /> : (
+          {(
             <View>
-              {c.kind === 'phone' || c.kind === 'category' ? <UpgradeGlyph emoji={c.icon} size={72} /> : <Glyph emoji={c.icon} size={72} />}
+              <UpgradeGlyph emoji={c.icon} size={72} />
               {/* anything with a rarity wears its badge top-left */}
               {c.rarity && c.rarity in RARITY_SCALE && (
                 <View style={{ position: 'absolute', left: -4, top: -4 }}>
@@ -502,7 +419,7 @@ function Card({ c, save, taken, dim, b }: { c: Choice; save: SaveData; taken: bo
         <View style={{ height: 14 }} />
         {taken && (
           <View style={styles.stamp} pointerEvents="none">
-            <IconText style={styles.stampText}>{c.kind === 'friends' ? '✓ SENT' : '✓ TAKEN'}</IconText>
+            <IconText style={styles.stampText}>✓ TAKEN</IconText>
           </View>
         )}
       </View>
@@ -527,7 +444,6 @@ const styles = StyleSheet.create({
   cardHead: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
   rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2 },
   cardArt: { flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' },
-  friendName: { color: colors.text, fontWeight: '900', fontSize: 18, textAlign: 'center' },
   cardText: { alignSelf: 'stretch', gap: 4 },
   stamp: { position: 'absolute', top: '38%', borderWidth: 3, borderColor: '#3ddc84', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 4, transform: [{ rotate: '-12deg' }], backgroundColor: 'rgba(0,0,0,0.55)' },
   stampText: { color: '#3ddc84', fontWeight: '900', fontSize: 22, letterSpacing: 2 },
@@ -541,13 +457,8 @@ const styles = StyleSheet.create({
   footer: { alignItems: 'center', gap: 10, marginTop: 14, alignSelf: 'stretch', paddingHorizontal: 24 },
   skipBtn: { alignSelf: 'stretch', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
   skipText: { color: '#fff', fontWeight: '900', fontSize: 16 },
-  suggestList: { alignSelf: 'stretch', paddingHorizontal: 16, gap: 10, marginTop: 8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
   dotOn: { backgroundColor: '#fff', width: 20 },
 
-  skip: { color: colors.textDim, textAlign: 'center', paddingVertical: 12, textDecorationLine: 'underline' },
 
-  replaceBox: { margin: 16, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 10 },
-  replaceTitle: { color: colors.text, fontWeight: '800', textAlign: 'center' },
-  replaceRow: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 },
 });

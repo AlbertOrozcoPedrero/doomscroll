@@ -1,51 +1,26 @@
 /**
- * What a thing is, as a row (for detail popovers): its art on the left, its name (+ rarity), what it does.
- * Items look like friends (FriendRow): you can always tell which one it is. Items and upgrades show their card (mini).
+ * What a thing is, as a row (for detail popovers): its art on the left, its name, what it does.
+ * Upgrades show their card (mini).
  */
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { FriendRow } from './Friends';
-import { GameCard, itemCard } from './GameCard';
-import { ChoiceDetail, ChoiceTitle, RarityChip, RichText } from './Chips';
+import { GameCard } from './GameCard';
+import { ChoiceDetail, ChoiceTitle, RichText } from './Chips';
 import { IconText } from './Icons';
 import { PackArt } from './PackArt';
-import { itemInfo } from '../game/items';
 import { categoryLevel } from '../game/economy';
 import { runBalance } from '../game/locations';
 import { describeChange, describeChoice, PackDef, PackKind, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
-import { colors, RarityName } from '../theme';
+import { colors } from '../theme';
 
 const PACK_INSIDE: Record<PackKind, string> = {
-  friends: 'Friends to add',
   phone: 'Account upgrades',
   category: 'Post upgrades: a category gets +1 level',
-  items: 'Items for your bag',
-  edits: 'Edits for posts of your feed: editions, filters, Rebrand (used right away)',
-  tags: 'Hashtags for posts of your feed: seals and Go Viral (used right away)',
 };
 
-export function ItemRow({ itemKey, trailing, testID }: { itemKey: string; trailing?: ReactNode; testID?: string }) {
-  const it = itemInfo(itemKey);
-  return (
-    <View style={styles.row} testID={testID}>
-      <GameCard c={itemCard(itemKey)} w={40} mini />
-      <View style={{ flex: 1, gap: 2 }}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>{it.name}</Text>
-          <RarityChip rarity={it.rarity as RarityName} />
-        </View>
-        <RichText text={it.description} size={12} color={colors.textDim} />
-      </View>
-      {trailing}
-    </View>
-  );
-}
-
-/** A shop card / offer: a friend, an item, an account upgrade or a post upgrade */
+/** A shop card / offer: an account upgrade or a post upgrade */
 export function ChoiceRow({ kind, keyId, save, trailing, testID }: { kind: PackKind; keyId: string; save: SaveData; trailing?: ReactNode; testID?: string }) {
-  if (kind === 'friends') return <FriendRow id={keyId} trailing={trailing} testID={testID} style={{ backgroundColor: 'transparent', padding: 0 }} />;
-  if (kind === 'items' || kind === 'edits' || kind === 'tags') return <ItemRow itemKey={keyId} trailing={trailing} testID={testID} />;
   const c = describeChoice(kind, keyId, save);
   const b = runBalance(save);
   return (
@@ -75,7 +50,7 @@ export function PackRow({ def, testID }: { def: PackDef; testID?: string }) {
   );
 }
 
-/** "Hold it, then drag it onto your bar to buy · 👑 3" (the shop buys by drag and drop) */
+/** "Hold it, then drag it up onto BUY · 👑 3" (the shop buys by drag and drop) */
 export function DragHintLine({ text }: { text: string }) {
   return (
     <View style={styles.hint} testID="drag-hint">
@@ -86,7 +61,6 @@ export function DragHintLine({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   name: { color: colors.text, fontWeight: '900', fontSize: 15, flexShrink: 1 },
   sub: { color: '#ffd23f', fontWeight: '800', fontSize: 12 },
   hint: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: 8 },

@@ -9,13 +9,9 @@ import { Crumble } from './Crumble';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { FRIEND_MAP, friendText } from '../game/friends';
 import { Choice, describeChange, OpenPack, parseCategory } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors } from '../theme';
-import { FriendAvatar } from './Friends';
-import { arcOffsets, BagStandIn, bagSpotFallback, bagTarget } from './ItemFly';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from './Chips';
 
 const ND = Platform.OS !== 'web';
@@ -56,7 +52,7 @@ export function ringSlots(n: number, cx: number, cy: number, r: number): P[] {
 }
 
 /** "Reveal", not "Reveal · Lvl 2/5" (the effect line says what changes) */
-const shortName = (c: Choice) => (c.kind === 'friends' ? FRIEND_MAP[c.key]?.title ?? c.title : c.title.split(' · ')[0]);
+const shortName = (c: Choice) => c.title.split(' · ')[0];
 
 /** The card itself: its type's frame (CardLook), its name in the window, its effect at the bottom; a gold ring when selected */
 export function CardFace({ c, effect, selected, w }: { c: Choice; effect: React.ReactNode; selected?: boolean; w: number }) {
@@ -199,20 +195,14 @@ function Floater({
   );
 }
 
-type Rect = { x: number; y: number; w: number; h: number };
-
 /**
  * A taken card being used: it comes to the middle, grows and pulses a gold ring (it's being used), then
- * items fly along a rising arc into the items icon (shrinking into it), friends fly up and vanish, and
- * upgrades (applied right away) disintegrate into flying pieces. All in window coordinates.
+ * (applied right away) it disintegrates into flying pieces. All in window coordinates.
  */
-export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startScale = 1.12, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; to: Rect | null; real?: boolean; w: number; h: number; index: number; startScale?: number; onDone: () => void }) {
+export function UsedCard({ c, effect, from, mid, w, h, index, startScale = 1.12, onDone }: { c: Choice; effect: React.ReactNode; from: P; mid: P; w: number; h: number; index: number; startScale?: number; onDone: () => void }) {
   const a = useRef(new Animated.Value(0)).current; // to the middle
   const pulse = useRef(new Animated.Value(0)).current; // used
-  const fly = useRef(new Animated.Value(0)).current; // away (arc, or crumbling)
-  const hit = useRef(new Animated.Value(0)).current; // the badge bounces as it lands
-  const up = !to && c.kind === 'friends';
-  const end = to ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : up ? { x: mid.x, y: -h } : mid;
+  const fly = useRef(new Animated.Value(0)).current; // crumbling
   useEffect(() => {
     Animated.sequence([
       Animated.delay(index * 100),
@@ -220,37 +210,27 @@ export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startSca
       Animated.timing(a, { toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: ND }),
       // a moment still in the middle before it's used
       Animated.delay(180),
-      to || up
-        ? Animated.sequence([
-            Animated.timing(pulse, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-            Animated.timing(fly, { toValue: 1, duration: to ? 440 : 380, easing: to ? Easing.inOut(Easing.quad) : Easing.in(Easing.cubic), useNativeDriver: ND }),
-          ])
-        : // consumed: it crumbles right at the blink's peak
-          Animated.parallel([
-            Animated.timing(pulse, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
-            Animated.sequence([Animated.delay(45), Animated.timing(fly, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: ND })]),
-          ]),
-      Animated.timing(hit, { toValue: 1, duration: 90, useNativeDriver: ND }),
-      Animated.timing(hit, { toValue: 0, duration: 140, useNativeDriver: ND }),
+      // consumed: it crumbles right at the blink's peak
+      Animated.parallel([
+        Animated.timing(pulse, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: ND }),
+        Animated.sequence([Animated.delay(45), Animated.timing(fly, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: ND })]),
+      ]),
     ]).start(() => onDone());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // items: a little up, then down into the bag (bottom right)
-  const [arcX, arcY] = arcOffsets(fly, mid, end, 60);
-  const tx = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] }), to ? arcX : 0);
-  const ty = Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] }), to ? arcY : up ? fly.interpolate({ inputRange: [0, 1], outputRange: [0, end.y - mid.y] }) : 0);
+  const tx = a.interpolate({ inputRange: [0, 1], outputRange: [from.x - w / 2, mid.x - w / 2] });
+  const ty = a.interpolate({ inputRange: [0, 1], outputRange: [from.y - h / 2, mid.y - h / 2] });
   const BIG = 1.4;
   const scale = Animated.multiply(
     Animated.multiply(a.interpolate({ inputRange: [0, 1], outputRange: [startScale, BIG] }), pulse.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.1, 1] })),
-    fly.interpolate({ inputRange: [0, 1], outputRange: [1, to ? 0.16 : up ? 0.85 : 1.04] }),
+    fly.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }),
   );
-  // flying: stays solid until it lands; crumbling: gone in the first part of the burst
-  const opacity = to ? fly.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 0.9, 0] }) : up ? fly.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.8, 0] }) : fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] });
+  // crumbling: gone in the first part of the burst
+  const opacity = fly.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 0, 0] });
   const ring = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] });
   const ringOp = pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] });
   return (
     <>
-      {to && !real && <BagStandIn rect={to} opacity={fly.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 1] })} bump={hit} />}
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, opacity, transform: [{ translateX: tx }, { translateY: ty }, { scale }] }} testID={`used-${c.key}`}>
         <Animated.View style={[styles.ring, { opacity: ringOp, transform: [{ scale: ring }] }]} />
         <View style={[{ flex: 1 }, styles.glow]}>
@@ -258,14 +238,13 @@ export function UsedCard({ c, effect, from, mid, to, real, w, h, index, startSca
         </View>
       </Animated.View>
       {/* the pieces it crumbles into: a grid over the (enlarged) card */}
-      {!to && !up && <Crumble t={fly} x={mid.x} y={mid.y} w={w * BIG} h={h * BIG} rarity={c.rarity} />}
+      {<Crumble t={fly} x={mid.x} y={mid.y} w={w * BIG} h={h * BIG} rarity={c.rarity} />}
     </>
   );
 }
 
-/** What a card does, short: "5 ❤️ per night → 6 ❤️ per night", a friend's effect, an item's text */
+/** What a card does, short: "5 ❤️ per night → 6 ❤️ per night" */
 export function choiceEffect(save: SaveData, c: Choice): string {
-  if (c.kind === 'friends') return FRIEND_MAP[c.key] ? friendText(FRIEND_MAP[c.key]) : c.description;
   const ch = describeChange(save, c.kind, c.key);
   if (!ch) return c.description;
   if (c.kind === 'category') return `${ch.from} → ${ch.to} 🧠 per ${parseCategory(c.key).action === 'see' ? 'view' : 'like'}`;
@@ -273,10 +252,10 @@ export function choiceEffect(save: SaveData, c: Choice): string {
 }
 
 export function PackFloating({
-  open, save, installed, slots, onPick, onDone,
+  open, save, onPick, onDone,
 }: {
-  open: OpenPack; save: SaveData; installed: string[]; slots: number;
-  onPick: (choice: Choice, replaceIndex?: number) => void; onDone: () => void;
+  open: OpenPack; save: SaveData;
+  onPick: (choice: Choice) => void; onDone: () => void;
 }) {
   const { width, height } = useWindowDimensions();
   const choices = open.choices.filter((c) => !open.taken.includes(c.key));
@@ -292,11 +271,9 @@ export function PackFloating({
   if (shown.join('|') !== order.join('|')) setOrder(shown);
 
   const [selected, setSelected] = useState<string[]>([]);
-  const [queue, setQueue] = useState<Choice[]>([]); // friends waiting for a free slot (replace flow)
   const dragKey = useRef<string | null>(null);
   // cards being used (the animation after Confirm): picked for real once it's over
-  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; to: Record<string, Rect | null>; real: Record<string, boolean>; origin: P } | null>(null);
-  const insets = useSafeAreaInsets();
+  const [using, setUsing] = useState<{ list: Choice[]; from: Record<string, P>; origin: P } | null>(null);
   const usedLeft = useRef(0);
   const bobReaders = useRef<Record<string, () => Promise<number>>>({});
   const wrapRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -346,18 +323,7 @@ export function PackFloating({
 
   const effectText = (c: Choice) => choiceEffect(save, c);
 
-  const full = () => installed.length >= slots;
-  const takeAll = (list: Choice[]) => {
-    for (let i = 0; i < list.length; i++) {
-      const c = list[i];
-      if (c.kind === 'friends' && full() && !installed.includes(c.key)) {
-        setQueue(list.slice(i));
-        return;
-      }
-      onPick(c);
-    }
-    setQueue([]);
-  };
+  const takeAll = (list: Choice[]) => list.forEach((c) => onPick(c));
   const measure = (r: React.RefObject<React.ComponentRef<typeof View> | null>) =>
     new Promise<P>((res) => {
       // (never wait on it: if it doesn't answer, the animation starts from the top-left)
@@ -368,8 +334,6 @@ export function PackFloating({
         res({ x, y });
       });
     });
-  const clampRect = (t: Rect | null): Rect | null =>
-    t && { ...t, x: Math.max(8, Math.min(win.width - t.w - 8, t.x)), y: Math.max(8, Math.min(win.height - t.h - 8, t.y)) };
   const confirm = async () => {
     if (!selected.length || using) return;
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
@@ -377,24 +341,14 @@ export function PackFloating({
     setSelected([]);
     const [area, origin] = await Promise.all([measure(areaRef), measure(wrapRef)]);
     const from: Record<string, P> = {};
-    const to: Record<string, Rect | null> = {};
-    const real: Record<string, boolean> = {};
     for (const c of list) {
       const p = placeOf(c.key);
       // start where the card really is (its float offset), not its rest spot: no jump
       const bobY = (await bobReaders.current[c.key]?.()) ?? 0;
       from[c.key] = { x: area.x + p.x, y: area.y + p.y + bobY };
-      if (c.kind !== 'items') {
-        to[c.key] = null;
-        continue;
-      }
-      // the bag button (bottom right) where items are during a run; in the shop a bag icon shows there
-      const bag = await bagTarget();
-      to[c.key] = clampRect(bag.rect ?? bagSpotFallback(win.width, win.height, insets.bottom));
-      real[c.key] = bag.real;
     }
     usedLeft.current = list.length;
-    setUsing({ list, from, to, real, origin });
+    setUsing({ list, from, origin });
   };
   const usedOne = () => {
     usedLeft.current -= 1;
@@ -403,25 +357,6 @@ export function PackFloating({
     setUsing(null);
     takeAll(list);
   };
-
-  if (queue.length) {
-    const c = queue[0];
-    return (
-      <View style={styles.replaceBox}>
-        <Text style={styles.replaceTitle}>You already have {slots} friends. Who makes room for {FRIEND_MAP[c.key].title}?</Text>
-        <View style={styles.replaceRow}>
-          {installed.map((id, i) => (
-            <Pressable key={id} onPress={() => { onPick(c, i); takeAll(queue.slice(1)); }} testID={`replace-${id}`}>
-              <FriendAvatar id={id} size={46} />
-            </Pressable>
-          ))}
-        </View>
-        <Pressable onPress={() => takeAll(queue.slice(1))}>
-          <Text style={styles.skip}>Skip this one</Text>
-        </Pressable>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.wrap} ref={wrapRef} collapsable={false} testID="pack-floating">
@@ -476,8 +411,6 @@ export function PackFloating({
               effect={<RichText text={effectText(c)} size={10} color={colors.textDim} center iconTypes />}
               from={using.from[c.key]}
               mid={{ x: win.width / 2 + (i - (using.list.length - 1) / 2) * w * 1.55, y: win.height * 0.42 }}
-              to={using.to[c.key]}
-              real={using.real[c.key]}
               w={w}
               h={h}
               index={i}
@@ -508,8 +441,4 @@ const styles = StyleSheet.create({
   confirmText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   skipBtn: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
   skipText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  replaceBox: { margin: 16, backgroundColor: colors.surface, borderRadius: 24, padding: 18, gap: 10 },
-  replaceTitle: { color: colors.text, fontWeight: '800', fontSize: 16, textAlign: 'center' },
-  replaceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  skip: { color: colors.textDim, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 6 },
 });

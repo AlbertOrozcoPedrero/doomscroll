@@ -62,7 +62,7 @@ export interface Step {
   mult?: number;
 }
 
-/** A temporary bonus for one night (from items, skip rewards or event actions). */
+/** A temporary bonus for one night (from skip rewards or event actions). */
 export interface NightBuff {
   source: string;
   type?: TypeId;
@@ -72,7 +72,7 @@ export interface NightBuff {
 }
 
 /** Sunday (major) bosses, then Saturday (minor, easier) bosses */
-export type MajorBossId = 'muted' | 'burnout' | 'fatigue' | 'overexposed';
+export type MajorBossId = 'burnout' | 'fatigue' | 'overexposed';
 export type MinorBossId = 'lateshift' | 'slump';
 export type BossId = MajorBossId | MinorBossId;
 export type BossTier = 'minor' | 'major';
@@ -102,23 +102,22 @@ export interface DeckCard {
   id: string;
   type: TypeId;
   rarity: Rarity;
-  /** Its seal (a hashtag, Balatro style), at most one; from seal items */
+  /** Its seal (a hashtag, Balatro style), at most one */
   seal?: SealId;
-  /** Its filter (Balatro's Enhancements), at most one; from filter items */
+  /** Its filter (Balatro's Enhancements), at most one */
   filter?: FilterId;
 }
 
 /**
- * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post, from feed items.
+ * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post.
  *   relatable  (Red)     its Seen counts twice
  *   motivation (Gold)    liking it banks +🧠 straight to the shop
  *   duet       (Blue)    counts as two posts in a Seen hand
- *   chaos      (Purple)  scrolled past without a like: a chance of a random feed item
  */
-export type SealId = 'relatable' | 'motivation' | 'duet' | 'chaos';
+export type SealId = 'relatable' | 'motivation' | 'duet';
 
 /**
- * Filters (Balatro's Enhancements): one per post, from filter items (deck.ts → FILTERS; numbers in balance.filters).
+ * Filters (Balatro's Enhancements): one per post (deck.ts → FILTERS; numbers in balance.filters).
  *   bw         (Stone)  +Points, no category (the picture turns into a grey manga panel)
  *   goldhour   (Mult)   +Mult (warm golden light)
  *   sparkle    (Lucky)  a chance of +Mult, a smaller one of clout (twinkling sparkles)
@@ -151,12 +150,12 @@ export interface Post {
   combo: Combo | null;
   /** Active combos that landed on this post when it was seen */
   hitCombos?: Combo[];
-  /** Combo that starts when the post is seen (rare; from friends) */
+  /** Combo that starts when the post is seen (rare; from effects with seenComboChance) */
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
   /** What the post itself gives (base × rarity, plus its category's post upgrades): what the effects box shows.
-   *  Friends, combos, items and bosses change what you actually get, but aren't shown on the post. */
+   *  Combos and bosses change what you actually get, but aren't shown on the post. */
   ownView?: number;
   ownLike?: number;
   /** Playable ad: a minigame instead of a Seen value */
@@ -173,8 +172,6 @@ export interface Post {
   art?: PostArt;
   /** Sparkle: what the luck gave when it was seen */
   sparkled?: { mult?: boolean; clout?: number };
-  /** #chaos: already rolled when you scrolled past it */
-  chaosDone?: boolean;
   /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */
   streak?: number;
   /** Like streak: liking it makes it the Nth like of its category in a row (already in its Like value; missing = no streak) */
@@ -200,14 +197,12 @@ export interface Stats {
   bestNight: number;
 }
 
-export type FriendRarity = 'common' | 'uncommon' | 'rare';
-
 /** 'phone' = Account upgrades (shown as "Account"); 'category' = category upgrades */
-export type ShopOfferKind = 'phone' | 'category' | 'friends' | 'items';
+export type ShopOfferKind = 'phone' | 'category';
 export interface ShopOffer {
   id: string;
   kind: ShopOfferKind;
-  /** UpgradeId | `${TypeId}:${1|-1}` | `${TypeId}:see|like` | friend id | item key */
+  /** UpgradeId | `${TypeId}:${1|-1}` | `${TypeId}:see|like` */
   key: string;
   sold: boolean;
 }
@@ -252,8 +247,9 @@ export interface PostSpec {
 }
 
 export interface SaveData {
-  /** 6: the cleanup (no apps, shares, saves, battery, old categories); 5: clout; 4: the deck. Older saves start a new run */
-  version: 7;
+  /** 8: friends and items removed (clean start); 7: the friends / items roster emptied; 6: the cleanup (no apps, shares,
+   *  saves, battery, old categories); 5: clout; 4: the deck. Older saves start a new run */
+  version: 8;
   /** Your deck (deck.ts): the posts every night deals, shuffled */
   deck: DeckCard[];
   /** Practice (main menu → Try an event): this location event happens on the first post */
@@ -275,13 +271,9 @@ export interface SaveData {
   catLike: Record<TypeId, number>;
   /** Sleepiness you start the next night with */
   sleepPct: number;
-  /** Friends (max balance friends.slots), left to right in the friends bar */
-  friends: string[];
   shop: ShopState | null;
   /** a bought pack whose cards you haven't finished picking */
   openPack?: import('./shop').OpenPack | null;
-  /** Consumables (at most items.slots: 3) */
-  items: string[];
   /** Buffs waiting for the next night you play */
   nextNightBuffs: NightBuff[];
   /** Boss for each week's Sunday, in order */
@@ -298,16 +290,6 @@ export interface SaveData {
   vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;
-  /** Counters that last the run (some friends read them) */
-  runCounters?: RunCounters;
-  /** Per friend you have: how long they've been with you (some friends change or leave over time) */
-  friendState?: Record<string, FriendState>;
-  /** A boss turned off for this night (The Wrestler) */
-  bossOffDay?: number;
-  /** Things friends did outside a night (shop, packs, mornings, skips, unfriending), waiting to be shown (toast + item flying to the bag) */
-  friendNotices?: FriendNotice[];
-  /** Gives each friend notice its own id */
-  noticeSeq?: number;
   stats: Stats;
   firstNightDone: boolean;
   /** Set when a night's target was missed */
@@ -334,7 +316,7 @@ export interface NightState {
   target: number;
   revivesLeft: number;
   /** Tonight's location event: which one, the post it starts on, how it went, and the gift it gave (won) */
-  locEvent?: { id: string; at: number; result?: 'won' | 'lost'; gift?: { item?: string; pack?: string } };
+  locEvent?: { id: string; at: number; result?: 'won' | 'lost'; gift?: { pack?: string } };
   /** Free packs won tonight that haven't been opened yet (they open as soon as nothing else is on screen) */
   pendingPacks?: { id: string; packId: string }[];
   /** Free packs won tonight (gives each one its own id) */
@@ -343,7 +325,6 @@ export interface NightState {
   playableSlots?: number[];
   /** Seconds the night has been running (for the time ramp) */
   elapsed: number;
-  items: string[];
   buffs: NightBuff[];
   boss: BossId | null;
   typeLiked: Partial<Record<TypeId, number>>;
@@ -357,13 +338,7 @@ export interface NightState {
   eventSeq: number;
   /** Combos started by event actions tonight (unique keys) */
   comboSeq?: number;
-  /** Items used tonight */
-  itemsUsed?: number;
-  /** Extra upcoming posts revealed tonight (items): 1 less each scroll */
-  revealBonus?: number;
-  /** Friends who left you tonight: they stop working now and are gone when the night is banked */
-  left?: string[];
-  /** Tonight's copy of your deck (deck items change it now; it's saved when the night is banked). None: the old random feed */
+  /** Tonight's copy of your deck (saved when the night is banked). None: the old random feed */
   deck?: DeckCard[];
   /** Clout #motivation likes gave tonight (paid when the night is banked) */
   sealBank?: number;
@@ -378,14 +353,14 @@ export interface NightState {
   hands?: HandScore[];
 }
 
-/** Permanent changes earned during a night (from items or event actions). */
+/** Permanent changes earned during a night (from event actions). */
 export interface RunDelta {
   catSeen?: Partial<Record<TypeId, number>>;
   catLike?: Partial<Record<TypeId, number>>;
 }
 
 export interface EventLogEntry {
-  /** Who did it: "🔋 Power Bank", "👩🏻 The Hype Friend" */
+  /** Who did it: "😵 Sunday Burnout", "#motivation" */
   source: string;
   /** Token text of what it did */
   text: string;
@@ -410,19 +385,13 @@ export interface NightResult {
   bestPost: NightState['bestPost'];
   target: number;
   passed: boolean;
-  items: string[];
   boss: BossId | null;
   typeSeen: Partial<Record<TypeId, number>>;
   typeLiked: Partial<Record<TypeId, number>>;
   runDelta: RunDelta;
-  /** 🧠 friends add when the night ends (already in earned / total), by friend */
+  /** 🧠 effects add when the night ends (already in earned / total), by source */
   endBonus?: { source: string; amount: number }[];
-  itemsUsed?: number;
-  /** Friends who left you tonight */
-  left?: string[];
-  /** Missed the target but a friend covered for you (its label): the run goes on */
-  survivedBy?: string;
-  /** The deck as the night left it (deck items used tonight) */
+  /** The deck as the night left it */
   deck?: DeckCard[];
   /** Clout #motivation likes gave tonight (paid with the night's clout) */
   sealBank?: number;
@@ -444,54 +413,6 @@ export interface PlayableAd {
   lose: PlayableRoll;
   /** set once played */
   result?: 'won' | 'lost';
-}
-
-/** Counters that last the run */
-export interface RunCounters {
-  itemsUsed: number;
-  /** Shop refreshes */
-  refreshes: number;
-  /** Packs closed without taking a card */
-  packsSkipped: number;
-  postsSeen: number;
-}
-
-/** Something a friend did outside a night: shown once as a toast (avatar + text), an item flies to the bag */
-export interface FriendNotice {
-  id: string;
-  friend: string;
-  /** Token text: "Trending Pack", "No boss tonight"… */
-  text: string;
-  /** an item it gave you */
-  item?: string;
-}
-
-/** A friend you have, over time */
-export interface FriendState {
-  /** Nights played or skipped since you got them */
-  nights: number;
-  /** runCounters.postsSeen when you got them */
-  since: number;
-}
-
-/**
- * What friends can read about the run (built from the save for tonight): counters that last,
- * empty friend slots, tonight's "category of the night"…
- */
-export interface RunInfo {
-  day: number;
-  counts: RunCounts;
-  counters: RunCounters;
-  /** Nights skipped this run */
-  skipped: number;
-  /** Friends you have (all of them) and free slots */
-  friends: number;
-  emptySlots: number;
-  /** Uncommon, rare and legend friends you have */
-  fancy: number;
-  /** Tonight's category of the night (some friends love it) */
-  nightCategory: TypeId;
-  friendState: Record<string, FriendState>;
 }
 
 export interface RunCounts {

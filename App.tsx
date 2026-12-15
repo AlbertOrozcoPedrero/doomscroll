@@ -17,13 +17,9 @@ import { SummaryScreen } from './src/screens/SummaryScreen';
 import { WeekScreen } from './src/screens/WeekScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { colors } from './src/theme';
-import { loadSampleCards } from './src/game/testing/samples';
 
 // Web testing only: ?scene=bus&time=morning&weather=rainy shows a location scene on its own (animated).
 const SCENE_PREVIEW = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-// Web testing only: ?cards=sample loads the sample friends and items (the game ships with none until the Balatro set
-// is written), so the e2e flows have a bar, offers and packs to work with.
-if (SCENE_PREVIEW?.get('cards') === 'sample') loadSampleCards();
 
 export default function App() {
   if (SCENE_PREVIEW?.get('scene')) return <ScenePreview q={SCENE_PREVIEW} />;

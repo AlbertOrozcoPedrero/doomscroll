@@ -48,10 +48,10 @@ describe('balance guard rails (bots)', () => {
     expect(smart - rnd).toBeGreaterThanOrEqual(3);
   });
 
-  test('the shop matters: without friends, boosts and packs a good player survives fewer nights', () => {
+  test('the shop matters: without boosts and packs a good player survives fewer nights', () => {
     const seeds = seedsFrom(400, 4);
     const all = mean(runMany('greedy', seeds, { maxNights: 12 }).map((r) => r.survived));
-    const none = mean(runMany('greedy', seeds, { maxNights: 12, off: ['friends', 'boosts', 'packs'] }).map((r) => r.survived));
+    const none = mean(runMany('greedy', seeds, { maxNights: 12, off: ['boosts', 'packs'] }).map((r) => r.survived));
     expect(all).toBeGreaterThan(none);
   });
 });

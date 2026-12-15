@@ -7,7 +7,7 @@
  *   - `balance(b)`: change any balance number for the whole run (e.g. +1 like per night, sleepiness ×1.2).
  *     Every rule reads the run's balance through `runBalance(save)`, so this reaches the feed, sleep,
  *     shop prices, targets…
- *   - `hooks`: always-on effects, the same shape as an app / friend effect (seen / like dopamine, sleepMult,
+ *   - `hooks`: always-on effects, the same shape as a boss's (seen / like dopamine, sleepMult,
  *     extra likes…) and event triggers (`on`, see events.ts).
  *
  * Mutations are listed on the New run screen (and their text can use the usual chips: [type:x] [see] …).
@@ -24,7 +24,7 @@ export interface Mutation {
   description: string;
   /** Change the run's balance (must return a new object, never edit `b`) */
   balance?: (b: Balance) => Balance;
-  /** Always-on effects for the whole run, like an app or friend */
+  /** Always-on effects for the whole run */
   hooks?: Hooks;
 }
 

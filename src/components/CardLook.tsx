@@ -4,13 +4,13 @@
  *   friend   violet, rounded corners, night-violet window        item     yellow, extra-round corners (a sticker), halftone dots
  *   edit     cream paper, a tarot arch window, violet ink         tag      cyan glow, cut corners, black window (hashtag cards)
  *   boost    navy, a round window (a planet), stars               account  silver chrome, a ticket with side notches
+ * (Only boost and account cards are in the game for now; the other frames are ready for new card kinds.)
  * The frame, a white inner border and the window are one SVG drawn in a 300 × 426 box (CARD_RATIO); what goes in
  * the window (the name, for now) is laid over it: `CardFrame` takes children and `windowBox` says where.
  */
 import { ReactNode, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { itemDeckChange } from '../game/items';
 
 export type CardType = 'friend' | 'item' | 'edit' | 'tag' | 'boost' | 'account';
 type Shape = 'round' | 'pill' | 'arch' | 'chamfer' | 'orbit' | 'ticket';
@@ -24,17 +24,10 @@ export const CARD_LOOK: Record<CardType, { frame: [string, string, string]; bg: 
   account: { frame: ['#ffffff', '#b8bfcc', '#6a7282'], bg: ['#eef1f6', '#c4cad6'], text: '#2a303c', shape: 'ticket' },
 };
 
-/** A card's type from its offer kind (and, for an item, what it does: filters / Rebrand are edits, seals / editions hashtags) */
-export function cardTypeOf(kind: string, key?: string): CardType {
-  if (kind === 'friends') return 'friend';
-  if (kind === 'category') return 'boost';
+/** A card's type from its offer kind */
+export function cardTypeOf(kind: string, _key?: string): CardType {
   if (kind === 'phone') return 'account';
-  if (kind === 'edits') return 'edit';
-  if (kind === 'tags') return 'tag';
-  const ch = key ? itemDeckChange(key) : null;
-  if (ch?.kind === 'filter' || ch?.kind === 'type') return 'edit';
-  if (ch?.kind === 'seal' || ch?.kind === 'rarity') return 'tag';
-  return 'item';
+  return 'boost';
 }
 
 const W = 300, H = 426, INK = '#120c1c';

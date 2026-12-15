@@ -270,7 +270,7 @@ describe('hands in a night', () => {
 
   it('determinism: the same seed makes the same hands', () => {
     const night = (seed: number) => {
-      const save = makeSave({ friends: [] });
+      const save = makeSave();
       const ctx = ctxFromSave(save);
       let n = startNight(save, seed, ctx);
       for (let i = 0; i < 60 && !n.ended; i++) n = nextPost(ctx, { ...n, sleepiness: 0 });

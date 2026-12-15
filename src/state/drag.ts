@@ -1,7 +1,6 @@
 /**
  * Drag and drop across the screen (Balatro style): one thing in your hand at a time, and drop zones that
- * show up where it can go — over the friends / items bar to buy or take, up by your clout to sell, in the
- * middle of an open pack to use. A screen places its zones (<DropZone>) wherever they fit that screen;
+ * show up where it can go (to buy or take). A screen places its zones (<DropZone>) wherever they fit that screen;
  * nothing reserves space for them.
  *
  * Draggables call start / move / end with window coordinates (the gesture's moveX / moveY). Zones register
@@ -14,11 +13,7 @@
 import { create } from 'zustand';
 
 export type DragPayload =
-  /** a friend from the bar */
-  | { kind: 'friend'; id: string }
-  /** an item from your bag (the bar) */
-  | { kind: 'item'; index: number; key: string }
-  /** a shop offer (friend, item, voucher, upgrade) */
+  /** a shop offer (voucher, upgrade) */
   | { kind: 'offer'; id: string; offerKind: string; key: string; voucher?: boolean }
   /** a pack on sale in the shop */
   | { kind: 'pack'; id: string }

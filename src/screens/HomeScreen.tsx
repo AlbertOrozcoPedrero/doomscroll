@@ -1,40 +1,21 @@
 import { useState } from 'react';
 import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { runBalance } from '../game/locations';
 import { totalNights } from '../game/run';
 import { nightTarget } from '../game/engine';
-import { itemDeckChange, itemsFull } from '../game/items';
-import { FRIEND_MAP } from '../game/friends';
-import {
-  Choice,
-  friendsFull,
-  itemSellValue,
-  shopUseBlock,
-  buyUseBlock,
-  offerCost,
-  packCost,
-  PACK_MAP,
-  refreshesLeft,
-  rerollCost,
-  unfriendValue,
-  packHand,
-} from '../game/shop';
+import { offerCost, packCost, PACK_MAP, refreshesLeft, rerollCost } from '../game/shop';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
 import { useRunStore } from '../state/runStore';
-import { DragPayload, useDrag } from '../state/drag';
-import { Brain, Clout, Icon, IconText } from '../components/Icons';
+import { DragPayload } from '../state/drag';
+import { Brain, Clout, Icon } from '../components/Icons';
 import { ShopGrid } from '../components/ShopGrid';
 import { Anchor, Popover } from '../components/Popover';
 import { ChoiceRow, DragHintLine, PackRow } from '../components/DetailRows';
-import { ItemFlyLayer } from '../components/ItemFly';
-import { FriendNoticeLayer } from '../components/FriendNotice';
-import { FriendsItemsBar } from '../components/FriendsItemsBar';
 import { DropZone, ZONE_COLORS, zoneSpan, zoneStyle, ZoneWords } from '../components/DropZone';
 import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
-import { cardGoesToBar, packUse, ShopPack } from '../components/ShopPack';
+import { packUse, ShopPack } from '../components/ShopPack';
 import { PackReveal } from '../components/PackModal';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
@@ -42,39 +23,22 @@ import { PackReveal } from '../components/PackModal';
 interface Props {
   save: SaveData;
   onStart: () => void;
-  /** false while the morning animation still plays (friend notices wait for it) */
-  ready?: boolean;
 }
 
 
 
-export function HomeScreen({ save, onStart, ready = true }: Props) {
+export function HomeScreen({ save, onStart }: Props) {
   const run = useRunStore.getState;
   const insets = useSafeAreaInsets();
   // the open pack lives in the save (it survives closing the app)
   const pack = save.openPack ?? null;
-  // a pack that shows no posts (boosts, account): its cards are used over your bar
   const [algoOpen, setAlgoOpen] = useState(false);
-  // where the profile row and the bar are (drop zones go over them)
+  // where the profile row is (drop zones go over it)
   const [profile, setProfile] = useState({ y: 0, h: 64 });
-  const [bar, setBar] = useState({ y: 0, h: 56 });
-  const setBarY = (y: number, h?: number) => setBar((b) => ({ y, h: h ?? b.h }));
-  // a pack you tapped: its confirm screen
   // a tile you tapped: its details in a popover pointing at it
   const [detail, setDetail] = useState<{ kind: 'offer' | 'pack'; id: string; anchor: Anchor | null } | null>(null);
-  const b = runBalance(save);
   const shop = save.shop;
 
-  // an item used in the shop: a pack opens (its opening plays), or a note says what you got
-  const [got, setGot] = useState<string | null>(null);
-  const afterUse = (r: string[]) => {
-    const op = useRunStore.getState().save?.openPack;
-    if (op && op.id !== pack?.id) setOpening(op.id);
-    else if (r.length) {
-      setGot(`You got: ${r.join(' · ')}`);
-      setTimeout(() => setGot(null), 2200);
-    }
-  };
   // a pack you just opened: its opening plays first, then its cards come in where the grid was
   const [opening, setOpening] = useState<string | null>(null);
   const buyPack = (offerId: string) => {
@@ -102,23 +66,13 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
     const o = allOffers().find((x) => x.id === d.id);
     if (!o || o.sold) return 'Sold';
     const cost = offerCost(save, o);
-    if (cost === null) {
-      if (o.kind === 'friends') return save.friends.includes(o.key) ? 'Already your friend' : 'No room: sell a friend';
-      if (o.kind === 'items') return 'Bag full: sell an item';
-      return 'Maxed out';
-    }
+    if (cost === null) return 'Maxed out';
     return save.clout < cost ? 'Not enough clout' : null;
   };
-  const pick = (choiceKey: string, replaceIndex?: number) => run().pickFromPack(choiceKey, replaceIndex);
 
-  // drop zones: where they go depends on what's held
+  // drop zones: over your profile row
   const { width: W } = useWindowDimensions();
-  const held = useDrag((s) => s.drag);
-  const itemOffer = held?.kind === 'offer' && held.offerKind === 'items';
-  /** a feed item from your bag while the open pack shows posts: it's used on them (USE only) */
-  const feedInPack = (d: DragPayload) => d.kind === 'item' && !!itemDeckChange(d.key) && !!pack && packHand(save).length > 0;
-  const overBar = { top: bar.y - 4, height: bar.h + 8 };
-  const aboveBar = { top: profile.y, height: profile.h };
+  const overProfile = { top: profile.y, height: profile.h };
 
   return (
     // the shop's colour: a violet wall of white doodles (scripts/shop-bg.ts), repeated
@@ -126,7 +80,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
       <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
         {/* a profile: your handle, the brain as the profile picture, your clout (the shop's money) */}
         <Text style={styles.handle}>@dopamine.dealer</Text>
-        <View style={styles.profileRow} onLayout={(e) => setProfile({ y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
+        <View style={styles.profileRow} testID="profile-row" onLayout={(e) => setProfile({ y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
               <Brain size={30} />
@@ -153,30 +107,18 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             </View>
           </Pressable>
         </View>
-        {/* your friends and items: the same bar as at night (drag to reorder; drag onto SELL to sell) */}
-        <View style={styles.bar} onLayout={(e) => setBarY(e.nativeEvent.layout.y, e.nativeEvent.layout.height)}>
-          <FriendsItemsBar
-            friends={save.friends}
-            slots={b.friends.slots}
-            onReorder={(o) => run().reorderFriends(o)}
-            items={save.items}
-            itemSlots={b.items.slots}
-          />
-        </View>
       </View>
 
       {pack && opening === pack.id ? (
         // (the opening plays over everything: the cards come in after it)
         <View style={{ flex: 1 }} />
       ) : pack ? (
-        // an open pack: in place of the grid (your profile and bar stay: sell to make room, use a bag item)
+        // an open pack: in place of the grid (your profile stays)
         <ShopPack
           key={pack.id}
           open={pack}
           save={save}
-          onPick={(c) => pick(c.key)}
-          onUseTarot={(c, ids) => run().useFromPack(c.key, ids)}
-          onUseBagItem={(i, ids) => run().useBagItemOnPack(i, ids)}
+          onPick={(c) => run().pickFromPack(c.key)}
           onSkip={() => run().closePack()}
         />
       ) : shop && (
@@ -199,8 +141,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
       </Pressable>}
       <AlgorithmSheet visible={algoOpen} save={save} onClose={() => setAlgoOpen(false)} />
 
-      {/* Zones for what comes from the shop or a pack: OVER your bar (that's where it goes).
-          BUY / OPEN; item offers: BUY (2/3) and USE (1/3, buys it and uses it right away, never in the bag) */}
+      {/* Zones for what comes from the shop or a pack: over your profile row. BUY / OPEN */}
       <DropZone
         id="shop-buy"
         shows={(d) => d.kind === 'offer' || d.kind === 'pack'}
@@ -212,7 +153,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             else run().buyOffer(d.id);
           }
         }}
-        style={[styles.zoneAt, overBar, zoneSpan(itemOffer ? 'wide' : 'full', W)]}
+        style={[styles.zoneAt, overProfile, zoneSpan('full', W)]}
       >
         {({ hover, why, drag }) => (
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.buy)}>
@@ -220,78 +161,17 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           </View>
         )}
       </DropZone>
-      <DropZone
-        id="shop-buy-use"
-        shows={(d) => d.kind === 'offer' && d.offerKind === 'items'}
-        why={(d) => (d.kind === 'offer' ? buyUseBlock(save, d.id) : 'No')}
-        onDrop={(d) => d.kind === 'offer' && afterUse(run().buyAndUseOffer(d.id))}
-        style={[styles.zoneAt, overBar, zoneSpan('narrow', W)]}
-      >
-        {({ hover, why }) => (
-          // (greyed out when it can't be used: it still just says USE; the price is on BUY beside it)
-          <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-            <ZoneWords label="USE" />
-          </View>
-        )}
-      </DropZone>
-
-      {/* an open pack's card: ADD FRIEND / TO YOUR BAG, or USE (boosts, account upgrades, tarot cards: used up) */}
+      {/* an open pack's card: USE (boosts, account upgrades: used up) */}
       <DropZone
         id="pack-take"
         shows={(d) => d.kind === 'card'}
-        why={(d) => {
-          if (d.kind !== 'card') return 'No';
-          if (!cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key })) return packUse.why(d);
-          if (d.choiceKind === 'friends') return save.friends.includes(d.key) ? 'Already your friend' : friendsFull(save) ? 'No room: sell a friend' : null;
-          return itemsFull(save) ? 'Bag full: sell an item' : null;
-        }}
-        onDrop={(d) => d.kind === 'card' && (cardGoesToBar({ kind: d.choiceKind as Choice['kind'], key: d.key }) ? pick(d.key) : packUse.drop(d))}
-        style={[styles.zoneAt, overBar, zoneSpan('full', W)]}
-      >
-        {({ hover, why, drag }) => {
-          const use = drag.kind === 'card' && !cardGoesToBar({ kind: drag.choiceKind as Choice['kind'], key: drag.key });
-          return (
-            <View style={zoneStyle(hover, !!why, use ? ZONE_COLORS.use : ZONE_COLORS.take)}>
-              <ZoneWords label={why ?? (drag.kind !== 'card' ? '' : drag.choiceKind === 'friends' ? 'ADD FRIEND' : use ? 'USE' : 'TO YOUR BAG')} testID="pack-take-words" />
-            </View>
-          );
-        }}
-      </DropZone>
-
-      {/* what an item used in the shop gave you */}
-      {got && (
-        <View style={[styles.got, { top: bar.y + bar.h + 10 }]} pointerEvents="none" testID="shop-got">
-          <IconText style={styles.gotText}>{got}</IconText>
-        </View>
-      )}
-
-      {/* Zones for what comes from your bar: ABOVE it (over your clout and the Night button).
-          A friend: SELL. An item: USE (2/3) and SELL (1/3). A feed item while a pack shows posts: only USE
-          (on the selected posts: use it or lose it, no selling) */}
-      <DropZone
-        id="shop-sell"
-        shows={(d) => d.kind === 'friend' || (d.kind === 'item' && !feedInPack(d))}
-        why={(d) => (d.kind === 'friend' && FRIEND_MAP[d.id]?.starter ? 'Can’t sell' : null)}
-        onDrop={(d) => (d.kind === 'friend' ? run().unfriend(d.id) : d.kind === 'item' ? run().sellItem(d.index) : undefined)}
-        style={[styles.zoneAt, aboveBar, zoneSpan(held?.kind === 'item' ? 'narrow' : 'full', W)]}
-      >
-        {({ hover, why, drag }) => (
-          <View style={zoneStyle(hover, !!why, ZONE_COLORS.sell)}>
-            <ZoneWords label={why ?? 'SELL'} compact={drag.kind === 'item'} value={why ? undefined : `+${drag.kind === 'friend' ? unfriendValue(save, drag.id) : drag.kind === 'item' && save.items[drag.index] ? itemSellValue(save, save.items[drag.index]) : 0} 👑`} />
-          </View>
-        )}
-      </DropZone>
-      <DropZone
-        id="shop-use"
-        shows={(d) => d.kind === 'item'}
-        why={(d) => (d.kind !== 'item' ? 'No' : feedInPack(d) ? packUse.why(d) : shopUseBlock(save, d.key))}
-        onDrop={(d) => d.kind === 'item' && (feedInPack(d) ? packUse.drop(d) : afterUse(run().useItemInShop(d.index)))}
-        style={[styles.zoneAt, aboveBar, zoneSpan(held && feedInPack(held) ? 'full' : 'wide', W)]}
+        why={(d) => (d.kind !== 'card' ? 'No' : packUse.why(d))}
+        onDrop={(d) => d.kind === 'card' && packUse.drop(d)}
+        style={[styles.zoneAt, overProfile, zoneSpan('full', W)]}
       >
         {({ hover, why }) => (
-          // (greyed out when it can't be used here, e.g. a night item: it still just says USE)
           <View style={zoneStyle(hover, !!why, ZONE_COLORS.use)}>
-            <ZoneWords label="USE" />
+            <ZoneWords label={why ?? 'USE'} testID="pack-take-words" />
           </View>
         )}
       </DropZone>
@@ -306,7 +186,7 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
             return (
               <>
                 <PackRow def={PACK_MAP[p.packId]} testID={`detail-pack-${p.id}`} />
-                <DragHintLine text={p.sold ? 'Opened' : `Hold it, then drag it onto your bar to open it · 👑 ${packCost(save, p.packId)}`} />
+                <DragHintLine text={p.sold ? 'Opened' : `Hold it, then drag it up onto OPEN · 👑 ${packCost(save, p.packId)}`} />
               </>
             );
           }
@@ -316,16 +196,14 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
           return (
             <>
               <ChoiceRow kind={o.kind} keyId={o.key} save={save} testID={`detail-offer-${o.id}`} />
-              <DragHintLine text={o.sold ? (o.kind === 'friends' ? 'Sent' : 'Sold') : `Hold it, then drag it onto your bar to buy${cost !== null ? ` · 👑 ${cost}` : ''}`} />
+              <DragHintLine text={o.sold ? 'Sold' : `Hold it, then drag it up onto BUY${cost !== null ? ` · 👑 ${cost}` : ''}`} />
             </>
           );
         })()}
       </Popover>
       <PackReveal pack={pack && opening === pack.id ? pack.pack : null} onDone={() => setOpening(null)} />
-      <FriendNoticeLayer paused={!!pack || !ready} />
       {/* what you drag, at your finger, over everything */}
       <DragGhost save={save} />
-      <ItemFlyLayer />
     </ImageBackground>
   );
 }
@@ -333,13 +211,10 @@ export function HomeScreen({ save, onStart, ready = true }: Props) {
 const SHOP_BG = require('../../assets/shop/bg.png');
 
 const styles = StyleSheet.create({
-  bar: { marginTop: 12, marginBottom: 10 },
   more: { position: 'absolute', right: 18, width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(28,26,40,0.92)', borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
-  got: { position: 'absolute', left: 24, right: 24, backgroundColor: 'rgba(16,72,44,0.96)', borderColor: '#3ddc84', borderWidth: 1.5, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12, zIndex: 40 },
-  gotText: { color: '#fff', fontWeight: '800', fontSize: 14, textAlign: 'center' },
   zoneAt: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', zIndex: 30 },
   root: { flex: 1, backgroundColor: '#2b1857' },
-  top: { paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(12,8,28,0.62)' },
+  top: { paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(12,8,28,0.62)' },
   balance: { color: colors.dopamine, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
   balanceLabel: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: -2 },
   handle: { color: colors.text, fontWeight: '900', fontSize: 16 },

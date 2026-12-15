@@ -5,8 +5,6 @@
 import { Difficulty, getBalance } from '../balance';
 import { TYPE_MAP, TYPES } from '../content';
 import { newSave, UPGRADES } from '../economy';
-import { FRIENDS, friendText } from '../friends';
-import { allItemKeys, itemInfo } from '../items';
 import { BOSSES } from '../bosses';
 import { describeChoice, GOING_VIRAL } from '../shop';
 import { TypeId } from '../types';
@@ -51,8 +49,6 @@ export function catalog(): CatalogEntry[] {
     const c = describeChoice(kind as never, key, s);
     out.push({ id: `${kind}:${key}`, kind, name: c.title.replace(/\s*·\s*Lvl.*$/, ''), icon: c.icon, rarity: c.rarity, text: plain(c.description), ...extra });
   };
-  for (const f of FRIENDS) if (!f.starter) entry('friends', f.id, { text: plain(friendText(f)) + (f.types.length ? ` · ${f.types.map((t) => TYPE_MAP[t].label).join(', ')}` : '') });
-  for (const k of allItemKeys()) entry('items', k, { text: plain(itemInfo(k).description) });
   const good = TYPES.filter((t) => t.positive).map((t) => t.id);
   for (const t of good) entry('category', t);
   entry('category', GOING_VIRAL);

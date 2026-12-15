@@ -70,14 +70,6 @@ describe('NightScreen interactions', () => {
     expect(store.getState().night.earned).toBe(8);
   });
 
-  it('empty tabs do nothing', async () => {
-    const save = makeSave({ friends: [] });
-    const store = makeNightStore(save);
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('tab-friends'));
-    expect(store.getState().tab).toBe('foryou');
-  });
-
   it('end card: Wake up hands the result to the run', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { earned: 9999 });

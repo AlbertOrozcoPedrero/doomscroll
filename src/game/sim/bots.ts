@@ -8,8 +8,7 @@
  *  - lookahead  : plans its likes on the upcoming feed (the posts are deterministic), values
  *                 permanent upgrades over the nights left, refreshes, and skips a night when the skip
  *                 is worth more than playing (or the night looks lost).
- *  - archetypes : lookahead players with a taste: a category specialist, a friend collector, a hoarder
- *                 (vouchers + items) and a skipper.
+ *  - archetypes : lookahead players with a taste: a category specialist, a hoarder (vouchers) and a skipper.
  */
 import { TYPE_MAP, TYPES } from '../content';
 import {
@@ -19,15 +18,12 @@ import {
   likeCurrent,
   foreseeCount,
   upcomingPosts,
-  useItem,
 } from '../engine';
-import { FRIEND_MAP } from '../friends';
-import { itemInfo } from '../items';
 import { pick } from '../rng';
 import { skipRewardFor, weekOf } from '../run';
 import { applyChoice, buyOffer, buyVoucher, Choice, parseCategory, PACK_MAP } from '../shop';
 import { NightState, Post, SaveData, TypeId } from '../types';
-import { cardUsable, CardPick, Env, levelsOf, Policy, rolloutNight, ShopOption, withReplace } from './core';
+import { CardPick, Env, levelsOf, Policy, rolloutNight, ShopOption } from './core';
 
 const good = (p: Post) => isInteractive(p) && !!TYPE_MAP[p.type]?.positive;
 const cur = (n: NightState) => n.posts[n.index];
@@ -39,11 +35,6 @@ function postsLeft(_ctx: Ctx, n: NightState): number {
   return Math.max(1, Math.floor((100 - n.sleepiness) / sleepPer));
 }
 
-/** Is the night about to end (the next swipe or two)? */
-function ending(_ctx: Ctx, n: NightState): boolean {
-  const sleepPer = Math.max(0.5, n.sleepiness / Math.max(1, n.index + 1));
-  return n.sleepiness + 1.6 * sleepPer >= 100;
-}
 
 /** A combo's worth on a post: the first matching post in its window (in `after`) */
 function comboWorth(p: Post, after: Post[]): number {
@@ -52,26 +43,6 @@ function comboWorth(p: Post, after: Post[]): number {
   const hit = win.find((q) => comboMatches(p.combo!.match, q));
   if (!hit) return 0;
   return p.combo.mult > 1 ? (p.combo.mult - 1) * hit.viewReward : p.combo.add ?? 0;
-}
-
-// ---------- items ----------
-/** Items: sleepiness ones when you're sleepy, dopamine ones at the end, the rest right away */
-function useItems(ctx: Ctx, n: NightState, env: Env, willLike: boolean): NightState {
-  if (env.off.has('items')) return n;
-  const end = ending(ctx, n);
-  for (let i = n.items.length - 1; i >= 0; i--) {
-    const info = itemInfo(n.items[i]);
-    const fam = info.family;
-    const use =
-      fam === 'sleep' ? n.sleepiness > 75
-      : fam === 'dopamine' ? end
-      : true; // charges, packs, friends, upgrades: right away
-    if (use) {
-      const next = useItem(ctx, n, i);
-      if (next !== n) n = next;
-    }
-  }
-  return n;
 }
 
 // ---------- the night (shared by greedy / lookahead / archetypes) ----------
@@ -83,14 +54,10 @@ interface NightStyle {
 function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightStyle): NightState {
   const p = cur(n);
   const off = env.off;
-  if (!isInteractive(p)) return useItems(ctx, n, env, false);
-  if (!good(p)) {
-    n = useItems(ctx, n, env, false);
-    return n;
-  }
+  if (!isInteractive(p) || !good(p)) return n;
   const R = postsLeft(ctx, n);
-  // planners only see what the player can foresee (the Reveal upgrade, friends, items); what they see stands in for the rest of the night
-  const K = Math.min(R, 30, foreseeCount(ctx, n));
+  // planners only see what the player can foresee (the Reveal upgrade); what they see stands in for the rest of the night
+  const K = Math.min(R, 30, foreseeCount(ctx));
   const plan = st.plan && K > 0;
   const ahead = plan ? upcomingPosts(ctx, n, K) : [];
   const scale = K > 0 ? Math.max(1, R / K) : 1;
@@ -108,7 +75,6 @@ function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightS
       like = n.likesLeft >= R * 0.6 || v >= mean * (1 - n.likesLeft / R);
     }
   }
-  n = useItems(ctx, n, env, like);
   if (like) n = likeCurrent(n, ctx);
   return n;
 }
@@ -122,43 +88,40 @@ const horizon = (env: Env, plan: boolean) => {
   for (let k = 0; k < Math.min(env.nightsLeft, 8); k++) h += Math.pow(0.88, k);
   return h;
 };
-const permanent = (kind: string) => kind !== 'items';
 
 type Taste = (save: SaveData, kind: string, key: string) => number;
 
 function baseline(save: SaveData, night: Policy, env: Env): number {
-  const k = `base:${save.day}:${save.shop?.rerolls ?? 0}:${save.friends.join(',')}:${save.items.length}:${levelsOf(save)}`;
+  const k = `base:${save.day}:${save.shop?.rerolls ?? 0}:${levelsOf(save)}`;
   let v = env.memo.get(k);
   if (v === undefined) env.memo.set(k, (v = rolloutNight(save, night, env).total));
   return v;
 }
 
-function gainOf(save: SaveData, after: SaveData, kind: string, night: Policy, env: Env, plan: boolean): number {
+function gainOf(save: SaveData, after: SaveData, night: Policy, env: Env, plan: boolean): number {
   const d = rolloutNight({ ...after, clout: save.clout }, night, env).total - baseline(save, night, env);
-  return d * (permanent(kind) ? horizon(env, plan) : 1);
+  return d * horizon(env, plan);
 }
 
 /** Quick order for cards picked mid-night (no what-ifs there) */
 function quickCardScore(save: SaveData, c: Choice, taste: Taste): number {
   const r = { common: 1, uncommon: 2, rare: 3, legend: 4 }[c.rarity ?? 'common'] ?? 1;
-  const base = c.kind === 'friends' ? 6 : c.kind === 'category' ? 5 : c.kind === 'phone' ? 4 : 2;
+  const base = c.kind === 'category' ? 5 : c.kind === 'phone' ? 4 : 2;
   return (base + r) * taste(save, c.kind, c.key);
 }
 
 function smartCards(save: SaveData, choices: Choice[], picks: number, env: Env, night: Policy, plan: boolean, taste: Taste): CardPick[] {
-  const usable = choices.filter((c) => cardUsable(save, c));
   let scored: { c: Choice; v: number }[];
-  if (env.inNight || env.inRollout) scored = usable.map((c) => ({ c, v: quickCardScore(save, c, taste) }));
+  if (env.inNight || env.inRollout) scored = choices.map((c) => ({ c, v: quickCardScore(save, c, taste) }));
   else
-    scored = usable.map((c) => {
-      const pk = withReplace(save, c);
-      const after = applyChoice(save, c, pk.replaceIndex);
-      return { c, v: gainOf(save, after, c.kind, night, env, plan) * taste(save, c.kind, c.key) + 0.01 * quickCardScore(save, c, taste) };
+    scored = choices.map((c) => {
+      const after = applyChoice(save, c);
+      return { c, v: gainOf(save, after, night, env, plan) * taste(save, c.kind, c.key) + 0.01 * quickCardScore(save, c, taste) };
     });
   return scored
     .sort((a, z) => z.v - a.v)
     .slice(0, picks)
-    .map((x) => withReplace(save, x.c));
+    .map((x) => ({ key: x.c.key }));
 }
 
 function smartShop(save: SaveData, opts: ShopOption[], env: Env, night: Policy, plan: boolean, taste: Taste): ShopOption | null {
@@ -171,7 +134,7 @@ function smartShop(save: SaveData, opts: ShopOption[], env: Env, night: Policy, 
     let v = env.memo.get(k);
     if (v === undefined) {
       const after = o.type === 'voucher' ? buyVoucher({ ...save, clout: 1e9 }, o.id) : buyOffer({ ...save, clout: 1e9 }, o.id);
-      v = gainOf(save, after, o.kind, night, env, plan);
+      v = gainOf(save, after, night, env, plan);
       env.memo.set(k, v);
     }
     values.set(o.id, v * taste(save, o.kind, o.key));
@@ -204,7 +167,7 @@ function smartSkip(save: SaveData, env: Env, night: Policy, eager: number): bool
   // a night that looks lost: skipping can't lose
   if (!r.passed) return true;
   const sk = skipRewardFor(save);
-  const worth = sk.kind === 'clout' ? sk.amount * 8 : sk.kind === 'item' ? 25 : sk.kind === 'category' ? 40 : 15;
+  const worth = sk.kind === 'clout' ? sk.amount * 8 : sk.kind === 'category' ? 40 : 15;
   // playing banks the surplus and opens the shop
   return worth * eager > r.banked + 15;
 }
@@ -240,14 +203,13 @@ export const randomBot: Policy = {
   onPost(ctx, n, env) {
     const r = env.rng;
     const off = env.off;
-    if (!off.has('items') && n.items.length && r() < 0.15) n = useItem(ctx, n, Math.floor(r() * n.items.length));
     if (!off.has('likes') && r() < 0.5) n = likeCurrent(n, ctx);
     return n;
   },
-  pickCards(save, choices, picks, env) {
-    const left = choices.filter((c) => cardUsable(save, c));
+  pickCards(_save, choices, picks, env) {
+    const left = choices.slice();
     const out: CardPick[] = [];
-    while (out.length < picks && left.length) out.push(withReplace(save, left.splice(Math.floor(env.rng() * left.length), 1)[0]));
+    while (out.length < picks && left.length) out.push({ key: left.splice(Math.floor(env.rng() * left.length), 1)[0].key });
     return out;
   },
   shop: (_s, opts, env) => (env.rng() < 0.7 ? pick(env.rng, opts) : null),
@@ -272,16 +234,14 @@ export const specialistBot = makeSmart('specialist', 'Specialist', true, {
   skip: 1,
   taste: (s, kind, key) => {
     const pet = petOf(s);
-    if (kind === 'friends') return FRIEND_MAP[key]?.types.includes(pet) ? 2 : 0.7;
     const t = keyType(kind, key);
     return t === null ? 1 : t === pet ? 2 : 0.5;
   },
 });
-export const collectorBot = makeSmart('collector', 'Friend collector', true, { skip: 1, taste: (_s, kind) => (kind === 'friends' ? 2.5 : 1) });
-export const hoarderBot = makeSmart('hoarder', 'Hoarder', true, { skip: 1, taste: (_s, kind) => (kind === 'phone' || kind === 'items' ? 2 : 0.8) });
+export const hoarderBot = makeSmart('hoarder', 'Hoarder', true, { skip: 1, taste: (_s, kind) => (kind === 'phone' ? 2 : 0.8) });
 export const skipperBot = makeSmart('skipper', 'Skipper', true, { skip: 2.5 });
 
-export const BOTS: Policy[] = [randomBot, greedyBot, lookaheadBot, specialistBot, collectorBot, hoarderBot, skipperBot];
+export const BOTS: Policy[] = [randomBot, greedyBot, lookaheadBot, specialistBot, hoarderBot, skipperBot];
 export const BOT_MAP = Object.fromEntries(BOTS.map((b) => [b.id, b])) as Record<string, Policy>;
 
 export const weekLabel = (day: number) => `W${weekOf(day)}`;

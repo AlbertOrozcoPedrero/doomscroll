@@ -1,5 +1,5 @@
 /**
- * Run store: the save (the whole run: weeks, friends, upgrades, saved posts, shop, open pack)
+ * Run store: the save (the whole run: weeks, upgrades, shop, open pack)
  * and which screen you're on. Every change goes through an action that reads the *latest* save
  * (never a stale prop), and the save is written to storage by a single subscription.
  */
@@ -13,15 +13,8 @@ import {
   closePack,
   ensureShop,
   pickFromPack,
-  useFromPack,
-  sellItem,
-  useItemInShop,
-  buyAndUseOffer,
-  useBagItemOnPack,
-  reorderFriends,
   reroll,
   startPack,
-  unfriend,
   buyVoucher } from '../game/shop';
 import { Difficulty } from '../game/balance';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
@@ -30,7 +23,6 @@ import { MINOR_BOSS_WEEKDAY } from '../game/run';
 /** Practice events happen on Saturday of week 1 (weekdays count from 0 = Monday) */
 const PRACTICE_DAY = MINOR_BOSS_WEEKDAY + 1;
 import { NightResult, SaveData } from '../game/types';
-import { dismissNotice } from '../game/runInfo';
 
 export type Screen =
   /** `events`: open the Events screen on this event (coming back from a practice night) */
@@ -77,26 +69,10 @@ export interface RunState {
   buyOffer(offerId: string): void;
   reroll(): void;
   openPack(offerId: string): void;
-  pickFromPack(key: string, replaceIndex?: number): void;
-  /** use a tarot card from the open pack on posts it shows */
-  useFromPack(key: string, ids: string[]): void;
+  pickFromPack(key: string): void;
   closePack(): void;
   setDifficulty(d: Difficulty): void;
   buyVoucher(id: string): void;
-
-  // phone
-  reorderFriends(order: string[]): void;
-  unfriend(id: string): void;
-  /** sell the item at `index` of your bag (half its price) */
-  sellItem(index: number): void;
-  /** use the item at `index` of your bag in the shop (friends / upgrades / packs items); what you got */
-  useItemInShop(index: number): string[];
-  /** buy an item offer and use it right away; what you got */
-  buyAndUseOffer(offerId: string): string[];
-  /** use a feed item from your bag on posts the open pack shows */
-  useBagItemOnPack(index: number, ids: string[]): void;
-  /** A friend notice was shown (toast + item flight) */
-  dismissNotice(id: string): void;
 }
 
 export const useRunStore = create<RunState>()((set, get) => {
@@ -178,35 +154,10 @@ export const useRunStore = create<RunState>()((set, get) => {
     buyOffer: (id) => edit((s) => buyOffer(s, id)),
     reroll: () => edit((s) => reroll(s)),
     openPack: (id) => edit((s) => startPack(s, id)),
-    pickFromPack: (key, i) => edit((s) => pickFromPack(s, key, i)),
-    useFromPack: (key, ids) => edit((s) => useFromPack(s, key, ids)),
+    pickFromPack: (key) => edit((s) => pickFromPack(s, key)),
     closePack: () => edit((s) => closePack(s)),
     setDifficulty: (d) => edit((s) => (s.difficulty === d ? s : { ...s, difficulty: d })),
     buyVoucher: (id) => edit((s) => buyVoucher(s, id)),
-
-    reorderFriends: (o) => edit((s) => reorderFriends(s, o)),
-    unfriend: (id) => edit((s) => unfriend(s, id)),
-    sellItem: (i) => edit((s) => sellItem(s, i)),
-    useItemInShop: (i) => {
-      let got: string[] = [];
-      edit((s) => {
-        const r = useItemInShop(s, i);
-        got = r.got;
-        return r.save;
-      });
-      return got;
-    },
-    buyAndUseOffer: (id) => {
-      let got: string[] = [];
-      edit((s) => {
-        const r = buyAndUseOffer(s, id);
-        got = r.got;
-        return r.save;
-      });
-      return got;
-    },
-    useBagItemOnPack: (i, ids) => edit((s) => useBagItemOnPack(s, i, ids)),
-    dismissNotice: (id) => edit((s) => dismissNotice(s, id)),
   };
 });
 

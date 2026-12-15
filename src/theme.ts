@@ -14,7 +14,7 @@ export const colors = {
   gold: '#ffcc33',
 };
 
-/** Rarity scale used for friends, apps and pack cards: grey C · green U · blue R · gold L. */
+/** Rarity scale used for pack cards: grey C · green U · blue R · gold L. */
 export const RARITY = {
   common: { color: '#9aa0b5', letter: 'C', label: 'Common' },
   uncommon: { color: '#3ddc84', letter: 'U', label: 'Uncommon' },

@@ -8,7 +8,7 @@ import { NumbersScreen } from '../NumbersScreen';
 import { getBalance } from '../../game/balance';
 
 function playedNight() {
-  const save = makeSave({ friends: [] });
+  const save = makeSave();
   const ctx = ctxFromSave(save);
   let n = startNight(save, 42, ctx);
   for (let i = 0; i < 40 && !n.ended; i++) n = nextPost(ctx, { ...n, sleepiness: 0 });

@@ -66,10 +66,8 @@ describe('playing an event', () => {
     expect(st.getState().eventToast?.won).toBe(true);
     expect(st.getState().night.earned).toBe(100 + Math.round(200 * 0.12));
     expect(st.getState().night.locEvent?.result).toBe('won');
-    // and a gift: a random item or a free pack (it waits until you stop looking around)
+    // and maybe a gift: a free pack (it waits until you stop looking around)
     const gift = st.getState().night.locEvent?.gift ?? {};
-    expect(!!gift.item || !!gift.pack).toBe(true);
-    if (gift.item) expect(st.getState().night.items).toContain(gift.item);
     if (gift.pack) {
       expect(st.getState().night.pendingPacks?.map((p) => p.packId)).toEqual([gift.pack]);
       st.getState().close();

@@ -4,11 +4,9 @@
  *   npx tsx scripts/menu-tiles.ts
  *
  * The tile is drawn from the game's own pieces (no new art): category gradients and icons (content.ts /
- * iconPaths.ts), the action icons and the brain, the friends (avatar, colour, rarity, category) and the
- * theme colours. Cards are minimal versions of what the game shows:
+ * iconPaths.ts), the action icons and the brain, and the theme colours. Cards are minimal versions of what the game shows:
  *   - post:   the post screen (category gradient + big category icon, effects box with Seen / Like rows,
  *             right rail, channel row, category chip); a few are rare / viral (gold / pink edge)
- *   - friend: the friend card (avatar with rarity ring + letter, name, category chip, blue Add button)
  *   - brain:  rarely, just the brain icon
  * 3 columns, each with its own vertical phase, and every column wraps (period = tile height), so the
  * tile repeats seamlessly in both directions. Seeded: same output every run.
@@ -17,12 +15,8 @@ import fs from 'fs';
 import path from 'path';
 import { chromium } from 'playwright';
 import { TYPES } from '../src/game/content';
-import { FRIENDS } from '../src/game/friends';
-import { loadSampleCards } from '../src/game/testing/samples';
-// (the game has no friends yet: the wall shows the sample ones, as it was drawn)
-loadSampleCards();
 import { mulberry32, hash, pick } from '../src/game/rng';
-import { colors, RARITY } from '../src/theme';
+import { colors } from '../src/theme';
 import { BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from '../src/components/iconPaths';
 import type { TypeId } from '../src/game/types';
 
@@ -87,25 +81,6 @@ function postCard(x: number, y: number, type: TypeId, special: 'rare' | 'viral' 
   </g>`;
 }
 
-function friendCard(x: number, y: number, id: string) {
-  const f = FRIENDS.find((ff) => ff.id === id)!;
-  const r = RARITY[f.rarity];
-  const cx = CARD_W / 2;
-  return `<g transform="translate(${x} ${y})">
-    <rect width="${CARD_W}" height="${CARD_H}" rx="${R}" fill="${colors.surface}" stroke="${colors.border}"/>
-    <circle cx="${cx}" cy="64" r="29" fill="none" stroke="${f.rarity === 'common' ? 'rgba(255,255,255,0.35)' : r.color}" stroke-width="2.5"/>
-    <circle cx="${cx}" cy="64" r="25" fill="${f.color}"/>
-    <text x="${cx}" y="74" font-size="28" text-anchor="middle" font-family="Noto Color Emoji">${f.avatar}</text>
-    <circle cx="${cx + 21}" cy="85" r="8" fill="${r.color}" stroke="${colors.bg}" stroke-width="2"/>
-    <text x="${cx + 21}" y="88.5" font-size="9.5" font-weight="900" text-anchor="middle" fill="#0b0a12" font-family="Inter, Helvetica, Arial, sans-serif">${r.letter}</text>
-    ${bar(cx - 34, 108, 68, 6, '#fff', 0.9)}
-    ${chip(cx - 11, 122, f.type ?? 'all')}
-    ${bar(18, 150, 86, 4, colors.textDim, 0.7)}${bar(18, 159, 60, 4, colors.textDim, 0.7)}
-    <rect x="18" y="${CARD_H - 38}" width="${CARD_W - 36}" height="24" rx="12" fill="#3b82f6"/>
-    ${ui('plus', cx - 7, CARD_H - 33, 14, '#fff')}
-  </g>`;
-}
-
 function brainCard(x: number, y: number) {
   const id = `b${uid++}`;
   return `<g transform="translate(${x} ${y})">
@@ -116,13 +91,11 @@ function brainCard(x: number, y: number) {
   </g>`;
 }
 
-// ---- pick the 24 cards: mostly posts, 5 friends, 2 brains. Columns wrap, so "next to" is cyclic:
-// no two friends / brains touching and no category twice in a row (top and bottom of a column included).
-type Slot = { kind: 'post'; type: TypeId; special: 'rare' | 'viral' | null } | { kind: 'friend'; id: string } | { kind: 'brain' };
+// ---- pick the 24 cards: mostly posts, 2 brains. Columns wrap, so "next to" is cyclic:
+// no two brains touching and no category twice in a row (top and bottom of a column included).
+type Slot = { kind: 'post'; type: TypeId; special: 'rare' | 'viral' | null } | { kind: 'brain' };
 const postTypes = TYPES.map((t) => t.id).filter((t) => t !== 'ads');
-const FRIENDS_PER_COL = [2, 1, 2];
 const BRAINS_PER_COL = [0, 1, 1];
-const friendPool = [...FRIENDS].sort(() => rng() - 0.5);
 const near = (a: number, b: number) => Math.abs(a - b) <= 1 || Math.abs(a - b) === ROWS - 1;
 const columns: Slot[][] = [];
 for (let c = 0; c < COLS; c++) {
@@ -136,7 +109,6 @@ for (let c = 0; c < COLS; c++) {
       col[k] = make();
     }
   };
-  place(FRIENDS_PER_COL[c], () => ({ kind: 'friend', id: friendPool.pop()!.id }));
   place(BRAINS_PER_COL[c], () => ({ kind: 'brain' }));
   for (let k = 0; k < ROWS; k++) {
     if (col[k]) continue;
@@ -161,7 +133,7 @@ columns.forEach((col, c) => {
     if (y + CARD_H <= 0 || y >= TILE_H) continue;
     const s = col[(k + ROWS) % ROWS];
     cards.push({ x, y: Math.round(y * 10) / 10, w: CARD_W, h: CARD_H, kind: s.kind });
-    body += s.kind === 'post' ? postCard(x, y, s.type, s.special) : s.kind === 'friend' ? friendCard(x, y, s.id) : brainCard(x, y);
+    body += s.kind === 'post' ? postCard(x, y, s.type, s.special) : brainCard(x, y);
   }
 });
 

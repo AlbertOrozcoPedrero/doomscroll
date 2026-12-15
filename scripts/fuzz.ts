@@ -1,10 +1,6 @@
-/** Many fuzz runs: `npm run fuzz [runs]`. Fails loudly on the first broken invariant. With the sample friends and
- * items loaded (the game has none yet), like the jest fuzz test. */
+/** Many fuzz runs: `npm run fuzz [runs]`. Fails loudly on the first broken invariant, like the jest fuzz test. */
 import { fuzzRun } from '../src/game/testing/fuzz';
 import { Difficulty } from '../src/game/balance';
-import { loadSampleCards } from '../src/game/testing/samples';
-
-loadSampleCards();
 
 const runs = Number(process.argv[2] ?? 200);
 const diffs: Difficulty[] = ['easy', 'normal', 'hard', 'test'];

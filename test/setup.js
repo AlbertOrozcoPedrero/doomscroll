@@ -21,6 +21,3 @@ jest.mock('@shopify/react-native-skia', () => {
 // Tests always use real prices, even if shop.free is flipped on for playtesting.
 const { getBalance } = require('../src/game/balance');
 for (const d of ['easy', 'normal', 'hard']) getBalance(d).shop.free = false;
-
-// The game ships with no friends or items (the Balatro set is still to be written): tests use the old ones as samples.
-require('../src/game/testing/samples').loadSampleCards();

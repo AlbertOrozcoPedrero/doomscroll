@@ -137,7 +137,6 @@ describe('The numbers', () => {
     await render(<NumbersScreen b={BASE} label="Normal · Bed" onBack={onBack} />);
     expect(screen.getByText('The numbers')).toBeTruthy();
     expect(screen.getByText('Categories')).toBeTruthy();
-    expect(screen.getAllByText('Items').length).toBeGreaterThan(0);
     expect(screen.getByText('Location events')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('numbers-back'));
     expect(onBack).toHaveBeenCalled();
@@ -145,23 +144,21 @@ describe('The numbers', () => {
 });
 
 describe('Collection screen', () => {
-  it('opens from the menu, filters by group and category, and folds sections', async () => {
+  it('opens from the menu, filters by group, switches tabs and folds sections', async () => {
     const onBack = jest.fn();
     await render(<CollectionScreen b={BASE} onBack={onBack} />);
     const count = () => Number(String(screen.getByTestId('col-shown').children.join('')).split(' ')[0]);
+    expect(count()).toBeGreaterThan(0);
+    expect(screen.getByTestId('col-entry-likes')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('col-tab-bosses'));
     const all = count();
-    expect(all).toBeGreaterThan(10);
-    await fireEvent.press(screen.getByTestId('col-group-charges'));
+    await fireEvent.press(screen.getByTestId('col-group-minor'));
     expect(count()).toBeLessThan(all);
     await fireEvent.press(screen.getByTestId('col-clear'));
     expect(count()).toBe(all);
-    await fireEvent.press(screen.getByTestId('col-type-pets'));
-    expect(screen.getByTestId('col-entry-pets-see')).toBeTruthy();
-    expect(screen.queryByTestId('col-entry-food-see')).toBeNull();
-    await fireEvent.press(screen.getByTestId('col-tab-items'));
-    expect(screen.getByTestId('col-entry-glowup')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('col-section-deck'));
-    expect(screen.queryByTestId('col-entry-glowup')).toBeNull();
+    expect(screen.getByTestId('col-entry-burnout')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('col-section-major'));
+    expect(screen.queryByTestId('col-entry-burnout')).toBeNull();
     await fireEvent.press(screen.getByTestId('collection-back'));
     expect(onBack).toHaveBeenCalled();
   });

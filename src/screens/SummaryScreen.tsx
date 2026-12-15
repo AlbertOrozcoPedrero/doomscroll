@@ -5,7 +5,6 @@ import { RichText } from '../components/Chips';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
-import { FRIEND_MAP } from '../game/friends';
 import { colors, fmt } from '../theme';
 import { combosOn } from '../game/balance';
 import { HAND_NAMES, handRuns } from '../game/hands';
@@ -38,7 +37,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
   // what hands added on top of their posts' own 🧠
   const handSum = (result.hands ?? []).reduce((a, h) => a + h.extra, 0);
-  const who = (id: string) => (FRIEND_MAP[id] ? `${FRIEND_MAP[id].avatar} ${FRIEND_MAP[id].title}` : id);
 
   // Game over: just the verdict and the two ways out, centred on one screen.
   if (over) {
@@ -75,7 +73,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       <View style={[styles.targetCard, { borderColor: over ? colors.danger : colors.success }]} testID="summary-target">
         <IconText style={styles.targetText}>
-          {over ? `Target 🧠 ${result.target} missed: the run is over` : result.survivedBy ? `Target 🧠 ${result.target} missed, but ${who(result.survivedBy)} covered for you` : `Target 🧠 ${result.target} reached ✓`}
+          {over ? `Target 🧠 ${result.target} missed: the run is over` : `Target 🧠 ${result.target} reached ✓`}
         </IconText>
       </View>
 
@@ -104,10 +102,6 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         {ends.map((e) => (
           <Row key={e.source} label={`${e.source} (night end)`} value={fmt(e.amount)} color={colors.dopamine} />
         ))}
-        {(result.left ?? []).map((id) => (
-          <Row key={`left-${id}`} label={`${who(id)} left you`} value="gone" color={colors.textDim} />
-        ))}
-        {result.survivedBy && <Row label={`${who(result.survivedBy)} left you`} value="gone" color={colors.textDim} />}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
         {combosOn(runBalance(save)) && <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />}
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
@@ -149,7 +143,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <IconText style={styles.cardTitle}>🛍️ The shop is open</IconText>
-          <RichText size={15} color={colors.text} text="Every night you pass pays 👑 clout: spend it on friends, items and packs. Each night’s target gets higher." />
+          <RichText size={15} color={colors.text} text="Every night you pass pays 👑 clout: spend it on upgrades and packs. Each night’s target gets higher." />
         </View>
       )}
 

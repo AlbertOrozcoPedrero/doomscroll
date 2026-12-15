@@ -4,8 +4,8 @@
  *   points     +Points (Rare, Sharpen / Black & White, night buffs, category upgrades, linked +🧠)
  *   mult       the +Mult pool: everything here is summed into one ×(1 + Σ) step (Trending, Saturate, Sparkle, streaks)
  *   xmult      ×Mult (linked combos, Flash, Spotlight coming up)
- *   friends    the location, friends left → right, then tonight's boss (hooks: free-form functions)
- *   retrigger  "counts N×" (friends that retrigger, #relatable)
+ *   hooks      the location, then tonight's boss (hooks: free-form functions)
+ *   retrigger  "counts N×" (hooks that retrigger, #relatable)
  *   last       ×Mult after everything (Viral)
  *
  * Every source says what it does as ScoreOps (stage + side + kind); runStages applies them stage by stage,
@@ -18,12 +18,12 @@ import type { Hooks, HookState } from './hooks';
 import { applyTraced } from './hooks';
 import type { Post, Rarity, Step } from './types';
 
-export const STAGES = ['points', 'mult', 'xmult', 'friends', 'retrigger', 'last'] as const;
+export const STAGES = ['points', 'mult', 'xmult', 'hooks', 'retrigger', 'last'] as const;
 export type Stage = (typeof STAGES)[number];
 export type Side = 'seen' | 'like';
 
 export interface ScoreOp {
-  stage: Exclude<Stage, 'friends'>;
+  stage: Exclude<Stage, 'hooks'>;
   /** which value it changes */
   side: Side | 'both';
   /** add: +value 🧠 · x: ×value · mult: +value into the stage's +Mult pool (stage 'mult' only) */
@@ -47,12 +47,12 @@ export interface Scored {
 
 const r2 = (m: number) => Math.round(m * 100) / 100;
 
-/** Applies the ops (and the friends stage) to a post's base Seen / Like, stage by stage. */
+/** Applies the ops (and the hooks stage) to a post's base Seen / Like, stage by stage. */
 export function runStages(
   b: Balance,
   base: { view: number; like: number; viewSteps: Step[]; likeSteps: Step[] },
   ops: ScoreOp[],
-  friends?: { hooks: Hooks[]; post: Post; state: HookState },
+  hooks?: { hooks: Hooks[]; post: Post; state: HookState },
 ): Scored {
   const val: Record<Side, number> = { seen: base.view, like: base.like };
   const own: Record<Side, number> = { seen: base.view, like: base.like };
@@ -67,10 +67,10 @@ export function runStages(
   };
 
   for (const stage of STAGES) {
-    if (stage === 'friends') {
-      if (!friends) continue;
+    if (stage === 'hooks') {
+      if (!hooks) continue;
       for (const side of ['seen', 'like'] as const) {
-        const t = applyTraced(friends.hooks, side, val[side], friends.post, friends.state);
+        const t = applyTraced(hooks.hooks, side, val[side], hooks.post, hooks.state);
         val[side] = t.value;
         steps[side].push(...t.steps);
       }
@@ -132,13 +132,13 @@ export function sealOps(seal: SealDef | undefined, label: string): ScoreOp[] {
   return times > 1 ? [{ stage: 'retrigger', side: 'seen', kind: 'x', value: times, label: `${label} (counts ${times}×)` }] : [];
 }
 
-/** Friends (and bosses) that retrigger: Seen / Like count again after every friend and boss */
+/** Hooks that retrigger: Seen / Like count again after every hook */
 export function retriggerOps(hooks: Hooks[], post: Post, s: HookState): ScoreOp[] {
   const out: ScoreOp[] = [];
   for (const h of hooks) {
     const rs = h.seenRepeat ? Math.max(0, Math.round(h.seenRepeat(post, s))) : 0;
     const rl = h.likeRepeat ? Math.max(0, Math.round(h.likeRepeat(post, s))) : 0;
-    const who = h.label ?? 'Friend';
+    const who = h.label ?? 'Effect';
     if (rs) out.push({ stage: 'retrigger', side: 'seen', kind: 'x', value: 1 + rs, label: `${who} (counts ${rs + 1}×)` });
     if (rl) out.push({ stage: 'retrigger', side: 'like', kind: 'x', value: 1 + rl, label: `${who} (counts ${rl + 1}×)` });
   }

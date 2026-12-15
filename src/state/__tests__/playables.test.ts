@@ -71,9 +71,10 @@ describe('engine', () => {
 });
 
 describe('prize', () => {
-  it('5 different free offers', () => {
+  it('up to 5 different free offers (as many as the game has: the 3 account upgrades for now)', () => {
     const c = prizeChoices(makeSave(), 'x');
-    expect(c).toHaveLength(BASE.playables.winOffers);
+    expect(c.length).toBeLessThanOrEqual(BASE.playables.winOffers);
+    expect(c.length).toBe(3);
     expect(new Set(c.map((x) => `${x.kind}:${x.key}`)).size).toBe(c.length);
   });
 });
@@ -91,8 +92,8 @@ describe('night store', () => {
     expect(st.getState().overlay).toBe(null);
   });
 
-  it('play → win: pick 2 free offers (items go to tonight)', () => {
-    const st = makeNightStore(makeSave({ items: [] }), { current: playable(), earned: 50, items: [] });
+  it('play → win: pick 2 free offers', () => {
+    const st = makeNightStore(makeSave(), { current: playable(), earned: 50 });
     st.getState().play();
     st.getState().endGame(true);
     expect(st.getState().overlay).toBe('prize');
@@ -105,10 +106,7 @@ describe('night store', () => {
     expect(st.getState().prize!.picksLeft).toBe(1);
     st.getState().pickPrize(b.key);
     expect(st.getState().overlay).toBe(null);
-    const changed = [a, b].filter((c) => c.kind !== 'items').length;
-    const items = [a, b].filter((c) => c.kind === 'items').length;
-    expect(st.getState().night.items).toHaveLength(items);
-    if (changed) expect(st.getState().save).not.toBe(save0);
+    expect(st.getState().save).not.toBe(save0);
   });
 
   it('every minigame has a component', () => {

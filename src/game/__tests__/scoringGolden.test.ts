@@ -1,6 +1,6 @@
 /**
  * Golden scoring snapshot: the exact Seen / Like value of every post (and the steps that built it) across
- * deterministic nights that touch every filter, seal, edition, streaks, Seen hands (combos are off), a spread of friends and every boss.
+ * deterministic nights that touch every filter, seal, edition, streaks, Seen hands (combos are off) and every boss.
  *
  * Its job is to guard refactors of the scoring pipeline (e.g. "scoring in named stages"): the snapshot must
  * not change. If a change is MEANT to move numbers (balance tweak, new rule), review the diff and run
@@ -29,22 +29,15 @@ function decorated(seed: number): DeckCard[] {
   });
 }
 
-const FRIEND_SETS: Record<string, string[]> = {
-  starters: [],
-  A: ['pets-see', 'food-like', 'plug', 'cloutchaser', 'hypebeast'],
-  B: ['gambler', 'mathnerd', 'stan', 'coach', 'littlebro'],
-  C: ['doomer', 'tarot', 'algorithm', 'witch', 'wrestler'],
-};
-
-function saveFor(seed: number, day: number, friends: string[]): SaveData {
+function saveFor(seed: number, day: number): SaveData {
   const s = newSave(seed);
-  return { ...s, firstNightDone: true, day, deck: decorated(seed), friends: [...s.friends, ...friends] };
+  return { ...s, firstNightDone: true, day, deck: decorated(seed) };
 }
 
 /** a seed whose `day` (6 or 7) has this boss */
 function bossSave(id: BossId): SaveData {
   for (let seed = 1; seed < 500; seed++)
-    for (const day of [6, 7]) if (bossFor(newSave(seed), day) === id) return saveFor(seed, day, FRIEND_SETS.A);
+    for (const day of [6, 7]) if (bossFor(newSave(seed), day) === id) return saveFor(seed, day);
   throw new Error(`no seed for ${id}`);
 }
 
@@ -76,17 +69,16 @@ function play(save: SaveData): string[] {
 
 describe('scoring golden snapshot', () => {
   it('is deterministic', () => {
-    const s = saveFor(3, 2, FRIEND_SETS.A);
+    const s = saveFor(3, 2);
     expect(play(s)).toEqual(play(s));
   });
 
-  for (const [name, friends] of Object.entries(FRIEND_SETS))
-    for (const seed of [1, 2])
-      it(`friends ${name}, seed ${seed}`, () => {
-        expect(play(saveFor(seed, 2, friends)).join('\n')).toMatchSnapshot();
-      });
+  for (const seed of [1, 2, 3])
+    it(`seed ${seed}`, () => {
+      expect(play(saveFor(seed, 2)).join('\n')).toMatchSnapshot();
+    });
 
-  for (const id of ['muted', 'burnout', 'fatigue', 'overexposed', 'lateshift', 'slump'] as BossId[])
+  for (const id of ['burnout', 'fatigue', 'overexposed', 'lateshift', 'slump'] as BossId[])
     it(`boss ${id}`, () => {
       expect(play(bossSave(id)).join('\n')).toMatchSnapshot();
     });

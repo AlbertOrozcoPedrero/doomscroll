@@ -1,7 +1,7 @@
 /**
  * What you're dragging, drawn at your finger on top of everything (state/drag.ts): it can leave the
- * shop's grid or the bar and pass over any drop zone. The original stays in its place, dimmed.
- * It looks the same as where it came from: a card (GameCard) for items, friends, boosts; a pack's art for a pack.
+ * shop's grid or a pack and pass over any drop zone. The original stays in its place, dimmed.
+ * It looks the same as where it came from: a card (GameCard) for boosts and upgrades; a pack's art for a pack.
  * A screen renders one <DragGhost /> last. `save` names what a pack / card / offer is.
  */
 import { LiftShadow } from './LiftShadow';
@@ -10,7 +10,7 @@ import { useDrag } from '../state/drag';
 import { PackArt } from './PackArt';
 import { describeChoice, PACK_MAP, PackKind } from '../game/shop';
 import { SaveData } from '../game/types';
-import { CARD_RATIO, friendCard, GameCard, itemCard } from './GameCard';
+import { CARD_RATIO, GameCard } from './GameCard';
 
 const W = 62;
 const H = W * CARD_RATIO;
@@ -20,9 +20,7 @@ export function DragGhost({ save }: { save: SaveData }) {
   const at = useDrag((s) => s.at);
   if (!drag || !at) return null;
   let art: React.ReactNode = null;
-  if (drag.kind === 'friend') art = <GameCard c={friendCard(drag.id)} w={W} />;
-  else if (drag.kind === 'item') art = <GameCard c={itemCard(drag.key)} w={W} />;
-  else if (drag.kind === 'pack') {
+  if (drag.kind === 'pack') {
     const def = PACK_MAP[save.shop?.packs.find((p) => p.id === drag.id)?.packId ?? ''];
     art = def ? <PackArt def={def} price={0} width={W * 0.9} state="buy" bare onPress={() => {}} /> : null;
   } else {
