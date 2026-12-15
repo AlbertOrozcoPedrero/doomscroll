@@ -1,3 +1,4 @@
+import { FriendDef, friendOps, friendsOf } from './friends';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -45,6 +46,8 @@ export interface Ctx {
   hooks: Hooks[];
   /** Tonight's boss, if any (its effect is already in `hooks`) */
   boss: BossId | null;
+  /** Your friends, in bar order (friends.ts): they add score ops to good posts */
+  friends: FriendDef[];
 }
 
 /** Tonight's boss, if any */
@@ -62,6 +65,7 @@ export const ctxFromSave = (save: SaveData): Ctx => {
     // the location's always-on effects (none yet) run first, then tonight's boss
     hooks: [...locationHooks(save), ...(boss.hooks ? [boss.hooks] : [])],
     boss: activeBoss(save),
+    friends: friendsOf(save),
   };
 };
 
@@ -411,6 +415,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const sparkleClout = sr && luck && sr() < luck.cloutChance ? luck.clout : 0;
   const fops = fdef ? filterOps(fdef, filterLabel(filt!), b, sparkleMult) : { points: [], mult: [] };
   const eops = edited ? editionOps(post.rarity, b) : [];
+  const frops = friendOps(ctx.friends, post, { edited, category: fcat === 'none' ? 'none' : post.type });
   const seenBefore = night.typeSeen[post.type] ?? 0;
 
   // Combos waiting for this post.
@@ -456,12 +461,16 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
         ] as ScoreOp[])
       : []),
     { stage: 'points', side: 'seen', kind: 'add', value: comboAdd, label: '🔗 Combo' },
+    // +Points from friends, in bar order
+    ...frops.points,
     // +Mult pool (Trending, Saturate, Sparkle, streaks)
     ...eops.filter((o) => o.stage === 'mult'),
     ...fops.mult,
     ...streakOps(streakMult, streak?.count ?? 0, likeStreakMult, likeCount),
     // ×Mult: combos
     ...(boost > 1 ? [{ stage: 'xmult', side: 'both', kind: 'x', value: boost, label: '🔗 Combo' } as ScoreOp] : []),
+    // ×Mult from friends, in bar order
+    ...frops.xmult,
     // retriggers: hooks first, then the seal
     ...(isSponsored(post) ? [] : [...retriggerOps(ctx.hooks, post, st), ...sealOps(post.seal ? SEALS[post.seal] : undefined, `[tag:${post.seal}]`)]),
     // ×Mult last (Viral)

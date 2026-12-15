@@ -22,6 +22,7 @@ import { TypeId } from '../game/types';
 import { colors } from '../theme';
 
 const TABS: { id: CollectionTab; label: string }[] = [
+  { id: 'friends', label: 'Friends' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'bosses', label: 'Bosses' },
 ];
@@ -163,6 +164,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
   if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
+  if (e.look.kind === 'friend') return box(<Text style={{ fontSize: 22 }}>{e.look.id}</Text>);
   return box(<Glyph emoji={e.look.id} size={24} mono />);
 }
 

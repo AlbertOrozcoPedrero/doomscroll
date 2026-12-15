@@ -96,6 +96,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
     upgrades: { likes: 0, coffee: 0, foresee: 0 },
+    friends: [],
     catSeen: defaultTypeRecord(0),
     catLike: defaultTypeRecord(0),
     sleepPct: 0,

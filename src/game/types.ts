@@ -259,6 +259,8 @@ export interface SaveData {
   difficulty: Difficulty;
   /** Where this run happens (bed, bathroom, bus…); missing on old saves = bed. See locations.ts */
   location?: import('./locations').LocationId;
+  /** Your friends (friends.ts ids, their aliases), in bar order: the order they score in */
+  friends: string[];
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */

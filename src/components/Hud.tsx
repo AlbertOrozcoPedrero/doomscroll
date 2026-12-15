@@ -26,6 +26,8 @@ const SLEEP_FACES: IconName[] = ['faceAwake', 'faceTired', 'faceSleepy', 'faceAs
 export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
 
 interface Props {
+  /** your friends (friends.ts ids), in bar order */
+  friends?: string[];
   /** your clout (held since the shop); what the night has paid so far shows next to it */
   clout?: number;
   night: NightState;
@@ -49,7 +51,7 @@ interface Props {
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
+export function Hud({ night, friends, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -110,7 +112,7 @@ export function Hud({ night, clout, topInset, onActive, activeOpen = false, onHe
       </View>
 
       {/* the friends bar (where the title was) */}
-      <FriendsBar />
+      <FriendsBar friends={friends} />
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (

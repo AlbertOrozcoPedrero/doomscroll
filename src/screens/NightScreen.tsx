@@ -492,6 +492,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
           <Hud
             night={night}
+            friends={save.friends}
             clout={save.clout}
             topInset={insets.top}
             hideBanner={effectsLayout === 'bento'}

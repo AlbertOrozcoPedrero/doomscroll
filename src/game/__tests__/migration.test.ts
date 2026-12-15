@@ -30,7 +30,7 @@ describe('save migration', () => {
   it('a v7 save (with the old friends and items) starts a new run, without them', () => {
     const m = migrateSave({ ...newSave(5), version: 7, day: 9, friends: ['pets-see'], items: ['espresso'] } as never);
     expect(m.day).toBe(1);
-    expect((m as unknown as Record<string, unknown>).friends).toBeUndefined();
+    expect(m.friends).toEqual([]);
     expect((m as unknown as Record<string, unknown>).items).toBeUndefined();
   });
 

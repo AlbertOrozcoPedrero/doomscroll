@@ -153,6 +153,14 @@ export interface Balance {
   target: { base: number; perNight: number; accel: number; mult: number };
 
   /** Morning shop */
+  /** Friends (friends.ts): how many fit in the bar, what they cost, what selling one gives back */
+  friends: {
+    slots: number;
+    price: { common: number; uncommon: number; rare: number; legend: number };
+    /** selling pays this share of the price (rounded down, at least 1) */
+    sellShare: number;
+  };
+
   shop: {
     /** TESTING: everything in the shop costs 0 (the Test difficulty turns it on) */
     free: boolean;
@@ -434,6 +442,9 @@ export const BASE: Balance = {
 
 
   target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
+
+  // Balatro: 5 joker slots, jokers $4–$8+, sold for half
+  friends: { slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5 },
 
   shop: {
     free: false,

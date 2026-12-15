@@ -1,5 +1,5 @@
 /**
- * The Collection: every upgrade and boss in the game, as one flat list of entries
+ * The Collection: every friend, upgrade and boss in the game, as one flat list of entries
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
@@ -9,12 +9,13 @@
  */
 import { BASE, Balance } from './balance';
 import { BOSSES } from './bosses';
+import { FRIENDS, friendHandle, friendText } from './friends';
 import { TYPE_MAP, TYPES } from './content';
 import { SUITS } from './deck';
 import { offeredUpgrades, levelLabel, upgradeMaxLevel } from './economy';
 import { TypeId } from './types';
 
-export type CollectionTab = 'upgrades' | 'bosses';
+export type CollectionTab = 'friends' | 'upgrades' | 'bosses';
 export type ValueTag = 'see' | 'like';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -29,8 +30,8 @@ export interface CollectionEntry {
   group: string;
   types: TypeId[];
   values: ValueTag[];
-  /** what to draw: an upgrade / boss emoji (drawn as icons) or a category */
-  look: { kind: 'emoji' | 'type' | 'upgrade'; id: string };
+  /** what to draw: an upgrade / boss emoji (drawn as icons), a category, or a friend's avatar (a colour emoji for now) */
+  look: { kind: 'emoji' | 'type' | 'upgrade' | 'friend'; id: string };
 }
 
 export interface GroupDef {
@@ -40,6 +41,12 @@ export interface GroupDef {
 
 /** Groups per tab, in display order */
 export const GROUPS: Record<CollectionTab, GroupDef[]> = {
+  friends: [
+    { id: 'type', label: 'Category friends' },
+    { id: 'filter', label: 'Filter friends' },
+    { id: 'rarity', label: 'Rarity friends' },
+    { id: 'seal', label: 'Hashtag friends' },
+  ],
   upgrades: [
     { id: 'account', label: 'Account' },
     { id: 'category', label: 'Category upgrades' },
@@ -63,6 +70,10 @@ function valuesIn(text: string): ValueTag[] {
 /** Everything in the game right now: what's off (feature flags) or retired with the deck redesign isn't listed */
 export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   const out: CollectionEntry[] = [];
+  for (const f of FRIENDS) {
+    const description = friendText(f);
+    out.push({ id: f.id, tab: 'friends', name: friendHandle(f), description, rarity: f.rarity, group: f.target.kind, types: f.target.kind === 'type' ? [f.target.id] : [], values: valuesIn(description), look: { kind: 'friend', id: f.emoji } });
+  }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);
     out.push({ id: u.id, tab: 'upgrades', name: `${u.name} · ${levelLabel(1, upgradeMaxLevel(u.id, b))}`, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.emoji } });
