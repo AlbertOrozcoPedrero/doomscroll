@@ -455,13 +455,13 @@ function PostCardBase(p: Props) {
                     {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
                     <View style={styles.statRow}>
                       <View style={styles.statHalf}>
-                        <StatBox icon="eye" label="Seen" tilt={interactive ? -1 : 0} tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={showCalc ? viewSteps : undefined} testID="box-seen">
+                        <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={showCalc ? viewSteps : undefined} testID="box-seen">
                           {extras(seenExtras, true)}
                         </StatBox>
                       </View>
                       {interactive && (
                         <View style={styles.statHalf}>
-                          <StatBox icon="heart" label="Like" tilt={1} tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
+                          <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
                             {extras(likeExtras, true)}
                           </StatBox>
                         </View>
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   statHalf: { flex: 1, minWidth: 0 },
   // a sticker: thick white border, round corners, a hard drop shadow
-  statBox: { borderRadius: 16, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 6, gap: 4, shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 0, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  statBox: { borderRadius: 16, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 6, gap: 4 },
   statLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statLabel: { fontSize: 13.5, fontFamily: FONT.heavy, flexShrink: 1 },
   statHit: { flexDirection: 'row', alignItems: 'center', gap: 1 },
