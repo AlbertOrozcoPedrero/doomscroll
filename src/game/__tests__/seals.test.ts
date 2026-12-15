@@ -13,8 +13,8 @@ import { NightState } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 describe('seal items', () => {
-  it('On Repeat, Sponsored Content, Bedtime Story, Plot Twist: pick 1 post', () => {
-    expect(SEAL_IDS).toEqual(['relatable', 'motivation', 'cozy', 'chaos']);
+  it('On Repeat, Sponsored Content, Duet, Plot Twist: pick 1 post', () => {
+    expect(SEAL_IDS).toEqual(['relatable', 'motivation', 'duet', 'chaos']);
     for (const s of SEAL_IDS) {
       const ch = itemDeckChange(SEALS[s].item)!;
       expect(ch).toEqual({ kind: 'seal', seal: s });
@@ -25,11 +25,11 @@ describe('seal items', () => {
   });
 
   it('a seal goes on a post; a new one replaces it; ads never get one', () => {
-    let deck = applyDeckChange(startingDeck(1), ['pets-0'], { kind: 'seal', seal: 'cozy' });
-    expect(deck.find((c) => c.id === 'pets-0')!.seal).toBe('cozy');
+    let deck = applyDeckChange(startingDeck(1), ['pets-0'], { kind: 'seal', seal: 'duet' });
+    expect(deck.find((c) => c.id === 'pets-0')!.seal).toBe('duet');
     deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'chaos' });
     expect(deck.find((c) => c.id === 'pets-0')!.seal).toBe('chaos');
-    expect(changes(deck.find((c) => c.type === 'ads')!, { kind: 'seal', seal: 'cozy' })).toBe(false);
+    expect(changes(deck.find((c) => c.type === 'ads')!, { kind: 'seal', seal: 'duet' })).toBe(false);
   });
 
   it('using one changes only 1 post even if more are picked', () => {
@@ -76,18 +76,9 @@ describe('seal effects', () => {
     expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(BASE.seals.motivationBank);
   });
 
-  it('#cozy: the night ends on it: its category +1 post level', () => {
-    const { ctx, save, night } = see({ id: 'p', type: 'fitness', seal: 'cozy' });
-    const r = finishNight(ctx, { ...night, ended: 'asleep', earned: 10_000 });
-    const after = applyResult(save, r);
-    expect(after.catSeen.fitness).toBe(save.catSeen.fitness + 1);
-    expect(after.catLike.fitness).toBe(save.catLike.fitness + 1);
-  });
-
-  it('#cozy: not the post the night ended on: nothing', () => {
-    const { ctx, save, night } = see({ id: 'p', type: 'fitness' });
-    const after = applyResult(save, finishNight(ctx, { ...night, ended: 'asleep', earned: 10_000 }));
-    expect(after.catSeen.fitness).toBe(save.catSeen.fitness);
+  it('#duet: counts as two posts in a Seen hand (hands.test.ts plays it out)', () => {
+    expect(SEALS.duet.handTimes).toBe(2);
+    expect(itemInfo(SEALS.duet.item).name).toBe('Duet');
   });
 
   it('#chaos: scrolled past without a like: 1 in 2 chance of a feed item, once; a like rules it out', () => {

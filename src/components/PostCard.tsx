@@ -14,7 +14,9 @@ import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
 import { FriendRow } from './Friends';
 import { FILTERS, SEALS } from '../game/deck';
-import { CrossoverStar, FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
+import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
+import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
+import { ViralFoil } from './ViralFoil';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post, Step } from '../game/types';
 import { breakdownLines, lineText } from '../game/breakdown';
@@ -24,7 +26,7 @@ import { colors, fmt } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ViewsMeter } from './Views';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
-import { FONT, Halftone, OutlinedText } from './AnimeText';
+import { FONT, OutlinedText } from './AnimeText';
 
 export interface Counts {
   likes: number;
@@ -59,13 +61,9 @@ export function postArt(post: Pick<Post, 'art' | 'type'>): number | undefined {
   return list[artPick(post.art, post.type, list.length)];
 }
 
-const RARITY_COLOR = { common: 'transparent', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
 const RAIL_W = 48;
-/** Rare/viral card: inset from the screen edge and corner radius (close to the iPhone's own corners) */
-const CARD_INSET = 5;
-const CARD_R = 40;
-/** How far the rare/viral glow fades in from the edge */
-const GLOW = 18; // how far the rare/viral edge colour fades inwards
+/** The rarity frame's corner radius: about a phone screen's own corners */
+const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
@@ -305,7 +303,6 @@ function PostCardBase(p: Props) {
 
   const viewSteps = post.viewSteps ?? [];
   const likeSteps = post.likeSteps ?? [];
-  const special = post.rarity !== 'common';
   const layout = usePrefs((pr) => pr.effectsLayout);
   const showCalc = usePrefs((pr) => pr.calcMode) === 'show';
   const [breakdown, setBreakdown] = useState(false);
@@ -321,12 +318,11 @@ function PostCardBase(p: Props) {
   if (layout === 'box' && post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
   if (layout === 'box' && interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
   // (streaks: shown as badges beside the post's big icon, see StreakFire; the breakdown lists their steps)
-  // its filter: what it does (and what Sparkle's luck gave, or that Flash broke)
+  // its filter: what it does (and what Sparkle's luck gave)
   if (post.filter) {
     const f = FILTERS[post.filter];
     const luck = post.sparkled ? ` · lucky: ${[post.sparkled.mult ? `+${getBalance().filters.sparkleMult} Mult` : '', post.sparkled.clout ? `+${post.sparkled.clout} 👑` : ''].filter(Boolean).join(', ')}` : '';
-    const gone = post.flashGone ? ' · it breaks: gone from your feed after tonight' : '';
-    statusExtras.push({ icon: 'camera', color: '#ffd166', node: line(`${f.glyph} ${f.name}: ${f.text(getBalance())}${luck}${gone}`) });
+    statusExtras.push({ icon: 'camera', color: '#ffd166', node: line(`${f.glyph} ${f.name}: ${f.text(getBalance())}${luck}`) });
   }
   // its seal (a hashtag, Balatro style): what it does
   if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
@@ -354,42 +350,26 @@ function PostCardBase(p: Props) {
 
   return (
     <Pressable ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
-      {/* Rare / viral posts float as a rounded card with a coloured glow */}
-      <View style={[StyleSheet.absoluteFill, special && styles.specialBg]} pointerEvents="none">
-        <View style={[StyleSheet.absoluteFill, special && styles.specialCard]}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={StyleSheet.absoluteFill}>
           <LinearGradient colors={filterColors(post.filter, post.colors)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           {/* anime art in the category's colours, tinted a little more so the category still reads at a glance */}
           {art !== undefined && (
             <>
               <Image source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" testID="post-art" />
               <LinearGradient colors={[`${post.colors[0]}26`, `${post.colors[1]}40`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-              {/* manga screen-tone dots, fading out from the top-left corner */}
-              <Halftone width={width} height={height} />
             </>
           )}
-          {/* its filter's motif (Balatro's Enhancements): brackets, dots, stripes, rays, a beam, scanlines, gold, stars */}
-          <FilterLook filter={post.filter} width={width} height={height} />
+          {/* Viral: a holo foil in the picture (Skia); Trending: a lighter, icy one */}
+          {(post.rarity === 'viral' || post.rarity === 'trending') && <ViralFoil art={art} width={width} height={height} light={post.rarity === 'trending'} />}
+          {/* its filter: on a picture it changes the picture itself (a grey manga panel, golden light, sparkles);
+              on a plain post, its motif over the colours. Its name is the chip next to the category. */}
+          {art !== undefined ? <FilterLayer filter={post.filter} art={art} width={width} height={height} badge={false} /> : <FilterLook filter={post.filter} width={width} height={height} />}
           <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
-          {special && (
-            // inner glow: the edge colour fading inwards over ~40px, like an inset box-shadow
-            <>
-              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}b3`, `${RARITY_COLOR[post.rarity]}00`]} style={[styles.edge, { top: 0, height: GLOW }]} />
-              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}00`, `${RARITY_COLOR[post.rarity]}b3`]} style={[styles.edge, { bottom: 0, height: GLOW }]} />
-              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}b3`, `${RARITY_COLOR[post.rarity]}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeV, { left: 0, width: GLOW }]} />
-              <LinearGradient colors={[`${RARITY_COLOR[post.rarity]}00`, `${RARITY_COLOR[post.rarity]}b3`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeV, { right: 0, width: GLOW }]} />
-            </>
-          )}
         </View>
-        {special && (
-          <Animated.View
-            style={[
-              styles.specialCard,
-              styles.outerGlow,
-              { borderColor: RARITY_COLOR[post.rarity], shadowColor: RARITY_COLOR[post.rarity] },
-            ]}
-          />
-        )}
+        {/* its rarity (Hyped / Trending / Viral): a gacha card frame right at the screen's edge */}
+        <RarityFrame rarity={post.rarity} width={width} height={height} inset={0} radius={RARITY_R} badge={false} />
       </View>
 
       {/* The post's icon is the background art; the effects sit in front of it */}
@@ -401,17 +381,11 @@ function PostCardBase(p: Props) {
             <View style={styles.streakSlot}>
               {getBalance().streak.on && <StreakBadge kind="seen" count={post.streak ?? 0} lit maxHeat={getBalance().streak.seen.maxMult} testID="streak-seen" />}
             </View>
-            {/* (Crossover keeps its star on a picture too: it says the post counts as every category) */}
-            {(art === undefined || (post.filter && FILTER_LOOK[post.filter].star)) && (
+            {art === undefined && (
             <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]} testID="post-big-icon">
               {/* Gold Hour: a halo bigger than the icon, centred on it */}
               {post.filter && FILTER_LOOK[post.filter].halo && <GoldHalo size={iconSize * 1.45} />}
-              {/* Crossover: a 4-colour star instead of the category icon (it counts as every category) */}
-              {post.filter && FILTER_LOOK[post.filter].star ? (
-                <CrossoverStar size={iconSize * 1.1} />
-              ) : (
-                <TypeIcon type={post.type} size={iconSize} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
-              )}
+              <TypeIcon type={post.type} size={iconSize} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
             </View>
             )}
             <View style={styles.streakSlot}>
@@ -560,6 +534,8 @@ function PostCardBase(p: Props) {
 
       {/* Bottom: avatar + channel, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
+        {/* its hashtag (seal), a sticker right over the account name */}
+        {post.seal && !promo && <HashtagSticker seal={post.seal} />}
         <View style={styles.channelRow}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{post.avatar}</Text>
@@ -573,7 +549,7 @@ function PostCardBase(p: Props) {
           <View style={styles.categoryRow} testID="post-type">
             <TypeChip type={post.type} large center iconOnly={false} />
             {post.filter && <FilterChip filter={post.filter} />}
-            {post.tags.map((t) => (
+            {post.tags.filter((t) => t !== post.seal).map((t) => (
               <TagChip key={t} tag={t} small center />
             ))}
           </View>
@@ -609,9 +585,6 @@ const styles = StyleSheet.create({
   railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railTagText: { fontSize: 14, lineHeight: 18 },
   shade: { position: 'absolute', left: 0, right: 0 },
-  specialBg: { backgroundColor: '#07070c' },
-  specialCard: { position: 'absolute', top: CARD_INSET, left: CARD_INSET, right: CARD_INSET, bottom: CARD_INSET, borderRadius: CARD_R, overflow: 'hidden' },
-  outerGlow: { overflow: 'visible', borderWidth: 2, shadowOpacity: 0.9, shadowRadius: 14, shadowOffset: { width: 0, height: 0 } },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
   subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 0 },
@@ -665,8 +638,6 @@ const styles = StyleSheet.create({
   getText: { color: '#fff', fontWeight: '900', fontSize: 16 },
   promoNote: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
-  edge: { position: 'absolute', left: 0, right: 0 },
-  edgeV: { position: 'absolute', top: 0, bottom: 0 },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
   railBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },

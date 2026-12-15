@@ -17,7 +17,7 @@ const card = (s: SaveData, id: string) => s.deck.find((c) => c.id === id)!;
 describe('which cards are tarot', () => {
   it('feed items are; other items, friends and upgrades are not', () => {
     expect(isTarot({ kind: 'items', key: 'glowup' })).toBe(true);
-    expect(isTarot({ kind: 'items', key: 'filter-flash' })).toBe(true);
+    expect(isTarot({ kind: 'items', key: 'filter-bw' })).toBe(true);
     expect(isTarot({ kind: 'items', key: 'espresso' })).toBe(false);
     expect(isTarot({ kind: 'friends', key: 'plug' })).toBe(false);
     expect(packHasTarot(withPack(['espresso', 'likecoupon']).openPack)).toBe(false);
@@ -46,13 +46,13 @@ describe('the posts a pack shows', () => {
 
 describe('using a tarot card from a pack', () => {
   it('needs 1 to N of the shown posts selected, and at least one that changes', () => {
-    const s = withPack(['glowup', 'filter-flash']);
+    const s = withPack(['glowup', 'filter-bw']);
     const hand = packHand(s);
     const n = tarotPicks(s, 'glowup');
     expect(n).toBe(BASE.deck.picks);
     expect(tarotBlock(s, 'glowup', [])).toMatch(/Select up to 3/);
-    expect(tarotBlock(s, 'filter-flash', [])).toBe('Select a post'); // Flash: 1 post
-    expect(tarotBlock(s, 'filter-flash', hand.slice(0, 2))).toBe('Only 1 post');
+    expect(tarotBlock(s, 'filter-bw', [])).toBe('Select a post'); // Black & White: 1 post
+    expect(tarotBlock(s, 'filter-bw', hand.slice(0, 2))).toBe('Only 1 post');
     expect(tarotBlock(s, 'glowup', hand.slice(0, n + 1))).toBe(`Only ${n} posts`);
     expect(tarotBlock(s, 'glowup', hand.slice(0, n))).toBeNull();
     // posts the pack doesn't show don't count
@@ -64,7 +64,7 @@ describe('using a tarot card from a pack', () => {
   });
 
   it('changes the selected posts of your feed, takes a pick and leaves the bag alone', () => {
-    const s = withPack(['glowup', 'filter-flash', 'espresso'], 2);
+    const s = withPack(['glowup', 'filter-bw', 'espresso'], 2);
     const [a, b, c] = packHand(s);
     const t = useFromPack(s, 'glowup', [a, b]);
     expect(card(t, a).rarity).toBe('rare');
@@ -76,8 +76,8 @@ describe('using a tarot card from a pack', () => {
     // used once only
     expect(useFromPack(t, 'glowup', [c])).toBe(t);
     // the last pick closes the pack
-    const u = useFromPack(t, 'filter-flash', [c]);
-    expect(card(u, c).filter).toBe('flash');
+    const u = useFromPack(t, 'filter-bw', [c]);
+    expect(card(u, c).filter).toBe('bw');
     expect(u.openPack).toBeNull();
   });
 
@@ -110,7 +110,7 @@ describe('the Edit and Hashtag packs (Balatro: Arcana, Spectral)', () => {
 
   it('Edit: editions, Rebrand, filters · Hashtag: seals and Go Viral', () => {
     expect(feedPackOf('glowup')).toBe('edits');
-    expect(feedPackOf('filter-flash')).toBe('edits');
+    expect(feedPackOf('filter-bw')).toBe('edits');
     expect(feedPackOf('rebrand-pets')).toBe('edits');
     expect(feedPackOf('onrepeat')).toBe('tags');
     expect(feedPackOf('goviral')).toBe('tags');
@@ -139,14 +139,14 @@ describe('feed items from your bag, on posts an open pack shows', () => {
   const { bagItemBlock, useBagItemOnPack } = jest.requireActual('../shop');
 
   it('work like the pack\'s cards, use up the bag item and take no pick', () => {
-    const s = { ...withPack(['glowup'], 1), items: ['espresso', 'filter-sharpen'] };
+    const s = { ...withPack(['glowup'], 1), items: ['espresso', 'filter-goldhour'] };
     const [a, b2, c] = packHand(s);
     expect(bagItemBlock(s, 0, [a])).toBe('Not a feed item');
     expect(bagItemBlock(s, 1, [])).toBe('Select up to 2 posts');
     expect(bagItemBlock(s, 1, [a, b2, c])).toBe('Only 2 posts');
     expect(bagItemBlock(s, 1, [a, b2])).toBeNull();
     const t = useBagItemOnPack(s, 1, [a, b2]);
-    expect([card(t, a).filter, card(t, b2).filter, card(t, c).filter]).toEqual(['sharpen', 'sharpen', undefined]);
+    expect([card(t, a).filter, card(t, b2).filter, card(t, c).filter]).toEqual(['goldhour', 'goldhour', undefined]);
     expect(t.items).toEqual(['espresso']);
     expect(t.openPack).toEqual(s.openPack);
   });

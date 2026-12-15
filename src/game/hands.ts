@@ -6,7 +6,7 @@
  *
  * The chain (pure, deterministic; one step per post seen):
  *   1. An ad or a post with no category (Black & White): the chain breaks. What's waiting scores, reset.
- *   2. Same category as the current run (Crossover counts as it): length + 1. A finished hand scores right
+ *   2. Same category as the current run: length + 1. A finished hand scores right
  *      away and the chain resets: 5 posts with a pending run (Full: 3+2 or 2+3), or a run of 4 (Poker).
  *      (Nothing grows past 5: the strip never offers a 6th slot.)
  *   3. Another category: the current run closes.
@@ -16,9 +16,6 @@
  *   4. The night ends: what's waiting scores.
  * A hand waits while it can still grow (🐾🐾 ✈️ may become 🐾🐾 ✈️✈️) and scores when the chain breaks or it's
  * finished (Full, Poker).
- *
- * Crossover with no current run starts a run of "any" category: the next real post gives it its category
- * (two Crossovers in a row and then a break still make a Double).
  *
  * A hand pays a fixed 🧠 plus the 🧠 its posts gave (their Seen, and their Like if liked), × the likes'
  * multiplier: 1 + likeMult (1) for each liked post, wherever it sits. It adds all of that (`extra` = `total`:
@@ -36,13 +33,10 @@ export const HAND_NAMES: Record<HandId, string> = { double: 'Double', triple: 'T
 /** rarer = louder (the scoring animation, the tracker) */
 export const HAND_RANK: Record<HandId, number> = { double: 0, triple: 1, twoDoubles: 2, full: 3, poker: 4 };
 
-/** A run's category: a suit, or "any" (only Crossover posts so far) */
-export type RunType = TypeId | 'any';
-
 export interface ChainPost {
   id: string;
-  /** the post's own category ('any' for a Crossover post) */
-  type: RunType;
+  /** the post's category */
+  type: TypeId;
   /** the 🧠 its Seen paid (never below 0 in a hand) */
   seen: number;
   /** liked: the 🧠 its Like paid */
@@ -51,7 +45,7 @@ export interface ChainPost {
 }
 
 export interface Run {
-  type: RunType;
+  type: TypeId;
   posts: ChainPost[];
 }
 
@@ -71,12 +65,10 @@ export interface HandShape {
 export interface HandScore {
   id: HandId;
   /** the categories of its runs, in order */
-  types: RunType[];
+  types: TypeId[];
   postIds: string[];
   /** how many posts each run has (in order) */
   runSizes: number[];
-  /** each post's own category ('any': a Crossover post) */
-  postTypes: RunType[];
   /** each post's 🧠 (Seen + Like if liked), in order (the animation counts them up chip by chip) */
   postPoints: number[];
   /** which posts were liked, and the multiplier bonus each like brings (balance.hands.likeMult) */
@@ -134,9 +126,9 @@ export function chainStep(c: Chain, input: ChainInput): { chain: Chain; hands: H
   const p = input.post;
   const cur = c.current;
   if (!cur) return { chain: { ...c, current: { type: p.type, posts: [p] } }, hands: [] };
-  // same category (Crossover joins any run; a run of only Crossovers takes the first real category)
-  if (p.type === 'any' || cur.type === 'any' || p.type === cur.type) {
-    const run: Run = { type: cur.type === 'any' ? p.type : cur.type, posts: [...cur.posts, p] };
+  // same category
+  if (p.type === cur.type) {
+    const run: Run = { type: cur.type, posts: [...cur.posts, p] };
     // a Full is finished at 5 posts: it scores now
     if (c.pending && len(c.pending) + run.posts.length >= 5) return { chain: {}, hands: [shape(c.pending, run)] };
     if (run.posts.length >= 4) return { chain: {}, hands: [...(c.pending ? [shape(c.pending)] : []), shape(run)] };
@@ -162,8 +154,8 @@ export function handCould(c: Chain): HandId[] {
   if (!cur) return [];
   const now = handNow(c);
   const rank = now ? HAND_RANK[now] : -1;
-  const same: RunType = cur.type === 'any' ? 'pets' : cur.type;
-  const other: RunType = same === 'pets' ? 'food' : 'pets';
+  const same = cur.type;
+  const other: TypeId = same === 'pets' ? 'food' : 'pets';
   const out = new Set<HandId>();
   for (const type of [same, other]) {
     const step = chainStep(c, { kind: 'post', post: { id: '?', type, seen: 0 } });
@@ -181,7 +173,7 @@ export function handCould(c: Chain): HandId[] {
 /** A post's 🧠 in a hand: its Seen (≥ 0) + its Like if liked */
 export const postWorth = (p: ChainPost) => Math.max(0, p.seen) + (p.liked ? Math.max(0, p.like ?? 0) : 0);
 /** Scores a hand: (fixed 🧠 + its posts' Seen + Like) × (1 + likeMult per liked post) */
-export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: RunType) => string = () => ''): HandScore {
+export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: TypeId) => string = () => ''): HandScore {
   const def = b.hands.kinds[h.id];
   const posts = h.runs.flatMap((r) => r.posts);
   const name = HAND_NAMES[h.id];
@@ -200,7 +192,6 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Run
     types: h.runs.map((r) => r.type),
     postIds: posts.map((p) => p.id),
     runSizes: h.runs.map((r) => r.posts.length),
-    postTypes: posts.map((p) => p.type),
     postPoints: worth,
     liked: posts.map((p) => !!p.liked),
     likeBonus: bonus,
@@ -215,8 +206,15 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Run
 }
 
 /** A like on a post of the chain (the post on screen): it's marked, with the 🧠 its Like paid */
+/** A #duet post's second place in the chain (it counts as two posts): its id with a mark */
+export const duetId = (postId: string) => `${postId}~duet`;
+/** The post a chain id stands for (a #duet copy → its post) */
+export const chainPostId = (id: string) => id.replace(/~duet$/, '');
+
 export function likeInChain(c: Chain, postId: string, like: number): Chain {
-  const mark = (r?: Run): Run | undefined => (r && r.posts.some((p) => p.id === postId) ? { ...r, posts: r.posts.map((p) => (p.id === postId ? { ...p, liked: true, like } : p)) } : r);
+  // (a #duet post's copy is liked with it)
+  const is = (id: string) => id === postId || id === duetId(postId);
+  const mark = (r?: Run): Run | undefined => (r && r.posts.some((p) => is(p.id)) ? { ...r, posts: r.posts.map((p) => (is(p.id) ? { ...p, liked: true, like } : p)) } : r);
   const pending = mark(c.pending);
   const current = mark(c.current);
   return pending === c.pending && current === c.current ? c : { ...(pending ? { pending } : {}), ...(current ? { current } : {}) };
@@ -233,9 +231,8 @@ export function placeInChain(c: Chain, postId: string): number | null {
 export const chainRuns = (c: Chain): Run[] => [c.pending, c.current].filter((r): r is Run => !!r);
 
 /** A scored hand's runs (for drawing its chips) */
-export function handRuns(h: Pick<HandScore, 'types' | 'runSizes' | 'postTypes'>): { type: RunType; posts: { type: RunType }[] }[] {
-  let k = 0;
-  return h.types.map((type, i) => ({ type, posts: Array.from({ length: h.runSizes[i] }, () => ({ type: h.postTypes[k++] })) }));
+export function handRuns(h: Pick<HandScore, 'types' | 'runSizes'>): { type: TypeId; posts: { type: TypeId }[] }[] {
+  return h.types.map((type, i) => ({ type, posts: Array.from({ length: h.runSizes[i] }, () => ({ type })) }));
 }
 
 /** Posts seen in a row, then a break: the last hand they make (the animation lab builds its hands this way), or null */

@@ -30,7 +30,7 @@ function newest(paths) {
 }
 
 const built = path.join(webDir, 'index.html');
-const stale = !fs.existsSync(built) || newest(['src', 'assets', 'App.tsx', 'app.json', 'package.json']) > fs.statSync(built).mtimeMs;
+const stale = !fs.existsSync(built) || newest(['src', 'assets', 'public', 'App.tsx', 'index.ts', 'app.json', 'package.json']) > fs.statSync(built).mtimeMs;
 if (process.env.E2E_REBUILD || stale) {
   console.log('building the web version…');
   sh(`npx expo export -p web --output-dir "${webDir}"`);

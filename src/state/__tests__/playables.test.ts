@@ -3,7 +3,7 @@
  */
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { ctxFromSave, finishMinigame, generatePost, nextPost, startNight } from '../../game/engine';
-import { BASE } from '../../game/balance';
+import { BASE, getBalance } from '../../game/balance';
 import { prizeChoices } from '../../game/shop';
 import { defaultTypeRecord } from '../../game/economy';
 import { MINIGAMES } from '../../game/minigames';
@@ -19,7 +19,13 @@ const playable = (o: Partial<NonNullable<Post['playable']>> = {}): Post =>
   });
 
 describe('engine', () => {
+  it('with the minigames switched off (for now), nights have no game posts', () => {
+    expect(BASE.playables.on).toBe(false);
+    for (let d = 1; d <= 10; d++) expect(startNight({ ...makeSave(), day: d }).playableSlots).toEqual([]);
+  });
+
   it('nights roll playable slots and those posts are playable ads', () => {
+    getBalance('normal').playables.on = true;
     let found = 0;
     for (let d = 1; d <= 40; d++) {
       const n = startNight({ ...makeSave(), day: d });
@@ -29,6 +35,7 @@ describe('engine', () => {
         found++;
       }
     }
+    getBalance('normal').playables.on = BASE.playables.on;
     expect(found).toBeGreaterThan(5);
   });
 

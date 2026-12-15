@@ -1,7 +1,7 @@
 /**
  * A post's edition (Rare / Trending / Viral): how seen it is, as a glowing eye, not as a chip (a chip reads like a
  * #tag). On the post it sits above the like heart, with its bonus; it's not a button.
- *   rare     gold, ✨   +Points
+ *   rare     gold, ✨   +Points (shown as "Hyped")
  *   trending cyan, ⚡   +Mult
  *   viral    pink, 🔥   ×Mult
  */
@@ -13,7 +13,7 @@ import { colors } from '../theme';
 
 export const VIEWS_COLOR: Record<Rarity, string> = { common: '#ffffff', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' };
 const ICON: Record<Exclude<Rarity, 'common'>, IconName> = { rare: 'sparkle', trending: 'bolt', viral: 'flame' };
-const NAME: Record<Rarity, string> = { common: 'Common', rare: 'Rare', trending: 'Trending', viral: 'Viral' };
+const NAME: Record<Rarity, string> = { common: 'Common', rare: 'Hyped', trending: 'Trending', viral: 'Viral' };
 /** What the edition adds to both values: "+20", "+3 Mult", "×1.5" */
 export function editionBonus(rarity: Rarity) {
   const e = getBalance().editions;

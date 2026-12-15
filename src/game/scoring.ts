@@ -101,10 +101,10 @@ export function runStages(
 
 // ——— what each source does, as ops ———
 
-/** Editions: Rare +Points (first) · Trending +Mult (in the pool) · Viral ×Mult (last of all) */
+/** Editions: Hyped (id 'rare') +Points (first) · Trending +Mult (in the pool) · Viral ×Mult (last of all) */
 export function editionOps(rarity: Rarity, b: Balance): ScoreOp[] {
   const ed = b.editions;
-  if (rarity === 'rare') return [{ stage: 'points', side: 'both', kind: 'add', value: ed.rarePoints, label: '[icon:sparkle] Rare', own: true }];
+  if (rarity === 'rare') return [{ stage: 'points', side: 'both', kind: 'add', value: ed.rarePoints, label: '[icon:sparkle] Hyped', own: true }];
   if (rarity === 'trending') return [{ stage: 'mult', side: 'both', kind: 'mult', value: ed.trendingMult, label: '[icon:bolt] Trending' }];
   if (rarity === 'viral') return [{ stage: 'last', side: 'both', kind: 'x', value: ed.viralXMult, label: '[icon:flame] Viral' }];
   return [];
@@ -113,24 +113,18 @@ export function editionOps(rarity: Rarity, b: Balance): ScoreOp[] {
 /** The edition's Mult on the post's own Points (what the post shows on itself) */
 export const editionOwnMult = (rarity: Rarity, b: Balance) => (rarity === 'trending' ? 1 + b.editions.trendingMult : rarity === 'viral' ? b.editions.viralXMult : 1);
 
-/** A filter on the post itself: +Points, +Mult (and its luck's +Mult), ×Mult */
-export function filterOps(f: FilterDef, label: string, b: Balance, luckMult: number): { points: ScoreOp[]; mult: ScoreOp[]; xmult: ScoreOp[] } {
+/** A filter on the post itself: +Points, +Mult (and its luck's +Mult) */
+export function filterOps(f: FilterDef, label: string, b: Balance, luckMult: number): { points: ScoreOp[]; mult: ScoreOp[] } {
   const points = f.points?.(b) ?? 0;
   const add = f.addMult?.(b) ?? 0;
-  const x = f.xMult?.(b);
   return {
     points: points ? [{ stage: 'points', side: 'both', kind: 'add', value: points, label, own: true }] : [],
     mult: [
       ...(add ? [{ stage: 'mult', side: 'both', kind: 'mult', value: add, label } as ScoreOp] : []),
       ...(luckMult ? [{ stage: 'mult', side: 'both', kind: 'mult', value: luckMult, label } as ScoreOp] : []),
     ],
-    xmult: x ? [{ stage: 'xmult', side: 'both', kind: 'x', value: x, label }] : [],
   };
 }
-
-/** Filters further down the feed that reach back to this post (Spotlight): one ×step per filter kind */
-export const aheadOps = (ahead: Map<string, number>, labelOf: (f: string) => string): ScoreOp[] =>
-  [...ahead].map(([f, m]) => ({ stage: 'xmult', side: 'both', kind: 'x', value: m, label: `${labelOf(f)} coming up` }));
 
 /** A seal that retriggers (#relatable: its Seen counts twice) */
 export function sealOps(seal: SealDef | undefined, label: string): ScoreOp[] {

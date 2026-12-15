@@ -3,17 +3,17 @@
  * Runs: Double 2 · Triple 3 · Two Doubles 2+2 · Full 3+2 / 2+3 / 3+3 · Poker 4.
  */
 import { BASE, getBalance } from '../balance';
-import { chainStep, closeChain, Chain, ChainInput, ChainPost, handCould, handNow, handOfPosts, HandShape, RunType, scoreHand } from '../hands';
+import { chainStep, closeChain, Chain, ChainInput, ChainPost, handCould, handNow, handOfPosts, HandShape, scoreHand } from '../hands';
 import { ctxFromSave, finishNight, likeCurrent, nextPost, projectedTotal, startNight } from '../engine';
 import { dispatch } from '../events';
 import { NightState, Post, TypeId } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 /**
- * Feeds a chain, one letter per post: P pets · F food · T travel · G fitness · X Crossover · A ad · B Black & White.
+ * Feeds a chain, one letter per post: P pets · F food · T travel · G fitness · A ad · B Black & White.
  * Returns the hands that scored (as "Double:PP"), and the chain left over.
  */
-const CAT: Record<string, RunType> = { P: 'pets', F: 'food', T: 'travel', G: 'fitness', X: 'any' };
+const CAT: Record<string, TypeId> = { P: 'pets', F: 'food', T: 'travel', G: 'fitness' };
 function feed(seq: string, end = false) {
   let chain: Chain = {};
   const out: HandShape[] = [];
@@ -102,24 +102,6 @@ describe('the chain', () => {
     expect(feed('FFF PPPP').hands).toEqual(['full:FFF+PP']);
   });
 
-  it('Crossover counts as the current run\'s category', () => {
-    expect(feed('P X A').hands).toEqual(['double:PX']);
-    expect(feed('PP X X').hands).toEqual(['poker:PPXX']);
-    expect(feed('PP X F A').hands).toEqual(['triple:PPX']);
-    // a run of 3 with a Crossover, then food: pending Triple; food food → Full
-    expect(feed('PXP FF A').hands).toEqual(['full:PXP+FF']);
-  });
-
-  it('Crossover with no run starts one that takes the next real post\'s category', () => {
-    const { chain } = feed('X F');
-    expect(chain.current).toEqual({ type: 'food', posts: [expect.objectContaining({ id: 'X0' }), expect.objectContaining({ id: 'F1' })] });
-    expect(feed('X F F P A').hands).toEqual(['triple:XFF']);
-    expect(feed('A X X A').hands).toEqual(['double:XX']);
-    // after a pending run, a Crossover starts the next run
-    expect(feed('PP X F A').hands).toEqual(['triple:PPX']);
-    expect(feed('PP F X A').hands).toEqual(['twoDoubles:PP+FX']);
-  });
-
   it('the night ends: what is waiting scores (pending + current ≥ 2 together)', () => {
     expect(feed('PP', true).hands).toEqual(['double:PP']);
     expect(feed('PP FF', true).hands).toEqual(['twoDoubles:PP+FF']);
@@ -201,7 +183,7 @@ describe('scoring a hand', () => {
 });
 
 /** In a night: see `types` one after another (each 4 Seen / 6 Like), after a post that isn't part of the chain; like the k-th when like(k) */
-function play(types: (TypeId | 'bw' | 'cross')[], like: (k: number) => boolean = () => false) {
+function play(types: (TypeId | 'bw' | 'duet')[], like: (k: number) => boolean = () => false) {
   const save = makeSave();
   const events: string[] = [];
   const ctx = ctxFromSave(save);
@@ -210,7 +192,7 @@ function play(types: (TypeId | 'bw' | 'cross')[], like: (k: number) => boolean =
   const start = n.earned;
   types.forEach((t, k) => {
     const posts = n.posts.slice();
-    const o: Partial<Post> & { type: TypeId } = t === 'bw' ? { type: 'pets', filter: 'bw' } : t === 'cross' ? { type: 'pets', filter: 'crossover' } : { type: t };
+    const o: Partial<Post> & { type: TypeId } = t === 'bw' ? { type: 'pets', filter: 'bw' } : t === 'duet' ? { type: 'pets', seal: 'duet' } : { type: t };
     posts[n.index + 1] = postOf({ id: `s${k}`, index: n.index + 1, viewReward: 4, likeReward: 6, ...o });
     n = nextPost(ctx, { ...n, posts, sleepiness: 0, likesLeft: 99 });
     if (like(k)) n = likeCurrent(n, ctx);
@@ -252,10 +234,22 @@ describe('hands in a night', () => {
     expect(n.earned - start).toBe(4 + 6 + 4 + 4);
   });
 
-  it('an ad breaks it; Black & White breaks it; a Crossover joins', () => {
+  it('an ad breaks it; Black & White breaks it', () => {
     expect(play(['pets', 'pets', 'bw']).n.hands?.map((h) => h.id)).toEqual(['double']);
-    expect(play(['pets', 'cross', 'pets', 'ads']).n.hands?.map((h) => h.id)).toEqual(['triple']);
     expect(play(['pets', 'ads', 'pets']).n.hands).toBeUndefined();
+  });
+
+  it('a #duet post counts as two posts: 2 Pets posts with a #duet make a Triple, 3 a Poker', () => {
+    expect(play(['duet', 'pets', 'ads']).n.hands?.map((h) => [h.id, h.postIds.length])).toEqual([['triple', 3]]);
+    expect(play(['pets', 'duet', 'pets']).n.hands?.map((h) => h.id)).toEqual(['poker']);
+    // a #duet alone is already a Double
+    expect(play(['duet', 'ads']).n.hands?.map((h) => h.id)).toEqual(['double']);
+  });
+
+  it('liking a #duet post likes both of its places in the hand', () => {
+    const { n } = play(['duet', 'pets', 'ads'], (k) => k === 0);
+    expect(n.hands?.[0].liked).toEqual([true, true, false]);
+    expect(n.hands?.[0].mult).toBe(1 + 2 * BASE.hands.likeMult);
   });
 
   it('a Full scores on its 5th post; the next post starts a new chain', () => {
@@ -299,13 +293,12 @@ describe('hands in a night', () => {
 });
 
 describe('handOfPosts (the animation lab)', () => {
-  const P = (id: string, type: RunType, liked = false): ChainPost => ({ id, type, seen: 4, ...(liked ? { liked: true, like: 6 } : {}) });
+  const P = (id: string, type: TypeId, liked = false): ChainPost => ({ id, type, seen: 4, ...(liked ? { liked: true, like: 6 } : {}) });
   it('posts seen in a row, then a break: the hand they make', () => {
     expect(handOfPosts([P('a', 'pets'), P('b', 'pets')])?.id).toBe('double');
     expect(handOfPosts([P('a', 'pets'), P('b', 'pets'), P('c', 'pets'), P('d', 'food'), P('e', 'food')])?.id).toBe('full');
     expect(handOfPosts([P('a', 'pets'), P('b', 'pets'), P('c', 'food'), P('d', 'food')])?.id).toBe('twoDoubles');
     expect(handOfPosts(['a', 'b', 'c', 'd'].map((id) => P(id, 'pets')))?.id).toBe('poker');
-    expect(handOfPosts([P('a', 'pets'), P('b', 'any')])?.id).toBe('double');
     expect(handOfPosts([P('a', 'pets')])).toBeNull();
   });
   it('keeps the likes', () => {

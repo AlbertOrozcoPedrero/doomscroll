@@ -88,18 +88,18 @@ describe('Feed view: badges and tags', () => {
   it('each post shows its edition badge and its seal; tap one: what it has and what it gives', async () => {
     const save = makeSave();
     let deck = applyDeckChange(save.deck, ['pets-0', 'food-1'], { kind: 'rarity', rarity: 'trending' });
-    deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'cozy' });
+    deck = applyDeckChange(deck, ['pets-0'], { kind: 'seal', seal: 'duet' });
     const store = makeNightStore(save, { deck }, { overlay: 'options' });
     await show(save, store);
     expect(screen.getByTestId('deck-view-card-pets-0-edition-trending')).toBeTruthy();
-    expect(screen.getByTestId('deck-view-card-pets-0-seal-cozy')).toBeTruthy();
+    expect(screen.getByTestId('deck-view-card-pets-0-seal-duet')).toBeTruthy();
     expect(screen.getByTestId('deck-view-card-food-1-edition-trending')).toBeTruthy();
-    expect(screen.queryByTestId('deck-view-card-food-1-seal-cozy')).toBeNull();
+    expect(screen.queryByTestId('deck-view-card-food-1-seal-duet')).toBeNull();
     await fireEvent.press(screen.getByTestId('deck-view-card-pets-0-tap'));
     await act(async () => void jest.advanceTimersByTime(100)); // (it measures where the post is)
     expect(screen.getByTestId('post-info-pets-0')).toBeTruthy();
     expect(screen.getByTestId('post-info-values-pets-0')).toBeTruthy();
-    expect(screen.getAllByText('#cozy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('#duet').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Trending').length).toBeGreaterThan(0);
     // another post: one tap opens its info instead
     await fireEvent.press(screen.getByTestId('deck-view-card-food-1-tap'));
@@ -120,13 +120,12 @@ describe('streaks are off (balance.streak.on)', () => {
 });
 
 describe('filters on screen', () => {
-  it('a post shows its filter\'s motif and name chip; Crossover shows the 4-colour star', async () => {
+  it('a post shows its filter\'s motif and name chip', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets', filter: 'crossover' }) });
+    const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets', filter: 'goldhour' }) });
     await show(save, store);
-    expect(screen.getAllByTestId('filter-crossover').length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('filter-chip-crossover').length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('crossover-star').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('filter-goldhour').length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId('filter-chip-goldhour').length).toBeGreaterThan(0);
   });
 
   it('the Feed view shows filters on the tiles, and in a post\'s info', async () => {

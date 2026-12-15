@@ -25,16 +25,12 @@ export interface Balance {
   deck: { perSuit: number; ads: number; choices: number; packPosts: number; picks: number; sealPicks: number };
   /**
    * Filters (Balatro's Enhancements, deck.ts → FILTERS). Points / Mult on Seen and Like alike.
-   *   sharpenPoints, bwPoints   +Points (Black & White: no category)
-   *   saturateMult              +Mult (in the +Mult pool)
-   *   flashXMult, flashDelete   ×Mult; chance it's deleted from your feed (after tonight)
-   *   spotlightXMult, spotlightWindow  ×Mult on a post for each Spotlight post among the next `window`
-   *   goldHourClout             clout for each Gold Hour post you didn't reach this pass when the night ends
+   *   bwPoints                  +Points (Black & White: no category)
+   *   goldHourMult              +Mult (in the +Mult pool)
    *   sparkleMultChance / sparkleMult, sparkleCloutChance / sparkleClout   Sparkle's luck (+Mult, clout)
    */
   filters: {
-    sharpenPoints: number; bwPoints: number; saturateMult: number; flashXMult: number; flashDelete: number;
-    spotlightXMult: number; spotlightWindow: number; goldHourClout: number;
+    bwPoints: number; goldHourMult: number;
     sparkleMultChance: number; sparkleMult: number; sparkleCloutChance: number; sparkleClout: number;
   };
   /**
@@ -207,6 +203,8 @@ export interface Balance {
    * Dopamine amounts are a share of tonight's target (`targetPct`).
    */
   playables: {
+    /** Feature flag: false = no minigame posts in the night's feed (the games' code stays; Dec 2026: off for now) */
+    on: boolean;
     /** Fast scrolling past a game: arriving on a game post less than `fastSwipeMs` after the last swipe locks swiping for `swipeLockMs` (feature flag: `swipeLock`) */
     swipeLock: boolean;
     fastSwipeMs: number;
@@ -402,10 +400,10 @@ export const BASE: Balance = {
   seals: { motivationBank: 1, chaosChance: 0.5 },
   // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
   streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
-  // Balatro's Bonus +30 / Mult +4 / Glass ×2 (1 in 4) / Steel ×1.5 / Stone +50 / Gold $3 / Lucky 1 in 5 +20 Mult, 1 in 15 $20, scaled to our Points
+  // Balatro's Stone +50 / Mult +4 / Lucky 1 in 5 +20 Mult, 1 in 15 $20, scaled to our Points
+  // (Dec 2026: cut to 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
   filters: {
-    sharpenPoints: 5, bwPoints: 8, saturateMult: 1, flashXMult: 2, flashDelete: 0.25,
-    spotlightXMult: 1.5, spotlightWindow: 3, goldHourClout: 3,
+    bwPoints: 8, goldHourMult: 1,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
   },
   start: { likes: 5, foresee: 0 },
@@ -488,6 +486,8 @@ export const BASE: Balance = {
 
 
   playables: {
+    // switched off (Albert, Dec 2026): no minigames during the night for now; true brings them back
+    on: false,
     // feature flag: off for now (tried and not liked); true brings the hold-on-a-game lock back
     swipeLock: false,
     fastSwipeMs: 600,

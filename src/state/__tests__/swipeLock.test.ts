@@ -21,10 +21,12 @@ describe('fast swipe onto a game post', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     getBalance('normal').playables.swipeLock = true;
+    getBalance('normal').playables.on = true; // game posts are switched off for now
   });
   afterEach(() => {
     jest.useRealTimers();
     getBalance('normal').playables.swipeLock = BASE.playables.swipeLock;
+    getBalance('normal').playables.on = BASE.playables.on;
   });
   const { fastSwipeMs, swipeLockMs } = BASE.playables;
 

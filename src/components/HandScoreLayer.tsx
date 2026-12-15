@@ -179,7 +179,7 @@ function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, on
   const label = `${HAND_NAMES[hand.id].toUpperCase()}!`;
   const nameSize = Math.min(34 + rank * 4, Math.floor((screenW * 0.9) / (label.length * 0.62)));
   const nameColor = rank >= 1 ? HAND_COLOR[hand.id] : '#ffffff';
-  const runColor = (r: number) => (runs[r].type === 'any' ? '#b98cff' : suitColor(runs[r].type));
+  const runColor = (r: number) => suitColor(runs[r].type);
   const out = fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
   // (slams down from a little bigger, growing from its left edge so it never covers the 🧠 before it)
   const multScale = mult.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] });
@@ -206,7 +206,7 @@ function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, on
           const tilt = s.interpolate({ inputRange: [0, 1], outputRange: ['14deg', '0deg'] });
           return (
             <Animated.View key={id} style={[styles.card, { left: x, top: rowTop, opacity: out, transform: [{ translateY: lift }, { rotate: tilt }] }]}>
-              <Thumb type={hand.types[runOf[k]]} cross={hand.postTypes[k] === 'any'} art={artOf(id)} w={w} />
+              <Thumb type={hand.types[runOf[k]]} art={artOf(id)} w={w} />
               <View style={[styles.runLine, { width: w, top: h + 6, backgroundColor: runColor(runOf[k]) }]} />
               {hand.liked[k] && <LikeBadge size={w} />}
               {/* what it adds, over the card */}

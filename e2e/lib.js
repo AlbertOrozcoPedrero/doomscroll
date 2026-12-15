@@ -12,7 +12,7 @@ function serve(root, port) {
     .createServer((req, res) => {
       let p = path.join(root, decodeURIComponent(req.url.split('?')[0]));
       if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) p = path.join(root, 'index.html');
-      const type = p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.html') ? 'text/html' : 'application/octet-stream';
+      const type = p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.html') ? 'text/html' : p.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
       res.writeHead(200, { 'Content-Type': type });
       fs.createReadStream(p).pipe(res);
     })

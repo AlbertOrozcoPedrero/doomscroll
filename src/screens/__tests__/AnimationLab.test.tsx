@@ -22,7 +22,9 @@ describe('labPosts', () => {
     expect(posts.map((p) => p.type)).toEqual(['fitness', 'fitness', 'fitness', 'pets', 'pets']);
     expect(posts.map((p) => !!p.liked)).toEqual([true, false, false, false, true]);
     expect(handOfPosts(posts)?.id).toBe('full');
-    expect(labPosts('double', 'crossover', 0, 1).map((p) => p.type)).toEqual(['fitness', 'any']);
+    // a #Duet: the first post and its copy (it counts as two)
+    expect(labPosts('triple', 'duet', 1, 1).map((p) => [p.id, !!p.liked])).toEqual([['lab-1-0', true], ['lab-1-0~duet', true], ['lab-1-2', false]]);
+    expect(handOfPosts(labPosts('triple', 'duet', 0, 1))?.id).toBe('triple');
     expect(labPosts('twoDoubles', 'plain', 'all', 1).every((p) => p.liked)).toBe(true);
   });
 });

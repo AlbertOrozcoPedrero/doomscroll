@@ -230,9 +230,9 @@ module.exports = {
     check('drag a card along the hand: it moves there; nothing used', (await xOf('shop-card-glowup')) > (await xOf('shop-card-hypeit')) && (await xOf('shop-card-hypeit')) < gx + 200 && (await q.has('shop-card-glowup')));
     // USE for this pack's cards: over the bar (as for every pack); a bag item's USE: above the bar
     const mid = await centreOf(q, 'friends-items-bar');
-    await dragTo(q, 'shop-card-filter-flash', mid, {
+    await dragTo(q, 'shop-card-filter-bw', mid, {
       before: async () => {
-        check('Flash (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-take-words')) === 'Only 1 post');
+        check('Black & White (1 post) over USE with 2 posts: "Only 1 post"', (await q.text('pack-take-words')) === 'Only 1 post');
         await shot(q, '17-use-blocked');
       },
     });
@@ -253,13 +253,13 @@ module.exports = {
     const above = await centreOf(q, 'balance');
     await dragTo(q, 'bar-item-tile-0', above, {
       before: async () => {
-        check('a bag feed item (Sharpen) with posts showing: only USE (full width, no SELL), "USE"', (await q.text('zone-shop-use')) === 'USE' && !(await q.has('zone-shop-sell')));
+        check('a bag feed item (Gold Hour) with posts showing: only USE (full width, no SELL), "USE"', (await q.text('zone-shop-use')) === 'USE' && !(await q.has('zone-shop-sell')));
         await shot(q, '20-bag-feed-item-over-use');
       },
     });
     await q.page.waitForTimeout(1300);
     const s2 = await stored(q);
-    check('Sharpen on the post; out of the bag; no pick spent', s2.deck.find((c) => c.id === hand[2]).filter === 'sharpen' && !s2.items.includes('filter-sharpen') && (await q.text('shop-pack-picks')) === 'Pick 1');
+    check('Gold Hour on the post; out of the bag; no pick spent', s2.deck.find((c) => c.id === hand[2]).filter === 'goldhour' && !s2.items.includes('filter-goldhour') && (await q.text('shop-pack-picks')) === 'Pick 1');
     cleanEnd(q, check);
     await q.ctx.close();
 

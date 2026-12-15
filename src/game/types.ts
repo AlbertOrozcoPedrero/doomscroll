@@ -16,6 +16,7 @@ export type TagId =
   | 'motivation'
   | 'trending'
   | 'nostalgia'
+  | 'duet'
   // one exclusive tag per category
   | 'floof'
   | 'yummy'
@@ -25,7 +26,7 @@ export type TagId =
 
 export type PostKind = 'text' | 'photo' | 'video';
 /**
- * A post's edition (Balatro style), on 🧠 = Points × Mult: Rare (Foil) +Points, Trending (Holographic) +Mult,
+ * A post's edition (Balatro style), on 🧠 = Points × Mult: Hyped (id rare; Foil) +Points, Trending (Holographic) +Mult,
  * Viral (Polychrome) ×Mult applied last. A post has one; better ones replace it (common < rare < trending < viral).
  */
 export type Rarity = 'common' | 'rare' | 'trending' | 'viral';
@@ -111,20 +112,18 @@ export interface DeckCard {
  * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post, from feed items.
  *   relatable  (Red)     its Seen counts twice
  *   motivation (Gold)    liking it banks +🧠 straight to the shop
- *   cozy       (Blue)    the night ends on it: its category gets +1 post level
+ *   duet       (Blue)    counts as two posts in a Seen hand
  *   chaos      (Purple)  scrolled past without a like: a chance of a random feed item
  */
-export type SealId = 'relatable' | 'motivation' | 'cozy' | 'chaos';
+export type SealId = 'relatable' | 'motivation' | 'duet' | 'chaos';
 
 /**
  * Filters (Balatro's Enhancements): one per post, from filter items (deck.ts → FILTERS; numbers in balance.filters).
- *   sharpen    (Bonus)  +Points                     saturate  (Mult)   +Mult
- *   crossover  (Wild)   counts as every category     flash     (Glass)  ×Mult, may be deleted after tonight
- *   spotlight  (Steel)  ×Mult on the posts just before it
- *   bw         (Stone)  +Points, no category         goldhour  (Gold)   clout if the night ends before you reach it
- *   sparkle    (Lucky)  a chance of +Mult, a smaller one of clout
+ *   bw         (Stone)  +Points, no category (the picture turns into a grey manga panel)
+ *   goldhour   (Mult)   +Mult (warm golden light)
+ *   sparkle    (Lucky)  a chance of +Mult, a smaller one of clout (twinkling sparkles)
  */
-export type FilterId = 'sharpen' | 'saturate' | 'crossover' | 'flash' | 'spotlight' | 'bw' | 'goldhour' | 'sparkle';
+export type FilterId = 'bw' | 'goldhour' | 'sparkle';
 
 export interface Post {
   id: string;
@@ -174,8 +173,6 @@ export interface Post {
   art?: PostArt;
   /** Sparkle: what the luck gave when it was seen */
   sparkled?: { mult?: boolean; clout?: number };
-  /** Flash: it'll be deleted from your feed when the night is banked */
-  flashGone?: boolean;
   /** #chaos: already rolled when you scrolled past it */
   chaosDone?: boolean;
   /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */
@@ -374,10 +371,8 @@ export interface NightState {
   streak?: { type: TypeId; count: number };
   /** Tonight's like streak: likes of the same category in a row (liking another category resets it) */
   likeStreak?: { type: TypeId; count: number };
-  /** Clout filters gave tonight (Sparkle; Gold Hour is added when the night ends) */
+  /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
-  /** Deck cards a Flash post deleted tonight (gone from your feed when the night is banked) */
-  flashDeleted?: string[];
   /** Seen hands (hands.ts): tonight's chain of runs, and the hands that scored so far */
   chain?: Chain;
   hands?: HandScore[];

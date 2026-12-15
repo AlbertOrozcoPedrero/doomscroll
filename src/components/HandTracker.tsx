@@ -11,7 +11,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
-import { Chain, chainRuns, HAND_NAMES, handNow, HandScore, RunType } from '../game/hands';
+import { Chain, chainRuns, HAND_NAMES, handNow, HandScore } from '../game/hands';
+import { TypeId } from '../game/types';
 import { suitColor } from './HandChips';
 import { Brain, Icon, ICON_COLOR, TypeIcon } from './Icons';
 import { FONT, OutlinedText } from './AnimeText';
@@ -28,12 +29,10 @@ const MIN_W = 26;
 /** A post's picture, by id (undefined: no picture: the category's colour and icon) */
 export type ArtOf = (postId: string) => ImageSourcePropType | undefined;
 
-const CROSS = ['#ffa24d', '#5ee07a', '#ff6b8a', '#5aa9ff'];
 
 interface Placed {
   id: string;
-  type: RunType;
-  cross: boolean;
+  type: TypeId;
   liked: boolean;
   /** which run it's in (0 or 1) */
   run: number;
@@ -52,7 +51,7 @@ export function placeChain(chain: Chain, width: number, slot = true): { cards: P
   runs.forEach((run, r) => {
     if (r > 0) x += RUN_GAP - THUMB_GAP;
     for (const p of run.posts) {
-      cards.push({ id: p.id, type: run.type, cross: p.type === 'any', liked: !!p.liked, run: r, x, w });
+      cards.push({ id: p.id, type: run.type, liked: !!p.liked, run: r, x, w });
       x += w + THUMB_GAP;
     }
   });
@@ -70,20 +69,14 @@ export function LikeBadge({ size }: { size: number }) {
   );
 }
 
-/** One post as a small card: its picture, or its category's colour and icon (Crossover: the four colours) */
-export function Thumb({ type, cross, art, w }: { type: RunType; cross?: boolean; art?: ImageSourcePropType; w: number }) {
+/** One post as a small card: its picture, or its category's colour and icon */
+export function Thumb({ type, art, w }: { type: TypeId; art?: ImageSourcePropType; w: number }) {
   const h = Math.round((w * THUMB_H) / THUMB_W);
   const r = Math.round(w * 0.2);
   return (
     <View style={[styles.card, { width: w, height: h, borderRadius: r }]}>
       {art ? (
         <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-      ) : cross || type === 'any' ? (
-        <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', flexWrap: 'wrap' }]}>
-          {CROSS.map((c) => (
-            <View key={c} style={{ width: '50%', height: '50%', backgroundColor: c }} />
-          ))}
-        </View>
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: suitColor(type) }]}>
           <TypeIcon type={type} size={Math.round(w * 0.55)} color="#fff" strokeWidth={2.4} />
@@ -101,7 +94,7 @@ function LiveCard({ c, art }: { c: Placed; art?: ImageSourcePropType }) {
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] });
   return (
     <Animated.View style={[styles.slot, { left: c.x, opacity: pop, transform: [{ scale }] }]} testID={`hand-chip-${c.id}`}>
-      <Thumb type={c.type} cross={c.cross} art={art} w={c.w} />
+      <Thumb type={c.type} art={art} w={c.w} />
       {c.liked && <LikeBadge size={c.w} />}
     </Animated.View>
   );
@@ -125,7 +118,7 @@ function FallingCard({ c, art, onDone }: { c: Placed; art?: ImageSourcePropType;
       ]}
       testID="hand-chip-falling"
     >
-      <Thumb type={c.type} cross={c.cross} art={art} w={c.w} />
+      <Thumb type={c.type} art={art} w={c.w} />
       {c.liked && <LikeBadge size={c.w} />}
     </Animated.View>
   );
@@ -172,7 +165,7 @@ export function HandTracker({
   // the runs' colour lines, under their cards
   const runLines = chainRuns(chain).map((run, r) => {
     const inRun = cards.filter((c) => c.run === r);
-    return inRun.length ? { key: r, left: inRun[0].x, width: inRun[inRun.length - 1].x + w - inRun[0].x, color: run.type === 'any' ? '#b98cff' : suitColor(run.type) } : null;
+    return inRun.length ? { key: r, left: inRun[0].x, width: inRun[inRun.length - 1].x + w - inRun[0].x, color: suitColor(run.type) } : null;
   });
   const stripW = Math.max(total, falling.reduce((a, f) => Math.max(a, f.x + f.w), 0));
   return (
@@ -181,7 +174,7 @@ export function HandTracker({
       <View style={styles.top}>
         {now && (
           <Animated.View style={[styles.sticker, { transform: [{ scale: name }, { rotate: '-4deg' }] }]}>
-            <Text style={[styles.stickerText, { color: suitColor(chainRuns(chain)[0]?.type ?? 'any') }]} numberOfLines={1} testID="hand-now">
+            <Text style={[styles.stickerText, { color: suitColor(chainRuns(chain)[0]?.type ?? 'pets') }]} numberOfLines={1} testID="hand-now">
               {HAND_NAMES[now].toUpperCase()}
             </Text>
           </Animated.View>
