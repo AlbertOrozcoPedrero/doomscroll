@@ -79,7 +79,7 @@ function Game() {
       <StatusBar style="light" />
       <PopoverLayer style={styles.root}>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d, l) => run().newRun(d, l)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
+          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d, l) => run().newRun(d, l)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} onPracticeShop={() => run().practiceShop()} openEvents={screen.events} />
         )}
         {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
         {screen.name === 'home' && screen.morning && <MorningScreen save={save} onStart={() => run().toWeek()} />}

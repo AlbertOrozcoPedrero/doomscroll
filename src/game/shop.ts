@@ -11,6 +11,7 @@ import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkC
 import { weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO, PackKindId } from './packNames';
+import { withFriendStage } from './friendShop';
 import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
 /** Kinds of cards (what a pack or an offer holds): the shop's offer kinds */
@@ -182,8 +183,9 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
 
 export function ensureShop(save: SaveData): SaveData {
   const s = ensureVouchers(save);
-  if (s.shop && s.shop.day === s.day) return s;
-  return { ...s, shop: generateShop(s) };
+  // (a shop from before the stages gets its Friends stage)
+  if (s.shop && s.shop.day === s.day) return s.shop.friends ? s : { ...s, shop: withFriendStage(s, s.shop) };
+  return { ...s, shop: withFriendStage(s, generateShop(s)) };
 }
 
 /** Vouchers mode: this week's 2 account upgrades (rolled when a new week starts; refreshing the shop doesn't change them) */
@@ -247,7 +249,8 @@ export function reroll(save: SaveData): SaveData {
   // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are.
   // Test difficulty: the packs too (to try them all quickly).
   const keepPacks = save.difficulty === 'test' ? undefined : save.shop.packs;
-  return { ...paid, shop: generateShop(paid, save.shop.rerolls + 1, keepPacks) };
+  // (the Friends stage and which stage is on screen stay)
+  return { ...paid, shop: { ...save.shop, ...generateShop(paid, save.shop.rerolls + 1, keepPacks) } };
 }
 
 // ---------- packs ----------

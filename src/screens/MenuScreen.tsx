@@ -33,12 +33,14 @@ interface Props {
   onAbandon: () => void;
   /** Practice a location event (a throwaway night where it happens right away) */
   onPracticeEvent?: (id: string) => void;
+  /** Try the shop's stages with 99999 clout (a throwaway run) */
+  onPracticeShop?: () => void;
   /** Coming back from a practice night: open the Events screen on this event ('' = the first) */
   openEvents?: string;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onPracticeEvent, openEvents }: Props) {
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onPracticeEvent, onPracticeShop, openEvents }: Props) {
   const [howTo, setHowTo] = useState(false);
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
@@ -109,10 +111,19 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
             <Text style={styles.btnTextSm}>Settings</Text>
           </Pressable>
         </View>
-        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setAnims(true)} testID="menu-animations">
-          <Icon name="bolt" size={22} />
-          <Text style={styles.btnTextSm}>Animations</Text>
-        </Pressable>
+        <View style={styles.pair}>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setAnims(true)} testID="menu-animations">
+            <Icon name="bolt" size={22} />
+            <Text style={styles.btnTextSm}>Animations</Text>
+          </Pressable>
+          {/* (testing) the morning shop's stages with 99999 clout; your run is kept aside */}
+          {onPracticeShop && (
+            <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={onPracticeShop} testID="menu-shop-test">
+              <Icon name="bag" size={22} />
+              <Text style={styles.btnTextSm}>Shop test</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       <IconText style={styles.best}>

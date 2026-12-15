@@ -17,6 +17,8 @@ import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
 import { packUse, ShopPack } from '../components/ShopPack';
 import { PackReveal } from '../components/PackModal';
+import { FriendShop, StageTabs } from '../components/FriendShop';
+import { shopStage } from '../game/friendShop';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -38,6 +40,7 @@ export function HomeScreen({ save, onStart }: Props) {
   // a tile you tapped: its details in a popover pointing at it
   const [detail, setDetail] = useState<{ kind: 'offer' | 'pack'; id: string; anchor: Anchor | null } | null>(null);
   const shop = save.shop;
+  const stage = shopStage(save);
 
   // a pack you just opened: its opening plays first, then its cards come in where the grid was
   const [opening, setOpening] = useState<string | null>(null);
@@ -73,6 +76,20 @@ export function HomeScreen({ save, onStart }: Props) {
   // drop zones: over your profile row
   const { width: W } = useWindowDimensions();
   const overProfile = { top: profile.y, height: profile.h };
+
+  // stage 1, Friends: a screen of its own ("Suggested for you")
+  if (shop && !pack && stage === 'friends') {
+    return (
+      <FriendShop
+        save={save}
+        onAdd={(id) => run().buyFriend(id)}
+        onSell={(i) => run().sellFriend(i)}
+        onNewSet={() => run().newFriendSet()}
+        onNext={() => run().setShopStage('shop')}
+        onNight={onStart}
+      />
+    );
+  }
 
   return (
     // the shop's colour: a violet wall of white doodles (scripts/shop-bg.ts), repeated
@@ -122,7 +139,9 @@ export function HomeScreen({ save, onStart }: Props) {
           onSkip={() => run().closePack()}
         />
       ) : shop && (
-        // the shop: a virtualized, endless grid (only what's on screen is drawn)
+        // stage 2, the shop: a grid of squares (offers, vouchers, packs, Refresh)
+        <>
+        <StageTabs stage={stage} onStage={(st) => run().setShopStage(st)} />
         <ShopGrid
           save={save}
           shop={shop}
@@ -133,10 +152,11 @@ export function HomeScreen({ save, onStart }: Props) {
           onPack={(id, anchor) => setDetail((d) => (d?.kind === 'pack' && d.id === id ? null : { kind: 'pack', id, anchor }))}
           onRefresh={() => run().reroll()}
         />
+        </>
       )}
 
       {/* your algorithm (upgrades so far): a floating ••• (was the Algorithm tab) */}
-      {!pack && <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel="Your algorithm">
+      {!pack && stage === 'shop' && <Pressable style={[styles.more, { bottom: insets.bottom + 18 }]} onPress={() => setAlgoOpen(true)} testID="algorithm-button" accessibilityLabel="Your algorithm">
         <Icon name="more" size={22} color="#fff" strokeWidth={2.4} shadow={false} />
       </Pressable>}
       <AlgorithmSheet visible={algoOpen} save={save} onClose={() => setAlgoOpen(false)} />

@@ -81,8 +81,10 @@ module.exports = {
     check('Seen hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
     await p.waitFor('morning-intro');
     check('morning wake-up plays', true);
-    await p.skipTo('shop-grid');
-    check('tap skips into the shop', await p.has('start-night'));
+    await p.skipTo('friend-shop');
+    check('tap skips into the shop: its Friends stage first', await p.has('start-night'));
+    await p.tap('to-shop');
+    await p.waitFor('shop-grid');
 
     // the shop: hold a pack and drag it up onto your profile (OPEN; Test: free) → it opens in place of the grid
     const barAt = await centreOf(p, 'profile-row');

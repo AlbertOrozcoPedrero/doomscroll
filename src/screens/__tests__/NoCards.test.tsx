@@ -3,9 +3,11 @@ import { act, render } from '@testing-library/react-native';
 import { HomeScreen } from '../HomeScreen';
 import { ensureShop, GOING_VIRAL, PACK_MAP } from '../../game/shop';
 import { makeSave } from '../../../test/fixtures';
+import { setShopStage } from '../../game/friendShop';
 
 jest.useFakeTimers();
-const shopFor = (seed: number) => ensureShop(makeSave({ seed, day: 2, history: ['played'] }));
+// (the shop's stage 2: the grid)
+const shopFor = (seed: number) => setShopStage(ensureShop(makeSave({ seed, day: 2, history: ['played'] })), 'shop');
 
 it('only Boosts and Boost packs are offered (and the week\'s vouchers); Going Viral shows up', () => {
   let viral = false;

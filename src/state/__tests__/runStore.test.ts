@@ -157,3 +157,25 @@ describe('practice events', () => {
     stop();
   });
 });
+
+describe('the practice shop (menu: Shop test)', () => {
+  it('opens the shop on its Friends stage with 99999 clout; buying there never touches your run, and Night leaves it', () => {
+    const real = ensureShop(makeSave({ day: 5, clout: 12, friends: ['pets.seen.4'], history: ['played', 'played', 'played', 'played'] }));
+    useRunStore.setState({ save: real, realSave: null, screen: { name: 'menu' } });
+    const writes: SaveData[] = [];
+    const stop = persistRun((s) => writes.push(s));
+    run().practiceShop();
+    expect(run().screen.name).toBe('home');
+    expect(run().save!.clout).toBe(99999);
+    expect(run().save!.friends).toEqual([]);
+    expect(run().save!.shop!.stage).toBe('friends');
+    run().buyFriend(run().save!.shop!.friends![0].id);
+    expect(run().save!.friends).toHaveLength(1);
+    expect(writes).toHaveLength(0);
+    run().toWeek();
+    stop();
+    expect(run().screen.name).toBe('menu');
+    expect(run().save).toBe(real);
+    expect(run().realSave).toBeNull();
+  });
+});

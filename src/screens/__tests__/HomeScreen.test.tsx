@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
 import { describeChoice, ensureShop, PACK_MAP } from '../../game/shop';
+import { setShopStage } from '../../game/friendShop';
 import { useRunStore } from '../../state/runStore';
 import { DragPayload, useDrag } from '../../state/drag';
 import { HomeScreen } from '../HomeScreen';
@@ -31,7 +32,8 @@ async function dropOnBuy(d: DragPayload, label: string) {
 }
 
 beforeEach(() => {
-  useRunStore.setState({ save: ensureShop(makeSave({ day: 2, clout: 100000, history: ['played'] })), screen: { name: 'home' } });
+  // (the shop's stage 2, the grid: the Friends stage has its own tests below)
+  useRunStore.setState({ save: setShopStage(ensureShop(makeSave({ day: 2, clout: 100000, history: ['played'] })), 'shop'), screen: { name: 'home' } });
 });
 
 describe('shop', () => {
@@ -138,5 +140,65 @@ describe('shop', () => {
     await settle(1500);
     await fireEvent.press(screen.getByTestId('pack-skip'));
     expect(useRunStore.getState().save!.openPack).toBe(null);
+  });
+});
+
+describe('shop stage 1: Friends', () => {
+  beforeEach(() => {
+    useRunStore.setState({ save: ensureShop(makeSave({ day: 2, clout: 20, friends: ['pets.seen.4'], history: ['played'] })), screen: { name: 'home' } });
+  });
+  const save = () => useRunStore.getState().save!;
+
+  it('a morning opens on Friends: your bar (and empty slots), 5 friends on offer, no grid yet', async () => {
+    await render(<App />);
+    expect(screen.getByTestId('friend-shop')).toBeTruthy();
+    expect(screen.queryByTestId('shop-grid')).toBeNull();
+    expect(screen.getByTestId('my-friend-pets.seen.4')).toBeTruthy();
+    expect(screen.getAllByTestId(/^shop-slot-\d$/)).toHaveLength(5);
+    for (const o of save().shop!.friends!) expect(screen.getByTestId(`friend-offer-${o.friend}`)).toBeTruthy();
+  });
+
+  it('a card shows the face, @name and Follow; tap it: what the friend does, in a tooltip', async () => {
+    await render(<App />);
+    const o = save().shop!.friends![0];
+    const card = screen.getByTestId(`friend-offer-${o.friend}`);
+    expect(card).not.toHaveTextContent(/posts/);
+    expect(screen.queryByTestId('friend-tip')).toBeNull();
+    await fireEvent.press(card);
+    // (the card is measured first; jest can't measure, so the tooltip comes after the fallback's short wait)
+    await settle(100);
+    expect(screen.getByTestId('friend-tip')).toHaveTextContent(/posts/);
+  });
+
+  it('Follow: the friend joins your bar for its price', async () => {
+    await render(<App />);
+    const o = save().shop!.friends![0];
+    await fireEvent.press(screen.getByTestId(`add-${o.friend}`));
+    expect(save().friends).toEqual(['pets.seen.4', o.friend]);
+    expect(save().clout).toBeLessThan(20);
+    expect(screen.getByTestId(`my-friend-${o.friend}`)).toBeTruthy();
+    expect(screen.getByTestId(`friend-offer-${o.friend}`)).toHaveTextContent(/Following ✓/);
+  });
+
+  it('tap one of yours: Unfollow sells it for half its price', async () => {
+    await render(<App />);
+    expect(screen.queryByTestId('sell-pets.seen.4')).toBeNull();
+    await fireEvent.press(screen.getByTestId('my-friend-pets.seen.4'));
+    expect(screen.getByTestId('sell-pets.seen.4')).toHaveTextContent('Unfollow +2');
+    await fireEvent.press(screen.getByTestId('sell-pets.seen.4'));
+    expect(save().friends).toEqual([]);
+    expect(save().clout).toBe(22);
+  });
+
+  it('New set rolls new offers for clout; Shop › goes on to the grid, and the tabs come back', async () => {
+    await render(<App />);
+    const before = save().shop!.friends!.map((o) => o.id);
+    await fireEvent.press(screen.getByTestId('new-set'));
+    expect(save().clout).toBe(18);
+    expect(save().shop!.friends!.map((o) => o.id)).not.toEqual(before);
+    await fireEvent.press(screen.getByTestId('to-shop'));
+    expect(screen.getByTestId('shop-grid')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('stage-friends'));
+    expect(screen.getByTestId('friend-shop')).toBeTruthy();
   });
 });

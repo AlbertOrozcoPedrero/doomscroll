@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 
 describe('morning', () => {
-  it('plays the wake-up intro, tap skips straight into the shop', async () => {
+  it('plays the wake-up intro, tap skips straight into the shop (its Friends stage first)', async () => {
     const onAwake = jest.fn();
     await render(<MorningScreen save={useRunStore.getState().save!} onStart={() => {}} onAwake={onAwake} />);
     expect(screen.getByTestId('morning-intro')).toBeTruthy();
@@ -20,8 +20,8 @@ describe('morning', () => {
     expect(onAwake).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('morning-intro')).toBeNull();
     expect(screen.queryByTestId('stage-skip')).toBeNull();
-    const offer = useRunStore.getState().save!.shop!.offers[0];
-    expect(screen.getByTestId(`offer-${offer.id}`)).toBeTruthy();
+    const offer = useRunStore.getState().save!.shop!.friends![0];
+    expect(screen.getByTestId(`friend-offer-${offer.friend}`)).toBeTruthy();
   });
 
   it('the intro also ends on its own', async () => {

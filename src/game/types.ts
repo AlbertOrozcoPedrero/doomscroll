@@ -211,12 +211,26 @@ export interface PackOffer {
   packId: string;
   sold: boolean;
 }
+/** A friend for sale in the shop's Friends stage (friendShop.ts) */
+export interface FriendOffer {
+  id: string;
+  /** friends.ts id */
+  friend: string;
+  sold: boolean;
+}
 export interface ShopState {
   day: number;
   rerolls: number;
   offers: ShopOffer[];
   packs: PackOffer[];
+  /** Stage 1, Friends: the friends on offer (missing in saves from before the stages) */
+  friends?: FriendOffer[];
+  /** how many times "New set" was bought this morning */
+  friendSets?: number;
+  /** the stage on screen: Friends first, then the shop (missing = Friends) */
+  stage?: ShopStage;
 }
+export type ShopStage = 'friends' | 'shop';
 
 export interface MetaStats {
   runs: number;

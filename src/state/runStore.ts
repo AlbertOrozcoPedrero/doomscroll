@@ -16,13 +16,16 @@ import {
   reroll,
   startPack,
   buyVoucher } from '../game/shop';
+import { buyFriend, newFriendSet, sellFriendAt, setShopStage } from '../game/friendShop';
 import { Difficulty } from '../game/balance';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { MINOR_BOSS_WEEKDAY } from '../game/run';
 
 /** Practice events happen on Saturday of week 1 (weekdays count from 0 = Monday) */
 const PRACTICE_DAY = MINOR_BOSS_WEEKDAY + 1;
-import { NightResult, SaveData } from '../game/types';
+/** The practice shop's clout: enough to buy everything */
+export const PRACTICE_SHOP_CLOUT = 99999;
+import { NightResult, SaveData, ShopStage } from '../game/types';
 
 export type Screen =
   /** `events`: open the Events screen on this event (coming back from a practice night) */
@@ -40,6 +43,8 @@ export interface RunState {
   realSave: SaveData | null;
   /** Practice a location event: a throwaway night at its place where it happens on the first post (your run is kept aside) */
   practiceEvent(id: string): void;
+  /** Try the morning shop's stages (Friends, then the grid) with 99999 clout: a throwaway run, yours is kept aside */
+  practiceShop(): void;
   /** Leave a practice night: your real run comes back */
   endPractice(): void;
 
@@ -68,6 +73,11 @@ export interface RunState {
   // shop
   buyOffer(offerId: string): void;
   reroll(): void;
+  /** the shop's Friends stage (friendShop.ts) */
+  buyFriend(offerId: string): void;
+  sellFriend(index: number): void;
+  newFriendSet(): void;
+  setShopStage(stage: ShopStage): void;
   openPack(offerId: string): void;
   pickFromPack(key: string): void;
   closePack(): void;
@@ -93,6 +103,13 @@ export const useRunStore = create<RunState>()((set, get) => {
       // a Saturday (events only happen on boss nights), week 1
       const practice: SaveData = { ...newRun({ ...real, location: ev.location }), day: PRACTICE_DAY, practiceEvent: id };
       set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
+    },
+    practiceShop: () => {
+      const real = get().realSave ?? get().save;
+      if (!real) return;
+      // a morning after night 1 (the first shop), on your run's difficulty and place
+      const practice: SaveData = ensureShop({ ...newRun(real), day: 2, firstNightDone: true, history: ['played'], clout: PRACTICE_SHOP_CLOUT });
+      set({ realSave: real, save: practice, screen: { name: 'home' } });
     },
     endPractice: () => {
       const real = get().realSave;
@@ -130,7 +147,8 @@ export const useRunStore = create<RunState>()((set, get) => {
       get().toMenu();
       set({ screen: { name: 'menu', events: id ?? '' } });
     },
-    toWeek: () => set({ screen: { name: 'week' } }),
+    // (the practice shop's Night button leaves it: back to the menu, your run comes back)
+    toWeek: () => (get().realSave && !get().save?.practiceEvent ? get().endPractice() : set({ screen: { name: 'week' } })),
     toHome: () => set({ screen: { name: 'home' } }),
     playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
     newRun: (difficulty, location) => {
@@ -153,6 +171,10 @@ export const useRunStore = create<RunState>()((set, get) => {
 
     buyOffer: (id) => edit((s) => buyOffer(s, id)),
     reroll: () => edit((s) => reroll(s)),
+    buyFriend: (id) => edit((s) => buyFriend(s, id)),
+    sellFriend: (i) => edit((s) => sellFriendAt(s, i)),
+    newFriendSet: () => edit((s) => newFriendSet(s)),
+    setShopStage: (stage) => edit((s) => setShopStage(s, stage)),
     openPack: (id) => edit((s) => startPack(s, id)),
     pickFromPack: (key) => edit((s) => pickFromPack(s, key)),
     closePack: () => edit((s) => closePack(s)),

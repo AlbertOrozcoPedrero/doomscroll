@@ -39,6 +39,15 @@ module.exports = {
     const p = await phone(browser, url, { save: saves.shop });
     const { page } = p;
     await p.tap('menu-continue');
+    // stage 1, Friends: a list of friends to ADD; then on to the grid
+    await p.waitFor('friend-shop');
+    await page.waitForTimeout(600);
+    await shot(p, '00-friends');
+    const firstAdd = await page.evaluate(() => document.querySelector('[data-testid^="add-"]')?.getAttribute('data-testid'));
+    const before = (await stored(p)).friends.length;
+    await p.tap(firstAdd);
+    check('Friends: ADD puts the friend in your bar', (await stored(p)).friends.length === before + 1);
+    await p.tap('to-shop');
     await p.waitFor('shop-grid');
     await page.waitForTimeout(800);
     check('the shop: your profile on top, the grid, ••• opens your algorithm', (await p.has('profile-row')) && (await p.has('algorithm-button')));

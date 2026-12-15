@@ -159,6 +159,12 @@ export interface Balance {
     price: { common: number; uncommon: number; rare: number; legend: number };
     /** selling pays this share of the price (rounded down, at least 1) */
     sellShare: number;
+    /** the shop's Friends stage: how many friends it offers, how often each rarity shows up */
+    offers: number;
+    weight: { common: number; uncommon: number; rare: number; legend: number };
+    /** "New set": a fresh offer costs base, then +step more each time (per morning) */
+    newSetBase: number;
+    newSetStep: number;
   };
 
   shop: {
@@ -444,7 +450,11 @@ export const BASE: Balance = {
   target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
-  friends: { slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5 },
+  friends: {
+    slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
+    // the shop's Friends stage: 5 to pick from; Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
+    offers: 5, weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0.3 }, newSetBase: 2, newSetStep: 1,
+  },
 
   shop: {
     free: false,
