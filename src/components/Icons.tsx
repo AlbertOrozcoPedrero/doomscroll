@@ -33,14 +33,17 @@ interface Props {
   strokeWidth?: number;
   /** Dark outline so white icons read on bright posts (on by default) */
   shadow?: boolean;
+  /** A border round the icon in this colour (white, like the cards and stickers), drawn under it */
+  outline?: string;
 }
 
-export function Icon({ name, size = 30, color = '#fff', fill, strokeWidth: sw = 2, shadow = true }: Props) {
+export function Icon({ name, size = 30, color = '#fff', fill, strokeWidth: sw = 2, shadow = true, outline }: Props) {
   const strokeWidth = name === 'more' || name === 'dot' ? 3.6 : sw;
   const solidInner = name === 'radioOn';
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {shadow && <Path d={PATHS[name]} stroke="rgba(0,0,0,0.35)" strokeWidth={strokeWidth + 2} fill="none" strokeLinejoin="round" strokeLinecap="round" />}
+    <Svg width={size} height={size} viewBox={outline ? '-2 -2 28 28' : '0 0 24 24'}>
+      {outline && <Path d={PATHS[name]} stroke={outline} strokeWidth={strokeWidth + 4} fill={outline} strokeLinejoin="round" strokeLinecap="round" />}
+      {shadow && !outline && <Path d={PATHS[name]} stroke="rgba(0,0,0,0.35)" strokeWidth={strokeWidth + 2} fill="none" strokeLinejoin="round" strokeLinecap="round" />}
       <Path d={PATHS[name]} stroke={fill ?? color} strokeWidth={strokeWidth} fill={fill ?? (solidInner ? 'none' : 'none')} fillRule="evenodd" strokeLinejoin="round" strokeLinecap="round" />
       {solidInner && <Path d="M8.5 12a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0" fill={color} />}
     </Svg>

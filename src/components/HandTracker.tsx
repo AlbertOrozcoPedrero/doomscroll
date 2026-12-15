@@ -64,7 +64,7 @@ export function LikeBadge({ size }: { size: number }) {
   const s = Math.max(11, Math.round(size * 0.36));
   return (
     <View style={[styles.heart, { width: s, height: s, top: -s * 0.45, right: -s * 0.45 }]} testID="hand-like-badge">
-      <Icon name="heart" size={s} fill={ICON_COLOR.heart} color="#fff" strokeWidth={2.4} shadow={false} />
+      <Icon name="heart" size={s} fill={ICON_COLOR.heart} outline="#fff" strokeWidth={1.6} shadow={false} />
     </View>
   );
 }

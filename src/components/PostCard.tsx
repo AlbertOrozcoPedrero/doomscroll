@@ -77,7 +77,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       hitSlop={6}
     >
       <View style={disabled && !active ? styles.railBtnDisabled : null}>
-        <Icon name={icon} size={30} fill={active ? activeFill : undefined} />
+        <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />
       </View>
       {count !== undefined && <Text style={[styles.railCount, disabled && !active && styles.railBtnDisabled]}>{count}</Text>}
       {!!badge && (
@@ -548,7 +548,7 @@ function PostCardBase(p: Props) {
           ]}
           testID="heart-pop"
         >
-          <Icon name="heart" size={HEART_POP} fill={ICON_COLOR.heart} strokeWidth={1.2} />
+          <Icon name="heart" size={HEART_POP} fill={ICON_COLOR.heart} outline="#fff" strokeWidth={1.2} />
         </Animated.View>
       )}
 
