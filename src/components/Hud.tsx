@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { ActiveBanner } from './ActiveEffects';
+import { FriendsBar } from './FriendsBar';
 import { OutlinedText } from './AnimeText';
 import { NightState } from '../game/types';
 import { colors, short } from '../theme';
@@ -108,10 +109,8 @@ export function Hud({ night, clout, topInset, onActive, activeOpen = false, onHe
         </View>
       </View>
 
-      {/* Instagram-style title */}
-      <View style={styles.tabs} pointerEvents="none">
-        <Text style={[styles.tab, styles.tabActive]} testID="tab-foryou">DoomScroll</Text>
-      </View>
+      {/* the friends bar (where the title was) */}
+      <FriendsBar />
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (
@@ -142,8 +141,5 @@ const styles = StyleSheet.create({
   sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sleepTickPassed: { backgroundColor: 'rgba(255,255,255,0.55)' },
   sleepFill: { height: '100%', backgroundColor: colors.sleep },
-  tabs: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 6 },
-  tab: { color: 'rgba(255,255,255,0.6)', fontSize: 14.5, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
-  tabActive: { color: '#fff', textDecorationLine: 'underline' },
   chips: { marginTop: 6, minHeight: 28, zIndex: 10, marginHorizontal: -6 },
 });
