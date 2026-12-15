@@ -87,7 +87,7 @@ const SPARKLE_FIELD: [number, number, number, number, number][] = (() => {
       const y = (row + 0.15 + r() * 0.7) / 11.5;
       // 0 in the middle → 1 at the edges
       const edge = Math.min(1, Math.hypot((x - 0.5) / 0.5, (y - 0.42) / 0.45));
-      const keep = r() < 0.08 + 0.75 * edge * edge;
+      const keep = r() < 0.04 + 0.42 * edge * edge;
       const size = 8 + 12 * edge + r() * 4;
       const delay = r() * 3000;
       const period = 1300 + r() * 1900;
