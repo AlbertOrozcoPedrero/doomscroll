@@ -495,7 +495,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     posts,
     index: i,
     sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
-    earned: night.earned + viewReward,
+    // (a post's Seen pays only inside a hand, unless hands.postsPay; an ad's negative Seen costs right away)
+    earned: night.earned + (b.hands.postsPay || viewReward < 0 ? viewReward : 0),
     seenCount: night.seenCount + 1,
     comboHits: night.comboHits + hits,
     typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
@@ -678,7 +679,8 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     // like streak: one more like of this category in a row (another category starts a new one); a Black & White
     // post (no category) breaks it
     likeStreak: filterCategory(post.filter) === 'none' ? undefined : { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
-    earned: night.earned + post.likeReward,
+    // (a Like pays only inside a hand, unless hands.postsPay)
+    earned: night.earned + (ctx.b.hands.postsPay ? post.likeReward : 0),
     // a like on a post of the chain: it joins the hand's 🧠, and its place sets its multiplier bonus
     ...(night.chain ? { chain: likeInChain(night.chain, post.id, post.likeReward) } : {}),
     activeCombos: activate(night, post.combo, post.emoji, post.id),

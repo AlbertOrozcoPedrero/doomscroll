@@ -12,7 +12,7 @@
  * takes a tap, the chain keeps building underneath, and new hands wait their turn.
  * `pace` slows it down or speeds it up (the animation lab: 0.5 = half speed).
  */
-import { useEffect, useRef, useState } from 'react';
+import { ReactElement, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { HAND_NAMES, HAND_RANK, handRuns, HandScore } from '../game/hands';
 import type { HapticKind } from '../state/nightStore';
@@ -21,6 +21,27 @@ import { Brain } from './Icons';
 import { OutlinedText } from './AnimeText';
 import { suitColor } from './HandChips';
 import { ArtOf, LikeBadge, Thumb } from './HandTracker';
+import { BandLook, BurstLook, PanelsLook } from './HandScoreLooks';
+
+/**
+ * How a scoring hand looks (they all play the same timeline). The animation lab lets you switch between them;
+ * the night plays GAME_SCORE_LOOK.
+ *   burst   (the game's) a gacha pull: light rays spin behind, the cards drop in as a fan, the name is a
+ *           stamped sticker; numbers fly from the cards into "X 🧠 × N = R 🧠"
+ *   cards   the cards slide in mid-screen over the dimmed post (the first look)
+ *   band    an anime band: a tilted strip with speed lines sweeps in, the cards ride on it
+ *   panels  the band cut into manga panels, one per post, the faces close up; the name slams across
+ */
+export type ScoreLook = 'cards' | 'band' | 'panels' | 'burst';
+export const SCORE_LOOKS: { id: ScoreLook; label: string }[] = [
+  { id: 'burst', label: 'Burst' },
+  { id: 'cards', label: 'Cards' },
+  { id: 'band', label: 'Band' },
+  { id: 'panels', label: 'Panels' },
+];
+export const GAME_SCORE_LOOK: ScoreLook = 'burst'; // picked in the lab (Dec 2026)
+/** Burst's result line: "= 243 🧠" (true) or "243 🧠" (the lab can switch it) */
+export const RESULT_EQ = false; // picked: "243 🧠", no "=" (Dec 2026)
 
 /** the hand names' colour by rarity (also the summary's) */
 export const HAND_COLOR: Record<HandScore['id'], string> = { double: '#ffffff', triple: '#7fd3ff', twoDoubles: '#9dff8a', full: '#ffb84d', poker: '#ffd23f' };
@@ -36,17 +57,17 @@ export interface Point {
 /** How long each stage takes (ms at speed 1), by rank: rarer hands take longer */
 export function handTiming(h: Pick<HandScore, 'id' | 'postIds'>) {
   const r = HAND_RANK[h.id];
-  return { slide: 420, stagger: 110, name: 380 + r * 40, perChip: 230 + r * 15, perLike: 380, mult: 260 + r * 40, total: 260, hold: 700 + r * 140, fly: 420 };
+  return { slide: 420, stagger: 110, name: 380 + r * 40, perChip: 230 + r * 15, flight: 320, gap: 110, perLike: 380, mult: 260 + r * 40, total: 620, hold: 600 + r * 140, fly: 420 };
 }
 export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult'>) => {
   const t = handTiming(h);
   const n = h.postIds.length;
   const pops = h.liked.filter((l, i) => l && h.likeBonus[i]).length;
-  return t.slide + t.stagger * (n - 1) + t.name + t.perChip * (n + 1) + (h.mult > 1 ? t.perLike * (pops + 1) + t.mult : 0) + t.total + t.hold + t.fly;
+  return t.slide + t.stagger * (n - 1) + t.name + t.perChip + (t.flight + t.gap) * (n + pops) + t.total + t.hold + t.fly;
 };
 
 /** where each card sits in the row (centred), and its size */
-function layout(hand: HandScore, screenW: number) {
+export function layout(hand: HandScore, screenW: number) {
   const runs = handRuns(hand);
   const n = hand.postIds.length;
   const gaps = (n - runs.length) * GAP + (runs.length - 1) * RUN_GAP;
@@ -64,8 +85,8 @@ function layout(hand: HandScore, screenW: number) {
   return { w, h: Math.round(w * 1.4), xs, runOf: runs.flatMap((run, r) => run.posts.map(() => r)) };
 }
 
-function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, onDone }: { hand: HandScore; to: Point; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void }) {
-  const { height: screenH } = useWindowDimensions();
+/** The scoring timeline, the same for every look: the values each look animates, and what's shown now */
+function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (k: HapticKind) => void, onLand: () => void, onDone: () => void) {
   const speed = useRef((rush ? 1.7 : 1) * pace);
   const n = hand.postIds.length;
   const dim = useRef(new Animated.Value(0)).current;
@@ -75,6 +96,13 @@ function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, on
   const mult = useRef(new Animated.Value(0)).current;
   const total = useRef(new Animated.Value(0)).current;
   const fly = useRef(new Animated.Value(0)).current;
+  // a number flying from a card into the line ("+12" into the 🧠, "+1" from a heart into the ×), and the
+  // bumps of the line's numbers as they change
+  const flyNum = useRef(new Animated.Value(0)).current;
+  const bumpX = useRef(new Animated.Value(1)).current;
+  const bumpN = useRef(new Animated.Value(1)).current;
+  const bumpR = useRef(new Animated.Value(1)).current;
+  const [flying, setFlying] = useState<{ k: number; text: string; to: 'x' | 'n' } | null>(null);
   const [points, setPoints] = useState<number | null>(null);
   const [adds, setAdds] = useState<{ k: number; text: string } | null>(null);
   const [multNow, setMultNow] = useState(1);
@@ -111,48 +139,67 @@ function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, on
       Animated.spring(name, { toValue: 1, friction: 4 + rank * 0.3, tension: 150, useNativeDriver: false }).start();
       await wait(t.name);
       if (!alive) return;
-      // 3. the 🧠, card by card
+      // 3. the whole line at once: the hand's base 🧠 × 1 = base 🧠
       setStage('points');
+      mult.setValue(1);
       let p = hand.base;
+      let m = 1;
       setPoints(p);
+      setMultNow(1);
       await wait(t.perChip);
+      // a number flies from card k into the line; when it lands, the line's number goes up (and the result)
+      const flyIn = async (k: number, text: string, to: 'x' | 'n') => {
+        setFlying({ k, text, to });
+        flyNum.setValue(0);
+        await go(flyNum, t.flight, Easing.in(Easing.quad));
+        setFlying(null);
+      };
+      const bump = (v: Animated.Value) => {
+        v.setValue(1.35);
+        Animated.spring(v, { toValue: 1, friction: 4, tension: 220, useNativeDriver: false }).start();
+      };
+      // 4. each card's 🧠, left to right, into the 🧠
       for (let k = 0; k < n; k++) {
         if (!alive) return;
-        p += hand.postPoints[k];
-        setPoints(p);
         setAdds({ k, text: `+${hand.postPoints[k]}` });
         beat(hop[k], 300);
+        await flyIn(k, `+${hand.postPoints[k]}`, 'x');
+        if (!alive) return;
+        setAdds(null);
+        p += hand.postPoints[k];
+        setPoints(p);
+        bump(bumpX);
+        bump(bumpR);
         onHaptic('select');
-        await wait(t.perChip);
+        await wait(t.gap);
       }
-      setAdds(null);
       if (!alive) return;
-      // 4. likes: each liked card hops and pops its +1; the multiplier slams
+      // 5. each like's +1, from its heart into the ×
       if (multiplied) {
         setStage('mult');
-        await wait(t.perLike * 0.5);
-        let m = 1;
         for (let k = 0; k < n; k++) {
           if (!alive) return;
           if (!hand.liked[k] || !hand.likeBonus[k]) continue;
-          m += hand.likeBonus[k];
-          setMultNow(m);
           setPop({ k, text: `+${hand.likeBonus[k]}` });
           beat(hop[k], 300);
+          await flyIn(k, `+${hand.likeBonus[k]}`, 'n');
+          if (!alive) return;
+          setPop(null);
+          m += hand.likeBonus[k];
+          setMultNow(m);
+          bump(bumpN);
+          bump(bumpR);
           onHaptic('medium');
-          await wait(t.perLike);
+          await wait(t.gap);
         }
-        if (!alive) return;
-        setPop(null);
-        mult.setValue(0);
-        onHaptic('heavy');
-        await go(mult, t.mult, Easing.out(Easing.back(3)));
-        await wait(t.perLike * 0.5);
       }
+      if (!alive) return;
+      bump(bumpR);
+      onHaptic('heavy');
       if (!alive) return;
       // 5. the total, on the same line, pulsing, held so it can be read
       setStage('total');
-      await go(total, t.total, Easing.out(Easing.back(2)));
+      await go(total, t.total, Easing.out(Easing.quad));
       await wait(t.hold);
       if (!alive) return;
       // 6. the cards lift away, the total flies into the dopamine counter
@@ -170,6 +217,26 @@ function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  return { speed, dim, slide, hop, name, mult, total, fly, flyNum, bumpX, bumpN, bumpR, flying, points, adds, multNow, pop, multiplied, stage, rank };
+}
+export type Moment = ReturnType<typeof useHandMoment>;
+
+/** what every look gets */
+export interface LookProps {
+  m: Moment;
+  hand: HandScore;
+  to: Point;
+  screenW: number;
+  screenH: number;
+  pace: number;
+  artOf: ArtOf;
+  /** Burst: the result line reads "= 243 🧠" (true) or "243 🧠" */
+  resultEq: boolean;
+}
+
+/** The current look: the post dims, the cards slide in mid-screen, the name above, the maths under */
+function CardsLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
+  const { speed, dim, slide, hop, name, mult, total, fly, points, adds, multNow, pop, multiplied, stage, rank } = m;
   const { w, h, xs, runOf } = layout(hand, screenW);
   const runs = handRuns(hand);
   // the row a little above the middle; the name above it, the maths under it
@@ -267,11 +334,18 @@ function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, on
   );
 }
 
+function HandMoment({ hand, to, screenW, rush, pace, look, resultEq, artOf, onHaptic, onLand, onDone }: { hand: HandScore; to: Point; screenW: number; rush: boolean; pace: number; look: ScoreLook; resultEq: boolean; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void }) {
+  const { height: screenH } = useWindowDimensions();
+  const m = useHandMoment(hand, rush, pace, onHaptic, onLand, onDone);
+  const View_ = LOOKS[look];
+  return <View_ m={m} hand={hand} to={to} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} resultEq={resultEq} />;
+}
+
 /**
  * Plays the queued hands one after another. `to`: the dopamine counter (window coords). onLand(hand): its
  * total reached the counter. (`from`, the tracker's cards, is still passed: the moment now plays mid-screen.)
  */
-export function HandScoreLayer({ queue, to, screenW, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; screenW: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
+export function HandScoreLayer({ queue, to, screenW, pace = 1, look = GAME_SCORE_LOOK, resultEq = RESULT_EQ, artOf = () => undefined, onHaptic, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; screenW: number; pace?: number; look?: ScoreLook; resultEq?: boolean; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
   const head = queue[0];
   const key = useRef(0);
   const last = useRef<HandScore | null>(null);
@@ -282,10 +356,12 @@ export function HandScoreLayer({ queue, to, screenW, pace = 1, artOf = () => und
   if (!head) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="hand-score-layer">
-      <HandMoment key={key.current} hand={head} to={to} screenW={screenW} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
+      <HandMoment key={`${look}-${key.current}`} hand={head} to={to} screenW={screenW} rush={queue.length > 1} pace={pace} look={look} resultEq={resultEq} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
     </View>
   );
 }
+
+const LOOKS: Record<ScoreLook, (p: LookProps) => ReactElement> = { cards: CardsLook, band: BandLook, panels: PanelsLook, burst: BurstLook };
 
 const styles = StyleSheet.create({
   dim: { backgroundColor: 'rgba(8,6,16,0.55)' },

@@ -234,7 +234,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (get().phase !== 'intro') return;
         set({ phase: 'playing' });
         const first = get().night.posts[get().night.index];
-        if (first) fx({ type: 'float', amount: first.viewReward });
+        // (Seen floats to the counter only when it pays right away: see hands.postsPay)
+        if (first && (get().ctx.b.hands.postsPay || first.viewReward < 0)) fx({ type: 'float', amount: first.viewReward });
         get().maybeStartEvent();
       },
 
@@ -272,7 +273,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
           const hit = !!seen.hitCombos?.length;
-          fx({ type: 'float', amount: seen.viewReward, label: hit ? '⚡' : undefined });
+          if (get().ctx.b.hands.postsPay || seen.viewReward < 0) fx({ type: 'float', amount: seen.viewReward, label: hit ? '⚡' : undefined });
           fx({ type: 'haptic', kind: hit || seen.rarity === 'viral' ? 'success' : seen.viewReward < 0 ? 'warning' : 'select' });
         }
         return true;
@@ -281,7 +282,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       like: () => {
         const r = act((n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
-        fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
+        if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
       open: (o) => {

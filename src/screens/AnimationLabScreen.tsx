@@ -24,7 +24,7 @@ import { TYPE_MAP } from '../game/content';
 import { TypeId } from '../game/types';
 import { POST_ART } from '../components/postArt.generated';
 import { HandTracker } from '../components/HandTracker';
-import { HandScoreLayer } from '../components/HandScoreLayer';
+import { HandScoreLayer, RESULT_EQ, SCORE_LOOKS, ScoreLook } from '../components/HandScoreLayer';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { OutlinedText } from '../components/AnimeText';
 import { FilterLayer, HashtagStamp, HashtagSticker, RarityFrame } from '../components/PostLook';
@@ -136,6 +136,8 @@ export function AnimationLabScreen({ onBack }: { onBack: () => void }) {
   const [look, setLook] = useState<Look>('pictures');
   const [likes, setLikes] = useState<Likes>(1);
   const [pace, setPace] = useState(1);
+  const [scoreLook, setScoreLook] = useState<ScoreLook>('burst');
+  const [resultEq, setResultEq] = useState<'eq' | 'plain'>(RESULT_EQ ? 'eq' : 'plain');
   const [chain, setChain] = useState<Chain>({});
   const [queue, setQueue] = useState<HandScore[]>([]);
   const [scored, setScored] = useState<Set<string>>(new Set());
@@ -335,6 +337,8 @@ export function AnimationLabScreen({ onBack }: { onBack: () => void }) {
           </>
         ) : (
           <>
+            <Chips label="Style" items={SCORE_LOOKS} value={scoreLook} onPick={setScoreLook} testID="anim-lab-style" />
+            <Chips label="Result" items={[{ id: 'eq' as const, label: '= 243' }, { id: 'plain' as const, label: '243' }]} value={resultEq} onPick={setResultEq} testID="anim-lab-result" />
             <Chips label="Hand" items={HAND_IDS.map((id) => ({ id, label: HAND_NAMES[id] }))} value={hand} onPick={setHand} testID="anim-lab-hand" />
             <Chips label="Posts" items={LOOKS} value={look} onPick={setLook} testID="anim-lab-look" />
             <Chips label="Likes" items={LIKES} value={likes} onPick={setLikes} testID="anim-lab-likes" />
@@ -362,6 +366,8 @@ export function AnimationLabScreen({ onBack }: { onBack: () => void }) {
         to={counter}
         screenW={W}
         pace={pace}
+        look={scoreLook}
+        resultEq={resultEq === 'eq'}
         artOf={artOf}
         onHaptic={() => {}}
         onLand={(h) => {

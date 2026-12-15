@@ -328,8 +328,11 @@ export interface Balance {
    * (kinds[hand].points + its posts' Seen + Like 🧠) × (1 + likeMult for each liked post in it), all of it
    * (the posts' own 🧠 counts again: what the hand shows is what it adds).
    * `level` is always 1 for now (hand levels come later).
+   * `postsPay`: false = a post's Seen and Like 🧠 only count inside a hand (seeing or liking a post adds
+   * nothing to the night by itself; an ad's negative Seen still costs right away). true = they also pay
+   * when seen / liked (the old way).
    */
-  hands: { kinds: Record<HandId, { points: number; level: number }>; likeMult: number };
+  hands: { kinds: Record<HandId, { points: number; level: number }>; likeMult: number; postsPay: boolean };
 
   combo: {
     /** Chance a (positive-type) post carries a combo (0 = off: Seen hands replaced them; the code stays) */
@@ -514,6 +517,8 @@ export const BASE: Balance = {
     },
     // each liked post in a hand +1 to its multiplier, wherever it sits
     likeMult: 1,
+    // Seen / Like 🧠 only count when their post scores in a hand (Albert, Dec 2026)
+    postsPay: false,
   },
 
   // combos are off (chance 0): Seen hands took their place. Their code stays.

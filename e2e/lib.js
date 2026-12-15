@@ -107,7 +107,7 @@ async function runFlows(flows, { webDir, savePath, saves = {}, port = 8790 }) {
       ]);
     } catch (e) {
       ok = false;
-      console.log(`  ✘ crashed: ${e.message.split('\n')[0]}`);
+      console.log(`  ✘ crashed: ${e.message.split('\n').filter((l) => l.trim()).slice(0, 3).join(' · ')}`);
     }
     console.log(`  (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   }

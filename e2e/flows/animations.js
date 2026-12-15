@@ -43,6 +43,45 @@ module.exports = {
       await page.locator(sel('hand-score-layer')).waitFor({ state: 'detached', timeout: 8000 });
     }
     check('every hand played its moment', true);
+    // each scoring style plays a Full with 2 likes to the end
+    await p.tap('anim-lab-likes-2');
+    await p.tap('anim-lab-pace-1');
+    await p.tap('anim-lab-hand-full');
+    for (const st of ['cards', 'band', 'panels', 'burst']) {
+      await p.tap(`anim-lab-style-${st}`);
+      await p.tap('anim-lab-score');
+      await page.locator(sel('hand-score-name-full')).waitFor({ state: 'attached', timeout: 6000 });
+      await page.waitForTimeout(700);
+      await shot(`style-${st}-1-name`);
+      if (st === 'burst') {
+        // a card's 🧠 flying into the line, then a like's +1 into the ×
+        await page.locator(sel('hand-score-flying')).waitFor({ state: 'attached', timeout: 6000 });
+        await page.waitForTimeout(150);
+        await shot('style-burst-1b-flying');
+      }
+      await page.locator(sel('hand-score-mult')).waitFor({ state: 'attached', timeout: 8000 });
+      await page.waitForTimeout(300);
+      await shot(`style-${st}-2-mult`);
+      await page.locator(sel('hand-score-total')).waitFor({ state: 'attached', timeout: 8000 });
+      // (Burst's line is there from the start: wait until the flying numbers are done, for its flash)
+      if (st === 'burst') {
+        await page.locator(sel('hand-score-flash')).waitFor({ state: 'attached', timeout: 8000 });
+        await page.waitForTimeout(120);
+      }
+      else await page.waitForTimeout(350);
+      await shot(`style-${st}-3-total`);
+      await page.locator(sel('hand-score-layer')).waitFor({ state: 'detached', timeout: 8000 }).catch(() => check(`${st}: the moment ends`, false));
+    }
+    check('every scoring style plays to the end', true);
+    // Burst with the result line without "="
+    await p.tap('anim-lab-style-burst');
+    await p.tap('anim-lab-result-plain');
+    await p.tap('anim-lab-score');
+    await page.locator(sel('hand-score-flash')).waitFor({ state: 'attached', timeout: 10000 });
+    await page.waitForTimeout(120);
+    await shot('style-burst-4-plain');
+    await page.locator(sel('hand-score-layer')).waitFor({ state: 'detached', timeout: 8000 });
+    await p.tap('anim-lab-result-eq');
     // the Post page: a picture with each filter, rarity and hashtag
     await p.tap('anim-lab-page-post');
     check('the Post page shows the caption', await p.has('anim-lab-caption'));
@@ -73,7 +112,7 @@ module.exports = {
     }
     await p.tap('anim-lab-rarity-common');
     await p.tap('anim-lab-pic-18');
-    for (const t of ['relatable', 'motivation', 'duet', 'chaos']) {
+    for (const t of ['relatable', 'motivation', 'duet']) {
       await p.tap(`anim-lab-seal-${t}`);
       if (!(await p.has(`look-hashtag-${t}`))) check(`the ${t} hashtag shows`, false);
     }

@@ -139,6 +139,7 @@ describe('scoring a hand', () => {
         poker: { points: 60, level: 1 },
       },
       likeMult: 1,
+      postsPay: false,
     });
   });
 
@@ -208,9 +209,8 @@ describe('hands in a night', () => {
     expect(h).toMatchObject({ id: 'double', types: ['pets'], postIds: ['s0', 's1'], at: n.seenCount });
     expect(h.points).toBe(10 + 4 + 4);
     expect(events).toEqual([`double:18x1=18+18`]);
-    // the posts paid their own Seen; the hand adds its whole total on top
-    const postsEarned = n.posts.filter((p) => p.seen && p.id !== 'cur').reduce((a, p) => a + p.viewReward, 0);
-    expect(n.earned - start).toBe(postsEarned + h.total);
+    // the posts' Seen pays only inside the hand: the night gets the hand's total, nothing else
+    expect(n.earned - start).toBe(h.total);
   });
 
   it('likes in the hand: a like counts +1 wherever it sits; the liked post\'s Like joins the hand', () => {
@@ -221,17 +221,26 @@ describe('hands in a night', () => {
     expect(h1).toMatchObject({ id: 'triple', liked: [true, false, false], points: 25 + 4 + 6 + 4 + 4, mult: 2 });
     expect(h3).toMatchObject({ liked: [false, false, true], mult: 2 });
     expect(h1.total).toBe(h3.total);
-    // the night: posts' Seen + the like's own 🧠 + the hand's whole total
-    // (the test's ad also shows +4 Seen)
-    const posts = 4 * 4 + 6;
-    expect(first.n.earned - first.start).toBe(posts + h1.extra);
+    // the night: only the hand's whole total (Seen and Like pay inside the hand)
+    expect(first.n.earned - first.start).toBe(h1.extra);
     expect(h1.extra).toBe(h1.total);
   });
 
-  it('a like on a post that ends up in no hand gives just its own Like (a high card)', () => {
+  it('a post that ends up in no hand gives nothing, liked or not (Seen / Like pay only in a hand)', () => {
     const { n, start } = play(['pets', 'food', 'ads'], (k) => k === 0);
     expect(n.hands).toBeUndefined();
-    expect(n.earned - start).toBe(4 + 6 + 4 + 4);
+    expect(n.earned - start).toBe(0);
+  });
+
+  it('with hands.postsPay on (the old way), posts also pay their Seen and Like when seen / liked', () => {
+    const b = getBalance('normal');
+    b.hands.postsPay = true;
+    try {
+      const { n, start } = play(['pets', 'food', 'ads'], (k) => k === 0);
+      expect(n.earned - start).toBe(4 + 6 + 4 + 4);
+    } finally {
+      b.hands.postsPay = BASE.hands.postsPay;
+    }
   });
 
   it('an ad breaks it; Black & White breaks it', () => {

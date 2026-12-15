@@ -37,12 +37,12 @@ module.exports = {
     await p.gone('look-around');
     check('swiping back → back to the feed', true);
 
-    // like: likes left and 🧠 both move
+    // like: spends a like; its 🧠 waits for a hand (Seen / Like pay only inside a hand)
     const likes0 = await p.text('like-button');
     const earned0 = await p.text('hud-earned');
     await page.locator(sel('like-button')).last().click();
     await page.waitForFunction(([s, v]) => document.querySelectorAll(s)[document.querySelectorAll(s).length - 1]?.innerText.trim() !== v, [sel('like-button'), likes0], { timeout: 3000 }).catch(() => {});
-    check('a like spends a like and earns', (await p.text('like-button')) !== likes0 && (await p.text('hud-earned')) !== earned0);
+    check('a like spends a like (its 🧠 waits for a hand)', (await p.text('like-button')) !== likes0 && (await p.text('hud-earned')) === earned0);
 
     // options → main menu → cancel, then swiping still works
     await p.tap('options-button');

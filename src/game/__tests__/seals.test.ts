@@ -42,7 +42,7 @@ describe('seal effects', () => {
     const { ctx, save, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 6 });
     const liked = likeCurrent(night, ctx);
     expect(liked.sealBank).toBe(BASE.seals.motivationBank);
-    expect(liked.earned - night.earned).toBe(6);
+    expect(liked.earned - night.earned).toBe(0); // (a Like pays only inside a hand)
     const r = finishNight(ctx, { ...liked, ended: 'asleep' });
     expect(r.sealBank).toBe(BASE.seals.motivationBank);
     expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(BASE.seals.motivationBank);

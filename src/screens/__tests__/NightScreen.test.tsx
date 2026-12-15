@@ -67,7 +67,9 @@ describe('NightScreen interactions', () => {
     const store = makeNightStore(save, { current: postOf({ type: 'pets', likeReward: 8 }), earned: 0 });
     await show(save, store);
     await fireEvent.press(rail('like-button'));
-    expect(store.getState().night.earned).toBe(8);
+    const n = store.getState().night;
+    expect(n.posts[n.index].liked).toBe(true);
+    expect(n.earned).toBe(0); // (its Like pays only inside a hand)
   });
 
   it('end card: Wake up hands the result to the run', async () => {

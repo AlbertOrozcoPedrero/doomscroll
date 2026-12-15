@@ -93,7 +93,7 @@ describe('the scoring moment', () => {
     expect(shown()).toBe(String(store.getState().night.earned));
   });
 
-  it('likes: each like\'s heart turns gold and pops +1 into the multiplier; the hand\'s total flies in', async () => {
+  it('likes: each like\'s +1 flies into the multiplier (the line reads "X × 2 = R"); the hand\'s total flies in', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
     await show(save, store);
@@ -103,12 +103,16 @@ describe('the scoring moment', () => {
     await see(store, 'ads');
     const h = store.getState().night.hands![0];
     expect(h).toMatchObject({ liked: [true, false], mult: 2 });
-    let popped = '';
+    let flew = '';
+    let mult = '';
     for (let t = 0; t < handDuration(h) + 400; t += 40) {
       await act(async () => void jest.advanceTimersByTime(40));
-      if (!popped && screen.queryByTestId('hand-score-pop')) popped = textOf('hand-score-pop');
+      const f = screen.queryByTestId('hand-score-flying');
+      if (f && textOf('hand-score-flying') === '+1') flew = '+1';
+      if (screen.queryByTestId('hand-score-mult')) mult = textOf('hand-score-mult');
     }
-    expect(popped).toBe('+1');
+    expect(flew).toBe('+1');
+    expect(mult).toBe('2');
     expect(textOf('hud-earned')).toBe(String(store.getState().night.earned));
   });
 
