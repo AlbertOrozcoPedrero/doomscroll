@@ -148,6 +148,9 @@ Her 13 scenes: surfing a wave; trail running down a mountain; mountain biking th
 Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide, 03 mountain bike low angle, 04 kayak from above, 05 skate bowl candid, 06 lake reflection, 07 backpack from behind, 08 marathon dino costume POV, 09 cliff jump three-quarter (redone), 10 campfire night, 11 via ferrata selfie, 12 snowboard detail, 13 collapsed close-up). Sheet: reports/post-art-sheets/nia-sheet.jpg.
 ```
 
+### Short animated clips (experiment, 2026-12-16)
+ChatGPT has no video tool and Sora is shut down. What works: one "Crea una imagen" message asking for a square sprite sheet, 3 columns × 2 rows, of 6 consecutive frames of one motion: identical camera, background and lighting, only the girl moves, frame 6 flows back into frame 1. Then play the frames in a loop with 0.1 s blends (about 0.4 s per frame, the last held longer). It costs about one picture. The first try is in reports/animations/ (freya-anim.webm, the frame sheet, and anim.html, which records the loop in Chrome to WebM through the receiver).
+
 ### PETS
 
 Each pet girl has her own animals: put them on her sheet next to her, and name the ones in each picture's message (e.g. `pets/hana-03: ... (both cats: Mochi and Sumi)`). The animal in brackets after each scene is who is in it.
@@ -191,7 +194,7 @@ Personality: gentle and nerdy; builds elaborate cardboard castles for her pets a
 How flirty: a little (a shy smile, hiding behind a guinea pig).
 Sheet expressions: shy smile, giggling, gasping in delight.
 Her 13 scenes: 01 Churro in a mini dragon costume (orange felt wings), Yara behind him trying not to laugh (Churro); 02 Mocha in a tiny Santa Claus hat by a mini Christmas tree with fairy lights (Mocha); 03 both guinea pigs eating one long lettuce leaf from opposite ends (guinea pigs); 04 Pepper and Ghost peeking out of her hoodie pocket (rats); 05 Duchess taking a dust bath, a grey cloud around her (Duchess); 06 Pepper on her shoulder whispering in her ear, Yara mid-laugh (Pepper); 07 a cardboard castle with every pet peeking out of a window (all); 08 the guinea pigs popcorning (jumping for joy) on a blanket (guinea pigs); 09 Ghost stealing a cookie from her plate (Ghost); 10 Duchess in her lap, Yara stroking the softest fur ever (Duchess); 11 the rats running a tiny maze she built, Yara with a stopwatch (rats); 12 both guinea pigs screaming for veggies as she opens the fridge (guinea pigs); 13 all five asleep in a pile in a fleece bed, her hand gently over them (all).
-Already done: none.
+Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Yara"). #07 is a garden picnic instead of the castle; #08 is her spinning with Mocha held up while Churro does zoomies.
 ```
 
 ```
