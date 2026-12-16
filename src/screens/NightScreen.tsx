@@ -434,8 +434,18 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     handedOff.current = true;
     onFinish(result);
   }, [runOver, result, onFinish]);
+  // Falling asleep waits for any hand still scoring (the score lands first, then the outro plays). Counts the
+  // ones queued and any the store has just scored that aren't queued yet (they join the queue after this render).
+  const sleeping = phase === 'outro-asleep' || phase === 'end';
+  const unqueued = handsSeen.current === null ? 0 : Math.max(0, (night.hands?.length ?? 0) - handsSeen.current);
+  const handsPending = handQ.length + unqueued;
+  const [outroGo, setOutroGo] = useState(false);
+  useEffect(() => {
+    if (!sleeping) setOutroGo(false);
+    else if (!handsPending) setOutroGo(true);
+  }, [sleeping, handsPending]);
   // the bedroom animation keeps its outro pose while the end card is up
-  const stagePhase: StagePhase = phase === 'end' ? 'outro-asleep' : phase === 'prompt' ? 'playing' : phase;
+  const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'prompt' ? 'playing' : phase;
 
   const card = (p: typeof current, role: 'current' | 'next') =>
     p && (

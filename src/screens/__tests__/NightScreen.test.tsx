@@ -10,6 +10,9 @@ import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
 import { LOCATION_MAP } from '../../game/locations';
+import { getBalance } from '../../game/balance';
+import { handOfPosts, scoreHand } from '../../game/hands';
+import { labPosts } from '../AnimationLabScreen';
 
 jest.useFakeTimers();
 
@@ -45,6 +48,31 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByTestId('active-tonight-1')).toBeNull(); // no boss tonight
     await fireEvent.press(screen.getByTestId('active-banner'));
     expect(store.getState().overlay).toBe(null);
+  });
+
+  it('bento: what\'s on tonight is a round button under Seen with a count; tap it for the list', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { buffs: [{ source: '🎁 Test gift', type: 'pets', seenAdd: 7 }], boss: undefined });
+    await show(save, store);
+    expect(screen.queryByTestId('active-banner')).toBeNull();
+    const btn = rail('active-tile');
+    expect(btn).toHaveTextContent('1');
+    await fireEvent.press(btn);
+    await settle();
+    // just what it does, not who it's from
+    expect(screen.getByTestId('active-effects')).toHaveTextContent(/\+7/);
+    expect(screen.getByTestId('active-effects')).not.toHaveTextContent(/Test gift/);
+    expect(screen.queryByTestId('boss-tile')).toBeNull();
+  });
+
+  it('bento: a boss night has its own round button, with the boss in its tooltip', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { buffs: [], boss: 'burnout' });
+    await show(save, store);
+    expect(screen.queryByTestId('active-tile')).toBeNull(); // nothing else on
+    await fireEvent.press(rail('boss-tile'));
+    await settle();
+    expect(screen.getByTestId('boss-effects')).toHaveTextContent(/Sunday Burnout/);
   });
 
   it('active banner: hidden when nothing is active', async () => {
@@ -84,6 +112,24 @@ describe('NightScreen interactions', () => {
     });
     await fireEvent.press(screen.getByTestId('wake-button'));
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep' }));
+  });
+
+  it('falling asleep with a hand scoring right then: the outro waits for the score to land', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { earned: 9999 });
+    await show(save, store);
+    const hand = scoreHand(getBalance(), handOfPosts(labPosts('triple', 'plain', 0, 1))!, 0);
+    // the last post scores a hand and the sleep bar fills, in the same moment
+    await act(async () => {
+      const n = store.getState().night;
+      store.setState({ night: { ...n, ended: 'asleep', hands: [...(n.hands ?? []), hand] }, phase: 'outro-asleep' });
+    });
+    expect(screen.getByTestId('hand-score')).toBeTruthy();
+    expect(screen.queryByTestId('outro-block')).toBeNull(); // still the night, not the outro
+    // once it has landed, she falls asleep
+    for (let i = 0; i < 20 && screen.queryByTestId('hand-score'); i++) await settle();
+    expect(screen.queryByTestId('hand-score')).toBeNull();
+    expect(screen.getByTestId('outro-block')).toBeTruthy();
   });
 
   it('falling asleep on the bus shows a bus line', async () => {

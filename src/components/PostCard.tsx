@@ -1,7 +1,7 @@
 import { boxFill } from './boxFill';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
-import { memo, useEffect, useRef, useState } from 'react';
+import { Children, memo, useEffect, useRef, useState } from 'react';
 import { Animated, GestureResponderEvent, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { POST_ART } from './postArt.generated';
 import { artPick } from '../game/postArt';
@@ -37,7 +37,7 @@ interface Props {
   bottomInset: number;
   counts: Counts;
   onLike: () => void;
-  /** Bento layout: the 'what's active' tile at the top of the bento (only on the post on screen) */
+  /** Bento layout: the 'what's active' button under the Seen box (only on the post on screen) */
   activeTile?: React.ReactNode;
   /** The next posts (only on the post on screen): shown under the big icon */
   upcoming?: Post[];
@@ -212,7 +212,8 @@ function StatBox({
       </View>
       {/* the linked effect it starts, in full, on its own line */}
       {!!link && <View style={styles.statLinkLine} pointerEvents="none">{link}</View>}
-      <View pointerEvents="box-none">{children}</View>
+      {/* its extras (only when there are some: an empty one would add a gap at the bottom) */}
+      {Children.toArray(children).length > 0 && <View pointerEvents="box-none">{children}</View>}
       {canOpen && (
         // hangs off the box, in the box's own colours
         <Popover anchor={anchor} onClose={() => setAnchor(null)} color={boxFill(tint, 'fa')} border="#ffffff" attached framed testID={`${testID}-maths`}>
@@ -450,8 +451,6 @@ function PostCardBase(p: Props) {
                 const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
                 return (
                   <View style={styles.bento}>
-                    {/* what's active tonight: the HUD banner moves here in the bento */}
-                    {p.activeTile}
                     {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
                     <View style={styles.statRow}>
                       <View style={styles.statHalf}>
@@ -467,6 +466,8 @@ function PostCardBase(p: Props) {
                         </View>
                       )}
                     </View>
+                    {/* what's on all night (boss, gifts…): a small button under Seen, tap for the list */}
+                    {p.activeTile}
                   </View>
                 );
               }
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
   statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   statHalf: { flex: 1, minWidth: 0 },
   // a sticker: thick white border, round corners, a hard drop shadow
-  statBox: { borderRadius: 16, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 6, gap: 4 },
+  statBox: { borderRadius: 14, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 3, gap: 4, justifyContent: 'center' },
   statLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statLabel: { fontSize: 13.5, fontFamily: FONT.heavy, flexShrink: 1 },
   statHit: { flexDirection: 'row', alignItems: 'center', gap: 1 },

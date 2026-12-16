@@ -5,7 +5,7 @@
  *     pink "×3" when there are likes). Nothing named while there's no hand yet.
  *   - the chain's posts as small cards of their pictures, in the order seen (a post with no picture yet:
  *     its category's colour and icon). Each run has a line in its category's colour under it; a liked post
- *     has a heart on its corner. A dashed slot at the end: the chain can still grow.
+ *     has a heart on its corner.
  * A card pops in when a post joins; cards that leave without scoring (a run of 1 that broke the chain) fall
  * away. Cards that leave because their hand scored are taken by the scoring moment (HandScoreLayer).
  */
@@ -143,7 +143,8 @@ export function HandTracker({
   chipsRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
   artOf?: ArtOf;
 }) {
-  const { cards, w, total } = placeChain(chain, width);
+  // (no empty slot at the end: it read as a card you were missing)
+  const { cards, w, total } = placeChain(chain, width, false);
   const prev = useRef<Placed[]>([]);
   const [falling, setFalling] = useState<(Placed & { key: string })[]>([]);
   const seq = useRef(0);
@@ -186,8 +187,6 @@ export function HandTracker({
         {cards.map((c) => (
           <LiveCard key={c.id} c={c} art={artOf(c.id)} />
         ))}
-        {/* the chain can still grow */}
-        {cards.length > 0 && <View style={[styles.slot, styles.ghost, { left: total - w, width: w, height: h, borderRadius: Math.round(w * 0.2) }]} testID="hand-slot-next" />}
         {falling.map((c) => (
           <FallingCard key={c.key} c={c} art={artOf(c.id)} onDone={() => setFalling((f) => f.filter((x) => x.key !== c.key))} />
         ))}
@@ -222,7 +221,6 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', borderWidth: 2, borderColor: '#fff', backgroundColor: '#222', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   center: { alignItems: 'center', justifyContent: 'center' },
   heart: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  ghost: { borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)' },
   runLine: { position: 'absolute', height: 4, borderRadius: 2 },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   total: { color: '#ffd23f', fontSize: 17, fontVariant: ['tabular-nums'] },
