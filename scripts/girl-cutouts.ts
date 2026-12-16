@@ -71,6 +71,16 @@ const GIRLS: Girl[] = [
     // her shaker is see-through green: keep what's inside it
     lightGreenBg: { keep: [10, 670, 100, 850], floor: 1290 },
   },
+  {
+    id: 'nia',
+    box: [0, 30, 480, 1470],
+    seed: [180, 400],
+    // her jacket's elbow comes close to her back view's sleeve; lower down, follow the gap between her right leg
+    // and the back view's leg, then let her shoe out once it's past the back view's heel
+    maxX: polyline([[0, 372], [1080, 372], [1100, 388], [1150, 400], [1250, 412], [1325, 418], [1372, 425], [1376, 440], [1430, 460], [1450, 480]]),
+    // the soft shadow under her shoes
+    greenBg: (_x, y) => y > 1380,
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');

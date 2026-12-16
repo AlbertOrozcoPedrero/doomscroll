@@ -66,6 +66,14 @@ const LINES: Record<
     again: 'Another? It’s not free this time.',
     out: 'Nothing left. Rest well.',
   },
+  nia: {
+    hi: 'GOOD MORNING from somewhere!! 😆',
+    answers: ['Where are you?? 😂', 'Morning, Nia ☀️', 'Are you lost again?'],
+    pick: 'Found these on the trail. Pick one, trust me!',
+    got: 'See? Trust me 😎',
+    again: 'Another? Okay, but this one costs you!',
+    out: 'All gone! Gotta run, literally 🏃',
+  },
 };
 
 /** the wrapping papers, box by box */
