@@ -8,6 +8,9 @@ export const GIRL_CUT: Record<GiftGirl, { img: number; aspect: number; face: [nu
   kaede: { img: require('../../assets/girls/kaede.png'), aspect: 280 / 943, face: [140, 84, 58] },
   rin: { img: require('../../assets/girls/rin.png'), aspect: 280 / 925, face: [117, 70, 55] },
   nia: { img: require('../../assets/girls/nia.png'), aspect: 280 / 833, face: [128, 80, 56] },
+  hana: { img: require('../../assets/girls/hana.png'), aspect: 280 / 730, face: [136, 86, 68] },
+  yara: { img: require('../../assets/girls/yara.png'), aspect: 280 / 989, face: [140, 80, 60] },
+  pip: { img: require('../../assets/girls/pip.png'), aspect: 280 / 1044, face: [146, 104, 86] },
 };
 export const CUT_W = 280;
 

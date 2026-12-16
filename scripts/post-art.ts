@@ -44,6 +44,8 @@ interface Girl {
   tone?: string;
   /** the three face close-ups on her sheet (default: smirk, laugh, wink) */
   expressions?: string;
+  /** her category, when she has no set here (the pet girls: their scenes are in the prompt doc) */
+  category?: string;
 }
 
 export const GIRLS: Record<string, Girl> = {
@@ -75,6 +77,39 @@ export const GIRLS: Record<string, Girl> = {
     personality: 'chaotic and fearless outdoors girl who says "trust me" right before you get lost; always sunburned, always laughing',
     expressions: 'wild laugh, cheeky "trust me" grin, exhausted but happy',
     tone: 'Playful, sunny and a little cheeky; sporty and tasteful, never explicit, and the camera never dwells on her body.',
+  },
+  // the pet girls (their full cards, animals and scenes: scripts/post-art-prompt.md "PETS")
+  hana: {
+    name: 'Hana',
+    category: 'pets',
+    look: 'an adult woman in her twenties with long soft ash-pink waves, sleepy hazel eyes behind round glasses and a cat-shaped hairclip; petite and soft, a round, cosy figure; signature outfit: an oversized orange knit cardigan, shorts, fluffy socks; her two cats Mochi (a chunky orange tabby) and Sumi (a sleek black cat with yellow eyes)',
+    personality: 'sleepy homebody who talks to her cats more than to people and naps wherever they land on her',
+    expressions: 'sleepy smile, laughing, mock-offended',
+    tone: 'A little flirty (a slow, sleepy smile; peeking over her mug); tasteful, never explicit. Animals have natural animal eyes.',
+  },
+  sol: {
+    name: 'Sol',
+    category: 'pets',
+    look: 'an adult woman in her twenties with dark skin, long box braids tied up with orange ribbons, warm brown eyes and big dimples; tall and strong, curvy; signature outfit: an orange hoodie or tank top, joggers, sneakers, a treat pouch on her belt; her two dogs Biscuit (a huge fluffy golden retriever) and Taco (a little Corgi)',
+    personality: 'loud and huggable, cries at every happy ending, sure her dogs understand every word she says',
+    expressions: 'big laugh, wink, happy tears',
+    tone: 'Playful-flirty (winks, blowing kisses, "wanna pet him?"); tasteful, never explicit. Animals have natural animal eyes.',
+  },
+  yara: {
+    name: 'Yara',
+    category: 'pets',
+    look: 'an adult woman in her twenties with light brown skin, semi-long black hair with purple tips, dark eyes and a small nose stud; medium build, a slim, soft figure; signature outfit: an orange oversized sweater or overalls, a hoodie with big pockets, cosy socks; her guinea pigs Churro and Mocha, rats Pepper and Ghost, and Duchess the chinchilla',
+    personality: 'gentle and nerdy; builds elaborate cardboard castles for her pets and gives them dramatic voices',
+    expressions: 'shy smile, giggling, gasping in delight',
+    tone: 'A little flirty (a shy smile, hiding behind a guinea pig); tasteful, never explicit. Animals have natural animal eyes.',
+  },
+  pip: {
+    name: 'Pip',
+    category: 'pets',
+    look: 'an adult woman in her twenties with short platinum hair in two little braids, big green eyes, a sunburnt nose and a feather tucked behind one ear; short and compact, petite; signature outfit: orange dungarees over a striped tee, a cardigan with seed crumbs in the pockets; her lovebirds Mango and Kiwi (peach-faced) and Lima (blue)',
+    personality: 'cheerful chatterbox who whistles back at her birds all day; her hair is their favourite nest',
+    expressions: 'whistling, giggling, surprised',
+    tone: 'Barely flirty (wholesome, goofy); tasteful. Birds have natural bird eyes, never anime eyes.',
   },
 };
 
@@ -254,7 +289,7 @@ async function main() {
   const only = arg('only');
   const sets = Object.entries(SETS).filter(([id, x]) => !only || id === only || x.type === only);
   const sheet = arg('sheet');
-  if (sheet) return console.log(sheetFor(sheet, Object.values(SETS).find((x) => x.girl === sheet)!.type));
+  if (sheet) return console.log(sheetFor(sheet, Object.values(SETS).find((x) => x.girl === sheet)?.type ?? GIRLS[sheet].category!));
   if (flag('prompts')) {
     for (const [id, x] of sets) x.scenes.forEach((s, i) => console.log(`\n# ${path.relative(OUT, fileFor(id, x, i))}\n${promptFor(x, s)}`));
     return;

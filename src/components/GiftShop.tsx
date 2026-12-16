@@ -74,6 +74,30 @@ const LINES: Record<
     again: 'Another? Okay, but this one costs you!',
     out: 'All gone! Gotta run, literally 🏃',
   },
+  hana: {
+    hi: 'mm… morning 😴',
+    answers: ['Morning, sleepyhead 😊', 'Did Mochi wake you? 🐱', 'Go back to bed 😏'],
+    pick: 'The cats picked these for you. Well, they sat on them. Pick one 🐾',
+    got: 'Sumi approves. I think 🐈‍⬛',
+    again: 'Another? Mochi wants treats for this one 😼',
+    out: 'All gone… nap time. Come cuddle tomorrow? 💤',
+  },
+  yara: {
+    hi: 'Good morning!! Churro says hi too 🐹',
+    answers: ['Hi Churro! And you 😊', 'Morning, Yara 🧀', 'How many pets now? 👀'],
+    pick: 'Pepper and Ghost wrapped these (they chewed a bit). Pick one!',
+    got: '*in Duchess’s voice* A worthy choice, peasant 👑',
+    again: 'Another? Churro is demanding payment 😤',
+    out: 'That’s all! Off to build a new castle 🏰',
+  },
+  pip: {
+    hi: 'Morning!! 🐦 *whistles*',
+    answers: ['*whistles back* 😄', 'Morning, Pip ☀️', 'Is Mango on your head? 🦜'],
+    pick: 'Mango and Kiwi hid these in my hair for you. Pick one!',
+    got: 'Kiwi chirped, so it’s a good one 💚',
+    again: 'Another? Mango says it costs a seed… or some clout 😉',
+    out: 'All gone! Gotta clean feathers out of my hair 🪶',
+  },
 };
 
 /** the wrapping papers, box by box */

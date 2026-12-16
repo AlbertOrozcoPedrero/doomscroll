@@ -151,6 +151,23 @@ Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide,
 ### Short animated clips (experiment, 2026-12-16)
 ChatGPT has no video tool and Sora is shut down. What works: one "Crea una imagen" message asking for a square sprite sheet, 3 columns × 2 rows, of 6 consecutive frames of one motion: identical camera, background and lighting, only the girl moves, frame 6 flows back into frame 1. Then play the frames in a loop with 0.1 s blends (about 0.4 s per frame, the last held longer). It costs about one picture. The first try is in reports/animations/ (freya-anim.webm, the frame sheet, and anim.html, which records the loop in Chrome to WebM through the receiver).
 
+### Every new girl goes everywhere the girls are listed
+User rule (2026-12-17): a new girl is added to every place that lists all the girls, not only the feed. Today that is:
+- her card in `scripts/post-art.ts` GIRLS (and her full card here);
+- her own ChatGPT project (see "ChatGPT projects" below);
+- her pictures: `npx tsx scripts/post-art.ts --index` (the feed and GIRL_ART);
+- the shop's gift chat, once her 13 pictures are in the game (the 4 steps below).
+If a new screen or list of girls is added, add it to this list.
+
+Gift chat steps:
+1. `scripts/girl-cutouts.ts`: her front pose box on her sheet, then `npx tsx scripts/girl-cutouts.ts` → assets/girls/<id>.png (orange pet sheets need `fromEdge`, plus `holes` for gaps between her legs).
+2. `src/game/giftShop.ts` GIFT_GIRLS: id, name, handle, category.
+3. `src/components/GirlFace.tsx` GIRL_CUT: the cut-out, its aspect and her face centre and width.
+4. `src/components/GiftShop.tsx` LINES: her hello, 3 answers and lines, in her personality.
+
+### ChatGPT projects (2026-12-17)
+Each girl has her own ChatGPT project (Freya, Rin, Kaede, Nia, Hana, Yara, Pip, Sol) holding her chats. Start a new chat inside her project every ~8–10 pictures, before quality drifts: attach her sheet, paste the master prompt + her card, and say which picture to start from.
+
 ### PETS
 
 Each pet girl has her own animals: put them on her sheet next to her, and name the ones in each picture's message (e.g. `pets/hana-03: ... (both cats: Mochi and Sumi)`). The animal in brackets after each scene is who is in it.

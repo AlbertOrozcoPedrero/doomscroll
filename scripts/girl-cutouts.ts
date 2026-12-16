@@ -26,6 +26,11 @@ interface Girl {
   greenBg?: (x: number, y: number) => boolean;
   /** a gradient background (stripes, glow): any light green is background, except inside `keep` */
   lightGreenBg?: { keep: [x0: number, y0: number, x1: number, y1: number]; floor?: number };
+  /**
+   * the background's colour is close to her skin and clothes (the orange pet sheets): the background is then
+   * only what's joined to the box's edge (her outlines stop it), so nothing inside her outline is lost
+   */
+  fromEdge?: { key: number; holes?: [x: number, y: number, key?: number][] };
 }
 
 /** a line through (y, x) points: x at y */
@@ -81,6 +86,31 @@ const GIRLS: Girl[] = [
     // the soft shadow under her shoes
     greenBg: (_x, y) => y > 1380,
   },
+  {
+    id: 'hana',
+    // the gap between her legs, the shadow by her socks
+    fromEdge: { key: 30, holes: [[198, 860], [110, 938, 35]] },
+    box: [40, 0, 410, 944],
+    seed: [220, 450],
+    // the cats sit right of her socks: nothing right of her sock line down there
+    maxX: (y) => (y < 820 ? 410 : y < 905 ? 268 : 248),
+  },
+  {
+    id: 'yara',
+    fromEdge: { key: 30, holes: [[166, 1175], [160, 1450]] },
+    // under the faces row; her back view stands right next to her
+    box: [5, 334, 345, 1525],
+    seed: [180, 700],
+    maxX: () => 342,
+  },
+  {
+    id: 'pip',
+    fromEdge: { key: 30, holes: [[200, 1150], [210, 1460]] },
+    box: [0, 25, 395, 1515],
+    seed: [200, 600],
+    // her cardigan's elbow comes close to her back view's sleeve
+    maxX: () => 390,
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');
@@ -131,6 +161,63 @@ async function main() {
       return dist(i) <= KEY || (!!g.greenBg && g.greenBg(sx, sy) && green(i));
     };
 
+    // with fromEdge: the background is what's background-coloured and joined to the box's edge
+    let outside: Uint8Array | null = null;
+    if (g.fromEdge) {
+      const key = g.fromEdge.key;
+      const out = new Uint8Array(w * h);
+      const st: number[] = [];
+      const like = (x: number, y: number) => !allowed(x, y) || dist(at(x, y)) <= key || (!!g.greenBg && g.greenBg(x + x0 - pad, y + y0 - pad));
+      for (let x = 0; x < w; x++) for (const y of [0, h - 1]) st.push(y * w + x);
+      for (let y = 0; y < h; y++) for (const x of [0, w - 1]) st.push(y * w + x);
+      for (const p of st) out[p] = 1;
+      while (st.length) {
+        const p = st.pop()!;
+        const x = p % w;
+        const y = (p - x) / w;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const q = ny * w + nx;
+          if (!out[q] && like(nx, ny)) {
+            out[q] = 1;
+            st.push(q);
+          }
+        }
+      }
+      // closed-in pockets of background (between her legs, her floor shadow): flood from these points through
+      // what's close to the point's own colour
+      for (const [hx, hy, hk = 40] of g.fromEdge.holes ?? []) {
+        const sx0 = hx - x0 + pad;
+        const sy0 = hy - y0 + pad;
+        const ci = at(sx0, sy0);
+        const col = [px[ci], px[ci + 1], px[ci + 2]];
+        const near = (x: number, y: number) => {
+          const i = at(x, y);
+          return allowed(x, y) && Math.hypot(px[i] - col[0], px[i + 1] - col[1], px[i + 2] - col[2]) <= hk;
+        };
+        const hs = [sy0 * w + sx0];
+        out[hs[0]] = 1;
+        while (hs.length) {
+          const p = hs.pop()!;
+          const x = p % w;
+          const y = (p - x) / w;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+            const q = ny * w + nx;
+            if (!out[q] && near(nx, ny)) {
+              out[q] = 1;
+              hs.push(q);
+            }
+          }
+        }
+      }
+      outside = out;
+    }
+
     // her: what's not background, joined to the seed, left of the cut
     const keep = new Uint8Array(w * h);
     const stack = [(g.seed[1] - y0 + pad) * w + (g.seed[0] - x0 + pad)];
@@ -144,7 +231,7 @@ async function main() {
         const ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const q = ny * w + nx;
-        if (!keep[q] && allowed(nx, ny) && !isBg(nx, ny)) {
+        if (!keep[q] && allowed(nx, ny) && (outside ? !outside[q] : !isBg(nx, ny))) {
           keep[q] = 1;
           stack.push(q);
         }
