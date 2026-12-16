@@ -7,7 +7,9 @@ How to use it:
 - **Commands** you type in the image chat: `NEXT`, `REDO fitness/freya-04 <what to change>`, `STATUS`.
 - **Better than a bare NEXT:** give each picture its ID, its shot and its scene yourself (e.g. `fitness/rin-04: Side profile with strong rim light: karate kata in a dojo ...`) and repeat the HEADROOM and COLOUR lines. A bare NEXT let ChatGPT pick an off-card pose and drift from the green.
 - **Low-angle shots** put her face up under the buttons unless the message says where it goes: add "her FACE in the middle third of the image, about 30-45% down".
-- **Still to redo** (one message each, in the girl's own chat): Freya 01-11 (made before the headroom rule; faces behind the Seen/Like boxes), Rin 06 (bouldering framed around her backside), Kaede 03 (tennis, skirt flaring at the bottom) and 04 (free kick: seen from behind, a "10" on the jersey), Nia 09 (cliff jump: face at the box edge, framed around her backside).
+- **Chats:** one per girl, named after her in the sidebar: Freya, Rin, Kaede, Nia. Redo a picture in the girl's own chat ("fitness/freya-03 (redo): ...").
+- **Create an image:** with Plus, pick "Crea una imagen" from the + menu before each message; it then draws on every message without first asking for a reference. One picture costs about 1.2% of the 5-hour limit and about 0.2% of the weekly one.
+- **Redone on 2026-12-16** (the old ones are in reports/old-redos): Freya 01-11 (made before the headroom rule), Rin 06 and Nia 09 (framed around her backside), Kaede 03 (skirt flaring) and 04 (seen from behind, a number on the jersey).
 - **ChatGPT's filter** refused a lying-on-her-back shot from above and a card that names chest size. Say "slim, lean dancer's build, modest athletic figure" in the message instead.
 
 ---
@@ -104,7 +106,7 @@ Personality: gym rat who loves mirror selfies, chases personal records, always c
 How flirty: playful-flirty (winks, smirks, blowing kisses).
 Sheet expressions: smirk, laugh, wink.
 Her 13 scenes: mirror selfie; squat rack; deadlift PR; protein shake; bench press with a spotter; kettlebell swing in a neon gym; laughing at the cable machine with a friend; battle ropes; locker-room selfie in a hoodie; box jump; meal prep at home; flexing for a progress pic in the mirror; leaning on the gym window at golden hour blowing a kiss.
-Already done: all 13 (fitness/freya-01 to fitness/freya-13).
+Already done: all 13 (fitness/freya-01 to fitness/freya-13); 01-11 were redone with the headroom rule.
 ```
 
 ```
@@ -117,7 +119,7 @@ Personality: zen and quiet, a little mysterious; drinks tea after training; stay
 How flirty: a little (a calm, knowing look; never posing for the camera).
 Sheet expressions: calm and neutral, a tiny proud smile, fierce focus.
 Her 13 scenes: yoga at sunrise on a rooftop; pilates reformer; aerial silks; karate kata in a dojo; kendo practice; bouldering; splits stretch; tai chi in a park with old men copying her; ballet barre; handstand; meditation under a waterfall; tea after training; balancing on a slackline.
-Already done: all 13 (01 yoga sunrise, 02 aerial silks low angle, 03 pilates from above, 04 karate profile, 05 kendo dutch angle, 06 bouldering from behind, 07 tai chi candid, 08 ballet barre mirror, 09 handstand wide, 10 waterfall close-up, 11 matcha POV, 12 slackline detail, 13 splits selfie).
+Already done: all 13 (01 yoga sunrise, 02 aerial silks low angle, 03 pilates from above, 04 karate profile, 05 kendo dutch angle, 06 bouldering side profile (redone), 07 tai chi candid, 08 ballet barre mirror, 09 handstand wide, 10 waterfall close-up, 11 matcha POV, 12 slackline detail, 13 splits selfie).
 ```
 
 ```
@@ -130,17 +132,7 @@ Personality: loud, competitive team captain who trash-talks with a grin and alwa
 How flirty: a little (cocky grins, a wink after scoring).
 Sheet expressions: cocky grin, shouting, laughing.
 Her 13 scenes: basketball dunk attempt; beach volley spike (sporty two-piece); tennis serve; football free kick; badminton smash; softball swing; dodgeball chaos; sprint start on a track; coaching her team in a huddle; arguing with the referee; ice bath after a game, furious; trophy lift; 1v1 challenge pointing at the camera.
-Already done: 01 to 04 (new set). Her old first set was taken out of the game; it is backed up in reports/old-kaede and in git history. Sheet: reports/post-art-sheets/kaede-sheet.jpg.
-Plan for the rest, one message each (ID: shot: scene), in her chat "Generate Anime Game Pictures":
-05 from behind, looking back over her shoulder: badminton, ready to serve, cocky grin and a wink
-06 detail shot: softball bat and ball sharp in front, her mid-swing blurred behind
-07 candid, a friend filmed it: dodgeball chaos, she laughs as a ball flies past a teammate
-08 top-down bird's-eye view: sprint start, crouched in the blocks on a green track
-09 POV: the viewer is in the team huddle, her hand in the middle, shouting a pep talk
-10 unusual light (night floodlights in rain): arguing nose to nose with the referee, three-quarter view
-11 extreme close-up, framed low: furious in an ice bath after the game, steam and ice
-12 selfie from above: lifting the trophy with the team behind her, laughing
-13 reflection: in the locker-room mirror, pointing at the camera, challenging the viewer to a 1v1
+Already done: all 13, in her chat "Kaede" (01 dunk low angle, 02 beach volley dutch angle, 03 tennis serve three-quarter (redone, in shorts), 04 free kick wide from the front (redone), 05 badminton over the shoulder, 06 softball detail, 07 dodgeball candid, 08 sprint start from above, 09 huddle POV, 10 referee in the rain, 11 ice bath close-up, 12 trophy selfie, 13 locker-room mirror). Her old first set was taken out of the game; it is backed up in reports/old-kaede and in git history. Sheet: reports/post-art-sheets/kaede-sheet.jpg.
 ```
 
 ```
@@ -153,7 +145,7 @@ Personality: chaotic and fearless, says "trust me" right before you get lost; al
 How flirty: a little (playful, sunny, cheeky).
 Sheet expressions: wild laugh, "trust me" grin, exhausted but happy.
 Her 13 scenes: surfing a wave; trail running down a mountain; mountain biking through mud; kayaking rapids; skateboarding a bowl; wild swimming in a lake (sporty swimsuit); hiking with a huge backpack; a marathon in a costume; cliff jump; camping by a fire; climbing a via ferrata; snowboarding; collapsed on the grass after a race.
-Already done: all 13, in her chat "Game Image Guidelines" (01 surf dutch angle, 02 trail run wide, 03 mountain bike low angle, 04 kayak from above, 05 skate bowl candid, 06 lake reflection, 07 backpack from behind, 08 marathon dino costume POV, 09 cliff jump profile, 10 campfire night, 11 via ferrata selfie, 12 snowboard detail, 13 collapsed close-up). Sheet: reports/post-art-sheets/nia-sheet.jpg.
+Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide, 03 mountain bike low angle, 04 kayak from above, 05 skate bowl candid, 06 lake reflection, 07 backpack from behind, 08 marathon dino costume POV, 09 cliff jump three-quarter (redone), 10 campfire night, 11 via ferrata selfie, 12 snowboard detail, 13 collapsed close-up). Sheet: reports/post-art-sheets/nia-sheet.jpg.
 ```
 
 ### PETS · FOOD · TRAVEL
