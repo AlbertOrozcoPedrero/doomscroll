@@ -68,6 +68,14 @@ export const GIRLS: Record<string, Girl> = {
     expressions: 'calm and neutral, a tiny proud smile, fierce focus',
     tone: 'Calm, elegant and a little mysterious; tasteful, never explicit, no nudity, a slim build with a small chest, and the camera never dwells on her body.',
   },
+  nia: {
+    name: 'Nia',
+    look:
+      'an adult woman in her mid twenties with tanned skin, curly dark-red hair, amber eyes, sunglasses pushed up on her head, a green bandana, freckled shoulders and a few scrapes on her knees; tall and wiry with long legs, an endurance build; signature outfit: a green windbreaker or tank top, cargo shorts, trail shoes',
+    personality: 'chaotic and fearless outdoors girl who says "trust me" right before you get lost; always sunburned, always laughing',
+    expressions: 'wild laugh, cheeky "trust me" grin, exhausted but happy',
+    tone: 'Playful, sunny and a little cheeky; sporty and tasteful, never explicit, and the camera never dwells on her body.',
+  },
 };
 
 interface ArtSet {
@@ -105,6 +113,22 @@ const SETS: Record<string, ArtSet> = {
     'Eye-level at home: meal prep in her kitchen, apron over her sports top, tasting from a wooden spoon and winking, rows of green vegetables and lunch boxes.',
     'Over-the-shoulder shot: from behind her as she flexes a bicep for a progress pic in the mirror, her face and smirk seen in the reflection.',
     'Three-quarter view at golden hour: she leans against the gym\'s big window, headphones around her neck, blowing a kiss toward the camera, city behind her.',
+  ] },
+
+  nia: { type: 'fitness', girl: 'nia', scenes: [
+    'Dutch angle, mid-motion: she surfs inside a curling emerald wave, crouched low on a green board, one hand trailing in the water, wild laugh.',
+    'Wide establishing shot: she is small on a steep grassy ridge, trail running down toward a huge green valley with misty peaks.',
+    'Low-angle hero shot from further back, her face in the middle third: she rides a green mountain bike over a muddy forest jump, mud flying.',
+    "Top-down bird's-eye view: she paddles a green kayak through white-water rapids in a narrow mossy gorge, laughing up at the sky.",
+    'Candid, as if a friend filmed it: she drops into a green skate bowl about to wipe out, laughing, a friend in the foreground gasping.',
+    'Reflection: she floats up to her shoulders in a glassy mountain lake in a sporty green swimsuit, her laughing face mirrored in the water.',
+    'From behind, looking back over her shoulder: a gigantic green backpack with a ukulele dangling, a cheeky "trust me" grin, pointing at a fork in the trail.',
+    "POV at a marathon water station: the viewer's hand holds out a cup, she grabs it mid-run in a green dinosaur costume, laughing.",
+    'Side profile with rim light at golden hour: she leaps off a mossy sea cliff into an emerald cove, arms spread, curls flying.',
+    'Unusual light, night: by a campfire in a pine forest she laughs at a marshmallow that just caught fire, a green tent behind her.',
+    "Selfie from above: clipped to a via ferrata cable on a mossy cliff, a cheeky grin into the phone, the valley far below.",
+    'Detail shot: a green snowboard spraying powder toward the camera, she carves the turn behind it, laughing.',
+    'Extreme close-up, framed low: collapsed in the grass after a race, exhausted but happy, a finisher medal on her cheek.',
   ] },
 
   rin: { type: 'fitness', girl: 'rin', scenes: [

@@ -6,6 +6,8 @@ How to use it:
 - **When a girl is defined or changed here,** paste her new card into the image chat.
 - **Commands** you type in the image chat: `NEXT`, `REDO fitness/freya-04 <what to change>`, `STATUS`.
 - **Better than a bare NEXT:** give each picture its ID, its shot and its scene yourself (e.g. `fitness/rin-04: Side profile with strong rim light: karate kata in a dojo ...`) and repeat the HEADROOM and COLOUR lines. A bare NEXT let ChatGPT pick an off-card pose and drift from the green.
+- **Low-angle shots** put her face up under the buttons unless the message says where it goes: add "her FACE in the middle third of the image, about 30-45% down".
+- **Still to redo** (one message each, in the girl's own chat): Freya 01-11 (made before the headroom rule; faces behind the Seen/Like boxes), Rin 06 (bouldering framed around her backside), Kaede 03 (tennis, skirt flaring at the bottom) and 04 (free kick: seen from behind, a "10" on the jersey), Nia 09 (cliff jump: face at the box edge, framed around her backside).
 - **ChatGPT's filter** refused a lying-on-her-back shot from above and a card that names chest size. Say "slim, lean dancer's build, modest athletic figure" in the message instead.
 
 ---
@@ -151,7 +153,7 @@ Personality: chaotic and fearless, says "trust me" right before you get lost; al
 How flirty: a little (playful, sunny, cheeky).
 Sheet expressions: wild laugh, "trust me" grin, exhausted but happy.
 Her 13 scenes: surfing a wave; trail running down a mountain; mountain biking through mud; kayaking rapids; skateboarding a bowl; wild swimming in a lake (sporty swimsuit); hiking with a huge backpack; a marathon in a costume; cliff jump; camping by a fire; climbing a via ferrata; snowboarding; collapsed on the grass after a race.
-Already done: none.
+Already done: all 13, in her chat "Game Image Guidelines" (01 surf dutch angle, 02 trail run wide, 03 mountain bike low angle, 04 kayak from above, 05 skate bowl candid, 06 lake reflection, 07 backpack from behind, 08 marathon dino costume POV, 09 cliff jump profile, 10 campfire night, 11 via ferrata selfie, 12 snowboard detail, 13 collapsed close-up). Sheet: reports/post-art-sheets/nia-sheet.jpg.
 ```
 
 ### PETS · FOOD · TRAVEL
