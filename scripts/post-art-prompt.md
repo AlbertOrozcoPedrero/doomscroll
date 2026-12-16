@@ -48,7 +48,7 @@ CHARACTERS
 
 CATEGORY RULES
 - FITNESS: she is the main subject, doing her sport or training. Gear, gym or field always visible.
-- PETS: animals are ALWAYS in the picture and are the main subject in most of them (at least 8 of 13). The girl can be the centre in the others, but an animal must still be clearly there. Show the animals' personality: cute, funny, chaotic. Close-ups where she is only partly visible (hands, a shoulder, blurred behind the pet) are welcome.
+- PETS: her own animals (named on her card, always drawn with the same colours and markings) are in EVERY picture. They are the main subject, or share it with her equally; never a picture of her alone. Sometimes one of her animals, sometimes two, sometimes all of them. Show the animals' personality: cute, funny, chaotic. Close-ups where she is only partly visible (hands, a shoulder, blurred behind the pet) are welcome. Her sheet shows her animals next to her.
 - FOOD: food is ALWAYS in the picture and is the main subject in most (at least 8 of 13): appetising, detailed, steaming, glossy, close up. The girl can be the centre in the others, but the food must be clearly there. Close-ups where she is only partly visible (hands, a bite, blurred behind the dish) are welcome.
 - TRAVEL: the place is the star. Beautiful, recognisable landscapes and spots (each girl's card lists hers). She is in every picture, but in many of them she is small in a big landscape.
 
@@ -148,5 +148,65 @@ Her 13 scenes: surfing a wave; trail running down a mountain; mountain biking th
 Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide, 03 mountain bike low angle, 04 kayak from above, 05 skate bowl candid, 06 lake reflection, 07 backpack from behind, 08 marathon dino costume POV, 09 cliff jump three-quarter (redone), 10 campfire night, 11 via ferrata selfie, 12 snowboard detail, 13 collapsed close-up). Sheet: reports/post-art-sheets/nia-sheet.jpg.
 ```
 
-### PETS · FOOD · TRAVEL
-To be defined: 4 girls each, with their animals, dishes and places.
+### PETS
+
+Each pet girl has her own animals: put them on her sheet next to her, and name the ones in each picture's message (e.g. `pets/hana-03: ... (both cats: Mochi and Sumi)`). The animal in brackets after each scene is who is in it.
+
+```
+CHARACTER CARD: pets/hana
+Name: Hana
+Animals: two cats. Mochi: a chunky orange tabby, lazy and greedy. Sumi: a sleek black cat with yellow eyes, elegant and a little evil.
+Look: long soft ash-pink waves, sleepy hazel eyes behind round glasses, a cat-shaped hairclip.
+Body type: petite and soft, a round, cosy figure.
+Signature outfit and colours: oversized orange knit cardigan, shorts, fluffy socks.
+Personality: sleepy homebody who talks to her cats more than to people and naps wherever they land on her.
+How flirty: a little (a slow, sleepy smile; peeking over her mug).
+Sheet expressions: sleepy smile, laughing, mock-offended.
+Her 13 scenes: 01 Mochi asleep on her head while she works at her laptop (Mochi); 02 Sumi pushing her coffee cup off the table, staring at the camera (Sumi); 03 both cats squeezed into one cardboard box, Hana laughing behind them (both); 04 brushing Mochi, a cloud of orange fur in the air (Mochi); 05 a laser pointer: both cats pouncing, Hana on the floor (both); 06 Sumi on the windowsill at sunset, Hana's chin on her arms beside her (Sumi); 07 Mochi stealing a slice of ham from her sandwich (Mochi); 08 under a blanket fort, two pairs of glowing cat eyes (both); 09 Sumi asleep across her neck like a scarf (Sumi); 10 bath time: Mochi in the sink, furious and dripping (Mochi); 11 both cats in her lap, so she can't get up (both); 12 Sumi's paw batting her phone mid-selfie (Sumi); 13 a cat birthday: tuna cake, party hats on both cats (both).
+Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Hana").
+```
+
+```
+CHARACTER CARD: pets/sol
+Name: Sol
+Animals: two dogs. Biscuit: a huge fluffy golden retriever, goofy and always happy. Taco: a little Corgi with stubby legs, bossy and a food thief.
+Look: dark skin, long box braids tied up with orange ribbons, warm brown eyes, big dimples.
+Body type: tall and strong, curvy.
+Signature outfit and colours: orange hoodie or tank top, joggers, sneakers, a treat pouch on her belt.
+Personality: loud and huggable, cries at every happy ending, sure her dogs understand every word she says.
+How flirty: playful-flirty (winks, blowing kisses, "wanna pet him?").
+Sheet expressions: big laugh, wink, happy tears.
+Her 13 scenes: 01 dragged along the park by both leashes, laughing (both); 02 Taco stealing her sandwich off the picnic blanket (Taco); 03 Biscuit shaking lake water all over her (Biscuit); 04 Biscuit sitting on her lap like a giant baby (Biscuit); 05 Taco running away with her sock, Corgi butt to the camera (Taco); 06 beach at sunset, both dogs running in the waves beside her (both); 07 bath time, suds everywhere, Biscuit's sad face (Biscuit); 08 Taco in a raincoat in a puddle, Sol holding the umbrella over him (Taco); 09 asleep on the sofa, both dogs piled on her (both); 10 Biscuit catching a frisbee mid-air while she cheers (Biscuit); 11 Taco howling along to her singing (Taco); 12 Halloween: Biscuit as a lion, Taco as a taco (both); 13 selfie with both dogs licking her face (both).
+Already done: none.
+```
+
+```
+CHARACTER CARD: pets/yara
+Name: Yara
+Animals: rodents. Guinea pigs Churro (ginger and white, rosette coat, the drama queen) and Mocha (chocolate brown, round and calm). Rats Pepper (black hooded) and Ghost (white, red eyes), clever escape artists. Duchess: a silver-grey chinchilla, fluffy and snobby.
+Look: light brown skin, semi-long black hair with purple tips, dark eyes, a small nose stud.
+Body type: medium build, a slim, soft figure.
+Signature outfit and colours: orange oversized sweater or overalls, a hoodie with big pockets (the rats ride in them), cosy socks.
+Personality: gentle and nerdy; builds elaborate cardboard castles for her pets and gives them dramatic voices.
+How flirty: a little (a shy smile, hiding behind a guinea pig).
+Sheet expressions: shy smile, giggling, gasping in delight.
+Her 13 scenes: 01 Churro in a mini dragon costume (orange felt wings), Yara behind him trying not to laugh (Churro); 02 Mocha in a tiny Santa Claus hat by a mini Christmas tree with fairy lights (Mocha); 03 both guinea pigs eating one long lettuce leaf from opposite ends (guinea pigs); 04 Pepper and Ghost peeking out of her hoodie pocket (rats); 05 Duchess taking a dust bath, a grey cloud around her (Duchess); 06 Pepper on her shoulder whispering in her ear, Yara mid-laugh (Pepper); 07 a cardboard castle with every pet peeking out of a window (all); 08 the guinea pigs popcorning (jumping for joy) on a blanket (guinea pigs); 09 Ghost stealing a cookie from her plate (Ghost); 10 Duchess in her lap, Yara stroking the softest fur ever (Duchess); 11 the rats running a tiny maze she built, Yara with a stopwatch (rats); 12 both guinea pigs screaming for veggies as she opens the fridge (guinea pigs); 13 all five asleep in a pile in a fleece bed, her hand gently over them (all).
+Already done: none.
+```
+
+```
+CHARACTER CARD: pets/pip
+Name: Pip
+Animals: lovebirds (small parrots, agapornis). Mango and Kiwi: peach-faced lovebirds, green bodies with orange-peach faces; Mango loud and bossy, Kiwi sweet and clingy; inseparable. Lima: a blue-morph lovebird, the "new friend", only in a few pictures.
+Look: short platinum hair in two little braids, big green eyes, a sunburnt nose, a feather tucked behind one ear.
+Body type: short and compact, petite.
+Signature outfit and colours: orange dungarees over a striped tee, a cardigan with seed crumbs in the pockets.
+Personality: cheerful chatterbox who whistles back at her birds all day; her hair is their favourite nest.
+How flirty: barely (wholesome, goofy).
+Sheet expressions: whistling, giggling, surprised.
+Her 13 scenes: 01 Mango and Kiwi cuddled on her shoulder, faces pressed together (both); 02 Mango tugging one of her braids (Mango); 03 Kiwi asleep in her cupped hands (Kiwi); 04 both birds nesting in her hair, Pip pretending not to notice (both); 05 bath time: both splashing in a little dish, droplets flying (both); 06 Mango shredding her homework into confetti (Mango); 07 Kiwi on her fingertip, beak to her nose for a "kiss" (Kiwi); 08 sharing a slice of mango with the birds at breakfast (both); 09 Lima arrives: Mango and Kiwi judging the new bird (all three); 10 Kiwi and Mango on the rim of her teacup (both); 11 Mango flying at the camera, wings wide, Pip blurred behind reaching after him (Mango); 12 all three birds lined up on her outstretched arm (all three); 13 sunset at the window, both birds asleep in the hood of her cardigan (both).
+Already done: none.
+```
+
+### FOOD · TRAVEL
+To be defined: 4 girls each, with their dishes and places.
