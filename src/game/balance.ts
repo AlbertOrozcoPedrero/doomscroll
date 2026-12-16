@@ -167,6 +167,14 @@ export interface Balance {
     newSetStep: number;
   };
 
+  /** The shop's Gift stage (giftShop.ts): wrapped boxes holding a friend's effect for your next night */
+  gift: {
+    boxes: number;
+    /** the first box is free; each more costs base, then +step more each time */
+    extraBase: number;
+    extraStep: number;
+  };
+
   shop: {
     /** TESTING: everything in the shop costs 0 (the Test difficulty turns it on) */
     free: boolean;
@@ -455,6 +463,9 @@ export const BASE: Balance = {
     // the shop's Friends stage: 5 to pick from; Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
     offers: 5, weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0.3 }, newSetBase: 2, newSetStep: 1,
   },
+
+  // one box free each morning; more cost 5, 10, 15…
+  gift: { boxes: 3, extraBase: 5, extraStep: 5 },
 
   shop: {
     free: false,

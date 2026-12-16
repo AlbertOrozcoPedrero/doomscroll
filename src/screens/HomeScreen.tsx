@@ -17,6 +17,7 @@ import { AlgorithmSheet } from '../components/AlgorithmSheet';
 import { DragGhost } from '../components/DragGhost';
 import { packUse, ShopPack } from '../components/ShopPack';
 import { PackReveal } from '../components/PackModal';
+import { GiftShop } from '../components/GiftShop';
 import { FriendShop, StageTabs } from '../components/FriendShop';
 import { shopStage } from '../game/friendShop';
 
@@ -85,7 +86,17 @@ export function HomeScreen({ save, onStart }: Props) {
         onAdd={(id) => run().buyFriend(id)}
         onSell={(i) => run().sellFriend(i)}
         onNewSet={() => run().newFriendSet()}
-        onNext={() => run().setShopStage('shop')}
+        onNext={() => run().setShopStage('gift')}
+        onNight={onStart}
+      />
+    );
+  }
+  // stage 2, Gift: one of the girls brings wrapped boxes
+  if (shop && !pack && stage === 'gift') {
+    return (
+      <GiftShop
+        save={save}
+        onOpen={(id) => run().openGift(id)} onReply={(k) => run().giftReply(k)} onLike={() => run().giftLike()}
         onNight={onStart}
       />
     );

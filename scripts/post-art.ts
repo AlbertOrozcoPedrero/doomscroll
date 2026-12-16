@@ -169,16 +169,26 @@ const IMG = /\.(jpe?g|png|webp)$/i;
 
 function writeRegistry() {
   const lines: string[] = [];
+  // each girl's pictures (<girl>-<n>.jpg), wherever they are: her selfies in the shop's gift chat
+  const byGirl: Record<string, string[]> = {};
   for (const type of [...new Set(Object.values(SETS).map((x) => x.type))]) {
     const dir = path.join(OUT, type);
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => IMG.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
     if (files.length) lines.push(`  ${type}: [\n${files.map((f) => `    require('../../assets/posts/${type}/${f}'),`).join('\n')}\n  ],`);
+    for (const f of files) {
+      const girl = /^([a-z]+)-\d+\./.exec(f)?.[1];
+      if (girl) (byGirl[girl] ??= []).push(`    require('../../assets/posts/${type}/${f}'),`);
+    }
   }
+  const girlLines = Object.entries(byGirl).map(([g, reqs]) => `  ${g}: [\n${reqs.join('\n')}\n  ],`);
   const body = `// Made by scripts/post-art.ts (--index). Don't edit by hand.
 import { TypeId } from '../game/types';
 
 /** Background pictures per category (assets/posts/<category>/); a category not listed keeps its gradient. */
 export const POST_ART: Partial<Record<TypeId, number[]>> = {${lines.length ? `\n${lines.join('\n')}\n` : ''}};
+
+/** Each girl's pictures (<girl>-<n> in any category) */
+export const GIRL_ART: Record<string, number[]> = {${girlLines.length ? `\n${girlLines.join('\n')}\n` : ''}};
 `;
   fs.writeFileSync(REGISTRY, body);
   console.log(`registry: ${lines.length} categories → ${path.relative(ROOT, REGISTRY)}`);

@@ -196,9 +196,80 @@ describe('shop stage 1: Friends', () => {
     await fireEvent.press(screen.getByTestId('new-set'));
     expect(save().clout).toBe(18);
     expect(save().shop!.friends!.map((o) => o.id)).not.toEqual(before);
+    // on to the gift: a new message from her, unread
+    expect(screen.getByTestId('to-shop')).toHaveTextContent(/New message/);
+    expect(screen.getByTestId('gift-badge')).toHaveTextContent('1');
     await fireEvent.press(screen.getByTestId('to-shop'));
-    expect(screen.getByTestId('shop-grid')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('stage-friends'));
-    expect(screen.getByTestId('friend-shop')).toBeTruthy();
+    expect(screen.getByTestId('gift-shop')).toBeTruthy();
+  });
+});
+
+describe('shop stage 2: Gift', () => {
+  beforeEach(() => {
+    useRunStore.setState({ save: setShopStage(ensureShop(makeSave({ day: 2, clout: 20, history: ['played'] })), 'gift'), screen: { name: 'home' } });
+  });
+  const save = () => useRunStore.getState().save!;
+
+  it('a chat with her: a selfie, then 3 presents; the first is free, she types and answers with what it was', async () => {
+    await render(<App />);
+    expect(screen.getByTestId('gift-shop')).toBeTruthy();
+    expect(screen.getByTestId(/^gift-girl-/)).toBeTruthy();
+    // her "good morning" is waiting, with 3 answers; nothing else until you answer
+    expect(screen.getAllByText(/morning/i).length).toBeGreaterThan(0);
+    expect(screen.getByTestId('gift-answers')).toBeTruthy();
+    expect(screen.queryByTestId('gift-boxes')).toBeNull();
+    await settle(5000);
+    expect(screen.queryByTestId('gift-boxes')).toBeNull();
+    await fireEvent.press(screen.getByTestId('gift-answer-1'));
+    expect(save().shop!.gift!.reply).toBe(1);
+    expect(screen.queryByTestId('gift-answers')).toBeNull();
+    // then her messages arrive one by one, each after "typing…"
+    await settle(200);
+    await settle(400);
+    expect(screen.getByTestId('gift-typing')).toBeTruthy();
+    // (each message's timers start once the one before it is on screen)
+    for (let i = 0; i < 10; i++) await settle(1000);
+    expect(screen.getByTestId('gift-selfie')).toBeTruthy();
+    expect(screen.queryByTestId('gift-typing')).toBeNull();
+    // a double tap on her selfie likes it (one tap doesn't)
+    await fireEvent.press(screen.getByTestId('gift-selfie'));
+    await settle(500);
+    await fireEvent.press(screen.getByTestId('gift-selfie'));
+    expect(save().shop!.gift!.liked).toBeFalsy();
+    await fireEvent.press(screen.getByTestId('gift-selfie'));
+    expect(save().shop!.gift!.liked).toBe(true);
+    expect(screen.getByTestId('gift-liked')).toBeTruthy();
+    const [a, b2] = save().shop!.gift!.boxes;
+    expect(screen.getByTestId(`gift-${a.id}`)).toHaveTextContent(/FREE/);
+    await fireEvent.press(screen.getByTestId(`gift-${a.id}`));
+    expect(save().clout).toBe(20);
+    expect(save().nextNightBuffs).toEqual([expect.objectContaining({ friend: a.friend })]);
+    // the box is open; she types, then says what it was; the others now cost
+    expect(screen.getByTestId(`gift-open-${a.id}`)).toBeTruthy();
+    // no message from you (the box opens where it is): she types, then answers
+    expect(screen.queryByText(/one 👀/)).toBeNull();
+    await settle(400);
+    expect(screen.getByTestId('gift-typing')).toBeTruthy();
+    for (let i = 0; i < 4; i++) await settle(1000);
+    expect(screen.getByTestId('gift-reply')).toHaveTextContent(/posts/);
+    expect(screen.getByTestId(`gift-${b2.id}`)).toHaveTextContent(/5/);
+    await fireEvent.press(screen.getByTestId(`gift-${b2.id}`));
+    expect(save().clout).toBe(15);
+    // tap an opened one: what it does, tonight only
+    await fireEvent.press(screen.getByTestId(`gift-open-${a.id}`));
+    await settle(100);
+    expect(screen.getByTestId('gift-tip')).toHaveTextContent(/tonight only/);
+  });
+
+  it('is the last stage, and only forward: no shop, no way back; Night shows once the free gift is open', async () => {
+    await render(<App />);
+    expect(screen.queryByTestId('to-shop')).toBeNull();
+    expect(screen.queryByTestId('to-friends')).toBeNull();
+    expect(screen.queryByTestId('gift-night')).toBeNull();
+    await fireEvent.press(screen.getByTestId('gift-answer-0'));
+    for (let i = 0; i < 10; i++) await settle(1000);
+    const [a] = save().shop!.gift!.boxes;
+    await fireEvent.press(screen.getByTestId(`gift-${a.id}`));
+    expect(screen.getByTestId('gift-night')).toHaveTextContent(/Night 2/);
   });
 });

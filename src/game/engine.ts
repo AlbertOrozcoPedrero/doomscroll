@@ -1,4 +1,4 @@
-import { FriendDef, friendOps, friendsOf } from './friends';
+import { FriendDef, friendOps, friendsOf, giftFriends } from './friends';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -65,7 +65,8 @@ export const ctxFromSave = (save: SaveData): Ctx => {
     // the location's always-on effects (none yet) run first, then tonight's boss
     hooks: [...locationHooks(save), ...(boss.hooks ? [boss.hooks] : [])],
     boss: activeBoss(save),
-    friends: friendsOf(save),
+    // your friends, then tonight's gifts (a friend's effect for this night only)
+    friends: [...friendsOf(save), ...giftFriends(save.nextNightBuffs ?? [])],
   };
 };
 

@@ -8,9 +8,10 @@
  *    colour), the @name and Follow. Tap a card: what it does, in a tooltip (objects will work the same way).
  *    Follow pays its price and adds it to your bar.
  *  - "Amazin' offer": the objects row (coming soon)
- *  - footer: Refresh (a new set of faces) and Gift (on to the next stage)
+ *  - footer: Refresh (a new set of faces) and a new message from the girl of the day (her face, an unread badge):
+ *    on to the Gift, her chat
  *
- * `StageTabs` (① Friends · ② Shop) sits on top of the next stage, to come back here.
+ * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
  */
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -24,6 +25,8 @@ import { RARITY, short } from '../theme';
 import { RichText } from './Chips';
 import { Clout } from './Icons';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { Face } from './GirlFace';
+import { giftGirl, giftUnread } from '../game/giftShop';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -31,11 +34,11 @@ export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: S
       <Text style={[styles.tabText, stage === id && styles.tabTextOn]}>{label}</Text>
     </Pressable>
   );
-  return <View style={styles.tabs}>{[tab('friends', '① Friends'), tab('shop', '② Shop')]}</View>;
+  return <View style={styles.tabs}>{[tab('friends', '① Friends'), tab('gift', '② Gift'), tab('shop', '③ Shop')]}</View>;
 }
 
 /** the app's dark palette (one place, for when the light theme comes) */
-const C = {
+export const C = {
   bgTop: '#2a1650',
   bg: '#0f0b19',
   card: '#1c1828',
@@ -45,7 +48,7 @@ const C = {
   empty: '#4a4363',
   gold: '#ffd23f',
 };
-const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
+export const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
 const RING_GRADIENT = ['#ffb36b', '#ff3d7f', '#a855f7'] as const;
 /** objects aren't in the game yet: the bar shows their (empty) slots */
 const OBJECT_SLOTS = 2;
@@ -57,7 +60,7 @@ const CARD_H = 226;
 const AVATAR = 116;
 
 /** A gradient pill button (Follow, Night, Gift) */
-function GradientButton({ children, onPress, style, disabled, testID, label }: { children: React.ReactNode; onPress: () => void; style?: object; disabled?: boolean; testID?: string; label?: string }) {
+export function GradientButton({ children, onPress, style, disabled, testID, label }: { children: React.ReactNode; onPress: () => void; style?: object; disabled?: boolean; testID?: string; label?: string }) {
   return (
     <Pressable onPress={() => !disabled && onPress()} testID={testID} accessibilityLabel={label} style={[style, disabled && { opacity: 0.45 }]}>
       <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.gradientFill}>
@@ -104,6 +107,25 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
   );
 }
 
+/** The shop's top: your clout, and on to the night */
+/** The shop's top bar: your clout, and on to the night (left out where you can't go yet) */
+export function ShopTop({ save, onNight, nightTestID = 'start-night' }: { save: SaveData; onNight?: () => void; nightTestID?: string }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
+      <View style={styles.clout}>
+        <Clout size={18} />
+        <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
+      </View>
+      {onNight && (
+        <GradientButton onPress={onNight} style={styles.night} testID={nightTestID} label={`Night ${save.day}`}>
+          <Text style={styles.nightText}>Night {save.day} ›</Text>
+        </GradientButton>
+      )}
+    </View>
+  );
+}
+
 interface Props {
   save: SaveData;
   onAdd: (offerId: string) => void;
@@ -124,19 +146,12 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: P
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
   const following = save.friends.filter((id) => FRIEND_MAP[id]).length;
+  const girl = giftGirl(save);
+  const unread = giftUnread(save);
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.45, 1]} style={{ flex: 1 }} testID="friend-shop">
-      {/* top: your clout and on to the night */}
-      <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.clout}>
-          <Clout size={18} />
-          <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
-        </View>
-        <GradientButton onPress={onNight} style={styles.night} testID="start-night" label={`Night ${save.day}`}>
-          <Text style={styles.nightText}>Night {save.day} ›</Text>
-        </GradientButton>
-      </View>
+      <ShopTop save={save} onNight={onNight} />
 
       {/* your bar: friends (rings) and objects (squares) */}
       <Pressable onPress={() => setPicked(null)} style={styles.barWrap} testID="friend-shop-bar">
@@ -221,8 +236,17 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: P
           <Clout size={15} />
           <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
         </Pressable>
-        <GradientButton onPress={onNext} style={styles.footBtnWrap} testID="to-shop" label="Gift">
-          <Text style={styles.footText}>🎁 Gift ›</Text>
+        {/* on to the gift: a message from her (the girl of the day), unread until you answer */}
+        <GradientButton onPress={onNext} style={styles.footBtnWrap} testID="to-shop" label={`New message from ${girl.name}`}>
+          <View style={styles.msgFace}>
+            <Face who={girl.id} size={30} />
+            {unread > 0 && (
+              <View style={styles.badge} testID="gift-badge">
+                <Text style={styles.badgeText}>{unread}</Text>
+              </View>
+            )}
+          </View>
+          <Text style={styles.footText} numberOfLines={1}>{unread > 0 ? 'New message' : girl.name} ›</Text>
         </GradientButton>
       </View>
     </LinearGradient>
@@ -281,4 +305,7 @@ const styles = StyleSheet.create({
   footBtnWrap: { flex: 1, height: 46, borderRadius: 12, overflow: 'hidden' },
   refresh: { backgroundColor: C.card },
   footText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  msgFace: { marginRight: 8, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
+  badge: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ff2d55', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  badgeText: { color: '#fff', fontWeight: '900', fontSize: 10 },
 });

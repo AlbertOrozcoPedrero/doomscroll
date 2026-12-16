@@ -1,0 +1,24 @@
+/** The gift girls' cut-outs (assets/girls, scripts/girl-cutouts.ts) and their faces cropped from them. */
+import { Image, View } from 'react-native';
+import { GiftGirl } from '../game/giftShop';
+
+/** each girl's cut-out (width / height) and where her face is on it (centre x, y and its width, in file px) */
+export const GIRL_CUT: Record<GiftGirl, { img: number; aspect: number; face: [number, number, number] }> = {
+  freya: { img: require('../../assets/girls/freya.png'), aspect: 280 / 1008, face: [112, 132, 58] },
+  kaede: { img: require('../../assets/girls/kaede.png'), aspect: 280 / 943, face: [140, 84, 58] },
+  rin: { img: require('../../assets/girls/rin.png'), aspect: 280 / 925, face: [117, 70, 55] },
+};
+export const CUT_W = 280;
+
+/** Her face, cropped from her cut-out, in a circle */
+export function Face({ who, size }: { who: GiftGirl; size: number }) {
+  const g = GIRL_CUT[who];
+  const [cx, cy, fw] = g.face;
+  const k = (size / fw) * 0.9;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#2c2645' }}>
+      <Image source={g.img} style={{ position: 'absolute', width: CUT_W * k, height: (CUT_W / g.aspect) * k, left: size / 2 - cx * k, top: size / 2 - cy * k }} />
+    </View>
+  );
+}
+

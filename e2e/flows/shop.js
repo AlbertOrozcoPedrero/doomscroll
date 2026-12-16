@@ -47,7 +47,32 @@ module.exports = {
     const before = (await stored(p)).friends.length;
     await p.tap(firstAdd);
     check('Friends: ADD puts the friend in your bar', (await stored(p)).friends.length === before + 1);
+    check('Friends: on to her new message, badged 1', await p.has('gift-badge'));
     await p.tap('to-shop');
+    await p.waitFor('gift-answers');
+    check('Gift: only forward (no way back), and no Night before the free gift', !(await p.has('to-friends')) && !(await p.has('gift-night')));
+    await shot(p, '01-gift-hello');
+    await p.tap('gift-answer-0');
+    await p.waitFor('gift-boxes'); // her messages arrive one by one
+    await page.waitForTimeout(800);
+    await shot(p, '02-gift');
+    const box = (await stored(p)).shop.gift.boxes[0].id;
+    await p.tap(`gift-${box}`);
+    await p.waitFor('gift-reply');
+    check('Gift: Night shows once the free gift is open', await p.has('gift-night'));
+    check('Gift: the first box is free and what was inside waits for tonight', (await stored(p)).nextNightBuffs.some((bf) => bf.friend));
+    await shot(p, '03-gift-open');
+    check('Gift is the last stage: no way on to a shop', !(await p.has('to-shop')));
+    // the old grid (packs, boosts) isn't reachable in the game any more; its code is still tested from here,
+    // by putting the save on that stage
+    await page.evaluate(() => {
+      const k = 'doomscroll/save/v3';
+      const raw = JSON.parse(localStorage.getItem(k));
+      (raw.save ?? raw).shop.stage = 'shop';
+      localStorage.setItem(k, JSON.stringify(raw));
+    });
+    await page.reload();
+    await p.tap('menu-continue');
     await p.waitFor('shop-grid');
     await page.waitForTimeout(800);
     check('the shop: your profile on top, the grid, ••• opens your algorithm', (await p.has('profile-row')) && (await p.has('algorithm-button')));

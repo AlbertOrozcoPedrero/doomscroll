@@ -69,6 +69,10 @@ export interface NightBuff {
   /** Added to the base Seen value of matching posts */
   seenAdd?: number;
   likes?: number;
+  /** a friend's effect, for that one night (a gift from the shop: friends.ts id) */
+  friend?: string;
+  /** …on this category's posts only (the girl who gave it works for that category) */
+  onlyType?: TypeId;
 }
 
 /** Sunday (major) bosses, then Saturday (minor, easier) bosses */
@@ -227,10 +231,30 @@ export interface ShopState {
   friends?: FriendOffer[];
   /** how many times "New set" was bought this morning */
   friendSets?: number;
-  /** the stage on screen: Friends first, then the shop (missing = Friends) */
+  /** the stage on screen: Friends first, then the Gift, then the old shop grid (missing = Friends) */
   stage?: ShopStage;
+  /** Stage 2, Gift: the boxes on offer this morning (giftShop.ts) */
+  gift?: GiftState;
 }
-export type ShopStage = 'friends' | 'shop';
+export type ShopStage = 'friends' | 'gift' | 'shop';
+/** A wrapped box: inside, a friend's effect for your next night */
+export interface GiftBox {
+  id: string;
+  /** friends.ts id: whose effect it holds */
+  friend: string;
+  /** on this category's posts only: the category of the girl who brought it */
+  type: TypeId;
+  opened: boolean;
+}
+export interface GiftState {
+  boxes: GiftBox[];
+  /** how many you've opened this morning (the first is free) */
+  opened: number;
+  /** which of the 3 answers you sent to her "good morning" (missing: not answered yet: she waits) */
+  reply?: number;
+  /** you double-tapped her selfie */
+  liked?: boolean;
+}
 
 export interface MetaStats {
   runs: number;

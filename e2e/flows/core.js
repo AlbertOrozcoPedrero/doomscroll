@@ -84,37 +84,15 @@ module.exports = {
     await p.skipTo('friend-shop');
     check('tap skips into the shop: its Friends stage first', await p.has('start-night'));
     await p.tap('to-shop');
-    await p.waitFor('shop-grid');
-
-    // the shop: hold a pack and drag it up onto your profile (OPEN; Test: free) → it opens in place of the grid
-    const barAt = await centreOf(p, 'profile-row');
-    const tile = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-pack-"]')].map((e) => e.getAttribute('data-testid')).find((id) => !/-b\d+$/.test(id)));
-    await dragTo(p, tile, barAt, { hold: 350 });
-    await p.waitFor('pack-opening'); // the opening plays (tap skips it)
-    await page.waitForTimeout(400);
-    await p.tap('pack-reveal');
-    await p.waitFor('shop-pack');
-    check('a pack dragged onto your profile opens in place of the grid', !(await p.has('shop-grid')) && (await p.has('profile-row')));
-    await page.waitForTimeout(400); // let the save land
-    await page.reload();
-    await p.tap('menu-continue');
-    await p.waitFor('shop-pack');
-    check('an open pack survives a reload', true);
-    // take cards: every card goes up onto USE (over your profile)
-    for (let round = 0; round < 6 && (await p.has('shop-pack')); round++) {
-      await page.waitForTimeout(700); // dealt
-      const card = await page.evaluate(() => document.querySelector('[data-testid^="shop-card-"]')?.getAttribute('data-testid'));
-      if (!card) break;
-      const f = finger(p);
-      const c = await centreOf(p, card);
-      await f.down(c.x, c.y);
-      await f.move(barAt.x, barAt.y, 12);
-      await page.waitForTimeout(150);
-      await f.up();
-      await page.waitForTimeout(1300); // (the card is used up first)
-    }
-    check('the pack closes after the last pick: the grid is back', !(await p.has('shop-pack')) && (await p.has('shop-grid')));
-    await p.tap('start-night');
+    await p.waitFor('gift-shop');
+    // the gift (the last stage): answer her good morning, her messages arrive one by one; open the free box, then on
+    await p.tap('gift-answer-0');
+    await p.waitFor('gift-boxes');
+    const box = await page.evaluate(() => document.querySelector('[data-testid^="gift-gift"]')?.getAttribute('data-testid'));
+    await p.tap(box);
+    await p.waitFor('gift-reply');
+    check('the gift: the first box opens free and she answers', await p.has('gift-reply'));
+    await p.tap('gift-night');
     await p.waitFor('play-night');
     await p.tap('play-night');
     await p.skipTo('like-button');

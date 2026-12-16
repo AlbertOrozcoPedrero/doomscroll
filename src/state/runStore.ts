@@ -17,6 +17,7 @@ import {
   startPack,
   buyVoucher } from '../game/shop';
 import { buyFriend, newFriendSet, sellFriendAt, setShopStage } from '../game/friendShop';
+import { likeGift, openGift, replyGift } from '../game/giftShop';
 import { Difficulty } from '../game/balance';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { MINOR_BOSS_WEEKDAY } from '../game/run';
@@ -77,6 +78,12 @@ export interface RunState {
   buyFriend(offerId: string): void;
   sellFriend(index: number): void;
   newFriendSet(): void;
+  /** stage 2: open a gift box (the first each morning is free) */
+  openGift(boxId: string): void;
+  /** stage 2: answer her "good morning" */
+  giftReply(reply: number): void;
+  /** stage 2: double-tap her selfie */
+  giftLike(): void;
   setShopStage(stage: ShopStage): void;
   openPack(offerId: string): void;
   pickFromPack(key: string): void;
@@ -174,6 +181,9 @@ export const useRunStore = create<RunState>()((set, get) => {
     buyFriend: (id) => edit((s) => buyFriend(s, id)),
     sellFriend: (i) => edit((s) => sellFriendAt(s, i)),
     newFriendSet: () => edit((s) => newFriendSet(s)),
+    openGift: (boxId) => edit((s) => openGift(s, boxId)),
+    giftReply: (reply) => edit((s) => replyGift(s, reply)),
+    giftLike: () => edit(likeGift),
     setShopStage: (stage) => edit((s) => setShopStage(s, stage)),
     openPack: (id) => edit((s) => startPack(s, id)),
     pickFromPack: (key) => edit((s) => pickFromPack(s, key)),

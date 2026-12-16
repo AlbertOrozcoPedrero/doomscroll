@@ -36,6 +36,10 @@ export interface FriendDef {
   name?: string;
   /** stand-in avatar */
   emoji: string;
+  /** what scoring calls it (default: emoji + @handle); a gift's one-night copy says it's a gift */
+  label?: string;
+  /** only on this category's posts too (a gift from a girl: her category) */
+  onlyType?: TypeId;
   /** still an emoji: needs its anime profile picture */
   placeholderArt?: boolean;
   rarity: FriendRarity;
@@ -110,7 +114,8 @@ export function targetText(t: FriendTarget): string {
 }
 
 /** What it does, in token text: "[type:pets] posts: [see] +4" */
-export const friendText = (f: FriendDef) => `${targetText(f.target)}: [${f.side === 'seen' ? 'see' : 'like'}] ${f.x ? `×${f.x}` : `+${f.add}`}`;
+export const friendText = (f: FriendDef) =>
+  `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: [${f.side === 'seen' ? 'see' : 'like'}] ${f.x ? `×${f.x}` : `+${f.add}`}`;
 
 // ——— scoring ———
 
@@ -141,8 +146,8 @@ export function friendOps(friends: FriendDef[], post: Pick<Post, 'type' | 'filte
   const points: ScoreOp[] = [];
   const xmult: ScoreOp[] = [];
   for (const f of friends) {
-    if (!friendMatches(f.target, post, info)) continue;
-    const label = `${f.emoji} ${friendHandle(f)}`;
+    if (!friendMatches(f.target, post, info) || (f.onlyType && post.type !== f.onlyType)) continue;
+    const label = f.label ?? `${f.emoji} ${friendHandle(f)}`;
     if (f.add) points.push({ stage: 'points', side: f.side, kind: 'add', value: f.add, label });
     if (f.x) xmult.push({ stage: 'xmult', side: f.side, kind: 'x', value: f.x, label });
   }
@@ -150,6 +155,20 @@ export function friendOps(friends: FriendDef[], post: Pick<Post, 'type' | 'filte
 }
 
 // ——— the save ———
+
+/** A gift: a friend's effect, on one category's posts only (a girl's gift: her category) */
+export function giftDef(friendId: string, onlyType?: TypeId): FriendDef | null {
+  const f = FRIEND_MAP[friendId];
+  if (!f) return null;
+  return { ...f, label: `🎁 ${f.emoji} gift`, ...(onlyType && f.target.kind !== 'type' ? { onlyType } : {}) };
+}
+
+/** Tonight's gifts (next-night buffs holding a friend's effect), as one-night friends after your own */
+export const giftFriends = (buffs: { friend?: string; onlyType?: TypeId }[]): FriendDef[] =>
+  buffs.flatMap((bf) => {
+    const g = bf.friend ? giftDef(bf.friend, bf.onlyType) : null;
+    return g ? [g] : [];
+  });
 
 /** Your friends, in bar order (ids the game no longer has are skipped) */
 export const friendsOf = (save: Pick<SaveData, 'friends'>): FriendDef[] => (save.friends ?? []).map((id) => FRIEND_MAP[id]).filter((f): f is FriendDef => !!f);

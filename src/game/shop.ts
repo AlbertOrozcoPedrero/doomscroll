@@ -11,6 +11,7 @@ import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkC
 import { weekOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO, PackKindId } from './packNames';
+import { withGift } from './giftShop';
 import { withFriendStage } from './friendShop';
 import { PackOffer, SaveData, ShopOffer, ShopOfferKind, ShopState, TypeId, UpgradeId } from './types';
 
@@ -184,8 +185,9 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
 export function ensureShop(save: SaveData): SaveData {
   const s = ensureVouchers(save);
   // (a shop from before the stages gets its Friends stage)
-  if (s.shop && s.shop.day === s.day) return s.shop.friends ? s : { ...s, shop: withFriendStage(s, s.shop) };
-  return { ...s, shop: withFriendStage(s, generateShop(s)) };
+  // (a shop from before the stages gets its Friends stage, one from before the Gift its boxes)
+  if (s.shop && s.shop.day === s.day) return withGift(s.shop.friends ? s : { ...s, shop: withFriendStage(s, s.shop) });
+  return withGift({ ...s, shop: withFriendStage(s, generateShop(s)) });
 }
 
 /** Vouchers mode: this week's 2 account upgrades (rolled when a new week starts; refreshing the shop doesn't change them) */
