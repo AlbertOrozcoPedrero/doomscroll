@@ -1,4 +1,4 @@
-import { FriendDef, friendOps, friendsOf, giftFriends } from './friends';
+import { applyFriends, FriendDef, friendsOf, giftFriends } from './friends';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -416,7 +416,6 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const sparkleClout = sr && luck && sr() < luck.cloutChance ? luck.clout : 0;
   const fops = fdef ? filterOps(fdef, filterLabel(filt!), b, sparkleMult) : { points: [], mult: [] };
   const eops = edited ? editionOps(post.rarity, b) : [];
-  const frops = friendOps(ctx.friends, post, { edited, category: fcat === 'none' ? 'none' : post.type });
   const seenBefore = night.typeSeen[post.type] ?? 0;
 
   // Combos waiting for this post.
@@ -462,16 +461,12 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
         ] as ScoreOp[])
       : []),
     { stage: 'points', side: 'seen', kind: 'add', value: comboAdd, label: '🔗 Combo' },
-    // +Points from friends, in bar order
-    ...frops.points,
     // +Mult pool (Trending, Saturate, Sparkle, streaks)
     ...eops.filter((o) => o.stage === 'mult'),
     ...fops.mult,
     ...streakOps(streakMult, streak?.count ?? 0, likeStreakMult, likeCount),
     // ×Mult: combos
     ...(boost > 1 ? [{ stage: 'xmult', side: 'both', kind: 'x', value: boost, label: '🔗 Combo' } as ScoreOp] : []),
-    // ×Mult from friends, in bar order
-    ...frops.xmult,
     // retriggers: hooks first, then the seal
     ...(isSponsored(post) ? [] : [...retriggerOps(ctx.hooks, post, st), ...sealOps(post.seal ? SEALS[post.seal] : undefined, `[tag:${post.seal}]`)]),
     // ×Mult last (Viral)
@@ -479,15 +474,18 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   ];
   // the location, then tonight's boss (bosses.ts): between ×Mult and retriggers
   const scored = runStages(b, { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps }, ops, isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st });
-  const viewReward = scored.view;
-  const likeReward = scored.like;
-  const { viewSteps, likeSteps } = scored;
+  // then your friends fire, left to right, on the final Seen / Like (friends.ts applyFriends)
+  const fr = applyFriends(ctx.friends, post, { edited, category: fcat === 'none' ? 'none' : post.type }, { seen: scored.view, like: scored.like }, b.rewards.minPositive);
+  const viewReward = fr.seen;
+  const likeReward = fr.like;
+  const viewSteps = [...scored.viewSteps, ...fr.steps.seen];
+  const likeSteps = [...scored.likeSteps, ...fr.steps.like];
   // what the post itself gives (shown on it): its Points × its own edition's Mult
   const ownM = edited ? editionOwnMult(post.rarity, b) : 1;
   const ownView = ownM !== 1 && scored.ownView > 0 ? Math.round(scored.ownView * ownM) : scored.ownView;
   const ownLike = ownM !== 1 && scored.ownLike > 0 ? Math.round(scored.ownLike * ownM) : scored.ownLike;
 
-  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, ...(fr.hits.length ? { friendHits: fr.hits } : {}), boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -523,7 +521,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     const times = brk ? 1 : (post.seal ? SEALS[post.seal].handTimes : undefined) ?? 1;
     let chain = night.chain ?? {};
     for (let t = 0; t < times; t++) {
-      const step = chainStep(chain, brk ? { kind: 'break' } : { kind: 'post', post: { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward } });
+      const step = chainStep(chain, brk ? { kind: 'break' } : { kind: 'post', post: { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward, ...(fr.hits.length ? { friendHits: fr.hits } : {}) } });
       chain = step.chain;
       handsNow = [...handsNow, ...step.hands];
     }

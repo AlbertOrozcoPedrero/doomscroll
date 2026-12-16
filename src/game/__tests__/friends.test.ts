@@ -2,8 +2,8 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { collectionEntries } from '../collection';
-import { ctxFromSave, isInteractive, nextPost, startNight } from '../engine';
-import { addFriend, addFriendWhy, FRIEND_MAP, FriendPostInfo, friendHandle, friendOps, FRIENDS, friendSellValue, friendsNeedingArt, friendText, moveFriend, sellFriend } from '../friends';
+import { ctxFromSave, finishNight, isInteractive, nextPost, startNight } from '../engine';
+import { addFriend, addFriendWhy, FRIEND_MAP, FriendPostInfo, friendHandle, friendsOn, applyFriends, FRIENDS, friendSellValue, friendsNeedingArt, friendText, moveFriend, sellFriend } from '../friends';
 import { migrateSave } from '../storage';
 import { Post, SaveData } from '../types';
 
@@ -46,30 +46,39 @@ describe('scoring', () => {
   const post = (o: Partial<Post>) => ({ type: 'pets', rarity: 'common', ...o }) as Post;
   const good: FriendPostInfo = { edited: true, category: 'pets' };
 
-  it('+N adds Points (before the Mult); ×N is a ×Mult step; both on Seen only', () => {
-    const { points, xmult } = friendOps([FRIEND_MAP['pets.seen.4'], FRIEND_MAP['viral.seen.x2']], post({ rarity: 'viral' }), good);
-    expect(points).toEqual([expect.objectContaining({ stage: 'points', side: 'seen', kind: 'add', value: 4 })]);
-    expect(xmult).toEqual([expect.objectContaining({ stage: 'xmult', side: 'seen', kind: 'x', value: 2 })]);
+  const fire = (ids: string[], p: Partial<Post>, seen: number, info = good) => applyFriends(ids.map((id) => FRIEND_MAP[id]), post(p), info, { seen, like: 5 });
+
+  it('friends fire left to right on the final Seen: +4 adds exactly 4, ×2 doubles what it is by then', () => {
+    const a = fire(['pets.seen.4', 'viral.seen.x2'], { rarity: 'viral' }, 10);
+    expect(a.seen).toBe(28); // (10 + 4) × 2
+    expect(a.hits.map((h) => [h.id, h.delta])).toEqual([['pets.seen.4', 4], ['viral.seen.x2', 14]]);
+    const b = fire(['viral.seen.x2', 'pets.seen.4'], { rarity: 'viral' }, 10);
+    expect(b.seen).toBe(24); // 10 × 2 + 4: order matters
+    expect(a.like).toBe(5); // Seen only
+    expect(a.steps.seen.map((s) => s.source)).toEqual(['🐶 @pets.seen.4', '🌋 @viral.seen.x2']);
+    expect(a.steps.seen[1].mult).toBe(2);
+  });
+
+  it('×N never touches 0 or less; +N still adds', () => {
+    expect(fire(['viral.seen.x2'], { rarity: 'viral' }, 0).hits).toHaveLength(0);
+    expect(fire(['pets.seen.4'], {}, 0).seen).toBe(4);
   });
 
   it('only matching posts: category, filter, rarity, hashtag', () => {
-    const ops = (id: string, p: Partial<Post>, info = good) => {
-      const o = friendOps([FRIEND_MAP[id]], post(p), info);
-      return o.points.length + o.xmult.length;
-    };
-    expect(ops('pets.seen.4', { type: 'food' }, { edited: true, category: 'food' })).toBe(0);
-    expect(ops('sparkle.seen.10', { filter: 'sparkle' })).toBe(1);
-    expect(ops('sparkle.seen.10', { filter: 'goldhour' })).toBe(0);
-    expect(ops('hyped.seen.x2', { rarity: 'rare' })).toBe(1);
-    expect(ops('trending.seen.10', { rarity: 'viral' })).toBe(0);
-    expect(ops('onrepeat.seen.10', { seal: 'relatable' })).toBe(1);
-    expect(ops('sponsored.seen.x2', { seal: 'duet' })).toBe(0);
+    const on = (id: string, p: Partial<Post>, info = good) => friendsOn([FRIEND_MAP[id]], post(p), info).length;
+    expect(on('pets.seen.4', { type: 'food' }, { edited: true, category: 'food' })).toBe(0);
+    expect(on('sparkle.seen.10', { filter: 'sparkle' })).toBe(1);
+    expect(on('sparkle.seen.10', { filter: 'goldhour' })).toBe(0);
+    expect(on('hyped.seen.x2', { rarity: 'rare' })).toBe(1);
+    expect(on('trending.seen.10', { rarity: 'viral' })).toBe(0);
+    expect(on('onrepeat.seen.10', { seal: 'relatable' })).toBe(1);
+    expect(on('sponsored.seen.x2', { seal: 'duet' })).toBe(0);
   });
 
   it('a Black & White post has no category; ads and minigames get nothing', () => {
-    expect(friendOps([FRIEND_MAP['pets.seen.4']], post({ filter: 'bw' }), { edited: true, category: 'none' }).points).toHaveLength(0);
-    expect(friendOps([FRIEND_MAP['bw.seen.10']], post({ filter: 'bw' }), { edited: true, category: 'none' }).points).toHaveLength(1);
-    expect(friendOps([FRIEND_MAP['pets.seen.4']], post({}), { edited: false, category: 'pets' }).points).toHaveLength(0);
+    expect(friendsOn([FRIEND_MAP['pets.seen.4']], post({ filter: 'bw' }), { edited: true, category: 'none' })).toHaveLength(0);
+    expect(friendsOn([FRIEND_MAP['bw.seen.10']], post({ filter: 'bw' }), { edited: true, category: 'none' })).toHaveLength(1);
+    expect(friendsOn([FRIEND_MAP['pets.seen.4']], post({}), { edited: false, category: 'pets' })).toHaveLength(0);
   });
 
   /** every post seen in one night of this save */
@@ -85,8 +94,29 @@ describe('scoring', () => {
     const step = (p: Post) => p.viewSteps.find((s) => s.source.includes('@pets.seen.4'));
     const pets = posts.filter((p) => p.type === 'pets' && p.filter !== 'bw' && isInteractive(p) && !p.playable);
     expect(pets.length).toBeGreaterThan(0);
-    for (const p of pets) expect(step(p)?.delta).toBe(4);
+    for (const p of pets) {
+      expect(step(p)?.delta).toBe(4);
+      expect(p.friendHits).toEqual([expect.objectContaining({ id: 'pets.seen.4', delta: 4, side: 'seen' })]);
+    }
     for (const p of posts.filter((x) => !pets.includes(x))) expect(step(p)).toBeUndefined();
+  });
+
+  it('a scored hand carries what each card\'s friends added (already in the card\'s 🧠)', () => {
+    const save = makeSave({ friends: ['pets.seen.4', 'food.seen.4', 'fitness.seen.4', 'travel.seen.4'] });
+    const ctx = ctxFromSave(save);
+    let n = startNight(save, 42, ctx);
+    for (let i = 0; i < 40 && !n.ended; i++) n = nextPost(ctx, { ...n, sleepiness: 0 });
+    const r = finishNight(ctx, { ...n, ended: 'asleep' });
+    const hands = r.hands ?? [];
+    expect(hands.length).toBeGreaterThan(0);
+    for (const h of hands) {
+      expect(h.postFriends).toHaveLength(h.postIds.length);
+      h.postFriends.forEach((fs, i) => {
+        for (const f of fs) expect(f.delta).toBe(4);
+        expect(h.postPoints[i]).toBeGreaterThanOrEqual(fs.reduce((a, f) => a + f.delta, 0));
+      });
+    }
+    expect(hands.some((h) => h.postFriends.some((fs) => fs.length > 0))).toBe(true);
   });
 
   it('in a night: the same posts score more with the friend, the rest the same', () => {

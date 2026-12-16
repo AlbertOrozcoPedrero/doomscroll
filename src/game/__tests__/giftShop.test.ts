@@ -2,7 +2,7 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { ctxFromSave } from '../engine';
-import { FRIEND_MAP, friendOps, FRIENDS, friendText, giftDef } from '../friends';
+import { FRIEND_MAP, friendsOn, FRIENDS, friendText, giftDef } from '../friends';
 import { giftCost, giftGirl, giftUnread, likeGift, openGift, openGiftWhy, replyGift, rollGift } from '../giftShop';
 import { describeBuff } from '../run';
 import { ensureShop } from '../shop';
@@ -97,8 +97,8 @@ describe('her category', () => {
     const duet = FRIENDS.find((f) => f.target.kind === 'seal' && f.target.id === 'duet' && f.add)!;
     const g = giftDef(duet.id, 'fitness')!;
     const info = { edited: true, category: 'fitness' as const };
-    expect(friendOps([g], { type: 'fitness', seal: 'duet' } as never, info).points).toHaveLength(1);
-    expect(friendOps([g], { type: 'pets', seal: 'duet' } as never, { ...info, category: 'pets' }).points).toHaveLength(0);
+    expect(friendsOn([g], { type: 'fitness', seal: 'duet' } as never, info)).toHaveLength(1);
+    expect(friendsOn([g], { type: 'pets', seal: 'duet' } as never, { ...info, category: 'pets' })).toHaveLength(0);
     expect(friendText(g)).toMatch(/^\[type:fitness\] /);
     // her category's own friend stays as it is
     const fit = FRIENDS.find((f) => f.target.kind === 'type' && f.target.id === 'fitness')!;

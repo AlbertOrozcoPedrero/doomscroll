@@ -23,6 +23,7 @@
  * A post in no hand (a "high card") just gives its own Seen / Like.
  * Numbers: balance.hands.
  */
+import type { FriendHit } from './friends';
 import type { Balance } from './balance';
 import type { Step, TypeId } from './types';
 
@@ -42,6 +43,8 @@ export interface ChainPost {
   /** liked: the 🧠 its Like paid */
   like?: number;
   liked?: boolean;
+  /** friends that fired on it (already in `seen` / `like`), left to right */
+  friendHits?: FriendHit[];
 }
 
 export interface Run {
@@ -71,6 +74,8 @@ export interface HandScore {
   runSizes: number[];
   /** each post's 🧠 (Seen + Like if liked), in order (the animation counts them up chip by chip) */
   postPoints: number[];
+  /** per card: the friends that fired on it, left to right (their 🧠 is in postPoints already) */
+  postFriends: FriendHit[][];
   /** the same, apart: each post's Seen 🧠 (≥ 0) and its Like 🧠 (0 if not liked) */
   postSeen: number[];
   postLike: number[];
@@ -196,6 +201,8 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Typ
     postIds: posts.map((p) => p.id),
     runSizes: h.runs.map((r) => r.posts.length),
     postPoints: worth,
+    // what each card's friends added (in its worth already): Seen ones, and Like ones when it's liked
+    postFriends: posts.map((p) => (p.friendHits ?? []).filter((h) => h.side === 'seen' || p.liked)),
     postSeen: posts.map((p) => Math.max(0, p.seen)),
     postLike: posts.map((p) => (p.liked ? Math.max(0, p.like ?? 0) : 0)),
     liked: posts.map((p) => !!p.liked),

@@ -3,6 +3,8 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { ActiveBanner } from './ActiveEffects';
 import { FriendsBar } from './FriendsBar';
+import { moveFriend } from '../game/friends';
+import { useRunStore } from '../state/runStore';
 import { OutlinedText } from './AnimeText';
 import { NightState } from '../game/types';
 import { colors, short } from '../theme';
@@ -28,6 +30,8 @@ export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct
 interface Props {
   /** your friends (friends.ts ids), in bar order */
   friends?: string[];
+  /** a friend was dragged to another slot (default: the run's save takes the new order) */
+  onMoveFriend?: (from: number, to: number) => void;
   /** your clout (held since the shop); what the night has paid so far shows next to it */
   clout?: number;
   night: NightState;
@@ -51,7 +55,10 @@ interface Props {
 /** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
 export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
 
-export function Hud({ night, friends, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
+/** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
+const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
+
+export function Hud({ night, friends, onMoveFriend = moveInRun, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -112,7 +119,7 @@ export function Hud({ night, friends, clout, topInset, onActive, activeOpen = fa
       </View>
 
       {/* the friends bar (where the title was) */}
-      <FriendsBar friends={friends} />
+      <FriendsBar friends={friends} onMove={onMoveFriend} />
 
       {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
       {!hideBanner && (

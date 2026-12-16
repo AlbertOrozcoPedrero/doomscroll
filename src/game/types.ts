@@ -154,6 +154,8 @@ export interface Post {
   combo: Combo | null;
   /** Active combos that landed on this post when it was seen */
   hitCombos?: Combo[];
+  /** your friends that fired on it, left to right, with what each added (friends.ts) */
+  friendHits?: import('./friends').FriendHit[];
   /** Combo that starts when the post is seen (rare; from effects with seenComboChance) */
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */

@@ -457,9 +457,20 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf, resultEq
                 <View style={[s.cardChips, { width: w }]}>
                   {m.chips.map((c, i) =>
                     c.k !== k ? null : (
-                      <View key={c.kind} style={[c.kind === 'like' ? s.cardChipLike : s.cardChipSeen, { opacity: i < m.sent ? 0 : 1 }]} testID={`hand-score-chip-${k}-${c.kind}`}>
-                        <OutlinedText style={[s.cardChipText, c.kind === 'like' ? s.likeNum : s.seenNum]} stroke={2.5}>{`+${c.value}`}</OutlinedText>
-                      </View>
+                      <Animated.View key={c.kind} style={[c.kind === 'like' ? s.cardChipLike : s.cardChipSeen, { opacity: i < m.sent ? 0 : 1, transform: [{ scale: m.bumpC[k] }] }]} testID={`hand-score-chip-${k}-${c.kind}`}>
+                        <OutlinedText style={[s.cardChipText, c.kind === 'like' ? s.likeNum : s.seenNum]} stroke={2.5}>{`+${m.shown(c)}`}</OutlinedText>
+                        {/* a friend firing on this number: its "+4" / "×2" rises off it */}
+                        {m.friendPop?.k === k && m.friendPop.kind === c.kind && (
+                          <Animated.View
+                            key={m.friendPop.key}
+                            pointerEvents="none"
+                            style={[s.friendPop, { opacity: m.friendPop.v.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: m.friendPop.v.interpolate({ inputRange: [0, 1], outputRange: [0, -26] }) }] }]}
+                            testID={`hand-score-friend-${k}`}
+                          >
+                            <OutlinedText style={s.friendPopText} stroke={2.5}>{m.friendPop.text}</OutlinedText>
+                          </Animated.View>
+                        )}
+                      </Animated.View>
                     ),
                   )}
                 </View>
@@ -526,6 +537,8 @@ const s = StyleSheet.create({
   cardChipSeen: { position: 'absolute', left: 3, bottom: 0 },
   cardChipLike: { position: 'absolute', right: 3, bottom: 0 },
   cardChipText: { fontSize: 18 },
+  friendPop: { position: 'absolute', bottom: '100%', alignSelf: 'center' },
+  friendPopText: { fontSize: 20, color: '#ffe066', fontWeight: '900' },
   math: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   num: { color: '#ffd23f', fontSize: 28, fontVariant: ['tabular-nums'] },

@@ -12,13 +12,13 @@
  * Getting friends: `addFriend` / `sellFriend` are the save operations. How the shop offers them is decided
  * elsewhere (not wired yet).
  *
- * Scoring (scoring.ts): a +N friend adds Points (before the Mult, like Balatro's +Chips); a ×N friend is a
- * ×Mult step. Friends only touch good posts (not ads, not minigames), like editions and filters.
+ * Scoring (`applyFriends`): friends fire left to right, in bar order, on a post's final Seen / Like: "+4" adds
+ * exactly 4, "×2" doubles it. Friends only touch good posts (not ads, not minigames), like editions and filters.
+ * Each firing is kept on the post (`friendHits`), so the hand animation can replay it card by card.
  */
 import type { Balance } from './balance';
 import { filterLabel } from './deck';
-import type { ScoreOp } from './scoring';
-import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import { FilterId, Post, Rarity, SaveData, SealId, Step, TypeId } from './types';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -141,17 +141,53 @@ export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter
   }
 }
 
-/** Your friends' score ops for this post, in bar order: +Points ops and ×Mult ops */
-export function friendOps(friends: FriendDef[], post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): { points: ScoreOp[]; xmult: ScoreOp[] } {
-  const points: ScoreOp[] = [];
-  const xmult: ScoreOp[] = [];
-  for (const f of friends) {
-    if (!friendMatches(f.target, post, info) || (f.onlyType && post.type !== f.onlyType)) continue;
-    const label = f.label ?? `${f.emoji} ${friendHandle(f)}`;
-    if (f.add) points.push({ stage: 'points', side: f.side, kind: 'add', value: f.add, label });
-    if (f.x) xmult.push({ stage: 'xmult', side: f.side, kind: 'x', value: f.x, label });
+/** The friends that work on this post, in bar order */
+export const friendsOn = (friends: FriendDef[], post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): FriendDef[] =>
+  friends.filter((f) => friendMatches(f.target, post, info) && (!f.onlyType || post.type === f.onlyType));
+
+/** One friend firing on a post: what it added to that side's 🧠 (the scoring animation replays these) */
+export interface FriendHit {
+  /** the friend's id (its alias); a gift's copy has the same id */
+  id: string;
+  /** a gift's one-night copy (not in the bar) */
+  gift?: boolean;
+  emoji: string;
+  side: 'seen' | 'like';
+  /** 🧠 it added (after rounding) */
+  delta: number;
+  /** what it does: +add or ×x */
+  add?: number;
+  x?: number;
+}
+
+/**
+ * Friends fire one by one, left to right, on the post's final Seen / Like (after the post's own Points × Mult):
+ * "+4" adds exactly 4 and "×2" doubles what it is by then, so order matters (+4 then ×2 ≠ ×2 then +4).
+ * ×N never touches a value at 0 or below (like every ×Mult step).
+ */
+export function applyFriends(
+  friends: FriendDef[],
+  post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>,
+  info: FriendPostInfo,
+  value: { seen: number; like: number },
+  minPositive = 1,
+): { seen: number; like: number; hits: FriendHit[]; steps: { seen: Step[]; like: Step[] } } {
+  const val = { ...value };
+  const hits: FriendHit[] = [];
+  const steps: { seen: Step[]; like: Step[] } = { seen: [], like: [] };
+  for (const f of friendsOn(friends, post, info)) {
+    const before = val[f.side];
+    let after = before;
+    if (f.add) after = before + f.add;
+    else if (f.x && before > 0) after = Math.max(minPositive, Math.round(before * f.x));
+    const delta = after - before;
+    if (!delta) continue;
+    val[f.side] = after;
+    const source = f.label ?? `${f.emoji} ${friendHandle(f)}`;
+    steps[f.side].push(f.x ? { source, delta, mult: f.x } : { source, delta });
+    hits.push({ id: f.id, ...(f.label ? { gift: true } : {}), emoji: f.emoji, side: f.side, delta, ...(f.add ? { add: f.add } : {}), ...(f.x ? { x: f.x } : {}) });
   }
-  return { points, xmult };
+  return { seen: val.seen, like: val.like, hits, steps };
 }
 
 // ——— the save ———
