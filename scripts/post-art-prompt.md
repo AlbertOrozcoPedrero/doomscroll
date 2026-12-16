@@ -208,7 +208,7 @@ Personality: cheerful chatterbox who whistles back at her birds all day; her hai
 How flirty: barely (wholesome, goofy).
 Sheet expressions: whistling, giggling, surprised.
 Her 13 scenes: 01 Mango and Kiwi cuddled on her shoulder, faces pressed together (both); 02 Mango tugging one of her braids (Mango); 03 Kiwi asleep in her cupped hands (Kiwi); 04 both birds nesting in her hair, Pip pretending not to notice (both); 05 bath time: both splashing in a little dish, droplets flying (both); 06 Mango shredding her homework into confetti (Mango); 07 Kiwi on her fingertip, beak to her nose for a "kiss" (Kiwi); 08 sharing a slice of mango with the birds at breakfast (both); 09 Lima arrives: Mango and Kiwi judging the new bird (all three); 10 Kiwi and Mango on the rim of her teacup (both); 11 Mango flying at the camera, wings wide, Pip blurred behind reaching after him (Mango); 12 all three birds lined up on her outstretched arm (all three); 13 sunset at the window, both birds asleep in the hood of her cardigan (both).
-Already done: none.
+Already done: all 13 + sheet (2026-12-17, ChatGPT chat "Pip"; 09-12 redone in a fresh chat "Pip 2" with the sheet attached and a rule for natural bird eyes).
 ```
 
 ### FOOD · TRAVEL
