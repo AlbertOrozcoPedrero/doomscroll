@@ -56,25 +56,27 @@ export interface Point {
 }
 
 /**
- * Holding the scoring moment fast-forwards it: the speed ramps up smoothly while the finger is down (up to
- * 4× its pace after 2 s of holding) and drops back to its pace on release. Each step picks up the speed as
- * it starts.
+ * Holding the scoring moment fast-forwards it in clear gear changes, not a smooth ramp: 2× its pace after
+ * 0.5 s of holding, 3× after 1.2 s, 4× after 2 s; it drops back to its pace on release. A gear never slows a
+ * moment that already runs faster (a rush). Each step picks up the speed as it starts.
  */
-const HOLD_MAX = 4;
-const HOLD_TICK = 80;
-/** each tick's factor: ×4 over 2 s */
-const HOLD_STEP = Math.pow(HOLD_MAX, HOLD_TICK / 2000);
+const HOLD_GEARS: [ms: number, x: number][] = [
+  [500, 2],
+  [1200, 3],
+  [2000, 4],
+];
 export function useFastHold(speed: { current: number }, pace: number) {
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const stop = () => {
-    if (timer.current) clearInterval(timer.current);
-    timer.current = null;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
   };
   useEffect(() => stop, []);
   return {
     onPressIn: () => {
       stop();
-      timer.current = setInterval(() => (speed.current = Math.min(HOLD_MAX * pace, speed.current * HOLD_STEP)), HOLD_TICK);
+      const from = speed.current;
+      timers.current = HOLD_GEARS.map(([ms, x]) => setTimeout(() => (speed.current = Math.max(from, x * pace)), ms));
     },
     onPressOut: () => {
       stop();
