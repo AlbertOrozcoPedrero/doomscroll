@@ -3,6 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { ActiveBanner } from './ActiveEffects';
 import { FriendsBar } from './FriendsBar';
+import { ObjectsBar } from './ObjectsBar';
 import { moveFriend } from '../game/friends';
 import { useRunStore } from '../state/runStore';
 import { OutlinedText } from './AnimeText';
@@ -32,6 +33,11 @@ interface Props {
   friends?: string[];
   /** a friend was dragged to another slot (default: the run's save takes the new order) */
   onMoveFriend?: (from: number, to: number) => void;
+  /** your objects (objects.ts ids), at the end of the sleep bar; tapping one offers to use it on the post on screen */
+  objects?: string[];
+  /** why an object can't be used on the post on screen (null = it can) */
+  objectWhy?: (id: string) => string | null;
+  onUseObject?: (index: number) => void;
   /** your clout (held since the shop); what the night has paid so far shows next to it */
   clout?: number;
   night: NightState;
@@ -58,7 +64,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 /** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 
-export function Hud({ night, friends, onMoveFriend = moveInRun, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
+export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -100,7 +106,7 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, clout, topInset,
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={styles.sleepRow} pointerEvents="box-none" testID="hud-sleep">
+      <View style={[styles.sleepRow, objects && { zIndex: 20 }]} pointerEvents="box-none" testID="hud-sleep">
         <View style={styles.sleepIconBox}>
           <Icon name="zzz" size={18} color="#fff" />
         </View>
@@ -116,6 +122,8 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, clout, topInset,
             <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
           </View>
         </View>
+        {/* your objects: tap one to use it on the post on screen */}
+        {objects && <ObjectsBar objects={objects} why={objectWhy} onUse={onUseObject} />}
       </View>
 
       {/* the friends bar (where the title was) */}

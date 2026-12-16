@@ -1,0 +1,159 @@
+/**
+ * Objects: Balatro's Tarot cards. You hold a few (balance `objects.slots`), each one use. At night, tap one: the
+ * post on screen gets what it gives, a rarity (Hyped, Trending, Viral), a hashtag (seal) or a filter, and it is
+ * scored again with it (engine.ts `applyObject`). Like a Tarot, the change stays on that post's deck card: every
+ * time the post comes back it has it.
+ *
+ * There is one object per rarity, hashtag and filter the game has.
+ *
+ * Names: like friends, each object has an internal alias that says what it does (`make.viral`: the post becomes
+ * Viral). The alias is its id and, until it gets a real product name (`name`), what the UI shows.
+ *
+ * Art: `placeholderArt` marks an object still drawn with an emoji.
+ */
+import type { Balance } from './balance';
+import { filterLabel, SEALS } from './deck';
+import { FilterId, Post, Rarity, SaveData, SealId } from './types';
+
+/** How rare an object is in the shop (its price and its border colour) */
+export type ObjectTier = 'common' | 'uncommon' | 'rare';
+
+/** What it gives the post */
+export type ObjectGives =
+  | { kind: 'rarity'; id: Exclude<Rarity, 'common'> }
+  | { kind: 'seal'; id: SealId }
+  | { kind: 'filter'; id: FilterId };
+
+export interface ObjectDef {
+  /** the alias: what it does (`make.viral`), shown until it has a name */
+  id: string;
+  /** its product name, once it has one */
+  name?: string;
+  /** stand-in picture */
+  emoji: string;
+  /** still an emoji: needs its picture */
+  placeholderArt?: boolean;
+  tier: ObjectTier;
+  gives: ObjectGives;
+}
+
+// ——— the roster ———
+
+/** The words aliases use (the player's words: Hyped, not the 'rare' id; On Repeat, not 'relatable') */
+const ALIAS_WORD: Record<string, string> = { rare: 'hyped', relatable: 'onrepeat', motivation: 'sponsored' };
+
+const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => ({ id: `make.${ALIAS_WORD[gives.id] ?? gives.id}`, emoji, placeholderArt: true, tier, gives });
+
+/** Every object in the game, in collection order: one per rarity, hashtag and filter */
+export const OBJECTS: ObjectDef[] = [
+  // rarities (editions)
+  object('📣', 'common', { kind: 'rarity', id: 'rare' }),
+  object('📊', 'uncommon', { kind: 'rarity', id: 'trending' }),
+  object('💥', 'rare', { kind: 'rarity', id: 'viral' }),
+  // hashtags (seals)
+  object('📼', 'uncommon', { kind: 'seal', id: 'relatable' }),
+  object('🏷️', 'uncommon', { kind: 'seal', id: 'motivation' }),
+  object('🎧', 'uncommon', { kind: 'seal', id: 'duet' }),
+  // filters
+  object('📷', 'common', { kind: 'filter', id: 'bw' }),
+  object('🪩', 'common', { kind: 'filter', id: 'sparkle' }),
+  object('🔆', 'common', { kind: 'filter', id: 'goldhour' }),
+];
+
+export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
+
+/** Objects still drawn with an emoji */
+export const objectsNeedingArt = () => OBJECTS.filter((o) => o.placeholderArt);
+
+/** What the UI calls it: its name, or its alias until it has one */
+export const objectLabel = (o: ObjectDef) => o.name ?? o.id;
+
+const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: '[icon:sparkle] Hyped', trending: '[icon:bolt] Trending', viral: '[icon:flame] Viral' };
+
+/** What it gives, in token text: "[icon:flame] Viral", "[tag:duet]", "◐ Black & White" */
+export function givesText(g: ObjectGives): string {
+  switch (g.kind) {
+    case 'rarity':
+      return RARITY_LABEL[g.id];
+    case 'seal':
+      return `[tag:${g.id}]`;
+    case 'filter':
+      return filterLabel(g.id);
+  }
+}
+
+/** What it does, in token text: "The post on screen becomes [icon:flame] Viral" */
+export function objectText(o: ObjectDef): string {
+  switch (o.gives.kind) {
+    case 'rarity':
+      return `The post on screen becomes ${givesText(o.gives)}`;
+    case 'seal':
+      return `The post on screen gets ${givesText(o.gives)} (${SEALS[o.gives.id].name})`;
+    case 'filter':
+      return `The post on screen gets the ${givesText(o.gives)} filter`;
+  }
+}
+
+// ——— on a post ———
+
+type Effects = Pick<Post, 'rarity' | 'seal' | 'filter'>;
+
+/** Does the post already have what it gives? */
+export function postHas(g: ObjectGives, p: Effects): boolean {
+  switch (g.kind) {
+    case 'rarity':
+      return p.rarity === g.id;
+    case 'seal':
+      return p.seal === g.id;
+    case 'filter':
+      return p.filter === g.id;
+  }
+}
+
+/** The post (or deck card) with what it gives: a rarity, hashtag or filter replaces the one it had (one of each) */
+export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGives, p: T): T {
+  switch (g.kind) {
+    case 'rarity':
+      return { ...p, rarity: g.id };
+    case 'seal':
+      // a post's seal is its only tag (deck cards: see engine feedPost)
+      return { ...p, seal: g.id, ...(p.tags ? { tags: [g.id] } : {}) };
+    case 'filter':
+      return { ...p, filter: g.id };
+  }
+}
+
+// ——— the save ———
+
+/** Your objects, in bar order (ids the game no longer has are skipped) */
+export const objectsOf = (save: Pick<SaveData, 'objects'>): ObjectDef[] => (save.objects ?? []).map((id) => OBJECT_MAP[id]).filter((o): o is ObjectDef => !!o);
+
+export const objectPrice = (o: ObjectDef, b: Balance) => b.objects.price[o.tier];
+/** What selling it gives back: a share of its price, at least 1 */
+export const objectSellValue = (o: ObjectDef, b: Balance) => Math.max(1, Math.floor(objectPrice(o, b) * b.objects.sellShare));
+
+/** Why this object can't be added right now (null = it can). You can hold the same object twice. */
+export function addObjectWhy(save: Pick<SaveData, 'objects'>, id: string, b: Balance): string | null {
+  if (!OBJECT_MAP[id]) return 'Unknown object';
+  if ((save.objects ?? []).length >= b.objects.slots) return 'No room: sell an object';
+  return null;
+}
+
+/** Adds an object at the end of the bar (unchanged if it doesn't fit) */
+export function addObject<S extends Pick<SaveData, 'objects'>>(save: S, id: string, b: Balance): S {
+  return addObjectWhy(save, id, b) ? save : { ...save, objects: [...(save.objects ?? []), id] };
+}
+
+/** Takes the object at `index` out of the bar (it was used) */
+export function removeObject<S extends Pick<SaveData, 'objects'>>(save: S, index: number): S {
+  const list = save.objects ?? [];
+  if (index < 0 || index >= list.length) return save;
+  return { ...save, objects: list.filter((_, i) => i !== index) };
+}
+
+/** Sells the object at `index`: it leaves the bar and pays its sell value in clout */
+export function sellObject<S extends Pick<SaveData, 'objects' | 'clout'>>(save: S, index: number, b: Balance): S {
+  const o = OBJECT_MAP[(save.objects ?? [])[index]];
+  if (!o) return save;
+  return { ...removeObject(save, index), clout: save.clout + objectSellValue(o, b) };
+}

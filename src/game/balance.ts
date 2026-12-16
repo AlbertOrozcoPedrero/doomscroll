@@ -167,6 +167,17 @@ export interface Balance {
     newSetStep: number;
   };
 
+  /** Objects (objects.ts): one use each, on the post on screen. How many you can hold, what they cost, the shop's row */
+  objects: {
+    slots: number;
+    price: { common: number; uncommon: number; rare: number };
+    /** selling pays this share of the price (rounded down, at least 1) */
+    sellShare: number;
+    /** the shop's "Amazin' offer" row: how many objects it offers, how often each tier shows up */
+    offers: number;
+    weight: { common: number; uncommon: number; rare: number };
+  };
+
   /** The shop's Gift stage (giftShop.ts): wrapped boxes holding a friend's effect for your next night */
   gift: {
     boxes: number;
@@ -463,6 +474,9 @@ export const BASE: Balance = {
     // the shop's Friends stage: 5 to pick from; Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
     offers: 5, weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0.3 }, newSetBase: 2, newSetStep: 1,
   },
+
+  // Balatro: 2 consumable slots, Tarots $3, Spectrals $4
+  objects: { slots: 2, price: { common: 3, uncommon: 4, rare: 6 }, sellShare: 0.5, offers: 3, weight: { common: 3, uncommon: 2, rare: 1 } },
 
   // one box free each morning; more cost 5, 10, 15…
   gift: { boxes: 3, extraBase: 5, extraStep: 5 },

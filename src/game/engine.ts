@@ -1,4 +1,5 @@
 import { applyFriends, FriendDef, friendsOf, giftFriends } from './friends';
+import { giveTo, givesText, OBJECT_MAP, objectLabel, postHas } from './objects';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -19,6 +20,7 @@ import {
   ActiveCombo,
   Combo,
   ComboMatch,
+  DeckCard,
   NightEnd,
   NightResult,
   RunCounts,
@@ -500,6 +502,8 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   posts[i] = seen;
   let next: NightState = {
     ...night,
+    // the night as it was before this post was scored: an object re-scores the post from here (applyObject)
+    beforeSeen: withoutSnapshot(night),
     posts,
     index: i,
     sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
@@ -542,6 +546,75 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
 }
 
 const runEmoji = (t: TypeId) => TYPE_MAP[t].icon;
+
+/** A night without its `beforeSeen` copy (a snapshot never holds another one) */
+function withoutSnapshot(n: NightState): NightState {
+  if (!n.beforeSeen) return n;
+  const { beforeSeen: _, ...rest } = n;
+  return rest;
+}
+
+/**
+ * Why an object can't be used on the post on screen right now (null = it can): only a good post (not an ad, not a
+ * minigame) that doesn't have it yet, before anything else happened on it (a hand it closed, an event on it).
+ */
+export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): string | null {
+  const o = OBJECT_MAP[objectId];
+  if (!o) return 'Unknown object';
+  if (night.ended) return 'The night is over';
+  const post = current(night);
+  if (!post || !post.seen || !isInteractive(post) || isSponsored(post)) return 'Not on this post';
+  if (postHas(o.gives, post)) return 'It has that already';
+  const replayed = replaySeen(ctx, night, (p) => p);
+  if (!replayed) return 'Too late for this post';
+  return null;
+}
+
+/**
+ * The post on screen, scored again from the night just before it was seen (`beforeSeen`), with `change` made to
+ * it (its like replayed too). Null when that can't be done honestly: no snapshot, or something else happened
+ * since (a hand it closed, a location event on it, a minigame…).
+ */
+function replaySeen(ctx: Ctx, night: NightState, change: (p: Post) => Post, card?: (c: DeckCard) => DeckCard): NightState | null {
+  const snap = night.beforeSeen;
+  const i = night.index;
+  const was = snap?.posts[i];
+  const post = night.posts[i];
+  if (!snap || !was || was.seen || !post || was.id !== post.id) return null;
+  const replay = (s: NightState) => {
+    let n = seePost(ctx, s, i);
+    if (post.liked) n = likeCurrent(n, ctx);
+    return n;
+  };
+  // the night as seeing (and liking) it made it: anything else since means we can't replay it
+  const orig = replay(snap);
+  const same = (a: NightState, b: NightState) =>
+    a.index === b.index && a.seenCount === b.seenCount && a.likedCount === b.likedCount && a.likesLeft === b.likesLeft && a.posts.length === b.posts.length &&
+    (a.hands?.length ?? 0) === (b.hands?.length ?? 0) && (a.pendingPacks?.length ?? 0) === (b.pendingPacks?.length ?? 0) && JSON.stringify(a.locEvent ?? null) === JSON.stringify(b.locEvent ?? null);
+  if (!same(orig, night)) return null;
+  // a hand that scored when it arrived has already played: the post can't change under it
+  if ((orig.hands?.length ?? 0) > (snap.hands?.length ?? 0)) return null;
+  const posts = snap.posts.slice();
+  posts[i] = change(was);
+  const deck = card && snap.deck && post.card ? snap.deck.map((c) => (c.id === post.card ? card(c) : c)) : snap.deck;
+  const next = replay({ ...snap, posts, ...(deck ? { deck } : {}) });
+  // time kept passing since it was seen: keep the clock and the idle drowsiness it added
+  return checkEnd({ ...next, elapsed: night.elapsed, sleepiness: clamp(next.sleepiness + (night.sleepiness - orig.sleepiness), 0, 100) });
+}
+
+/**
+ * Use an object on the post on screen: it gets the object's rarity, hashtag or filter (its deck card too, so it
+ * keeps it), and is scored again. The caller takes the object out of your bar. Unchanged if it can't be used.
+ */
+export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
+  if (applyObjectWhy(ctx, night, objectId)) return night;
+  const o = OBJECT_MAP[objectId];
+  const next = replaySeen(ctx, night, (p) => giveTo(o.gives, p), (c) => giveTo(o.gives, c));
+  if (!next) return night;
+  const post = next.posts[next.index];
+  const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
+  return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
+}
 
 /** Seen hands that just formed: each scores as its own moment (added to the night's 🧠, listed, an event) */
 function scoreHands(ctx: Ctx, night: NightState, shapes: HandShape[], atEnd = false): NightState {

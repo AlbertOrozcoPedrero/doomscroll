@@ -24,7 +24,10 @@ import {
   revive,
   startNight,
   tick,
+  applyObject,
+  applyObjectWhy,
 } from '../game/engine';
+import { removeObject } from '../game/objects';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
@@ -110,6 +113,8 @@ export interface NightStoreState {
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
+  /** Use the object at `index` of your bar on the post on screen (it's used up); false if it couldn't be used */
+  applyObject(index: number): boolean;
   open(o: Exclude<NightOverlay, null>): void;
   close(): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
@@ -284,6 +289,19 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (!r) return;
         if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
+      },
+      applyObject: (index) => {
+        const s = get();
+        if (s.phase !== 'playing' || s.overlay) return false;
+        const id = (s.save.objects ?? [])[index];
+        if (!id || applyObjectWhy(s.ctx, s.night, id)) return false;
+        const r = act((n, ctx) => applyObject(ctx, n, id));
+        if (!r) return false;
+        editSave((sv) => removeObject(sv, index));
+        // what the post's Seen changed by (it only floats when a Seen pays right away: hands.postsPay)
+        if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
+        fx({ type: 'haptic', kind: 'success' });
+        return true;
       },
       open: (o) => {
         const s = get();

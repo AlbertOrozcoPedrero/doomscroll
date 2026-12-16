@@ -224,6 +224,13 @@ export interface FriendOffer {
   friend: string;
   sold: boolean;
 }
+/** An object for sale in the shop's "Amazin' offer" row (objects.ts) */
+export interface ObjectOffer {
+  id: string;
+  /** objects.ts id */
+  object: string;
+  sold: boolean;
+}
 export interface ShopState {
   day: number;
   rerolls: number;
@@ -231,6 +238,8 @@ export interface ShopState {
   packs: PackOffer[];
   /** Stage 1, Friends: the friends on offer (missing in saves from before the stages) */
   friends?: FriendOffer[];
+  /** Stage 1, "Amazin' offer": the objects on offer (missing in saves from before objects) */
+  objects?: ObjectOffer[];
   /** how many times "New set" was bought this morning */
   friendSets?: number;
   /** the stage on screen: Friends first, then the Gift, then the old shop grid (missing = Friends) */
@@ -301,6 +310,8 @@ export interface SaveData {
   location?: import('./locations').LocationId;
   /** Your friends (friends.ts ids, their aliases), in bar order: the order they score in */
   friends: string[];
+  /** Your objects (objects.ts ids): one use each, at night, on the post on screen. Missing on older saves = none */
+  objects?: string[];
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
@@ -393,6 +404,8 @@ export interface NightState {
   /** Seen hands (hands.ts): tonight's chain of runs, and the hands that scored so far */
   chain?: Chain;
   hands?: HandScore[];
+  /** The night just before the post on screen was scored (without its own copy): an object re-scores that post from here */
+  beforeSeen?: NightState;
 }
 
 /** Permanent changes earned during a night (from event actions). */

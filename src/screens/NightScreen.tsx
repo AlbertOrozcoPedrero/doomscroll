@@ -29,7 +29,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { describePlayable, projectedTotal, upcomingPosts, waitingHand } from '../game/engine';
+import { applyObjectWhy, describePlayable, projectedTotal, upcomingPosts, waitingHand } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -414,6 +414,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     return post ? postArt(post) : undefined;
   }, [night.posts]);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
+  // why each of your objects can't be used on the post on screen (null = it can): it replays the post, so once per change
+  const objectWhys = useMemo(() => Object.fromEntries([...new Set(save.objects ?? [])].map((id) => [id, applyObjectWhy(ctx, night, id)])), [save.objects, ctx, night]);
   // hands at the night's end play before the summary: the outro waits for the queue
   // (a ref: the stage may call an old copy of this callback; it must see the queue as it is now)
   const handQLen = useRef(0);
@@ -506,6 +508,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <Hud
             night={night}
             friends={save.friends}
+            objects={save.objects ?? []}
+            objectWhy={(id) => objectWhys[id] ?? null}
+            onUseObject={(i) => A().applyObject(i)}
             clout={save.clout}
             topInset={insets.top}
             hideBanner={effectsLayout === 'bento'}

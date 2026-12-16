@@ -86,6 +86,8 @@ export function HomeScreen({ save, onStart }: Props) {
         onAdd={(id) => run().buyFriend(id)}
         onSell={(i) => run().sellFriend(i)}
         onNewSet={() => run().newFriendSet()}
+        onBuyObject={(id) => run().buyObject(id)}
+        onSellObject={(i) => run().sellObject(i)}
         onNext={() => run().setShopStage('gift')}
         onNight={onStart}
       />

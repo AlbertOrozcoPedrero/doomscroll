@@ -180,6 +180,29 @@ describe('shop stage 1: Friends', () => {
     expect(screen.getByTestId(`friend-offer-${o.friend}`)).toHaveTextContent(/Following ✓/);
   });
 
+  it("Amazin' offer: object cards; Buy puts it in your bar; tap one of yours: Sell for half", async () => {
+    await render(<App />);
+    const [o] = save().shop!.objects!;
+    expect(screen.getByTestId(`object-offer-${o.object}`)).toHaveTextContent(new RegExp(o.object.replace('.', '\\.')));
+    expect(screen.getAllByTestId(/^object-slot-\d$/)).toHaveLength(2);
+    await fireEvent.press(screen.getByTestId(`buy-${o.object}`));
+    expect(save().objects).toEqual([o.object]);
+    expect(screen.getByTestId(`object-offer-${o.object}`)).toHaveTextContent(/Bought ✓/);
+    const clout = save().clout;
+    await fireEvent.press(screen.getByTestId('my-object-0'));
+    await fireEvent.press(screen.getByTestId('sell-object-0'));
+    expect(save().objects).toEqual([]);
+    expect(save().clout).toBeGreaterThan(clout);
+  });
+
+  it('tap an object card: what it does, in a tooltip', async () => {
+    await render(<App />);
+    const [o] = save().shop!.objects!;
+    await fireEvent.press(screen.getByTestId(`object-offer-${o.object}`));
+    await settle(100);
+    expect(screen.getByTestId('object-tip')).toHaveTextContent(/onscreen/);
+  });
+
   it('tap one of yours: Unfollow sells it for half its price', async () => {
     await render(<App />);
     expect(screen.queryByTestId('sell-pets.seen.4')).toBeNull();

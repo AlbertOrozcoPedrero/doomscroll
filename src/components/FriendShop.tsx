@@ -3,11 +3,12 @@
  *
  *  - top: your clout and the Night button
  *  - your bar: the friends you follow (story rings: tap one to Unfollow, which sells it for half) and your
- *    objects (squares; objects aren't in the game yet: empty slots)
+ *    objects (squares: tap one to Sell it for half)
  *  - "Suggested for you": the friends on offer, cards you swipe sideways: a big face (its border is its rarity
  *    colour), the @name and Follow. Tap a card: what it does, in a tooltip (objects will work the same way).
  *    Follow pays its price and adds it to your bar.
- *  - "Amazin' offer": the objects row (coming soon)
+ *  - "Amazin' offer": the objects row, in a light shop look: the picture (its border is its tier colour), its
+ *    name and Buy (no deals: no crossed-out price or discount tag). Tap a card: what it does, in a tooltip.
  *  - footer: Refresh (a new set of faces) and a new message from the girl of the day (her face, an unread badge):
  *    on to the Gift, her chat
  *
@@ -19,7 +20,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
 import { FRIEND_MAP, friendHandle, friendSellValue, friendText } from '../game/friends';
-import { buyFriendWhy, friendCost, newSetCost } from '../game/friendShop';
+import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost } from '../game/friendShop';
+import { OBJECT_MAP, objectLabel, objectSellValue, objectText } from '../game/objects';
 import { SaveData, ShopStage } from '../game/types';
 import { RARITY, short } from '../theme';
 import { RichText } from './Chips';
@@ -50,8 +52,6 @@ export const C = {
 };
 export const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
 const RING_GRADIENT = ['#ffb36b', '#ff3d7f', '#a855f7'] as const;
-/** objects aren't in the game yet: the bar shows their (empty) slots */
-const OBJECT_SLOTS = 2;
 
 const SLOT = 38;
 const CARD_W = 148;
@@ -107,6 +107,42 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
   );
 }
 
+/** An object on offer, in a light shop look: the picture (border: its tier), its name and Buy. Tap it: what it does. */
+function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: string; onBuy: (id: string) => void; onTip: (a: Anchor) => void }) {
+  const ref = useRef<ViewRef>(null);
+  const o = save.shop!.objects!.find((x) => x.id === offerId)!;
+  const obj = OBJECT_MAP[o.object];
+  const why = buyObjectWhy(save, o.id);
+  const cost = objectCost(save, o.object);
+  return (
+    <Pressable
+      ref={ref}
+      style={[styles.card, styles.objCard]}
+      onPress={() => measureOrNull(ref, (a) => onTip(a ?? { x: 16, y: 520, w: CARD_W, h: CARD_H }))}
+      testID={`object-offer-${o.object}`}
+      accessibilityLabel={`${objectLabel(obj)}, ${RARITY[obj.tier].label}`}
+      accessibilityHint="Shows what this object does"
+    >
+      <View style={[styles.objPic, { borderColor: RARITY[obj.tier].color }]}>
+        <Text style={{ fontSize: AVATAR * 0.5 }}>{obj.emoji}</Text>
+      </View>
+      <Text style={styles.objName} numberOfLines={1}>{objectLabel(obj)}</Text>
+      <View style={{ flex: 1 }} />
+      {o.sold ? (
+        <View style={[styles.cardBtn, styles.boughtBtn]}>
+          <Text style={styles.objBtnText}>Bought ✓</Text>
+        </View>
+      ) : (
+        <Pressable onPress={() => !why && onBuy(o.id)} style={[styles.cardBtn, styles.buyBtn, !!why && { opacity: 0.45 }]} testID={`buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
+          <Text style={styles.objBtnText}>{why === 'No room: sell an object' ? 'Full' : 'Buy'} · </Text>
+          <Clout size={14} />
+          <Text style={styles.objBtnText}>{cost}</Text>
+        </Pressable>
+      )}
+    </Pressable>
+  );
+}
+
 /** The shop's top: your clout, and on to the night */
 /** The shop's top bar: your clout, and on to the night (left out where you can't go yet) */
 export function ShopTop({ save, onNight, nightTestID = 'start-night' }: { save: SaveData; onNight?: () => void; nightTestID?: string }) {
@@ -131,15 +167,23 @@ interface Props {
   onAdd: (offerId: string) => void;
   onSell: (index: number) => void;
   onNewSet: () => void;
+  onBuyObject?: (offerId: string) => void;
+  onSellObject?: (index: number) => void;
   onNext: () => void;
   onNight: () => void;
 }
 
-export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: Props) {
+export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onNext, onNight }: Props) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   const offers = (save.shop?.friends ?? []).filter((o) => FRIEND_MAP[o.friend]);
+  const objectOffers = (save.shop?.objects ?? []).filter((o) => OBJECT_MAP[o.object]);
+  const myObjects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
+  // a ring (friend i) or a square (object i) you tapped in the bar: Unfollow / Sell
   const [picked, setPicked] = useState<number | null>(null);
+  const [pickedObj, setPickedObj] = useState<number | null>(null);
+  const [objTip, setObjTip] = useState<{ id: string; anchor: Anchor } | null>(null);
+  const tipObject = objTip ? OBJECT_MAP[objectOffers.find((o) => o.id === objTip.id)?.object ?? ''] : null;
   // a card you tapped: what that friend does, in a tooltip pointing at it
   const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const tipFriend = tip ? FRIEND_MAP[offers.find((o) => o.id === tip.id)?.friend ?? ''] : null;
@@ -154,10 +198,17 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: P
       <ShopTop save={save} onNight={onNight} />
 
       {/* your bar: friends (rings) and objects (squares) */}
-      <Pressable onPress={() => setPicked(null)} style={styles.barWrap} testID="friend-shop-bar">
+      <Pressable
+        onPress={() => {
+          setPicked(null);
+          setPickedObj(null);
+        }}
+        style={styles.barWrap}
+        testID="friend-shop-bar"
+      >
         <View style={styles.barLabels}>
           <Text style={styles.label}>Following {following}/{b.friends.slots}</Text>
-          <Text style={styles.label}>Objects 0/{OBJECT_SLOTS}</Text>
+          <Text style={styles.label}>Objects {myObjects.length}/{b.objects.slots}</Text>
         </View>
         <View style={styles.bar}>
           {Array.from({ length: b.friends.slots }, (_, i) => {
@@ -189,7 +240,30 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: P
             );
           })}
           <View style={styles.divider} />
-          {Array.from({ length: OBJECT_SLOTS }, (_, i) => <View key={`obj-${i}`} style={styles.emptySquare} testID={`object-slot-${i}`} />)}
+          {Array.from({ length: b.objects.slots }, (_, i) => {
+            const id = myObjects[i];
+            if (!id) return <View key={`obj-${i}`} style={styles.emptySquare} testID={`object-slot-${i}`} />;
+            const obj = OBJECT_MAP[id];
+            return (
+              <View key={`obj-${i}`} style={styles.slot}>
+                <Pressable onPress={() => setPickedObj(pickedObj === i ? null : i)} accessibilityLabel={objectLabel(obj)} testID={`my-object-${i}`} style={[styles.square, pickedObj === i && styles.ringPicked]}>
+                  <Text style={{ fontSize: 18 }}>{obj.emoji}</Text>
+                </Pressable>
+                {pickedObj === i && (
+                  <Pressable
+                    style={styles.unfollow}
+                    onPress={() => {
+                      setPickedObj(null);
+                      onSellObject(i);
+                    }}
+                    testID={`sell-object-${i}`}
+                  >
+                    <Text style={styles.unfollowText} numberOfLines={1}>Sell +{objectSellValue(obj, b)}</Text>
+                  </Pressable>
+                )}
+              </View>
+            );
+          })}
         </View>
       </Pressable>
 
@@ -213,11 +287,18 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: P
         )}
         {save.friends.length >= b.friends.slots && <Text style={styles.hint}>Following 6: tap a ring up top to unfollow</Text>}
 
-        {/* the objects row: not in the game yet */}
+        {/* the objects on offer */}
         <Text style={styles.section}>Amazin' offer</Text>
-        <View style={styles.soon} testID="objects-soon">
-          <Text style={styles.soonText}>New objects for your phone, coming soon</Text>
-        </View>
+        {objectOffers.length === 0 ? (
+          <Text style={styles.none}>Sold out.</Text>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} testID="object-cards">
+            {objectOffers.map((o) => (
+              <ObjectCard key={o.id} save={save} offerId={o.id} onBuy={onBuyObject} onTip={(anchor) => setObjTip((t) => (t?.id === o.id ? null : { id: o.id, anchor }))} />
+            ))}
+          </ScrollView>
+        )}
+        {myObjects.length >= b.objects.slots && <Text style={styles.hint}>Objects full: tap a square up top to sell</Text>}
       </ScrollView>
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="friend-tip">
@@ -226,6 +307,16 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onNext, onNight }: P
             <Text style={styles.tipTitle}>{friendHandle(tipFriend)}</Text>
             <RichText text={friendText(tipFriend)} color="#fff" size={14} iconTypes />
             <Text style={[styles.tipRarity, { color: RARITY[tipFriend.rarity].color }]}>{RARITY[tipFriend.rarity].label}</Text>
+          </View>
+        )}
+      </Popover>
+
+      <Popover anchor={tipObject ? objTip!.anchor : null} onClose={() => setObjTip(null)} prefer="above" testID="object-tip">
+        {tipObject && (
+          <View style={styles.tip}>
+            <Text style={styles.tipTitle}>{objectLabel(tipObject)}</Text>
+            <RichText text={objectText(tipObject)} color="#fff" size={14} iconTypes />
+            <Text style={[styles.tipRarity, { color: RARITY[tipObject.tier].color }]}>{RARITY[tipObject.tier].label} · one use, at night</Text>
           </View>
         )}
       </Popover>
@@ -297,8 +388,14 @@ const styles = StyleSheet.create({
   tipRarity: { fontWeight: '700', fontSize: 12 },
   hint: { color: C.gold, fontWeight: '600', fontSize: 13, paddingHorizontal: 16, paddingTop: 10 },
 
-  soon: { marginHorizontal: 16, height: 120, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.empty, alignItems: 'center', justifyContent: 'center' },
-  soonText: { color: C.dim, fontWeight: '600', fontSize: 13 },
+  square: { width: SLOT, height: SLOT, borderRadius: 11, borderWidth: 2, borderColor: '#fff', backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  // the objects row: a light shop look (the game's colours, no stars or delivery)
+  objCard: { backgroundColor: '#f6f2fc' },
+  objPic: { width: AVATAR, height: AVATAR - 16, borderRadius: 12, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', marginBottom: 8 },
+  objName: { color: '#1c1828', fontWeight: '700', fontSize: 13, marginBottom: 2 },
+  buyBtn: { flexDirection: 'row', gap: 2, backgroundColor: C.gold },
+  boughtBtn: { backgroundColor: '#e3dcef' },
+  objBtnText: { color: '#1c1828', fontWeight: '800', fontSize: 14 },
 
   foot: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10 },
   footBtn: { flex: 1, height: 46, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },

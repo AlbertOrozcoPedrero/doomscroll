@@ -1,4 +1,5 @@
 import { FRIEND_MAP } from './friends';
+import { OBJECT_MAP } from './objects';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { newRun, newSave } from './economy';
 import { DEFAULT_LOCATION, isLocationId } from './locations';
@@ -46,11 +47,12 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
   });
 }
 
-/** Drops packs and friends the game doesn't have */
+/** Drops packs, friends and objects the game doesn't have */
 function withoutUnknownCards(s: SaveData): SaveData {
   return {
     ...s,
     friends: (s.friends ?? []).filter((id) => FRIEND_MAP[id]),
+    objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
     openPack: s.openPack && PACK_MAP[s.openPack.pack.id] ? s.openPack : s.openPack?.pack.id === 'prize' ? s.openPack : null,
     shop: s.shop ? { ...s.shop, packs: s.shop.packs.filter((p) => PACK_MAP[p.packId]) } : s.shop,
   };

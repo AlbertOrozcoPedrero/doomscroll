@@ -3,13 +3,17 @@
  * don't have yet, as a list. ADD one for its price (if your bar has room); SELL one of yours from the bar for
  * half. "New set" rolls a fresh set for clout (+1 more each time this morning). Then on to the shop (stage 2).
  *
+ * The same stage has a second row, "Amazin' offer": objects (objects.ts, balance `objects.offers`, 3), bought for
+ * their price while you have room. "New set" rolls both rows again.
+ *
  * The set is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
 import { runBalance } from './locations';
 import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, sellFriend } from './friends';
+import { addObject, addObjectWhy, OBJECT_MAP, objectPrice, OBJECTS, sellObject } from './objects';
 import { roundPrice } from './balance';
 import { rngFor, weightedPick } from './rng';
-import { FriendOffer, SaveData, ShopStage, ShopState } from './types';
+import { FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
 
 /** A set of friends you don't have, weighted by rarity (no repeats) */
 export function rollFriendOffers(save: SaveData, sets = 0): FriendOffer[] {
@@ -25,10 +29,25 @@ export function rollFriendOffers(save: SaveData, sets = 0): FriendOffer[] {
   return out;
 }
 
-/** The shop with its Friends stage filled in (a shop from before the stages gets one) */
+/** A row of different objects, weighted by tier (you can buy one you already hold) */
+export function rollObjectOffers(save: SaveData, sets = 0): ObjectOffer[] {
+  const b = runBalance(save);
+  const rng = rngFor(save.seed, 'objects', save.day, sets);
+  const pool = OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
+  const out: ObjectOffer[] = [];
+  while (out.length < b.objects.offers && pool.length) {
+    const o = weightedPick(rng, pool, pool.map((p) => b.objects.weight[p.tier]));
+    pool.splice(pool.indexOf(o), 1);
+    out.push({ id: `ob${save.day}-${sets}-${out.length}`, object: o.id, sold: false });
+  }
+  return out;
+}
+
+/** The shop with its Friends stage filled in (a shop from before the stages gets one; one from before objects, its row) */
 export function withFriendStage(save: SaveData, shop: ShopState): ShopState {
-  if (shop.friends) return shop;
-  return { ...shop, friends: rollFriendOffers(save, 0), friendSets: 0, stage: 'friends' };
+  if (shop.friends && shop.objects) return shop;
+  if (shop.friends) return { ...shop, objects: rollObjectOffers(save, shop.friendSets ?? 0) };
+  return { ...shop, friends: rollFriendOffers(save, 0), objects: rollObjectOffers(save, 0), friendSets: 0, stage: 'friends' };
 }
 
 export const shopStage = (save: Pick<SaveData, 'shop'>): ShopStage => save.shop?.stage ?? 'friends';
@@ -80,5 +99,35 @@ export function newFriendSet(save: SaveData): SaveData {
   if (save.clout < cost) return save;
   const sets = (save.shop.friendSets ?? 0) + 1;
   const paid = { ...save, clout: save.clout - cost };
-  return { ...paid, shop: { ...save.shop, friends: rollFriendOffers(paid, sets), friendSets: sets } };
+  return { ...paid, shop: { ...save.shop, friends: rollFriendOffers(paid, sets), objects: rollObjectOffers(paid, sets), friendSets: sets } };
 }
+
+// ——— the "Amazin' offer" row: objects ———
+
+/** What an object costs in the shop (0 on the Test difficulty) */
+export function objectCost(save: SaveData, objectId: string): number {
+  const b = runBalance(save);
+  const o = OBJECT_MAP[objectId];
+  return !o || b.shop.free ? 0 : objectPrice(o, b);
+}
+
+/** Why this object offer can't be bought right now (null = it can) */
+export function buyObjectWhy(save: SaveData, offerId: string): string | null {
+  const o = save.shop?.objects?.find((x) => x.id === offerId);
+  if (!o) return 'Gone';
+  if (o.sold) return 'Bought';
+  const why = addObjectWhy(save, o.object, runBalance(save));
+  if (why) return why;
+  return save.clout < objectCost(save, o.object) ? 'Not enough clout' : null;
+}
+
+/** BUY: the object joins the end of your objects and the offer is marked as bought */
+export function buyObject(save: SaveData, offerId: string): SaveData {
+  if (buyObjectWhy(save, offerId)) return save;
+  const o = save.shop!.objects!.find((x) => x.id === offerId)!;
+  const next = addObject({ ...save, clout: save.clout - objectCost(save, o.object) }, o.object, runBalance(save));
+  return { ...next, shop: { ...next.shop!, objects: next.shop!.objects!.map((x) => (x.id === offerId ? { ...x, sold: true } : x)) } };
+}
+
+/** SELL: the object at `index` of your bar goes for half its price */
+export const sellObjectAt = (save: SaveData, index: number): SaveData => sellObject(save, index, runBalance(save));
