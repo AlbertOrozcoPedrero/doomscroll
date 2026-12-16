@@ -165,7 +165,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     return v;
   };
   const busy = useRef(false);
-  const canSwipe = () => !A().isPaused() && !busy.current && !isPagerScrollLocked();
+  // a hand scoring holds the feed still (no swiping on, no looking away) until its moment has landed
+  const scoring = useRef(false);
+  const canSwipe = () => !A().isPaused() && !busy.current && !scoring.current && !isPagerScrollLocked();
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
@@ -203,6 +205,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const trackerRef = useRef<React.ComponentRef<typeof View>>(null);
   const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
   const [handQ, setHandQ] = useState<HandScore[]>([]);
+  scoring.current = handQ.length > 0;
   const [handPulse, setHandPulse] = useState(0);
   const handsSeen = useRef<number | null>(null);
   const [handFrom, setHandFrom] = useState<Point>({ x: 18, y: 160 });
@@ -222,7 +225,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           // a swipe that starts in the top bar never looks away from the phone
           // (where it started = where the finger is now minus how far it moved: y0 isn't set yet here)
           const startY = e.nativeEvent.pageY - g.dy;
-          const h = !A().isPaused() && startY > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
+          const h = !A().isPaused() && !scoring.current && startY > topRef.current && Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5;
           if (h) sideways.current = true;
           return h;
         },
@@ -258,7 +261,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         // looking: only the opposite way brings the phone back (phone on the right → ←)
         if (A().overlay === 'look') {
           if (dir !== A().lookDir) A().close();
-        } else A().look(dir);
+        } else if (!scoring.current) A().look(dir);
       }
       else if (e.key === 'Escape' && A().overlay === 'look') A().close();
     };

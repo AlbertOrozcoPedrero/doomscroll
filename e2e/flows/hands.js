@@ -55,6 +55,13 @@ module.exports = {
     }
     check('a liked post shows a small heart on its card', liked);
     check('a Poker scored', poker);
+    // while it scores, the feed holds still: a swipe (key or wheel) doesn't move on
+    const postNow = () => page.evaluate(() => [...document.querySelectorAll('[data-testid^="post-"]')].map((e) => e.getAttribute('data-testid')).filter((id) => /^post-\d+$/.test(id)).join(','));
+    const before = await postNow();
+    await page.keyboard.press('ArrowDown');
+    await page.mouse.wheel(0, 200);
+    await page.clock.runFor(400);
+    check('the feed does not scroll while a hand scores', (await postNow()) === before && before !== '');
     const earnedBefore = await p.text('hud-earned');
     // step through the moment; a screenshot at each stage (the frame before the total flies = the total)
     const save = async (name, buf) => { if (process.env.SHOTS) require('fs').writeFileSync(path.join(process.env.SHOTS, `hands-poker-${name}.png`), buf); };
