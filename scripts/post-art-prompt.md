@@ -151,6 +151,39 @@ Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide,
 ### Short animated clips (experiment, 2026-12-16)
 ChatGPT has no video tool and Sora is shut down. What works: one "Crea una imagen" message asking for a square sprite sheet, 3 columns × 2 rows, of 6 consecutive frames of one motion: identical camera, background and lighting, only the girl moves, frame 6 flows back into frame 1. Then play the frames in a loop with 0.1 s blends (about 0.4 s per frame, the last held longer). It costs about one picture. The first try is in reports/animations/ (freya-anim.webm, the frame sheet, and anim.html, which records the loop in Chrome to WebM through the receiver).
 
+12 frames in a 4×3 sheet loop much more smoothly than 6. The first 12-frame try (reports/animations/freya-squat-*) came out as a flat side view on a plain green wall; the prompt below asks for the full gym-scene style of her post pictures instead.
+
+#### Freya barbell squat, 12 frames (in the scene style)
+In Freya's project, start a new chat and attach her squat-rack picture (fitness/freya-02) and her sheet, then send:
+
+```
+fitness/freya-anim-squat: Create ONE square image (1:1): a sprite sheet of 12 animation frames, 4 columns × 3 rows, read left to right, top to bottom. Thin dark lines between the panels, no other borders, no text or numbers.
+
+STYLE: exactly the art style of the attached squat picture: clean anime cel shading, bold line art, warm skin, green-tinted gym with glowing ceiling lights, soft blurred windows, power rack uprights, kettlebells and a plyo box in the background. Freya as on her sheet: blonde messy high ponytail with a braid at the side and a green scrunchie, bright blue eyes, beauty mark under her left eye, green sports bra, black high-waist leggings with a green side stripe, black-and-green wristbands, white sneakers with green accents.
+
+CAMERA LOCKED: every panel is the same shot from the same fixed camera: front three-quarter view, full body, camera at hip height, the same background, lighting, rack and plates in exactly the same place. Only Freya and the barbell move. Her feet never move (shoulder width, toes slightly out). The barbell sits on her upper back, both hands on it, and moves straight up and down over her mid-foot. Same size, same scale, same position in every panel.
+
+HEADROOM: in every panel, keep the top 22% empty (ceiling and lights only); her head stays below it even when she stands tall.
+
+THE MOTION (one smooth back-squat rep that loops):
+1. Standing tall, knees straight, chest up, confident smirk at the viewer.
+2. Starts to break at hips and knees, a tiny bend.
+3. Quarter squat, hips pushing back.
+4. Thighs at about 45°, chest still proud.
+5. Almost parallel, focused look.
+6. Bottom: thighs parallel to the floor, knees over toes.
+7. Bottom, same depth, she winks at the viewer.
+8. Driving up, thighs at about 45°, determined grin.
+9. Half way up, hips rising.
+10. Quarter squat, almost standing.
+11. Nearly locked out, ponytail swinging slightly.
+12. Standing, just before frame 1, so that frame 12 flows straight back into frame 1.
+
+Each step is a small, even change from the one before; it must loop with no jump. Keep her an adult, flirty but tasteful.
+```
+
+Play it with reports/animations/squat.html (point it at the new sheet). Suggested holds in seconds: 0.35, 0.09, 0.09, 0.09, 0.09, 0.2, 0.25, 0.08, 0.08, 0.08, 0.08, 0.1 (slow down, pause with the wink, faster drive up).
+
 ### Every new girl goes everywhere the girls are listed
 User rule (2026-12-17): a new girl is added to every place that lists all the girls, not only the feed. Today that is:
 - her card in `scripts/post-art.ts` GIRLS (and her full card here);
@@ -164,6 +197,33 @@ Gift chat steps:
 2. `src/game/giftShop.ts` GIFT_GIRLS: id, name, handle, category.
 3. `src/components/GirlFace.tsx` GIRL_CUT: the cut-out, its aspect and her face centre and width.
 4. `src/components/GiftShop.tsx` LINES: her hello, 3 answers and lines, in her personality.
+
+#### Freya squat, take 2: closer, from above, more dynamic
+Take 1 (freya-squat-gym-*) ran in order, but her head broke the headroom and the shot felt static. Sent as a follow-up in the same chat:
+
+```
+fitness/freya-anim-squat-2: Same idea, new take. Create ONE square image (1:1): a sprite sheet of 12 animation frames, 4 columns × 3 rows, read left to right, top to bottom. Thin dark lines between the panels, no text or numbers. Same art style, same Freya and the same green gym as before.
+
+CAMERA LOCKED, NEW ANGLE: a high camera, about 1 metre above her head and in front of her, slightly to one side, looking down at her at about 35°. Closer than before: she fills the panel, her sneakers at the bottom edge, the barbell and plates crossing the panel wide. Background (rubber floor, plates, the rack feet, a plyo box) seen from above. Identical camera, background and lighting in every panel; only Freya and the barbell move. Her feet never move.
+
+HEADROOM: the top 25% of every panel is only floor and gym background, never her hair or head. Standing (frames 1, 12) her hair top is about 27% down; at the bottom her head is about 45% down.
+
+THE MOTION, one back-squat rep that loops, full of energy:
+1. Standing tall, looking up into the camera with a confident smirk.
+2. Starts down, a tiny bend, eyes still on the camera.
+3. Quarter squat, hips back, ponytail starting to swing.
+4. Half squat, chest proud, a strand of hair falls across her face.
+5. Almost parallel, focused, a drop of sweat on her temple.
+6. Bottom: thighs parallel, the bar bends slightly with the weight, a puff of chalk dust from her hands.
+7. Bottom, same depth, she winks up at the camera.
+8. Explosive drive up, determined grin, ponytail flying down behind her, small speed lines around her.
+9. Half way up, hips rising fast, the plates swing a little.
+10. Quarter squat, almost standing, ponytail swinging back up.
+11. Nearly locked out, a proud exhale.
+12. Standing, a small satisfied smile, just before frame 1, so frame 12 flows straight back into frame 1.
+
+Each step is an even change from the one before; it must loop with no jump. Keep her an adult, flirty but tasteful.
+```
 
 ### ChatGPT projects (2026-12-17)
 Each girl has her own ChatGPT project (Freya, Rin, Kaede, Nia, Hana, Yara, Pip, Sol) holding her chats. Start a new chat inside her project every ~8–10 pictures, before quality drifts: attach her sheet, paste the master prompt + her card, and say which picture to start from.

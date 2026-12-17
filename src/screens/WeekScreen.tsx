@@ -1,16 +1,21 @@
 import { useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { BottomSheet } from '../components/BottomSheet';
 import { DeckView } from '../components/DeckCards';
-import { locationOf } from '../game/locations';
-import { LOCATION_ICON } from '../components/scenes/LocationScene';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Brain, Icon, IconText } from '../components/Icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RichText } from '../components/Chips';
+import { C, GradientButton } from '../components/FriendShop';
+import { Brain, Clout, Icon, IconText } from '../components/Icons';
+import { GIRL_ART } from '../components/postArt.generated';
+import { LOCATION_ICON } from '../components/scenes/LocationScene';
 import { nightTarget } from '../game/engine';
+import { giftGirl, giftSelfie } from '../game/giftShop';
+import { locationOf } from '../game/locations';
 import { BOSS_MAP, BOSS_TIER_COLOR, bossFor, bossTier, describeBuff, describeSkipReward, NIGHTS_PER_WEEK, skipRewardFor, WEEKDAYS, weekOf, weekStartDay } from '../game/run';
 import { BossId, SaveData } from '../game/types';
-import { colors, short } from '../theme';
+import { short } from '../theme';
 
 interface Props {
   save: SaveData;
@@ -19,38 +24,87 @@ interface Props {
   onExit: () => void;
 }
 
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const RING = ['#ffb36b', '#ff3d7f', '#a855f7'] as const;
+const PLAYED = '#3ddc84';
+/** lighter boss colours, for text on the dark background */
+const BOSS_TEXT = { minor: '#ffb066', major: '#ff7b7b' } as const;
+
 /** Your most-seen / most-liked categories this week (what the memory bosses will punish). */
 function WeekMemory({ save, liked }: { save: SaveData; liked: boolean }) {
   const counts = (liked ? save.weekLiked : save.weekSeen) ?? {};
   const top = (Object.entries(counts) as [string, number][]).sort((a, z) => z[1] - a[1]).slice(0, 3);
-  if (!top.length) return <Text style={styles.help}>Nothing {liked ? 'liked' : 'seen'} this week yet.</Text>;
+  if (!top.length) return <Text style={styles.dim}>Nothing {liked ? 'liked' : 'seen'} this week yet.</Text>;
   return (
-    <View style={{ gap: 4, marginTop: 4 }} testID="week-memory">
-      <Text style={styles.help}>Your week so far ({liked ? 'liked' : 'seen'}):</Text>
+    <View style={styles.memory} testID="week-memory">
+      <Text style={styles.dim}>{liked ? 'Liked' : 'Seen'} so far:</Text>
       {top.map(([type, n]) => (
-        <RichText key={type} text={`[type:${type}] ×${n}`} size={13} />
+        <RichText key={type} text={`[type:${type}] ×${n}`} size={12} />
       ))}
     </View>
   );
 }
 
-/** One weekend boss: Saturday (minor, orange) or Sunday (red). */
-function BossBlock({ save, id, label, tonight }: { save: SaveData; id: BossId; label: string; tonight: boolean }) {
+/** One weekend boss as a row: its tier colour on the ring, what it does under its name. */
+function BossRow({ save, id, label, tonight }: { save: SaveData; id: BossId; label: string; tonight: boolean }) {
   const boss = BOSS_MAP[id];
   const color = BOSS_TIER_COLOR[boss.tier];
   return (
-    <View style={[styles.bossBlock, { borderColor: color }, tonight && { backgroundColor: `${color}22` }]} testID={`boss-${boss.tier}`}>
-      <Text style={[styles.bossKicker, { color }]}>{tonight ? `Tonight · ${label}` : label}</Text>
-      <IconText style={styles.bossName}>
-        {boss.icon} {boss.name}
-      </IconText>
-      <RichText text={boss.description} size={13} />
-      {boss.memory && <WeekMemory save={save} liked={boss.memory === 'liked'} />}
+    <View style={[styles.boss, tonight && { borderWidth: 1.5, borderColor: color }]} testID={`boss-${boss.tier}`}>
+      <View style={[styles.bossRing, { borderColor: color }]}>
+        <IconText style={styles.bossIcon}>{boss.icon}</IconText>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.bossName}>{boss.name}</Text>
+        <Text style={[styles.bossLabel, { color: BOSS_TEXT[boss.tier] }]}>{tonight ? `Tonight · ${label}` : label}</Text>
+        <RichText text={boss.description} size={12} color={C.dim} />
+        {boss.memory && <WeekMemory save={save} liked={boss.memory === 'liked'} />}
+      </View>
     </View>
   );
 }
 
-/** Before each night: where you are in the run, your 🧠 and tonight's target, the weekend bosses, Skip, then the location's start button ("Go to bed", "Catch the night bus"…). */
+/** The week as seven story bars: each day's target under its bar, a white arrow over tonight. */
+function WeekBars({ save }: { save: SaveData }) {
+  const weekStart = weekStartDay(weekOf(save.day));
+  return (
+    <View style={styles.bars} testID="week-days">
+      {WEEKDAYS.map((label, i) => {
+        const d = weekStart + i;
+        const rec = save.history[d - 1];
+        const isToday = d === save.day;
+        const tier = bossTier(d);
+        const bar = tier ? BOSS_TIER_COLOR[tier] : rec === 'played' ? '#fff' : rec === 'skipped' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.25)';
+        const numColor = isToday ? '#fff' : rec === 'played' ? PLAYED : rec === 'skipped' ? C.dim : tier ? BOSS_TEXT[tier] : '#e6e0f5';
+        return (
+          <View key={label} style={styles.barCol} testID={`day-${d}`}>
+            {isToday && (
+              <Svg width={14} height={9} viewBox="0 0 14 9" style={styles.arrow} testID="week-today">
+                <Path d="M0 0h14L7 9z" fill="#fff" />
+              </Svg>
+            )}
+            {isToday && !tier ? (
+              <LinearGradient colors={['#ff3d7f', '#a855f7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.bar} />
+            ) : (
+              <View style={[styles.bar, { backgroundColor: bar }]} />
+            )}
+            <Text style={[styles.barDay, isToday && { fontWeight: '800', color: '#fff' }, tier && !isToday && { color: BOSS_TEXT[tier] }]}>{label}</Text>
+            <Text style={[styles.barNum, { color: numColor }, isToday && { fontWeight: '800' }, rec === 'skipped' && styles.struck]}>
+              {short(nightTarget(save, d))}
+              {rec === 'played' ? ' ✓' : ''}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Before each night, as a story: the selfie she sent in this morning's Gift chat fills the screen (the day
+ * already moved on, so it's the same girl and picture; on a night with no chat, the one she would have sent),
+ * the week as story bars, tonight's 🧠 target, the weekend bosses, then Skip / Your feed / the location's start button.
+ */
 export function WeekScreen({ save, onPlay, onSkip }: Props) {
   const insets = useSafeAreaInsets();
   const day = save.day;
@@ -61,113 +115,101 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
   const saturdayBoss = bossFor(save, satDay)!;
   const sundayBoss = bossFor(save, sunDay)!;
   const tonightTier = bossTier(day);
-  const tonightBoss = bossFor(save, day);
   const reward = describeSkipReward(skipRewardFor(save));
   const target = nightTarget(save, day);
+  const loc = locationOf(save);
+  const pics = GIRL_ART[giftGirl(save).id] ?? [];
+  const selfie = pics[giftSelfie(save, pics.length)];
   const [deckOpen, setDeckOpen] = useState(false);
 
   return (
     <View style={styles.root}>
-      {/* fixed header: the week, your clout and tonight's target never scroll away */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]} testID="week-header">
-      <Text style={styles.weekLabel}>Week {week}</Text>
-      {/* The week at a glance: played = green, tonight = purple, Saturday orange / Sunday red */}
-      <View style={styles.days} testID="week-days">
-        {WEEKDAYS.map((label, i) => {
-          const d = weekStart + i;
-          const rec = save.history[d - 1];
-          const isToday = d === day;
-          const tier = bossTier(d);
-          const boss = bossFor(save, d);
-          return (
-            <View
-              key={label}
-              style={[styles.day, tier && { borderWidth: 1.5, borderColor: BOSS_TIER_COLOR[tier] }, rec === 'played' && styles.dayPlayed, rec === 'skipped' && styles.daySkipped, isToday && styles.dayToday]}
-              testID={`day-${d}`}
-            >
-              <Text style={[styles.dayLabel, (isToday || rec) && { color: '#fff' }]}>{label}</Text>
-              <IconText style={styles.dayIcon}>{rec === 'played' ? '✓' : rec === 'skipped' ? '⏭' : boss ? BOSS_MAP[boss].icon : isToday ? '●' : '·'}</IconText>
-              <View style={styles.dayTargetRow}>
-                <Brain size={11} />
-                <Text style={styles.dayTarget}>{short(nightTarget(save, d))}</Text>
-              </View>
+      {selfie !== undefined && <Image source={selfie} style={styles.selfie} resizeMode="cover" testID="week-selfie" />}
+      <LinearGradient
+        colors={['rgba(15,11,25,0.8)', 'rgba(15,11,25,0)', 'rgba(15,11,25,0)', 'rgba(15,11,25,0.92)', C.bg]}
+        locations={[0, 0.22, 0.36, 0.6, 0.8]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]} testID="week-header">
+        <WeekBars save={save} />
+        <View style={styles.head}>
+          <LinearGradient colors={RING} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.ring}>
+            <View style={styles.ringFace}>
+              <Icon name={LOCATION_ICON[loc.id]} size={16} color="#fff" shadow={false} />
             </View>
-          );
-        })}
-      </View>
-
-      {/* Your dopamine and tonight's target */}
-      <View style={styles.statsRow}>
-        <View style={styles.stat} testID="week-dopamine">
-          <Text style={styles.statLabel}>Clout · for the shop</Text>
-          <IconText style={styles.statValue}>👑 {short(save.clout)}</IconText>
-        </View>
-        <View style={[styles.stat, tonightTier && { borderWidth: 2, borderColor: BOSS_TIER_COLOR[tonightTier] }]} testID="tonight-card">
-          <IconText style={styles.statLabel}>{tonightTier === 'major' ? '⚠️ Boss night' : tonightTier === 'minor' ? '⚠️ Saturday boss' : 'Tonight’s target'}</IconText>
-          <IconText style={[styles.statValue, { color: colors.dopamine }]} testID="tonight-target">🧠 {short(target)}</IconText>
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>
+              Week {week} · {DAY_NAMES[day - weekStart]}
+            </Text>
+            <Text style={styles.sub}>{loc.name}</Text>
+          </View>
+          <View style={styles.clout} testID="week-dopamine">
+            <Clout size={16} />
+            <Text style={styles.cloutText}>{short(save.clout)}</Text>
+          </View>
         </View>
       </View>
-      </View>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: 10, paddingBottom: 16 }]}>
-      <Text style={styles.help}>Reach tonight’s target before you fall asleep or your phone dies.</Text>
 
-      {save.nextNightBuffs.length > 0 && (
-        <View style={[styles.card, { gap: 4 }]}>
-          <Text style={styles.cardKicker}>Tonight’s bonus</Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* tonight */}
+        <View style={styles.tonight} testID="tonight-card">
+          <Text style={styles.kicker}>{tonightTier === 'major' ? 'Boss night' : tonightTier === 'minor' ? 'Saturday boss' : 'Tonight’s target'}</Text>
+          <View style={styles.targetRow}>
+            <Brain size={40} />
+            <Text style={styles.target} testID="tonight-target">
+              {target.toLocaleString('en-US')}
+            </Text>
+          </View>
+          <Text style={styles.help}>Reach it before you fall asleep or your phone dies.</Text>
           {save.nextNightBuffs.map((bf, i) => (
-            <View key={i} style={styles.buffRow}>
-              <IconText style={styles.cardText}>✨</IconText>
+            <View key={i} style={styles.bonus}>
+              <IconText style={styles.bonusIcon}>✨</IconText>
               <RichText text={describeBuff(bf)} size={13} />
             </View>
           ))}
         </View>
-      )}
 
-      {/* Skip */}
-      {!tonightTier && (
-        <View style={styles.card} testID="skip-card">
-          <Text style={styles.cardKicker}>Or skip tonight</Text>
-          <View style={styles.rewardRow}>
-            <IconText style={styles.rewardIcon}>{reward.icon}</IconText>
-            <RichText text={reward.text} size={14} />
-          </View>
-          <Pressable style={styles.skip} onPress={onSkip} testID="skip-night">
-            <IconText style={styles.skipText}>⏭ Skip</IconText>
-          </Pressable>
+        {/* this weekend */}
+        <View style={{ gap: 8 }} testID="boss-card">
+          <BossRow save={save} id={saturdayBoss} label="Saturday" tonight={day === satDay} />
+          <BossRow save={save} id={sundayBoss} label="Sunday boss" tonight={day === sunDay} />
         </View>
-      )}
 
+        {/* skip (not on boss nights) and your feed */}
+        <View style={styles.actions}>
+          {!tonightTier ? (
+            <Pressable style={styles.action} onPress={onSkip} testID="skip-night">
+              <Text style={styles.actionText}>Skip</Text>
+              <View testID="skip-card">
+                <RichText text={`${reward.icon} ${reward.text}`} size={11} color={C.gold} center />
+              </View>
+            </Pressable>
+          ) : (
+            <View style={[styles.action, { opacity: 0.6 }]}>
+              <Text style={styles.actionText}>No skipping</Text>
+              <Text style={styles.actionSub}>Boss nights can’t be skipped</Text>
+            </View>
+          )}
+          {!!save.deck?.length && (
+            <Pressable style={styles.action} onPress={() => setDeckOpen(true)} testID="week-deck">
+              <Text style={styles.actionText}>Your feed</Text>
+              <Text style={styles.actionSub}>{save.deck.length} posts</Text>
+            </Pressable>
+          )}
+        </View>
+      </ScrollView>
 
-      {/* Your deck, "Your feed" in the UI (between nights too): tap to see it */}
-      {!!save.deck?.length && (
-        <Pressable style={[styles.card, styles.deckCard]} onPress={() => setDeckOpen(true)} testID="week-deck">
-          <Icon name="cards" size={22} color={colors.text} shadow={false} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardKicker}>Your feed</Text>
-            <Text style={styles.cardText}>Every post you can scroll, and what each one has</Text>
-          </View>
-          <Text style={styles.deckSee}>See</Text>
-        </Pressable>
-      )}
-
-      {/* This weekend's bosses (tonight's is highlighted) */}
-      <View style={[styles.card, { gap: 8 }]} testID="boss-card">
-        <Text style={styles.cardKicker}>This weekend</Text>
-        <BossBlock save={save} id={saturdayBoss} label="Saturday" tonight={tonightBoss === saturdayBoss && day === satDay} />
-        <BossBlock save={save} id={sundayBoss} label="Sunday boss" tonight={day === sunDay} />
-        <Text style={styles.help}>Boss nights can’t be skipped.</Text>
-      </View>
-
-    </ScrollView>
-      {/* the last action, pinned to the bottom so it's never pushed off screen */}
+      {/* the location's start button, pinned to the bottom */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <Pressable style={styles.play} onPress={onPlay} testID="play-night">
-          <View style={styles.playRow}>
-            <Icon name={LOCATION_ICON[locationOf(save).id]} size={22} color="#fff" shadow={false} />
-            <Text style={styles.playText}>{locationOf(save).goLabel}</Text>
-          </View>
-        </Pressable>
+        <GradientButton onPress={onPlay} style={styles.play} testID="play-night" label={loc.goLabel}>
+          <Icon name={LOCATION_ICON[loc.id]} size={22} color="#fff" shadow={false} />
+          <Text style={styles.playText}>{loc.goLabel}</Text>
+        </GradientButton>
       </View>
+
       <BottomSheet visible={deckOpen} onClose={() => setDeckOpen(false)} testID="week-deck-sheet">
         <Text style={styles.deckTitle}>Your feed</Text>
         <DeckView deck={save.deck ?? []} save={save} testID="week-deck-view" />
@@ -177,40 +219,50 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  content: { paddingHorizontal: 18, gap: 10 },
-  header: { paddingHorizontal: 18, paddingBottom: 10, gap: 10, backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
-  days: { flexDirection: 'row', gap: 5, marginTop: 6 },
-  day: { flex: 1, alignItems: 'center', backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 8, gap: 2 },
-  dayToday: { backgroundColor: colors.accent2 },
-  dayPlayed: { backgroundColor: 'rgba(61,220,132,0.28)' },
-  daySkipped: { backgroundColor: 'rgba(61,220,132,0.14)' },
-  statsRow: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 2 },
-  statLabel: { color: colors.textDim, fontWeight: '900', fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
-  statValue: { color: colors.text, fontSize: 26, fontWeight: '900' },
-  bossBlock: { borderWidth: 1.5, borderRadius: 12, padding: 10, gap: 3 },
-  bossKicker: { fontWeight: '900', fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' },
-  dayLabel: { color: colors.textDim, fontWeight: '800', fontSize: 11 },
-  dayIcon: { color: colors.text, fontSize: 16, fontWeight: '900' },
-  weekLabel: { color: colors.textDim, fontWeight: '800', fontSize: 13, letterSpacing: 0.5, marginBottom: -4 },
-  dayTargetRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-  dayTarget: { color: colors.textDim, fontSize: 10, fontVariant: ['tabular-nums'] },
-  help: { color: colors.textDim, fontSize: 11 },
-  card: { backgroundColor: colors.surface, borderRadius: 18, padding: 14, gap: 5 },
-  cardKicker: { color: colors.textDim, fontWeight: '900', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
-  cardText: { color: colors.text, fontSize: 14 },
-  bossName: { color: colors.text, fontSize: 20, fontWeight: '900' },
-  buffRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rewardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface2, borderRadius: 12, padding: 10, marginTop: 4 },
-  rewardIcon: { fontSize: 26 },
-  footer: { paddingHorizontal: 18, paddingTop: 10, backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
-  play: { backgroundColor: colors.accent, borderRadius: 26, paddingVertical: 14, alignItems: 'center' },
-  playText: { color: '#fff', fontWeight: '900', fontSize: 17 },
-  playRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  skip: { backgroundColor: 'rgba(124,92,255,0.22)', borderRadius: 26, paddingVertical: 12, alignItems: 'center', marginTop: 6, borderWidth: 2, borderColor: colors.accent2 },
-  skipText: { color: '#fff', fontWeight: '900', fontSize: 15 },
-  deckCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  deckSee: { color: colors.accent, fontWeight: '900', fontSize: 14 },
-  deckTitle: { color: colors.text, fontWeight: '900', fontSize: 20, marginBottom: 10 },
+  root: { flex: 1, backgroundColor: C.bg },
+  selfie: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  top: { paddingHorizontal: 12, gap: 12 },
+
+  bars: { flexDirection: 'row', gap: 4, paddingTop: 12 },
+  barCol: { flex: 1, alignItems: 'center', gap: 4 },
+  arrow: { position: 'absolute', top: -13 },
+  bar: { alignSelf: 'stretch', height: 3, borderRadius: 2 },
+  barDay: { color: '#e6e0f5', fontWeight: '600', fontSize: 11 },
+  barNum: { fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
+  struck: { textDecorationLine: 'line-through' },
+
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ring: { width: 36, height: 36, borderRadius: 18, padding: 2 },
+  ringFace: { flex: 1, borderRadius: 16, borderWidth: 2, borderColor: C.bg, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  sub: { color: '#e6e0f5', fontSize: 12 },
+  clout: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(15,11,25,0.6)', borderRadius: 18, paddingHorizontal: 11, paddingVertical: 6 },
+  cloutText: { color: C.gold, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] },
+
+  scroll: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 12, paddingTop: 24, gap: 14 },
+  tonight: { alignItems: 'center', gap: 2, paddingHorizontal: 8 },
+  kicker: { color: '#e6e0f5', fontWeight: '700', fontSize: 13 },
+  targetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  target: { color: C.gold, fontWeight: '800', fontSize: 60, letterSpacing: -2, fontVariant: ['tabular-nums'] },
+  help: { color: '#cfc6ef', fontSize: 13, textAlign: 'center' },
+  bonus: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: 'rgba(255,210,63,0.14)', borderWidth: 1, borderColor: 'rgba(255,210,63,0.4)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  bonusIcon: { fontSize: 13 },
+
+  boss: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(28,24,40,0.92)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  bossRing: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  bossIcon: { fontSize: 16 },
+  bossName: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  bossLabel: { fontWeight: '700', fontSize: 12 },
+  memory: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
+  dim: { color: C.dim, fontSize: 12 },
+
+  actions: { flexDirection: 'row', gap: 8 },
+  action: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', paddingVertical: 6, paddingHorizontal: 8, gap: 1 },
+  actionText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  actionSub: { color: C.dim, fontSize: 11 },
+
+  footer: { paddingHorizontal: 12, paddingTop: 8 },
+  play: { height: 54, borderRadius: 14, overflow: 'hidden' },
+  playText: { color: '#fff', fontWeight: '800', fontSize: 17, marginLeft: 6 },
+  deckTitle: { color: '#fff', fontWeight: '900', fontSize: 20, marginBottom: 10 },
 });
