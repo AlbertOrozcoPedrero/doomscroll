@@ -5,6 +5,7 @@ import { Children, memo, useEffect, useRef, useState } from 'react';
 import { Animated, GestureResponderEvent, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { POST_ART } from './postArt.generated';
 import { artPick } from '../game/postArt';
+import { FEED_ICON } from './DeckCards';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
@@ -48,13 +49,22 @@ interface Props {
   /** Seen hands: the chain's photo strip, centred at 60% of the post's height (the post on screen only) */
   handSlot?: (slotWidth: number) => React.ReactNode;
   onOptions: () => void;
+  /** Opens your feed (the button under Like) */
+  onFeed?: () => void;
 }
 
-/** The post's background picture: its slot in tonight's pile for its category (none: no slot, or no pictures yet) */
-export function postArt(post: Pick<Post, 'art' | 'type'>): number | undefined {
-  const list = POST_ART[post.type];
-  if (!post.art || !list?.length) return undefined;
-  return list[artPick(post.art, post.type, list.length)];
+/** Which of its category's pictures the post shows: the one it kept, else its slot in tonight's pile (undefined: none) */
+export function postArtIndex(post: Pick<Post, 'art' | 'pic' | 'type'>): number | undefined {
+  const count = POST_ART[post.type]?.length ?? 0;
+  if (!count) return undefined;
+  if (post.pic !== undefined) return post.pic % count;
+  return post.art ? artPick(post.art, post.type, count) : undefined;
+}
+
+/** The post's background picture (none: no slot, or no pictures yet) */
+export function postArt(post: Pick<Post, 'art' | 'pic' | 'type'>): number | undefined {
+  const i = postArtIndex(post);
+  return i === undefined ? undefined : POST_ART[post.type]![i];
 }
 
 const RAIL_W = 48;
@@ -500,7 +510,7 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like (per-night), then options. */}
+      {/* Right column: like (per-night), your feed, then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
         {/* its edition (Rare / Trending / Viral): a glowing eye and its bonus, above the heart; not a button */}
         {!promo && <ViewsMeter rarity={post.rarity} />}
@@ -509,6 +519,7 @@ function PostCardBase(p: Props) {
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
           </>
         )}
+        {p.onFeed && <RailButton icon={FEED_ICON} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 

@@ -100,6 +100,8 @@ export interface PostArt {
   seed: number;
   /** the post's place in its category's pile tonight */
   slot: number;
+  /** pictures kept by other posts of its category (their `pic`): left out of the pile */
+  skip?: number[];
 }
 
 export interface DeckCard {
@@ -110,6 +112,11 @@ export interface DeckCard {
   seal?: SealId;
   /** Its filter (Balatro's Enhancements), at most one */
   filter?: FilterId;
+  /**
+   * Its own picture, kept for the rest of the run: the one it showed when it got its first layer (an index in its
+   * category's pictures, postArt.generated). None: a plain post, a new picture from tonight's pile every time.
+   */
+  pic?: number;
 }
 
 /**
@@ -176,6 +183,8 @@ export interface Post {
   filter?: FilterId;
   /** Its background picture's slot in tonight's pile (postArt.ts; none: no deck card, the plain gradient) */
   art?: PostArt;
+  /** Its deck card's own picture (DeckCard.pic): shown instead of a slot in the pile */
+  pic?: number;
   /** Sparkle: what the luck gave when it was seen */
   sparkled?: { mult?: boolean; clout?: number };
   /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */

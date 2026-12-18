@@ -146,3 +146,36 @@ describe('clout at night', () => {
     expect(screen.getByTestId('hud-clout-tonight')).toHaveTextContent('+3');
   });
 });
+
+describe('Your feed: one grid, counts that filter, kept pictures', () => {
+  it('each category starts with its icon; a post with its own picture comes first; a count shows only its category', async () => {
+    const save = makeSave();
+    const deck = edit(edit(save.deck, ['fitness-3'], { rarity: 'viral', pic: 2 }), ['fitness-1'], { seal: 'duet' });
+    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    await show(save, store);
+    const fitness = deck.filter((c) => c.type === 'fitness').length;
+    // the order in the grid: the icon, then the post with its picture, then the one with a layer, then the plain ones
+    const ids = screen.getAllByTestId(/^deck-view-(fitness$|card-fitness-\d+$)/).map((v) => v.props.testID);
+    expect(ids.slice(0, 3)).toEqual(['deck-view-fitness', 'deck-view-card-fitness-3', 'deck-view-card-fitness-1']);
+    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`${deck.length} posts · 1 with their own picture`);
+
+    await fireEvent.press(screen.getByTestId('deck-view-count-fitness'));
+    expect(screen.queryByTestId('deck-view-pets')).toBeNull();
+    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`Fitness · ${fitness} posts · 1 with their own picture`);
+    // again: all
+    await fireEvent.press(screen.getByTestId('deck-view-count-fitness'));
+    expect(screen.getByTestId('deck-view-pets')).toBeTruthy();
+  });
+});
+
+describe('the Your feed button under Like', () => {
+  it('opens your feed during the night', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets' }) });
+    await show(save, store);
+    await fireEvent.press(rail('feed-button'));
+    expect(store.getState().overlay).toBe('feed');
+    await act(async () => void jest.advanceTimersByTime(400));
+    expect(screen.getByTestId('night-feed-view')).toBeTruthy();
+  });
+});

@@ -23,7 +23,9 @@ import { HandScoreLayer, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
 import { chainPostId } from '../game/hands';
-import { PostCard, postArt } from '../components/PostCard';
+import { PostCard, postArt, postArtIndex } from '../components/PostCard';
+import { FeedSheet } from '../components/DeckCards';
+import { dealtThisPass } from '../game/deck';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
@@ -364,6 +366,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     () => ({
       like: () => A().like(),
       options: () => A().open('options'),
+      feed: () => A().open('feed'),
     }),
     [A],
   );
@@ -478,6 +481,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             footer={comboFooter}
             handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
             onOptions={postActions.options}
+            onFeed={postActions.feed}
             onPlay={p.playable ? () => A().play() : undefined}
           />
         )}
@@ -510,7 +514,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friends={save.friends}
             objects={save.objects ?? []}
             objectWhy={(id) => objectWhys[id] ?? null}
-            onUseObject={(i) => A().applyObject(i)}
+            onUseObject={(i) => A().applyObject(i, night.posts[night.index] ? postArtIndex(night.posts[night.index]) : undefined)}
             clout={save.clout}
             topInset={insets.top}
             hideBanner={effectsLayout === 'bento'}
@@ -565,6 +569,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         />
       )}
 
+      <FeedSheet visible={overlay === 'feed'} onClose={() => A().close()} deck={night.deck ?? save.deck} save={save} seen={dealtThisPass(night)} testID="night-feed" />
       <NightOptions
         visible={overlay === 'options'}
         save={save}

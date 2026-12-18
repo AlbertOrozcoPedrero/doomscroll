@@ -11,6 +11,10 @@
  *            pictures as cards (fitness: 24 pictures, 13 cards).
  *
  * Adding pictures changes which picture a slot shows, never the posts themselves (the sim and tests don't see it).
+ *
+ *   kept     a post that gets its first layer (rarity, hashtag or filter) keeps the picture it showed then, for the
+ *            rest of the run (DeckCard.pic). Kept pictures leave their category's pile (PostArt.skip), so plain
+ *            posts don't show them; if every picture is kept, plain posts go through them all again.
  */
 import { rngFor } from './rng';
 import { DeckCard, PostArt, TypeId } from './types';
@@ -22,7 +26,7 @@ export function artSlot(deck: DeckCard[], card: DeckCard, loop: number): number 
   return rank < 0 ? null : loop * same.length + rank;
 }
 
-/** Which of `count` pictures slot `art.slot` shows: its place in tonight's shuffled pile for the category, round and round */
+/** Which of `count` pictures slot `art.slot` shows: its place in tonight's shuffled pile for the category (kept pictures left out), round and round */
 export function artPick(art: PostArt, type: TypeId, count: number): number {
   if (count <= 0) return -1;
   const order = Array.from({ length: count }, (_, i) => i);
@@ -31,5 +35,20 @@ export function artPick(art: PostArt, type: TypeId, count: number): number {
     const k = Math.floor(r() * (i + 1));
     [order[i], order[k]] = [order[k], order[i]];
   }
-  return order[art.slot % count];
+  const skip = new Set(art.skip ?? []);
+  const free = skip.size ? order.filter((i) => !skip.has(i)) : order;
+  const pile = free.length ? free : order;
+  return pile[art.slot % pile.length];
+}
+
+/** A plain post: no rarity, hashtag or filter */
+export const isPlain = (c: Pick<DeckCard, 'rarity' | 'seal' | 'filter'>) => c.rarity === 'common' && !c.seal && !c.filter;
+
+/** The pictures kept by the posts of this category (left out of its pile) */
+export const keptPics = (deck: DeckCard[], type: TypeId): number[] => deck.filter((c) => c.type === type && c.pic !== undefined).map((c) => c.pic!);
+
+/** The card after a change: if it just got its first layer, it keeps `pic` (the picture it was showing) */
+export function keepPic(before: DeckCard, after: DeckCard, pic: number | undefined): DeckCard {
+  if (pic === undefined || pic < 0 || after.pic !== undefined || !isPlain(before) || isPlain(after)) return after;
+  return { ...after, pic };
 }

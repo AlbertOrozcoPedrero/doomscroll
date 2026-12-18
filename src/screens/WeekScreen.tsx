@@ -3,8 +3,7 @@ import { Image, ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, 
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { BottomSheet } from '../components/BottomSheet';
-import { DeckView } from '../components/DeckCards';
+import { FEED_ICON, FeedSheet } from '../components/DeckCards';
 import { RichText } from '../components/Chips';
 import { C, GradientButton } from '../components/FriendShop';
 import { Brain, Clout, Icon, IconText } from '../components/Icons';
@@ -263,9 +262,12 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
             </View>
           )}
           {!!save.deck?.length && (
-            <Pressable style={[styles.cell, styles.action]} onPress={() => setDeckOpen(true)} testID="week-deck">
-              <Text style={styles.actionText}>Your feed</Text>
-              <Text style={styles.actionSub}>{save.deck.length} posts</Text>
+            <Pressable style={[styles.cell, styles.action, styles.feedBtn]} onPress={() => setDeckOpen(true)} testID="week-deck">
+              <Icon name={FEED_ICON} size={22} color="#fff" shadow={false} />
+              <View style={{ alignItems: 'flex-start' }}>
+                <Text style={styles.actionText}>Your feed</Text>
+                <Text style={styles.actionSub}>{save.deck.length} posts</Text>
+              </View>
             </Pressable>
           )}
         </View>
@@ -291,10 +293,7 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
           />
         )}
       </Popover>
-      <BottomSheet visible={deckOpen} onClose={() => setDeckOpen(false)} testID="week-deck-sheet">
-        <Text style={styles.deckTitle}>Your feed</Text>
-        <DeckView deck={save.deck ?? []} save={save} testID="week-deck-view" />
-      </BottomSheet>
+      <FeedSheet visible={deckOpen} onClose={() => setDeckOpen(false)} deck={save.deck ?? []} save={save} testID="week-deck" />
     </View>
   );
 }
@@ -355,5 +354,5 @@ const styles = StyleSheet.create({
   footer: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: C.bg },
   play: { height: 54, borderRadius: 14, overflow: 'hidden' },
   playText: { color: '#fff', fontWeight: '800', fontSize: 17, marginLeft: 6 },
-  deckTitle: { color: '#fff', fontWeight: '900', fontSize: 20, marginBottom: 10 },
+  feedBtn: { flexDirection: 'row', gap: 8 },
 });

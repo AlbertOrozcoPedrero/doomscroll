@@ -35,7 +35,7 @@ import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'end';
 /** Only one thing can be open over the feed at a time. */
-export type NightOverlay = null | 'options' | 'active' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
+export type NightOverlay = null | 'options' | 'feed' | 'active' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
 
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 /** float: "+N 🧠" (with an icon label), or `text` instead of the number ("+3 👑") */
@@ -114,7 +114,8 @@ export interface NightStoreState {
   swipe(): boolean;
   like(): void;
   /** Use the object at `index` of your bar on the post on screen (it's used up); false if it couldn't be used */
-  applyObject(index: number): boolean;
+  /** `pic`: the picture the post on screen shows (it keeps it if this is its first layer) */
+  applyObject(index: number, pic?: number): boolean;
   open(o: Exclude<NightOverlay, null>): void;
   close(): void;
   /** Swipe left / right: lower the phone and look around the place (pauses the night like any overlay) */
@@ -290,12 +291,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
-      applyObject: (index) => {
+      applyObject: (index, pic) => {
         const s = get();
         if (s.phase !== 'playing' || s.overlay) return false;
         const id = (s.save.objects ?? [])[index];
         if (!id || applyObjectWhy(s.ctx, s.night, id)) return false;
-        const r = act((n, ctx) => applyObject(ctx, n, id));
+        const r = act((n, ctx) => applyObject(ctx, n, id, pic));
         if (!r) return false;
         editSave((sv) => removeObject(sv, index));
         // what the post's Seen changed by (it only floats when a Seen pays right away: hands.postsPay)

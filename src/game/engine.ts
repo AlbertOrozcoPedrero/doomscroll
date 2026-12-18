@@ -14,7 +14,7 @@ import { deckCardAt, deckPosition, filterCategory, filterLabel, FILTERS, postIs,
 import { rollGiftPack } from './shop';
 import { chainStep, closeChain, duetId, HandScore, HandShape, likeInChain, scoreHand } from './hands';
 import { editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
-import { artSlot } from './postArt';
+import { artSlot, keepPic, keptPics } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -605,12 +605,25 @@ function replaySeen(ctx: Ctx, night: NightState, change: (p: Post) => Post, card
 /**
  * Use an object on the post on screen: it gets the object's rarity, hashtag or filter (its deck card too, so it
  * keeps it), and is scored again. The caller takes the object out of your bar. Unchanged if it can't be used.
+ * `pic`: the picture the post is showing (the screen knows the pictures): if this is its first layer, the post keeps it.
  */
-export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
+export function applyObject(ctx: Ctx, night: NightState, objectId: string, pic?: number): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
   const o = OBJECT_MAP[objectId];
-  const next = replaySeen(ctx, night, (p) => giveTo(o.gives, p), (c) => giveTo(o.gives, c));
+  let kept: number | undefined;
+  const card = (c: DeckCard) => {
+    const next = keepPic(c, giveTo(o.gives, c), pic);
+    kept = next.pic;
+    return next;
+  };
+  let next = replaySeen(ctx, night, (p) => giveTo(o.gives, p), card);
   if (!next) return night;
+  // the post on screen shows the picture its card now keeps
+  if (kept !== undefined && next.posts[next.index].pic === undefined) {
+    const posts = next.posts.slice();
+    posts[next.index] = { ...posts[next.index], pic: kept };
+    next = { ...next, posts };
+  }
   const post = next.posts[next.index];
   const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
   return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
@@ -733,9 +746,13 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   if (!card) return generatePost(ctx, n, j);
   // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
   const post = generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id });
-  // its background picture: the card's slot in tonight's pile for its category (no repeats within a pass)
-  const slot = post.type === card.type ? artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length)) : null;
-  return slot === null ? post : { ...post, art: { seed: n.seed, slot } };
+  if (post.type !== card.type) return post;
+  // a post that kept its picture (it has layers) shows it; the others: the card's slot in tonight's pile for its category (no repeats within a pass)
+  if (card.pic !== undefined) return { ...post, pic: card.pic };
+  const slot = artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length));
+  if (slot === null) return post;
+  const skip = keptPics(n.deck!, card.type);
+  return { ...post, art: { seed: n.seed, slot, ...(skip.length ? { skip } : {}) } };
 }
 
 function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {
