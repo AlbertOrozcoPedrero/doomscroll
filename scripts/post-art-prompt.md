@@ -306,7 +306,7 @@ Personality: quiet mountain girl who hikes before sunrise, packs too much chocol
 How flirty: barely (a shy smile from inside her hood).
 Sheet expressions: quiet smile, awe-struck, laughing in the wind.
 Her 13 places: 01 a Norwegian fjord from a cliff edge, her legs dangling; 02 the northern lights over a red cabin in the snow, her in the doorway; 03 an Icelandic waterfall, her tiny at its foot; 04 the Swiss Alps, a train crossing a stone viaduct, her at the window; 05 the Dolomites at sunrise, peaks glowing, her with a thermos; 06 a turquoise glacier lake in the Rockies, a canoe; 07 Patagonian peaks behind a wild lake, wind whipping her braid; 08 a glacier hike, crampons, blue ice cave; 09 the Scottish Highlands in mist, a stone bridge; 10 a mountain hut at night, stars, her by the window with cocoa; 11 a snowy summit selfie, the clouds below; 12 the Lofoten islands, red fishing huts on blue water; 13 a mountain lake reflecting the peak perfectly, her reflection too.
-Already done: none.
+Already done: all 13 + sheet (2026-12-19, ChatGPT project "Lena", 4 chats, no redos).
 ```
 
 ```

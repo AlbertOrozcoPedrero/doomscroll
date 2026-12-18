@@ -114,6 +114,14 @@ const LINES: Record<
     again: 'Another one? You’ll have to come find me on the beach 🏝️',
     out: 'All gone! Back to the water… don’t miss me too much 😘',
   },
+  lena: {
+    hi: 'Oh! Hi… I just got down from the mountain 🏔️',
+    answers: ['How was the view?', 'Hi Lena 🙂', 'Got any chocolate left?'],
+    pick: 'I carried these all the way down. Pick one?',
+    got: 'I hope you like it… 😊',
+    again: 'Another? I always pack too much anyway 🍫',
+    out: 'That’s everything in my backpack! See you at sunrise ⛰️',
+  },
 };
 
 /** the wrapping papers, box by box */
