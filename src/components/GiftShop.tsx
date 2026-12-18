@@ -98,6 +98,14 @@ const LINES: Record<
     again: 'Another? Mango says it costs a seed… or some clout 😉',
     out: 'All gone! Gotta clean feathers out of my hair 🪶',
   },
+  sol: {
+    hi: 'Morning! Taco says hi… from the sofa 🐶',
+    answers: ['Morning, Sol ☀️', 'Did Taco walk today? 😂', 'Teach me a trick 😏'],
+    pick: 'Sit… stay… good! Now pick one 😉',
+    got: 'Good choice! You’d pass my puppy class 🏅',
+    again: 'Again? Okay, but you have to earn the treat 🦴',
+    out: 'All gone! Time to carry Taco home 🥔',
+  },
 };
 
 /** the wrapping papers, box by box */

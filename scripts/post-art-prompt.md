@@ -29,7 +29,7 @@ FORMAT (every picture)
 - Portrait 2:3 (1024×1536), full bleed, vertical phone wallpaper.
 - Anime illustration, modern TV-anime key visual style: clean line art, cel shading, soft glow, highly polished. Same art style across the whole collection.
 - No text, letters, numbers, logos, watermarks, UI, frames or borders in the picture.
-- HEADROOM: the game's buttons cover the top of every picture. Keep the top 22% of the image (about the top 340 px of 1536) as empty background only (ceiling, sky, wall, lights): no head, hair, face or hands there. Her head (and any reflection of it) starts about a quarter of the way down. Close-ups too: frame them a little lower. (Sheets don't need it.)
+- HEADROOM: the game's buttons cover the top of every picture. Keep the top 22% of the image (about the top 340 px of 1536) free of her head, hair, face and hands, but never leave it as a flat empty colour: fill it with background detail that fits the scene (ceiling lights, shelves, plants, posters, windows, trees, clouds, buildings). Her head (and any reflection of it) starts about a quarter of the way down. Close-ups too: frame them a little lower. (Sheets don't need it.)
 - After each picture, reply with ONE line only: <ID> · <shot type> · <short scene>. Nothing else.
 
 COLOUR: each category has one colour that must dominate the whole picture (light, background, clothes or props). Other colours appear only as small accents. This is how players recognise the category at a glance.
@@ -226,7 +226,7 @@ Each step is an even change from the one before; it must loop with no jump. Keep
 ```
 
 ### ChatGPT projects (2026-12-17)
-Each girl has her own ChatGPT project (Freya, Rin, Kaede, Nia, Hana, Yara, Pip, Sol) holding her chats. Start a new chat inside her project every ~8–10 pictures, before quality drifts: attach her sheet, paste the master prompt + her card, and say which picture to start from.
+Each girl has her own ChatGPT project (Freya, Rin, Kaede, Nia, Hana, Yara, Pip, Sol) holding her chats. Start a new chat inside her project every 3–4 pictures, before quality drifts: attach her sheet, paste the master prompt + her card, and say which picture to start from.
 
 ### PETS
 
@@ -249,15 +249,15 @@ Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Hana").
 ```
 CHARACTER CARD: pets/sol
 Name: Sol
-Animals: two dogs. Biscuit: a huge fluffy golden retriever, goofy and always happy. Taco: a little Corgi with stubby legs, bossy and a food thief.
+Animals: she is a dog trainer, so most pictures show the dogs she trains (puppies in her classes, young dogs, protection dogs), recognisable breeds drawn in the anime style. Her own dog is Taco: a chubby red-and-white Corgi with stubby legs, extremely lazy, who ignores every command she gives. Taco is in 3 pictures; the other 10 are about training.
 Look: dark skin, long box braids tied up with orange ribbons, warm brown eyes, big dimples.
 Body type: tall and strong, curvy.
-Signature outfit and colours: orange hoodie or tank top, joggers, sneakers, a treat pouch on her belt.
-Personality: loud and huggable, cries at every happy ending, sure her dogs understand every word she says.
-How flirty: playful-flirty (winks, blowing kisses, "wanna pet him?").
-Sheet expressions: big laugh, wink, happy tears.
-Her 13 scenes: 01 dragged along the park by both leashes, laughing (both); 02 Taco stealing her sandwich off the picnic blanket (Taco); 03 Biscuit shaking lake water all over her (Biscuit); 04 Biscuit sitting on her lap like a giant baby (Biscuit); 05 Taco running away with her sock, Corgi butt to the camera (Taco); 06 beach at sunset, both dogs running in the waves beside her (both); 07 bath time, suds everywhere, Biscuit's sad face (Biscuit); 08 Taco in a raincoat in a puddle, Sol holding the umbrella over him (Taco); 09 asleep on the sofa, both dogs piled on her (both); 10 Biscuit catching a frisbee mid-air while she cheers (Biscuit); 11 Taco howling along to her singing (Taco); 12 Halloween: Biscuit as a lion, Taco as a taco (both); 13 selfie with both dogs licking her face (both).
-Already done: none.
+Signature outfit and colours: orange trainer hoodie or tank top, joggers, sneakers, a treat pouch on her belt, a whistle and a clicker on an orange lanyard. For protection training she wears a full padded orange bite suit (jacket and trousers, bite sleeve).
+Personality: a calm, confident dog whisperer: any dog listens to her after one look, except her own Corgi. Warm, loud laugh, proud of every puppy that gets it right.
+How flirty: playful-flirty (winks, a smug "told you so" smile, "wanna learn a trick?").
+Sheet expressions: confident smirk, big laugh, exasperated (at Taco).
+Her 13 scenes: 01 protection training: in her full padded bite suit, a Malinois leaping to grab her padded sleeve (training); 02 a puppy giving her its paw for the first time (training); 03 night walk on the pavement: Sol pulling the leash, Taco sitting like a fluffy loaf refusing to move, unimpressed (Taco); 04 hero pose in her bite suit, a German Shepherd sitting at attention beside her (training); 05 morning puppy class on a big training field, a row of puppies in a sit, one rolling over (training); 06 puppy class chaos: puppies tugging her shoelaces and stealing her clicker, Sol laughing on the grass (training); 07 Taco asleep belly-up on her lap on the sofa, her trainer certificates on the wall behind (Taco); 08 agility: a Border Collie leaping a hurdle as she runs beside it (training); 09 calming a big nervous rescue Rottweiler, nose to nose (training); 10 walking a pack of five dogs heeling perfectly on loose leashes down a city street (training); 11 a young Husky holding a perfect sit-stay while a tennis ball rolls past (training); 12 teaching the viewer to walk a pulling puppy on a leash (training); 13 carrying Taco home in her arms like a sack of potatoes after he refused to walk (Taco).
+Already done: all 13 + sheet (2026-12-18, Sol project, 4 chats; 08 and 10 redone).
 ```
 
 ```

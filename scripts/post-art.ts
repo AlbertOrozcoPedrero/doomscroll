@@ -90,10 +90,10 @@ export const GIRLS: Record<string, Girl> = {
   sol: {
     name: 'Sol',
     category: 'pets',
-    look: 'an adult woman in her twenties with dark skin, long box braids tied up with orange ribbons, warm brown eyes and big dimples; tall and strong, curvy; signature outfit: an orange hoodie or tank top, joggers, sneakers, a treat pouch on her belt; her two dogs Biscuit (a huge fluffy golden retriever) and Taco (a little Corgi)',
-    personality: 'loud and huggable, cries at every happy ending, sure her dogs understand every word she says',
-    expressions: 'big laugh, wink, happy tears',
-    tone: 'Playful-flirty (winks, blowing kisses, "wanna pet him?"); tasteful, never explicit. Animals have natural animal eyes.',
+    look: 'an adult woman in her twenties with dark skin, long box braids tied up with orange ribbons, warm brown eyes and big dimples; tall and strong, curvy; a dog trainer: orange trainer hoodie or tank top, joggers, sneakers, a treat pouch, a whistle and clicker on an orange lanyard, and for protection training a full padded orange bite suit; the dogs she trains (puppies, young dogs, protection dogs) and her own very lazy chubby Corgi, Taco',
+    personality: 'a calm, confident dog whisperer: any dog listens to her after one look, except her own lazy Corgi',
+    expressions: 'confident smirk, big laugh, exasperated (at Taco)',
+    tone: 'Playful-flirty (winks, a smug "told you so" smile, "wanna learn a trick?"); tasteful, never explicit. Dogs drawn in the same anime style as her (not realistic), with simple dog eyes, never big human-style anime eyes.',
   },
   yara: {
     name: 'Yara',
@@ -210,7 +210,7 @@ const STYLE = [
   'Vertical phone wallpaper composition (2:3); she is the centre and the main subject.',
   'No text, no letters, no logos, no watermark, no UI, no borders.',
   // the game's HUD and Seen/Like boxes cover the top ~19% of the screen (measured on a 393×852 phone: they end at 162 px)
-  'Headroom: the top 22% of the image is empty background only (ceiling, sky, wall): no head, hair, face or hands there; her head starts about a quarter of the way down.',
+  'Headroom: no head, hair, face or hands in the top 22% of the image; her head starts about a quarter of the way down. Never leave that band as a flat empty colour: fill it with background detail that fits the scene (ceiling lights, shelves, plants, posters, trees, clouds, buildings).',
 ].join(' ');
 const ANYONE = 'An original character: an adult woman in her twenties, friendly and expressive, in an outfit suited to the activity.';
 const WHOLESOME = 'Sporty and wholesome, never sexualized: no fanservice, no suggestive pose or camera angle, normal athletic proportions.';

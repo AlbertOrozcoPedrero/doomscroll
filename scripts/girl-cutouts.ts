@@ -111,6 +111,15 @@ const GIRLS: Girl[] = [
     // her cardigan's elbow comes close to her back view's sleeve
     maxX: () => 390,
   },
+  {
+    id: 'sol',
+    // the sheet's background is a gradient (darker in the corner); the gap between her legs
+    fromEdge: { key: 60, holes: [[191, 616]] },
+    box: [0, 0, 345, 965],
+    seed: [180, 500],
+    // her back view stands right next to her
+    maxX: () => 342,
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');
