@@ -408,6 +408,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
   }, [headHand, rootAt]);
   const handPreview = useMemo(() => waitingHand(ctx, night), [ctx, night]);
+  // under the feed button: posts left this time through your feed / all of them
+  const feedCount = useMemo(() => {
+    const total = night.deck?.length ?? 0;
+    return total ? { left: total - dealtThisPass(night).size, total } : undefined;
+  }, [night]);
   // (what each hand adds: its whole total)
   const flying = handQ.reduce((a, h) => a + h.extra, 0);
   // a post's picture by id (the strip's cards, the cut-in's faces)
@@ -482,6 +487,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
             onOptions={postActions.options}
             onFeed={postActions.feed}
+            feedCount={feedCount}
             onPlay={p.playable ? () => A().play() : undefined}
           />
         )}

@@ -173,6 +173,9 @@ describe('the Your feed button under Like', () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets' }) });
     await show(save, store);
+    // under it: posts left this time through your feed / all of them
+    const night = store.getState().night;
+    expect(screen.getAllByText(`${night.deck!.length - dealtThisPass(night).size}/${night.deck!.length}`, { exact: false }).length).toBeGreaterThan(0);
     await fireEvent.press(rail('feed-button'));
     expect(store.getState().overlay).toBe('feed');
     await act(async () => void jest.advanceTimersByTime(400));

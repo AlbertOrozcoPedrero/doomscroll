@@ -8,7 +8,7 @@
  *   4. with likes: each liked card hops and pops "+1"; the multiplier slams in
  *   5. "= total" joins the same line and holds so it can be read ("82 🧠 ×3 = 246 🧠"); then the
  *      cards lift away and the total flies into the dopamine counter (it pulses)
- * ~3 s for a Double, ~4.5 s for a Poker. Holding it fast-forwards it. It never blocks scrolling: only the row
+ * ~3 s for a Double, ~4.5 s for a Poker. A tap speeds it up (3×). It never blocks scrolling: only the row
  * takes a tap, the chain keeps building underneath, and new hands wait their turn.
  * `pace` slows it down or speeds it up (the animation lab: 0.5 = half speed).
  */
@@ -56,31 +56,15 @@ export interface Point {
 }
 
 /**
- * Holding the scoring moment fast-forwards it in clear gear changes, not a smooth ramp: 2× its pace after
- * 0.5 s of holding, 3× after 1.2 s, 4× after 2 s; it drops back to its pace on release. A gear never slows a
- * moment that already runs faster (a rush). Each step picks up the speed as it starts.
+ * A tap on the scoring moment speeds it up right away to a fixed 3× its pace, for the rest of that hand: no
+ * gears, no ramp, no need to hold. It never slows a moment that already runs faster (a rush). Each step picks
+ * up the speed as it starts.
  */
-const HOLD_GEARS: [ms: number, x: number][] = [
-  [500, 2],
-  [1200, 3],
-  [2000, 4],
-];
+const TAP_SPEED = 3;
 export function useFastHold(speed: { current: number }, pace: number) {
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const stop = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  };
-  useEffect(() => stop, []);
   return {
     onPressIn: () => {
-      stop();
-      const from = speed.current;
-      timers.current = HOLD_GEARS.map(([ms, x]) => setTimeout(() => (speed.current = Math.max(from, x * pace)), ms));
-    },
-    onPressOut: () => {
-      stop();
-      speed.current = pace;
+      speed.current = Math.max(speed.current, TAP_SPEED * pace);
     },
   };
 }

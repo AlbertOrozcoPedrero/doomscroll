@@ -13,6 +13,7 @@ import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
 import { NumbersScreen } from './NumbersScreen';
 import { AnimationLabScreen } from './AnimationLabScreen';
+import { GalleryScreen } from './GalleryScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
@@ -54,6 +55,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [numbers, setNumbers] = useState(false);
   // the animation lab: hand scoring and the feed's effects, replayed on their own
   const [anims, setAnims] = useState(false);
+  // every picture in the game, by category and girl
+  const [gallery, setGallery] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
@@ -61,7 +64,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall paused={pickDifficulty || games || events || collection || anims} />
+      <MenuWall paused={pickDifficulty || games || events || collection || anims || gallery} />
       <View style={styles.logoWrap}>
         <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
@@ -115,6 +118,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setAnims(true)} testID="menu-animations">
             <Icon name="bolt" size={22} />
             <Text style={styles.btnTextSm}>Animations</Text>
+          </Pressable>
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setGallery(true)} testID="menu-gallery">
+            <Icon name="camera" size={22} />
+            <Text style={styles.btnTextSm}>Gallery</Text>
           </Pressable>
           {/* (testing) the morning shop's stages with 99999 clout; your run is kept aside */}
           {onPracticeShop && (
@@ -199,6 +206,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {numbers && <NumbersScreen b={runBalance(save)} label={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setNumbers(false)} />}
       {anims && <AnimationLabScreen onBack={() => setAnims(false)} />}
+      {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
       {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}

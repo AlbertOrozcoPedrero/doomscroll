@@ -1,7 +1,7 @@
 import { boxFill } from './boxFill';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
-import { Children, memo, useEffect, useRef, useState } from 'react';
+import { Children, memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, GestureResponderEvent, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { POST_ART } from './postArt.generated';
 import { artPick } from '../game/postArt';
@@ -51,6 +51,8 @@ interface Props {
   onOptions: () => void;
   /** Opens your feed (the button under Like) */
   onFeed?: () => void;
+  /** The feed button: posts left this time through your feed, and all of them */
+  feedCount?: { left: number; total: number };
 }
 
 /** Which of its category's pictures the post shows: the one it kept, else its slot in tonight's pile (undefined: none) */
@@ -73,8 +75,8 @@ const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; tag?: string; label: string; testID: string }) {
-  const { icon, activeFill, count, active, disabled, onPress, onLongPress, badge, tag, label, testID } = props;
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; tag?: string; label: string; testID: string }) {
+  const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, badge, tag, label, testID } = props;
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -89,7 +91,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       <View style={disabled && !active ? styles.railBtnDisabled : null}>
         <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />
       </View>
-      {count !== undefined && <Text style={[styles.railCount, disabled && !active && styles.railBtnDisabled]}>{count}</Text>}
+      {(count !== undefined || countNode) && <Text style={[styles.railCount, disabled && !active && styles.railBtnDisabled]}>{countNode ?? count}</Text>}
       {!!badge && (
         <View style={styles.railBadge} pointerEvents="none">
           <Text style={styles.railBadgeText}>{badge}</Text>
@@ -519,7 +521,14 @@ function PostCardBase(p: Props) {
             <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
           </>
         )}
-        {p.onFeed && <RailButton icon={FEED_ICON} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
+        {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
+          // posts left, a thin slash, the total a bit smaller
+          <>
+            {p.feedCount.left}
+            <Text style={styles.feedSlash}>/</Text>
+            <Text style={styles.feedTotal}>{p.feedCount.total}</Text>
+          </>
+        ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 
@@ -631,6 +640,8 @@ const styles = StyleSheet.create({
   rail: { position: 'absolute', right: 8, gap: 12, alignItems: 'center', width: RAIL_W },
   railBtn: { alignItems: 'center' },
   railBtnDisabled: { opacity: 0.4 },
+  feedSlash: { fontWeight: '300', fontSize: 12 },
+  feedTotal: { fontSize: 10 },
   railBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railBadgeText: { color: '#1a1426', fontWeight: '900', fontSize: 11 },
   railCount: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 2, ...shadow },
