@@ -111,6 +111,38 @@ export const GIRLS: Record<string, Girl> = {
     expressions: 'whistling, giggling, surprised',
     tone: 'Barely flirty (wholesome, goofy); tasteful. Birds have natural bird eyes, never anime eyes.',
   },
+  lena: {
+    name: 'Lena',
+    category: 'travel',
+    look: 'an adult woman in her twenties with long ash-brown hair in a thick side braid, grey-blue eyes, wind-pink cheeks and a small silver compass on a cord; tall and broad-shouldered, strong legs; signature outfit: a blue down jacket or fleece, hiking trousers, worn leather boots, a big backpack with a blue bedroll',
+    personality: 'quiet mountain girl who hikes before sunrise, packs too much chocolate and talks to the mountains',
+    expressions: 'quiet smile, awe-struck, laughing in the wind',
+    tone: 'Barely flirty (a shy smile from inside her hood); tasteful.',
+  },
+  marisol: {
+    name: 'Marisol',
+    category: 'travel',
+    look: 'an adult woman in her twenties with sun-kissed tan skin, long glossy dark curls, honey-brown eyes with long lashes, a confident full-lipped smile, small gold hoops and a gold shell anklet; the most attractive girl in the game, glamorous swimwear-model looks; curvy hourglass, soft and toned; signature outfit: blue bikinis and swimsuits, sometimes a sheer white shirt or blue sarong over them, big sunglasses, a straw hat',
+    personality: 'a confident, magnetic island hopper who knows she is the best-looking person on every beach and is always first in the water',
+    expressions: 'sultry half-smile, wink, splash laugh',
+    tone: 'Very flirty, the most flirty girl in the game (winks, blowing kisses, swimwear-model poses), mostly in swimwear; tasteful, never explicit, never composed around her chest or backside.',
+  },
+  juno: {
+    name: 'Juno',
+    category: 'travel',
+    look: 'an adult woman in her twenties with chin-length silver-blue hair with a side part, round sunglasses pushed up, sharp brown eyes and a tiny star tattoo on her wrist; slim and long-legged; signature outfit: a cropped blue denim jacket, white tee, black jeans, white sneakers, a film camera',
+    personality: 'big-city photographer who walks 30,000 steps a day, knows every rooftop and always finds the secret spot for the view',
+    expressions: 'sly smile, wide-eyed wonder, laughing on the run',
+    tone: 'A little flirty (a sly smile behind her camera, peace sign); tasteful.',
+  },
+  priya: {
+    name: 'Priya',
+    category: 'travel',
+    look: 'an adult woman in her twenties with warm brown skin, a long thick black braid down to her waist, big dark eyes, small gold earrings and a blue silk scarf; medium height, a soft, rounded figure; signature outfit: a loose blue linen shirt, khaki trousers, a wide-brim hat, a battered sketch notebook',
+    personality: 'history nerd who reads the guidebook on the plane, gets lost on purpose and sketches every wonder she sees',
+    expressions: 'amazed gasp, focused sketching, delighted laugh',
+    tone: 'A little flirty (a playful look over her notebook); tasteful.',
+  },
 };
 
 interface ArtSet {

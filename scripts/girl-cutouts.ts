@@ -120,6 +120,13 @@ const GIRLS: Girl[] = [
     // her back view stands right next to her
     maxX: () => 342,
   },
+  {
+    id: 'marisol',
+    // a plain sky-blue sheet, far from her skin: any sky-coloured pixel is background (pockets in her curls too)
+    box: [110, 0, 470, 1000],
+    seed: [290, 500],
+    maxX: () => 470,
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');

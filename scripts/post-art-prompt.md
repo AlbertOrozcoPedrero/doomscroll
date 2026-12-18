@@ -189,7 +189,8 @@ User rule (2026-12-17): a new girl is added to every place that lists all the gi
 - her card in `scripts/post-art.ts` GIRLS (and her full card here);
 - her own ChatGPT project (see "ChatGPT projects" below);
 - her pictures: `npx tsx scripts/post-art.ts --index` (the feed and GIRL_ART);
-- the shop's gift chat, once her 13 pictures are in the game (the 4 steps below).
+- the shop's gift chat, once her 13 pictures are in the game (the 4 steps below);
+- the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the gift chat steps 2 and 3 (until then: her id and initial).
 If a new screen or list of girls is added, add it to this list.
 
 Gift chat steps:
@@ -288,5 +289,62 @@ Her 13 scenes: 01 Mango and Kiwi cuddled on her shoulder, faces pressed together
 Already done: all 13 + sheet (2026-12-17, ChatGPT chat "Pip"; 09-12 redone in a fresh chat "Pip 2" with the sheet attached and a rule for natural bird eyes).
 ```
 
-### FOOD · TRAVEL
-To be defined: 4 girls each, with their dishes and places.
+### FOOD
+Draft cards in reports/food-travel-cards.md, not final yet.
+
+### TRAVEL
+
+The place is the star: she is small in many of them. Sky blue dominates (#5aa9ff → #2b59d9): blue sky, blue water, blue hour, blue clothes.
+
+```
+CHARACTER CARD: travel/lena
+Name: Lena
+Look: long ash-brown hair in a thick side braid, grey-blue eyes, wind-pink cheeks, a small silver compass on a cord.
+Body type: tall and broad-shouldered, strong legs.
+Signature outfit and colours: a blue down jacket or fleece, hiking trousers, worn leather boots, a big backpack with a blue bedroll.
+Personality: quiet mountain girl who hikes before sunrise, packs too much chocolate and talks to the mountains.
+How flirty: barely (a shy smile from inside her hood).
+Sheet expressions: quiet smile, awe-struck, laughing in the wind.
+Her 13 places: 01 a Norwegian fjord from a cliff edge, her legs dangling; 02 the northern lights over a red cabin in the snow, her in the doorway; 03 an Icelandic waterfall, her tiny at its foot; 04 the Swiss Alps, a train crossing a stone viaduct, her at the window; 05 the Dolomites at sunrise, peaks glowing, her with a thermos; 06 a turquoise glacier lake in the Rockies, a canoe; 07 Patagonian peaks behind a wild lake, wind whipping her braid; 08 a glacier hike, crampons, blue ice cave; 09 the Scottish Highlands in mist, a stone bridge; 10 a mountain hut at night, stars, her by the window with cocoa; 11 a snowy summit selfie, the clouds below; 12 the Lofoten islands, red fishing huts on blue water; 13 a mountain lake reflecting the peak perfectly, her reflection too.
+Already done: none.
+```
+
+```
+CHARACTER CARD: travel/marisol
+Name: Marisol
+Look: sun-kissed tan skin, long glossy dark curls (no flower), honey-brown eyes with long lashes, a confident full-lipped smile, small gold hoops, a thin gold anklet with a shell charm. The most attractive girl in the whole game: striking, glamorous, swimwear-model looks.
+Body type: curvy hourglass, soft and toned.
+Signature outfit and colours: blue bikinis and swimsuits (a different one in most pictures, always in blue tones), sometimes a sheer white shirt or a blue sarong over it, big sunglasses, a straw hat.
+Personality: a confident, magnetic island hopper who knows she's the best-looking person on every beach, is always first in the water, and keeps a shell from every beach.
+How flirty: very flirty, the most flirty girl in the game (winks, blowing kisses, biting the arm of her sunglasses, teasing looks over her shoulder, posing like a swimwear model); still tasteful: no nudity, nothing explicit, no shots composed around her chest or backside.
+Sheet expressions: sultry half-smile, wink, splash laugh.
+Her 13 places (12 of 13 in swimwear): 01 diving off the deck of an overwater bungalow in the Maldives; 02 the edge of an infinity pool in Santorini, blue domes behind; 03 the bow of a white yacht off Capri, the Faraglioni rocks behind; 04 Copacabana beach with Sugarloaf Mountain, walking the shoreline with a coconut; 05 floating in a Mexican cenote, light beams through the water; 06 jumping off a little wooden boat on the Amalfi coast; 07 snorkelling over a coral reef with sea turtles; 08 a paddleboard on the Bora Bora lagoon at blue hour; 09 the granite boulders of a Seychelles beach; 10 paddling out to surf a Hawaiian wave; 11 the bow of a long-tail boat among Thailand's limestone cliffs; 12 the Marina Bay Sands rooftop infinity pool in Singapore at night; 13 a beach bonfire under a blue starry night, in a blue sarong dress.
+Already done: all 13 + sheet (2026-12-18, ChatGPT project "Marisol", 4 chats; sheet redone with natural proportions, 01 redone front-on).
+```
+
+```
+CHARACTER CARD: travel/juno
+Name: Juno
+Look: chin-length silver-blue hair with a side part, round sunglasses pushed up, sharp brown eyes, a tiny star tattoo on her wrist.
+Body type: slim and long-legged.
+Signature outfit and colours: a cropped blue denim jacket, white tee, black jeans, white sneakers, a film camera.
+Personality: big-city photographer who walks 30,000 steps a day, knows every rooftop, and always finds the secret spot for the view.
+How flirty: a little (a sly smile behind her camera, peace sign).
+Sheet expressions: sly smile, wide-eyed wonder, laughing on the run.
+Her 13 places: 01 New York from a rooftop at blue hour; 02 a big Tokyo crossing at night, rain, umbrellas; 03 the Eiffel Tower from a Paris balcony at dawn; 04 a red double-decker bus on a London bridge; 05 the Hong Kong skyline from the harbour ferry; 06 a Seoul palace gate at night, blue lanterns; 07 Dubai from a sky-high window; 08 a Venice gondola under a bridge; 09 the Sagrada Família towers in Barcelona; 10 an Istanbul ferry with seagulls; 11 a yellow tram up a Lisbon hill (blue azulejo tiles everywhere); 12 Prague's old bridge in the morning fog; 13 Amsterdam canal houses and bikes, her on a bike.
+Already done: none.
+```
+
+```
+CHARACTER CARD: travel/priya
+Name: Priya
+Look: warm brown skin, a long thick black braid down to her waist, big dark eyes, small gold earrings, a blue silk scarf.
+Body type: medium height, a soft, rounded figure.
+Signature outfit and colours: a loose blue linen shirt, khaki trousers, a wide-brim hat, a battered notebook full of sketches.
+Personality: history nerd who reads the guidebook on the plane, gets lost on purpose, and sketches every wonder she sees.
+How flirty: a little (a playful look over her notebook).
+Sheet expressions: amazed gasp, focused sketching, delighted laugh.
+Her 13 places: 01 Petra's Treasury through the narrow canyon; 02 Machu Picchu in the morning clouds, a llama beside her; 03 the Taj Mahal reflected in its long pool; 04 the pyramids of Giza at sunrise from a camel; 05 Angkor Wat at dawn, lotus pond; 06 the Great Wall winding over blue hills; 07 hot-air balloons over Cappadocia, her in a basket; 08 the blue streets of Chefchaouen, her sketching on a step; 09 the Grand Canyon at sunset; 10 the Uyuni salt flat mirror, sky above and below; 11 the stone heads of Easter Island; 12 the red torii tunnel in Kyoto, her looking back; 13 the stars over the desert from her tent, the Milky Way.
+Already done: none.
+```
+

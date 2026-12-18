@@ -111,6 +111,21 @@ export const POST_ART: Partial<Record<TypeId, number[]>> = {
     require('../../assets/posts/fitness/rin-12.jpg'),
     require('../../assets/posts/fitness/rin-13.jpg'),
   ],
+  travel: [
+    require('../../assets/posts/travel/marisol-1.jpg'),
+    require('../../assets/posts/travel/marisol-2.jpg'),
+    require('../../assets/posts/travel/marisol-3.jpg'),
+    require('../../assets/posts/travel/marisol-4.jpg'),
+    require('../../assets/posts/travel/marisol-5.jpg'),
+    require('../../assets/posts/travel/marisol-6.jpg'),
+    require('../../assets/posts/travel/marisol-7.jpg'),
+    require('../../assets/posts/travel/marisol-8.jpg'),
+    require('../../assets/posts/travel/marisol-9.jpg'),
+    require('../../assets/posts/travel/marisol-10.jpg'),
+    require('../../assets/posts/travel/marisol-11.jpg'),
+    require('../../assets/posts/travel/marisol-12.jpg'),
+    require('../../assets/posts/travel/marisol-13.jpg'),
+  ],
 };
 
 /** Each girl's pictures (<girl>-<n> in any category) */
@@ -234,5 +249,20 @@ export const GIRL_ART: Record<string, number[]> = {
     require('../../assets/posts/fitness/rin-11.jpg'),
     require('../../assets/posts/fitness/rin-12.jpg'),
     require('../../assets/posts/fitness/rin-13.jpg'),
+  ],
+  marisol: [
+    require('../../assets/posts/travel/marisol-1.jpg'),
+    require('../../assets/posts/travel/marisol-2.jpg'),
+    require('../../assets/posts/travel/marisol-3.jpg'),
+    require('../../assets/posts/travel/marisol-4.jpg'),
+    require('../../assets/posts/travel/marisol-5.jpg'),
+    require('../../assets/posts/travel/marisol-6.jpg'),
+    require('../../assets/posts/travel/marisol-7.jpg'),
+    require('../../assets/posts/travel/marisol-8.jpg'),
+    require('../../assets/posts/travel/marisol-9.jpg'),
+    require('../../assets/posts/travel/marisol-10.jpg'),
+    require('../../assets/posts/travel/marisol-11.jpg'),
+    require('../../assets/posts/travel/marisol-12.jpg'),
+    require('../../assets/posts/travel/marisol-13.jpg'),
   ],
 };

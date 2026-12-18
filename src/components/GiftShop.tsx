@@ -106,6 +106,14 @@ const LINES: Record<
     again: 'Again? Okay, but you have to earn the treat 🦴',
     out: 'All gone! Time to carry Taco home 🥔',
   },
+  marisol: {
+    hi: 'Hola 😘 Greetings from the beach 🌊',
+    answers: ['Wish I was there 😍', 'Hi Marisol ☀️', 'Send more pics 😏'],
+    pick: 'I brought you something from the islands… pick one 😉',
+    got: 'Good taste. I like that 💋',
+    again: 'Another one? You’ll have to come find me on the beach 🏝️',
+    out: 'All gone! Back to the water… don’t miss me too much 😘',
+  },
 };
 
 /** the wrapping papers, box by box */
