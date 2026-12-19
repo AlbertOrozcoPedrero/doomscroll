@@ -141,6 +141,13 @@ const GIRLS: Girl[] = [
     seed: [320, 240],
     maxX: () => 520,
   },
+  {
+    id: 'priya',
+    // sky-blue sheet, but her shirt is a deeper blue; her back view starts at x ~590
+    box: [170, 0, 470, 950],
+    seed: [290, 600],
+    maxX: () => 470,
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');

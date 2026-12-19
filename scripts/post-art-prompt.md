@@ -345,6 +345,6 @@ Personality: history nerd who reads the guidebook on the plane, gets lost on pur
 How flirty: a little (a playful look over her notebook).
 Sheet expressions: amazed gasp, focused sketching, delighted laugh.
 Her 13 places: 01 Petra's Treasury through the narrow canyon; 02 Machu Picchu in the morning clouds, a llama beside her; 03 the Taj Mahal reflected in its long pool; 04 the pyramids of Giza at sunrise from a camel; 05 Angkor Wat at dawn, lotus pond; 06 the Great Wall winding over blue hills; 07 hot-air balloons over Cappadocia, her in a basket; 08 the blue streets of Chefchaouen, her sketching on a step; 09 the Grand Canyon at sunset; 10 the Uyuni salt flat mirror, sky above and below; 11 the stone heads of Easter Island; 12 the red torii tunnel in Kyoto, her looking back; 13 the stars over the desert from her tent, the Milky Way.
-Already done: none.
+Already done: all 13 + sheet (2026-12-19, ChatGPT project "Priya", 4 chats; 08 hat shrunk by editing the original).
 ```
 

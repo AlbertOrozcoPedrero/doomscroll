@@ -130,6 +130,14 @@ const LINES: Record<
     again: 'Another? Okay, but you’re in my next photo 📷',
     out: 'That’s all of them! Off to catch the blue hour 🌆',
   },
+  priya: {
+    hi: 'Hi! Sorry, I was sketching a temple ✏️ Did you know it’s 900 years old?',
+    answers: ['Tell me more 🤓', 'Hi Priya 🙂', 'Can I see your sketches?'],
+    pick: 'I found these at the market… each one has a story. Pick one?',
+    got: 'Good pick! That one’s my favourite story 📜',
+    again: 'Another? Okay, but you have to listen to the history 😄',
+    out: 'That’s all I brought! Off to get lost somewhere new 🗺️',
+  },
 };
 
 /** the wrapping papers, box by box */
