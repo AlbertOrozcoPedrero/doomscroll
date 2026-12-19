@@ -9,7 +9,7 @@
  */
 import { PopIn } from './RevealLayer';
 import { Pic } from './Pic';
-import { useEffect, useRef } from 'react';
+import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient as LG } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop, LinearGradient } from 'react-native-svg';
@@ -184,7 +184,7 @@ export function FilterLayer({
   );
 }
 
-const FRAME: Record<Exclude<Rarity, 'common'>, { colors: string[]; badgeBg: string[]; ink: string }> = {
+export const FRAME: Record<Exclude<Rarity, 'common'>, { colors: string[]; badgeBg: string[]; ink: string }> = {
   rare: {
     colors: ['#fff6c4', '#d9a420', '#fff3b0', '#a87410', '#ffe58a', '#c08a14'],
     badgeBg: ['#f0c24a', '#c9900f'],
@@ -242,30 +242,36 @@ export function LayerMark({ layer, id, size = 20 }: { layer: 'rarity' | 'filter'
  * A small post's layers as one line of icons, in this order: its category (an empty badge on a Black & White post:
  * it has none), its rarity, its filter, its hashtag. Tap the post for what they do. `popSeal`: the hashtag pops on after
  * that many ms (an object just gave it). `top`: at the top left (the scoring's cards: their numbers are at the
- * bottom). `active`: that layer's icon is bigger (it's firing). `testID`: the post's (the line is `<testID>-layers`).
+ * bottom). `burnt`: layers not shown (resolving or burnt: their place stays, empty, so the others don't move). `testID`: the post's (the line is `<testID>-layers`).
  */
-export function LayerIcons({ card, size = 22, popSeal, top, active, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; active?: 'rarity' | 'filter' | 'seal'; testID?: string }) {
-  const big = (l: string): ViewStyle | undefined => (active === l ? { transform: [{ scale: 1.45 }] } : undefined);
+type Layer = 'rarity' | 'filter' | 'seal';
+export function LayerIcons({ card, size = 22, popSeal, top, burnt, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; burnt?: Layer[]; testID?: string }) {
   const dot = { width: size, height: size, borderRadius: size / 2 };
+  // a layer's icon, or its empty place once it's burnt (or resolving, big, on the card)
+  const fx = (l: Layer, child: ReactNode) => (burnt?.includes(l) ? <View style={dot} testID={testID && `${testID}-burnt-${l}`} /> : child);
   const glyph = Math.round(size * 0.58);
   return (
     <View style={[styles.layers, { left: size * 0.3, [top ? 'top' : 'bottom']: size * 0.3, gap: Math.round(size * 0.18) }]} pointerEvents="none" testID={testID && `${testID}-layers`}>
       <View style={[styles.layerDot, dot]} testID={testID && `${testID}-type`}>
         {card.filter !== 'bw' && <TypeIcon type={card.type} size={glyph} strokeWidth={2.6} color={TYPE_MAP[card.type].colors[0][0]} />}
       </View>
-      {card.rarity !== 'common' && <RarityIcon rarity={card.rarity} size={size} style={big('rarity')} testID={testID && `${testID}-edition-${card.rarity}`} />}
-      {card.filter && (
-        <View style={[styles.layerDot, dot, big('filter')]} testID={testID && `${testID}-filter-${card.filter}`}>
-          <Text style={[styles.layerGlyph, { fontSize: glyph, lineHeight: size }]}>{FILTERS[card.filter].glyph}</Text>
-        </View>
-      )}
-      {card.seal && (
-        <PopIn delay={popSeal} style={[styles.layerDot, dot, { backgroundColor: SEAL_COLOR[card.seal].bg }, big('seal')]}>
-          <View testID={testID && `${testID}-seal-${card.seal}`}>
-            <Icon name="hash" size={glyph} color={SEAL_COLOR[card.seal].ink} strokeWidth={3} shadow={false} />
-          </View>
-        </PopIn>
-      )}
+      {card.rarity !== 'common' && fx('rarity', <RarityIcon rarity={card.rarity} size={size} testID={testID && `${testID}-edition-${card.rarity}`} />)}
+      {card.filter &&
+        fx(
+          'filter',
+          <View style={[styles.layerDot, dot]} testID={testID && `${testID}-filter-${card.filter}`}>
+            <Text style={[styles.layerGlyph, { fontSize: glyph, lineHeight: size }]}>{FILTERS[card.filter].glyph}</Text>
+          </View>,
+        )}
+      {card.seal &&
+        fx(
+          'seal',
+          <PopIn delay={popSeal} style={[styles.layerDot, dot, { backgroundColor: SEAL_COLOR[card.seal].bg }]}>
+            <View testID={testID && `${testID}-seal-${card.seal}`}>
+              <Icon name="hash" size={glyph} color={SEAL_COLOR[card.seal].ink} strokeWidth={3} shadow={false} />
+            </View>
+          </PopIn>,
+        )}
     </View>
   );
 }

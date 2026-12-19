@@ -60,7 +60,8 @@ export function OutlinedText({
 }
 
 const styles = StyleSheet.create({
-  copy: { position: 'absolute', left: 0, top: 0, textShadowColor: 'transparent' },
+  // (as wide as the text, and a hair more: a copy never wraps where the text itself doesn't)
+  copy: { position: 'absolute', left: 0, top: 0, right: -4, textShadowColor: 'transparent' },
 });
 
 /**

@@ -66,7 +66,7 @@ export function useFastHold(speed: { current: number }, pace: number) {
 /** How long each stage takes (ms at speed 1), by rank: rarer hands take longer */
 export function handTiming(h: Pick<HandScore, 'id' | 'postIds'>) {
   const r = HAND_RANK[h.id];
-  return { band: 320, slide: 400, stagger: 150, name: 520 + r * 40, look: 650, flight: 480, wave: 260, gap: 160, mult: 260 + r * 40, total: 620, hold: 650 + r * 140, fly: 420, friend: 380 };
+  return { band: 320, slide: 400, stagger: 150, name: 520 + r * 40, look: 650, flight: 480, wave: 260, gap: 160, mult: 260 + r * 40, total: 620, hold: 650 + r * 140, fly: 420, friend: 380, grow: 260, burn: 1000, lift: 320 };
 }
 /** what a card's friends added to one of its numbers (already in it) */
 export const friendPart = (h: Partial<Pick<HandScore, 'postFriends'>>, k: number, kind: 'seen' | 'like') =>
@@ -92,10 +92,13 @@ export function handChips(h: Pick<HandScore, 'postIds' | 'postSeen' | 'postLike'
 export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult' | 'postSeen' | 'postLike'> & Partial<Pick<HandScore, 'postFriends' | 'postRarity' | 'postParts'>>) => {
   const t = handTiming(h);
   const n = h.postIds.length;
+  // (a like: its heart's burn)
   const pops = h.liked.filter((l, i) => l && h.likeBonus[i]).length;
-  // (a layer's step takes as long as a friend's)
-  const friends = (h.postFriends ?? []).reduce((a, fs) => a + fs.length, 0) + h.postIds.reduce((a, _, k) => a + layerSteps(h, k).length, 0);
-  return t.band + t.slide + t.stagger * (n - 1) + t.name + t.look + t.friend * friends + t.wave * Math.max(0, handChips(h).length + pops - 1) + t.flight + t.gap + t.total + t.hold + t.fly;
+  // (a friend's step; each layer grows, then burns, its steps playing during the burn)
+  const friends = (h.postFriends ?? []).reduce((a, fs) => a + fs.length, 0);
+  const layers = h.postIds.reduce((a, _, k) => a + new Set(layerSteps(h, k).map((s) => s.part)).size, 0);
+  const lifts = h.postIds.filter((_, k) => layerSteps(h, k).length > 0 || (h.postFriends?.[k] ?? []).length > 0 || (h.liked[k] && h.likeBonus[k])).length;
+  return t.lift * 2 * lifts + (t.grow + t.burn) * layers + t.band + t.slide + t.stagger * (n - 1) + t.name + t.look + t.friend * friends + t.burn * pops + t.flight * handChips(h).length + t.gap + t.total + t.hold + t.fly;
 };
 
 /** where each card sits in the row (centred), and its size */
@@ -124,6 +127,9 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
   const dim = useRef(new Animated.Value(0)).current;
   const slide = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
   const hop = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
+  // a card with layers or friends to resolve: it lifts out of the hand to the middle, bigger, resolves, goes back
+  const lift = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
+  const [focus, setFocus] = useState<number | null>(null);
   const name = useRef(new Animated.Value(0)).current;
   const mult = useRef(new Animated.Value(0)).current;
   const total = useRef(new Animated.Value(0)).current;
@@ -147,7 +153,15 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
   // in the bar) and the number goes up by each one's part.
   // `given`: friend 🧠 added so far, by chip (`${k}-${kind}`); `friendPop`: the "+4" / "×2" rising off a card
   const [given, setGiven] = useState<Record<string, number>>({});
-  const [friendPop, setFriendPop] = useState<{ k: number; kind: 'seen' | 'like'; text: string; key: string; v: Animated.Value; layer?: LayerPart } | null>(null);
+  const [friendPop, setFriendPop] = useState<{ k: number; kind: 'seen' | 'like'; text: string; key: string; v: Animated.Value; layer?: LayerPart; emoji?: string } | null>(null);
+  // a layer resolving: its icon big on its card (`grow`), its +N going in, then it burns (`burn`); `burnt`: the
+  // layers done, by card (their icons are gone from the card's row)
+  const [resolving, setResolving] = useState<{ k: number; part: LayerPart; phase: 'grow' | 'burn'; key: string } | null>(null);
+  const [burnt, setBurnt] = useState<Record<number, LayerPart['layer'][]>>({});
+  // a card's number on its way into the line
+  const [flying, setFlying] = useState<{ k: number; kind: 'seen' | 'like'; text: string; v: Animated.Value; key: string } | null>(null);
+  // the like hearts burnt (their +1 went into the multiplier), by card
+  const [heartsBurnt, setHeartsBurnt] = useState<number[]>([]);
   const bumpC = useRef(hand.postIds.map(() => new Animated.Value(1))).current;
   /** what a card's chip shows right now */
   const shown = (c: { k: number; kind: 'seen' | 'like'; value: number }) => c.value - friendPart(hand, c.k, c.kind) - layerPart(hand, c.k, c.kind) + (given[`${c.k}-${c.kind}`] ?? 0);
@@ -171,10 +185,6 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
     const wait = (ms: number) => new Promise<void>((r) => timers.push(setTimeout(r, ms / speed.current)));
     const go = (v: Animated.Value, ms: number, easing = Easing.out(Easing.cubic)) =>
       new Promise<void>((r) => Animated.timing(v, { toValue: 1, duration: ms / speed.current, easing, useNativeDriver: false }).start(() => r()));
-    const beat = (v: Animated.Value, ms = 320) => {
-      v.setValue(0);
-      Animated.timing(v, { toValue: 1, duration: ms / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-    };
     (async () => {
       // 1. the dim and the band first, then the cards drop in one after another
       onHaptic('medium');
@@ -221,19 +231,47 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       let like = 0;
       let sentNow = 0;
       for (let k = 0; k < n; k++) {
-        // its layers first (rarity, filter, hashtag): the card's number goes up by what each adds, its icon by it
+        // something to resolve on it (a layer, a friend, its like): it lifts out to the middle first, and everything
+        // plays there one after another (each waits for the one before), then it goes back
+        const likes = !!(hand.liked[k] && hand.likeBonus[k]);
+        const resolves = layerSteps(hand, k).length > 0 || (hand.postFriends?.[k] ?? []).length > 0 || likes;
+        if (resolves) {
+          if (!alive) return;
+          setFocus(k);
+          onHaptic('light');
+          await go(lift[k], t.lift, Easing.out(Easing.back(1.2)));
+          if (!alive) return;
+        }
+        // its layers first (rarity, filter, hashtag), one by one: its icon grows big on the card, then burns away
+        // while the card's number goes up by what it adds (Seen, then Like), its "+N" rising
         const rs = layerSteps(hand, k);
         for (const [j, { part, kind, d }] of rs.entries()) {
           if (!alive) return;
+          const first = rs[j - 1]?.part !== part;
+          const last = rs[j + 1]?.part !== part;
+          // (its steps share its burn: its "+N"s rise while it burns)
+          const steps = rs.filter((x) => x.part === part).length;
+          if (first) {
+            setResolving({ k, part, phase: 'grow', key: `${k}-${part.layer}` });
+            onHaptic('select');
+            await wait(t.grow);
+            if (!alive) return;
+            setResolving({ k, part, phase: 'burn', key: `${k}-${part.layer}` });
+            setBurnt((b) => ({ ...b, [k]: [...(b[k] ?? []), part.layer] }));
+          }
           const key = `${k}-${kind}`;
           setGiven((g) => ({ ...g, [key]: (g[key] ?? 0) + d }));
           const v = new Animated.Value(0);
           setFriendPop({ k, kind, text: `+${d}`, key: `${k}-l${j}`, v, layer: part });
-          Animated.timing(v, { toValue: 1, duration: t.friend / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+          Animated.timing(v, { toValue: 1, duration: t.burn / steps / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
           bump(bumpC[k]);
-          beat(hop[k], 300);
           onHaptic('select');
-          await wait(t.friend);
+          await wait(t.burn / steps);
+          if (last) {
+            if (!alive) return;
+            setFriendPop(null);
+            setResolving(null);
+          }
         }
         // then the card's friends fire, left to right: its avatar bounces, the card's number goes up
         const fs = hand.postFriends?.[k] ?? [];
@@ -243,18 +281,38 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
           const key = `${k}-${f.side}`;
           setGiven((g) => ({ ...g, [key]: (g[key] ?? 0) + f.delta }));
           const v = new Animated.Value(0);
-          setFriendPop({ k, kind: f.side, text: f.x ? `×${f.x}` : `+${f.delta}`, key: `${k}-${j}`, v });
+          setFriendPop({ k, kind: f.side, text: f.x ? `×${f.x}` : `+${f.delta}`, key: `${k}-${j}`, v, emoji: f.emoji });
           Animated.timing(v, { toValue: 1, duration: t.friend / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
           bump(bumpC[k]);
-          beat(hop[k], 300);
           onHaptic('select');
           await wait(t.friend);
         }
         if (fs.length || rs.length) setFriendPop(null);
+        // its like: the heart burns, up here, as its +1 goes into the multiplier
+        if (likes) {
+          if (!alive) return;
+          setStage('mult');
+          setPop({ k, text: `+${hand.likeBonus[k]}` });
+          setHeartsBurnt((x) => [...x, k]);
+          m += hand.likeBonus[k];
+          setMultNow(m);
+          bump(bumpN);
+          bump(bumpR);
+          riseOff(`mult${k}`, 'n', `+${hand.likeBonus[k]}`);
+          onHaptic('medium');
+          await wait(t.burn);
+          if (!alive) return;
+        }
+        // its numbers fly into the line (from up here when it's up), one after the other, and add up there
         for (const c of chips.filter((x) => x.k === k)) {
           if (!alive) return;
           sentNow += 1;
           setSent(sentNow);
+          const v = new Animated.Value(0);
+          setFlying({ k, kind: c.kind, text: `+${c.value}`, v, key: `${k}-${c.kind}` });
+          await go(v, t.flight, Easing.inOut(Easing.cubic));
+          if (!alive) return;
+          setFlying(null);
           setAdds({ k, text: `+${c.value}` }); // (the other looks show it by the card)
           p += c.value;
           setPoints(p);
@@ -267,26 +325,16 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
             setLikeNow(like);
             bump(bumpL);
           }
-          riseOff(`${c.kind}${k}`, c.kind, `+${c.value}`);
           onHaptic('select');
-          await wait(t.wave);
         }
-        if (hand.liked[k] && hand.likeBonus[k]) {
+        // back to its place in the hand, with nothing left on it
+        if (resolves) {
+          await new Promise<void>((r) => Animated.timing(lift[k], { toValue: 0, duration: t.lift / speed.current, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start(() => r()));
           if (!alive) return;
-          setStage('mult');
-          setPop({ k, text: `+${hand.likeBonus[k]}` });
-          beat(pulse[k], 420);
-          m += hand.likeBonus[k];
-          setMultNow(m);
-          bump(bumpN);
-          bump(bumpR);
-          riseOff(`mult${k}`, 'n', `+${hand.likeBonus[k]}`);
-          onHaptic('medium');
-          await wait(t.wave);
+          setFocus(null);
         }
       }
-      // the last "+X" finishes rising
-      await wait(Math.max(0, t.flight - t.wave) + t.gap);
+      await wait(t.gap);
       setAdds(null);
       setPop(null);
       if (!alive) return;
@@ -313,7 +361,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { speed, dim, slide, hop, name, mult, total, fly, bumpX, bumpN, bumpR, bumpS, bumpL, seenNow, likeNow, chips, sent, pulse, rises, points, adds, multNow, pop, multiplied, stage, rank, shown, friendPop, bumpC };
+  return { speed, dim, slide, hop, name, mult, total, fly, bumpX, bumpN, bumpR, bumpS, bumpL, seenNow, likeNow, chips, sent, pulse, rises, points, adds, multNow, pop, multiplied, stage, rank, shown, friendPop, bumpC, burnt, resolving, lift, focus, heartsBurnt, flying };
 }
 export type Moment = ReturnType<typeof useHandMoment>;
 

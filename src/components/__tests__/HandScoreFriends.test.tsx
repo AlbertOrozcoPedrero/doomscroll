@@ -42,7 +42,7 @@ it('the card shows its own +6 first; @pets.seen.4 fires (its avatar pulses) and 
   await until(() => fired() > before);
   expect(fired()).toBe(before + 1);
   expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+10/);
-  expect(screen.getByTestId('hand-score-friend-0')).toHaveTextContent('+4');
+  expect(screen.getByTestId('hand-score-friend-0')).toHaveTextContent('🐶+4');
 });
 
 it('friends make the moment a bit longer (one beat each)', () => {

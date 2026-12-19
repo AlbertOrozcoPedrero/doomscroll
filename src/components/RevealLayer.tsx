@@ -88,7 +88,7 @@ half4 main(float2 xy) {
 }`;
 
 let effect: ReturnType<typeof Skia.RuntimeEffect.Make> | undefined;
-const revealEffect = () => (effect ??= Skia.RuntimeEffect.Make(SKSL));
+export const revealEffect = () => (effect ??= Skia.RuntimeEffect.Make(SKSL));
 
 /** 0 → 1 over `duration` ms, after `delay` ms (~60 fps) */
 function useProgress(delay: number, duration: number, onDone: () => void) {
