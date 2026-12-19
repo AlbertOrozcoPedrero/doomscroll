@@ -319,7 +319,7 @@ Personality: dramatic home cook who sings opera while kneading, feeds everyone u
 How flirty: playful-flirty (a wink over the wooden spoon, blowing a kiss to the pizza).
 Sheet expressions: singing with her eyes closed, mock outrage, warm laugh.
 Her 13 scenes: 01 a wood-fired pizza sliding out of the oven on a peel, cheese bubbling (food); 02 fresh pasta dough on the board, her hands cracking eggs into the flour well (food); 03 twirling spaghetti in a pink tomato sauce up toward the camera (food); 04 a giant tiramisu, a spoon cutting the first layer (food); 05 her terrace at sunset, a long table of friends, her carrying a huge dish; 06 three scoops of raspberry, pistachio and strawberry gelato melting in the heat (food); 07 cannoli being filled, ricotta piped, pink pistachio crumbs (food); 08 focaccia from above, her fingers dimpling the dough, rosemary and olive oil (food); 09 singing into a wooden spoon at the stove, steam everywhere; 10 a market stall piled with tomatoes and lemons, her sniffing a basil bunch; 11 a pot of ragù that's been cooking since dawn, the lid lifted (food); 12 asleep at the table after the feast, a cat-sized pile of plates; 13 a pink-glazed lemon cake and two espresso cups, golden afternoon light (food).
-Already done: none.
+Already done: all 13 + sheet (2026-12-19, ChatGPT project "Bianca", one new chat per picture; sheet redone slim with a clean face, 13 redone for a seam). Shots: 01 low-angle hero, 02 window light, 03 POV, 04 detail, 05 wide, 06 selfie from above, 07 side profile, 08 top-down, 09 Dutch angle, 10 from behind, 11 reflection, 12 candid, 13 close-up.
 ```
 
 ```

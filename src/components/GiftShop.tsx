@@ -147,6 +147,14 @@ const LINES: Record<
     again: 'Another one? …okay, that’s actually cute. Don’t tell anyone.',
     out: 'That’s all of them. The noodle stall opens in five, bye 🍜',
   },
+  bianca: {
+    hi: 'Ciao, bello! 🎶 You caught me mid-aria and mid-ragù',
+    answers: ['Sing for me 🎤', 'Ciao Bianca 🍝', 'What’s cooking?'],
+    pick: 'Ecco! I made these with my own two hands. Choose one, and choose with your heart!',
+    got: 'Bravissimo! 👏 That one is my favourite. Don’t tell the others',
+    again: 'Another? Mamma mia, you’ll make me blush into the sauce 🍅',
+    out: 'Finito! Everything’s gone. Now come back hungry tomorrow 😘',
+  },
 };
 
 /** the wrapping papers, box by box */
