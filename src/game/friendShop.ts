@@ -4,7 +4,7 @@
  * half. "New set" rolls a fresh set for clout (+1 more each time this morning). Then on to the shop (stage 2).
  *
  * The same stage has a second row, "Amazin' offer": objects (objects.ts, balance `objects.offers`, 3), bought for
- * their price while you have room. "New set" rolls both rows again.
+ * their price while you have room, and an object pack (objectPack.ts), opened at once. "New set" rolls them all again.
  *
  * The set is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
@@ -12,6 +12,7 @@ import { runBalance } from './locations';
 import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, sellFriend } from './friends';
 import { addObject, addObjectWhy, OBJECT_MAP, objectPrice, OBJECTS, sellObject } from './objects';
 import { roundPrice } from './balance';
+import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
 import { FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
 
@@ -45,9 +46,11 @@ export function rollObjectOffers(save: SaveData, sets = 0): ObjectOffer[] {
 
 /** The shop with its Friends stage filled in (a shop from before the stages gets one; one from before objects, its row) */
 export function withFriendStage(save: SaveData, shop: ShopState): ShopState {
-  if (shop.friends && shop.objects) return shop;
-  if (shop.friends) return { ...shop, objects: rollObjectOffers(save, shop.friendSets ?? 0) };
-  return { ...shop, friends: rollFriendOffers(save, 0), objects: rollObjectOffers(save, 0), friendSets: 0, stage: 'friends' };
+  if (shop.friends && shop.objects && shop.objectPacks) return shop;
+  const sets = shop.friendSets ?? 0;
+  if (shop.friends)
+    return { ...shop, objects: shop.objects ?? rollObjectOffers(save, sets), objectPacks: shop.objectPacks ?? rollObjectPackOffers(save, sets) };
+  return { ...shop, friends: rollFriendOffers(save, 0), objects: rollObjectOffers(save, 0), objectPacks: rollObjectPackOffers(save, 0), friendSets: 0, stage: 'friends' };
 }
 
 export const shopStage = (save: Pick<SaveData, 'shop'>): ShopStage => save.shop?.stage ?? 'friends';
@@ -99,7 +102,7 @@ export function newFriendSet(save: SaveData): SaveData {
   if (save.clout < cost) return save;
   const sets = (save.shop.friendSets ?? 0) + 1;
   const paid = { ...save, clout: save.clout - cost };
-  return { ...paid, shop: { ...save.shop, friends: rollFriendOffers(paid, sets), objects: rollObjectOffers(paid, sets), friendSets: sets } };
+  return { ...paid, shop: { ...save.shop, friends: rollFriendOffers(paid, sets), objects: rollObjectOffers(paid, sets), objectPacks: rollObjectPackOffers(paid, sets), friendSets: sets } };
 }
 
 // ——— the "Amazin' offer" row: objects ———

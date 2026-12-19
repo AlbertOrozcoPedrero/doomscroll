@@ -7,7 +7,8 @@
  *  - "Suggested for you": the friends on offer, cards you swipe sideways: a big face (its border is its rarity
  *    colour), the @name and Follow. Tap a card: what it does, in a tooltip (objects will work the same way).
  *    Follow pays its price and adds it to your bar.
- *  - "Amazin' offer": the objects row, in a light shop look: the picture (its border is its tier colour), its
+ *  - "Amazin' offer": first an object pack (a foil packet: Open buys it and opens it at once, ObjectPackScreen),
+ *    then the objects row, in a light shop look: the picture (its border is its tier colour), its
  *    name and Buy (no deals: no crossed-out price or discount tag). Tap a card: what it does, in a tooltip.
  *  - footer: Refresh (a new set of faces) and a new message from the girl of the day (her face, an unread badge):
  *    on to the Gift, her chat
@@ -29,6 +30,7 @@ import { Clout } from './Icons';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { Face } from './GirlFace';
 import { giftGirl, giftUnread } from '../game/giftShop';
+import { buyObjectPackWhy, objectPackCost, packSize } from '../game/objectPack';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -143,6 +145,33 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
   );
 }
 
+/** An object pack on offer: a foil packet (not an object: it never goes to your bar), "1/3" and Open */
+function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; onOpen: (id: string) => void }) {
+  const o = save.shop!.objectPacks!.find((x) => x.id === offerId)!;
+  const s = packSize(o.size, runBalance(save));
+  const why = buyObjectPackWhy(save, o.id);
+  return (
+    <LinearGradient colors={['#ffe08a', '#ff7eb3', '#9d7bff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.packCard]} testID={`object-pack-offer-${o.size}`}>
+      <View style={styles.packTear} />
+      <Text style={styles.packWord}>OBJECT PACK</Text>
+      <Text style={styles.packCount}>{s.picks}/{s.objects}</Text>
+      <Text style={styles.packLine}>Use {s.picks} of {s.objects} objects on posts from your feed</Text>
+      <View style={{ flex: 1 }} />
+      {o.sold ? (
+        <View style={[styles.cardBtn, styles.packOpened]}>
+          <Text style={styles.objBtnText}>Opened</Text>
+        </View>
+      ) : (
+        <Pressable onPress={() => !why && onOpen(o.id)} style={[styles.cardBtn, styles.packBtn, !!why && { opacity: 0.45 }]} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the object pack, ${s.picks} of ${s.objects}`}>
+          <Text style={styles.packBtnText}>Open · </Text>
+          <Clout size={14} />
+          <Text style={styles.packBtnText}>{objectPackCost(save, o.size)}</Text>
+        </Pressable>
+      )}
+    </LinearGradient>
+  );
+}
+
 /** The shop's top: your clout, and on to the night */
 /** The shop's top bar: your clout, and on to the night (left out where you can't go yet) */
 export function ShopTop({ save, onNight, nightTestID = 'start-night' }: { save: SaveData; onNight?: () => void; nightTestID?: string }) {
@@ -169,15 +198,17 @@ interface Props {
   onNewSet: () => void;
   onBuyObject?: (offerId: string) => void;
   onSellObject?: (index: number) => void;
+  onBuyPack?: (offerId: string) => void;
   onNext: () => void;
   onNight: () => void;
 }
 
-export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onNext, onNight }: Props) {
+export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onBuyPack = () => {}, onNext, onNight }: Props) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   const offers = (save.shop?.friends ?? []).filter((o) => FRIEND_MAP[o.friend]);
   const objectOffers = (save.shop?.objects ?? []).filter((o) => OBJECT_MAP[o.object]);
+  const packOffers = save.shop?.objectPacks ?? [];
   const myObjects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
   // a ring (friend i) or a square (object i) you tapped in the bar: Unfollow / Sell
   const [picked, setPicked] = useState<number | null>(null);
@@ -289,10 +320,13 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
 
         {/* the objects on offer */}
         <Text style={styles.section}>Amazin' offer</Text>
-        {objectOffers.length === 0 ? (
+        {objectOffers.length + packOffers.length === 0 ? (
           <Text style={styles.none}>Sold out.</Text>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} testID="object-cards">
+            {packOffers.map((o) => (
+              <PackCard key={o.id} save={save} offerId={o.id} onOpen={onBuyPack} />
+            ))}
             {objectOffers.map((o) => (
               <ObjectCard key={o.id} save={save} offerId={o.id} onBuy={onBuyObject} onTip={(anchor) => setObjTip((t) => (t?.id === o.id ? null : { id: o.id, anchor }))} />
             ))}
@@ -396,6 +430,15 @@ const styles = StyleSheet.create({
   buyBtn: { flexDirection: 'row', gap: 2, backgroundColor: C.gold },
   boughtBtn: { backgroundColor: '#e3dcef' },
   objBtnText: { color: '#1c1828', fontWeight: '800', fontSize: 14 },
+  // an object pack: a foil packet, its own shape and colours
+  packCard: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' },
+  packTear: { position: 'absolute', top: 6, left: 0, right: 0, height: 4, borderTopWidth: 4, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.8)' },
+  packWord: { color: '#2a1650', fontWeight: '800', fontSize: 11, letterSpacing: 1.5, marginTop: 8 },
+  packCount: { color: '#2a1650', fontWeight: '900', fontSize: 44, marginTop: 4 },
+  packLine: { color: '#2a1650', fontWeight: '700', fontSize: 12, textAlign: 'center', lineHeight: 16 },
+  packBtn: { flexDirection: 'row', gap: 2, backgroundColor: '#2a1650' },
+  packBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  packOpened: { backgroundColor: 'rgba(42,22,80,0.25)' },
 
   foot: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10 },
   footBtn: { flex: 1, height: 46, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },

@@ -176,6 +176,17 @@ export interface Balance {
     /** the shop's "Amazin' offer" row: how many objects it offers, how often each tier shows up */
     offers: number;
     weight: { common: number; uncommon: number; rare: number };
+    /**
+     * Object packs (objectPack.ts): how many posts one object can change at once, by what it gives. Change one
+     * number here and the pack's rules and screen follow.
+     */
+    maxPosts: { type: number; filter: number; seal: number; rarity: number; delete: number };
+    /** Object packs: how many the shop row offers, how many posts one draws from your feed, and each size */
+    packs: {
+      offers: number;
+      posts: number;
+      sizes: Record<import('./types').ObjectPackSize, { picks: number; objects: number; price: number; weight: number }>;
+    };
   };
 
   /** The shop's Gift stage (giftShop.ts): wrapped boxes holding a friend's effect for your next night */
@@ -476,7 +487,24 @@ export const BASE: Balance = {
   },
 
   // Balatro: 2 consumable slots, Tarots $3, Spectrals $4
-  objects: { slots: 2, price: { common: 3, uncommon: 4, rare: 6 }, sellShare: 0.5, offers: 3, weight: { common: 3, uncommon: 2, rare: 1 } },
+  objects: {
+    slots: 2,
+    price: { common: 3, uncommon: 4, rare: 6 },
+    sellShare: 0.5,
+    offers: 3,
+    weight: { common: 3, uncommon: 2, rare: 1 },
+    // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 2
+    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 2 },
+    packs: {
+      offers: 1,
+      posts: 6,
+      sizes: {
+        '1of3': { picks: 1, objects: 3, price: 4, weight: 3 },
+        '1of5': { picks: 1, objects: 5, price: 6, weight: 2 },
+        '2of5': { picks: 2, objects: 5, price: 8, weight: 1 },
+      },
+    },
+  },
 
   // one box free each morning; more cost 5, 10, 15…
   gift: { boxes: 3, extraBase: 5, extraStep: 5 },

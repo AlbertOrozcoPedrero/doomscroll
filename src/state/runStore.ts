@@ -18,6 +18,7 @@ import {
   buyVoucher } from '../game/shop';
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt, setShopStage } from '../game/friendShop';
 import { likeGift, openGift, replyGift } from '../game/giftShop';
+import { buyObjectPack, closeObjectPack, applyPack } from '../game/objectPack';
 import { Difficulty } from '../game/balance';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { MINOR_BOSS_WEEKDAY } from '../game/run';
@@ -77,6 +78,10 @@ export interface RunState {
   /** the same stage's "Amazin' offer" row: objects */
   buyObject(offerId: string): void;
   sellObject(index: number): void;
+  /** Object packs: buy one (it opens at once), use one of its objects on posts it drew, close it (Done / Skip) */
+  buyObjectPack(offerId: string): void;
+  applyPackObject(index: number, postIds: string[]): void;
+  closeObjectPack(): void;
   /** stage 2: open a gift box (the first each morning is free) */
   openGift(boxId: string): void;
   /** stage 2: answer her "good morning" */
@@ -173,6 +178,9 @@ export const useRunStore = create<RunState>()((set, get) => {
     newFriendSet: () => edit((s) => newFriendSet(s)),
     buyObject: (id) => edit((s) => buyObject(s, id)),
     sellObject: (i) => edit((s) => sellObjectAt(s, i)),
+    buyObjectPack: (id) => edit((s) => buyObjectPack(s, id)),
+    applyPackObject: (i, ids) => edit((s) => applyPack(s, i, ids)),
+    closeObjectPack: () => edit((s) => closeObjectPack(s)),
     openGift: (boxId) => edit((s) => openGift(s, boxId)),
     giftReply: (reply) => edit((s) => replyGift(s, reply)),
     giftLike: () => edit(likeGift),

@@ -219,6 +219,27 @@ export interface PackOffer {
   packId: string;
   sold: boolean;
 }
+/** An object pack's size: use 1 of 3 objects, 1 of 5 or 2 of 5 (balance `objects.packs.sizes`) */
+export type ObjectPackSize = '1of3' | '1of5' | '2of5';
+/** An object pack for sale in the "Amazin' offer" row (objectPack.ts) */
+export interface ObjectPackOffer {
+  id: string;
+  size: ObjectPackSize;
+  sold: boolean;
+}
+/** An object pack you opened: its objects and the posts it drew, until you've used its picks or skipped */
+export interface OpenObjectPack {
+  id: string;
+  size: ObjectPackSize;
+  /** objects.ts ids, in the order shown */
+  objects: string[];
+  /** the deck cards drawn from your feed (their ids), in the order shown */
+  posts: string[];
+  /** the objects used so far (indices in `objects`) */
+  used: number[];
+  /** the posts the last use changed (their ids) */
+  changed: string[];
+}
 /** A friend for sale in the shop's Friends stage (friendShop.ts) */
 export interface FriendOffer {
   id: string;
@@ -242,6 +263,8 @@ export interface ShopState {
   friends?: FriendOffer[];
   /** Stage 1, "Amazin' offer": the objects on offer (missing in saves from before objects) */
   objects?: ObjectOffer[];
+  /** "Amazin' offer": the object packs on offer (missing in saves from before them) */
+  objectPacks?: ObjectPackOffer[];
   /** how many times "New set" was bought this morning */
   friendSets?: number;
   /** the stage on screen: Friends first, then the Gift, then the old shop grid (missing = Friends) */
@@ -329,6 +352,8 @@ export interface SaveData {
   shop: ShopState | null;
   /** a bought pack whose cards you haven't finished picking */
   openPack?: import('./shop').OpenPack | null;
+  /** an object pack you opened and haven't finished (objectPack.ts) */
+  objectPack?: OpenObjectPack | null;
   /** Buffs waiting for the next night you play */
   nextNightBuffs: NightBuff[];
   /** Boss for each week's Sunday, in order */
@@ -408,6 +433,8 @@ export interface NightState {
   /** Seen hands (hands.ts): tonight's chain of runs, and the hands that scored so far */
   chain?: Chain;
   hands?: HandScore[];
+  /** Deck cards an object deleted tonight: they leave your feed when the night ends (tonight's order stays) */
+  deleted?: string[];
   /** The night just before the post on screen was scored (without its own copy): an object re-scores that post from here */
   beforeSeen?: NightState;
 }

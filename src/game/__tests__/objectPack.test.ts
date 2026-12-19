@@ -1,0 +1,177 @@
+/** Object packs: the shop offer, opening one, the per-kind post limits (balance), using objects on deck cards, and make.delete. */
+import { makeSave } from '../../../test/fixtures';
+import { ART_IDS } from '../artIds.generated';
+import { BASE } from '../balance';
+import { startingDeck } from '../deck';
+import { applyObject, applyObjectWhy, ctxFromSave, finishNight, nextPost, startNight } from '../engine';
+import { newFriendSet } from '../friendShop';
+import { applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, packPosts, picksLeft, rollObjectPack } from '../objectPack';
+import { OBJECT_MAP } from '../objects';
+import { ensureShop } from '../shop';
+import { migrateSave } from '../storage';
+import { DeckCard, ObjectPackSize, SaveData } from '../types';
+
+const deck = startingDeck(7);
+const morning = (o: Partial<SaveData> = {}) => ensureShop(makeSave({ day: 3, clout: 50, deck, ...o }));
+
+/** A save with a pack of `size` open, holding these objects and the first 6 cards of the deck */
+function opened(size: ObjectPackSize, objects: string[], o: Partial<SaveData> = {}): SaveData {
+  const s = morning(o);
+  return { ...s, objectPack: { id: 'p1', size, objects, posts: (s.deck ?? []).slice(0, 6).map((c) => c.id), used: [], changed: [] } };
+}
+const card = (s: SaveData, id: string) => s.deck!.find((c) => c.id === id)!;
+const ids = (s: SaveData, n: number, skip = 0) => packPosts(s).slice(skip, skip + n).map((c) => c.id);
+
+describe('the shop offers a pack', () => {
+  it('the "Amazin\' offer" row has a pack; New set rolls it again', () => {
+    const s = morning();
+    expect(s.shop!.objectPacks).toHaveLength(BASE.objects.packs.offers);
+    expect(Object.keys(BASE.objects.packs.sizes)).toContain(s.shop!.objectPacks![0].size);
+    const again = newFriendSet({ ...s, clout: 99 });
+    expect(again.shop!.objectPacks![0].id).not.toBe(s.shop!.objectPacks![0].id);
+  });
+
+  it('a shop from before packs gets its pack row', () => {
+    const s = morning();
+    const { objectPacks: _drop, ...shop } = s.shop!;
+    expect(ensureShop({ ...s, shop }).shop!.objectPacks).toHaveLength(1);
+  });
+
+  it('buying pays and opens it: its objects (all different) and 6 posts from your feed', () => {
+    const s = morning();
+    const offer = s.shop!.objectPacks![0];
+    const b = buyObjectPack(s, offer.id);
+    expect(b.clout).toBe(s.clout - objectPackCost(s, offer.size));
+    expect(b.shop!.objectPacks![0].sold).toBe(true);
+    const p = b.objectPack!;
+    expect(p.objects).toHaveLength(BASE.objects.packs.sizes[offer.size].objects);
+    expect(new Set(p.objects).size).toBe(p.objects.length);
+    expect(p.objects.every((id) => OBJECT_MAP[id])).toBe(true);
+    expect(p.posts).toHaveLength(6);
+    expect(p.posts.every((id) => deck.some((c) => c.id === id))).toBe(true);
+    // it doesn't take a slot in your bar
+    expect(b.objects).toEqual(s.objects);
+    // one at a time, and not twice
+    expect(buyObjectPackWhy(b, offer.id)).toBe('Opened');
+  });
+
+  it('the same run, day and offer draw the same pack', () => {
+    const s = morning();
+    expect(rollObjectPack(s, 'x', '2of5')).toEqual(rollObjectPack(s, 'x', '2of5'));
+  });
+
+  it("can't be bought without the clout", () => {
+    const s = morning({ clout: 0 });
+    expect(buyObjectPackWhy(s, s.shop!.objectPacks![0].id)).toBe('Not enough clout');
+  });
+});
+
+describe('how many posts an object takes (balance objects.maxPosts)', () => {
+  it('category 3, filter 2, delete 2, hashtag 1, rarity 1', () => {
+    expect(maxPosts(OBJECT_MAP['make.food'], BASE)).toBe(3);
+    expect(maxPosts(OBJECT_MAP['make.sparkle'], BASE)).toBe(2);
+    expect(maxPosts(OBJECT_MAP['make.delete'], BASE)).toBe(2);
+    expect(maxPosts(OBJECT_MAP['make.duet'], BASE)).toBe(1);
+    expect(maxPosts(OBJECT_MAP['make.viral'], BASE)).toBe(1);
+  });
+
+  it('make.food on 3 posts is fine; make.sparkle on the same 3 is not', () => {
+    const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
+    const three = ids(s, 3);
+    expect(applyPackWhy(s, 0, three)).toBeNull();
+    expect(applyPackWhy(s, 1, three)).toBe('make.sparkle takes up to 2');
+    expect(applyPackWhy(s, 1, three.slice(0, 2))).toBeNull();
+    expect(applyPackWhy(s, 2, three.slice(0, 2))).toBe('make.viral takes 1 post');
+    expect(applyPackWhy(s, 2, [])).toBe('Pick a post');
+    expect(applyPackWhy(s, 2, ['nope'])).toBe('Not in this pack');
+  });
+
+  it('the numbers live in the balance: change one and the rule follows', () => {
+    const b = { ...BASE, objects: { ...BASE.objects, maxPosts: { ...BASE.objects.maxPosts, filter: 3 } } };
+    expect(maxPosts(OBJECT_MAP['make.sparkle'], b)).toBe(3);
+  });
+});
+
+describe('using a pack', () => {
+  it('a category object turns the posts into that category, each with a picture of it', () => {
+    const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
+    const picked = packPosts(s).filter((c) => c.type !== 'food').slice(0, 3).map((c) => c.id);
+    const next = applyPack(s, 0, picked);
+    for (const id of picked) {
+      expect(card(next, id).type).toBe('food');
+      expect(ART_IDS.food).toContain(card(next, id).pic);
+    }
+    expect(new Set(picked.map((id) => card(next, id).pic)).size).toBe(3);
+    expect(next.objectPack!.changed).toEqual(picked);
+    expect(picksLeft(next)).toBe(0);
+    expect(applyPackWhy(next, 1, picked.slice(0, 1))).toBe('All used');
+    // the rest of the feed is as it was
+    expect(next.deck!.filter((c) => !picked.includes(c.id))).toEqual(s.deck!.filter((c) => !picked.includes(c.id)));
+  });
+
+  it('a plain post that gets its first layer gets a picture and keeps it; one with a picture keeps its own', () => {
+    const base = opened('1of3', ['make.sparkle', 'make.food', 'make.viral']);
+    const [a, b] = ids(base, 2).map((id) => card(base, id));
+    const withPic: DeckCard = { ...b, rarity: 'rare', pic: ART_IDS[b.type]?.[0] };
+    const s = { ...base, deck: base.deck!.map((c) => (c.id === b.id ? withPic : c)) };
+    const next = applyPack(s, 0, [a.id, b.id]);
+    expect(card(next, a.id).filter).toBe('sparkle');
+    if (ART_IDS[a.type]?.length) expect(ART_IDS[a.type]).toContain(card(next, a.id).pic);
+    expect(card(next, b.id)).toEqual({ ...withPic, filter: 'sparkle' });
+  });
+
+  it('a 2 of 5 pack stays open after the first use; the used object is spent', () => {
+    const s = opened('2of5', ['make.viral', 'make.sparkle', 'make.food', 'make.duet', 'make.bw']);
+    const one = applyPack(s, 0, ids(s, 1));
+    expect(one.objectPack).toBeTruthy();
+    expect(picksLeft(one)).toBe(1);
+    expect(applyPackWhy(one, 0, ids(s, 1, 1))).toBe('Used');
+    const two = applyPack(one, 3, ids(s, 1, 1));
+    expect(card(two, ids(s, 1, 1)[0]).seal).toBe('duet');
+    expect(picksLeft(two)).toBe(0);
+    expect(closeObjectPack(two).objectPack).toBeNull();
+  });
+
+  it('refuses when every post picked has it already', () => {
+    const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
+    const food = packPosts(s).find((c) => c.type === 'food');
+    if (food) expect(applyPackWhy(s, 0, [food.id])).toBe('It has that already');
+  });
+
+  it('make.delete takes up to 2 posts out of your feed', () => {
+    const s = opened('1of3', ['make.delete', 'make.sparkle', 'make.viral']);
+    const two = ids(s, 2);
+    expect(applyPackWhy(s, 0, ids(s, 3))).toBe('make.delete takes up to 2');
+    const next = applyPack(s, 0, two);
+    expect(next.deck).toHaveLength(deck.length - 2);
+    expect(next.deck!.some((c) => two.includes(c.id))).toBe(false);
+    expect(packPosts(next)).toHaveLength(4);
+  });
+
+  it('a save keeps its open pack; one with objects the game no longer has loses it', () => {
+    const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
+    expect(migrateSave(JSON.parse(JSON.stringify(s))).objectPack).toEqual(s.objectPack);
+    const bad = { ...s, objectPack: { ...s.objectPack!, objects: ['make.nothing'] } };
+    expect(migrateSave(JSON.parse(JSON.stringify(bad))).objectPack).toBeNull();
+  });
+});
+
+describe('make.delete at night: only the post on screen, gone after tonight', () => {
+  it('marks the post on screen; the feed loses it when the night ends', () => {
+    const save = makeSave({ deck, objects: ['make.delete'] });
+    const ctx = ctxFromSave(save);
+    let n = startNight(save, 42, ctx);
+    n = nextPost(ctx, { ...n, sleepiness: 0 });
+    const post = n.posts[n.index];
+    expect(applyObjectWhy(ctx, n, 'make.delete')).toBeNull();
+    const after = applyObject(ctx, n, 'make.delete');
+    expect(after.deleted).toEqual([post.card]);
+    // nothing else changes tonight: the score and the posts are as they were
+    expect(after.earned).toBe(n.earned);
+    expect(after.posts).toBe(n.posts);
+    expect(applyObjectWhy(ctx, after, 'make.delete')).toBe('Deleted already');
+    const r = finishNight(ctx, { ...after, ended: 'asleep' });
+    expect(r.deck).toHaveLength(deck.length - 1);
+    expect(r.deck!.some((c) => c.id === post.card)).toBe(false);
+  });
+});

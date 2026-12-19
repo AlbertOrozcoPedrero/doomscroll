@@ -20,6 +20,7 @@ import { PackReveal } from '../components/PackModal';
 import { GiftShop } from '../components/GiftShop';
 import { FriendShop, StageTabs } from '../components/FriendShop';
 import { shopStage } from '../game/friendShop';
+import { ObjectPackScreen } from '../components/ObjectPackScreen';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
@@ -78,6 +79,10 @@ export function HomeScreen({ save, onStart }: Props) {
   const { width: W } = useWindowDimensions();
   const overProfile = { top: profile.y, height: profile.h };
 
+  // an object pack you opened: over the shop until you're done or skip it
+  if (save.objectPack) {
+    return <ObjectPackScreen key={save.objectPack.id} save={save} onUse={(i, ids) => run().applyPackObject(i, ids)} onClose={() => run().closeObjectPack()} />;
+  }
   // stage 1, Friends: a screen of its own ("Suggested for you")
   if (shop && !pack && stage === 'friends') {
     return (
@@ -88,6 +93,7 @@ export function HomeScreen({ save, onStart }: Props) {
         onNewSet={() => run().newFriendSet()}
         onBuyObject={(id) => run().buyObject(id)}
         onSellObject={(i) => run().sellObject(i)}
+        onBuyPack={(id) => run().buyObjectPack(id)}
         onNext={() => run().setShopStage('gift')}
         onNight={onStart}
       />

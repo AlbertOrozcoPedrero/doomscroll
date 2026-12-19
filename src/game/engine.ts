@@ -565,6 +565,13 @@ export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): s
   const post = current(night);
   if (!post || !post.seen || !isInteractive(post) || isSponsored(post)) return 'Not on this post';
   if (postHas(o.gives, post)) return 'It has that already';
+  if (o.gives.kind === 'delete') {
+    // (it leaves after tonight: no score changes, so nothing to replay)
+    if (!post.card || !night.deck) return 'Not on this post';
+    if (night.deleted?.includes(post.card)) return 'Deleted already';
+    if (night.deck.length - (night.deleted?.length ?? 0) <= 1) return 'Your feed needs a post';
+    return null;
+  }
   // a new category: the post is dealt again from its deck card (a night without a deck has none)
   if (o.gives.kind === 'type' && !post.card) return 'Not on this post';
   const replayed = replaySeen(ctx, night, (p) => p);
@@ -620,6 +627,11 @@ function replaySeen(ctx: Ctx, night: NightState, change: (p: Post) => Post, card
 export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
   const o = OBJECT_MAP[objectId];
+  if (o.gives.kind === 'delete') {
+    const post = night.posts[night.index];
+    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${post.emoji} leaves your feed after tonight`, at: night.seenCount };
+    return { ...night, deleted: [...(night.deleted ?? []), post.card!], eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
+  }
   const pic = night.posts[night.index]?.pic;
   let kept: string | undefined;
   const card = (c: DeckCard) => {
@@ -881,7 +893,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     typeSeen: night.typeSeen,
     typeLiked: night.typeLiked,
     runDelta: night.runDelta ?? {},
-    ...(night.deck ? { deck: night.deck } : {}),
+    ...(night.deck ? { deck: night.deleted?.length ? night.deck.filter((c) => !night.deleted!.includes(c.id)) : night.deck } : {}),
     ...(night.sealBank ? { sealBank: night.sealBank } : {}),
     ...(night.filterClout ? { filterClout: night.filterClout } : {}),
   };

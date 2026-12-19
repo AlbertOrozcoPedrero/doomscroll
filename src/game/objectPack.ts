@@ -1,0 +1,191 @@
+/**
+ * Object packs: Balatro's Arcana packs. A pack is not an object: it never takes a slot in your bar. Bought in the
+ * shop's "Amazin' offer" row, it opens at once and shows a few random objects (objects.ts) and posts drawn from
+ * your feed (your deck's cards). Pick an object and the posts to use it on, in any order; Use changes those posts'
+ * deck cards for the rest of the run, like an object used at night.
+ *
+ * Sizes (balance `objects.packs.sizes`): use 1 of 3 objects, 1 of 5 or 2 of 5. With a pick left the pack stays
+ * open for the next one. Skip closes it at any time.
+ *
+ * How many posts one object can change at once depends on what it gives (balance `objects.maxPosts`): a category
+ * up to 3, a filter up to 2, a hashtag or a rarity 1.
+ *
+ * make.delete takes its posts out of your feed (up to 2).
+ *
+ * Pictures: a plain post that gets its first layer gets a picture of its own (the first one of next night's pile
+ * no other post keeps) and keeps it, like at night (postArt.ts keepPic); a post that changes category gets one of
+ * its new category (restickDeck). Ads have no pictures.
+ *
+ * What's drawn is seeded by the run, the day and the offer: closing the app doesn't change it.
+ */
+import type { Balance } from './balance';
+import { runBalance } from './locations';
+import { SEALS } from './deck';
+import { giveTo, givesText, OBJECT_MAP, ObjectDef, objectLabel, OBJECTS, postHas } from './objects';
+import { keepPic, planNightArt, restickDeck } from './postArt';
+import { nightSeed, rngFor, weightedPick } from './rng';
+import { DeckCard, NightArt, ObjectPackOffer, ObjectPackSize, OpenObjectPack, SaveData } from './types';
+
+export const PACK_SIZES: ObjectPackSize[] = ['1of3', '1of5', '2of5'];
+
+/** A size's rules: how many objects you can use, out of how many, its price */
+export const packSize = (size: ObjectPackSize, b: Balance) => b.objects.packs.sizes[size];
+
+/** What a pack says on its packet: "1/3", "2/5" */
+export const packLabel = (size: ObjectPackSize, b: Balance) => `${packSize(size, b).picks}/${packSize(size, b).objects}`;
+
+/** How many posts this object can change at once */
+export const maxPosts = (o: ObjectDef, b: Balance) => b.objects.maxPosts[o.gives.kind];
+
+/** The most posts any object can change at once (how many you can pick before picking an object) */
+export const mostPosts = (b: Balance) => Math.max(...Object.values(b.objects.maxPosts));
+
+/** What a pack costs (0 on the Test difficulty) */
+export function objectPackCost(save: SaveData, size: ObjectPackSize): number {
+  const b = runBalance(save);
+  return b.shop.free ? 0 : packSize(size, b).price;
+}
+
+// ——— the shop row ———
+
+/** The packs on offer, sizes weighted */
+export function rollObjectPackOffers(save: SaveData, sets = 0): ObjectPackOffer[] {
+  const b = runBalance(save);
+  const rng = rngFor(save.seed, 'objectPacks', save.day, sets);
+  const sizes = PACK_SIZES.filter((s) => packSize(s, b).weight > 0);
+  if (!sizes.length) return [];
+  return Array.from({ length: b.objects.packs.offers }, (_, i) => ({
+    id: `op${save.day}-${sets}-${i}`,
+    size: weightedPick(rng, sizes, sizes.map((s) => packSize(s, b).weight)),
+    sold: false,
+  }));
+}
+
+/** Why this pack can't be bought right now (null = it can) */
+export function buyObjectPackWhy(save: SaveData, offerId: string): string | null {
+  const o = save.shop?.objectPacks?.find((x) => x.id === offerId);
+  if (!o) return 'Gone';
+  if (o.sold) return 'Opened';
+  if (save.objectPack) return 'Finish the open pack';
+  if (!(save.deck ?? []).length) return 'Your feed is empty';
+  return save.clout < objectPackCost(save, o.size) ? 'Not enough clout' : null;
+}
+
+/** The pack's objects (different ones, tiers weighted) and the posts it draws from your feed */
+export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPackSize): OpenObjectPack {
+  const b = runBalance(save);
+  const rng = rngFor(save.seed, 'objectPack', save.day, offerId);
+  const pool = OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
+  const objects: string[] = [];
+  while (objects.length < packSize(size, b).objects && pool.length) {
+    const o = weightedPick(rng, pool, pool.map((p) => b.objects.weight[p.tier]));
+    pool.splice(pool.indexOf(o), 1);
+    objects.push(o.id);
+  }
+  const cards = (save.deck ?? []).map((c) => c.id);
+  const posts: string[] = [];
+  while (posts.length < b.objects.packs.posts && cards.length) posts.push(cards.splice(Math.floor(rng() * cards.length), 1)[0]);
+  return { id: offerId, size, objects, posts, used: [], changed: [] };
+}
+
+/** BUY: pay, and the pack opens (save.objectPack) */
+export function buyObjectPack(save: SaveData, offerId: string): SaveData {
+  if (buyObjectPackWhy(save, offerId)) return save;
+  const o = save.shop!.objectPacks!.find((x) => x.id === offerId)!;
+  return {
+    ...save,
+    clout: save.clout - objectPackCost(save, o.size),
+    shop: { ...save.shop!, objectPacks: save.shop!.objectPacks!.map((x) => (x.id === offerId ? { ...x, sold: true } : x)) },
+    objectPack: rollObjectPack(save, offerId, o.size),
+  };
+}
+
+// ——— the open pack ———
+
+/** How many more objects you can use from the open pack */
+export function picksLeft(save: SaveData): number {
+  const p = save.objectPack;
+  return p ? Math.max(0, packSize(p.size, runBalance(save)).picks - p.used.length) : 0;
+}
+
+/** The open pack's posts: their deck cards, in the order shown (cards no longer in your feed are left out) */
+export function packPosts(save: SaveData): DeckCard[] {
+  const deck = save.deck ?? [];
+  return (save.objectPack?.posts ?? []).map((id) => deck.find((c) => c.id === id)).filter((c): c is DeckCard => !!c);
+}
+
+/** Why the object at `index` of the open pack can't be used on these posts (null = it can) */
+export function applyPackWhy(save: SaveData, index: number, postIds: string[]): string | null {
+  const p = save.objectPack;
+  if (!p) return 'No open pack';
+  if (picksLeft(save) <= 0) return 'All used';
+  const o = OBJECT_MAP[p.objects[index]];
+  if (!o) return 'Pick an object';
+  if (p.used.includes(index)) return 'Used';
+  if (!postIds.length) return 'Pick a post';
+  const max = maxPosts(o, runBalance(save));
+  if (postIds.length > max) return `${objectLabel(o)} takes ${max === 1 ? '1 post' : `up to ${max}`}`;
+  const cards = packPosts(save);
+  const picked = postIds.map((id) => cards.find((c) => c.id === id));
+  if (picked.some((c) => !c) || new Set(postIds).size !== postIds.length) return 'Not in this pack';
+  if (o.gives.kind === 'delete' && (save.deck ?? []).length - postIds.length < 1) return 'Your feed needs a post';
+  if (picked.every((c) => postHas(o.gives, c!))) return postIds.length === 1 ? 'It has that already' : 'They have that already';
+  return null;
+}
+
+/** The first picture of `type` in tonight's pile that no card keeps (none: the pile's first; ads: none) */
+function freePic(deck: DeckCard[], art: NightArt, type: DeckCard['type']): string | undefined {
+  const pile = art[type] ?? [];
+  const taken = new Set(deck.filter((c) => c.pic).map((c) => c.pic!));
+  return pile.find((p) => !taken.has(p)) ?? pile[0];
+}
+
+/**
+ * USE: the posts get what the object gives (the ones that have it already stay as they are) and keep it on their
+ * deck cards. The object is spent; the pack stays open (to show what changed, or for its next pick).
+ */
+export function applyPack(save: SaveData, index: number, postIds: string[]): SaveData {
+  if (applyPackWhy(save, index, postIds)) return save;
+  const p = save.objectPack!;
+  const g = OBJECT_MAP[p.objects[index]].gives;
+  // pictures come from next night's piles, so they're the ones the screen preloads
+  const art = planNightArt(nightSeed(save.seed, save.day));
+  const before = save.deck ?? [];
+  if (g.kind === 'delete') {
+    // the posts leave your feed (and the pack's grid)
+    return { ...save, deck: before.filter((c) => !postIds.includes(c.id)), objectPack: { ...p, used: [...p.used, index], changed: [] } };
+  }
+  const changes = (c: DeckCard) => postIds.includes(c.id) && !postHas(g, c);
+  const after = before.map((c) => (changes(c) ? giveTo(g, c) : c));
+  let deck: DeckCard[];
+  if (g.kind === 'type') deck = restickDeck(before, after, art);
+  else {
+    deck = after.slice();
+    for (let i = 0; i < deck.length; i++) {
+      if (!changes(before[i])) continue;
+      deck[i] = keepPic(before[i], deck[i], before[i].pic ?? freePic(deck, art, deck[i].type));
+    }
+  }
+  const changed = before.filter(changes).map((c) => c.id);
+  return { ...save, deck, objectPack: { ...p, used: [...p.used, index], changed } };
+}
+
+/** Done or Skip: the pack closes (what you didn't use is lost) */
+export const closeObjectPack = (save: SaveData): SaveData => (save.objectPack ? { ...save, objectPack: null } : save);
+
+/** What an object does in a pack, in token text: "The posts become [type:food] posts" */
+export function packObjectText(o: ObjectDef): string {
+  const g = o.gives;
+  switch (g.kind) {
+    case 'type':
+      return `The posts become ${givesText(g)} posts, with a new picture`;
+    case 'filter':
+      return `The posts get the ${givesText(g)} filter`;
+    case 'seal':
+      return `The post gets ${givesText(g)} (${SEALS[g.id].name})`;
+    case 'rarity':
+      return `The post becomes ${givesText(g)}`;
+    case 'delete':
+      return 'The posts leave your feed for good';
+  }
+}

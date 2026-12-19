@@ -58,6 +58,7 @@ function withoutUnknownCards(s: SaveData): SaveData {
     }),
     friends: (s.friends ?? []).filter((id) => FRIEND_MAP[id]),
     objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
+    objectPack: s.objectPack && s.objectPack.objects.every((id) => OBJECT_MAP[id]) ? s.objectPack : null,
     openPack: s.openPack && PACK_MAP[s.openPack.pack.id] ? s.openPack : s.openPack?.pack.id === 'prize' ? s.openPack : null,
     shop: s.shop ? { ...s.shop, packs: s.shop.packs.filter((p) => PACK_MAP[p.packId]) } : s.shop,
   };

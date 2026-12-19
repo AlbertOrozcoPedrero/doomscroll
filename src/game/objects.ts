@@ -11,6 +11,8 @@
  * Names: like friends, each object has an internal alias that says what it does (`make.viral`: the post becomes
  * Viral). The alias is its id and, until it gets a real product name (`name`), what the UI shows.
  *
+ * `make.delete` takes the post out of your feed (its deck card): at night after tonight, in a pack at once.
+ *
  * Art: `placeholderArt` marks an object still drawn with an emoji.
  */
 import type { Balance } from './balance';
@@ -28,7 +30,9 @@ export type ObjectGives =
   | { kind: 'rarity'; id: Exclude<Rarity, 'common'> }
   | { kind: 'seal'; id: SealId }
   | { kind: 'filter'; id: FilterId }
-  | { kind: 'type'; id: SuitId };
+  | { kind: 'type'; id: SuitId }
+  /** the post leaves your feed (at night: after tonight, so tonight's order stays as it is) */
+  | { kind: 'delete' };
 
 export interface ObjectDef {
   /** the alias: what it does (`make.viral`), shown until it has a name */
@@ -48,7 +52,10 @@ export interface ObjectDef {
 /** The words aliases use (the player's words: Hyped, not the 'rare' id; On Repeat, not 'relatable') */
 const ALIAS_WORD: Record<string, string> = { rare: 'hyped', relatable: 'onrepeat', motivation: 'sponsored' };
 
-const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => ({ id: `make.${ALIAS_WORD[gives.id] ?? gives.id}`, emoji, placeholderArt: true, tier, gives });
+const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => {
+  const word = gives.kind === 'delete' ? 'delete' : ALIAS_WORD[gives.id] ?? gives.id;
+  return { id: `make.${word}`, emoji, placeholderArt: true, tier, gives };
+};
 
 /** Every object in the game, in collection order: one per rarity, hashtag, filter and category */
 export const OBJECTS: ObjectDef[] = [
@@ -69,6 +76,8 @@ export const OBJECTS: ObjectDef[] = [
   object('🏋️', 'common', { kind: 'type', id: 'fitness' }),
   object('🍳', 'common', { kind: 'type', id: 'food' }),
   object('🧳', 'common', { kind: 'type', id: 'travel' }),
+  // removal (Balatro's Hanged Man)
+  object('🗑️', 'uncommon', { kind: 'delete' }),
 ];
 
 export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
@@ -92,6 +101,8 @@ export function givesText(g: ObjectGives): string {
       return filterLabel(g.id);
     case 'type':
       return `[type:${g.id}]`;
+    case 'delete':
+      return '🗑️ Deleted';
   }
 }
 
@@ -106,6 +117,8 @@ export function objectText(o: ObjectDef): string {
       return `The post on screen gets the ${givesText(o.gives)} filter`;
     case 'type':
       return `The post on screen becomes a ${givesText(o.gives)} post (its hand counts it again)`;
+    case 'delete':
+      return 'The post on screen leaves your feed after tonight';
   }
 }
 
@@ -124,6 +137,9 @@ export function postHas(g: ObjectGives, p: Effects): boolean {
       return p.filter === g.id;
     case 'type':
       return p.type === g.id;
+    case 'delete':
+      // (a post marked to go is turned away by the engine: applyObjectWhy)
+      return false;
   }
 }
 
@@ -142,6 +158,9 @@ export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGiv
       return { ...p, filter: g.id };
     case 'type':
       return { ...p, type: g.id };
+    case 'delete':
+      // nothing on the post itself: the engine takes its card out of the feed
+      return p;
   }
 }
 

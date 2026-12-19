@@ -195,6 +195,41 @@ describe('shop stage 1: Friends', () => {
     expect(save().clout).toBeGreaterThan(clout);
   });
 
+  it("Amazin' offer: an object pack opens at once; pick an object and posts in any order, Use when they fit", async () => {
+    await render(<App />);
+    useRunStore.setState({ save: { ...save(), clout: 50 } });
+    const offer = save().shop!.objectPacks![0];
+    await fireEvent.press(screen.getByTestId(`open-pack-${offer.id}`));
+    expect(screen.getByTestId('object-pack')).toBeTruthy();
+    // (known objects, so every step below runs)
+    await act(async () => useRunStore.setState({ save: { ...save(), objectPack: { ...save().objectPack!, size: '1of3', objects: ['make.food', 'make.viral', 'make.sparkle'] } } }));
+    const pack = save().objectPack!;
+    // posts first: up to 3, then the object
+    const posts = pack.posts.slice(0, 3);
+    for (const id of posts) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
+    expect(screen.getByTestId('pack-use')).toHaveTextContent('Now pick an object');
+    // an object that takes fewer: Use stays off and says why
+    const i = 1;
+    {
+      await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
+      expect(screen.getByTestId('pack-tip')).toBeTruthy();
+      expect(screen.getByTestId('pack-use')).toHaveTextContent(/takes 1 post/);
+      await fireEvent.press(screen.getByTestId('pack-use'));
+      expect(save().objectPack!.used).toEqual([]);
+      // one post: on
+      for (const id of posts.slice(1)) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
+      expect(screen.getByTestId('pack-use')).toHaveTextContent(/^Use /);
+      await fireEvent.press(screen.getByTestId('pack-use'));
+      expect(save().objectPack!.used).toEqual([i]);
+      expect(save().deck!.find((c) => c.id === posts[0])!.rarity).toBe('viral');
+      expect(screen.getByTestId('pack-use')).toHaveTextContent('Done');
+    }
+    // Skip closes it: back to the shop
+    await fireEvent.press(screen.getByTestId('pack-skip'));
+    expect(save().objectPack).toBeNull();
+    expect(screen.getByTestId('friend-shop')).toBeTruthy();
+  });
+
   it('tap an object card: what it does, in a tooltip', async () => {
     await render(<App />);
     const [o] = save().shop!.objects!;

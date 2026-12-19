@@ -13,14 +13,14 @@ import { createNightStore } from '../../state/nightStore';
 
 describe('the roster', () => {
   it('has one object per rarity, hashtag, filter and category, with alias ids', () => {
-    const gives = (kind: ObjectGives['kind']) => OBJECTS.filter((o) => o.gives.kind === kind).map((o) => o.gives.id).sort();
+    const gives = (kind: ObjectGives['kind']) => OBJECTS.filter((o) => o.gives.kind === kind).map((o) => ('id' in o.gives ? o.gives.id : '')).sort();
     expect(gives('rarity')).toEqual(['rare', 'trending', 'viral']);
     expect(gives('seal')).toEqual([...SEAL_IDS].sort());
     expect(gives('filter')).toEqual([...FILTER_IDS].sort());
     expect(gives('type')).toEqual([...SUITS].sort());
     expect(OBJECTS.map((o) => o.id)).toEqual([
       'make.hyped', 'make.trending', 'make.viral', 'make.onrepeat', 'make.sponsored', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
-      'make.pets', 'make.fitness', 'make.food', 'make.travel',
+      'make.pets', 'make.fitness', 'make.food', 'make.travel', 'make.delete',
     ]);
   });
 });
@@ -37,7 +37,7 @@ const usable = (id: string) => (ctx: Ctx, n: NightState) => !applyObjectWhy(ctx,
 
 describe('using an object on the post on screen', () => {
   // The honest check: a post given an effect by an object scores exactly as if its deck card had it all along
-  it.each(OBJECTS.map((o) => o.id))('%s: the post scores as if its card always had it', (id) => {
+  it.each(OBJECTS.filter((o) => o.gives.kind !== 'delete').map((o) => o.id))('%s: the post scores as if its card always had it', (id) => {
     const o = OBJECT_MAP[id];
     const save = makeSave();
     const { ctx, n } = playTo(save, 3, usable(id));

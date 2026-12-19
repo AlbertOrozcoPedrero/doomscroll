@@ -186,7 +186,7 @@ export function ensureShop(save: SaveData): SaveData {
   const s = ensureVouchers(save);
   // (a shop from before the stages gets its Friends stage)
   // (a shop from before the stages gets its Friends stage, one from before the Gift its boxes)
-  if (s.shop && s.shop.day === s.day) return withGift(s.shop.friends && s.shop.objects ? s : { ...s, shop: withFriendStage(s, s.shop) });
+  if (s.shop && s.shop.day === s.day) return withGift(s.shop.friends && s.shop.objects && s.shop.objectPacks ? s : { ...s, shop: withFriendStage(s, s.shop) });
   return withGift({ ...s, shop: withFriendStage(s, generateShop(s)) });
 }
 
