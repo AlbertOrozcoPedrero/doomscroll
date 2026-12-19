@@ -163,6 +163,14 @@ const GIRLS: Girl[] = [
     seed: [330, 500],
     fromEdge: { key: 38, holes: [[448, 345]] },
   },
+  {
+    id: 'lulu',
+    // light pink sheet close to her pink cardigan: only what's joined to the box's edge is background;
+    // her back view starts at x ~555; the gap between her legs (it pinches shut near the top; her red shirt showing through at its top stays) and the pockets in her hair's loose strands are the holes
+    box: [175, 0, 470, 955],
+    seed: [260, 600],
+    fromEdge: { key: 38, holes: [[308, 700], [309, 530], [238, 70], [392, 75]] },
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');

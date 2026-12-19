@@ -287,6 +287,34 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     // 13 pink lemon cake and two espressos
     'lemon cake, two espressos. one is for you 😉',
   ],
+  lulu: [
+    // 1 reaching for the top of a macaron tower
+    'the top macaron is always the best one. i need it',
+    // 2 strawberry shortcake, peeking from behind her camera
+    'shortcake first, photo second. okay photo first',
+    // 3 jiggly soufflé pancakes, syrup mid-pour
+    'look at them jiggle!! 🥞 i\'m so happy',
+    // 4 doughnut wall, looking back over her shoulder
+    'a whole wall of doughnuts. help me pick one?',
+    // 5 crêpe stall at a dusk street market
+    'strawberry crêpe at sunset. best way to end a day',
+    // 6 cotton candy selfie at the fair
+    'cotton candy bigger than my head 🍭',
+    // 7 raspberry tart from above
+    'too pretty to eat. eating it anyway',
+    // 8 giant sundae, holding out a spoon to share
+    'it\'s way too big for one. here, open up 🍓',
+    // 9 strawberry dipped in the chocolate fountain
+    'chocolate fountain. i\'m not leaving',
+    // 10 decorating cupcakes, frosting on her nose
+    'is there frosting on my nose? …don\'t tell me',
+    // 11 rainy café window, parfait
+    'rainy day, warm café, strawberry parfait. perfect',
+    // 12 parfait in focus, writing in her notebook
+    'writing down every dessert i\'ve ever loved 📓',
+    // 13 blowing out birthday candles
+    'made a wish. it\'s about you 🎂',
+  ],
   // travel
   lena: [
     // 1 Norwegian fjord, legs dangling

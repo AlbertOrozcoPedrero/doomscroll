@@ -155,6 +155,14 @@ const LINES: Record<
     again: 'Another? Mamma mia, you’ll make me blush into the sauce 🍅',
     out: 'Finito! Everything’s gone. Now come back hungry tomorrow 😘',
   },
+  lulu: {
+    hi: 'Hiii! 🍓 Hold on, I have to take a picture of this cake first… okay! Hi!',
+    answers: ['Share a bite? 🍰', 'Hi Lulu 🍒', 'Best dessert today?'],
+    pick: 'I picked these up on my café crawl! Choose one, they’re all sweet. Like you 💗',
+    got: 'Yay! That’s the one I was secretly hoping you’d pick 🍒',
+    again: 'Another one? You have a sweet tooth too… I knew I liked you 🧁',
+    out: 'All gone! I’m off to find tomorrow’s cake. Save me a seat? 🍰',
+  },
 };
 
 /** the wrapping papers, box by box */
