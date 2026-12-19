@@ -1,8 +1,7 @@
 /**
  * The shop's stage 1: a social app's discover screen, in dark mode (later: the phone's light / dark setting).
  *
- *  - top: your clout and the Night button
- *  - your bar (LoadoutBar, the same as at night): the friends you follow and your objects, in one line. Tap one:
+ *  - top: your bar (LoadoutBar, the same as at night): the friends you follow and your objects, in one line. Tap one:
  *    what it does. Drag one sideways to sort; drag it down off the bar to unfollow / sell it for half its price
  *  - "Suggested for you": the friends on offer, cards you swipe sideways: a big face (its border is its rarity
  *    colour), the @name and Follow. Tap a card: what it does, in a tooltip (objects will work the same way).
@@ -10,8 +9,8 @@
  *  - "Amazin' offer": first an object pack (a foil packet: Open buys it and opens it at once, ObjectPackScreen),
  *    then the objects row, in a light shop look: the picture (its border is its tier colour), its
  *    name and Buy (no deals: no crossed-out price or discount tag). Followed friends, bought objects and opened packs leave their row. Tap a card: what it does, in a tooltip.
- *  - footer: Refresh (a new set of faces) and a new message from the girl of the day (her face, an unread badge):
- *    on to the Gift, her chat
+ *  - footer: your clout and Refresh (a new set of faces) in one row, then a new message from the girl of the day
+ *    (her face, an unread badge), full width: on to the Gift, her chat (the only way on to the night)
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
  */
@@ -152,19 +151,6 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   );
 }
 
-/** The shop's top bar: your clout, at the right (the only way on is through her message, at the bottom) */
-export function ShopTop({ save }: { save: SaveData }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
-      <View style={styles.clout}>
-        <Clout size={18} />
-        <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
-      </View>
-    </View>
-  );
-}
-
 interface Props {
   save: SaveData;
   onAdd: (offerId: string) => void;
@@ -201,10 +187,8 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.45, 1]} style={{ flex: 1 }} testID="friend-shop">
-      <ShopTop save={save} />
-
-      {/* your bar, as on every screen (LoadoutBar): tap one for what it does, drag to sort, drag down to sell */}
-      <View style={styles.barWrap} testID="friend-shop-bar">
+      {/* your bar, as on every screen (LoadoutBar), at the top: tap one for what it does, drag to sort, drag down to sell */}
+      <View style={[styles.barWrap, { paddingTop: insets.top + 12 }]} testID="friend-shop-bar">
         <View style={styles.barLabels}>
           <Text style={styles.label}>Following {following}/{b.friends.slots}</Text>
           <Text style={styles.label}>Objects {myObjects.length}/{b.objects.slots}</Text>
@@ -275,11 +259,18 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
-        <Pressable style={[styles.footBtn, styles.refresh, !canNewSet && { opacity: 0.45 }]} onPress={() => canNewSet && onNewSet()} testID="new-set" accessibilityLabel="Refresh">
-          <Text style={styles.footText}>↻ Refresh · </Text>
-          <Clout size={15} />
-          <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
-        </Pressable>
+        {/* your clout, next to Refresh (what it spends) */}
+        <View style={styles.footRow}>
+          <View style={styles.clout}>
+            <Clout size={18} />
+            <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
+          </View>
+          <Pressable style={[styles.footBtn, styles.refresh, !canNewSet && { opacity: 0.45 }]} onPress={() => canNewSet && onNewSet()} testID="new-set" accessibilityLabel="Refresh">
+            <Text style={styles.footText}>↻ Refresh · </Text>
+            <Clout size={15} />
+            <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
+          </Pressable>
+        </View>
         {/* on to the gift: a message from her (the girl of the day), unread until you answer */}
         <GradientButton onPress={onNext} style={styles.footBtnWrap} testID="to-shop" label={`New message from ${girl.name}`}>
           <View style={styles.msgFace}>
@@ -306,8 +297,7 @@ const styles = StyleSheet.create({
 
   gradientFill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, flex: 1 },
 
-  top: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 16 },
-  clout: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
+  clout: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: 12, paddingHorizontal: 14, height: 44 },
   cloutText: { color: C.gold, fontWeight: '700', fontSize: 18, fontVariant: ['tabular-nums'] },
 
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 22, zIndex: 10 },
@@ -341,9 +331,10 @@ const styles = StyleSheet.create({
   packBtn: { flexDirection: 'row', gap: 2, backgroundColor: '#2a1650' },
   packBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
 
-  // Refresh, then on to the gift full width at the very bottom (as Week view's start button)
+  // your clout and Refresh, then on to the gift full width at the very bottom (as Week view's start button)
   foot: { gap: 10, paddingHorizontal: 16, paddingTop: 10 },
-  footBtn: { height: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  footRow: { flexDirection: 'row', gap: 10 },
+  footBtn: { flex: 1, height: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   footBtnWrap: { height: 54, borderRadius: 16, overflow: 'hidden' },
   refresh: { backgroundColor: C.card },
   footText: { color: '#fff', fontWeight: '700', fontSize: 15 },
