@@ -141,10 +141,10 @@ export const GIRLS: Record<string, Girl> = {
   ama: {
     name: 'Ama',
     category: 'food',
-    look: 'an adult woman in her twenties with dark skin, a short natural afro with a pink headband, big gold hoop earrings, bright eyes and a gap-toothed grin; tall and athletic, broad shoulders; signature outfit: a pink sleeveless shirt or chef\'s tank top, a black apron, cargo shorts, oven gloves tucked in her belt, a belt of hot-sauce bottles',
-    personality: 'a loud pitmaster and hot-sauce collector who turns every meal into a challenge, smokes brisket for 14 hours and cheers for every eater',
-    expressions: 'victory roar, challenging smirk, crying-laughing',
-    tone: 'Playful (a challenging smirk, "bet you can\'t handle this one"); tasteful.',
+    look: 'an adult woman in her late twenties, strikingly beautiful (one of the most attractive girls in the game), with deep brown skin, a big, voluminous natural afro, warm amber eyes with a flick of gold eyeliner, glossy rose lips, a tiny gold nose stud; tall and slim with soft curves, a narrow waist and long legs, graceful hands; signature outfit: a pink silk shirt with the sleeves rolled up and the top buttons open under a fitted black waistcoat, black high-waisted trousers; for nights out a pink satin slip dress or a backless pink dress; a thin gold necklace with a cocktail-pick charm, a silver cocktail shaker',
+    personality: 'a cocktail girl who invents a new drink every weekend, knows the perfect snack for every glass, hops between rooftop bars and speakeasies, and garnishes everything, even your water',
+    expressions: 'slow confident wink, sipping with a smile over the rim, laughing with her head thrown back',
+    tone: 'Very flirty (sliding a drink across the bar to you, a wink over the rim of her glass, a look back over her bare shoulder); a few pictures may be composed around her neckline or her back (user rule 2026-12-19, her only); still tasteful: no nudity, nothing explicit.',
   },
   lena: {
     name: 'Lena',

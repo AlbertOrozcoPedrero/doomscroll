@@ -315,6 +315,34 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     // 13 blowing out birthday candles
     'made a wish. it\'s about you 🎂',
   ],
+  ama: [
+    // 1 shaking a cocktail behind a pink-lit bar, sliders on the counter
+    'shaken, not stirred. sliders on the house 😉',
+    // 2 raspberry martini with a sugared rim, spiced nuts, a rose petal
+    'one petal, one martini, one you. perfect',
+    // 3 flaming an orange peel over an old fashioned, truffle fries
+    'playing with fire again. fries make it fine 🔥',
+    // 4 backless dress on a rooftop at dusk, pink spritz and olives
+    'sunset, spritz, city lights. you coming up?',
+    // 5 beach tiki bar at sunset, coconut drinks and coconut shrimp
+    'tiki bar is open. shrimp first, then dancing 🥥',
+    // 6 selfie with a frozen strawberry margarita, chips and guac
+    'frozen marg and guac. don\'t judge, join me 🍓',
+    // 7 tapas and two pink gin and tonics from above
+    'two gins, one table, way too many tapas. one seat left',
+    // 8 sliding a pink cocktail across the bar to you
+    'this one\'s for you. on me 🍸',
+    // 9 a cherry dropping into a pink sour
+    'cherry on top. always',
+    // 10 laughing in a booth with friends, pink shots, burgers and fries
+    'one more round they said. it\'s never one more round',
+    // 11 her reflection in the back-bar mirror, negroni and cheese board
+    'negroni, cheese and a mirror. i see you looking 👀',
+    // 12 pink paloma and pretzels on a sunny windowsill
+    'afternoon paloma. salt on the rim and the pretzels',
+    // 13 side profile with pink champagne and oysters at midnight
+    'midnight, champagne, oysters. you know the rest 🥂',
+  ],
   // travel
   lena: [
     // 1 Norwegian fjord, legs dangling

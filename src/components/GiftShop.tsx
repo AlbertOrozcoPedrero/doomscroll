@@ -163,6 +163,14 @@ const LINES: Record<
     again: 'Another one? You have a sweet tooth too… I knew I liked you 🧁',
     out: 'All gone! I’m off to find tomorrow’s cake. Save me a seat? 🍰',
   },
+  ama: {
+    hi: 'Well, look who walked into my bar 🍸 What are we drinking tonight?',
+    answers: ['Surprise me 😏', 'Hi Ama 🍹', 'Something pink?'],
+    pick: 'I made these just for you. Go on, pick one. I’ll know if you choose wrong 😉',
+    got: 'Good taste. I knew there was a reason I like you 🍒',
+    again: 'Another round? Careful, I could get used to this 💋',
+    out: 'Last call, the bar’s empty. Come back tomorrow, I’ll save you a seat 🌙',
+  },
 };
 
 /** the wrapping papers, box by box */
