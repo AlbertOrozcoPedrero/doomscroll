@@ -13,9 +13,11 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient as LG } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop, LinearGradient } from 'react-native-svg';
-import { FILTERS, SEALS } from '../game/deck';
-import { FilterId, Rarity, SealId } from '../game/types';
+import { FILTERS } from '../game/deck';
+import { TAG_MAP, TYPE_MAP } from '../game/content';
+import { DeckCard, FilterId, Rarity, SealId } from '../game/types';
 import { FONT } from './AnimeText';
+import { Icon, IconName, TypeIcon } from './Icons';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 const RAINBOW = ['#ff4d6d', '#ffb84d', '#ffe94d', '#5ee07a', '#4fd1ff', '#9b6bff', '#ff4dd2'] as const;
@@ -182,48 +184,119 @@ export function FilterLayer({
   );
 }
 
-const FRAME: Record<Exclude<Rarity, 'common'>, { colors: string[]; badge: string; badgeBg: string[]; ink: string }> = {
+const FRAME: Record<Exclude<Rarity, 'common'>, { colors: string[]; badgeBg: string[]; ink: string }> = {
   rare: {
     colors: ['#fff6c4', '#d9a420', '#fff3b0', '#a87410', '#ffe58a', '#c08a14'],
-    badge: 'HYPED',
     badgeBg: ['#f0c24a', '#c9900f'],
     ink: '#2a1a00',
   },
   trending: {
     colors: ['#bff4ff', '#4fd1ff', '#e6c4ff', '#4fd1ff', '#c4fff0', '#4fd1ff'],
-    badge: 'TRENDING',
     badgeBg: ['#7fe0ff', '#3ab8ea'],
     ink: '#00293a',
   },
   viral: {
     colors: [...RAINBOW, RAINBOW[0]],
-    badge: 'VIRAL',
     badgeBg: [...RAINBOW],
-    ink: '#fff',
+    // (dark: a white icon is lost on the rainbow)
+    ink: '#1a1426',
   },
 };
 
-/** The rarity frame, over everything on the post's art (inset / radius: the card's) */
+/** a rarity's icon (the same as the night's eye shows) */
+export const RARITY_ICON: Record<Exclude<Rarity, 'common'>, IconName> = { rare: 'sparkle', trending: 'bolt', viral: 'flame' };
+
+/** A rarity as an icon: a round tag in its frame's colours (Viral: the rainbow) with its icon */
+export function RarityIcon({ rarity, size = 26, style, testID }: { rarity: Exclude<Rarity, 'common'>; size?: number; style?: ViewStyle; testID?: string }) {
+  const f = FRAME[rarity];
+  return (
+    <View style={[styles.rarityIcon, { width: size, height: size, borderRadius: size / 2, borderWidth: size >= 22 ? 2 : 1.5 }, style]} pointerEvents="none" testID={testID}>
+      <LG colors={f.badgeBg as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      {/* (over the gradient: on the web an absolute fill paints over what isn't positioned) */}
+      <View style={{ zIndex: 1 }}>
+        <Icon name={RARITY_ICON[rarity]} size={Math.round(size * 0.58)} color={f.ink} strokeWidth={2.8} shadow={false} />
+      </View>
+    </View>
+  );
+}
+
+/** One layer's mark (the scoring shows it by what it adds): its rarity's icon, its filter's glyph, its hashtag's # */
+export function LayerMark({ layer, id, size = 20 }: { layer: 'rarity' | 'filter' | 'seal'; id: string; size?: number }) {
+  const dot = { width: size, height: size, borderRadius: size / 2 };
+  const glyph = Math.round(size * 0.58);
+  if (layer === 'rarity') return id in RARITY_ICON ? <RarityIcon rarity={id as Exclude<Rarity, 'common'>} size={size} /> : null;
+  if (layer === 'filter')
+    return id in FILTERS ? (
+      <View style={[styles.layerDot, dot]}>
+        <Text style={[styles.layerGlyph, { fontSize: glyph, lineHeight: size }]}>{FILTERS[id as FilterId].glyph}</Text>
+      </View>
+    ) : null;
+  return id in SEAL_COLOR ? (
+    <View style={[styles.layerDot, dot, { backgroundColor: SEAL_COLOR[id as SealId].bg }]}>
+      <Icon name="hash" size={glyph} color={SEAL_COLOR[id as SealId].ink} strokeWidth={3} shadow={false} />
+    </View>
+  ) : null;
+}
+
+/**
+ * A small post's layers as one line of icons, in this order: its category (an empty badge on a Black & White post:
+ * it has none), its rarity, its filter, its hashtag. Tap the post for what they do. `popSeal`: the hashtag pops on after
+ * that many ms (an object just gave it). `top`: at the top left (the scoring's cards: their numbers are at the
+ * bottom). `active`: that layer's icon is bigger (it's firing). `testID`: the post's (the line is `<testID>-layers`).
+ */
+export function LayerIcons({ card, size = 22, popSeal, top, active, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; active?: 'rarity' | 'filter' | 'seal'; testID?: string }) {
+  const big = (l: string): ViewStyle | undefined => (active === l ? { transform: [{ scale: 1.45 }] } : undefined);
+  const dot = { width: size, height: size, borderRadius: size / 2 };
+  const glyph = Math.round(size * 0.58);
+  return (
+    <View style={[styles.layers, { left: size * 0.3, [top ? 'top' : 'bottom']: size * 0.3, gap: Math.round(size * 0.18) }]} pointerEvents="none" testID={testID && `${testID}-layers`}>
+      <View style={[styles.layerDot, dot]} testID={testID && `${testID}-type`}>
+        {card.filter !== 'bw' && <TypeIcon type={card.type} size={glyph} strokeWidth={2.6} color={TYPE_MAP[card.type].colors[0][0]} />}
+      </View>
+      {card.rarity !== 'common' && <RarityIcon rarity={card.rarity} size={size} style={big('rarity')} testID={testID && `${testID}-edition-${card.rarity}`} />}
+      {card.filter && (
+        <View style={[styles.layerDot, dot, big('filter')]} testID={testID && `${testID}-filter-${card.filter}`}>
+          <Text style={[styles.layerGlyph, { fontSize: glyph, lineHeight: size }]}>{FILTERS[card.filter].glyph}</Text>
+        </View>
+      )}
+      {card.seal && (
+        <PopIn delay={popSeal} style={[styles.layerDot, dot, { backgroundColor: SEAL_COLOR[card.seal].bg }, big('seal')]}>
+          <View testID={testID && `${testID}-seal-${card.seal}`}>
+            <Icon name="hash" size={glyph} color={SEAL_COLOR[card.seal].ink} strokeWidth={3} shadow={false} />
+          </View>
+        </PopIn>
+      )}
+    </View>
+  );
+}
+
+/** The rarity frame, over everything on the post's art (inset / radius: the card's); `badge`: its icon at the middle
+ *  of the right side (where the night shows it, on the rail), `badgeSize` big */
 export function RarityFrame({
   rarity,
   width: W,
   height: H,
   inset = 0,
   radius = 46,
+  stroke,
   badge = true,
-  badgeTop = 0,
+  badgeSize = 26,
+  badgeTestID,
 }: {
   rarity: Rarity;
   width: number;
   height: number;
   inset?: number;
   radius?: number;
+  /** the frame's width (default: 6, Viral 7) */
+  stroke?: number;
   badge?: boolean;
-  badgeTop?: number;
+  badgeSize?: number;
+  badgeTestID?: string;
 }) {
   if (rarity === 'common') return null;
   const f = FRAME[rarity];
-  const bw = rarity === 'viral' ? 7 : 6;
+  const bw = stroke ?? (rarity === 'viral' ? 7 : 6);
   const w = W - inset * 2;
   const h = H - inset * 2;
   // (Viral's holo foil is on the picture itself: ViralFoil)
@@ -241,12 +314,7 @@ export function RarityFrame({
         <Rect x={inset + bw / 2} y={inset + bw / 2} width={w - bw} height={h - bw} rx={radius - bw / 2} fill="none" stroke={`url(#frame-${rarity})`} strokeWidth={bw} />
         <Rect x={inset + bw} y={inset + bw} width={w - bw * 2} height={h - bw * 2} rx={radius - bw} fill="none" stroke="#0006" strokeWidth={1} />
       </Svg>
-      {badge && (
-        <View style={[styles.rarityBadge, { top: inset + 14 + badgeTop, right: inset + 16 }]}>
-          <LG colors={f.badgeBg as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-          <Text style={[styles.rarityText, { color: f.ink }]}>{f.badge}</Text>
-        </View>
-      )}
+      {badge && <RarityIcon rarity={rarity} size={badgeSize} style={{ position: 'absolute', top: H / 2 - badgeSize / 2, right: inset + bw + 3 }} testID={badgeTestID} />}
     </>
   );
 }
@@ -257,7 +325,8 @@ export const SEAL_COLOR: Record<SealId, { bg: string; ink: string }> = {
   motivation: { bg: '#f2b51a', ink: '#2a1a00' },
   duet: { bg: '#3d7bff', ink: '#fff' },
 };
-export const hashtag = (s: SealId) => `#${SEALS[s].name.replace(/[^A-Za-z0-9]/g, '')}`;
+/** its name on screen, the same everywhere (content.ts: #relatable, #motivation, #duet) */
+export const hashtag = (s: SealId) => TAG_MAP[s].label;
 
 /** A: the hashtag as a sticker in the caption */
 export function HashtagSticker({ seal, height, pop = false }: { seal: SealId; height?: number; pop?: boolean }) {
@@ -293,17 +362,10 @@ const styles = StyleSheet.create({
   },
   // a fixed line height: every filter's badge is the same height, whatever its glyph
   badgeText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16, height: 16 },
-  rarityBadge: {
-    position: 'absolute',
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: '#fff',
-    overflow: 'hidden',
-    transform: [{ rotate: '4deg' }],
-  },
-  rarityText: { fontFamily: FONT.black, fontSize: 12, letterSpacing: 0.5 },
+  rarityIcon: { borderColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  layers: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
+  layerDot: { backgroundColor: 'rgba(15,11,25,0.85)', alignItems: 'center', justifyContent: 'center' },
+  layerGlyph: { color: '#fff', fontWeight: '900', textAlign: 'center' },
   sticker: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,

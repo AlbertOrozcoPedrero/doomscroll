@@ -48,8 +48,24 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
   });
 }
 
+/** Friends and objects renamed with their hashtag (19 Dec 2026: #relatable and #motivation, were onrepeat / sponsored) */
+const renamed = (id: string) => id.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation');
+
 /** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
-function withoutUnknownCards(s: SaveData): SaveData {
+function withoutUnknownCards(raw: SaveData): SaveData {
+  const shop = raw.shop && {
+    ...raw.shop,
+    friends: raw.shop.friends?.map((o) => ({ ...o, friend: renamed(o.friend) })),
+    objects: raw.shop.objects?.map((o) => ({ ...o, object: renamed(o.object) })),
+    gift: raw.shop.gift && { ...raw.shop.gift, boxes: raw.shop.gift.boxes.map((b) => ({ ...b, friend: renamed(b.friend) })) },
+  };
+  const s: SaveData = {
+    ...raw,
+    friends: (raw.friends ?? []).map(renamed),
+    objects: (raw.objects ?? []).map(renamed),
+    objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.objects.map(renamed) },
+    shop,
+  };
   return {
     ...s,
     // (a run from before every post had a picture: they get theirs now)

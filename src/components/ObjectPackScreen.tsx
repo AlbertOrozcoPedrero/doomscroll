@@ -30,7 +30,7 @@ import { runBalance } from '../game/locations';
 import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
 import { OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { LoadoutBar } from './LoadoutBar';
-import { PopIn, RevealLayer, RevealMode, revealFor } from './RevealLayer';
+import { RevealLayer, RevealMode, revealFor } from './RevealLayer';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { DeckCard, SaveData } from '../game/types';
 import { RARITY } from '../theme';
@@ -40,7 +40,7 @@ import { FilterLook, filterColors } from './FilterLook';
 import { TypeIcon } from './Icons';
 import { Pic } from './Pic';
 import { PICS } from './postArt.generated';
-import { FilterLayer, hashtag, RarityFrame, SEAL_COLOR } from './PostLook';
+import { FilterLayer, hashtag, LayerIcons, RarityFrame } from './PostLook';
 
 const PAD = 16;
 const GAP = 8;
@@ -96,22 +96,9 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
               <TypeIcon type={card.type} size={44} strokeWidth={2.2} />
             </LinearGradient>
           )}
-          {card.filter && (
-            <View style={styles.filterPill}>
-              <Text style={styles.filterText}>{FILTERS[card.filter].name}</Text>
-            </View>
-          )}
-          {card.rarity !== 'common' && <RarityFrame rarity={card.rarity} width={width} height={POST_H} radius={12} badgeTop={-8} />}
-          <View style={styles.postFoot}>
-            <View style={styles.typeDot}>
-              <TypeIcon type={card.type} size={13} strokeWidth={2.6} color={t.colors[0][0]} />
-            </View>
-            {card.seal && (
-              <PopIn delay={popSeal} style={[styles.sticker, { backgroundColor: SEAL_COLOR[card.seal].bg }]}>
-                <Text style={[styles.stickerText, { color: SEAL_COLOR[card.seal].ink }]} numberOfLines={1}>{hashtag(card.seal)}</Text>
-              </PopIn>
-            )}
-          </View>
+          {/* the rarity's frame; its layers as one line of icons (tap the post for what they do) */}
+          {card.rarity !== 'common' && <RarityFrame rarity={card.rarity} width={width} height={POST_H} radius={12} badge={false} />}
+          <LayerIcons card={card} popSeal={popSeal} testID={`pack-post-${card.id}`} />
         </View>
       )}
       {reveal && (
@@ -120,8 +107,6 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
           mode={reveal.mode}
           width={width}
           height={POST_H}
-          // (the rarity's tag: top right, RarityFrame with badgeTop -8)
-          badge={{ x: width - 100, y: 0, w: 100, h: 34 }}
           delay={reveal.delay}
           duration={REVEAL_MS}
           onDone={reveal.onDone}
@@ -430,12 +415,6 @@ const styles = StyleSheet.create({
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
   plain: { alignItems: 'center', justifyContent: 'center' },
   postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  filterPill: { position: 'absolute', left: 8, top: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
-  filterText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  postFoot: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  typeDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(15,11,25,0.85)', alignItems: 'center', justifyContent: 'center' },
-  sticker: { flexShrink: 1, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, transform: [{ rotate: '-4deg' }] },
-  stickerText: { fontSize: 10, fontWeight: '900' },
 
   useWrap: { height: 54, borderRadius: 14, overflow: 'hidden' },
   useFill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },

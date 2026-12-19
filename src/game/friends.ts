@@ -54,8 +54,8 @@ export interface FriendDef {
 
 // ——— the roster ———
 
-/** The words aliases use for a target (the player's words: Hyped, not the 'rare' id; On Repeat, not 'relatable') */
-const ALIAS_WORD: Record<string, string> = { rare: 'hyped', relatable: 'onrepeat', motivation: 'sponsored' };
+/** The words aliases use for a target (the player's words: Hyped, not the 'rare' id) */
+const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
 const aliasOf = (t: FriendTarget, side: string, add?: number, x?: number) => `${ALIAS_WORD[t.id] ?? t.id}.${side}.${x ? `x${x}` : add}`;
 
 function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, effect: { add?: number; x?: number }): FriendDef {

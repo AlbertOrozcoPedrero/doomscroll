@@ -40,6 +40,13 @@ describe('save migration', () => {
     expect(migrateSave(s).shop!.packs.map((p) => p.id)).toEqual(['a']);
   });
 
+  it('friends and objects named onrepeat / sponsored get their hashtag\'s name (relatable / motivation)', () => {
+    const s = { ...newSave(3), friends: ['onrepeat.seen.10', 'sponsored.seen.x2'], objects: ['make.onrepeat', 'make.sponsored', 'make.duet'] };
+    const m = migrateSave(s);
+    expect(m.friends).toEqual(['relatable.seen.10', 'motivation.seen.x2']);
+    expect(m.objects).toEqual(['make.relatable', 'make.motivation', 'make.duet']);
+  });
+
   it('a save with an unknown location goes back to bed', () => {
     expect(migrateSave({ ...newSave(), version: 4, location: 'moon' } as never).location).toBe('bed');
   });

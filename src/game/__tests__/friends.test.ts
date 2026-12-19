@@ -13,7 +13,7 @@ describe('the roster', () => {
       'pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4',
       'bw.seen.10', 'bw.seen.x2', 'sparkle.seen.10', 'sparkle.seen.x2', 'goldhour.seen.10', 'goldhour.seen.x2',
       'hyped.seen.10', 'hyped.seen.x2', 'trending.seen.10', 'trending.seen.x2', 'viral.seen.10', 'viral.seen.x2',
-      'onrepeat.seen.10', 'onrepeat.seen.x2', 'sponsored.seen.10', 'sponsored.seen.x2', 'duet.seen.10', 'duet.seen.x2',
+      'relatable.seen.10', 'relatable.seen.x2', 'motivation.seen.10', 'motivation.seen.x2', 'duet.seen.10', 'duet.seen.x2',
     ]);
   });
 
@@ -71,8 +71,8 @@ describe('scoring', () => {
     expect(on('sparkle.seen.10', { filter: 'goldhour' })).toBe(0);
     expect(on('hyped.seen.x2', { rarity: 'rare' })).toBe(1);
     expect(on('trending.seen.10', { rarity: 'viral' })).toBe(0);
-    expect(on('onrepeat.seen.10', { seal: 'relatable' })).toBe(1);
-    expect(on('sponsored.seen.x2', { seal: 'duet' })).toBe(0);
+    expect(on('relatable.seen.10', { seal: 'relatable' })).toBe(1);
+    expect(on('motivation.seen.x2', { seal: 'duet' })).toBe(0);
   });
 
   it('a Black & White post has no category; ads and minigames get nothing', () => {

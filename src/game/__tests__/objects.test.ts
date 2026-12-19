@@ -19,7 +19,7 @@ describe('the roster', () => {
     expect(gives('filter')).toEqual([...FILTER_IDS].sort());
     expect(gives('type')).toEqual([...SUITS].sort());
     expect(OBJECTS.map((o) => o.id)).toEqual([
-      'make.hyped', 'make.trending', 'make.viral', 'make.onrepeat', 'make.sponsored', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
+      'make.hyped', 'make.trending', 'make.viral', 'make.relatable', 'make.motivation', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
       'make.pets', 'make.fitness', 'make.food', 'make.travel', 'make.delete',
     ]);
   });

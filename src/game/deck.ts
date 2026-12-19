@@ -35,8 +35,8 @@ export interface SealDef {
 }
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'duet'];
 export const SEALS: Record<SealId, SealDef> = {
-  relatable: { name: 'On Repeat', text: () => 'its [see] counts twice', seenTimes: 2 },
-  motivation: { name: 'Sponsored Content', text: (b) => `[like] it: +${b.seals.motivationBank} 👑 clout`, likeClout: (b) => b.seals.motivationBank },
+  relatable: { name: 'Relatable', text: () => 'its [see] counts twice', seenTimes: 2 },
+  motivation: { name: 'Motivation', text: (b) => `[like] it: +${b.seals.motivationBank} 👑 clout`, likeClout: (b) => b.seals.motivationBank },
   duet: { name: 'Duet', text: () => 'it counts as two posts in a hand', handTimes: 2 },
 };
 /**

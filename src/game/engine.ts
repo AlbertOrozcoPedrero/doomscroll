@@ -95,6 +95,8 @@ export function typeWeight(_ctx: Ctx, _feed: FeedState, type: TypeId): number {
 export const isInteractive = (post: Pick<Post, 'type'>) => post.type !== 'ads';
 /** App promos and playable ads: no Seen value, no sleepiness, nothing reacts to them */
 export const isSponsored = (post: Pick<Post, 'playable'>) => !!post.playable;
+/** A post's layers, for a card of the chain (their icons in a hand's scoring) */
+const layersOf = (p: Pick<Post, 'rarity' | 'filter' | 'seal'>) => ({ ...(p.rarity !== 'common' ? { rarity: p.rarity } : {}), ...(p.filter ? { filter: p.filter } : {}), ...(p.seal ? { seal: p.seal } : {}) });
 
 /**
  * Deterministic: the same (seed, index, bias) always
@@ -478,10 +480,20 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const start = { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps };
   const hookOn = isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st };
   const scored = runStages(b, start, ops, hookOn);
-  // what the rarity added: the same scoring without it (hooks are pure), the difference
-  const plain = eops.length ? runStages(b, start, ops.filter((o) => !eops.includes(o)), hookOn) : scored;
-  const rarityView = scored.view - plain.view;
-  const rarityLike = scored.like - plain.like;
+  // what the rarity, the filter and the hashtag each added, in that order (each one's scoring with it minus
+  // without it, the next ones left out: hooks are pure), so the three add up to what they gave together
+  const sops = post.seal ? ops.filter((o) => o.label.startsWith(`[tag:${post.seal}]`)) : [];
+  const fset = [...fops.points, ...fops.mult];
+  const without = (out: ScoreOp[]) => (out.length ? runStages(b, start, ops.filter((o) => !out.includes(o)), hookOn) : scored);
+  const v0 = eops.length || fset.length || sops.length ? without([...eops, ...fset, ...sops]) : scored;
+  const v1 = fset.length || sops.length ? without([...fset, ...sops]) : scored;
+  const v2 = sops.length ? without(sops) : scored;
+  const rarityView = v1.view - v0.view;
+  const rarityLike = v1.like - v0.like;
+  const filterView = v2.view - v1.view;
+  const filterLike = v2.like - v1.like;
+  const sealView = scored.view - v2.view;
+  const sealLike = scored.like - v2.like;
   // then your friends fire, left to right, on the final Seen / Like (friends.ts applyFriends)
   const fr = applyFriends(ctx.friends, post, { edited, category: fcat === 'none' ? 'none' : post.type }, { seen: scored.view, like: scored.like }, b.rewards.minPositive);
   const viewReward = fr.seen;
@@ -493,7 +505,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const ownView = ownM !== 1 && scored.ownView > 0 ? Math.round(scored.ownView * ownM) : scored.ownView;
   const ownLike = ownM !== 1 && scored.ownLike > 0 ? Math.round(scored.ownLike * ownM) : scored.ownLike;
 
-  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, ...(rarityView ? { rarityView } : {}), ...(rarityLike ? { rarityLike } : {}), ...(fr.hits.length ? { friendHits: fr.hits } : {}), boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, ...(rarityView ? { rarityView } : {}), ...(rarityLike ? { rarityLike } : {}), ...(filterView ? { filterView } : {}), ...(filterLike ? { filterLike } : {}), ...(sealView ? { sealView } : {}), ...(sealLike ? { sealLike } : {}), ...(fr.hits.length ? { friendHits: fr.hits } : {}), boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -531,7 +543,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     const times = brk ? 1 : (post.seal ? SEALS[post.seal].handTimes : undefined) ?? 1;
     let chain = night.chain ?? {};
     for (let t = 0; t < times; t++) {
-      const step = chainStep(chain, brk ? { kind: 'break' } : { kind: 'post', post: { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward, ...(rarityView ? { raritySeen: rarityView } : {}), ...(fr.hits.length ? { friendHits: fr.hits } : {}) } });
+      const step = chainStep(chain, brk ? { kind: 'break' } : { kind: 'post', post: { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward, ...layersOf(post), ...(rarityView ? { raritySeen: rarityView } : {}), ...(filterView ? { filterSeen: filterView } : {}), ...(sealView ? { sealSeen: sealView } : {}), ...(fr.hits.length ? { friendHits: fr.hits } : {}) } });
       chain = step.chain;
       handsNow = [...handsNow, ...step.hands];
     }
@@ -817,7 +829,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     // (a Like pays only inside a hand, unless hands.postsPay)
     earned: night.earned + (ctx.b.hands.postsPay ? post.likeReward : 0),
     // a like on a post of the chain: it joins the hand's 🧠, and its place sets its multiplier bonus
-    ...(night.chain ? { chain: likeInChain(night.chain, post.id, post.likeReward, post.rarityLike ?? 0) } : {}),
+    ...(night.chain ? { chain: likeInChain(night.chain, post.id, post.likeReward, { rarityLike: post.rarityLike, filterLike: post.filterLike, sealLike: post.sealLike }) } : {}),
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };

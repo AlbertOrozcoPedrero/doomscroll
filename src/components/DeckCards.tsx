@@ -14,7 +14,7 @@ import { TAG_MAP } from '../game/content';
 import { DeckCard, SaveData, TypeId } from '../game/types';
 import { isPlain } from '../game/postArt';
 import { PICS } from './postArt.generated';
-import { FilterLayer } from './PostLook';
+import { FilterLayer, LayerIcons, RarityFrame } from './PostLook';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { postValues } from '../game/shop';
 import { colors } from '../theme';
@@ -159,7 +159,6 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
   const ref = useRef<ViewRef>(null);
   const t = TYPE_MAP[card.type];
   const art = keptArt(card);
-  const tint = RARITY_TINT[card.rarity];
   const h = Math.round(size * 1.25);
   // picked: it grows in place (and shrinks back when let go), with a shadow under it; no ring
   const grow = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -184,17 +183,9 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
             <TypeIcon type={card.type} size={Math.round(size * 0.3)} strokeWidth={2.2} />
           </LinearGradient>
         )}
-        {tint && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: tint }]} />}
-        {card.seal && (
-          <View style={[styles.sealChip, { backgroundColor: TAG_MAP[card.seal].color }]} testID={testID ? `${testID}-seal-${card.seal}` : undefined}>
-            <Icon name="hash" size={10} color="#1a1426" strokeWidth={3} shadow={false} />
-          </View>
-        )}
-        {tint && (
-          <View style={[styles.badge, styles.inBadge, { backgroundColor: tint }]} testID={testID ? `${testID}-edition-${card.rarity}` : undefined}>
-            <Icon name={card.rarity === 'viral' ? 'flame' : card.rarity === 'trending' ? 'bolt' : 'sparkle'} size={10} color="#1a1426" strokeWidth={2.8} shadow={false} />
-          </View>
-        )}
+        {/* its rarity's frame (Viral: the rainbow), thinner; its layers as one line of icons, as in a pack */}
+        <RarityFrame rarity={card.rarity} width={size} height={h} radius={3} stroke={3} badge={false} />
+        <LayerIcons card={card} size={17} testID={testID} />
       </View>
       </Animated.View>
     </Pressable>
@@ -243,6 +234,4 @@ const styles = StyleSheet.create({
   tile: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   lift: { zIndex: 5, elevation: 12 },
   liftShadow: { backgroundColor: '#000', elevation: 12, shadowColor: '#000', shadowOpacity: 0.7, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
-  inBadge: { top: 4, right: 4 },
-  sealChip: { position: 'absolute', left: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
 });

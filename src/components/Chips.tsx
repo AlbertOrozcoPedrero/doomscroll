@@ -11,8 +11,17 @@ import { RARITY, RarityName } from '../theme';
  */
 
 /** Category chips are icon-only everywhere; only the post's own category (on the post) shows its name (iconOnly={false}). */
-export function TypeChip({ type, small, large, center, iconOnly = true }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean }) {
+/** `empty`: the chip with nothing in it (a Black & White post: it has no category) */
+export function TypeChip({ type, small, large, center, iconOnly = true, empty }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean; empty?: boolean }) {
   const t = TYPE_MAP[type];
+  if (empty) {
+    // (as tall as a chip with its name: a line of text with nothing on it)
+    return (
+      <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]} testID="type-chip-empty" accessibilityLabel="No category">
+        <Text style={[styles.text, small && styles.smallText, large && styles.largeText, { minWidth: large ? 34 : 26 }]}> </Text>
+      </View>
+    );
+  }
   if (iconOnly) {
     // compact form for dense places (the effects box): just the category icon in the chip
     return (

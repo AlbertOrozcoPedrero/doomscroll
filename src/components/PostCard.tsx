@@ -437,12 +437,10 @@ function PostCardBase(p: Props) {
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
           <View style={styles.categoryRow} testID="post-type">
-            {/* (a Black & White post has no category: only its filter) */}
-            {filterCategory(post.filter) !== 'none' && (
-              <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
-                <TypeChip type={post.type} large center iconOnly={false} />
-              </View>
-            )}
+            {/* (a Black & White post has no category: its chip, empty) */}
+            <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
+              <TypeChip type={post.type} large center iconOnly={false} empty={filterCategory(post.filter) === 'none'} />
+            </View>
             {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
             {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} pop={sealAdded} />}
             {post.filter && <FilterChip filter={post.filter} />}

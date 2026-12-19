@@ -21,7 +21,6 @@
  */
 import type { Balance } from './balance';
 import { runBalance } from './locations';
-import { SEALS } from './deck';
 import { giveTo, givesText, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject } from './objects';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
@@ -207,7 +206,7 @@ export function packObjectText(o: ObjectDef): string {
     case 'filter':
       return `The posts get the ${givesText(g)} filter`;
     case 'seal':
-      return `The post gets ${givesText(g)} (${SEALS[g.id].name})`;
+      return `The post gets ${givesText(g)}`;
     case 'rarity':
       return `The post becomes ${givesText(g)}`;
     case 'delete':

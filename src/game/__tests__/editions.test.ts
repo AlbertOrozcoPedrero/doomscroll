@@ -61,6 +61,18 @@ describe('editions', () => {
     expect(common.rarityView).toBeUndefined();
   });
 
+  it('its rarity, filter and hashtag are each kept apart, and add up to what they gave together', () => {
+    const plain = see(postOf({ id: 'p', type: 'pets', viewReward: 4, likeReward: 6 }));
+    const p = see(postOf({ id: 'p', type: 'pets', rarity: 'trending', filter: 'goldhour', seal: 'relatable', tags: ['relatable'], viewReward: 4, likeReward: 6 }));
+    expect(p.rarityView).toBeGreaterThan(0);
+    expect(p.rarityLike).toBeGreaterThan(0);
+    expect(p.filterView).toBeGreaterThan(0);
+    expect(p.filterLike).toBeGreaterThan(0);
+    expect(p.sealView).toBeGreaterThan(0);
+    expect(p.rarityView! + p.filterView! + p.sealView!).toBe(p.viewReward - plain.viewReward);
+    expect(p.rarityLike! + (p.filterLike ?? 0) + (p.sealLike ?? 0)).toBe(p.likeReward - plain.likeReward);
+  });
+
   it('ads never get an edition', () => {
     const p = see(postOf({ id: 'ad', type: 'ads', rarity: 'viral', viewReward: -3, likeReward: 0 }));
     expect(p.viewReward).toBe(-3);

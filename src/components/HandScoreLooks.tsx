@@ -14,6 +14,7 @@ import type { TypeId } from '../game/types';
 import { short } from '../theme';
 import { Brain } from './Icons';
 import { FONT, OutlinedText } from './AnimeText';
+import { LayerIcons, LayerMark } from './PostLook';
 import { suitColor } from './HandChips';
 import { LikeBadge, Thumb } from './HandTracker';
 import { HAND_COLOR, LookProps, Moment, Point, useFastHold } from './HandScoreLayer';
@@ -240,6 +241,14 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
               <View style={s.cardFrame}>
                 <Thumb type={hand.types[runOf[k]]} art={artOf(id)} w={w} />
               </View>
+              {/* its layers' icons (category, rarity, filter, hashtag), top left; the one firing is bigger */}
+              <LayerIcons
+                card={{ type: hand.types[runOf[k]], rarity: hand.postLayers?.[k]?.rarity ?? 'common', filter: hand.postLayers?.[k]?.filter, seal: hand.postLayers?.[k]?.seal }}
+                size={Math.max(12, Math.round(w * 0.17))}
+                top
+                active={m.friendPop?.k === k ? m.friendPop.layer?.layer : undefined}
+                testID={`hand-score-card-${k}`}
+              />
               <View style={[s.runLine, { width: w, top: h + 8, backgroundColor: suitColor(runs[runOf[k]].type) }]} />
               {hand.liked[k] && (
                 <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'top right', transform: [{ scale: m.pulse[k].interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.7, 1] }) }] }]}>
@@ -261,6 +270,7 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
                             style={[s.friendPop, { opacity: m.friendPop.v.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: m.friendPop.v.interpolate({ inputRange: [0, 1], outputRange: [0, -26] }) }] }]}
                             testID={`hand-score-friend-${k}`}
                           >
+                            {m.friendPop.layer && <LayerMark layer={m.friendPop.layer.layer} id={m.friendPop.layer.id} size={18} />}
                             <OutlinedText style={s.friendPopText} stroke={2.5}>{m.friendPop.text}</OutlinedText>
                           </Animated.View>
                         )}
@@ -331,7 +341,7 @@ const s = StyleSheet.create({
   cardChipSeen: { position: 'absolute', left: 3, bottom: 0 },
   cardChipLike: { position: 'absolute', right: 3, bottom: 0 },
   cardChipText: { fontSize: 18 },
-  friendPop: { position: 'absolute', bottom: '100%', alignSelf: 'center' },
+  friendPop: { position: 'absolute', bottom: '100%', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 3 },
   friendPopText: { fontSize: 20, color: '#ffe066', fontWeight: '900' },
   math: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },

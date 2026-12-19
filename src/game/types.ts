@@ -167,6 +167,11 @@ export interface Post {
   /** what its rarity added to its Seen / Like (in viewReward / likeReward already): its own step in a hand's scoring */
   rarityView?: number;
   rarityLike?: number;
+  /** the same for its filter, then its hashtag (after the rarity: the three add up to what they gave together) */
+  filterView?: number;
+  filterLike?: number;
+  sealView?: number;
+  sealLike?: number;
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
   seen: boolean;

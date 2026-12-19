@@ -16,7 +16,7 @@
  * Art: `placeholderArt` marks an object still drawn with an emoji.
  */
 import type { Balance } from './balance';
-import { filterLabel, SEALS } from './deck';
+import { filterLabel } from './deck';
 import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
 /** A category a post can be turned into (not ads) */
@@ -49,8 +49,8 @@ export interface ObjectDef {
 
 // ——— the roster ———
 
-/** The words aliases use (the player's words: Hyped, not the 'rare' id; On Repeat, not 'relatable') */
-const ALIAS_WORD: Record<string, string> = { rare: 'hyped', relatable: 'onrepeat', motivation: 'sponsored' };
+/** The words aliases use (the player's words: Hyped, not the 'rare' id) */
+const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
 
 const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => {
   const word = gives.kind === 'delete' ? 'delete' : ALIAS_WORD[gives.id] ?? gives.id;
@@ -112,7 +112,7 @@ export function objectText(o: ObjectDef): string {
     case 'rarity':
       return `The post on screen becomes ${givesText(o.gives)}`;
     case 'seal':
-      return `The post on screen gets ${givesText(o.gives)} (${SEALS[o.gives.id].name})`;
+      return `The post on screen gets ${givesText(o.gives)}`;
     case 'filter':
       return `The post on screen gets the ${givesText(o.gives)} filter`;
     case 'type':
