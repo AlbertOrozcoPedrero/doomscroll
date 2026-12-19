@@ -3,7 +3,7 @@
  * from the deck gets a slot in its category's pile, so no picture repeats within a pass; and a post showing a
  * girl's picture is her post (her account, her caption for that picture).
  */
-import { artSlot, keepPic, keptPics, nightPics, picFromIndex, picOwner, picPost, pickPic, planNightArt, restickDeck } from '../postArt';
+import { artSlot, keepPic, keptPics, nightPics, picFromIndex, picOwner, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from '../postArt';
 import { ART_IDS } from '../artIds.generated';
 import { GIRL_CAPTIONS } from '../girlCaptions';
 import { GIFT_GIRLS } from '../giftShop';
@@ -11,6 +11,7 @@ import { applyObject, applyObjectWhy, applyResult, ctxFromSave, finishNight, nex
 import { SUITS, startingDeck } from '../deck';
 import { Post } from '../types';
 import { makeSave } from '../../../test/fixtures';
+import { newSave } from '../economy';
 
 function nightFeed(seed: number, count: number): Post[] {
   const save = makeSave();
@@ -169,10 +170,8 @@ describe('a card that changes posts\' category (restickDeck)', () => {
     expect(after.slice(1)).toEqual(before.slice(1));
   });
 
-  it('a plain post that moves stays plain: no picture of its own', () => {
-    const after = restickDeck([card('a', 'fitness', 'f-1', true)], [card('a', 'pets', 'f-1', true)], art);
-    expect(after[0].pic).toBeUndefined();
-    expect(restickDeck([card('a', 'fitness')], [card('a', 'pets')], art)[0].pic).toBeUndefined();
+  it('a plain post that moves gets a picture of its new category too (every post has its own)', () => {
+    expect(restickDeck([card('a', 'fitness', 'f-1', true)], [card('a', 'pets', 'f-1', true)], art)[0].pic).toBe('p-1');
   });
 
   it('several posts moved at once each get a different picture', () => {
@@ -181,18 +180,37 @@ describe('a card that changes posts\' category (restickDeck)', () => {
     expect(after.map((c) => c.pic)).toEqual(['p-1', 'p-3', 'p-2']);
   });
 
-  it('a copy added to the feed gets its own free picture; a new plain post stays plain', () => {
-    const before = [card('a', 'pets', 'p-1'), card('b', 'pets')];
+  it('a copy added to the feed gets its own free picture; so does a new post with none', () => {
+    const before = [card('a', 'pets', 'p-1'), card('b', 'pets', 'p-3')];
     const after = restickDeck(before, [...before, card('a2', 'pets', 'p-1'), card('n', 'pets')], art);
-    expect(after.map((c) => c.pic)).toEqual(['p-1', undefined, 'p-2', undefined]);
-    // two copies of the same post: each its own
-    const two = restickDeck(before, [...before, card('a2', 'pets', 'p-1'), card('a3', 'pets', 'p-1')], art);
-    expect(two.map((c) => c.pic)).toEqual(['p-1', undefined, 'p-2', 'p-3']);
+    // (pets has 3 pictures: once they're all taken, the pile's first repeats)
+    expect(after.map((c) => c.pic)).toEqual(['p-1', 'p-3', 'p-2', 'p-1']);
+    // two copies of the same post: each its own (while there are free ones)
+    const two = restickDeck([card('a', 'pets', 'p-1')], [card('a', 'pets', 'p-1'), card('a2', 'pets', 'p-1'), card('a3', 'pets', 'p-1')], art);
+    expect(two.map((c) => c.pic)).toEqual(['p-1', 'p-2', 'p-3']);
   });
 
   it('no free picture left: it repeats one; a category with no pictures: none', () => {
     const before = [card('a', 'fitness', undefined, false), card('b', 'pets', 'p-1'), card('c', 'pets', 'p-2'), card('d', 'pets', 'p-3')];
     expect(restickDeck(before, [card('a', 'pets', undefined, false), ...before.slice(1)], art)[0].pic).toBe('p-1');
     expect(restickDeck([card('a', 'fitness', 'f-1')], [card('a', 'ads', 'f-1')], art)[0].pic).toBeUndefined();
+  });
+});
+
+describe('every post has its own picture from the start of the run (pinDeckArt)', () => {
+  it('a new run: every post but the ads has one of its category, all different; the same seed gives the same', () => {
+    const deck = newSave(7).deck;
+    const posts = deck.filter((c) => c.type !== 'ads');
+    for (const c of posts) expect(ART_IDS[c.type]).toContain(c.pic);
+    expect(new Set(posts.map((c) => c.pic)).size).toBe(posts.length);
+    expect(deck.filter((c) => c.type === 'ads').every((c) => c.pic === undefined)).toBe(true);
+    expect(newSave(7).deck).toEqual(deck);
+  });
+
+  it('posts that have one keep it; one with none gets a free one', () => {
+    const deck = pinDeckArt([{ id: 'a', type: 'pets', rarity: 'common', pic: ART_IDS.pets![0] }, { id: 'b', type: 'pets', rarity: 'common' }], 3);
+    expect(deck[0].pic).toBe(ART_IDS.pets![0]);
+    expect(ART_IDS.pets!).toContain(deck[1].pic);
+    expect(deck[1].pic).not.toBe(ART_IDS.pets![0]);
   });
 });

@@ -7,6 +7,7 @@ import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { newPlayerSeed } from './rng';
 import { startingDeck } from './deck';
+import { pinDeckArt } from './postArt';
 import { SaveData, TypeId, UpgradeId } from './types';
 
 export interface UpgradeDef {
@@ -88,7 +89,7 @@ export const defaultTypeRecord = (v: number) => fill(TYPE_IDS, v);
 export function newSave(seed = newPlayerSeed()): SaveData {
   return {
     version: 8,
-    deck: startingDeck(seed),
+    deck: pinDeckArt(startingDeck(seed), seed),
     seed,
     location: DEFAULT_LOCATION,
     day: 1,

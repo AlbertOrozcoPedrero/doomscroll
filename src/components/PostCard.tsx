@@ -169,6 +169,12 @@ function PostCardBase(p: Props) {
 
   // keep the effects box (and the combo pile under it) above the right-column buttons
   const [railTop, setRailTop] = useState(height);
+  // a hashtag that just went on this post (an object): it pops in
+  const sealWas = useRef({ id: post.id, seal: post.seal });
+  const sealAdded = sealWas.current.id === post.id && !sealWas.current.seal && !!post.seal;
+  useEffect(() => {
+    sealWas.current = { id: post.id, seal: post.seal };
+  });
   // the category chip's height (the hashtag next to it matches it)
   const [chipH, setChipH] = useState<number | null>(null);
   const [footerH, setFooterH] = useState(0);
@@ -438,7 +444,7 @@ function PostCardBase(p: Props) {
               </View>
             )}
             {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
-            {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} />}
+            {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} pop={sealAdded} />}
             {post.filter && <FilterChip filter={post.filter} />}
             {post.tags.filter((t) => t !== post.seal).map((t) => (
               <TagChip key={t} tag={t} small center />

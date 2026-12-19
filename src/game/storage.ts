@@ -5,7 +5,7 @@ import { newRun, newSave } from './economy';
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { SaveData } from './types';
 import { PACK_MAP } from './shop';
-import { picFromIndex } from './postArt';
+import { picFromIndex, pinDeckArt } from './postArt';
 
 const KEY = 'doomscroll/save/v3';
 
@@ -52,10 +52,14 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
 function withoutUnknownCards(s: SaveData): SaveData {
   return {
     ...s,
-    deck: (s.deck ?? []).map(({ pic, ...c }) => {
-      const id = pic === undefined ? undefined : picFromIndex(c.type, pic);
-      return id ? { ...c, pic: id } : c;
-    }),
+    // (a run from before every post had a picture: they get theirs now)
+    deck: pinDeckArt(
+      (s.deck ?? []).map(({ pic, ...c }) => {
+        const id = pic === undefined ? undefined : picFromIndex(c.type, pic);
+        return id ? { ...c, pic: id } : c;
+      }),
+      s.seed ?? 0,
+    ),
     friends: (s.friends ?? []).filter((id) => FRIEND_MAP[id]),
     objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
     objectPack: s.objectPack && s.objectPack.objects.every((id) => OBJECT_MAP[id]) ? s.objectPack : null,

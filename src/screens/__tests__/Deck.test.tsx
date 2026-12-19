@@ -116,7 +116,8 @@ describe('filters on screen', () => {
     const deck = edit(save.deck, ['food-2'], { filter: 'sparkle' });
     const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
-    expect(screen.getAllByTestId('filter-sparkle').length).toBeGreaterThan(0);
+    // (on its picture)
+    expect(screen.getAllByTestId('look-filter-sparkle').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('night-feed-view-card-food-2-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
     // named once: its own line, with what it does (no chip by the title too)
@@ -163,15 +164,15 @@ describe('clout at night', () => {
 });
 
 describe('Your feed: one grid, counts that filter, kept pictures', () => {
-  it('each category starts with its icon; a post with its own picture comes first; a count shows only its category', async () => {
+  it('each category starts with its icon; posts with a layer come first; a count shows only its category', async () => {
     const save = makeSave();
     const deck = edit(edit(save.deck, ['fitness-3'], { rarity: 'viral', pic: 'freya-2' }), ['fitness-1'], { seal: 'duet' });
     const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
     const fitness = deck.filter((c) => c.type === 'fitness').length;
-    // the order in the grid: the icon, then the post with its picture, then the one with a layer, then the plain ones
+    // the order in the grid: the icon, then the posts with a layer (in the feed's order), then the plain ones
     const ids = screen.getAllByTestId(/^night-feed-view-(fitness$|card-fitness-\d+$)/).map((v) => v.props.testID);
-    expect(ids.slice(0, 3)).toEqual(['night-feed-view-fitness', 'night-feed-view-card-fitness-3', 'night-feed-view-card-fitness-1']);
+    expect(ids.slice(0, 4)).toEqual(['night-feed-view-fitness', 'night-feed-view-card-fitness-1', 'night-feed-view-card-fitness-3', 'night-feed-view-card-fitness-0']);
     expect(screen.getByTestId('night-feed-view-sub').props.children).toBe(`${deck.length} posts`);
 
     await fireEvent.press(screen.getByTestId('night-feed-view-count-fitness'));

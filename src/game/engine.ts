@@ -14,7 +14,7 @@ import { deckCardAt, deckPosition, filterCategory, filterLabel, FILTERS, postIs,
 import { rollGiftPack } from './shop';
 import { chainStep, closeChain, duetId, HandScore, HandShape, likeInChain, scoreHand } from './hands';
 import { editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
-import { artSlot, keepPic, keptPics, picPost, pickPic, planNightArt, restickDeck } from './postArt';
+import { artSlot, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -937,7 +937,8 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     },
     // you slept: the next night starts rested
     sleepPct: 0,
-    deck: r.deck ?? save.deck,
+    // (a post added tonight with no picture gets its own)
+    deck: pinDeckArt(r.deck ?? save.deck, save.seed),
     stats: {
       nights: s.nights + 1,
       postsSeen: s.postsSeen + r.postsSeen,

@@ -67,12 +67,8 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
   const { width: W } = useWindowDimensions();
   const [width, setWidth] = useState(W - 32);
   const cell = Math.floor((width - GAP * 3) / 4);
-  const groups = feedSections(deck).map((g) => {
-    const kept = g.cards.filter((c) => keptArt(c) !== undefined);
-    // its own picture first, then posts with layers, then plain ones
-    const rest = g.cards.filter((c) => keptArt(c) === undefined);
-    return { ...g, kept, cards: [...kept, ...rest.filter((c) => !isPlain(c)), ...rest.filter(isPlain)] };
-  });
+  // (posts with a layer first, then the plain ones)
+  const groups = feedSections(deck).map((g) => ({ ...g, cards: [...g.cards.filter((c) => !isPlain(c)), ...g.cards.filter(isPlain)] }));
   const shown = groups.filter((g) => !only || g.type === only);
   const total = deck.length;
   const one = only ? groups.find((g) => g.type === only) : undefined;

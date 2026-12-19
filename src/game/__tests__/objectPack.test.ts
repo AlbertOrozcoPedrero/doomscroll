@@ -93,21 +93,18 @@ describe('how many posts an object takes (balance objects.maxPosts)', () => {
 });
 
 describe('using a pack', () => {
-  it('a category object turns the posts into that category; one with a layer gets a picture of it, a plain one stays plain', () => {
+  it('a category object turns the posts into that category: each gets a different picture of it', () => {
     const base = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
     const picked = packPosts(base).filter((c) => c.type !== 'food').slice(0, 3).map((c) => c.id);
-    // the first two have a layer (and a picture), the third is plain
-    const s = { ...base, deck: base.deck!.map((c) => (picked.slice(0, 2).includes(c.id) ? { ...c, rarity: 'rare' as const, pic: ART_IDS[c.type]?.[0] } : c)) };
-    const next = applyPack(s, 0, picked);
+    const next = applyPack(base, 0, picked);
     for (const id of picked) expect(card(next, id).type).toBe('food');
-    for (const id of picked.slice(0, 2)) expect(ART_IDS.food).toContain(card(next, id).pic);
-    expect(card(next, picked[0]).pic).not.toBe(card(next, picked[1]).pic);
-    expect(card(next, picked[2]).pic).toBeUndefined();
+    for (const id of picked) expect(ART_IDS.food).toContain(card(next, id).pic);
+    expect(new Set(picked.map((id) => card(next, id).pic)).size).toBe(3);
     expect(next.objectPack!.changed).toEqual(picked);
     expect(picksLeft(next)).toBe(0);
     expect(applyPackWhy(next, 1, picked.slice(0, 1))).toBe('All used');
     // the rest of the feed is as it was
-    expect(next.deck!.filter((c) => !picked.includes(c.id))).toEqual(s.deck!.filter((c) => !picked.includes(c.id)));
+    expect(next.deck!.filter((c) => !picked.includes(c.id))).toEqual(base.deck!.filter((c) => !picked.includes(c.id)));
   });
 
   it('a plain post that gets its first layer gets a picture and keeps it; one with a picture keeps its own', () => {

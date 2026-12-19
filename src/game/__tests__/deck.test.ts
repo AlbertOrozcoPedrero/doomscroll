@@ -35,7 +35,8 @@ describe('starting deck', () => {
   it('new saves start with it', () => {
     const s = newSave(7);
     expect(s.version).toBe(SAVE_VERSION);
-    expect(s.deck).toEqual(startingDeck(7));
+    // (each post with its own picture: postArt.ts pinDeckArt)
+    expect(s.deck.map(({ pic: _p, ...c }) => c)).toEqual(startingDeck(7));
   });
 });
 
@@ -166,7 +167,13 @@ describe('the deck lasts the run', () => {
   });
 
   it('saves of this version keep their deck', () => {
-    const s = { ...newSave(3), deck: startingDeck(3).map((c) => (c.id === 'pets-0' ? { ...c, type: 'travel' as const } : c)) };
+    const s = { ...newSave(3) };
+    s.deck = s.deck.map((c) => (c.id === 'pets-0' ? { ...c, rarity: 'viral' as const } : c));
     expect(migrateSave(s).deck).toEqual(s.deck);
+    // one from before every post had a picture: the same posts, each with one now
+    const old = { ...s, deck: startingDeck(3) };
+    const got = migrateSave(old).deck;
+    expect(got.map(({ pic: _p, ...c }) => c)).toEqual(old.deck);
+    expect(got.filter((c) => c.type !== 'ads').every((c) => c.pic)).toBe(true);
   });
 });

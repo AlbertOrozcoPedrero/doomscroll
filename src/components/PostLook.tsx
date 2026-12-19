@@ -7,6 +7,7 @@
  *   hashtag  in the category row, after the category chip (HashtagSticker)
  * Black & White uses blend modes (React Native 0.77+ / the web).
  */
+import { PopIn } from './RevealLayer';
 import { Pic } from './Pic';
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
@@ -259,13 +260,15 @@ export const SEAL_COLOR: Record<SealId, { bg: string; ink: string }> = {
 export const hashtag = (s: SealId) => `#${SEALS[s].name.replace(/[^A-Za-z0-9]/g, '')}`;
 
 /** A: the hashtag as a sticker in the caption */
-export function HashtagSticker({ seal, height }: { seal: SealId; height?: number }) {
+export function HashtagSticker({ seal, height, pop = false }: { seal: SealId; height?: number; pop?: boolean }) {
   const c = SEAL_COLOR[seal];
   return (
-    // in a row of chips: straight, as tall as they are (`height`)
+    // in a row of chips: straight, as tall as they are (`height`). `pop`: it just went on (an object): it pops in
+    <PopIn delay={pop ? 0 : undefined}>
     <View style={[styles.sticker, { backgroundColor: c.bg }, height !== undefined && { height, paddingVertical: 0, borderWidth: 2, borderRadius: 9, justifyContent: 'center', transform: [], alignSelf: 'center' }]} testID={`look-hashtag-${seal}`}>
       <Text style={[styles.stickerText, { color: c.ink }]}>{hashtag(seal)}</Text>
     </View>
+    </PopIn>
   );
 }
 

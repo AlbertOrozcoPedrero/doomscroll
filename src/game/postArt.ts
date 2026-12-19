@@ -10,12 +10,12 @@
  *   slot     a deck card's place in its category's pile: pass × (cards of that category) + its rank among
  *            them. The slots of one pass are consecutive, so no picture repeats in a pass while the category
  *            has at least as many pictures as cards.
- *   kept     a post that gets its first layer (rarity, hashtag or filter) keeps the picture it showed then, for
- *            the rest of the run (DeckCard.pic). Kept pictures leave their category's pile, so plain posts
- *            don't show them; if every picture is kept, plain posts go through them all again.
- *   moved    a card that changes a post's category (restickDeck): a post with a layer gets a picture of its new
- *            category that no other post keeps, and keeps it from then on; the one it had is free again (any post
- *            can show it). Several posts changed at once each get a different one. A plain post stays plain.
+ *   pinned   every post has its own picture from the moment the run starts, for the whole run (DeckCard.pic,
+ *            pinDeckArt): each category's pictures shuffled with the run's seed, a different one per post (they
+ *            repeat only if a category has more posts than pictures). Ads have none.
+ *   moved    a card that changes a post's category (restickDeck) gets a picture of its new category that no other
+ *            post has; the one it had is free again. Several posts changed at once each get a different one.
+ *   (night piles and slots: only for a post that somehow has no picture yet)
  *
  * Adding pictures changes which picture a slot shows, never the posts' values (the sim and tests don't see it).
  */
@@ -39,6 +39,26 @@ export function planNightArt(seed: number): NightArt {
   }
   return out;
 }
+
+/**
+ * Every post with no picture gets one of its category's that no other post has (each category's pictures in the
+ * run's own shuffled order; all taken: they repeat). Ads, and categories with no pictures, have none.
+ * Posts that have one keep it. The same deck and seed always give the same pictures.
+ */
+export function pinDeckArt(deck: DeckCard[], seed: number): DeckCard[] {
+  if (deck.every((c) => c.pic !== undefined || !ART_IDS[c.type]?.length)) return deck;
+  const piles = planNightArt(rngSeed(seed));
+  const taken = new Set(deck.filter((c) => c.pic).map((c) => c.pic!));
+  return deck.map((c) => {
+    const pile = piles[c.type];
+    if (c.pic !== undefined || !pile?.length) return c;
+    const pic = pile.find((p) => !taken.has(p)) ?? pile[deck.indexOf(c) % pile.length];
+    taken.add(pic);
+    return { ...c, pic };
+  });
+}
+/** (the run's pictures: their own shuffle, apart from the nights') */
+const rngSeed = (seed: number) => Math.floor(rngFor(seed, 'run-art')() * 2 ** 31);
 
 /** The slot of a deck card dealt in pass `loop` (null: a card not in the deck) */
 export function artSlot(deck: DeckCard[], card: DeckCard, loop: number): number | null {
@@ -110,11 +130,10 @@ export function keepPic(before: DeckCard, after: DeckCard, pic: string | undefin
 
 /**
  * The deck after cards changed (`after`: the same cards as `before`, in any order, maybe with new ones):
- *   moved   a card whose category changed gets a picture of its new category that no other card keeps (the
- *           first free one in tonight's pile), and keeps it; its old picture goes free. A plain card (no layer)
- *           stays plain: no picture of its own.
- *   copied  a new card (a copy added to the feed) that came with a picture another card keeps gets a free one
- *           of its own. A new plain card with no picture stays that way (tonight's pile, like any plain post).
+ *   moved   a card whose category changed gets a picture of its new category that no other card has (the
+ *           first free one in tonight's pile); its old picture goes free.
+ *   copied  a new card (a copy added to the feed) that came with a picture another card has, or with none, gets
+ *           a free one of its own.
  * No free picture left: the pile's first one (it repeats). A category with no pictures (ads): no picture.
  * Cards that kept their category are left as they are.
  */
@@ -132,9 +151,8 @@ export function restickDeck(before: DeckCard[], after: DeckCard[], art: NightArt
     if (owners.has(c.pic)) copied.add(c.id);
     else owners.add(c.pic);
   }
-  // (a plain post that moves stays plain: no picture of its own, a new one from the pile every time)
-  const needs = (c: DeckCard) => moved(c) || copied.has(c.id);
-  const gets = (c: DeckCard) => !isPlain(c);
+  // (and a new card with no picture at all)
+  const needs = (c: DeckCard) => moved(c) || copied.has(c.id) || (!was.has(c.id) && !c.pic);
   // forget their pictures first, so they don't count as kept
   const out: DeckCard[] = after.map((c) => {
     if (!needs(c)) return c;
@@ -142,7 +160,7 @@ export function restickDeck(before: DeckCard[], after: DeckCard[], art: NightArt
     return rest;
   });
   for (let i = 0; i < out.length; i++) {
-    if (!needs(after[i]) || !gets(after[i])) continue;
+    if (!needs(after[i])) continue;
     const c = out[i];
     const pile = art[c.type] ?? [];
     const taken = new Set(out.filter((x) => x.pic).map((x) => x.pic!));

@@ -6,18 +6,21 @@
  * what it does; each object says how many posts it takes ("up to 3"). Picked posts stay as they are and the
  * others shrink a little and dim (no ring, no check mark), as the objects do. Use is on only when the object can
  * take the posts picked (engine: applyPackWhy); otherwise it says what's missing. With a pick left the pack stays
- * open; a used object leaves the row. Use plays the change on each post, one after another: its old look burns
- * away (BurnReveal, Skia) and shows its new look underneath (a deleted post burns away to nothing). When no pick is
- * left, the pack closes by itself once that has played. Skip always closes the pack.
+ * open; a used object leaves the row. Use plays the change on each post, one after another: its old look goes
+ * away (RevealLayer, Skia) and shows its new look underneath: a category or a delete burns (a deleted post to
+ * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. The pack
+ * never closes by itself: with no pick left, Use says Done. Skip always closes it.
  *
  * Your bar (LoadoutBar) shows under the packet: tap one of your own objects for its tooltip and "Use on this
  * post" / "Use on these N posts" (the same limits): it spends itself, not the pack's picks.
  *
+ * Opening: the objects slide in from the right one after another, then the posts fly up from the bottom in order.
+ *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
  * the rarity's frame, the filter on the picture and the hashtag's sticker.
  */
-import { createRef, RefObject, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { createRef, RefObject, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +30,7 @@ import { runBalance } from '../game/locations';
 import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
 import { OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { LoadoutBar } from './LoadoutBar';
-import { BurnReveal } from './BurnReveal';
+import { PopIn, RevealLayer, RevealMode, revealFor } from './RevealLayer';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { DeckCard, SaveData } from '../game/types';
 import { RARITY } from '../theme';
@@ -45,23 +48,25 @@ const POST_H = 150;
 const PINK = '#ff3d7f';
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
-/** how long after the one before each post starts burning */
+/** how long after the one before each post's change starts */
 const STAGGER = 110;
-/** how long one post takes to burn away */
-const BURN_MS = 750;
+/** how long one post's change takes to show */
+const REVEAL_MS = 750;
 
-/** A post drawn from your feed, as the feed shows it (small). `burn`: its old look burning away over it */
-function PackPost({ card, width, on, dim, selectable, empty, faceRef, burn, onPress }: {
+/** A post drawn from your feed, as the feed shows it (small). `reveal`: its old look going away over it; `popSeal`:
+ *  its hashtag pops on (after `popSeal` ms) */
+function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, popSeal, onPress }: {
   card: DeckCard;
   width: number;
   on: boolean;
   dim: boolean;
   selectable: boolean;
-  /** nothing under the burn (a deleted post) */
+  /** nothing under the reveal (a deleted post) */
   empty?: boolean;
-  /** the post's look (what's snapshot before a change, to burn) */
+  /** the post's look (what's snapshot before a change, to reveal the new one under) */
   faceRef?: RefObject<ViewRef | null>;
-  burn?: { image: SkImage; delay: number; onDone: () => void };
+  reveal?: { image: SkImage; mode: RevealMode; delay: number; onDone: () => void };
+  popSeal?: number;
   onPress: () => void;
 }) {
   const t = TYPE_MAP[card.type];
@@ -102,14 +107,26 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, burn, onPr
               <TypeIcon type={card.type} size={13} strokeWidth={2.6} color={t.colors[0][0]} />
             </View>
             {card.seal && (
-              <View style={[styles.sticker, { backgroundColor: SEAL_COLOR[card.seal].bg }]}>
+              <PopIn delay={popSeal} style={[styles.sticker, { backgroundColor: SEAL_COLOR[card.seal].bg }]}>
                 <Text style={[styles.stickerText, { color: SEAL_COLOR[card.seal].ink }]} numberOfLines={1}>{hashtag(card.seal)}</Text>
-              </View>
+              </PopIn>
             )}
           </View>
         </View>
       )}
-      {burn && <BurnReveal image={burn.image} width={width} height={POST_H} delay={burn.delay} duration={BURN_MS} onDone={burn.onDone} />}
+      {reveal && (
+        <RevealLayer
+          image={reveal.image}
+          mode={reveal.mode}
+          width={width}
+          height={POST_H}
+          // (the rarity's tag: top right, RarityFrame with badgeTop -8)
+          badge={{ x: width - 100, y: 0, w: 100, h: 34 }}
+          delay={reveal.delay}
+          duration={REVEAL_MS}
+          onDone={reveal.onDone}
+        />
+      )}
     </Pressable>
   );
 }
@@ -144,9 +161,10 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (!cards.has(i)) cards.set(i, createRef<ViewRef>());
     return cards.get(i)!;
   };
-  // a change playing: each changed post's old look (a snapshot) burns away over its new look. `before`: the grid as
-  // it was (a deleted post keeps its place, empty, until its burn is done); `images`: the snapshots, once taken
-  const [anim, setAnim] = useState<{ ids: string[]; before: DeckCard[]; deleted: boolean; images: Record<string, SkImage> } | null>(null);
+  // a change playing: each changed post's old look (a snapshot) goes away over its new look. `before`: the grid as
+  // it was (a deleted post keeps its place, empty, until it's burnt); `images`: the snapshots, once taken
+  // `mode`: how it's shown (null: a hashtag, which pops on: no snapshot)
+  const [anim, setAnim] = useState<{ ids: string[]; before: DeckCard[]; deleted: boolean; mode: RevealMode | null; images: Record<string, SkImage> } | null>(null);
   // each post's look, to snapshot
   const faces = useRef(new Map<string, RefObject<ViewRef | null>>()).current;
   const faceRef = (id: string) => {
@@ -167,6 +185,22 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const cardH = big ? 124 : 96;
   const postW = (W - PAD * 2 - GAP * 2) / 3;
 
+  // the pack opening: its objects slide in from the right, one after another, then its posts fly up from the
+  // bottom, in order (0 → 1 each)
+  const objIn = useRef(objs.map(() => new Animated.Value(ANIMATE ? 0 : 1))).current;
+  const postIn = useRef(new Map(posts.map((c) => [c.id, new Animated.Value(ANIMATE ? 0 : 1)]))).current;
+  useEffect(() => {
+    if (!ANIMATE) return;
+    const go = (v: Animated.Value, ms: number) => Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.back(1.1)), useNativeDriver: true });
+    Animated.parallel([
+      Animated.stagger(90, objIn.map((v) => go(v, 420))),
+      Animated.sequence([Animated.delay(250), Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460)))]),
+    ]).start();
+  }, [objIn, postIn]);
+  const fromRight = (v: Animated.Value) => ({ opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] });
+  const fromBottom = (v: Animated.Value | undefined) =>
+    v ? { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }] } : null;
+
   const pickObject = (i: number) => {
     if (busy || done || pack.used.includes(i)) return;
     setPicked(picked === i ? null : i);
@@ -180,17 +214,15 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     else if (sel.length < mostPosts(b)) setSel([...sel, id]);
   };
   /**
-   * Snapshot the posts' old looks, make the change (`apply`), then burn the snapshots away one after another over
-   * the new looks. `closing`: then the pack closes. (No snapshot, as in tests: the change shows at once.)
+   * Snapshot the posts' old looks, make the change (`apply`), then reveal the new looks under them one after another
+   * (burn, wipe or frame: revealFor). A hashtag: no snapshot, its sticker pops on each post in turn.
+   * (No snapshot, as in tests: the change shows at once.)
    */
-  const play = async (ids: string[], x: ObjectDef, closing: boolean, apply: () => void) => {
+  const play = async (ids: string[], x: ObjectDef, apply: () => void) => {
     setPicked(null);
     setSel([]);
     setTip(null);
-    const finish = () => {
-      setAnim(null);
-      if (closing) onClose();
-    };
+    const finish = () => setAnim(null);
     if (!ANIMATE) {
       apply();
       return finish();
@@ -198,52 +230,54 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     const before = posts;
     const order = before.filter((c) => ids.includes(c.id)).map((c) => c.id);
     const deleted = x.gives.kind === 'delete';
+    const mode = revealFor(x.gives.kind);
+    if (!mode) {
+      // a hashtag: it pops on, one post after another
+      setAnim({ ids: order, before, deleted, mode, images: {} });
+      apply();
+      setTimeout(finish, (order.length - 1) * STAGGER + 500);
+      return;
+    }
     // hold the grid as it is while the snapshots are taken
-    setAnim({ ids: order, before, deleted, images: {} });
+    setAnim({ ids: order, before, deleted, mode, images: {} });
     const shots = await Promise.all(order.map((id) => makeImageFromView(faceRef(id) as never).catch(() => null)));
     const images: Record<string, SkImage> = {};
     order.forEach((id, k) => {
       if (shots[k]) images[id] = shots[k]!;
     });
     // the snapshots go on top first (they look the same as now), then the change happens under them
-    setAnim({ ids: order, before, deleted, images });
+    setAnim({ ids: order, before, deleted, mode, images });
     apply();
     if (!Object.keys(images).length) finish();
   };
-  // one burn done: when they all are, the change has played
-  const burnt = useRef(0);
-  const onBurnt = () => {
-    burnt.current += 1;
-    if (anim && burnt.current >= Object.keys(anim.images).length) {
-      burnt.current = 0;
+  // one post's reveal done: when they all are, the change has played
+  const revealed = useRef(0);
+  const onRevealed = () => {
+    revealed.current += 1;
+    if (anim && revealed.current >= Object.keys(anim.images).length) {
+      revealed.current = 0;
       setAnim(null);
-      if (closingRef.current) onClose();
     }
   };
-  const closingRef = useRef(false);
   const use = () => {
     if (busy) return;
     if (done) return onClose();
     if (why || picked === null || !o) return;
-    // nothing left to pick after this one: the pack closes by itself once the change has played
-    const closing = left <= 1;
-    closingRef.current = closing;
-    burnt.current = 0;
+    revealed.current = 0;
     const k = picked;
     const ids = sel;
-    void play(ids, o, closing, () => onUse(k, ids));
+    void play(ids, o, () => onUse(k, ids));
   };
   /** one of your own objects (from your bar's tooltip), on the posts picked: the pack's picks stay */
   const useOwned = (i: number) => {
     const x = OBJECT_MAP[(save.objects ?? [])[i]];
     if (busy || !x || applyOwnedWhy(save, i, sel)) return;
-    closingRef.current = false;
-    burnt.current = 0;
+    revealed.current = 0;
     const ids = sel;
-    void play(ids, x, false, () => onUseOwned(i, ids));
+    void play(ids, x, () => onUseOwned(i, ids));
   };
   // the grid: while a change plays, the posts in their places as they were (a changed one shows its new look under
-  // its burn; a deleted one, nothing)
+  // its reveal; a deleted one, nothing)
   const grid = anim ? anim.before.map((c) => posts.find((p) => p.id === c.id) ?? c) : posts;
 
   let label: string;
@@ -297,8 +331,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           // can't take the posts picked (too many, or they all have it): disabled, as in your bar
           const off = sel.length > 0 && applyPackWhy(save, i, sel) !== null;
           return (
+            <Animated.View key={i} style={fromRight(objIn[i])}>
             <Pressable
-              key={i}
               ref={cardRef(i)}
               onPress={() => (off && !isOn ? undefined : pickObject(i))}
               style={[
@@ -316,6 +350,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
               <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
               <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>up to {m}</Text>
             </Pressable>
+            </Animated.View>
           );
         })}
       </View>
@@ -334,8 +369,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       <Text style={styles.section}>From your feed</Text>
       <View style={styles.grid}>
         {grid.map((c) => (
+          <Animated.View key={c.id} style={fromBottom(postIn.get(c.id))}>
           <PackPost
-            key={c.id}
             card={c}
             width={postW}
             on={sel.includes(c.id)}
@@ -343,9 +378,11 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
             selectable={!done && !busy}
             faceRef={faceRef(c.id)}
             empty={!!anim && anim.deleted && anim.ids.includes(c.id) && !!anim.images[c.id] && !posts.some((p) => p.id === c.id)}
-            burn={anim?.images[c.id] ? { image: anim.images[c.id], delay: anim.ids.indexOf(c.id) * STAGGER, onDone: onBurnt } : undefined}
+            reveal={anim?.mode && anim.images[c.id] ? { image: anim.images[c.id], mode: anim.mode, delay: anim.ids.indexOf(c.id) * STAGGER, onDone: onRevealed } : undefined}
+            popSeal={anim && !anim.mode && anim.ids.includes(c.id) ? anim.ids.indexOf(c.id) * STAGGER : undefined}
             onPress={() => pickPost(c.id)}
           />
+          </Animated.View>
         ))}
       </View>
 

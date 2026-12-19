@@ -38,13 +38,13 @@ import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
 import { locationOf } from '../game/locations';
 import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
-import { BurnReveal } from '../components/BurnReveal';
+import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
 import { GradientButton } from '../components/FriendShop';
 
-/** using an object plays a burn over the post (no animation in tests) */
-const BURN = process.env.NODE_ENV !== 'test';
+/** using an object plays its change over the post (no animation in tests) */
+const REVEAL = process.env.NODE_ENV !== 'test';
 
 
 interface Props {
@@ -469,19 +469,21 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // the bedroom animation keeps its outro pose while the end card is up
   const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'prompt' ? 'playing' : phase;
 
-  // ---- an object used on the post on screen: its old look burns away over its new one (as in the object packs) ----
+  // ---- an object used on the post on screen: its old look goes away over its new one, as in the object packs
+  // (RevealLayer: a category burns, a filter wipes on, a rarity draws its frame; a hashtag pops on by itself, in
+  // PostCard; a delete changes nothing on screen tonight) ----
   const postFace = useRef<ViewRef>(null);
-  const [burn, setBurn] = useState<{ image: SkImage; key: number } | null>(null);
-  const burnKey = useRef(0);
-  // a burn belongs to its post: moving on ends it
-  useEffect(() => setBurn(null), [night.index]);
+  const [reveal, setReveal] = useState<{ image: SkImage; mode: RevealMode; key: number } | null>(null);
+  const revealKey = useRef(0);
+  // a reveal belongs to its post: moving on ends it
+  useEffect(() => setReveal(null), [night.index]);
   const applyObjectNow = async (i: number) => {
     const o = OBJECT_MAP[(save.objects ?? [])[i]];
-    // (delete changes nothing on screen tonight: it just goes)
-    const image = BURN && o && o.gives.kind !== 'delete' && !objectWhys[o.id] ? await makeImageFromView(postFace as never).catch(() => null) : null;
+    const mode = o && o.gives.kind !== 'delete' ? revealFor(o.gives.kind) : null;
+    const image = REVEAL && mode && !objectWhys[o.id] ? await makeImageFromView(postFace as never).catch(() => null) : null;
     // the snapshot goes on top first (it looks the same as now), then the change happens under it
-    if (image) setBurn({ image, key: ++burnKey.current });
-    if (!A().applyObject(i)) setBurn(null);
+    if (image && mode) setReveal({ image, mode, key: ++revealKey.current });
+    if (!A().applyObject(i)) setReveal(null);
   };
 
   const card = (p: typeof current, role: 'current' | 'next') =>
@@ -514,7 +516,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             feedCount={feedCount}
             onPlay={p.playable ? () => A().play() : undefined}
           />
-          {burn && <BurnReveal key={burn.key} image={burn.image} width={W} height={H} duration={900} onDone={() => setBurn((b) => (b?.key === burn.key ? null : b))} />}
+          {reveal && <RevealLayer key={reveal.key} image={reveal.image} mode={reveal.mode} width={W} height={H} duration={900} onDone={() => setReveal((r) => (r?.key === reveal.key ? null : r))} />}
           </View>
         )}
       </Animated.View>

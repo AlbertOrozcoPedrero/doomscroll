@@ -261,7 +261,10 @@ describe('shop stage 1: Friends', () => {
       await fireEvent.press(screen.getByTestId('pack-use'));
       expect(save().deck!.find((c) => c.id === posts[0])!.rarity).toBe('viral');
     }
-    // nothing left to pick: the pack closes by itself (in the app, once the change has played): back to the shop
+    // nothing left to pick: the pack stays open (it never closes by itself); Use says Done and closes it
+    expect(screen.getByTestId('object-pack')).toBeTruthy();
+    expect(screen.getByTestId('pack-use')).toHaveTextContent('Done');
+    await fireEvent.press(screen.getByTestId('pack-use'));
     expect(save().objectPack).toBeNull();
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
     // opened: it left the row
