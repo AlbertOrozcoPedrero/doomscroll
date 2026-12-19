@@ -138,6 +138,14 @@ const LINES: Record<
     again: 'Another? Okay, but you have to listen to the history 😄',
     out: 'That’s all I brought! Off to get lost somewhere new 🗺️',
   },
+  mei: {
+    hi: '…oh. Hi. I’m in a dumpling queue, so make it quick 🥟',
+    answers: ['Rate my vibe /10 😏', 'Hi Mei 🖤', 'Save me a dumpling?'],
+    pick: 'Fine. I brought these from the night market. Pick one, I won’t judge. Much.',
+    got: 'Hm. Good taste. That’s a solid 9/10 🖤',
+    again: 'Another one? …okay, that’s actually cute. Don’t tell anyone.',
+    out: 'That’s all of them. The noodle stall opens in five, bye 🍜',
+  },
 };
 
 /** the wrapping papers, box by box */

@@ -30,6 +30,7 @@ export const GIFT_GIRLS = [
   { id: 'lena', name: 'Lena', handle: 'lena.hikes', category: 'travel' },
   { id: 'juno', name: 'Juno', handle: 'juno.snaps', category: 'travel' },
   { id: 'priya', name: 'Priya', handle: 'priya.sketches', category: 'travel' },
+  { id: 'mei', name: 'Mei', handle: 'mei.after.dark', category: 'food' },
 ] as const satisfies readonly { id: string; name: string; handle: string; category: TypeId }[];
 export type GiftGirl = (typeof GIFT_GIRLS)[number]['id'];
 

@@ -16,6 +16,7 @@ export const GIRL_CUT: Record<GiftGirl, { img: number; aspect: number; face: [nu
   lena: { img: require('../../assets/girls/lena.png'), aspect: 280 / 857, face: [148, 62, 56] },
   juno: { img: require('../../assets/girls/juno.png'), aspect: 280 / 732, face: [134, 72, 46] },
   priya: { img: require('../../assets/girls/priya.png'), aspect: 280 / 936, face: [140, 105, 62] },
+  mei: { img: require('../../assets/girls/mei.png'), aspect: 280 / 798, face: [140, 75, 52] },
 };
 export const CUT_W = 280;
 

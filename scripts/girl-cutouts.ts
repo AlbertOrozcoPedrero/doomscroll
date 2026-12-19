@@ -148,6 +148,13 @@ const GIRLS: Girl[] = [
     seed: [290, 600],
     maxX: () => 470,
   },
+  {
+    id: 'mei',
+    // light pink sheet close to her pale skin: only what's joined to the box's edge is background
+    box: [120, 0, 460, 955],
+    seed: [300, 350],
+    fromEdge: { key: 38, holes: [[285, 700]] },
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');

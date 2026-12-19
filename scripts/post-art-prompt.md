@@ -290,7 +290,60 @@ Already done: all 13 + sheet (2026-12-17, ChatGPT chat "Pip"; 09-12 redone in a 
 ```
 
 ### FOOD
-Draft cards in reports/food-travel-cards.md, not final yet.
+
+Food is the main subject in at least 8 of her 13 pictures: those are marked (food). Raspberry pink dominates (#ff6b8a → #c2185b): pink neon, pink tablecloths, pink sauces, pink plates.
+
+```
+CHARACTER CARD: food/mei
+Name: Mei
+Look: pale skin, long straight jet-black hair with a hot-pink underlayer, worn in two high pigtails tied with black ribbons, sharp dark eyes with heavy winged eyeliner, dark berry lipstick, a tiny silver bat ear cuff, black nail polish.
+Body type: slim but curvy: a narrow waist and soft hourglass curves on a slender frame (curvier than Lulu, slimmer than Bianca).
+Signature outfit and colours: goth street style in black with hot-pink details: a black lace-trimmed crop top or corset-style top, an oversized black bomber jacket with a hot-pink lining, a black pleated skirt with fishnet tights, chunky platform boots, a spiked choker, a tiny chilli-pepper charm on her phone. She lives at night, so most of her pictures glow with pink neon, pink lanterns and pink sauces, which keeps the picture pink.
+Personality: a gloomy-looking goth street-food hunter who only goes out after dark, knows every night market by heart, eats the spiciest thing on the menu without blinking and rates everything out of 10 in a bored voice, but melts at the first good bite.
+How flirty: playful-flirty (a slow smirk over her chopsticks, holding a dumpling up to your mouth, a smug "told you so" look); tasteful, never explicit, never composed around her chest or backside.
+Sheet expressions: bored deadpan stare, slow sly smirk, melting blissful first bite.
+Her 13 scenes: 01 a bamboo steamer of soup dumplings, one lifted on her spoon, steam rising (food); 02 hand-pulled noodles stretched between the cook's hands, Mei filming it (food); 03 a night market at full glow, pink lanterns, her with three skewers in each hand; 04 a bubbling red hotpot from above, chopsticks from every side (food); 05 ramen at a counter, her face over the bowl, the egg sliced open (food); 06 a mountain of crispy fried chicken in a pink paper cone (food); 07 a dim sum cart, the auntie offering one more basket, Mei can't say no; 08 mango sticky rice, the mango fanned out, a coconut drizzle mid-pour (food); 09 a spicy noodle challenge, sweating, mascara smudging, still eating with a straight face; 10 fluffy bao buns with pork belly, one in her hand toward the camera (food); 11 bubble tea with pink tapioca, the straw at her dark lips; 12 her reflection in a ramen shop window, neon kanji-like shapes blurred (no readable text); 13 a black-sesame and pink dragon-fruit soft-serve swirl, her eyes closed in bliss (food).
+Already done: all 13 + sheet (2026-12-19, ChatGPT project "Mei", 4 chats, no redos: 01 dumplings POV, 02 hand-pulled noodles candid, 03 night market wide, 04 hotpot from above, 05 ramen side profile, 06 fried chicken low angle, 07 dim sum cart from behind, 08 mango sticky rice detail, 09 spicy noodles close-up, 10 bao selfie, 11 bubble tea in the rain, 12 ramen-shop window reflection, 13 soft-serve Dutch angle).
+```
+
+```
+CHARACTER CARD: food/bianca
+Name: Bianca
+Look: olive skin, dark wavy hair in a messy bun under a pink bandana, warm brown eyes, a beauty mark by her lip, always a smudge of flour on one cheek.
+Body type: tall, full curves, strong hands.
+Signature outfit and colours: a pink gingham apron over a white top, rolled sleeves, a little gold leaf necklace, a wooden spoon in her pocket.
+Personality: dramatic home cook who sings opera while kneading, feeds everyone until they beg her to stop, and is offended by pineapple on pizza.
+How flirty: playful-flirty (a wink over the wooden spoon, blowing a kiss to the pizza).
+Sheet expressions: singing with her eyes closed, mock outrage, warm laugh.
+Her 13 scenes: 01 a wood-fired pizza sliding out of the oven on a peel, cheese bubbling (food); 02 fresh pasta dough on the board, her hands cracking eggs into the flour well (food); 03 twirling spaghetti in a pink tomato sauce up toward the camera (food); 04 a giant tiramisu, a spoon cutting the first layer (food); 05 her terrace at sunset, a long table of friends, her carrying a huge dish; 06 three scoops of raspberry, pistachio and strawberry gelato melting in the heat (food); 07 cannoli being filled, ricotta piped, pink pistachio crumbs (food); 08 focaccia from above, her fingers dimpling the dough, rosemary and olive oil (food); 09 singing into a wooden spoon at the stove, steam everywhere; 10 a market stall piled with tomatoes and lemons, her sniffing a basil bunch; 11 a pot of ragù that's been cooking since dawn, the lid lifted (food); 12 asleep at the table after the feast, a cat-sized pile of plates; 13 a pink-glazed lemon cake and two espresso cups, golden afternoon light (food).
+Already done: none.
+```
+
+```
+CHARACTER CARD: food/lulu
+Name: Lulu
+Look: clearly an adult woman in her mid twenties; strawberry-pink bob with a little fringe, freckles across her nose, big hazel eyes, a cherry hairclip.
+Body type: petite and slim.
+Signature outfit and colours: pastel-pink cardigan over a white blouse, high-waisted jeans, a tiny camera on a strap.
+Personality: dessert café hunter who must photograph every cake before she eats it, gets frosting on her nose every time, and has a list of 300 cafés to try.
+How flirty: a little (a sweet smile with frosting on her nose, sharing a spoon).
+Sheet expressions: starry-eyed at a cake, frosting on her nose and embarrassed, giggling.
+Her 13 scenes: 01 a tower of pink macarons, her hand reaching for the top one (food); 02 strawberry shortcake slice, glossy berries, her camera hovering over it (food); 03 a fluffy soufflé pancake stack jiggling, syrup mid-pour (food); 04 a wall of doughnuts in a shop, pink glazes and sprinkles (food); 05 a crêpe being folded at a stall, strawberries and cream; 06 a cloud of pink cotton candy bigger than her head at a fair; 07 a raspberry tart from above on a pink marble table (food); 08 an ice cream sundae taller than her, two spoons (food); 09 a chocolate fountain, a strawberry dipped, a drip about to fall (food); 10 decorating cupcakes at home, piping bag, frosting everywhere including her nose; 11 a café window in the rain, her inside with a parfait, reflection in the glass; 12 a strawberry parfait glass in sharp focus, her blurred behind writing in her café notebook (food); 13 a birthday cake with candles in a dark room, her face lit by the flames.
+Already done: none.
+```
+
+```
+CHARACTER CARD: food/ama
+Name: Ama
+Look: dark skin, short natural afro with a pink headband, big gold hoop earrings, bright eyes and a gap-toothed grin.
+Body type: tall and athletic, broad shoulders.
+Signature outfit and colours: a pink sleeveless shirt or a pink chef's tank top, a black apron, cargo shorts, oven gloves tucked in her belt, a belt of hot-sauce bottles.
+Personality: loud pitmaster and hot-sauce collector who turns every meal into a challenge, smokes brisket for 14 hours and cheers for every eater.
+How flirty: playful (a challenging smirk, "bet you can't handle this one").
+Sheet expressions: victory roar, challenging smirk, crying-laughing.
+Her 13 scenes: 01 a smoker opening, a cloud of smoke and a glossy brisket (food); 02 burgers on a grill, flames licking up, cheese melting (food); 03 a hot wings challenge, a pink-red tower of wings, her holding one up like a trophy (food); 04 a big pot of jollof rice at a backyard party, friends crowding around (food); 05 grilled corn rolled in spicy butter and lime (food); 06 a sunset backyard cookout, string lights, she's small at the grill among friends; 07 a rack of ribs being sliced on a board, the juice running (food); 08 her hot sauce shelf, one bottle sharp in front, her blurred behind (food); 09 a shrimp boil poured out across a newspaper-covered table, from above (food); 10 a pink-tinted chilli cook-off, a judge tasting her bowl, Ama waiting nervously; 11 s'mores over a campfire at night, marshmallow on fire; 12 her flipping a burger high in the air, Dutch angle; 13 a slice of watermelon after the heat, juice on her chin, laughing (food).
+Already done: none.
+```
 
 ### TRAVEL
 
