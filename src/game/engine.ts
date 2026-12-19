@@ -14,7 +14,7 @@ import { deckCardAt, deckPosition, filterCategory, filterLabel, FILTERS, postIs,
 import { rollGiftPack } from './shop';
 import { chainStep, closeChain, duetId, HandScore, HandShape, likeInChain, scoreHand } from './hands';
 import { editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
-import { artSlot, keepPic, keptPics, picPost, pickPic, planNightArt } from './postArt';
+import { artSlot, keepPic, keptPics, picPost, pickPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -565,6 +565,8 @@ export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): s
   const post = current(night);
   if (!post || !post.seen || !isInteractive(post) || isSponsored(post)) return 'Not on this post';
   if (postHas(o.gives, post)) return 'It has that already';
+  // a new category: the post is dealt again from its deck card (a night without a deck has none)
+  if (o.gives.kind === 'type' && !post.card) return 'Not on this post';
   const replayed = replaySeen(ctx, night, (p) => p);
   if (!replayed) return 'Too late for this post';
   return null;
@@ -596,16 +598,24 @@ function replaySeen(ctx: Ctx, night: NightState, change: (p: Post) => Post, card
   if ((orig.hands?.length ?? 0) > (snap.hands?.length ?? 0)) return null;
   const posts = snap.posts.slice();
   posts[i] = change(was);
-  const deck = card && snap.deck && post.card ? snap.deck.map((c) => (c.id === post.card ? card(c) : c)) : snap.deck;
+  let deck = card && snap.deck && post.card ? snap.deck.map((c) => (c.id === post.card ? card(c) : c)) : snap.deck;
+  // its card changed category: it gets a picture of its new category (postArt.ts restickDeck) and the post is dealt
+  // again as one of that category (her account, her caption), so the Seen hand counts it as its new category
+  const typeOf = (d: DeckCard[] | undefined) => d?.find((c) => c.id === post.card)?.type;
+  if (deck && snap.deck && typeOf(deck) !== typeOf(snap.deck)) {
+    deck = restickDeck(snap.deck, deck, snap.art ?? planNightArt(snap.seed));
+    posts[i] = feedPost(ctx, { ...snap, deck }, i);
+  }
   const next = replay({ ...snap, posts, ...(deck ? { deck } : {}) });
   // time kept passing since it was seen: keep the clock and the idle drowsiness it added
   return checkEnd({ ...next, elapsed: night.elapsed, sleepiness: clamp(next.sleepiness + (night.sleepiness - orig.sleepiness), 0, 100) });
 }
 
 /**
- * Use an object on the post on screen: it gets the object's rarity, hashtag or filter (its deck card too, so it
- * keeps it), and is scored again. The caller takes the object out of your bar. Unchanged if it can't be used.
- If this is its first layer, the post keeps the picture it's showing for the rest of the run.
+ * Use an object on the post on screen: it gets the object's rarity, hashtag, filter or category (its deck card too,
+ * so it keeps it), and is scored again, with the Seen hand it's in (a new category can turn 🐾🐾 + 🍜 into a
+ * Triple). The caller takes the object out of your bar. Unchanged if it can't be used.
+ * If this is its first layer, the post keeps the picture it's showing for the rest of the run.
  */
 export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
@@ -620,7 +630,8 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   let next = replaySeen(ctx, night, (p) => giveTo(o.gives, p), card);
   if (!next) return night;
   // the post on screen shows the picture its card now keeps
-  if (kept !== undefined && next.posts[next.index].pic === undefined) {
+  // (a post that changed category has its new category's picture already: never its old one)
+  if (o.gives.kind !== 'type' && kept !== undefined && next.posts[next.index].pic === undefined) {
     const posts = next.posts.slice();
     posts[next.index] = withPic(posts[next.index], kept);
     next = { ...next, posts };

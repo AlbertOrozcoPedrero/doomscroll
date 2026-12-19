@@ -13,6 +13,9 @@
  *   kept     a post that gets its first layer (rarity, hashtag or filter) keeps the picture it showed then, for
  *            the rest of the run (DeckCard.pic). Kept pictures leave their category's pile, so plain posts
  *            don't show them; if every picture is kept, plain posts go through them all again.
+ *   moved    a card that changes a post's category (restickDeck): the post gets a picture of its new category
+ *            that no other post keeps, and keeps it from then on; the one it had is free again (any post can
+ *            show it). Several posts changed at once each get a different one.
  *
  * Adding pictures changes which picture a slot shows, never the posts' values (the sim and tests don't see it).
  */
@@ -103,4 +106,45 @@ export const isPlain = (c: Pick<DeckCard, 'rarity' | 'seal' | 'filter'>) => c.ra
 export function keepPic(before: DeckCard, after: DeckCard, pic: string | undefined): DeckCard {
   if (!pic || after.pic !== undefined || !isPlain(before) || isPlain(after)) return after;
   return { ...after, pic };
+}
+
+/**
+ * The deck after cards changed (`after`: the same cards as `before`, in any order, maybe with new ones):
+ *   moved   a card whose category changed gets a picture of its new category that no other card keeps (the
+ *           first free one in tonight's pile), and keeps it; its old picture goes free.
+ *   copied  a new card (a copy added to the feed) that came with a picture another card keeps gets a free one
+ *           of its own. A new plain card with no picture stays that way (tonight's pile, like any plain post).
+ * No free picture left: the pile's first one (it repeats). A category with no pictures (ads): no picture.
+ * Cards that kept their category are left as they are.
+ */
+export function restickDeck(before: DeckCard[], after: DeckCard[], art: NightArt): DeckCard[] {
+  const was = new Map(before.map((c) => [c.id, c]));
+  const moved = (c: DeckCard) => {
+    const b = was.get(c.id);
+    return b ? b.type !== c.type : false;
+  };
+  // a copy that shares a picture with a card that was already there (or with an earlier copy)
+  const owners = new Set(after.filter((c) => was.has(c.id) && !moved(c) && c.pic).map((c) => c.pic!));
+  const copied = new Set<string>();
+  for (const c of after) {
+    if (was.has(c.id) || !c.pic) continue;
+    if (owners.has(c.pic)) copied.add(c.id);
+    else owners.add(c.pic);
+  }
+  const needs = (c: DeckCard) => moved(c) || copied.has(c.id);
+  // forget their pictures first, so they don't count as kept
+  const out: DeckCard[] = after.map((c) => {
+    if (!needs(c)) return c;
+    const { pic: _drop, ...rest } = c;
+    return rest;
+  });
+  for (let i = 0; i < out.length; i++) {
+    if (!needs(after[i])) continue;
+    const c = out[i];
+    const pile = art[c.type] ?? [];
+    const taken = new Set(out.filter((x) => x.pic).map((x) => x.pic!));
+    const pic = pile.find((p) => !taken.has(p)) ?? pile[0];
+    out[i] = pic ? { ...c, pic } : c;
+  }
+  return out;
 }

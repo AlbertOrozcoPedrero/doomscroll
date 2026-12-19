@@ -1,10 +1,12 @@
 /**
  * Objects: Balatro's Tarot cards. You hold a few (balance `objects.slots`), each one use. At night, tap one: the
- * post on screen gets what it gives, a rarity (Hyped, Trending, Viral), a hashtag (seal) or a filter, and it is
- * scored again with it (engine.ts `applyObject`). Like a Tarot, the change stays on that post's deck card: every
- * time the post comes back it has it.
+ * post on screen gets what it gives, a rarity (Hyped, Trending, Viral), a hashtag (seal), a filter or a new
+ * category, and it is scored again with it (engine.ts `applyObject`). Like a Tarot, the change stays on that post's
+ * deck card: every time the post comes back it has it.
  *
- * There is one object per rarity, hashtag and filter the game has.
+ * There is one object per rarity, hashtag, filter and category (suit) the game has. A category object turns the
+ * post into a post of that category (a new girl's picture of it: postArt.ts restickDeck), so the Seen hand it's in
+ * is worked out again: 🐾🐾 then 🍜, with 🍜 turned into 🐾, makes a Triple.
  *
  * Names: like friends, each object has an internal alias that says what it does (`make.viral`: the post becomes
  * Viral). The alias is its id and, until it gets a real product name (`name`), what the UI shows.
@@ -13,7 +15,10 @@
  */
 import type { Balance } from './balance';
 import { filterLabel, SEALS } from './deck';
-import { FilterId, Post, Rarity, SaveData, SealId } from './types';
+import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+
+/** A category a post can be turned into (not ads) */
+export type SuitId = Exclude<TypeId, 'ads'>;
 
 /** How rare an object is in the shop (its price and its border colour) */
 export type ObjectTier = 'common' | 'uncommon' | 'rare';
@@ -22,7 +27,8 @@ export type ObjectTier = 'common' | 'uncommon' | 'rare';
 export type ObjectGives =
   | { kind: 'rarity'; id: Exclude<Rarity, 'common'> }
   | { kind: 'seal'; id: SealId }
-  | { kind: 'filter'; id: FilterId };
+  | { kind: 'filter'; id: FilterId }
+  | { kind: 'type'; id: SuitId };
 
 export interface ObjectDef {
   /** the alias: what it does (`make.viral`), shown until it has a name */
@@ -44,7 +50,7 @@ const ALIAS_WORD: Record<string, string> = { rare: 'hyped', relatable: 'onrepeat
 
 const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => ({ id: `make.${ALIAS_WORD[gives.id] ?? gives.id}`, emoji, placeholderArt: true, tier, gives });
 
-/** Every object in the game, in collection order: one per rarity, hashtag and filter */
+/** Every object in the game, in collection order: one per rarity, hashtag, filter and category */
 export const OBJECTS: ObjectDef[] = [
   // rarities (editions)
   object('📣', 'common', { kind: 'rarity', id: 'rare' }),
@@ -58,6 +64,11 @@ export const OBJECTS: ObjectDef[] = [
   object('📷', 'common', { kind: 'filter', id: 'bw' }),
   object('🪩', 'common', { kind: 'filter', id: 'sparkle' }),
   object('🔆', 'common', { kind: 'filter', id: 'goldhour' }),
+  // categories (Balatro's suit Tarots)
+  object('🦴', 'common', { kind: 'type', id: 'pets' }),
+  object('🏋️', 'common', { kind: 'type', id: 'fitness' }),
+  object('🍳', 'common', { kind: 'type', id: 'food' }),
+  object('🧳', 'common', { kind: 'type', id: 'travel' }),
 ];
 
 export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
@@ -79,6 +90,8 @@ export function givesText(g: ObjectGives): string {
       return `[tag:${g.id}]`;
     case 'filter':
       return filterLabel(g.id);
+    case 'type':
+      return `[type:${g.id}]`;
   }
 }
 
@@ -91,12 +104,14 @@ export function objectText(o: ObjectDef): string {
       return `The post on screen gets ${givesText(o.gives)} (${SEALS[o.gives.id].name})`;
     case 'filter':
       return `The post on screen gets the ${givesText(o.gives)} filter`;
+    case 'type':
+      return `The post on screen becomes a ${givesText(o.gives)} post (its hand counts it again)`;
   }
 }
 
 // ——— on a post ———
 
-type Effects = Pick<Post, 'rarity' | 'seal' | 'filter'>;
+type Effects = Pick<Post, 'type' | 'rarity' | 'seal' | 'filter'>;
 
 /** Does the post already have what it gives? */
 export function postHas(g: ObjectGives, p: Effects): boolean {
@@ -107,10 +122,15 @@ export function postHas(g: ObjectGives, p: Effects): boolean {
       return p.seal === g.id;
     case 'filter':
       return p.filter === g.id;
+    case 'type':
+      return p.type === g.id;
   }
 }
 
-/** The post (or deck card) with what it gives: a rarity, hashtag or filter replaces the one it had (one of each) */
+/**
+ * The post (or deck card) with what it gives: a rarity, hashtag, filter or category replaces the one it had (one of
+ * each). (A post that changes category is dealt again as one of its new category: engine.ts replaySeen.)
+ */
 export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGives, p: T): T {
   switch (g.kind) {
     case 'rarity':
@@ -120,6 +140,8 @@ export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGiv
       return { ...p, seal: g.id, ...(p.tags ? { tags: [g.id] } : {}) };
     case 'filter':
       return { ...p, filter: g.id };
+    case 'type':
+      return { ...p, type: g.id };
   }
 }
 

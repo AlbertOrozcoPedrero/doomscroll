@@ -1,22 +1,27 @@
 /** Objects: the roster, using one on the post on screen (the engine re-scores it), and the shop's "Amazin' offer" row. */
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
-import { FILTER_IDS, SEAL_IDS } from '../deck';
-import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight, tick } from '../engine';
+import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS } from '../deck';
+import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight, tick, waitingHand } from '../engine';
+import { ART_IDS } from '../artIds.generated';
 import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollObjectOffers, sellObjectAt } from '../friendShop';
 import { giveTo, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
-import { NightState, SaveData } from '../types';
+import { NightState, SaveData, TypeId } from '../types';
 import { createNightStore } from '../../state/nightStore';
 
 describe('the roster', () => {
-  it('has one object per rarity, hashtag and filter, with alias ids', () => {
+  it('has one object per rarity, hashtag, filter and category, with alias ids', () => {
     const gives = (kind: ObjectGives['kind']) => OBJECTS.filter((o) => o.gives.kind === kind).map((o) => o.gives.id).sort();
     expect(gives('rarity')).toEqual(['rare', 'trending', 'viral']);
     expect(gives('seal')).toEqual([...SEAL_IDS].sort());
     expect(gives('filter')).toEqual([...FILTER_IDS].sort());
-    expect(OBJECTS.map((o) => o.id)).toEqual(['make.hyped', 'make.trending', 'make.viral', 'make.onrepeat', 'make.sponsored', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour']);
+    expect(gives('type')).toEqual([...SUITS].sort());
+    expect(OBJECTS.map((o) => o.id)).toEqual([
+      'make.hyped', 'make.trending', 'make.viral', 'make.onrepeat', 'make.sponsored', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
+      'make.pets', 'make.fitness', 'make.food', 'make.travel',
+    ]);
   });
 });
 
@@ -53,7 +58,9 @@ describe('using an object on the post on screen', () => {
     // the card keeps it (Tarot style), and the picture it was showing (postArt.ts)
     const { pic, ...kept } = used.deck!.find((c) => c.id === card)!;
     expect(kept).toEqual(had.deck.find((c) => c.id === card));
-    if (n.posts[n.index].pic) expect(pic).toBe(n.posts[n.index].pic);
+    // the picture: the one it showed; a post that changed category gets one of its new category's
+    if (o.gives.kind === 'type') expect(ART_IDS[o.gives.id]).toContain(pic);
+    else if (n.posts[n.index].pic) expect(pic).toBe(n.posts[n.index].pic);
   });
 
   it('the card keeps it after the night is banked', () => {
@@ -168,5 +175,73 @@ describe("the shop's \"Amazin' offer\" row", () => {
     expect(fixed.shop!.objects).toHaveLength(BASE.objects.offers);
     expect(fixed.shop!.friends).toEqual(s.shop!.friends);
     expect(migrateSave({ ...makeSave(), objects: ['make.viral', 'make.gone'] }).objects).toEqual(['make.viral']);
+  });
+});
+
+describe('category objects: the post changes category and its Seen hand is worked out again', () => {
+  /** A deck (no ads) that deals these categories first, in this order, on night seed 42 */
+  function dealing(first: TypeId[]): SaveData {
+    const deck = startingDeck(1).filter((c) => c.type !== 'ads');
+    const order = deckOrder(deck, 42, 0);
+    first.forEach((type, k) => (deck[order[k]] = { ...deck[order[k]], type }));
+    return makeSave({ deck });
+  }
+  /** Plays until the `k`th card dealt is on screen */
+  function onCard(save: SaveData, k: number) {
+    const card = save.deck[deckOrder(save.deck, 42, 0)[k]].id;
+    return playTo(save, 0, (_, m) => cur(m).card === card);
+  }
+
+  it('a Double and a post of another category: turned into that category, a Triple', () => {
+    const { ctx, n } = onCard(dealing(['pets', 'pets', 'food', 'travel']), 2);
+    expect(cur(n).type).toBe('food');
+    expect(waitingHand(ctx, n)!.id).toBe('double');
+
+    const used = applyObject(ctx, n, 'make.pets');
+    expect(cur(used).type).toBe('pets');
+    expect(used.chain!.current!.posts.map((p) => p.type)).toEqual(['pets', 'pets', 'pets']);
+    expect(used.chain!.pending).toBeUndefined();
+    expect(waitingHand(ctx, used)!.id).toBe('triple');
+    // its card stays a pets post, with a pets girl's picture (her post: her account)
+    const card = used.deck!.find((c) => c.id === cur(n).card)!;
+    expect(card.type).toBe('pets');
+    expect(ART_IDS.pets).toContain(card.pic);
+    expect(cur(used).pic).toBe(card.pic);
+    expect(cur(used).girl).toBeDefined();
+  });
+
+  it('a Triple and a post of another category: turned, a Poker that scores right away', () => {
+    const { ctx, n } = onCard(dealing(['pets', 'pets', 'pets', 'food', 'travel']), 3);
+    const handsBefore = n.hands?.length ?? 0;
+    const used = applyObject(ctx, n, 'make.pets');
+    expect(used.hands).toHaveLength(handsBefore + 1);
+    const poker = used.hands!.at(-1)!;
+    expect(poker.id).toBe('poker');
+    expect(poker.postIds).toContain(cur(n).id);
+    expect(used.earned).toBe(n.earned + poker.extra);
+    expect(used.chain).toEqual({});
+  });
+
+  it('the other way: the third of a Triple turned into another category leaves a Double waiting', () => {
+    const { ctx, n } = onCard(dealing(['pets', 'pets', 'pets', 'food']), 2);
+    expect(waitingHand(ctx, n)!.id).toBe('triple');
+    const used = applyObject(ctx, n, 'make.travel');
+    expect(cur(used).type).toBe('travel');
+    expect(used.chain!.pending!.posts.map((p) => p.type)).toEqual(['pets', 'pets']);
+    expect(waitingHand(ctx, used)!.id).toBe('double');
+  });
+
+  it('the next post of the new category joins the hand as usual', () => {
+    const save = dealing(['pets', 'pets', 'food', 'pets']);
+    const { ctx, n } = onCard(save, 2);
+    const used = applyObject(ctx, n, 'make.pets');
+    // the 4th pets in a row: a Poker
+    const next = nextPost(ctx, { ...used, sleepiness: 0 });
+    expect(next.hands!.at(-1)!.id).toBe('poker');
+  });
+
+  it('is refused on a post already of that category', () => {
+    const { ctx, n } = onCard(dealing(['pets', 'pets', 'food']), 2);
+    expect(applyObjectWhy(ctx, n, 'make.food')).toBe('It has that already');
   });
 });
