@@ -1,5 +1,5 @@
 /**
- * Collection (main menu): every upgrade and boss in the game.
+ * Collection (main menu): every friend, upgrade, boss and post layer (rarities, filters, hashtags) in the game.
  *
  *   tabs      Upgrades · Bosses (with counts)
  *   group     one chip per group (what kind of effect), with counts; tap again to clear
@@ -14,6 +14,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
 import { RarityBadge } from '../components/RarityBadge';
+import { LayerMark } from '../components/PostLook';
 import { Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
@@ -26,6 +27,7 @@ const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'bosses', label: 'Bosses' },
+  { id: 'layers', label: 'Layers' },
 ];
 const SORTS: { id: SortBy; label: string }[] = [
   { id: 'group', label: 'Group' },
@@ -55,6 +57,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const switchTab = (t: CollectionTab) => {
     setTab(t);
+    if (t === 'layers' && sort === 'rarity') setSort('group');
     setGroup(null);
     setTypes([]);
     setValues([]);
@@ -131,7 +134,8 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
-        {SORTS.map((s) => (
+        {/* (layers have no rarity of their own to sort by) */}
+        {SORTS.filter((s) => !(tab === 'layers' && s.id === 'rarity')).map((s) => (
           <Pressable key={s.id} onPress={() => setSort(s.id)} style={[styles.sortBtn, sort === s.id && styles.sortOn]} testID={`col-sort-${s.id}`}>
             <Text style={[styles.sortText, sort === s.id && styles.tabTextOn]}>{s.label}</Text>
           </Pressable>
@@ -167,6 +171,11 @@ function EntryLook({ e }: { e: CollectionEntry }) {
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
   if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
   if (e.look.kind === 'friend') return box(<Text style={{ fontSize: 22 }}>{e.look.id}</Text>);
+  // a layer: its mark, as on a post (the rarity's icon, the filter's glyph, the hashtag's #)
+  if (e.look.kind === 'layer') {
+    const [layer, id] = e.look.id.split(':') as ['rarity' | 'filter' | 'seal', string];
+    return box(<LayerMark layer={layer} id={id} size={28} />);
+  }
   return box(<Glyph emoji={e.look.id} size={24} mono />);
 }
 

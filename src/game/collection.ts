@@ -1,5 +1,5 @@
 /**
- * The Collection: every friend, upgrade and boss in the game, as one flat list of entries
+ * The Collection: every friend, upgrade, boss and post layer (rarity, filter, hashtag) in the game, as one flat list of entries
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
@@ -11,11 +11,11 @@ import { BASE, Balance } from './balance';
 import { BOSSES } from './bosses';
 import { FRIENDS, friendHandle, friendText } from './friends';
 import { TYPE_MAP, TYPES } from './content';
-import { SUITS } from './deck';
+import { FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 import { offeredUpgrades, levelLabel, upgradeMaxLevel } from './economy';
 import { TypeId } from './types';
 
-export type CollectionTab = 'friends' | 'upgrades' | 'bosses';
+export type CollectionTab = 'friends' | 'upgrades' | 'bosses' | 'layers';
 export type ValueTag = 'see' | 'like';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -31,7 +31,7 @@ export interface CollectionEntry {
   types: TypeId[];
   values: ValueTag[];
   /** what to draw: an upgrade / boss emoji (drawn as icons), a category, or a friend's avatar (a colour emoji for now) */
-  look: { kind: 'emoji' | 'type' | 'upgrade' | 'friend'; id: string };
+  look: { kind: 'emoji' | 'type' | 'upgrade' | 'friend' | 'layer'; id: string };
 }
 
 export interface GroupDef {
@@ -54,6 +54,11 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   bosses: [
     { id: 'minor', label: 'Saturday bosses' },
     { id: 'major', label: 'Sunday bosses' },
+  ],
+  layers: [
+    { id: 'rarity', label: 'Rarities' },
+    { id: 'filter', label: 'Filters' },
+    { id: 'seal', label: 'Hashtags' },
   ],
 };
 
@@ -82,6 +87,22 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
     out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
+  }
+  // the layers a post can have (its look: `<layer>:<id>`), in the game's order
+  const e = b.editions;
+  const rarities: [string, string, string][] = [
+    ['rare', 'Hyped', `+${e.rarePoints} Points on [see] and [like]`],
+    ['trending', 'Trending', `+${e.trendingMult} Mult on [see] and [like]`],
+    ['viral', 'Viral', `×${e.viralXMult} Mult on [see] and [like]`],
+  ];
+  for (const [id, name, description] of rarities) out.push({ id: `rarity:${id}`, tab: 'layers', name, description, group: 'rarity', types: [], values: valuesIn(description), look: { kind: 'layer', id: `rarity:${id}` } });
+  for (const id of FILTER_IDS) {
+    const description = FILTERS[id].text(b);
+    out.push({ id: `filter:${id}`, tab: 'layers', name: FILTERS[id].name, description, group: 'filter', types: [], values: valuesIn(description), look: { kind: 'layer', id: `filter:${id}` } });
+  }
+  for (const id of SEAL_IDS) {
+    const description = SEALS[id].text(b);
+    out.push({ id: `seal:${id}`, tab: 'layers', name: `#${id}`, description, group: 'seal', types: [], values: valuesIn(description), look: { kind: 'layer', id: `seal:${id}` } });
   }
   for (const bo of BOSSES) {
     out.push({ id: bo.id, tab: 'bosses', name: bo.name, description: bo.description, group: bo.tier, types: typesIn(bo.description), values: valuesIn(bo.description), look: { kind: 'emoji', id: bo.icon } });
