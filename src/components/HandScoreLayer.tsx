@@ -8,8 +8,8 @@
  *   4. with likes: each liked card hops and pops "+1"; the multiplier slams in
  *   5. "= total" joins the same line and holds so it can be read ("82 🧠 ×3 = 246 🧠"); then the
  *      cards lift away and the total flies into the dopamine counter (it pulses)
- * ~3 s for a Double, ~4.5 s for a Poker. A tap speeds it up (3×). It never blocks scrolling: only the row
- * takes a tap, the chain keeps building underneath, and new hands wait their turn.
+ * ~3 s for a Double, ~4.5 s for a Poker. A tap anywhere on the screen speeds it up (3×). While it plays the feed
+ * holds still (NightScreen: no swiping on, no looking away) until it has landed; new hands wait their turn.
  * `pace` slows it down or speeds it up (0.5 = half speed).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -42,12 +42,25 @@ export interface Point {
  * up the speed as it starts.
  */
 const TAP_SPEED = 3;
+/** The scoring moments on screen: what a tap anywhere speeds up (speedUpScoring) */
+const onTap = new Set<() => void>();
+/**
+ * A tap anywhere on the night screen (NightScreen listens to every touch without taking it, so the feed still
+ * scrolls) speeds up the scoring moment on screen, as a tap on the row does.
+ */
+export const speedUpScoring = () => onTap.forEach((f) => f());
 export function useFastHold(speed: { current: number }, pace: number) {
-  return {
-    onPressIn: () => {
-      speed.current = Math.max(speed.current, TAP_SPEED * pace);
-    },
+  const fast = () => {
+    speed.current = Math.max(speed.current, TAP_SPEED * pace);
   };
+  const ref = useRef(fast);
+  ref.current = fast;
+  useEffect(() => {
+    const f = () => ref.current();
+    onTap.add(f);
+    return () => void onTap.delete(f);
+  }, []);
+  return { onPressIn: fast };
 }
 
 /** How long each stage takes (ms at speed 1), by rank: rarer hands take longer */
@@ -58,6 +71,10 @@ export function handTiming(h: Pick<HandScore, 'id' | 'postIds'>) {
 /** what a card's friends added to one of its numbers (already in it) */
 export const friendPart = (h: Partial<Pick<HandScore, 'postFriends'>>, k: number, kind: 'seen' | 'like') =>
   (h.postFriends?.[k] ?? []).filter((f) => f.side === kind).reduce((a, f) => a + f.delta, 0);
+/** what a card's rarity added to one of its numbers (already in it) */
+export const rarityPart = (h: Partial<Pick<HandScore, 'postRarity'>>, k: number, kind: 'seen' | 'like') => h.postRarity?.[k]?.[kind] ?? 0;
+/** a card's rarity steps: Seen, then Like (the ones it added to) */
+const raritySteps = (h: Partial<Pick<HandScore, 'postRarity'>>, k: number) => (['seen', 'like'] as const).filter((kind) => rarityPart(h, k, kind) > 0);
 /** a hand's numbers in the order they fly: each card's Seen, then its Like (0s skipped) */
 export function handChips(h: Pick<HandScore, 'postIds' | 'postSeen' | 'postLike'>) {
   const out: { k: number; kind: 'seen' | 'like'; value: number }[] = [];
@@ -67,11 +84,12 @@ export function handChips(h: Pick<HandScore, 'postIds' | 'postSeen' | 'postLike'
   });
   return out;
 }
-export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult' | 'postSeen' | 'postLike'> & Partial<Pick<HandScore, 'postFriends'>>) => {
+export const handDuration = (h: Pick<HandScore, 'id' | 'postIds' | 'liked' | 'likeBonus' | 'mult' | 'postSeen' | 'postLike'> & Partial<Pick<HandScore, 'postFriends' | 'postRarity'>>) => {
   const t = handTiming(h);
   const n = h.postIds.length;
   const pops = h.liked.filter((l, i) => l && h.likeBonus[i]).length;
-  const friends = (h.postFriends ?? []).reduce((a, fs) => a + fs.length, 0);
+  // (a rarity's step takes as long as a friend's)
+  const friends = (h.postFriends ?? []).reduce((a, fs) => a + fs.length, 0) + h.postIds.reduce((a, _, k) => a + raritySteps(h, k).length, 0);
   return t.band + t.slide + t.stagger * (n - 1) + t.name + t.look + t.friend * friends + t.wave * Math.max(0, handChips(h).length + pops - 1) + t.flight + t.gap + t.total + t.hold + t.fly;
 };
 
@@ -119,14 +137,15 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
   // `sent`: how many have left their card
   const chips = handChips(hand);
   const [sent, setSent] = useState(0);
-  // friends: each card's numbers start without what its friends add; just before the card scores, its friends
-  // fire left to right (their avatars bounce in the bar) and the number goes up by each one's part.
+  // rarity and friends: each card's numbers start at what the post gives without them; just before the card
+  // scores, its rarity adds its part (Seen, then Like), then its friends fire left to right (their avatars bounce
+  // in the bar) and the number goes up by each one's part.
   // `given`: friend 🧠 added so far, by chip (`${k}-${kind}`); `friendPop`: the "+4" / "×2" rising off a card
   const [given, setGiven] = useState<Record<string, number>>({});
   const [friendPop, setFriendPop] = useState<{ k: number; kind: 'seen' | 'like'; text: string; key: string; v: Animated.Value } | null>(null);
   const bumpC = useRef(hand.postIds.map(() => new Animated.Value(1))).current;
   /** what a card's chip shows right now */
-  const shown = (c: { k: number; kind: 'seen' | 'like'; value: number }) => c.value - friendPart(hand, c.k, c.kind) + (given[`${c.k}-${c.kind}`] ?? 0);
+  const shown = (c: { k: number; kind: 'seen' | 'like'; value: number }) => c.value - friendPart(hand, c.k, c.kind) - rarityPart(hand, c.k, c.kind) + (given[`${c.k}-${c.kind}`] ?? 0);
   // a like: its heart pulses and a "+1" rises over the multiplier
   const pulse = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
   // "+X" rising off the line's number it just went into (a card's Seen, its Like, a like's +1)
@@ -197,7 +216,22 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       let like = 0;
       let sentNow = 0;
       for (let k = 0; k < n; k++) {
-        // the card's friends fire first, left to right: its avatar bounces, the card's number goes up
+        // its rarity first: the card's number goes up by what it adds
+        const rs = raritySteps(hand, k);
+        for (const kind of rs) {
+          if (!alive) return;
+          const d = rarityPart(hand, k, kind);
+          const key = `${k}-${kind}`;
+          setGiven((g) => ({ ...g, [key]: (g[key] ?? 0) + d }));
+          const v = new Animated.Value(0);
+          setFriendPop({ k, kind, text: `+${d}`, key: `${k}-r-${kind}`, v });
+          Animated.timing(v, { toValue: 1, duration: t.friend / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+          bump(bumpC[k]);
+          beat(hop[k], 300);
+          onHaptic('select');
+          await wait(t.friend);
+        }
+        // then the card's friends fire, left to right: its avatar bounces, the card's number goes up
         const fs = hand.postFriends?.[k] ?? [];
         for (const [j, f] of fs.entries()) {
           if (!alive) return;
@@ -212,7 +246,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
           onHaptic('select');
           await wait(t.friend);
         }
-        if (fs.length) setFriendPop(null);
+        if (fs.length || rs.length) setFriendPop(null);
         for (const c of chips.filter((x) => x.k === k)) {
           if (!alive) return;
           sentNow += 1;

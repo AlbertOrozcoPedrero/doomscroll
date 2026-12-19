@@ -82,3 +82,32 @@ it('with no layer (a component on its own) it falls back to a Modal you tap to c
   await fireEvent.press(screen.getByTestId('solo-close'));
   expect(onClose).toHaveBeenCalled();
 });
+
+it('one at a time: opening one from another place closes the one that was open (its onClose runs)', async () => {
+  const closeA = jest.fn();
+  function Apart() {
+    const [a, setA] = useState(false);
+    const [b, setB] = useState(false);
+    return (
+      <PopoverLayer>
+        <View testID="layer-child">
+          <Pressable testID="item-a" onPress={() => setA(true)} />
+          <Pressable testID="item-b" onPress={() => setB(true)} />
+        </View>
+        <Popover anchor={a ? A : null} onClose={() => (closeA(), setA(false))} testID="pop-a">
+          <Text>A</Text>
+        </Popover>
+        <Popover anchor={b ? B : null} onClose={() => setB(false)} testID="pop-b">
+          <Text>B</Text>
+        </Popover>
+      </PopoverLayer>
+    );
+  }
+  await render(<Apart />);
+  await fireEvent.press(screen.getByTestId('item-a'));
+  // (no touch through the layer: opened some other way)
+  await fireEvent.press(screen.getByTestId('item-b'));
+  expect(closeA).toHaveBeenCalled();
+  expect(screen.queryByTestId('pop-a')).toBeNull();
+  expect(screen.getByTestId('pop-b')).toBeTruthy();
+});

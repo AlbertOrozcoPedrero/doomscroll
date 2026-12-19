@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
-import { FriendsBar } from './FriendsBar';
-import { ObjectsBar } from './ObjectsBar';
+import { LoadoutBar } from './LoadoutBar';
 import { moveFriend } from '../game/friends';
+import { moveObject } from '../game/objects';
 import { useRunStore } from '../state/runStore';
 import { OutlinedText } from './AnimeText';
 import { NightState } from '../game/types';
@@ -32,7 +32,7 @@ interface Props {
   friends?: string[];
   /** a friend was dragged to another slot (default: the run's save takes the new order) */
   onMoveFriend?: (from: number, to: number) => void;
-  /** your objects (objects.ts ids), at the end of the sleep bar; tapping one offers to use it on the post on screen */
+  /** your objects (objects.ts ids), in the bar after your friends; tapping one offers to use it on the post on screen */
   objects?: string[];
   /** why an object can't be used on the post on screen (null = it can) */
   objectWhy?: (id: string) => string | null;
@@ -57,6 +57,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 
 /** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
+const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 
 export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
@@ -100,7 +101,7 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectW
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
 
       {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={[styles.sleepRow, objects && { zIndex: 20 }]} pointerEvents="box-none" testID="hud-sleep">
+      <View style={styles.sleepRow} pointerEvents="box-none" testID="hud-sleep">
         <View style={styles.sleepIconBox}>
           <Icon name="zzz" size={18} color="#fff" />
         </View>
@@ -116,18 +117,20 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectW
             <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
           </View>
         </View>
-        {/* your objects: tap one to use it on the post on screen */}
-        {objects && <ObjectsBar objects={objects} why={objectWhy} onUse={onUseObject} />}
       </View>
 
-      {/* the friends bar (where the title was) */}
-      <FriendsBar friends={friends} onMove={onMoveFriend} />
+      {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
+          does (an object: Use on this post); drag one to move it */}
+      <View style={styles.loadout} pointerEvents="box-none">
+        <LoadoutBar friends={friends} objects={objects} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
+      </View>
 
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  loadout: { marginTop: 8, zIndex: 20 },
   wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
   leftRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

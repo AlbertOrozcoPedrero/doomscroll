@@ -3,29 +3,38 @@
  * 1/5, 2/5) with Skip, the pack's objects in a row, the posts it drew from your feed below, and Use.
  *
  * Pick an object and posts in any order. Tap an object: it's picked (the others shrink and dim) and a tooltip says
- * what it does; each object says how many posts it takes ("up to 3"). Posts stay at full brightness: a pink ring
- * and a check mark the picked ones. Use is on only when the object can take the posts picked (engine:
- * applyPackWhy); otherwise it says what's missing. With a pick left the pack stays open: the object used gets a
- * tick and the posts it changed a green ring. Skip always closes the pack.
+ * what it does; each object says how many posts it takes ("up to 3"). Picked posts stay as they are and the
+ * others shrink a little and dim (no ring, no check mark), as the objects do. Use is on only when the object can
+ * take the posts picked (engine: applyPackWhy); otherwise it says what's missing. With a pick left the pack stays
+ * open; a used object leaves the row. Use plays the change on each post, one after another: its old look burns
+ * away (BurnReveal, Skia) and shows its new look underneath (a deleted post burns away to nothing). When no pick is
+ * left, the pack closes by itself once that has played. Skip always closes the pack.
+ *
+ * Your bar (LoadoutBar) shows under the packet: tap one of your own objects for its tooltip and "Use on this
+ * post" / "Use on these N posts" (the same limits): it spends itself, not the pack's picks.
  *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
  * the rarity's frame, the filter on the picture and the hashtag's sticker.
  */
-import { useState } from 'react';
+import { createRef, RefObject, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TYPE_MAP } from '../game/content';
 import { FILTERS } from '../game/deck';
 import { runBalance } from '../game/locations';
-import { maxPosts, mostPosts, packObjectText, packPosts, packSize, picksLeft, applyPackWhy } from '../game/objectPack';
-import { OBJECT_MAP, objectLabel } from '../game/objects';
+import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
+import { OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
+import { LoadoutBar } from './LoadoutBar';
+import { BurnReveal } from './BurnReveal';
+import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { DeckCard, SaveData } from '../game/types';
 import { RARITY } from '../theme';
 import { RichText } from './Chips';
 import { C, GRADIENT } from './FriendShop';
 import { FilterLook, filterColors } from './FilterLook';
-import { Icon, TypeIcon } from './Icons';
+import { TypeIcon } from './Icons';
 import { Pic } from './Pic';
 import { PICS } from './postArt.generated';
 import { FilterLayer, hashtag, RarityFrame, SEAL_COLOR } from './PostLook';
@@ -33,11 +42,28 @@ import { FilterLayer, hashtag, RarityFrame, SEAL_COLOR } from './PostLook';
 const PAD = 16;
 const GAP = 8;
 const POST_H = 150;
-const OK_GREEN = '#3ddc84';
 const PINK = '#ff3d7f';
+const ANIMATE = process.env.NODE_ENV !== 'test';
 
-/** A post drawn from your feed, as the feed shows it (small) */
-function PackPost({ card, width, on, changed, selectable, onPress }: { card: DeckCard; width: number; on: boolean; changed: boolean; selectable: boolean; onPress: () => void }) {
+/** how long after the one before each post starts burning */
+const STAGGER = 110;
+/** how long one post takes to burn away */
+const BURN_MS = 750;
+
+/** A post drawn from your feed, as the feed shows it (small). `burn`: its old look burning away over it */
+function PackPost({ card, width, on, dim, selectable, empty, faceRef, burn, onPress }: {
+  card: DeckCard;
+  width: number;
+  on: boolean;
+  dim: boolean;
+  selectable: boolean;
+  /** nothing under the burn (a deleted post) */
+  empty?: boolean;
+  /** the post's look (what's snapshot before a change, to burn) */
+  faceRef?: RefObject<ViewRef | null>;
+  burn?: { image: SkImage; delay: number; onDone: () => void };
+  onPress: () => void;
+}) {
   const t = TYPE_MAP[card.type];
   const art = card.pic ? PICS[card.pic] : undefined;
   const label = `${art !== undefined ? '' : card.type === 'ads' ? 'An ' : 'A plain '}${t.label} post${card.rarity !== 'common' ? `, ${card.rarity}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
@@ -45,46 +71,45 @@ function PackPost({ card, width, on, changed, selectable, onPress }: { card: Dec
     <Pressable
       onPress={onPress}
       disabled={!selectable}
-      style={[styles.post, { width }, on ? styles.postOn : changed ? styles.postChanged : null]}
+      // not picked while others are: smaller and dimmer (the picked ones stay as they are)
+      style={[styles.post, { width }, dim && styles.postDim]}
       testID={`pack-post-${card.id}`}
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
     >
-      <View style={[StyleSheet.absoluteFill, styles.postClip]}>
-        {art !== undefined ? (
-          <>
-            <Pic source={art} style={StyleSheet.absoluteFill} />
-            <FilterLayer filter={card.filter} art={art} width={width} height={POST_H} badge={false} />
-          </>
-        ) : (
-          // a plain post (or an ad): its category's colours and icon, as in your feed
-          <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={[StyleSheet.absoluteFill, styles.plain]}>
-            <FilterLook filter={card.filter} width={width} height={POST_H} still />
-            <TypeIcon type={card.type} size={44} strokeWidth={2.2} />
-          </LinearGradient>
-        )}
-        {card.filter && (
-          <View style={styles.filterPill}>
-            <Text style={styles.filterText}>{FILTERS[card.filter].name}</Text>
-          </View>
-        )}
-        {card.rarity !== 'common' && <RarityFrame rarity={card.rarity} width={width} height={POST_H} radius={12} badgeTop={-8} />}
-        <View style={styles.postFoot}>
-          <View style={styles.typeDot}>
-            <TypeIcon type={card.type} size={13} strokeWidth={2.6} color={t.colors[0][0]} />
-          </View>
-          {card.seal && (
-            <View style={[styles.sticker, { backgroundColor: SEAL_COLOR[card.seal].bg }]}>
-              <Text style={[styles.stickerText, { color: SEAL_COLOR[card.seal].ink }]} numberOfLines={1}>{hashtag(card.seal)}</Text>
+      {!empty && (
+        <View ref={faceRef} collapsable={false} style={[StyleSheet.absoluteFill, styles.postClip]}>
+          {art !== undefined ? (
+            <>
+              <Pic source={art} style={StyleSheet.absoluteFill} />
+              <FilterLayer filter={card.filter} art={art} width={width} height={POST_H} badge={false} />
+            </>
+          ) : (
+            // a plain post (or an ad): its category's colours and icon, as in your feed
+            <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={[StyleSheet.absoluteFill, styles.plain]}>
+              <FilterLook filter={card.filter} width={width} height={POST_H} still />
+              <TypeIcon type={card.type} size={44} strokeWidth={2.2} />
+            </LinearGradient>
+          )}
+          {card.filter && (
+            <View style={styles.filterPill}>
+              <Text style={styles.filterText}>{FILTERS[card.filter].name}</Text>
             </View>
           )}
-        </View>
-      </View>
-      {selectable && (
-        <View style={[styles.check, on && { backgroundColor: PINK }]}>
-          {on && <Icon name="check" size={14} color="#fff" strokeWidth={3.4} shadow={false} />}
+          {card.rarity !== 'common' && <RarityFrame rarity={card.rarity} width={width} height={POST_H} radius={12} badgeTop={-8} />}
+          <View style={styles.postFoot}>
+            <View style={styles.typeDot}>
+              <TypeIcon type={card.type} size={13} strokeWidth={2.6} color={t.colors[0][0]} />
+            </View>
+            {card.seal && (
+              <View style={[styles.sticker, { backgroundColor: SEAL_COLOR[card.seal].bg }]}>
+                <Text style={[styles.stickerText, { color: SEAL_COLOR[card.seal].ink }]} numberOfLines={1}>{hashtag(card.seal)}</Text>
+              </View>
+            )}
+          </View>
         </View>
       )}
+      {burn && <BurnReveal image={burn.image} width={width} height={POST_H} delay={burn.delay} duration={BURN_MS} onDone={burn.onDone} />}
     </Pressable>
   );
 }
@@ -92,10 +117,14 @@ function PackPost({ card, width, on, changed, selectable, onPress }: { card: Dec
 interface Props {
   save: SaveData;
   onUse: (index: number, postIds: string[]) => void;
+  /** one of your own objects (index in your bar) on the posts picked */
+  onUseOwned?: (index: number, postIds: string[]) => void;
+  onMoveFriend?: (from: number, to: number) => void;
+  onMoveObject?: (from: number, to: number) => void;
   onClose: () => void;
 }
 
-export function ObjectPackScreen({ save, onUse, onClose }: Props) {
+export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFriend, onMoveObject, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const b = runBalance(save);
@@ -108,36 +137,114 @@ export function ObjectPackScreen({ save, onUse, onClose }: Props) {
 
   const [picked, setPicked] = useState<number | null>(null);
   const [sel, setSel] = useState<string[]>([]);
-  const [tipOpen, setTipOpen] = useState(false);
+  // the picked object's tooltip: points at its card (null: closed). A tap anywhere else closes it; the object stays picked
+  const [tip, setTip] = useState<Anchor | null>(null);
+  const cards = useRef(new Map<number, RefObject<ViewRef | null>>()).current;
+  const cardRef = (i: number) => {
+    if (!cards.has(i)) cards.set(i, createRef<ViewRef>());
+    return cards.get(i)!;
+  };
+  // a change playing: each changed post's old look (a snapshot) burns away over its new look. `before`: the grid as
+  // it was (a deleted post keeps its place, empty, until its burn is done); `images`: the snapshots, once taken
+  const [anim, setAnim] = useState<{ ids: string[]; before: DeckCard[]; deleted: boolean; images: Record<string, SkImage> } | null>(null);
+  // each post's look, to snapshot
+  const faces = useRef(new Map<string, RefObject<ViewRef | null>>()).current;
+  const faceRef = (id: string) => {
+    if (!faces.has(id)) faces.set(id, createRef<ViewRef>());
+    return faces.get(id)!;
+  };
+  const busy = !!anim;
   const o = picked === null ? null : objs[picked];
   const max = o ? maxPosts(o, b) : mostPosts(b);
   const why = picked === null ? 'Pick an object' : applyPackWhy(save, picked, sel);
 
   // sizes: 3 objects in a row, or 5 smaller ones
-  const n = objs.length;
+  // a used object leaves the row (its index in the pack stays its id)
+  const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i));
+  const n = Math.max(1, shown.length);
   const big = n <= 3;
   const cardW = (W - PAD * 2 - GAP * (n - 1)) / n;
   const cardH = big ? 124 : 96;
   const postW = (W - PAD * 2 - GAP * 2) / 3;
 
   const pickObject = (i: number) => {
-    if (done || pack.used.includes(i)) return;
+    if (busy || done || pack.used.includes(i)) return;
     setPicked(picked === i ? null : i);
-    setTipOpen(picked !== i);
+    setTip(null);
+    // (not measured: under the middle of the row)
+    if (picked !== i) measureOrNull(cardRef(i), (a) => setTip(a ?? { x: W / 2 - 20, y: 160, w: 40, h: cardH }));
   };
   const pickPost = (id: string) => {
-    if (done) return;
+    if (busy || done) return;
     if (sel.includes(id)) setSel(sel.filter((x) => x !== id));
     else if (sel.length < mostPosts(b)) setSel([...sel, id]);
   };
-  const use = () => {
-    if (done) return onClose();
-    if (why || picked === null) return;
-    onUse(picked, sel);
+  /**
+   * Snapshot the posts' old looks, make the change (`apply`), then burn the snapshots away one after another over
+   * the new looks. `closing`: then the pack closes. (No snapshot, as in tests: the change shows at once.)
+   */
+  const play = async (ids: string[], x: ObjectDef, closing: boolean, apply: () => void) => {
     setPicked(null);
     setSel([]);
-    setTipOpen(false);
+    setTip(null);
+    const finish = () => {
+      setAnim(null);
+      if (closing) onClose();
+    };
+    if (!ANIMATE) {
+      apply();
+      return finish();
+    }
+    const before = posts;
+    const order = before.filter((c) => ids.includes(c.id)).map((c) => c.id);
+    const deleted = x.gives.kind === 'delete';
+    // hold the grid as it is while the snapshots are taken
+    setAnim({ ids: order, before, deleted, images: {} });
+    const shots = await Promise.all(order.map((id) => makeImageFromView(faceRef(id) as never).catch(() => null)));
+    const images: Record<string, SkImage> = {};
+    order.forEach((id, k) => {
+      if (shots[k]) images[id] = shots[k]!;
+    });
+    // the snapshots go on top first (they look the same as now), then the change happens under them
+    setAnim({ ids: order, before, deleted, images });
+    apply();
+    if (!Object.keys(images).length) finish();
   };
+  // one burn done: when they all are, the change has played
+  const burnt = useRef(0);
+  const onBurnt = () => {
+    burnt.current += 1;
+    if (anim && burnt.current >= Object.keys(anim.images).length) {
+      burnt.current = 0;
+      setAnim(null);
+      if (closingRef.current) onClose();
+    }
+  };
+  const closingRef = useRef(false);
+  const use = () => {
+    if (busy) return;
+    if (done) return onClose();
+    if (why || picked === null || !o) return;
+    // nothing left to pick after this one: the pack closes by itself once the change has played
+    const closing = left <= 1;
+    closingRef.current = closing;
+    burnt.current = 0;
+    const k = picked;
+    const ids = sel;
+    void play(ids, o, closing, () => onUse(k, ids));
+  };
+  /** one of your own objects (from your bar's tooltip), on the posts picked: the pack's picks stay */
+  const useOwned = (i: number) => {
+    const x = OBJECT_MAP[(save.objects ?? [])[i]];
+    if (busy || !x || applyOwnedWhy(save, i, sel)) return;
+    closingRef.current = false;
+    burnt.current = 0;
+    const ids = sel;
+    void play(ids, x, false, () => onUseOwned(i, ids));
+  };
+  // the grid: while a change plays, the posts in their places as they were (a changed one shows its new look under
+  // its burn; a deleted one, nothing)
+  const grid = anim ? anim.before.map((c) => posts.find((p) => p.id === c.id) ?? c) : posts;
 
   let label: string;
   if (done) label = 'Done';
@@ -148,9 +255,6 @@ export function ObjectPackScreen({ save, onUse, onClose }: Props) {
   else label = `Use ${objectLabel(o)} on ${sel.length} post${sel.length > 1 ? 's' : ''}`;
   const on = done || !why;
 
-  const tipCenter = picked === null ? 0 : PAD + picked * (cardW + GAP) + cardW / 2;
-  const TIP_W = 240;
-  const tipLeft = Math.max(PAD, Math.min(W - PAD - TIP_W, tipCenter - TIP_W / 2));
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]} testID="object-pack">
@@ -171,48 +275,77 @@ export function ObjectPackScreen({ save, onUse, onClose }: Props) {
         </Pressable>
       </View>
 
+      {/* your bar, as everywhere: tap one of your objects to use it on the posts picked (the pack's picks stay) */}
+      <LoadoutBar
+        friends={save.friends}
+        objects={save.objects ?? []}
+        friendSlots={b.friends.slots}
+        objectSlots={b.objects.slots}
+        onMoveFriend={onMoveFriend}
+        onMoveObject={onMoveObject}
+        objectWhy={(_id, i) => (busy ? 'Wait for it' : applyOwnedWhy(save, i, sel))}
+        onUseObject={useOwned}
+        useLabel={sel.length > 1 ? `Use on these ${sel.length} posts` : 'Use on this post'}
+      />
+
       {/* the objects */}
       <View style={[styles.objRow, { height: cardH + 6 }]}>
-        {objs.map((x, i) => {
-          const used = pack.used.includes(i);
+        {shown.map(({ x, i }) => {
           const isOn = picked === i;
           const m = maxPosts(x, b);
           const over = isOn && sel.length > m;
+          // can't take the posts picked (too many, or they all have it): disabled, as in your bar
+          const off = sel.length > 0 && applyPackWhy(save, i, sel) !== null;
           return (
             <Pressable
               key={i}
-              onPress={() => pickObject(i)}
+              ref={cardRef(i)}
+              onPress={() => (off && !isOn ? undefined : pickObject(i))}
               style={[
                 styles.obj,
                 { width: cardW, height: cardH, borderColor: isOn ? PINK : 'transparent' },
-                { opacity: used ? 0.35 : picked === null || isOn ? 1 : 0.5, transform: [{ scale: picked === null || isOn ? 1 : 0.88 }] },
+                { opacity: off ? 0.3 : picked === null || isOn ? 1 : 0.5, transform: [{ scale: picked === null || isOn ? 1 : 0.88 }] },
               ]}
               testID={`pack-object-${i}`}
-              accessibilityLabel={`${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}${used ? ', used' : ''}`}
-              accessibilityState={{ selected: isOn, disabled: used || done }}
+              accessibilityLabel={`${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}`}
+              accessibilityState={{ selected: isOn, disabled: done || (off && !isOn) }}
             >
               <View style={[styles.objPic, big ? styles.objPicBig : styles.objPicSmall, { borderColor: RARITY[x.tier].color }]}>
-                {used ? <Icon name="check" size={big ? 28 : 20} color={OK_GREEN} strokeWidth={3} shadow={false} /> : <Text style={{ fontSize: big ? 28 : 20 }}>{x.emoji}</Text>}
+                <Text style={{ fontSize: big ? 28 : 20 }}>{x.emoji}</Text>
               </View>
               <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
-              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: used ? OK_GREEN : over ? '#ff6b8a' : C.gold }]}>{used ? 'used' : `up to ${m}`}</Text>
+              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>up to {m}</Text>
             </Pressable>
           );
         })}
-        {o && tipOpen && !done && (
-          <Pressable onPress={() => setTipOpen(false)} style={[styles.tip, { top: cardH + 14, left: tipLeft - PAD, width: TIP_W }]} testID="pack-tip">
+      </View>
+
+      <Popover anchor={o && tip && !done ? tip : null} onClose={() => setTip(null)} prefer="below" testID="pack-tip">
+        {o && (
+          <>
             <Text style={styles.tipTitle}>{objectLabel(o)}</Text>
             <RichText text={packObjectText(o)} color="#fff" size={13} iconTypes />
             <Text style={styles.tipLimit}>{max === 1 ? 'On 1 post' : `On up to ${max} posts`}</Text>
-          </Pressable>
+          </>
         )}
-      </View>
+      </Popover>
 
       {/* the posts drawn from your feed */}
       <Text style={styles.section}>From your feed</Text>
       <View style={styles.grid}>
-        {posts.map((c) => (
-          <PackPost key={c.id} card={c} width={postW} on={sel.includes(c.id)} changed={pack.changed.includes(c.id)} selectable={!done} onPress={() => pickPost(c.id)} />
+        {grid.map((c) => (
+          <PackPost
+            key={c.id}
+            card={c}
+            width={postW}
+            on={sel.includes(c.id)}
+            dim={sel.length > 0 && !sel.includes(c.id)}
+            selectable={!done && !busy}
+            faceRef={faceRef(c.id)}
+            empty={!!anim && anim.deleted && anim.ids.includes(c.id) && !!anim.images[c.id] && !posts.some((p) => p.id === c.id)}
+            burn={anim?.images[c.id] ? { image: anim.images[c.id], delay: anim.ids.indexOf(c.id) * STAGGER, onDone: onBurnt } : undefined}
+            onPress={() => pickPost(c.id)}
+          />
         ))}
       </View>
 
@@ -250,24 +383,22 @@ const styles = StyleSheet.create({
   objPicSmall: { width: 40, height: 40 },
   objName: { color: '#fff', fontWeight: '800', fontSize: 12, textAlign: 'center' },
   objLimit: { fontWeight: '800', fontSize: 12 },
-  tip: { position: 'absolute', borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.3)', backgroundColor: 'rgba(20,14,40,0.97)', paddingHorizontal: 12, paddingVertical: 10, gap: 3, zIndex: 5, elevation: 8 },
   tipTitle: { color: '#fff', fontWeight: '800', fontSize: 14 },
   tipLimit: { color: C.gold, fontWeight: '800', fontSize: 12 },
 
   section: { color: '#fff', fontWeight: '800', fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   post: { height: POST_H, borderRadius: 12 },
-  postOn: { borderWidth: 3, borderColor: PINK, margin: -3 },
-  postChanged: { borderWidth: 3, borderColor: OK_GREEN, margin: -3 },
+  postDim: { opacity: 0.45, transform: [{ scale: 0.9 }] },
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
   plain: { alignItems: 'center', justifyContent: 'center' },
+  postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
   filterPill: { position: 'absolute', left: 8, top: 8, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 99, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
   filterText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-  postFoot: { position: 'absolute', left: 8, right: 36, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  postFoot: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
   typeDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(15,11,25,0.85)', alignItems: 'center', justifyContent: 'center' },
   sticker: { flexShrink: 1, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, transform: [{ rotate: '-4deg' }] },
   stickerText: { fontSize: 10, fontWeight: '900' },
-  check: { position: 'absolute', right: 8, bottom: 8, width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#fff', backgroundColor: 'rgba(15,11,25,0.55)', alignItems: 'center', justifyContent: 'center' },
 
   useWrap: { height: 54, borderRadius: 14, overflow: 'hidden' },
   useFill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },

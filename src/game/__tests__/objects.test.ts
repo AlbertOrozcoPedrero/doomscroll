@@ -7,6 +7,7 @@ import { ART_IDS } from '../artIds.generated';
 import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollObjectOffers, sellObjectAt } from '../friendShop';
 import { giveTo, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
 import { ensureShop } from '../shop';
+import { isPlain } from '../postArt';
 import { migrateSave } from '../storage';
 import { NightState, SaveData, TypeId } from '../types';
 import { createNightStore } from '../../state/nightStore';
@@ -58,8 +59,13 @@ describe('using an object on the post on screen', () => {
     // the card keeps it (Tarot style), and the picture it was showing (postArt.ts)
     const { pic, ...kept } = used.deck!.find((c) => c.id === card)!;
     expect(kept).toEqual(had.deck.find((c) => c.id === card));
-    // the picture: the one it showed; a post that changed category gets one of its new category's
-    if (o.gives.kind === 'type') expect(ART_IDS[o.gives.id]).toContain(pic);
+    // the picture: the one it showed; a post that changed category shows one of its new category's (a plain
+    // post keeps none: it stays plain)
+    if (o.gives.kind === 'type') {
+      expect(ART_IDS[o.gives.id]).toContain(cur(used).pic);
+      if (isPlain(kept)) expect(pic).toBeUndefined();
+      else expect(ART_IDS[o.gives.id]).toContain(pic);
+    }
     else if (n.posts[n.index].pic) expect(pic).toBe(n.posts[n.index].pic);
   });
 
@@ -205,8 +211,9 @@ describe('category objects: the post changes category and its Seen hand is worke
     // its card stays a pets post, with a pets girl's picture (her post: her account)
     const card = used.deck!.find((c) => c.id === cur(n).card)!;
     expect(card.type).toBe('pets');
-    expect(ART_IDS.pets).toContain(card.pic);
-    expect(cur(used).pic).toBe(card.pic);
+    // a plain post stays plain (no picture of its own); on screen it shows one of the pets girls'
+    expect(card.pic).toBeUndefined();
+    expect(ART_IDS.pets).toContain(cur(used).pic);
     expect(cur(used).girl).toBeDefined();
   });
 

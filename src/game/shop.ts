@@ -364,6 +364,7 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   const scale = (v: number) => (v > 0 ? Math.round(v * m) : Math.round(v * b.rewards.negativeMult));
   const upS = categoryLevel(save, card.type, 'see') * b.categoryPerk.seenPerLevel;
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
+  // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
   const extras: string[] = [];
   if (card.rarity === 'rare') extras.push(`[post:rare] +${b.editions.rarePoints} Points`);
   if (card.rarity === 'trending') extras.push(`[post:trending] +${b.editions.trendingMult} Mult`);

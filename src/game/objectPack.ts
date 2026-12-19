@@ -10,7 +10,8 @@
  * How many posts one object can change at once depends on what it gives (balance `objects.maxPosts`): a category
  * up to 3, a filter up to 2, a hashtag or a rarity 1.
  *
- * make.delete takes its posts out of your feed (up to 2).
+ * make.delete takes its posts out of your feed (up to 2). Your own objects (your bar shows on the pack's screen) can
+ * be used on the pack's posts too, with the same limits: they spend themselves, not the pack's picks.
  *
  * Pictures: a plain post that gets its first layer gets a picture of its own (the first one of next night's pile
  * no other post keeps) and keeps it, like at night (postArt.ts keepPic); a post that changes category gets one of
@@ -21,7 +22,7 @@
 import type { Balance } from './balance';
 import { runBalance } from './locations';
 import { SEALS } from './deck';
-import { giveTo, givesText, OBJECT_MAP, ObjectDef, objectLabel, OBJECTS, postHas } from './objects';
+import { giveTo, givesText, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject } from './objects';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
 import { DeckCard, NightArt, ObjectPackOffer, ObjectPackSize, OpenObjectPack, SaveData } from './types';
@@ -114,14 +115,8 @@ export function packPosts(save: SaveData): DeckCard[] {
   return (save.objectPack?.posts ?? []).map((id) => deck.find((c) => c.id === id)).filter((c): c is DeckCard => !!c);
 }
 
-/** Why the object at `index` of the open pack can't be used on these posts (null = it can) */
-export function applyPackWhy(save: SaveData, index: number, postIds: string[]): string | null {
-  const p = save.objectPack;
-  if (!p) return 'No open pack';
-  if (picksLeft(save) <= 0) return 'All used';
-  const o = OBJECT_MAP[p.objects[index]];
-  if (!o) return 'Pick an object';
-  if (p.used.includes(index)) return 'Used';
+/** Why this object can't change these posts of the open pack (null = it can): the post limits, the posts */
+function postsWhy(save: SaveData, o: ObjectDef, postIds: string[]): string | null {
   if (!postIds.length) return 'Pick a post';
   const max = maxPosts(o, runBalance(save));
   if (postIds.length > max) return `${objectLabel(o)} takes ${max === 1 ? '1 post' : `up to ${max}`}`;
@@ -133,6 +128,28 @@ export function applyPackWhy(save: SaveData, index: number, postIds: string[]): 
   return null;
 }
 
+/** Why the object at `index` of the open pack can't be used on these posts (null = it can) */
+export function applyPackWhy(save: SaveData, index: number, postIds: string[]): string | null {
+  const p = save.objectPack;
+  if (!p) return 'No open pack';
+  if (picksLeft(save) <= 0) return 'All used';
+  const o = OBJECT_MAP[p.objects[index]];
+  if (!o) return 'Pick an object';
+  if (p.used.includes(index)) return 'Used';
+  return postsWhy(save, o, postIds);
+}
+
+/**
+ * Why the object at `index` of your bar can't be used on these posts of the open pack (null = it can). One of
+ * yours spends itself, not the pack's picks.
+ */
+export function applyOwnedWhy(save: SaveData, index: number, postIds: string[]): string | null {
+  if (!save.objectPack) return 'No open pack';
+  const o = OBJECT_MAP[(save.objects ?? [])[index]];
+  if (!o) return 'Pick an object';
+  return postsWhy(save, o, postIds);
+}
+
 /** The first picture of `type` in tonight's pile that no card keeps (none: the pile's first; ads: none) */
 function freePic(deck: DeckCard[], art: NightArt, type: DeckCard['type']): string | undefined {
   const pile = art[type] ?? [];
@@ -141,20 +158,14 @@ function freePic(deck: DeckCard[], art: NightArt, type: DeckCard['type']): strin
 }
 
 /**
- * USE: the posts get what the object gives (the ones that have it already stay as they are) and keep it on their
- * deck cards. The object is spent; the pack stays open (to show what changed, or for its next pick).
+ * The posts get what the object gives (the ones that have it already stay as they are) and keep it on their deck
+ * cards; delete takes them out of your feed. Returns the new deck and the posts that changed.
  */
-export function applyPack(save: SaveData, index: number, postIds: string[]): SaveData {
-  if (applyPackWhy(save, index, postIds)) return save;
-  const p = save.objectPack!;
-  const g = OBJECT_MAP[p.objects[index]].gives;
+function changePosts(save: SaveData, g: ObjectGives, postIds: string[]): { deck: DeckCard[]; changed: string[] } {
   // pictures come from next night's piles, so they're the ones the screen preloads
   const art = planNightArt(nightSeed(save.seed, save.day));
   const before = save.deck ?? [];
-  if (g.kind === 'delete') {
-    // the posts leave your feed (and the pack's grid)
-    return { ...save, deck: before.filter((c) => !postIds.includes(c.id)), objectPack: { ...p, used: [...p.used, index], changed: [] } };
-  }
+  if (g.kind === 'delete') return { deck: before.filter((c) => !postIds.includes(c.id)), changed: [] };
   const changes = (c: DeckCard) => postIds.includes(c.id) && !postHas(g, c);
   const after = before.map((c) => (changes(c) ? giveTo(g, c) : c));
   let deck: DeckCard[];
@@ -166,8 +177,22 @@ export function applyPack(save: SaveData, index: number, postIds: string[]): Sav
       deck[i] = keepPic(before[i], deck[i], before[i].pic ?? freePic(deck, art, deck[i].type));
     }
   }
-  const changed = before.filter(changes).map((c) => c.id);
+  return { deck, changed: before.filter(changes).map((c) => c.id) };
+}
+
+/** USE one of the pack's objects: the posts change; the object is spent; the pack stays open (for its next pick) */
+export function applyPack(save: SaveData, index: number, postIds: string[]): SaveData {
+  if (applyPackWhy(save, index, postIds)) return save;
+  const p = save.objectPack!;
+  const { deck, changed } = changePosts(save, OBJECT_MAP[p.objects[index]].gives, postIds);
   return { ...save, deck, objectPack: { ...p, used: [...p.used, index], changed } };
+}
+
+/** USE one of your own objects on the pack's posts: the posts change, the object leaves your bar (the pack's picks stay) */
+export function applyOwned(save: SaveData, index: number, postIds: string[]): SaveData {
+  if (applyOwnedWhy(save, index, postIds)) return save;
+  const { deck, changed } = changePosts(save, OBJECT_MAP[save.objects![index]].gives, postIds);
+  return { ...removeObject({ ...save, deck }, index), objectPack: { ...save.objectPack!, changed } };
 }
 
 /** Done or Skip: the pack closes (what you didn't use is lost) */

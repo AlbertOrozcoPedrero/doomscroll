@@ -164,6 +164,9 @@ export interface Post {
    *  Combos and bosses change what you actually get, but aren't shown on the post. */
   ownView?: number;
   ownLike?: number;
+  /** what its rarity added to its Seen / Like (in viewReward / likeReward already): its own step in a hand's scoring */
+  rarityView?: number;
+  rarityLike?: number;
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
   seen: boolean;

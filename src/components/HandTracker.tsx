@@ -1,6 +1,6 @@
 /**
- * The chain tracker (Seen hands): a floating photo strip on the post on screen, centred a bit below the
- * middle, with no box behind it:
+ * The chain tracker (Seen hands): a floating photo strip on the post on screen, centred, about two thirds
+ * of the way down (PostCard), with no box behind it:
  *   - the hand it is now as a white sticker ("DOUBLE"), and what it would pay right now ("+43 🧠", with a
  *     pink "×3" when there are likes). Nothing named while there's no hand yet.
  *   - the chain's posts as small cards of their pictures, in the order seen (a post with no picture yet:
@@ -184,7 +184,7 @@ export function HandTracker({
         {now && preview && <Preview hand={preview} />}
       </View>
       <View style={{ width: stripW, height: h + 8 }} ref={chipsRef} collapsable={false}>
-        {runLines.map((l) => l && <View key={l.key} style={[styles.runLine, { left: l.left, width: l.width, top: h + 4, backgroundColor: l.color }]} />)}
+        {runLines.map((l) => l && <View key={l.key} style={[styles.runLine, { left: l.left, width: l.width, top: h + 3, backgroundColor: l.color }]} />)}
         {cards.map((c) => (
           <LiveCard key={c.id} c={c} art={artOf(c.id)} />
         ))}
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden', borderWidth: 2, borderColor: '#fff', backgroundColor: '#222', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   center: { alignItems: 'center', justifyContent: 'center' },
   heart: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  runLine: { position: 'absolute', height: 4, borderRadius: 2 },
+  runLine: { position: 'absolute', height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: '#fff' },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   total: { color: '#ffd23f', fontSize: 17, fontVariant: ['tabular-nums'] },
   mult: { color: '#ff8aa0', fontSize: 16, marginLeft: 3 },

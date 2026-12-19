@@ -50,6 +50,17 @@ describe('editions', () => {
     expect(withCombo.viewSteps[withCombo.viewSteps.length - 1].source).toContain('Viral');
   });
 
+  it('what the rarity added is kept apart (its own step when a hand scores): +8, ×3 → +8 / +12, ×1.5 → +2', () => {
+    const rare = see(postOf({ id: 'p', type: 'pets', rarity: 'rare', viewReward: 4, likeReward: 6 }));
+    expect([rare.rarityView, rare.rarityLike]).toEqual([8, 8]);
+    const trending = see(postOf({ id: 'p', type: 'pets', rarity: 'trending', viewReward: 4, likeReward: 6 }));
+    expect([trending.rarityView, trending.rarityLike]).toEqual([8, 12]);
+    const viral = see(postOf({ id: 'p', type: 'pets', rarity: 'viral', viewReward: 4, likeReward: 6 }));
+    expect([viral.rarityView, viral.rarityLike]).toEqual([2, 3]);
+    const common = see(postOf({ id: 'p', type: 'pets', viewReward: 4, likeReward: 6 }));
+    expect(common.rarityView).toBeUndefined();
+  });
+
   it('ads never get an edition', () => {
     const p = see(postOf({ id: 'ad', type: 'ads', rarity: 'viral', viewReward: -3, likeReward: 0 }));
     expect(p.viewReward).toBe(-3);

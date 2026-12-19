@@ -1,4 +1,3 @@
-import { ComboStack } from '../components/ComboStack';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
@@ -18,7 +17,7 @@ import { BOSS_MAP } from '../game/bosses';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
-import { HandScoreLayer, Point } from '../components/HandScoreLayer';
+import { HandScoreLayer, Point, speedUpScoring } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
 import { chainPostId } from '../game/hands';
@@ -38,6 +37,13 @@ import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
 import { locationOf } from '../game/locations';
+import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
+import { BurnReveal } from '../components/BurnReveal';
+import type { ViewRef } from '../components/Popover';
+import { OBJECT_MAP } from '../game/objects';
+
+/** using an object plays a burn over the post (no animation in tests) */
+const BURN = process.env.NODE_ENV !== 'test';
 
 
 interface Props {
@@ -373,7 +379,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     }),
     [A],
   );
-  const comboFooter = useMemo(() => <ComboStack combos={night.activeCombos} maxWidth={W - 84} />, [night.activeCombos, W]);
   // the upcoming posts you can foresee (none by default; worked out again whenever the feed rules change)
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
@@ -463,6 +468,21 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // the bedroom animation keeps its outro pose while the end card is up
   const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'prompt' ? 'playing' : phase;
 
+  // ---- an object used on the post on screen: its old look burns away over its new one (as in the object packs) ----
+  const postFace = useRef<ViewRef>(null);
+  const [burn, setBurn] = useState<{ image: SkImage; key: number } | null>(null);
+  const burnKey = useRef(0);
+  // a burn belongs to its post: moving on ends it
+  useEffect(() => setBurn(null), [night.index]);
+  const applyObjectNow = async (i: number) => {
+    const o = OBJECT_MAP[(save.objects ?? [])[i]];
+    // (delete changes nothing on screen tonight: it just goes)
+    const image = BURN && o && o.gives.kind !== 'delete' && !objectWhys[o.id] ? await makeImageFromView(postFace as never).catch(() => null) : null;
+    // the snapshot goes on top first (it looks the same as now), then the change happens under it
+    if (image) setBurn({ image, key: ++burnKey.current });
+    if (!A().applyObject(i)) setBurn(null);
+  };
+
   const card = (p: typeof current, role: 'current' | 'next') =>
     p && (
       <Animated.View
@@ -475,6 +495,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           // The upcoming post stays hidden until you actually land on it (no peeking by half-swiping).
           <NextPlaceholder width={W} height={H} topOffset={topOffset} />
         ) : (
+          <View ref={postFace} collapsable={false} style={StyleSheet.absoluteFill}>
           <PostCard
             key={p.id}
             post={p}
@@ -486,13 +507,14 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            footer={comboFooter}
             handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
             onOptions={postActions.options}
             onFeed={postActions.feed}
             feedCount={feedCount}
             onPlay={p.playable ? () => A().play() : undefined}
           />
+          {burn && <BurnReveal key={burn.key} image={burn.image} width={W} height={H} duration={900} onDone={() => setBurn((b) => (b?.key === burn.key ? null : b))} />}
+          </View>
         )}
       </Animated.View>
     );
@@ -506,7 +528,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 
   return (
-    <View style={styles.root} ref={rootRef} collapsable={false} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
+    // (any touch on the screen speeds up the scoring moment on screen; the touch still goes where it was going)
+    <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={speedUpScoring} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
       <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
@@ -521,7 +544,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friends={save.friends}
             objects={save.objects ?? []}
             objectWhy={(id) => objectWhys[id] ?? null}
-            onUseObject={(i) => A().applyObject(i)}
+            onUseObject={(i) => void applyObjectNow(i)}
             clout={save.clout}
             topInset={insets.top}
             earnedRef={earnedRef}

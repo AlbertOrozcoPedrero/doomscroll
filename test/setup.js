@@ -8,13 +8,14 @@ jest.mock('expo-haptics', () => ({
 }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
-// Skia (the Viral foil) draws on the GPU: under Jest its components render nothing and pictures never load.
+// Skia (the Viral foil, the pack's burn) draws on the GPU: under Jest its components render nothing and pictures never load.
 jest.mock('@shopify/react-native-skia', () => {
   const none = () => null;
   return {
     Canvas: none, Fill: none, Shader: none, ImageShader: none, ColorShader: none,
     Skia: { RuntimeEffect: { Make: () => ({}) } },
     useImage: () => null,
+    makeImageFromView: async () => null,
   };
 });
 

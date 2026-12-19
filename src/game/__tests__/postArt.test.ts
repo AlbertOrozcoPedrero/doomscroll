@@ -157,7 +157,8 @@ describe('kept pictures', () => {
 
 describe('a card that changes posts\' category (restickDeck)', () => {
   const art = { fitness: ['f-1', 'f-2', 'f-3'], pets: ['p-1', 'p-2', 'p-3'] };
-  const card = (id: string, type: 'fitness' | 'pets' | 'ads', pic?: string) => ({ id, type, rarity: 'common' as const, ...(pic ? { pic } : {}) });
+  // (a card with a picture has a layer: Hyped)
+  const card = (id: string, type: 'fitness' | 'pets' | 'ads', pic?: string, plain = !pic) => ({ id, type, rarity: plain ? ('common' as const) : ('rare' as const), ...(pic ? { pic } : {}) });
 
   it('the moved post gets a picture of its new category that no other post keeps, and keeps it', () => {
     const before = [card('a', 'fitness', 'f-2'), card('b', 'pets', 'p-1'), card('c', 'pets')];
@@ -168,13 +169,14 @@ describe('a card that changes posts\' category (restickDeck)', () => {
     expect(after.slice(1)).toEqual(before.slice(1));
   });
 
-  it('a plain post that moves keeps its new picture too', () => {
-    const after = restickDeck([card('a', 'fitness')], [card('a', 'pets')], art);
-    expect(after[0].pic).toBe('p-1');
+  it('a plain post that moves stays plain: no picture of its own', () => {
+    const after = restickDeck([card('a', 'fitness', 'f-1', true)], [card('a', 'pets', 'f-1', true)], art);
+    expect(after[0].pic).toBeUndefined();
+    expect(restickDeck([card('a', 'fitness')], [card('a', 'pets')], art)[0].pic).toBeUndefined();
   });
 
   it('several posts moved at once each get a different picture', () => {
-    const before = [card('a', 'fitness', 'f-1'), card('b', 'fitness'), card('c', 'pets', 'p-2')];
+    const before = [card('a', 'fitness', 'f-1'), card('b', 'fitness', undefined, false), card('c', 'pets', 'p-2')];
     const after = restickDeck(before, before.map((c) => ({ ...c, type: 'pets' as const })), art);
     expect(after.map((c) => c.pic)).toEqual(['p-1', 'p-3', 'p-2']);
   });
@@ -189,8 +191,8 @@ describe('a card that changes posts\' category (restickDeck)', () => {
   });
 
   it('no free picture left: it repeats one; a category with no pictures: none', () => {
-    const before = [card('a', 'fitness'), card('b', 'pets', 'p-1'), card('c', 'pets', 'p-2'), card('d', 'pets', 'p-3')];
-    expect(restickDeck(before, [card('a', 'pets'), ...before.slice(1)], art)[0].pic).toBe('p-1');
+    const before = [card('a', 'fitness', undefined, false), card('b', 'pets', 'p-1'), card('c', 'pets', 'p-2'), card('d', 'pets', 'p-3')];
+    expect(restickDeck(before, [card('a', 'pets', undefined, false), ...before.slice(1)], art)[0].pic).toBe('p-1');
     expect(restickDeck([card('a', 'fitness', 'f-1')], [card('a', 'ads', 'f-1')], art)[0].pic).toBeUndefined();
   });
 });

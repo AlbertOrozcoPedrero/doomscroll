@@ -123,7 +123,25 @@ describe('filters on screen', () => {
     expect(screen.getAllByTestId('filter-sparkle').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByTestId('deck-view-card-food-2-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
-    expect(screen.getAllByTestId('filter-chip-sparkle').length).toBeGreaterThan(0);
+    // named once: its own line, with what it does (no chip by the title too)
+    expect(screen.queryByTestId('filter-chip-sparkle')).toBeNull();
+    expect(screen.getByTestId('post-info-food-2')).toHaveTextContent(/Sparkle:/);
+  });
+
+  it('a post\'s info, always in this order: name, Seen / Like, rarity, filter, hashtag (each named once)', async () => {
+    const save = makeSave();
+    const deck = edit(save.deck, ['food-2'], { filter: 'sparkle', rarity: 'rare', seal: 'duet' });
+    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    await show(save, store);
+    await fireEvent.press(screen.getByTestId('deck-view-card-food-2-tap'));
+    await act(async () => void jest.advanceTimersByTime(100));
+    const info = screen.getByTestId('post-info-food-2');
+    const text = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === 'string' ? c : text(c as { children: unknown[] }))).join(' ');
+    const all = text(info as unknown as { children: unknown[] }).replace(/\s+/g, ' ');
+    const at = ['Food post', 'Points', 'Sparkle:', '#duet'].map((w) => all.indexOf(w));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(all.split('Sparkle').length - 1).toBe(1);
   });
 });
 
@@ -158,11 +176,11 @@ describe('Your feed: one grid, counts that filter, kept pictures', () => {
     // the order in the grid: the icon, then the post with its picture, then the one with a layer, then the plain ones
     const ids = screen.getAllByTestId(/^deck-view-(fitness$|card-fitness-\d+$)/).map((v) => v.props.testID);
     expect(ids.slice(0, 3)).toEqual(['deck-view-fitness', 'deck-view-card-fitness-3', 'deck-view-card-fitness-1']);
-    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`${deck.length} posts · 1 with their own picture`);
+    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`${deck.length} posts`);
 
     await fireEvent.press(screen.getByTestId('deck-view-count-fitness'));
     expect(screen.queryByTestId('deck-view-pets')).toBeNull();
-    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`Fitness · ${fitness} posts · 1 with their own picture`);
+    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`Fitness · ${fitness} posts`);
     // again: all
     await fireEvent.press(screen.getByTestId('deck-view-count-fitness'));
     expect(screen.getByTestId('deck-view-pets')).toBeTruthy();

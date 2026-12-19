@@ -48,7 +48,8 @@ const BOSS_COLOR = 'rgb(190,48,45)';
 const MINOR_BOSS_COLOR = 'rgb(196,110,24)';
 
 const styles = StyleSheet.create({
-  buttons: { flexDirection: 'row', gap: 10 },
+  // (room above and to the right for a count badge, which sits over the button's corner: the post's effects area clips)
+  buttons: { flexDirection: 'row', gap: 14, paddingTop: 8, paddingRight: 10 },
   bossFace: { fontSize: 17 },
   button: { alignSelf: 'flex-start', width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
   buttonInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },

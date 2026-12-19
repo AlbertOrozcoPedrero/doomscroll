@@ -98,6 +98,19 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
   );
 }
 
+/** The Seen / Like boxes with their maths and extras: hidden for now (small chips instead, StatChip) */
+const SHOW_BENTO = false;
+
+/** Seen or Like, small: its icon (filled once done) and what the post gives, nothing else */
+function StatChip({ icon, tint, value, done, testID }: { icon: IconName; tint: string; value: number; done: boolean; testID: string }) {
+  return (
+    <View style={[styles.chip, { backgroundColor: boxFill(tint) }]} testID={testID}>
+      <Icon name={icon} size={14} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
+      <OutlinedText style={[styles.chipNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} stroke={2}>{value}</OutlinedText>
+    </View>
+  );
+}
+
 /**
  * One box of the effects bento (Seen / Like): tinted in its action's colour, on one line the icon and name,
  * a linked effect it starts (its combo, the share's next post), and the 🧠 on the right. A combo that
@@ -155,6 +168,8 @@ function PostCardBase(p: Props) {
 
   // keep the effects box (and the combo pile under it) above the right-column buttons
   const [railTop, setRailTop] = useState(height);
+  // the category chip's height (the hashtag next to it matches it)
+  const [chipH, setChipH] = useState<number | null>(null);
   const [footerH, setFooterH] = useState(0);
   const [boxContentH, setBoxContentH] = useState(0);
   const boxMax = Math.max(140, railTop - (topOffset + 14) - footerH - 16);
@@ -279,9 +294,9 @@ function PostCardBase(p: Props) {
         </View>
       )}
 
-      {/* Seen hands: the chain's photo strip, centred, a bit below the middle (x 50%, y 60%) */}
+      {/* Seen hands: the chain's photo strip, centred, lower on the post (x 50%, y 67%) */}
       {!promo && p.handSlot && (
-        <View style={[styles.handLayer, { top: height * 0.6 }]} pointerEvents="none">
+        <View style={[styles.handLayer, { top: height * 0.67 }]} pointerEvents="none">
           {p.handSlot(width - 2 * (RAIL_W + 8))}
         </View>
       )}
@@ -347,6 +362,8 @@ function PostCardBase(p: Props) {
               const seenVal = post.ownView ?? post.viewReward;
               const likeVal = post.ownLike ?? post.likeReward;
               const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
+                // for now: no boxes (small Seen / Like chips at the bottom left instead)
+                if (!SHOW_BENTO) return <View style={styles.bento}>{p.activeTile}</View>;
                 return (
                   <View style={styles.bento}>
                     {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
@@ -401,8 +418,6 @@ function PostCardBase(p: Props) {
 
       {/* Bottom: avatar + channel, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
-        {/* its hashtag (seal), a sticker right over the account name */}
-        {post.seal && !promo && <HashtagSticker seal={post.seal} />}
         <View style={styles.channelRow}>
           {/* her post: her face (a post with no girl's picture keeps its channel's emoji) */}
           <View style={styles.avatar} testID={post.girl ? `post-avatar-${post.girl}` : undefined}>
@@ -416,11 +431,24 @@ function PostCardBase(p: Props) {
         {!promo && (
           <View style={styles.categoryRow} testID="post-type">
             {/* (a Black & White post has no category: only its filter) */}
-            {filterCategory(post.filter) !== 'none' && <TypeChip type={post.type} large center iconOnly={false} />}
+            {filterCategory(post.filter) !== 'none' && (
+              <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
+                <TypeChip type={post.type} large center iconOnly={false} />
+              </View>
+            )}
+            {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
+            {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} />}
             {post.filter && <FilterChip filter={post.filter} />}
             {post.tags.filter((t) => t !== post.seal).map((t) => (
               <TagChip key={t} tag={t} small center />
             ))}
+          </View>
+        )}
+        {/* Seen / Like: small chips, the icon and what the post gives, under the category */}
+        {!promo && !SHOW_BENTO && (
+          <View style={styles.chipRow}>
+            <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.baseView} done={post.seen} testID="chip-seen" />
+            {interactive && <StatChip icon="heart" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={post.baseLike} done={post.liked} testID="chip-like" />}
           </View>
         )}
         <Text style={styles.caption} numberOfLines={1}>
@@ -468,6 +496,9 @@ const styles = StyleSheet.create({
   statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
   statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  chipRow: { flexDirection: 'row', gap: 6 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 11, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 8, paddingVertical: 2 },
+  chipNum: { fontSize: 14, fontVariant: ['tabular-nums'] },
   statHalf: { flex: 1, minWidth: 0 },
   // a sticker: thick white border, round corners, a hard drop shadow
   statBox: { borderRadius: 14, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 3, gap: 4, justifyContent: 'center' },

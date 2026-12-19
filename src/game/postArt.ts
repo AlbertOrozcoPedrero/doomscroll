@@ -13,9 +13,9 @@
  *   kept     a post that gets its first layer (rarity, hashtag or filter) keeps the picture it showed then, for
  *            the rest of the run (DeckCard.pic). Kept pictures leave their category's pile, so plain posts
  *            don't show them; if every picture is kept, plain posts go through them all again.
- *   moved    a card that changes a post's category (restickDeck): the post gets a picture of its new category
- *            that no other post keeps, and keeps it from then on; the one it had is free again (any post can
- *            show it). Several posts changed at once each get a different one.
+ *   moved    a card that changes a post's category (restickDeck): a post with a layer gets a picture of its new
+ *            category that no other post keeps, and keeps it from then on; the one it had is free again (any post
+ *            can show it). Several posts changed at once each get a different one. A plain post stays plain.
  *
  * Adding pictures changes which picture a slot shows, never the posts' values (the sim and tests don't see it).
  */
@@ -111,7 +111,8 @@ export function keepPic(before: DeckCard, after: DeckCard, pic: string | undefin
 /**
  * The deck after cards changed (`after`: the same cards as `before`, in any order, maybe with new ones):
  *   moved   a card whose category changed gets a picture of its new category that no other card keeps (the
- *           first free one in tonight's pile), and keeps it; its old picture goes free.
+ *           first free one in tonight's pile), and keeps it; its old picture goes free. A plain card (no layer)
+ *           stays plain: no picture of its own.
  *   copied  a new card (a copy added to the feed) that came with a picture another card keeps gets a free one
  *           of its own. A new plain card with no picture stays that way (tonight's pile, like any plain post).
  * No free picture left: the pile's first one (it repeats). A category with no pictures (ads): no picture.
@@ -131,7 +132,9 @@ export function restickDeck(before: DeckCard[], after: DeckCard[], art: NightArt
     if (owners.has(c.pic)) copied.add(c.id);
     else owners.add(c.pic);
   }
+  // (a plain post that moves stays plain: no picture of its own, a new one from the pile every time)
   const needs = (c: DeckCard) => moved(c) || copied.has(c.id);
+  const gets = (c: DeckCard) => !isPlain(c);
   // forget their pictures first, so they don't count as kept
   const out: DeckCard[] = after.map((c) => {
     if (!needs(c)) return c;
@@ -139,7 +142,7 @@ export function restickDeck(before: DeckCard[], after: DeckCard[], art: NightArt
     return rest;
   });
   for (let i = 0; i < out.length; i++) {
-    if (!needs(after[i])) continue;
+    if (!needs(after[i]) || !gets(after[i])) continue;
     const c = out[i];
     const pile = art[c.type] ?? [];
     const taken = new Set(out.filter((x) => x.pic).map((x) => x.pic!));

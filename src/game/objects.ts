@@ -198,3 +198,13 @@ export function sellObject<S extends Pick<SaveData, 'objects' | 'clout'>>(save: 
   if (!o) return save;
   return { ...removeObject(save, index), clout: save.clout + objectSellValue(o, b) };
 }
+
+/** Moves the object at `from` to `to` in your bar (drag to sort) */
+export function moveObject<S extends Pick<SaveData, 'objects'>>(save: S, from: number, to: number): S {
+  const list = save.objects ?? [];
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return save;
+  const next = [...list];
+  const [o] = next.splice(from, 1);
+  next.splice(to, 0, o);
+  return { ...save, objects: next };
+}

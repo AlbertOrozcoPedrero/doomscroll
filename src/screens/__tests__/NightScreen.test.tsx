@@ -66,6 +66,18 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByText(/can't be liked/)).toBeNull();
   });
 
+  it('the post shows small Seen and Like chips: the icon and its base number (no rarity in it), no boxes, no maths', async () => {
+    const save = makeSave();
+    // (a Hyped post that's been scored: +8 each, but the chips show what it gives before that)
+    const store = makeNightStore(save, { current: postOf({ type: 'pets', rarity: 'rare', baseView: 5, baseLike: 10, viewReward: 13, likeReward: 18 }) });
+    await show(save, store);
+    const chip = (id: string) => screen.getAllByTestId(id)[screen.getAllByTestId(id).length - 1];
+    expect(chip('chip-seen')).toHaveTextContent('5');
+    expect(chip('chip-like')).toHaveTextContent('10');
+    expect(screen.queryByTestId('box-seen')).toBeNull();
+    expect(screen.queryByTestId('box-like')).toBeNull();
+  });
+
   it('like from the rail', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ type: 'pets', likeReward: 8 }), earned: 0 });

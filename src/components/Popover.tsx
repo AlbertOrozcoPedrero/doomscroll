@@ -1,6 +1,7 @@
 /**
  * Popovers: anchored to something on screen, drawn on top by a PopoverLayer (no Modal, nothing blocking).
- * Any touch outside one closes it without being spent on that.
+ * Any touch outside one closes it without being spent on that (so tapping something else that has a popover
+ * closes the old one and opens its own). One at a time: opening one closes the one that was open.
  */
 import { createContext, ReactNode, RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
@@ -152,13 +153,15 @@ function PopoverView({ layer }: { layer: Layer }) {
     return () => sub.remove();
   }, [cur]);
   const p = cur ?? shown;
-  if (!p) return null;
-  const a = { ...p.anchor, x: p.anchor.x - origin.x, y: p.anchor.y - origin.y };
+  const a = p ? { ...p.anchor, x: p.anchor.x - origin.x, y: p.anchor.y - origin.y } : null;
   return (
+    // (always there, even with nothing in it: a fade started on a view mounted that same moment can stay at 0
+    // on a phone, so the first popover wouldn't show)
     <Animated.View
       style={[StyleSheet.absoluteFill, { opacity: fade, transform: [{ scale: fade.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}
       pointerEvents="box-none"
     >
+      {p && a && (
       <Card
         {...p}
         anchor={a}
@@ -167,6 +170,7 @@ function PopoverView({ layer }: { layer: Layer }) {
         live={!!cur}
         onLayout={(r) => layer.setState({ rect: { x: r.x + origin.x, y: r.y + origin.y, w: r.width, h: r.height } })}
       />
+      )}
     </Animated.View>
   );
 }
@@ -210,14 +214,27 @@ export function Popover(props: Props) {
   if (!key.current) key.current = nextKey++;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  // hands what to draw to the layer on every render (the content may change while it's open)
+  /** this one is up (or was, until another took its place) */
+  const showing = useRef(false);
+  // hands what to draw to the layer on every render (the content may change while it's open).
+  // One at a time: opening one closes the one that was open; one that another took the place of closes too.
   useLayoutEffect(() => {
     if (!layer) return;
-    const mine = layer.getState().cur?.id === key.current;
+    const cur = layer.getState().cur;
+    const mine = cur?.id === key.current;
     if (anchor) {
+      if (showing.current && !mine) {
+        showing.current = false;
+        return closeRef.current();
+      }
+      if (cur && !mine) cur.close();
+      showing.current = true;
       const { onClose: _, anchor: __, ...rest } = props;
       layer.setState({ cur: { ...rest, anchor, id: key.current, close: () => closeRef.current() } });
-    } else if (mine) layer.setState({ cur: null });
+    } else {
+      showing.current = false;
+      if (mine) layer.setState({ cur: null });
+    }
   });
   useEffect(
     () => () => {

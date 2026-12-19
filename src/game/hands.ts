@@ -45,6 +45,9 @@ export interface ChainPost {
   liked?: boolean;
   /** friends that fired on it (already in `seen` / `like`), left to right */
   friendHits?: FriendHit[];
+  /** what its rarity added to `seen` / `like` (already in them) */
+  raritySeen?: number;
+  rarityLike?: number;
 }
 
 export interface Run {
@@ -76,6 +79,8 @@ export interface HandScore {
   postPoints: number[];
   /** per card: the friends that fired on it, left to right (their 🧠 is in postPoints already) */
   postFriends: FriendHit[][];
+  /** per card: what its rarity added to its Seen and its Like (in them already; Like 0 if not liked) */
+  postRarity?: { seen: number; like: number }[];
   /** the same, apart: each post's Seen 🧠 (≥ 0) and its Like 🧠 (0 if not liked) */
   postSeen: number[];
   postLike: number[];
@@ -203,6 +208,7 @@ export function scoreHand(b: Balance, h: HandShape, at: number, emojiOf: (t: Typ
     postPoints: worth,
     // what each card's friends added (in its worth already): Seen ones, and Like ones when it's liked
     postFriends: posts.map((p) => (p.friendHits ?? []).filter((h) => h.side === 'seen' || p.liked)),
+    postRarity: posts.map((p) => ({ seen: p.seen > 0 ? p.raritySeen ?? 0 : 0, like: p.liked && (p.like ?? 0) > 0 ? p.rarityLike ?? 0 : 0 })),
     postSeen: posts.map((p) => Math.max(0, p.seen)),
     postLike: posts.map((p) => (p.liked ? Math.max(0, p.like ?? 0) : 0)),
     liked: posts.map((p) => !!p.liked),
@@ -223,10 +229,10 @@ export const duetId = (postId: string) => `${postId}~duet`;
 /** The post a chain id stands for (a #duet copy → its post) */
 export const chainPostId = (id: string) => id.replace(/~duet$/, '');
 
-export function likeInChain(c: Chain, postId: string, like: number): Chain {
+export function likeInChain(c: Chain, postId: string, like: number, rarityLike = 0): Chain {
   // (a #duet post's copy is liked with it)
   const is = (id: string) => id === postId || id === duetId(postId);
-  const mark = (r?: Run): Run | undefined => (r && r.posts.some((p) => is(p.id)) ? { ...r, posts: r.posts.map((p) => (is(p.id) ? { ...p, liked: true, like } : p)) } : r);
+  const mark = (r?: Run): Run | undefined => (r && r.posts.some((p) => is(p.id)) ? { ...r, posts: r.posts.map((p) => (is(p.id) ? { ...p, liked: true, like, ...(rarityLike ? { rarityLike } : {}) } : p)) } : r);
   const pending = mark(c.pending);
   const current = mark(c.current);
   return pending === c.pending && current === c.current ? c : { ...(pending ? { pending } : {}), ...(current ? { current } : {}) };

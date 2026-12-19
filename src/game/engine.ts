@@ -475,7 +475,13 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     ...eops.filter((o) => o.stage === 'last'),
   ];
   // the location, then tonight's boss (bosses.ts): between ×Mult and retriggers
-  const scored = runStages(b, { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps }, ops, isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st });
+  const start = { view: post.viewReward, like: post.likeReward, viewSteps: post.viewSteps, likeSteps: post.likeSteps };
+  const hookOn = isSponsored(post) ? undefined : { hooks: ctx.hooks, post, state: st };
+  const scored = runStages(b, start, ops, hookOn);
+  // what the rarity added: the same scoring without it (hooks are pure), the difference
+  const plain = eops.length ? runStages(b, start, ops.filter((o) => !eops.includes(o)), hookOn) : scored;
+  const rarityView = scored.view - plain.view;
+  const rarityLike = scored.like - plain.like;
   // then your friends fire, left to right, on the final Seen / Like (friends.ts applyFriends)
   const fr = applyFriends(ctx.friends, post, { edited, category: fcat === 'none' ? 'none' : post.type }, { seen: scored.view, like: scored.like }, b.rewards.minPositive);
   const viewReward = fr.seen;
@@ -487,7 +493,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const ownView = ownM !== 1 && scored.ownView > 0 ? Math.round(scored.ownView * ownM) : scored.ownView;
   const ownLike = ownM !== 1 && scored.ownLike > 0 ? Math.round(scored.ownLike * ownM) : scored.ownLike;
 
-  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, ...(fr.hits.length ? { friendHits: fr.hits } : {}), boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
+  const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, ...(rarityView ? { rarityView } : {}), ...(rarityLike ? { rarityLike } : {}), ...(fr.hits.length ? { friendHits: fr.hits } : {}), boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
   const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
   const sleepGain = isSponsored(post)
     ? 0
@@ -525,7 +531,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     const times = brk ? 1 : (post.seal ? SEALS[post.seal].handTimes : undefined) ?? 1;
     let chain = night.chain ?? {};
     for (let t = 0; t < times; t++) {
-      const step = chainStep(chain, brk ? { kind: 'break' } : { kind: 'post', post: { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward, ...(fr.hits.length ? { friendHits: fr.hits } : {}) } });
+      const step = chainStep(chain, brk ? { kind: 'break' } : { kind: 'post', post: { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward, ...(rarityView ? { raritySeen: rarityView } : {}), ...(fr.hits.length ? { friendHits: fr.hits } : {}) } });
       chain = step.chain;
       handsNow = [...handsNow, ...step.hands];
     }
@@ -811,7 +817,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     // (a Like pays only inside a hand, unless hands.postsPay)
     earned: night.earned + (ctx.b.hands.postsPay ? post.likeReward : 0),
     // a like on a post of the chain: it joins the hand's 🧠, and its place sets its multiplier bonus
-    ...(night.chain ? { chain: likeInChain(night.chain, post.id, post.likeReward) } : {}),
+    ...(night.chain ? { chain: likeInChain(night.chain, post.id, post.likeReward, post.rarityLike ?? 0) } : {}),
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };

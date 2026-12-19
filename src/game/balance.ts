@@ -469,11 +469,11 @@ export const BASE: Balance = {
 
   categories: {
     // every suit is the same for now (their own identities come later); ads stay bad
-    pets: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    food: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
-    travel: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    pets: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
+    food: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
+    travel: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
     ads: { view: [-4, -2], like: [0, 0], sleep: 3.5, weight: 1 },
-    fitness: { view: [2, 5], like: [5, 11], sleep: 1, weight: 0.95 },
+    fitness: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
   },
 
 

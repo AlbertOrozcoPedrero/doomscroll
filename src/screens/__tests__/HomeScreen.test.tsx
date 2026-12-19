@@ -1,6 +1,7 @@
 /** Shop interactions: buy an offer, open a pack, pick from the carousel. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
+import { dragBy } from '../../../test/gestures';
 import { describeChoice, ensureShop, PACK_MAP } from '../../game/shop';
 import { setShopStage } from '../../game/friendShop';
 import { useRunStore } from '../../state/runStore';
@@ -153,8 +154,8 @@ describe('shop stage 1: Friends', () => {
     await render(<App />);
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
     expect(screen.queryByTestId('shop-grid')).toBeNull();
-    expect(screen.getByTestId('my-friend-pets.seen.4')).toBeTruthy();
-    expect(screen.getAllByTestId(/^shop-slot-\d$/)).toHaveLength(5);
+    expect(screen.getByTestId('friend-pets.seen.4')).toBeTruthy();
+    expect(screen.getAllByTestId(/^friend-slot-\d$/)).toHaveLength(5);
     for (const o of save().shop!.friends!) expect(screen.getByTestId(`friend-offer-${o.friend}`)).toBeTruthy();
   });
 
@@ -176,8 +177,9 @@ describe('shop stage 1: Friends', () => {
     await fireEvent.press(screen.getByTestId(`add-${o.friend}`));
     expect(save().friends).toEqual(['pets.seen.4', o.friend]);
     expect(save().clout).toBeLessThan(20);
-    expect(screen.getByTestId(`my-friend-${o.friend}`)).toBeTruthy();
-    expect(screen.getByTestId(`friend-offer-${o.friend}`)).toHaveTextContent(/Following ✓/);
+    expect(screen.getByTestId(`friend-${o.friend}`)).toBeTruthy();
+    // followed: it leaves the suggestions
+    expect(screen.queryByTestId(`friend-offer-${o.friend}`)).toBeNull();
   });
 
   it("Amazin' offer: object cards; Buy puts it in your bar; tap one of yours: Sell for half", async () => {
@@ -187,12 +189,43 @@ describe('shop stage 1: Friends', () => {
     expect(screen.getAllByTestId(/^object-slot-\d$/)).toHaveLength(2);
     await fireEvent.press(screen.getByTestId(`buy-${o.object}`));
     expect(save().objects).toEqual([o.object]);
-    expect(screen.getByTestId(`object-offer-${o.object}`)).toHaveTextContent(/Bought ✓/);
+    // bought: it leaves the row
+    expect(screen.queryByTestId(`object-offer-${o.object}`)).toBeNull();
     const clout = save().clout;
-    await fireEvent.press(screen.getByTestId('my-object-0'));
-    await fireEvent.press(screen.getByTestId('sell-object-0'));
+    // tap it: its name and what it does
+    await fireEvent(screen.getByTestId('object-0'), 'accessibilityTap');
+    await settle(100); // (it measures where it is)
+    expect(screen.getByTestId(`object-info-${o.object}`)).toHaveTextContent(new RegExp(o.object.replace('.', '\\.')));
+    // drag it down off the bar: sold
+    await dragBy(screen.getByTestId('object-0'), 0, 80);
     expect(save().objects).toEqual([]);
     expect(save().clout).toBeGreaterThan(clout);
+  });
+
+  it('an open pack shows your bar: one of your own objects can be used on the posts picked', async () => {
+    await render(<App />);
+    useRunStore.setState({ save: { ...save(), clout: 50, objects: ['make.viral'] } });
+    await fireEvent.press(screen.getByTestId(`open-pack-${save().shop!.objectPacks![0].id}`));
+    expect(screen.getByTestId('loadout-bar')).toBeTruthy();
+    const [post] = save().objectPack!.posts;
+    await fireEvent.press(screen.getByTestId(`pack-post-${post}`));
+    await fireEvent(screen.getByTestId('object-0'), 'accessibilityTap');
+    await settle(100); // (it measures where it is)
+    await fireEvent.press(screen.getByTestId('use-object-0'));
+    expect(save().deck!.find((c) => c.id === post)!.rarity).toBe('viral');
+    expect(save().objects).toEqual([]);
+    // the pack's picks are still there
+    expect(save().objectPack!.used).toEqual([]);
+  });
+
+  it('Skip closes an object pack at any time', async () => {
+    await render(<App />);
+    useRunStore.setState({ save: { ...save(), clout: 50 } });
+    await fireEvent.press(screen.getByTestId(`open-pack-${save().shop!.objectPacks![0].id}`));
+    expect(screen.getByTestId('object-pack')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('pack-skip'));
+    expect(save().objectPack).toBeNull();
+    expect(screen.getByTestId('friend-shop')).toBeTruthy();
   });
 
   it("Amazin' offer: an object pack opens at once; pick an object and posts in any order, Use when they fit", async () => {
@@ -211,23 +244,28 @@ describe('shop stage 1: Friends', () => {
     // an object that takes fewer: Use stays off and says why
     const i = 1;
     {
+      // 3 posts picked: the ones that take fewer are disabled (make.food, up to 3, isn't)
+      expect(screen.getByTestId(`pack-object-${i}`)).toBeDisabled();
+      expect(screen.getByTestId('pack-object-2')).toBeDisabled();
+      expect(screen.getByTestId('pack-object-0')).not.toBeDisabled();
       await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
-      expect(screen.getByTestId('pack-tip')).toBeTruthy();
-      expect(screen.getByTestId('pack-use')).toHaveTextContent(/takes 1 post/);
-      await fireEvent.press(screen.getByTestId('pack-use'));
-      expect(save().objectPack!.used).toEqual([]);
-      // one post: on
+      await settle(100);
+      expect(screen.queryByTestId('pack-tip')).toBeNull();
+      // one post: it can be picked, and Use is on
       for (const id of posts.slice(1)) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
+      expect(screen.getByTestId(`pack-object-${i}`)).not.toBeDisabled();
+      await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
+      await settle(100);
+      expect(screen.getByTestId('pack-tip')).toBeTruthy();
       expect(screen.getByTestId('pack-use')).toHaveTextContent(/^Use /);
       await fireEvent.press(screen.getByTestId('pack-use'));
-      expect(save().objectPack!.used).toEqual([i]);
       expect(save().deck!.find((c) => c.id === posts[0])!.rarity).toBe('viral');
-      expect(screen.getByTestId('pack-use')).toHaveTextContent('Done');
     }
-    // Skip closes it: back to the shop
-    await fireEvent.press(screen.getByTestId('pack-skip'));
+    // nothing left to pick: the pack closes by itself (in the app, once the change has played): back to the shop
     expect(save().objectPack).toBeNull();
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
+    // opened: it left the row
+    expect(screen.queryByTestId(`open-pack-${offer.id}`)).toBeNull();
   });
 
   it('tap an object card: what it does, in a tooltip', async () => {
@@ -238,12 +276,13 @@ describe('shop stage 1: Friends', () => {
     expect(screen.getByTestId('object-tip')).toHaveTextContent(/onscreen/);
   });
 
-  it('tap one of yours: Unfollow sells it for half its price', async () => {
+  it('one of yours: tap it for what it does; drag it down off the bar to unfollow it for half its price', async () => {
     await render(<App />);
-    expect(screen.queryByTestId('sell-pets.seen.4')).toBeNull();
-    await fireEvent.press(screen.getByTestId('my-friend-pets.seen.4'));
-    expect(screen.getByTestId('sell-pets.seen.4')).toHaveTextContent('Unfollow +2');
-    await fireEvent.press(screen.getByTestId('sell-pets.seen.4'));
+    await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
+    await settle(100); // (it measures where it is)
+    expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/posts/);
+    expect(screen.getByTestId('friend-info-pets.seen.4')).not.toHaveTextContent(/Unfollow|Common|Rare/);
+    await dragBy(screen.getByTestId('friend-pets.seen.4'), 0, 80);
     expect(save().friends).toEqual([]);
     expect(save().clout).toBe(22);
   });

@@ -179,8 +179,9 @@ const Rays = memo(function Rays({ size, color }: { size: number; color: string }
   );
 });
 
-const BURST_GAP = 10;
-const BURST_CARD = 74;
+const BURST_GAP = 6;
+// as big as fits (5 posts across a phone: about 70)
+const BURST_CARD = 100;
 
 export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
   const hold = useFastHold(m.speed, pace);
@@ -190,7 +191,9 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
   const n = hand.postIds.length;
   // an even row centred on the screen (the runs show by their colour line): the middle card sits in the
   // middle and the fan is the same on both sides, whatever the hand
-  const w = Math.min(BURST_CARD, Math.floor((screenW - 24 - (n - 1) * BURST_GAP) / n));
+  const w = Math.min(BURST_CARD, Math.floor((screenW - 12 - (n - 1) * BURST_GAP) / n));
+  // a card's numbers: as big as fits two "+20"s side by side
+  const chipFont = Math.min(18, Math.floor(w * 0.21));
   const h = Math.round(w * 1.4);
   const rowW = n * w + (n - 1) * BURST_GAP;
   const xs = hand.postIds.map((_, k) => (screenW - rowW) / 2 + k * (w + BURST_GAP));
@@ -249,7 +252,7 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
                   {m.chips.map((c, i) =>
                     c.k !== k ? null : (
                       <Animated.View key={c.kind} style={[c.kind === 'like' ? s.cardChipLike : s.cardChipSeen, { opacity: i < m.sent ? 0 : 1, transform: [{ scale: m.bumpC[k] }] }]} testID={`hand-score-chip-${k}-${c.kind}`}>
-                        <OutlinedText style={[s.cardChipText, c.kind === 'like' ? s.likeNum : s.seenNum]} stroke={2.5}>{`+${m.shown(c)}`}</OutlinedText>
+                        <OutlinedText style={[s.cardChipText, { fontSize: chipFont }, c.kind === 'like' ? s.likeNum : s.seenNum]} stroke={2.5}>{`+${m.shown(c)}`}</OutlinedText>
                         {/* a friend firing on this number: its "+4" / "×2" rises off it */}
                         {m.friendPop?.k === k && m.friendPop.kind === c.kind && (
                           <Animated.View
@@ -309,7 +312,7 @@ const s = StyleSheet.create({
   line: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.45)', borderRadius: 2 },
   card: { position: 'absolute', top: 0, left: 0 },
   cardFrame: { borderRadius: 10, shadowColor: '#fff', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-  runLine: { position: 'absolute', left: 0, height: 4, borderRadius: 2 },
+  runLine: { position: 'absolute', left: 0, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: '#fff' },
   panel: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden', borderLeftWidth: 3, borderRightWidth: 3 },
   panelImg: { position: 'absolute', top: -10 },
   panelRun: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 6 },

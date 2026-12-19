@@ -4,7 +4,7 @@
  *   filter   changes the picture (FilterLayer, over the art; a small name badge top-left)
  *   rarity   changes the frame (RarityFrame, at the screen's edge: Hyped gold / Trending ice / Viral rainbow,
  *            and Viral's holo foil on the picture: ViralFoil, Skia)
- *   hashtag  lives in the caption (HashtagSticker)
+ *   hashtag  in the category row, after the category chip (HashtagSticker)
  * Black & White uses blend modes (React Native 0.77+ / the web).
  */
 import { Pic } from './Pic';
@@ -259,10 +259,11 @@ export const SEAL_COLOR: Record<SealId, { bg: string; ink: string }> = {
 export const hashtag = (s: SealId) => `#${SEALS[s].name.replace(/[^A-Za-z0-9]/g, '')}`;
 
 /** A: the hashtag as a sticker in the caption */
-export function HashtagSticker({ seal }: { seal: SealId }) {
+export function HashtagSticker({ seal, height }: { seal: SealId; height?: number }) {
   const c = SEAL_COLOR[seal];
   return (
-    <View style={[styles.sticker, { backgroundColor: c.bg }]} testID={`look-hashtag-${seal}`}>
+    // in a row of chips: straight, as tall as they are (`height`)
+    <View style={[styles.sticker, { backgroundColor: c.bg }, height !== undefined && { height, paddingVertical: 0, borderWidth: 2, borderRadius: 9, justifyContent: 'center', transform: [], alignSelf: 'center' }]} testID={`look-hashtag-${seal}`}>
       <Text style={[styles.stickerText, { color: c.ink }]}>{hashtag(seal)}</Text>
     </View>
   );

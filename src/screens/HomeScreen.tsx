@@ -20,6 +20,8 @@ import { PackReveal } from '../components/PackModal';
 import { GiftShop } from '../components/GiftShop';
 import { FriendShop, StageTabs } from '../components/FriendShop';
 import { shopStage } from '../game/friendShop';
+import { moveFriend } from '../game/friends';
+import { moveObject } from '../game/objects';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
 
 // Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
@@ -81,7 +83,17 @@ export function HomeScreen({ save, onStart }: Props) {
 
   // an object pack you opened: over the shop until you're done or skip it
   if (save.objectPack) {
-    return <ObjectPackScreen key={save.objectPack.id} save={save} onUse={(i, ids) => run().applyPackObject(i, ids)} onClose={() => run().closeObjectPack()} />;
+    return (
+      <ObjectPackScreen
+        key={save.objectPack.id}
+        save={save}
+        onUse={(i, ids) => run().applyPackObject(i, ids)}
+        onUseOwned={(i, ids) => run().applyOwnedObject(i, ids)}
+        onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
+        onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
+        onClose={() => run().closeObjectPack()}
+      />
+    );
   }
   // stage 1, Friends: a screen of its own ("Suggested for you")
   if (shop && !pack && stage === 'friends') {
@@ -94,6 +106,8 @@ export function HomeScreen({ save, onStart }: Props) {
         onBuyObject={(id) => run().buyObject(id)}
         onSellObject={(i) => run().sellObject(i)}
         onBuyPack={(id) => run().buyObjectPack(id)}
+        onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
+        onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
         onNext={() => run().setShopStage('gift')}
         onNight={onStart}
       />

@@ -5,7 +5,7 @@ import { BASE } from '../balance';
 import { startingDeck } from '../deck';
 import { applyObject, applyObjectWhy, ctxFromSave, finishNight, nextPost, startNight } from '../engine';
 import { newFriendSet } from '../friendShop';
-import { applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, packPosts, picksLeft, rollObjectPack } from '../objectPack';
+import { applyOwned, applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, packPosts, picksLeft, rollObjectPack } from '../objectPack';
 import { OBJECT_MAP } from '../objects';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
@@ -93,15 +93,16 @@ describe('how many posts an object takes (balance objects.maxPosts)', () => {
 });
 
 describe('using a pack', () => {
-  it('a category object turns the posts into that category, each with a picture of it', () => {
-    const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
-    const picked = packPosts(s).filter((c) => c.type !== 'food').slice(0, 3).map((c) => c.id);
+  it('a category object turns the posts into that category; one with a layer gets a picture of it, a plain one stays plain', () => {
+    const base = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
+    const picked = packPosts(base).filter((c) => c.type !== 'food').slice(0, 3).map((c) => c.id);
+    // the first two have a layer (and a picture), the third is plain
+    const s = { ...base, deck: base.deck!.map((c) => (picked.slice(0, 2).includes(c.id) ? { ...c, rarity: 'rare' as const, pic: ART_IDS[c.type]?.[0] } : c)) };
     const next = applyPack(s, 0, picked);
-    for (const id of picked) {
-      expect(card(next, id).type).toBe('food');
-      expect(ART_IDS.food).toContain(card(next, id).pic);
-    }
-    expect(new Set(picked.map((id) => card(next, id).pic)).size).toBe(3);
+    for (const id of picked) expect(card(next, id).type).toBe('food');
+    for (const id of picked.slice(0, 2)) expect(ART_IDS.food).toContain(card(next, id).pic);
+    expect(card(next, picked[0]).pic).not.toBe(card(next, picked[1]).pic);
+    expect(card(next, picked[2]).pic).toBeUndefined();
     expect(next.objectPack!.changed).toEqual(picked);
     expect(picksLeft(next)).toBe(0);
     expect(applyPackWhy(next, 1, picked.slice(0, 1))).toBe('All used');
@@ -146,6 +147,22 @@ describe('using a pack', () => {
     expect(next.deck).toHaveLength(deck.length - 2);
     expect(next.deck!.some((c) => two.includes(c.id))).toBe(false);
     expect(packPosts(next)).toHaveLength(4);
+  });
+
+  it('one of your own objects works on the pack\'s posts too: same limits; it leaves your bar, the pack\'s picks stay', () => {
+    const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral'], { objects: ['make.duet', 'make.sparkle'] });
+    const [a, b, c] = ids(s, 3);
+    expect(applyOwnedWhy(s, 1, [a, b, c])).toBe('make.sparkle takes up to 2');
+    expect(applyOwnedWhy(s, 0, [])).toBe('Pick a post');
+    expect(applyOwnedWhy(s, 5, [a])).toBe('Pick an object');
+    const next = applyOwned(s, 1, [a, b]);
+    expect(card(next, a).filter).toBe('sparkle');
+    expect(card(next, b).filter).toBe('sparkle');
+    expect(next.objects).toEqual(['make.duet']);
+    expect(picksLeft(next)).toBe(1);
+    expect(next.objectPack!.used).toEqual([]);
+    // no pack open: not here
+    expect(applyOwnedWhy(closeObjectPack(s), 0, [a])).toBe('No open pack');
   });
 
   it('a save keeps its open pack; one with objects the game no longer has loses it', () => {
