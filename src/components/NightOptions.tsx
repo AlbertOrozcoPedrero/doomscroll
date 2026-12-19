@@ -4,8 +4,6 @@ import { BottomSheet } from './BottomSheet';
 import { CLOUT_COLOR, Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { boxFill } from './boxFill';
 import { CategoryGrid } from './CategoryGrid';
-import { DeckView } from './DeckCards';
-import { dealtThisPass } from '../game/deck';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
 import { addRunCounts } from '../game/engine';
@@ -23,10 +21,9 @@ interface Props {
   onMainMenu: () => void;
 }
 
-type Tab = 'tonight' | 'run' | 'deck';
-// the Feed comes first (and opens first)
+type Tab = 'tonight' | 'run';
+// (your feed has its own button on the post rail)
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'deck', label: 'Feed', icon: 'cards' },
   { id: 'tonight', label: 'Tonight', icon: 'moon' },
   { id: 'run', label: 'This run', icon: 'repeat' },
 ];
@@ -51,10 +48,10 @@ const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOS
 
 /**
  * "⋯" from the post rail: Tonight / This run as tabs over the same bento (only the numbers change),
- * the category grid, a Feed tab first (your deck, called "feed" in the UI, as tonight left it: deck items change it), and Main menu fixed at the bottom.
+ * the category grid, and Main menu fixed at the bottom.
  */
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
-  const [tab, setTab] = useState<Tab>('deck');
+  const [tab, setTab] = useState<Tab>('tonight');
   const run = addRunCounts(save.runCounts, night);
   const week = weekOf(save.day);
   const saturday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 2);
@@ -106,12 +103,6 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
   );
   return (
     <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={header} footer={footer} testID="night-options">
-      {tab === 'deck' ? (
-        <View testID="opt-deck">
-          {/* posts already scrolled by this pass are greyed out */}
-          <DeckView deck={night.deck ?? save.deck} save={save} seen={dealtThisPass(night)} testID="deck-view" />
-        </View>
-      ) : (
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>
         <View style={styles.bento}>
           <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? 'Clout' : 'Dopamine'} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
@@ -129,7 +120,6 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
         </View>
       </View>
-      )}
     </BottomSheet>
   );
 }

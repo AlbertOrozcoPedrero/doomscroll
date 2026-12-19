@@ -113,7 +113,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
         ])}
       </View>
       <Popover anchor={open ? open.anchor ?? { x: 160, y: 300, w: 36, h: 47 } : null} onClose={() => setOpen(null)} testID={testID ? `${testID}-info` : undefined}>
-        {open && <PostInfo save={save} card={open.card} note={seen?.has(open.card.id) ? 'Already scrolled past this time through your feed' : undefined} />}
+        {open && <PostInfo save={save} card={open.card} />}
       </Popover>
     </View>
   );
@@ -206,8 +206,7 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
 }
 
 /** What a post of your feed is and what it gives: category, seal, filter, edition, its Seen / Like values (with your upgrades) and what its extras do. Long-press a post in a pack, or tap one in your feed */
-/** `note`: a last dim line (e.g. "Already scrolled past") */
-export function PostInfo({ save, card, note }: { save: SaveData; card: DeckCard; note?: string }) {
+export function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
   const v = postValues(save, card);
   const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
   return (
@@ -227,7 +226,6 @@ export function PostInfo({ save, card, note }: { save: SaveData; card: DeckCard;
         {v.extras.map((t) => (
           <RichText key={t} text={t} size={12} color={colors.textDim} />
         ))}
-        {!!note && <Text style={styles.infoDim}>{note}</Text>}
       </View>
     </View>
   );
@@ -235,7 +233,6 @@ export function PostInfo({ save, card, note }: { save: SaveData; card: DeckCard;
 
 const styles = StyleSheet.create({
   infoName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  infoDim: { color: colors.textDim, fontSize: 12 },
   card: { flex: 1, borderRadius: 7, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   selected: { transform: [{ translateY: -6 }] },
   seal: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '28%', borderBottomLeftRadius: 7, borderBottomRightRadius: 7, alignItems: 'center', justifyContent: 'center' },

@@ -1,5 +1,5 @@
 /**
- * The deck on screen: the Deck tab of the night options, the deck between nights (week screen), and the
+ * The deck on screen: the Your feed sheet at night (its rail button), the deck between nights (week screen), and the
  * buttons turned off by feature flags.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -27,36 +27,32 @@ async function show(save: SaveData, store: NightStore) {
 }
 const rail = (id: string) => screen.getAllByTestId(id)[screen.getAllByTestId(id).length - 1];
 
-describe('Deck tab (night options)', () => {
+describe('Your feed sheet at night', () => {
   it('shows tonight\'s deck by suit, with no totals', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { deck: edit(save.deck, ['pets-0'], { rarity: 'viral' }) }, { overlay: 'options' });
+    const store = makeNightStore(save, { deck: edit(save.deck, ['pets-0'], { rarity: 'viral' }) }, { overlay: 'feed' });
     await show(save, store);
-    await fireEvent.press(screen.getByTestId('opt-tab-deck'));
-    expect(screen.getByTestId('opt-deck')).toBeTruthy();
-    expect(screen.queryByTestId('deck-view-summary')).toBeNull();
-    expect(screen.queryByTestId('deck-view-legend')).toBeNull();
-    for (const t of ['pets', 'fitness', 'food', 'travel', 'ads']) expect(screen.getByTestId(`deck-view-${t}`)).toBeTruthy();
+    expect(screen.queryByTestId('night-feed-view-summary')).toBeNull();
+    expect(screen.queryByTestId('night-feed-view-legend')).toBeNull();
+    for (const t of ['pets', 'fitness', 'food', 'travel', 'ads']) expect(screen.getByTestId(`night-feed-view-${t}`)).toBeTruthy();
   });
-});
 
-describe('Feed tab: first, opens first, scrolled-by posts greyed out', () => {
-  it('is the first tab and the one that opens', async () => {
+  it('the options sheet has no Feed tab: Tonight opens first', async () => {
     const save = makeSave();
     const store = makeNightStore(save, {}, { overlay: 'options' });
     await show(save, store);
-    expect(screen.getByTestId('opt-deck')).toBeTruthy();
+    expect(screen.getByTestId('opt-tonight')).toBeTruthy();
     const tabs = screen.getAllByRole('tab').map((t) => t.props.testID);
-    expect(tabs).toEqual(['opt-tab-deck', 'opt-tab-tonight', 'opt-tab-run']);
+    expect(tabs).toEqual(['opt-tab-tonight', 'opt-tab-run']);
   });
 
   it('posts already scrolled by this pass are greyed out, the rest are not', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, {}, { overlay: 'options' });
+    const store = makeNightStore(save, {}, { overlay: 'feed' });
     await show(save, store);
     const night = store.getState().night;
     const seen = dealtThisPass(night);
-    const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`deck-view-card-${id}`).props.style).opacity;
+    const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`night-feed-view-card-${id}`).props.style).opacity;
     for (const c of night.deck!) expect(opacity(c.id)).toBe(seen.has(c.id) ? 0.35 : 1);
   });
 });
@@ -76,20 +72,20 @@ describe('Feed view: badges and tags', () => {
     const save = makeSave();
     let deck = edit(save.deck, ['pets-0', 'food-1'], { rarity: 'trending' });
     deck = edit(deck, ['pets-0'], { seal: 'duet' });
-    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
-    expect(screen.getByTestId('deck-view-card-pets-0-edition-trending')).toBeTruthy();
-    expect(screen.getByTestId('deck-view-card-pets-0-seal-duet')).toBeTruthy();
-    expect(screen.getByTestId('deck-view-card-food-1-edition-trending')).toBeTruthy();
-    expect(screen.queryByTestId('deck-view-card-food-1-seal-duet')).toBeNull();
-    await fireEvent.press(screen.getByTestId('deck-view-card-pets-0-tap'));
+    expect(screen.getByTestId('night-feed-view-card-pets-0-edition-trending')).toBeTruthy();
+    expect(screen.getByTestId('night-feed-view-card-pets-0-seal-duet')).toBeTruthy();
+    expect(screen.getByTestId('night-feed-view-card-food-1-edition-trending')).toBeTruthy();
+    expect(screen.queryByTestId('night-feed-view-card-food-1-seal-duet')).toBeNull();
+    await fireEvent.press(screen.getByTestId('night-feed-view-card-pets-0-tap'));
     await act(async () => void jest.advanceTimersByTime(100)); // (it measures where the post is)
     expect(screen.getByTestId('post-info-pets-0')).toBeTruthy();
     expect(screen.getByTestId('post-info-values-pets-0')).toBeTruthy();
     expect(screen.getAllByText('#duet').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Trending').length).toBeGreaterThan(0);
     // another post: one tap opens its info instead
-    await fireEvent.press(screen.getByTestId('deck-view-card-food-1-tap'));
+    await fireEvent.press(screen.getByTestId('night-feed-view-card-food-1-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
     expect(screen.queryByTestId('post-info-pets-0')).toBeNull();
     expect(screen.getByTestId('post-info-food-1')).toBeTruthy();
@@ -118,10 +114,10 @@ describe('filters on screen', () => {
   it('the Feed view shows filters on the tiles, and in a post\'s info', async () => {
     const save = makeSave();
     const deck = edit(save.deck, ['food-2'], { filter: 'sparkle' });
-    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
     expect(screen.getAllByTestId('filter-sparkle').length).toBeGreaterThan(0);
-    await fireEvent.press(screen.getByTestId('deck-view-card-food-2-tap'));
+    await fireEvent.press(screen.getByTestId('night-feed-view-card-food-2-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
     // named once: its own line, with what it does (no chip by the title too)
     expect(screen.queryByTestId('filter-chip-sparkle')).toBeNull();
@@ -131,9 +127,9 @@ describe('filters on screen', () => {
   it('a post\'s info, always in this order: name, Seen / Like, rarity, filter, hashtag (each named once)', async () => {
     const save = makeSave();
     const deck = edit(save.deck, ['food-2'], { filter: 'sparkle', rarity: 'rare', seal: 'duet' });
-    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
-    await fireEvent.press(screen.getByTestId('deck-view-card-food-2-tap'));
+    await fireEvent.press(screen.getByTestId('night-feed-view-card-food-2-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
     const info = screen.getByTestId('post-info-food-2');
     const text = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === 'string' ? c : text(c as { children: unknown[] }))).join(' ');
@@ -170,20 +166,20 @@ describe('Your feed: one grid, counts that filter, kept pictures', () => {
   it('each category starts with its icon; a post with its own picture comes first; a count shows only its category', async () => {
     const save = makeSave();
     const deck = edit(edit(save.deck, ['fitness-3'], { rarity: 'viral', pic: 'freya-2' }), ['fitness-1'], { seal: 'duet' });
-    const store = makeNightStore(save, { deck }, { overlay: 'options' });
+    const store = makeNightStore(save, { deck }, { overlay: 'feed' });
     await show(save, store);
     const fitness = deck.filter((c) => c.type === 'fitness').length;
     // the order in the grid: the icon, then the post with its picture, then the one with a layer, then the plain ones
-    const ids = screen.getAllByTestId(/^deck-view-(fitness$|card-fitness-\d+$)/).map((v) => v.props.testID);
-    expect(ids.slice(0, 3)).toEqual(['deck-view-fitness', 'deck-view-card-fitness-3', 'deck-view-card-fitness-1']);
-    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`${deck.length} posts`);
+    const ids = screen.getAllByTestId(/^night-feed-view-(fitness$|card-fitness-\d+$)/).map((v) => v.props.testID);
+    expect(ids.slice(0, 3)).toEqual(['night-feed-view-fitness', 'night-feed-view-card-fitness-3', 'night-feed-view-card-fitness-1']);
+    expect(screen.getByTestId('night-feed-view-sub').props.children).toBe(`${deck.length} posts`);
 
-    await fireEvent.press(screen.getByTestId('deck-view-count-fitness'));
-    expect(screen.queryByTestId('deck-view-pets')).toBeNull();
-    expect(screen.getByTestId('deck-view-sub').props.children).toBe(`Fitness · ${fitness} posts`);
+    await fireEvent.press(screen.getByTestId('night-feed-view-count-fitness'));
+    expect(screen.queryByTestId('night-feed-view-pets')).toBeNull();
+    expect(screen.getByTestId('night-feed-view-sub').props.children).toBe(`Fitness · ${fitness} posts`);
     // again: all
-    await fireEvent.press(screen.getByTestId('deck-view-count-fitness'));
-    expect(screen.getByTestId('deck-view-pets')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('night-feed-view-count-fitness'));
+    expect(screen.getByTestId('night-feed-view-pets')).toBeTruthy();
   });
 });
 
