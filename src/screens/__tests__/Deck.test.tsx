@@ -4,7 +4,8 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { dealtThisPass } from '../../game/deck';
+import { dealtThisPass, startingDeck } from '../../game/deck';
+import { feedSections } from '../../components/DeckCards';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { DeckCard, SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
@@ -180,5 +181,25 @@ describe('the Your feed button under Like', () => {
     expect(store.getState().overlay).toBe('feed');
     await act(async () => void jest.advanceTimersByTime(400));
     expect(screen.getByTestId('night-feed-view')).toBeTruthy();
+  });
+});
+
+describe('Black & White posts (no category)', () => {
+  it('Your feed: they leave their category for their own section, after the categories and before ads', () => {
+    const deck = [...startingDeck(1), { id: 'ad-x', type: 'ads' as const, rarity: 'common' as const }];
+    const sections = feedSections(edit(deck, ['fitness-2', 'pets-1'], { filter: 'bw' })).map((g) => g.type);
+    expect(sections.slice(-2)).toEqual(['bw', 'ads']);
+    const bw = feedSections(edit(deck, ['fitness-2', 'pets-1'], { filter: 'bw' })).find((g) => g.type === 'bw')!;
+    expect(bw.cards.map((c) => c.id).sort()).toEqual(['fitness-2', 'pets-1']);
+    expect(feedSections(deck).some((g) => g.type === 'bw')).toBe(false);
+  });
+
+  it('the post shows its filter but no category under the account name', async () => {
+    const save = makeSave();
+    const store = makeNightStore(save, { current: postOf({ type: 'pets', filter: 'bw' }) });
+    await show(save, store);
+    const row = screen.getAllByTestId('post-type').at(-1)!;
+    expect(row).toHaveTextContent(/Black & White/);
+    expect(row).not.toHaveTextContent(/Pets/);
   });
 });

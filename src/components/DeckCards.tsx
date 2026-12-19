@@ -1,6 +1,6 @@
 /**
  * The deck on screen: a card tile (category colours + icon, a rarity badge) and the deck view (one grid by
- * category, ads last, with counts that filter; the Feed tab of the night options and between nights)
+ * category, then Black & White posts (they have no category), ads last, with counts that filter; the Feed tab of the night options and between nights)
  * (players never see the word "deck": it's "your feed" on screen).
  */
 import { Pic } from './Pic';
@@ -8,7 +8,7 @@ import { useRef, useState } from 'react';
 import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
-import { deckBySuit } from '../game/deck';
+import { deckBySuit, FILTERS, filterCategory } from '../game/deck';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TAG_MAP } from '../game/content';
 import { DeckCard, SaveData, TypeId } from '../game/types';
@@ -63,10 +63,10 @@ export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card:
  */
 export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save: SaveData; seen?: Set<string>; testID?: string }) {
   const [open, setOpen] = useState<{ card: DeckCard; anchor: Anchor | null } | null>(null);
-  const [only, setOnly] = useState<TypeId | null>(null);
+  const [only, setOnly] = useState<Section | null>(null);
   const [width, setWidth] = useState(340);
   const cell = Math.floor((width - GAP * 3) / 4);
-  const groups = deckBySuit(deck).map((g) => {
+  const groups = feedSections(deck).map((g) => {
     const kept = g.cards.filter((c) => keptArt(c) !== undefined);
     // its own picture first, then posts with layers, then plain ones
     const rest = g.cards.filter((c) => keptArt(c) === undefined);
@@ -76,7 +76,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
   const total = deck.length;
   const keptAll = groups.reduce((a, g) => a + g.kept.length, 0);
   const one = only ? groups.find((g) => g.type === only) : undefined;
-  const sub = one ? `${TYPE_MAP[one.type].label} · ${one.cards.length} posts · ${one.kept.length} with their own picture` : `${total} posts · ${keptAll} with their own picture`;
+  const sub = one ? `${sectionLabel(one.type)} · ${one.cards.length} posts · ${one.kept.length} with their own picture` : `${total} posts · ${keptAll} with their own picture`;
   return (
     <View style={{ gap: 12 }} testID={testID}>
       <Text style={styles.sub} testID={testID ? `${testID}-sub` : undefined}>{sub}</Text>
@@ -84,18 +84,18 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
       <View style={styles.counts}>
         {groups.map((g) => {
           const on = only === g.type;
-          const color = TYPE_MAP[g.type].colors[0][0];
+          const color = sectionColor(g.type);
           return (
             <Pressable
               key={g.type}
               onPress={() => setOnly((o) => (o === g.type ? null : g.type))}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${TYPE_MAP[g.type].label}: ${g.cards.length} posts`}
+              accessibilityLabel={`${sectionLabel(g.type)}: ${g.cards.length} posts`}
               style={[styles.count, { borderColor: on ? color : 'transparent', opacity: !only || on ? 1 : 0.45 }]}
               testID={testID ? `${testID}-count-${g.type}` : undefined}
             >
-              <TypeIcon type={g.type} size={18} color={color} strokeWidth={2.2} />
+              <SectionIcon type={g.type} size={18} color={color} strokeWidth={2.2} />
               <Text style={styles.countN}>{g.cards.length}</Text>
               <Text style={[styles.countKept, g.kept.length ? { color: colors.gold } : null]}>{g.kept.length ? `${g.kept.length} saved` : 'none saved'}</Text>
             </Pressable>
@@ -105,8 +105,8 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
       {/* one grid: each category starts with its icon */}
       <View style={styles.grid} onLayout={(e) => e.nativeEvent.layout.width > 0 && setWidth(e.nativeEvent.layout.width)}>
         {shown.map((g) => [
-          <View key={`head-${g.type}`} style={[styles.head, { width: cell, height: cell * 1.25 }]} accessibilityRole="header" accessibilityLabel={TYPE_MAP[g.type].label} testID={testID ? `${testID}-${g.type}` : undefined}>
-            <TypeIcon type={g.type} size={Math.round(cell * 0.42)} color={TYPE_MAP[g.type].colors[0][0]} strokeWidth={2} />
+          <View key={`head-${g.type}`} style={[styles.head, { width: cell, height: cell * 1.25 }]} accessibilityRole="header" accessibilityLabel={sectionLabel(g.type)} testID={testID ? `${testID}-${g.type}` : undefined}>
+            <SectionIcon type={g.type} size={Math.round(cell * 0.42)} color={sectionColor(g.type)} strokeWidth={2} />
           </View>,
           ...g.cards.map((c) => (
             <FeedPost key={c.id} card={c} size={cell} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
@@ -121,6 +121,25 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
 }
 
 const GAP = 2;
+
+/** A section of Your feed: a category, or 'bw' (Black & White posts: no category) */
+type Section = TypeId | 'bw';
+/** Your feed's sections: the categories (a Black & White post leaves its own), then Black & White, then ads */
+export function feedSections(deck: DeckCard[]): { type: Section; cards: DeckCard[] }[] {
+  const bw = (c: DeckCard) => filterCategory(c.filter) === 'none';
+  const cats = deckBySuit(deck.filter((c) => !bw(c)));
+  const ads = cats.filter((g) => g.type === 'ads');
+  const mono = deck.filter(bw);
+  return [...cats.filter((g) => g.type !== 'ads'), ...(mono.length ? [{ type: 'bw' as const, cards: mono }] : []), ...ads];
+}
+const BW_COLOR = '#d9d9d9';
+const sectionLabel = (t: Section) => (t === 'bw' ? FILTERS.bw.name : TYPE_MAP[t].label);
+const sectionColor = (t: Section) => (t === 'bw' ? BW_COLOR : TYPE_MAP[t].colors[0][0]);
+/** a category's icon; Black & White: its ◐ */
+function SectionIcon({ type, size, color, strokeWidth }: { type: Section; size: number; color: string; strokeWidth: number }) {
+  if (type !== 'bw') return <TypeIcon type={type} size={size} color={color} strokeWidth={strokeWidth} />;
+  return <Text style={{ color, fontSize: size * 0.95, lineHeight: size * 1.1, fontWeight: '900' }}>{FILTERS.bw.glyph}</Text>;
+}
 
 /** Your feed's icon: a profile grid (the rail button under Like, the week screen's button) */
 export const FEED_ICON: IconName = 'grid';

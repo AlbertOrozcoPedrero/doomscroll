@@ -13,7 +13,7 @@ import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
-import { FILTERS, SEALS } from '../game/deck';
+import { FILTERS, filterCategory, SEALS } from '../game/deck';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
@@ -415,7 +415,8 @@ function PostCardBase(p: Props) {
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
           <View style={styles.categoryRow} testID="post-type">
-            <TypeChip type={post.type} large center iconOnly={false} />
+            {/* (a Black & White post has no category: only its filter) */}
+            {filterCategory(post.filter) !== 'none' && <TypeChip type={post.type} large center iconOnly={false} />}
             {post.filter && <FilterChip filter={post.filter} />}
             {post.tags.filter((t) => t !== post.seal).map((t) => (
               <TagChip key={t} tag={t} small center />

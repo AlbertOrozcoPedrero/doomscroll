@@ -259,6 +259,34 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     // 13 black sesame and dragon fruit soft-serve
     'black sesame x dragon fruit. 11/10. i melted 🍦',
   ],
+  bianca: [
+    // 1 wood-fired pizza out of the oven
+    'out of the fire and straight into your heart. mamma mia',
+    // 2 cracking eggs into the flour well
+    'flour, eggs, my two hands. that\'s the whole recipe',
+    // 3 twirling spaghetti toward you
+    'open wide, i made too much again 😘',
+    // 4 giant tiramisu, first spoonful
+    'the first spoon of tiramisu is the best. it\'s yours',
+    // 5 terrace at sunset, big dish for friends
+    'nobody leaves this table hungry. nobody.',
+    // 6 three scoops of gelato melting
+    'raspberry, pistachio, strawberry. eat fast, it\'s melting!',
+    // 7 piping ricotta into cannoli
+    'filled to order, like nonna taught me',
+    // 8 dimpling focaccia from above
+    'poke, poke, olive oil, rosemary. repeat forever',
+    // 9 singing into the wooden spoon
+    'the sauce needs an aria. the neighbours disagree 🎶',
+    // 10 sniffing basil at the market
+    'smell this basil and tell me love isn\'t real',
+    // 11 ragù cooking since dawn
+    'ragù since 6am. patience is an ingredient',
+    // 12 asleep after the feast
+    'fed fourteen people. taking a tiny nap. don\'t wake me',
+    // 13 pink lemon cake and two espressos
+    'lemon cake, two espressos. one is for you 😉',
+  ],
   // travel
   lena: [
     // 1 Norwegian fjord, legs dangling
