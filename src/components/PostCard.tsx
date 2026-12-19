@@ -1,10 +1,12 @@
 import { boxFill } from './boxFill';
+import { Pic } from './Pic';
 import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { Children, memo, ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, GestureResponderEvent, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { POST_ART } from './postArt.generated';
-import { artPick } from '../game/postArt';
+import { Animated, GestureResponderEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PICS } from './postArt.generated';
+import { Face, GIRL_CUT } from './GirlFace';
+import type { GiftGirl } from '../game/giftShop';
 import { FEED_ICON } from './DeckCards';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
@@ -16,10 +18,8 @@ import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './F
 import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
 import { MINIGAME_MAP } from '../game/minigames';
-import { Combo, Post, Step } from '../game/types';
-import { breakdownLines, lineText } from '../game/breakdown';
-import { usePrefs } from '../state/prefs';
-import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
+import { Combo, Post } from '../game/types';
+import type { ViewRef } from './Popover';
 import { colors, fmt } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ViewsMeter } from './Views';
@@ -55,18 +55,9 @@ interface Props {
   feedCount?: { left: number; total: number };
 }
 
-/** Which of its category's pictures the post shows: the one it kept, else its slot in tonight's pile (undefined: none) */
-export function postArtIndex(post: Pick<Post, 'art' | 'pic' | 'type'>): number | undefined {
-  const count = POST_ART[post.type]?.length ?? 0;
-  if (!count) return undefined;
-  if (post.pic !== undefined) return post.pic % count;
-  return post.art ? artPick(post.art, post.type, count) : undefined;
-}
-
-/** The post's background picture (none: no slot, or no pictures yet) */
-export function postArt(post: Pick<Post, 'art' | 'pic' | 'type'>): number | undefined {
-  const i = postArtIndex(post);
-  return i === undefined ? undefined : POST_ART[post.type]![i];
+/** The post's background picture (none: no picture, the plain gradient) */
+export function postArt(post: Pick<Post, 'pic'>): number | undefined {
+  return post.pic ? PICS[post.pic] : undefined;
 }
 
 const RAIL_W = 48;
@@ -107,96 +98,21 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
   );
 }
 
-const LEADER = '·'.repeat(80);
-
-function Breakdown({ steps, hits }: { steps: Step[]; hits: Combo[] }) {
-  const lines = breakdownLines(steps, hits);
-  return (
-    <View style={styles.breakdown}>
-      {lines.map((l, i) => (
-        // one flowing line: "⚡ If the next post is [Pets]: Mult ×2 (+2)"
-        <View key={i} style={styles.bRow}>
-          <SourceLine line={l} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** One breakdown line */
-function SourceLine({ line }: { line: ReturnType<typeof breakdownLines>[number] }) {
-  return <RichText size={13} color="rgba(255,255,255,0.92)" text={lineText(line)} iconTypes />;
-}
-
-/** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
-
-/** "❤️ Like ·········· 5 → +14 🧠"  (base value dimmed, then what it actually gives) */
-function ValueRow({ icon, fill, label, value, base, steps, expanded, hits = [], showHitMark = false, markTestID = 'combo-hit' }: { hits?: Combo[]; showHitMark?: boolean; markTestID?: string; icon: IconName; fill?: string; label: string; value: number; base: number; steps: Step[]; expanded: boolean }) {
-  return (
-    <View>
-      <View style={styles.valueRow}>
-        <View style={styles.effectIcon}>
-          <Icon name={icon} size={20} fill={fill} />
-        </View>
-        <Text style={styles.effectLabel}>{label}</Text>
-        {/* combos that landed on this post: one bolt, or "N ⚡" — at least one dot after the label */}
-        {showHitMark && hits.length > 0 && (
-          <View style={styles.hitMark} testID={markTestID}>
-            <Text style={styles.hitDot}>·</Text>
-            {hits.length > 1 && <Text style={styles.hitCount}>{hits.length}</Text>}
-            <Icon name="bolt" size={16} color={colors.dopamine} fill={colors.dopamine} />
-          </View>
-        )}
-        {/* dotted leader: a long line of dots clipped by its box (same on iOS and web) */}
-        <View style={styles.leaderBox}>
-          <Text style={styles.leader}>{LEADER}</Text>
-        </View>
-        <View style={styles.valueBox}>
-          {base !== value && (
-            <>
-              <Text style={styles.baseValue}>{fmt(base)}</Text>
-              {/* drawn arrow: sits exactly on the row's centre line */}
-              <Icon name="arrow" size={14} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />
-            </>
-          )}
-          <Text style={[styles.effectValue, { color: value >= 0 ? colors.dopamine : colors.danger }]}>{fmt(value)}</Text>
-          <Brain size={20} />
-        </View>
-      </View>
-      {expanded && <Breakdown steps={steps} hits={hits} />}
-    </View>
-  );
-}
-
-
-
 /**
- * One box of the effects bento (Seen / Like), stacked one under the other: tinted in its action's
- * colour, on one line the icon and name, a linked effect it starts (its combo, the share's next post), and
- * the 🧠 on the right. A combo that landed: a bolt after the name. Under the line: its own extras, and (with
- * the maths shown) a tap opens its own breakdown.
+ * One box of the effects bento (Seen / Like): tinted in its action's colour, on one line the icon and name,
+ * a linked effect it starts (its combo, the share's next post), and the 🧠 on the right. A combo that
+ * landed: a bolt after the name. Under the line: its own extras.
  */
 function StatBox({
-  icon, label, value, base, done, tint, hits = [], link, steps, children, testID, tilt = 0,
+  icon, label, value, done, tint, hits = [], link, children, testID, tilt = 0,
 }: {
-  icon: IconName; label: string; value: number; base?: number; done: boolean; tint: string; hits?: Combo[]; link?: React.ReactNode;
+  icon: IconName; label: string; value: number; done: boolean; tint: string; hits?: Combo[]; link?: React.ReactNode;
   /** a sticker's slight tilt (deg) */
   tilt?: number;
-  /** the maths shown: tapping the box opens its breakdown in a popover */
-  steps?: Step[]; children?: React.ReactNode; testID?: string;
+  children?: React.ReactNode; testID?: string;
 }) {
-  const size = useRef({ w: 0, h: 0 });
-  const ref = useRef<ViewRef>(null);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
-  const canOpen = !!steps?.length;
   return (
-    <Pressable
-      disabled={!canOpen}
-      ref={ref}
-      onPress={(e) => (anchor ? setAnchor(null) : anchorFor(e, ref, size.current, setAnchor))}
-      onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: done ? '#ffffff' : 'rgba(255,255,255,0.78)', transform: [{ rotate: `${anchor ? 0 : tilt}deg` }] }, anchor && styles.statBoxOpen]} testID={testID}>
-      {/* (the line takes no touches: a tap lands on the box itself, so the popover knows where the box is) */}
+    <View style={[styles.statBox, { backgroundColor: boxFill(tint), borderColor: done ? '#ffffff' : 'rgba(255,255,255,0.78)', transform: [{ rotate: `${tilt}deg` }] }]} testID={testID}>
       <View style={styles.statLine} pointerEvents="none">
         <Icon name={icon} size={16} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
         <Text style={[styles.statLabel, { color: tint }]} numberOfLines={1}>{label}</Text>
@@ -207,35 +123,16 @@ function StatBox({
           </View>
         )}
         <View style={{ flex: 1 }} />
-        {base !== undefined && base !== value && (
-          <>
-            <Text style={styles.baseValue}>{fmt(base)}</Text>
-            <Icon name="arrow" size={13} color="rgba(255,255,255,0.65)" strokeWidth={2.4} />
-          </>
-        )}
         <OutlinedText style={[styles.statNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} stroke={2}>{fmt(value)}</OutlinedText>
         <Brain size={17} />
-        {/* it opens (the maths): an arrow like the tonight tile's, up while open */}
-        {canOpen && (
-          <View style={{ marginLeft: 2, transform: [{ rotate: anchor ? '-90deg' : '90deg' }] }} testID={`${testID}-arrow`}>
-            <Icon name="arrow" size={13} color={tint} shadow={false} />
-          </View>
-        )}
       </View>
       {/* the linked effect it starts, in full, on its own line */}
       {!!link && <View style={styles.statLinkLine} pointerEvents="none">{link}</View>}
       {/* its extras (only when there are some: an empty one would add a gap at the bottom) */}
       {Children.toArray(children).length > 0 && <View pointerEvents="box-none">{children}</View>}
-      {canOpen && (
-        // hangs off the box, in the box's own colours
-        <Popover anchor={anchor} onClose={() => setAnchor(null)} color={boxFill(tint, 'fa')} border="#ffffff" attached framed testID={`${testID}-maths`}>
-          <Breakdown steps={steps!} hits={hits} />
-        </Popover>
-      )}
-    </Pressable>
+    </View>
   );
 }
-
 
 /** Full-screen post, Instagram Reels layout. */
 function PostCardBase(p: Props) {
@@ -294,11 +191,6 @@ function PostCardBase(p: Props) {
     } else lastTap.current = now;
   };
 
-  const viewSteps = post.viewSteps ?? [];
-  const likeSteps = post.likeSteps ?? [];
-  const layout = usePrefs((pr) => pr.effectsLayout);
-  const showCalc = usePrefs((pr) => pr.calcMode) === 'show';
-  const [breakdown, setBreakdown] = useState(false);
 
   // Linked lines sit right under the row they belong to (Seen / Like); status lines go last.
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
@@ -306,11 +198,8 @@ function PostCardBase(p: Props) {
   const seenExtras: Extra[] = [];
   const likeExtras: Extra[] = [];
   const statusExtras: Extra[] = [];
-  // linked effects (a combo the post starts): in the bento they sit on their box's line;
-  // in the classic box they're lines under their row
-  if (layout === 'box' && post.seenCombo) seenExtras.push({ icon: 'link', node: <ComboText combo={post.seenCombo} size={14} iconTypes /> });
-  if (layout === 'box' && interactive && post.combo) likeExtras.push({ icon: 'link', node: <ComboText combo={post.combo} size={14} iconTypes /> });
-  // (streaks: shown as badges beside the post's big icon, see StreakFire; the breakdown lists their steps)
+  // (linked effects, a combo the post starts, sit on their box's line)
+  // (streaks: shown as badges beside the post's big icon, see StreakFire)
   // its filter: what it does (and what Sparkle's luck gave)
   if (post.filter) {
     const f = FILTERS[post.filter];
@@ -349,7 +238,7 @@ function PostCardBase(p: Props) {
           {/* anime art in the category's colours, tinted a little more so the category still reads at a glance */}
           {art !== undefined && (
             <>
-              <Image source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" testID="post-art" />
+              <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} testID="post-art" />
               <LinearGradient colors={[`${post.colors[0]}26`, `${post.colors[1]}40`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             </>
           )}
@@ -434,7 +323,7 @@ function PostCardBase(p: Props) {
         {!promo && (
           // The box never grows past the right-column buttons: past that its content scrolls
           // (a drag that starts on it then scrolls it instead of swiping to the next post).
-          <View style={[styles.effects, layout === 'bento' && styles.effectsBare, { width: width - 24, maxHeight: boxMax }]}>
+          <View style={[styles.effects, styles.effectsBare, { width: width - 24, maxHeight: boxMax }]}>
           <ScrollView
             // flexShrink lets the ScrollView be squeezed by the box's maxHeight (otherwise it
             // grows to its content, gets clipped, and has nothing to scroll)
@@ -454,25 +343,22 @@ function PostCardBase(p: Props) {
             {(() => {
               const hits = post.hitCombos ?? [];
               const likeHits = hits.filter((c) => !c.add);
-              // the maths shown: what you actually get (base → total, tap to see why); hidden: what the post itself gives
-              const seenVal = showCalc ? post.viewReward : post.ownView ?? post.viewReward;
-              const likeVal = showCalc ? post.likeReward : post.ownLike ?? post.likeReward;
-              const seenBase = showCalc ? post.baseView ?? post.viewReward : seenVal;
-              const likeBase = showCalc ? post.baseLike ?? post.likeReward : likeVal;
-              if (layout === 'bento') {
-                const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
+              // what the post itself gives (the maths behind what you actually get isn't shown)
+              const seenVal = post.ownView ?? post.viewReward;
+              const likeVal = post.ownLike ?? post.likeReward;
+              const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
                 return (
                   <View style={styles.bento}>
                     {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
                     <View style={styles.statRow}>
                       <View style={styles.statHalf}>
-                        <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} base={seenBase} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} steps={showCalc ? viewSteps : undefined} testID="box-seen">
+                        <StatBox icon="eye" label="Seen" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={seenVal} done={post.seen} hits={hits} link={comboLink(post.seenCombo)} testID="box-seen">
                           {extras(seenExtras, true)}
                         </StatBox>
                       </View>
                       {interactive && (
                         <View style={styles.statHalf}>
-                          <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} base={likeBase} done={post.liked} hits={likeHits} link={comboLink(post.combo)} steps={showCalc ? likeSteps : undefined} testID="box-like">
+                          <StatBox icon="heart" label="Like" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={likeVal} done={post.liked} hits={likeHits} link={comboLink(post.combo)} testID="box-like">
                             {extras(likeExtras, true)}
                           </StatBox>
                         </View>
@@ -482,25 +368,6 @@ function PostCardBase(p: Props) {
                     {p.activeTile}
                   </View>
                 );
-              }
-              // the classic box: a row each, extras under it, "tap to see why" opens every row's maths
-              return (
-                <>
-                  <ValueRow icon="eye" fill={post.seen ? ICON_COLOR.eye : undefined} hits={hits} showHitMark label="Seen" value={seenVal} base={seenBase} steps={viewSteps} expanded={showCalc && breakdown} />
-                  {extras(seenExtras, true)}
-                  {interactive && (
-                    <>
-                      <ValueRow icon="heart" fill={post.liked ? ICON_COLOR.heart : undefined} label="Like" hits={likeHits} showHitMark={likeHits.length > 0} markTestID="combo-hit-like" value={likeVal} base={likeBase} steps={likeSteps} expanded={showCalc && breakdown} />
-                      {extras(likeExtras, true)}
-                    </>
-                  )}
-                  {showCalc && viewSteps.length + likeSteps.length > 0 && (
-                    <Pressable onPress={() => { setBreakdown(!breakdown); }} hitSlop={8} style={{ alignSelf: 'center' }} testID="effects-why">
-                      <Text style={styles.why}>{breakdown ? '▴ hide breakdown' : 'ⓘ tap to see why'}</Text>
-                    </Pressable>
-                  )}
-                </>
-              );
             })()}
             {extras(statusExtras)}
           </View>
@@ -537,8 +404,9 @@ function PostCardBase(p: Props) {
         {/* its hashtag (seal), a sticker right over the account name */}
         {post.seal && !promo && <HashtagSticker seal={post.seal} />}
         <View style={styles.channelRow}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{post.avatar}</Text>
+          {/* her post: her face (a post with no girl's picture keeps its channel's emoji) */}
+          <View style={styles.avatar} testID={post.girl ? `post-avatar-${post.girl}` : undefined}>
+            {post.girl && post.girl in GIRL_CUT ? <Face who={post.girl as GiftGirl} size={31} /> : <Text style={styles.avatarText}>{post.avatar}</Text>}
           </View>
           <Text style={styles.handle} numberOfLines={1}>
             {interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored'}
@@ -598,7 +466,6 @@ const styles = StyleSheet.create({
   effectsBare: { backgroundColor: 'transparent', borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0, shadowOpacity: 0 },
   statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
-  statBoxOpen: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   statHalf: { flex: 1, minWidth: 0 },
   // a sticker: thick white border, round corners, a hard drop shadow
@@ -616,13 +483,10 @@ const styles = StyleSheet.create({
   leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
   baseValue: { color: 'rgba(255,255,255,0.6)', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  why: { color: 'rgba(255,255,255,0.6)', fontSize: 12, textAlign: 'center', marginTop: 4, textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
   // starts where the linked-effect icons start (so ⚡ and 🔗 line up)
-  breakdown: { gap: 4, marginTop: 4, marginBottom: 4, paddingLeft: 9 },
-  bRow: { alignSelf: 'stretch' }, // column parent: the wrapping line gets the full width (a row parent made iOS wrap early)
   hitCount: { color: colors.dopamine, fontWeight: '900', fontSize: 14 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   effectValue: { fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
@@ -647,7 +511,7 @@ const styles = StyleSheet.create({
   railCount: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 2, ...shadow },
   bottom: { position: 'absolute', left: 0, right: RAIL_W + 8, bottom: 0, paddingHorizontal: 14, gap: 8 },
   channelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
+  avatar: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
   avatarText: { fontSize: 18 },
   handle: { color: '#fff', fontWeight: '800', fontSize: 15, flexShrink: 1, ...shadow },
   caption: { color: '#fff', fontSize: 14, ...shadow },

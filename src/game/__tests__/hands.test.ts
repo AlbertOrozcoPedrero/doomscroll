@@ -301,7 +301,7 @@ describe('hands in a night', () => {
   });
 });
 
-describe('handOfPosts (the animation lab)', () => {
+describe('handOfPosts', () => {
   const P = (id: string, type: TypeId, liked = false): ChainPost => ({ id, type, seen: 4, ...(liked ? { liked: true, like: 6 } : {}) });
   it('posts seen in a row, then a break: the hand they make', () => {
     expect(handOfPosts([P('a', 'pets'), P('b', 'pets')])?.id).toBe('double');

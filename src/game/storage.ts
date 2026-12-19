@@ -5,6 +5,7 @@ import { newRun, newSave } from './economy';
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { SaveData } from './types';
 import { PACK_MAP } from './shop';
+import { picFromIndex } from './postArt';
 
 const KEY = 'doomscroll/save/v3';
 
@@ -47,10 +48,14 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
   });
 }
 
-/** Drops packs, friends and objects the game doesn't have */
+/** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
 function withoutUnknownCards(s: SaveData): SaveData {
   return {
     ...s,
+    deck: (s.deck ?? []).map(({ pic, ...c }) => {
+      const id = pic === undefined ? undefined : picFromIndex(c.type, pic);
+      return id ? { ...c, pic: id } : c;
+    }),
     friends: (s.friends ?? []).filter((id) => FRIEND_MAP[id]),
     objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
     openPack: s.openPack && PACK_MAP[s.openPack.pack.id] ? s.openPack : s.openPack?.pack.id === 'prize' ? s.openPack : null,

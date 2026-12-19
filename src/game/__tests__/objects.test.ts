@@ -50,8 +50,10 @@ describe('using an object on the post on screen', () => {
     expect(used.earned).toBe(ref.earned);
     expect(used.chain).toEqual(ref.chain);
     expect(used.hands?.length ?? 0).toBe(ref.hands?.length ?? 0);
-    // the card keeps it (Tarot style)
-    expect(used.deck!.find((c) => c.id === card)).toEqual(had.deck.find((c) => c.id === card));
+    // the card keeps it (Tarot style), and the picture it was showing (postArt.ts)
+    const { pic, ...kept } = used.deck!.find((c) => c.id === card)!;
+    expect(kept).toEqual(had.deck.find((c) => c.id === card));
+    if (n.posts[n.index].pic) expect(pic).toBe(n.posts[n.index].pic);
   });
 
   it('the card keeps it after the night is banked', () => {

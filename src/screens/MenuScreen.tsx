@@ -1,6 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
-import { MinigamesScreen } from './MinigamesScreen';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
 import { nightTarget } from '../game/engine';
@@ -11,14 +10,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
-import { NumbersScreen } from './NumbersScreen';
-import { AnimationLabScreen } from './AnimationLabScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
-import { HowToPlay } from '../components/HowToPlay';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
@@ -34,27 +30,19 @@ interface Props {
   onAbandon: () => void;
   /** Practice a location event (a throwaway night where it happens right away) */
   onPracticeEvent?: (id: string) => void;
-  /** Try the shop's stages with 99999 clout (a throwaway run) */
-  onPracticeShop?: () => void;
   /** Coming back from a practice night: open the Events screen on this event ('' = the first) */
   openEvents?: string;
 }
 
 /** Title screen: Continue · New run · Settings. */
-export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onPracticeEvent, onPracticeShop, openEvents }: Props) {
-  const [howTo, setHowTo] = useState(false);
+export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon, onPracticeEvent, openEvents }: Props) {
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
   const [pickDifficulty, setPickDifficulty] = useState(false);
-  // practice minigames: a full screen like New run
-  const [games, setGames] = useState(false);
   // every upgrade and boss, with filters
   const [collection, setCollection] = useState(false);
-  const [numbers, setNumbers] = useState(false);
-  // the animation lab: hand scoring and the feed's effects, replayed on their own
-  const [anims, setAnims] = useState(false);
   // every picture in the game, by category and girl
   const [gallery, setGallery] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
@@ -64,7 +52,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
   return (
     <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
-      <MenuWall paused={pickDifficulty || games || events || collection || anims || gallery} />
+      <MenuWall paused={pickDifficulty || events || collection || gallery} />
       <View style={styles.logoWrap}>
         <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
@@ -84,63 +72,25 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label} · {locationOf(save).name}</Text>
         </Pressable>
         <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setHowTo(true)} testID="menu-how-to-play">
-            <Icon name="question" size={22} />
-            <Text style={styles.btnTextSm}>How to play</Text>
-          </Pressable>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setCollection(true)} testID="menu-collection">
             <Icon name="grid" size={22} />
             <Text style={styles.btnTextSm}>Collection</Text>
-          </Pressable>
-        </View>
-        {/* testing corner: minigames and location events on their own */}
-        <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setGames(true)} testID="menu-minigames">
-            <Icon name="gamepad" size={22} />
-            <Text style={styles.btnTextSm}>Minigames</Text>
-          </Pressable>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setEvents(true)} testID="menu-events">
-            <Icon name="burst" size={24} />
-            <Text style={styles.btnTextSm}>Events</Text>
-          </Pressable>
-        </View>
-        <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setNumbers(true)} testID="menu-numbers">
-            <Icon name="chart" size={22} />
-            <Text style={styles.btnTextSm}>Numbers</Text>
-          </Pressable>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setSettings(true)} testID="menu-settings">
-            <Icon name="gear" size={22} />
-            <Text style={styles.btnTextSm}>Settings</Text>
-          </Pressable>
-        </View>
-        <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setAnims(true)} testID="menu-animations">
-            <Icon name="bolt" size={22} />
-            <Text style={styles.btnTextSm}>Animations</Text>
           </Pressable>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setGallery(true)} testID="menu-gallery">
             <Icon name="camera" size={22} />
             <Text style={styles.btnTextSm}>Gallery</Text>
           </Pressable>
-          {/* (testing) the morning shop's stages with 99999 clout; your run is kept aside */}
-          {onPracticeShop && (
-            <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={onPracticeShop} testID="menu-shop-test">
-              <Icon name="bag" size={22} />
-              <Text style={styles.btnTextSm}>Shop test</Text>
-            </Pressable>
-          )}
         </View>
+        <Pressable style={[styles.btn, styles.secondary, styles.btnRow]} onPress={() => setSettings(true)} testID="menu-settings">
+          <Icon name="gear" size={22} />
+          <Text style={styles.btnTextSm}>Settings</Text>
+        </Pressable>
+        {/* hidden for now (the screens are still here): Minigames (MinigamesScreen) and Events (EventsScreen; a practice night comes back to it) */}
       </View>
 
       <IconText style={styles.best}>
         Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
       </IconText>
-
-      <HowToPlay
-        visible={howTo}
-        onClose={() => setHowTo(false)}
-      />
 
       <BottomSheet visible={settings} onClose={() => setSettings(false)} testID="settings">
           <View>
@@ -204,10 +154,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         />
       )}
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
-      {numbers && <NumbersScreen b={runBalance(save)} label={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setNumbers(false)} />}
-      {anims && <AnimationLabScreen onBack={() => setAnims(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
-      {games && <MinigamesScreen b={runBalance(save)} rulesLabel={`${DIFFICULTIES[save.difficulty].label} · ${locationOf(save).name}`} onBack={() => setGames(false)} />}
 
       {/* New run: difficulty + location, full screen (not a drawer) */}
       {pickDifficulty && (

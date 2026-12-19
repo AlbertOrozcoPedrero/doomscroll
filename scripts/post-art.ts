@@ -21,6 +21,8 @@ import path from 'path';
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets/posts');
 const REGISTRY = path.join(ROOT, 'src/components/postArt.generated.ts');
+/** the same list as picture ids (<girl>-<n>), for the game itself (which picture a post shows, whose post it is) */
+const CATALOG = path.join(ROOT, 'src/game/artIds.generated.ts');
 
 /** The category's colours (content.ts → colors), said in words so the model keeps to them */
 const PALETTE: Record<string, string> = {
@@ -123,7 +125,7 @@ export const GIRLS: Record<string, Girl> = {
   bianca: {
     name: 'Bianca',
     category: 'food',
-    look: 'an adult woman in her twenties with olive skin, dark wavy hair in a messy bun under a pink bandana, warm brown eyes, a beauty mark by her lip and a smudge of flour on one cheek; tall, full curves, strong hands; signature outfit: a pink gingham apron over a white top, rolled sleeves, a little gold leaf necklace, a wooden spoon in her pocket',
+    look: 'an adult woman in her twenties with olive skin, dark wavy hair in a messy bun under a pink bandana, warm brown eyes, a beauty mark by her lip and a clean face (no flour on her cheeks); tall and slim, a slender, willowy figure with narrow shoulders and hips, strong hands; signature outfit: a pink gingham apron over a white top, rolled sleeves, a little gold leaf necklace, a wooden spoon in her pocket',
     personality: 'a dramatic home cook who sings opera while kneading, feeds everyone until they beg her to stop, and is offended by pineapple on pizza',
     expressions: 'singing with her eyes closed, mock outrage, warm laugh',
     tone: 'Playful-flirty (a wink over the wooden spoon, blowing a kiss to the pizza); tasteful, never explicit, never composed around her chest or backside.',
@@ -305,12 +307,16 @@ const IMG = /\.(jpe?g|png|webp)$/i;
 
 function writeRegistry() {
   const lines: string[] = [];
+  const idLines: string[] = [];
+  const picLines: string[] = [];
   // each girl's pictures (<girl>-<n>.jpg), wherever they are: her selfies in the shop's gift chat
   const byGirl: Record<string, string[]> = {};
   for (const type of [...new Set(Object.values(SETS).map((x) => x.type))]) {
     const dir = path.join(OUT, type);
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => IMG.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
     if (files.length) lines.push(`  ${type}: [\n${files.map((f) => `    require('../../assets/posts/${type}/${f}'),`).join('\n')}\n  ],`);
+    if (files.length) idLines.push(`  ${type}: [${files.map((f) => `'${f.replace(IMG, '')}'`).join(', ')}],`);
+    for (const f of files) picLines.push(`  '${f.replace(IMG, '')}': require('../../assets/posts/${type}/${f}'),`);
     for (const f of files) {
       const girl = /^([a-z]+)-\d+\./.exec(f)?.[1];
       if (girl) (byGirl[girl] ??= []).push(`    require('../../assets/posts/${type}/${f}'),`);
@@ -325,8 +331,20 @@ export const POST_ART: Partial<Record<TypeId, number[]>> = {${lines.length ? `\n
 
 /** Each girl's pictures (<girl>-<n> in any category) */
 export const GIRL_ART: Record<string, number[]> = {${girlLines.length ? `\n${girlLines.join('\n')}\n` : ''}};
+
+/** Every picture by its id (<girl>-<n>, game/artIds.generated.ts) */
+export const PICS: Record<string, number> = {${picLines.length ? `\n${picLines.join('\n')}\n` : ''}};
 `;
   fs.writeFileSync(REGISTRY, body);
+  fs.writeFileSync(
+    CATALOG,
+    `// Made by scripts/post-art.ts (--index). Don't edit by hand.
+import { TypeId } from './types';
+
+/** Each category's pictures by id (<girl>-<n>, assets/posts/<category>/), in the same order as POST_ART */
+export const ART_IDS: Partial<Record<TypeId, string[]>> = {${idLines.length ? `\n${idLines.join('\n')}\n` : ''}};
+`,
+  );
   console.log(`registry: ${lines.length} categories → ${path.relative(ROOT, REGISTRY)}`);
 }
 

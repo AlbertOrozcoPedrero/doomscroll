@@ -1,14 +1,15 @@
 /**
- * How a post's filter, rarity and hashtag look on its picture (the feed: PostCard, on posts with a picture;
- * the animation lab's Post page). Each one keeps to its own place:
+ * How a post's filter, rarity and hashtag look on its picture (the feed: PostCard, on posts with a picture).
+ * Each one keeps to its own place:
  *   filter   changes the picture (FilterLayer, over the art; a small name badge top-left)
  *   rarity   changes the frame (RarityFrame, at the screen's edge: Hyped gold / Trending ice / Viral rainbow,
  *            and Viral's holo foil on the picture: ViralFoil, Skia)
- *   hashtag  lives in the caption (HashtagSticker) or as a stamp on the art (HashtagStamp)
+ *   hashtag  lives in the caption (HashtagSticker)
  * Black & White uses blend modes (React Native 0.77+ / the web).
  */
+import { Pic } from './Pic';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Image, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Animated, Easing, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient as LG } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop, LinearGradient } from 'react-native-svg';
 import { FILTERS, SEALS } from '../game/deck';
@@ -124,7 +125,7 @@ export function FilterLayer({
   const self = (mode: ViewStyle['mixBlendMode'], opacity: number) =>
     art !== undefined ? (
       <View style={[StyleSheet.absoluteFill, { mixBlendMode: mode, opacity }]}>
-        <Image source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} resizeMode="cover" />
+        <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
       </View>
     ) : null;
   const tone = (mode: ViewStyle['mixBlendMode'], color: string, opacity = 1) => <View style={[StyleSheet.absoluteFill, { backgroundColor: color, mixBlendMode: mode, opacity }]} />;
@@ -267,23 +268,6 @@ export function HashtagSticker({ seal }: { seal: SealId }) {
   );
 }
 
-/** B: the hashtag as an ink stamp on the art */
-export function HashtagStamp({ seal, style }: { seal: SealId; style?: ViewStyle }) {
-  const c = SEAL_COLOR[seal].bg;
-  const words = SEALS[seal].name.toUpperCase().split(' ');
-  return (
-    <View style={[styles.stamp, { borderColor: c }, style]} pointerEvents="none" testID={`look-stamp-${seal}`}>
-      <View style={[styles.stampInner, { borderColor: c }]}>
-        {words.map((w, i) => (
-          <Text key={i} style={[styles.stampText, { color: c }]} numberOfLines={1} adjustsFontSizeToFit>
-            {i === 0 ? `#${w}` : w}
-          </Text>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   marker: { position: 'absolute', width: 0, height: 0 },
   twinkle: {
@@ -331,23 +315,4 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   stickerText: { fontFamily: FONT.black, fontSize: 14 },
-  stamp: {
-    position: 'absolute',
-    width: 86,
-    height: 86,
-    borderRadius: 43,
-    borderWidth: 3.5,
-    padding: 4,
-    transform: [{ rotate: '-14deg' }],
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  stampInner: {
-    flex: 1,
-    borderRadius: 40,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  stampText: { fontFamily: FONT.black, fontSize: 11, lineHeight: 13 },
 });

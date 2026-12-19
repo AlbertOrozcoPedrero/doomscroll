@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, IconName, IconText } from './Icons';
-import { ActiveBanner } from './ActiveEffects';
 import { FriendsBar } from './FriendsBar';
 import { ObjectsBar } from './ObjectsBar';
 import { moveFriend } from '../game/friends';
@@ -42,13 +41,8 @@ interface Props {
   clout?: number;
   night: NightState;
   topInset: number;
-  /** opens / closes the active-effects dropdown */
-  onActive: () => void;
-  activeOpen?: boolean;
-  /** the HUD's real height (status bar, sleep bar, title and the banner row): posts start below it */
+  /** the HUD's real height (status bar, sleep bar, title): posts start below it */
   onHeight?: (h: number) => void;
-  /** bento layout: the 'what's active' banner lives in the post's bento instead */
-  hideBanner?: boolean;
   /** 🧠 to show (hands still flying in aren't counted yet); default night.earned */
   earnedShown?: number;
   /** bumps when a hand's total lands in the counter (it pulses) */
@@ -64,7 +58,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 /** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 
-export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onActive, activeOpen = false, onHeight, hideBanner = false, earnedShown, pulse = 0, earnedRef }: Props) {
+export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -129,12 +123,6 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectW
       {/* the friends bar (where the title was) */}
       <FriendsBar friends={friends} onMove={onMoveFriend} />
 
-      {/* What's active this week / tonight: a full-width banner right above the effects box (tap = dropdown) */}
-      {!hideBanner && (
-        <View style={styles.chips} pointerEvents="box-none">
-          <ActiveBanner night={night} open={activeOpen} onToggle={onActive} />
-        </View>
-      )}
     </View>
   );
 }

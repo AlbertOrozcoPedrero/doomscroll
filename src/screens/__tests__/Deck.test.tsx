@@ -150,7 +150,7 @@ describe('clout at night', () => {
 describe('Your feed: one grid, counts that filter, kept pictures', () => {
   it('each category starts with its icon; a post with its own picture comes first; a count shows only its category', async () => {
     const save = makeSave();
-    const deck = edit(edit(save.deck, ['fitness-3'], { rarity: 'viral', pic: 2 }), ['fitness-1'], { seal: 'duet' });
+    const deck = edit(edit(save.deck, ['fitness-3'], { rarity: 'viral', pic: 'freya-2' }), ['fitness-1'], { seal: 'duet' });
     const store = makeNightStore(save, { deck }, { overlay: 'options' });
     await show(save, store);
     const fitness = deck.filter((c) => c.type === 'fitness').length;

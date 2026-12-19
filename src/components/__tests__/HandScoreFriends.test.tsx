@@ -22,7 +22,7 @@ async function until(done: () => boolean, max = 6000) {
 it('the card shows its own +6 first; @pets.seen.4 fires (its avatar pulses) and the card reads +10; then it scores', async () => {
   const fired = () => useFriendPulse.getState().count['pets.seen.4'] ?? 0;
   const before = fired();
-  await render(<HandScoreLayer queue={[hand]} to={{ x: 0, y: 0 }} screenW={400} look="burst" onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
+  await render(<HandScoreLayer queue={[hand]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
   // the cards are in and the line is up, before any card scores
   await until(() => !!screen.queryByTestId('hand-score-chip-0-seen'));
   expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+6$/);

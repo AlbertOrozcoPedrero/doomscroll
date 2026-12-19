@@ -14,7 +14,7 @@ import { deckCardAt, deckPosition, filterCategory, filterLabel, FILTERS, postIs,
 import { rollGiftPack } from './shop';
 import { chainStep, closeChain, duetId, HandScore, HandShape, likeInChain, scoreHand } from './hands';
 import { editionOps, editionOwnMult, filterOps, retriggerOps, runStages, ScoreOp, sealOps, streakOps } from './scoring';
-import { artSlot, keepPic, keptPics } from './postArt';
+import { artSlot, keepPic, keptPics, picPost, pickPic, planNightArt } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -605,12 +605,13 @@ function replaySeen(ctx: Ctx, night: NightState, change: (p: Post) => Post, card
 /**
  * Use an object on the post on screen: it gets the object's rarity, hashtag or filter (its deck card too, so it
  * keeps it), and is scored again. The caller takes the object out of your bar. Unchanged if it can't be used.
- * `pic`: the picture the post is showing (the screen knows the pictures): if this is its first layer, the post keeps it.
+ If this is its first layer, the post keeps the picture it's showing for the rest of the run.
  */
-export function applyObject(ctx: Ctx, night: NightState, objectId: string, pic?: number): NightState {
+export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
   const o = OBJECT_MAP[objectId];
-  let kept: number | undefined;
+  const pic = night.posts[night.index]?.pic;
+  let kept: string | undefined;
   const card = (c: DeckCard) => {
     const next = keepPic(c, giveTo(o.gives, c), pic);
     kept = next.pic;
@@ -621,7 +622,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string, pic?:
   // the post on screen shows the picture its card now keeps
   if (kept !== undefined && next.posts[next.index].pic === undefined) {
     const posts = next.posts.slice();
-    posts[next.index] = { ...posts[next.index], pic: kept };
+    posts[next.index] = withPic(posts[next.index], kept);
     next = { ...next, posts };
   }
   const post = next.posts[next.index];
@@ -690,6 +691,8 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     eventSeq: 0,
     // tonight's copy of the deck (an empty / missing deck = the old random feed)
     ...(save.deck?.length ? { deck: save.deck.map((c) => ({ ...c })) } : {}),
+    // tonight's pictures, decided now: the screen preloads them, and each post is the post of the girl in it
+    art: planNightArt(seed),
   };
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
@@ -748,11 +751,16 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   const post = generatePost(ctx, n, j, { type: card.type, rarity: card.rarity, tags: card.seal ? [card.seal] : [], ...(card.seal ? { seal: card.seal } : {}), ...(card.filter ? { filter: card.filter } : {}), card: card.id });
   if (post.type !== card.type) return post;
   // a post that kept its picture (it has layers) shows it; the others: the card's slot in tonight's pile for its category (no repeats within a pass)
-  if (card.pic !== undefined) return { ...post, pic: card.pic };
   const slot = artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length));
-  if (slot === null) return post;
-  const skip = keptPics(n.deck!, card.type);
-  return { ...post, art: { seed: n.seed, slot, ...(skip.length ? { skip } : {}) } };
+  const pic = card.pic ?? (slot === null ? undefined : pickPic(n.art ?? planNightArt(n.seed), card.type, slot, keptPics(n.deck!, card.type)));
+  return pic ? withPic(post, pic) : post;
+}
+
+/** The post shows this picture: it's her post (her account, her caption for it) */
+export function withPic(post: Post, pic: string): Post {
+  const who = picPost(pic);
+  if (!who) return { ...post, pic };
+  return { ...post, pic, girl: who.girl, user: who.user, ...(who.caption ? { caption: who.caption } : {}) };
 }
 
 function activate(n: NightState, combo: Combo | null, sourceEmoji: string, key: string): ActiveCombo[] {

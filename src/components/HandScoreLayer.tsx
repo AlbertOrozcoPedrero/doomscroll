@@ -10,39 +10,20 @@
  *      cards lift away and the total flies into the dopamine counter (it pulses)
  * ~3 s for a Double, ~4.5 s for a Poker. A tap speeds it up (3×). It never blocks scrolling: only the row
  * takes a tap, the chain keeps building underneath, and new hands wait their turn.
- * `pace` slows it down or speeds it up (the animation lab: 0.5 = half speed).
+ * `pace` slows it down or speeds it up (0.5 = half speed).
  */
-import { ReactElement, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { HAND_NAMES, HAND_RANK, handRuns, HandScore } from '../game/hands';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { HAND_RANK, handRuns, HandScore } from '../game/hands';
 import type { HapticKind } from '../state/nightStore';
 import { useFriendPulse } from '../state/friendPulse';
-import { short } from '../theme';
-import { Brain } from './Icons';
-import { OutlinedText } from './AnimeText';
-import { suitColor } from './HandChips';
-import { ArtOf, LikeBadge, Thumb } from './HandTracker';
-import { BandLook, BurstLook, PanelsLook } from './HandScoreLooks';
+import { ArtOf } from './HandTracker';
+import { BurstLook } from './HandScoreLooks';
 
 /**
- * How a scoring hand looks (they all play the same timeline). The animation lab lets you switch between them;
- * the night plays GAME_SCORE_LOOK.
- *   burst   (the game's) a gacha pull: light rays spin behind, the cards drop in as a fan, the name is a
- *           stamped sticker; numbers fly from the cards into "X 🧠 × N = R 🧠"
- *   cards   the cards slide in mid-screen over the dimmed post (the first look)
- *   band    an anime band: a tilted strip with speed lines sweeps in, the cards ride on it
- *   panels  the band cut into manga panels, one per post, the faces close up; the name slams across
+ * How a scoring hand looks (BurstLook, HandScoreLooks.tsx): a gacha pull: light rays spin behind, the cards
+ * drop in as a fan, the name is a stamped sticker; numbers fly from the cards into "X 🧠 × N  R 🧠".
  */
-export type ScoreLook = 'cards' | 'band' | 'panels' | 'burst';
-export const SCORE_LOOKS: { id: ScoreLook; label: string }[] = [
-  { id: 'burst', label: 'Burst' },
-  { id: 'cards', label: 'Cards' },
-  { id: 'band', label: 'Band' },
-  { id: 'panels', label: 'Panels' },
-];
-export const GAME_SCORE_LOOK: ScoreLook = 'burst'; // picked in the lab (Dec 2026)
-/** Burst's result line: "= 243 🧠" (true) or "243 🧠" (the lab can switch it) */
-export const RESULT_EQ = false; // picked: "243 🧠", no "=" (Dec 2026)
 
 /** the hand names' colour by rarity (also the summary's) */
 export const HAND_COLOR: Record<HandScore['id'], string> = { double: '#ffffff', triple: '#7fd3ff', twoDoubles: '#9dff8a', full: '#ffb84d', poker: '#ffd23f' };
@@ -307,123 +288,19 @@ export interface LookProps {
   screenH: number;
   pace: number;
   artOf: ArtOf;
-  /** Burst: the result line reads "= 243 🧠" (true) or "243 🧠" */
-  resultEq: boolean;
 }
 
-/** The current look: the post dims, the cards slide in mid-screen, the name above, the maths under */
-function CardsLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
-  const hold = useFastHold(m.speed, pace);
-  const { dim, slide, hop, name, mult, total, fly, points, adds, multNow, pop, multiplied, stage, rank } = m;
-  const { w, h, xs, runOf } = layout(hand, screenW);
-  const runs = handRuns(hand);
-  // the row a little above the middle; the name above it, the maths under it
-  const rowTop = Math.round(screenH * 0.44 - h / 2);
-  const nameTop = rowTop - 64;
-  const mathTop = rowTop + h + 22;
-  const label = `${HAND_NAMES[hand.id].toUpperCase()}!`;
-  const nameSize = Math.min(34 + rank * 4, Math.floor((screenW * 0.9) / (label.length * 0.62)));
-  const nameColor = rank >= 1 ? HAND_COLOR[hand.id] : '#ffffff';
-  const runColor = (r: number) => suitColor(runs[r].type);
-  const out = fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  // (slams down from a little bigger, growing from its left edge so it never covers the 🧠 before it)
-  const multScale = mult.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] });
-  const totalScale = total.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  const flyFrom: Point = { x: screenW / 2, y: mathTop + 20 };
-
-  return (
-    <>
-      {/* the post dims behind the cards */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, { opacity: Animated.multiply(dim, out) }]} />
-      <Pressable {...hold} style={[styles.press, { top: nameTop - 10, height: mathTop + 90 - nameTop }]} testID="hand-score" />
-      {/* the name */}
-      <Animated.View pointerEvents="none" style={[styles.center, { top: nameTop, opacity: Animated.multiply(name, out), transform: [{ scale: name.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }, { rotate: '-3deg' }] }]}>
-        <OutlinedText style={[styles.name, { fontSize: nameSize, color: nameColor }]} stroke={4} testID={`hand-score-name-${hand.id}`}>
-          {label}
-        </OutlinedText>
-      </Animated.View>
-      {/* the cards: in from the right, one after another */}
-      <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="hand-score-chips">
-        {hand.postIds.map((id, k) => {
-          const s = slide[k];
-          const x = s.interpolate({ inputRange: [0, 1], outputRange: [screenW + 30 + k * 24, xs[k]] });
-          const lift = Animated.add(hop[k].interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, -14, 0] }), fly.interpolate({ inputRange: [0, 1], outputRange: [0, -60] }));
-          const tilt = s.interpolate({ inputRange: [0, 1], outputRange: ['14deg', '0deg'] });
-          return (
-            <Animated.View key={id} style={[styles.card, { left: x, top: rowTop, opacity: out, transform: [{ translateY: lift }, { rotate: tilt }] }]}>
-              <Thumb type={hand.types[runOf[k]]} art={artOf(id)} w={w} />
-              <View style={[styles.runLine, { width: w, top: h + 6, backgroundColor: runColor(runOf[k]) }]} />
-              {hand.liked[k] && <LikeBadge size={w} />}
-              {/* what it adds, over the card */}
-              {adds?.k === k && (
-                <OutlinedText style={styles.adds} stroke={2.5} wrapStyle={[styles.over, { width: w }]}>
-                  {adds.text}
-                </OutlinedText>
-              )}
-              {pop?.k === k && (
-                <OutlinedText style={styles.likePop} stroke={2.5} wrapStyle={[styles.over, { width: w }]} testID="hand-score-pop">
-                  {pop.text}
-                </OutlinedText>
-              )}
-            </Animated.View>
-          );
-        })}
-      </View>
-      {/* the maths, on one line under the row: "82 🧠 ×3 = 246 🧠" */}
-      <View pointerEvents="none" style={[styles.center, styles.math, { top: mathTop, opacity: stage === 'fly' ? 0 : 1 }]}>
-        {points !== null && (
-          <View style={styles.row}>
-            <OutlinedText style={styles.num} stroke={3} testID="hand-score-points">{short(points)}</OutlinedText>
-            <Brain size={22} />
-          </View>
-        )}
-        {multiplied && multNow > 1 && (stage === 'mult' || stage === 'total') && (
-          <Animated.View style={{ transformOrigin: 'left center', transform: [{ scale: multScale }] }}>
-            <OutlinedText style={styles.mult} stroke={3} testID="hand-score-mult">{`×${multNow}`}</OutlinedText>
-          </Animated.View>
-        )}
-        {multiplied && stage === 'total' && (
-          <Animated.View style={[styles.row, { opacity: total, transform: [{ scale: totalScale }] }]}>
-            <OutlinedText style={styles.eq} stroke={3}>=</OutlinedText>
-            <OutlinedText style={styles.totalNum} stroke={3} testID="hand-score-total">{short(hand.total)}</OutlinedText>
-            <Brain size={24} />
-          </Animated.View>
-        )}
-      </View>
-      {/* the total, flying into the dopamine counter */}
-      {stage === 'fly' && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.flyer,
-            {
-              left: fly.interpolate({ inputRange: [0, 1], outputRange: [flyFrom.x - 50, to.x] }),
-              top: fly.interpolate({ inputRange: [0, 1], outputRange: [flyFrom.y, to.y - 12] }),
-              transform: [{ scale: fly.interpolate({ inputRange: [0, 1], outputRange: [1.3, 0.6] }) }],
-            },
-          ]}
-          testID="hand-score-flyer"
-        >
-          <OutlinedText style={styles.num} stroke={3}>{`+${short(hand.extra)}`}</OutlinedText>
-          <Brain size={22} />
-        </Animated.View>
-      )}
-    </>
-  );
-}
-
-function HandMoment({ hand, to, screenW, rush, pace, look, resultEq, artOf, onHaptic, onLand, onDone }: { hand: HandScore; to: Point; screenW: number; rush: boolean; pace: number; look: ScoreLook; resultEq: boolean; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void }) {
+function HandMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, onDone }: { hand: HandScore; to: Point; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void }) {
   const { height: screenH } = useWindowDimensions();
   const m = useHandMoment(hand, rush, pace, onHaptic, onLand, onDone);
-  const View_ = LOOKS[look];
-  return <View_ m={m} hand={hand} to={to} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} resultEq={resultEq} />;
+  return <BurstLook m={m} hand={hand} to={to} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} />;
 }
 
 /**
  * Plays the queued hands one after another. `to`: the dopamine counter (window coords). onLand(hand): its
  * total reached the counter. (`from`, the tracker's cards, is still passed: the moment now plays mid-screen.)
  */
-export function HandScoreLayer({ queue, to, screenW, pace = 1, look = GAME_SCORE_LOOK, resultEq = RESULT_EQ, artOf = () => undefined, onHaptic, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; screenW: number; pace?: number; look?: ScoreLook; resultEq?: boolean; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
+export function HandScoreLayer({ queue, to, screenW, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; screenW: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
   const head = queue[0];
   const key = useRef(0);
   const last = useRef<HandScore | null>(null);
@@ -434,28 +311,7 @@ export function HandScoreLayer({ queue, to, screenW, pace = 1, look = GAME_SCORE
   if (!head) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="hand-score-layer">
-      <HandMoment key={`${look}-${key.current}`} hand={head} to={to} screenW={screenW} rush={queue.length > 1} pace={pace} look={look} resultEq={resultEq} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
+      <HandMoment key={key.current} hand={head} to={to} screenW={screenW} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
     </View>
   );
 }
-
-const LOOKS: Record<ScoreLook, (p: LookProps) => ReactElement> = { cards: CardsLook, band: BandLook, panels: PanelsLook, burst: BurstLook };
-
-const styles = StyleSheet.create({
-  dim: { backgroundColor: 'rgba(8,6,16,0.55)' },
-  press: { position: 'absolute', left: 0, right: 0 },
-  center: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  name: { letterSpacing: 0.5 },
-  card: { position: 'absolute', top: 0, left: 0 },
-  runLine: { position: 'absolute', left: 0, height: 4, borderRadius: 2 },
-  over: { position: 'absolute', top: -30, left: 0, alignItems: 'center' },
-  adds: { color: '#ffd23f', fontSize: 20 },
-  likePop: { color: '#ff8aa0', fontSize: 20 },
-  math: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  num: { color: '#ffd23f', fontSize: 28, fontVariant: ['tabular-nums'] },
-  mult: { color: '#ff6f8e', fontSize: 28 },
-  eq: { color: '#fff', fontSize: 26 },
-  totalNum: { color: '#ffd23f', fontSize: 32, fontVariant: ['tabular-nums'] },
-  flyer: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 4 },
-});

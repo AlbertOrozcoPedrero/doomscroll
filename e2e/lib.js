@@ -87,13 +87,15 @@ async function centreOf(p, testId) {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
-/** Runs flows: each is { name, run(t) } where t = { browser, url, save, saves (by name), check }. Returns true if all passed. */
+/** Runs flows: each is { name, run(t), skip? } where t = { browser, url, save, saves (by name), check }. Returns true if all passed. */
 async function runFlows(flows, { webDir, savePath, saves = {}, port = 8790 }) {
   const server = serve(webDir, port);
   const browser = await chromium.launch();
   const save = savePath ? fs.readFileSync(savePath, 'utf8').trim() : undefined;
   let ok = true;
   for (const f of flows) {
+    // a flow for something hidden for now (its menu button): `skip` says why
+    if (f.skip) { console.log(`- ${f.name} (skipped: ${f.skip})`); continue; }
     const t0 = Date.now();
     console.log(`▶ ${f.name}`);
     const check = (name, pass) => { console.log(`  ${pass ? '✔' : '✘'} ${name}`); if (!pass) ok = false; };

@@ -85,6 +85,7 @@ const GAMES = {
 };
 
 module.exports = {
+  skip: 'the Minigames button is hidden from the main menu for now',
   name: 'minigames: each one starts and takes its gesture',
   async run({ browser, url, save, check }) {
     const p = await phone(browser, url, { save });

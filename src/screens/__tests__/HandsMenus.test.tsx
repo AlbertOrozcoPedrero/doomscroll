@@ -4,8 +4,6 @@ import { makeSave } from '../../../test/fixtures';
 import { ctxFromSave, finishNight, nextPost, startNight } from '../../game/engine';
 import { NightOptions } from '../../components/NightOptions';
 import { SummaryScreen } from '../SummaryScreen';
-import { NumbersScreen } from '../NumbersScreen';
-import { getBalance } from '../../game/balance';
 
 function playedNight() {
   const save = makeSave();
@@ -32,12 +30,5 @@ describe('hands in the menus', () => {
     await fireEvent.press(screen.getByTestId('opt-tab-tonight'));
     expect(screen.getByTestId('opt-hands')).toBeTruthy();
     expect(screen.queryByTestId('opt-combos')).toBeNull();
-  });
-
-  it('the numbers screen lists the five hands and hides combos', async () => {
-    await render(<NumbersScreen b={getBalance('normal')} label="Normal" onBack={() => {}} />);
-    for (const name of ['Double', 'Triple', 'Two Doubles', 'Full', 'Poker']) expect(screen.getAllByText(new RegExp(name)).length).toBeGreaterThan(0);
-    expect(screen.getByText('Seen hands (posts you see in a row)')).toBeTruthy();
-    expect(screen.queryByText(/Combos \(linked/)).toBeNull();
   });
 });

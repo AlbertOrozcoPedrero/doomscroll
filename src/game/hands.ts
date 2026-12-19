@@ -247,7 +247,7 @@ export function handRuns(h: Pick<HandScore, 'types' | 'runSizes'>): { type: Type
   return h.types.map((type, i) => ({ type, posts: Array.from({ length: h.runSizes[i] }, () => ({ type })) }));
 }
 
-/** Posts seen in a row, then a break: the last hand they make (the animation lab builds its hands this way), or null */
+/** Posts seen in a row, then a break: the last hand they make, or null */
 export function handOfPosts(posts: ChainPost[]): HandShape | null {
   let c: Chain = {};
   let last: HandShape | null = null;

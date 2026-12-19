@@ -185,13 +185,16 @@ Each step is a small, even change from the one before; it must loop with no jump
 Play it with reports/animations/squat.html (point it at the new sheet). Suggested holds in seconds: 0.35, 0.09, 0.09, 0.09, 0.09, 0.2, 0.25, 0.08, 0.08, 0.08, 0.08, 0.1 (slow down, pause with the wink, faster drive up).
 
 ### Every new girl goes everywhere the girls are listed
-User rule (2026-12-17): a new girl is added to every place that lists all the girls, not only the feed. Today that is:
-- her card in `scripts/post-art.ts` GIRLS (and her full card here);
+User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the other girls have, not only her pictures in the feed. Every post that shows her picture is HER post (her account, her face as the avatar, the caption she wrote for that picture), so she isn't finished until all of this is done:
+- her card in `scripts/post-art.ts` GIRLS (and her full card here), with her numbered scenes;
 - her own ChatGPT project (see "ChatGPT projects" below);
-- her pictures: `npx tsx scripts/post-art.ts --index` (the feed and GIRL_ART), then `npx tsx scripts/shrink-art.ts` (864 px WebP for the app; the originals stay in assets-originals/, local only);
+- her pictures: `npx tsx scripts/post-art.ts --index` (the feed's POST_ART, GIRL_ART, PICS and the game's picture ids in `src/game/artIds.generated.ts`), then `npx tsx scripts/shrink-art.ts` (864 px WebP for the app; the originals stay in assets-originals/, local only);
+- **her captions**: `src/game/girlCaptions.ts` GIRL_CAPTIONS, one per picture in picture order (index i = `<girl>-<i+1>`), each matching what that picture shows, in her voice (short, casual, mostly lowercase, flirty only as far as her tone allows). A picture redone with a new scene gets a new caption;
+- her account: `src/game/giftShop.ts` GIFT_GIRLS (id, name, handle, category); the feed shows `@<handle>` on her posts;
+- her face: the cut-out and GIRL_CUT (gift chat steps 1 and 3 below): it's her avatar on her posts and in the gift chat;
 - the shop's gift chat, once her 13 pictures are in the game (the 4 steps below);
-- the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the gift chat steps 2 and 3 (until then: her id and initial).
-If a new screen or list of girls is added, add it to this list.
+- the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the steps above (until then: her id and initial).
+`src/game/__tests__/postArt.test.ts` fails if a picture in the game has no girl in GIFT_GIRLS or no caption. If a new screen or list of girls is added, or the girls get something new (a new kind of line, a new picture use), add it to this list.
 
 Gift chat steps:
 1. `scripts/girl-cutouts.ts`: her front pose box on her sheet, then `npx tsx scripts/girl-cutouts.ts` → assets/girls/<id>.png, then `npx tsx scripts/shrink-art.ts` (orange pet sheets need `fromEdge`, plus `holes` for gaps between her legs).
@@ -309,8 +312,8 @@ Already done: all 13 + sheet (2026-12-19, ChatGPT project "Mei", 4 chats, no red
 ```
 CHARACTER CARD: food/bianca
 Name: Bianca
-Look: olive skin, dark wavy hair in a messy bun under a pink bandana, warm brown eyes, a beauty mark by her lip, always a smudge of flour on one cheek.
-Body type: tall, full curves, strong hands.
+Look: olive skin, dark wavy hair in a messy bun under a pink bandana, warm brown eyes, a beauty mark by her lip. A clean face: no flour or marks on her cheeks.
+Body type: tall and slim: a slender, willowy figure with narrow shoulders and hips, long arms, strong hands.
 Signature outfit and colours: a pink gingham apron over a white top, rolled sleeves, a little gold leaf necklace, a wooden spoon in her pocket.
 Personality: dramatic home cook who sings opera while kneading, feeds everyone until they beg her to stop, and is offended by pineapple on pizza.
 How flirty: playful-flirty (a wink over the wooden spoon, blowing a kiss to the pizza).

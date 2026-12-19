@@ -15,7 +15,6 @@ import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
 import { BOSS_MAP } from '../game/bosses';
-import { usePrefs } from '../state/prefs';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
@@ -23,7 +22,8 @@ import { HandScoreLayer, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
 import { chainPostId } from '../game/hands';
-import { PostCard, postArt, postArtIndex } from '../components/PostCard';
+import { PostCard, postArt } from '../components/PostCard';
+import { preloadNight } from '../components/Pic';
 import { FeedSheet } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
@@ -129,6 +129,10 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }));
   const A = store.getState; // actions always see the latest state
   const night = useStore(store, (s) => s.night);
+  // everything tonight can show was decided when it started: load its pictures now (cached ones cost nothing)
+  useEffect(() => {
+    if (night.art) preloadNight(night.art, night.deck ?? []);
+  }, [night.seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = useStore(store, (s) => s.ctx);
   const phase = useStore(store, (s) => s.phase);
   const prompt = useStore(store, (s) => s.prompt);
@@ -358,9 +362,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
   const current = night.posts[night.index];
-  // bento layout: the 'what's active' banner becomes the bento's first tile (the HUD row goes away)
-  const effectsLayout = usePrefs((p) => p.effectsLayout);
-  const activeTile = useMemo(() => (effectsLayout === 'bento' ? <ActiveTile night={night} /> : undefined), [effectsLayout, night]);
+  // what's on tonight (boss, gifts…): a small button in the post's bento
+  const activeTile = useMemo(() => <ActiveTile night={night} />, [night]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
     () => ({
@@ -382,7 +385,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     () => ({ likes: night.likesLeft }),
     [night.likesLeft],
   );
-  // posts start below the HUD: its measured height (incl. the active-effects banner row), never less than the estimate
+  // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
   topRef.current = topOffset;
@@ -513,22 +516,17 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
           )}
-          {/* tap outside the active-effects dropdown to close it */}
-          {overlay === 'active' && <Pressable style={StyleSheet.absoluteFill} onPress={() => A().close()} testID="active-backdrop" />}
           <Hud
             night={night}
             friends={save.friends}
             objects={save.objects ?? []}
             objectWhy={(id) => objectWhys[id] ?? null}
-            onUseObject={(i) => A().applyObject(i, night.posts[night.index] ? postArtIndex(night.posts[night.index]) : undefined)}
+            onUseObject={(i) => A().applyObject(i)}
             clout={save.clout}
             topInset={insets.top}
-            hideBanner={effectsLayout === 'bento'}
             earnedRef={earnedRef}
             earnedShown={night.earned - flying}
             pulse={handPulse}
-            onActive={() => (overlay === 'active' ? A().close() : A().open('active'))}
-            activeOpen={overlay === 'active'}
             onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />

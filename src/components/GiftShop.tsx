@@ -13,6 +13,7 @@
  *
  * Footer: back to Friends, or on to the night. After this there's no more shop.
  */
+import { Pic } from './Pic';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
@@ -298,7 +299,7 @@ function Selfie({ source, liked, onLike }: { source: number; liked: boolean; onL
   return (
     <Pressable onPress={tap} disabled={liked} testID="gift-selfie" accessibilityLabel={liked ? 'Her picture, liked' : 'Her picture (double-tap to like)'}>
       <View style={styles.selfie}>
-        <Image source={source} style={styles.selfieImg} />
+        <Pic source={source} style={styles.selfieImg} />
         <Animated.View
           pointerEvents="none"
           style={[

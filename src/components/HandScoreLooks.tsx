@@ -1,28 +1,22 @@
 /**
- * Three anime looks for a scoring hand, to pick from in the animation lab (HandScoreLayer plays the timeline;
- * every look shows all of the hand's posts):
- *   A · Band    a tilted band in the hand's colour, white edges and speed lines, sweeps in across the middle;
- *               the cards slide in onto it (they tilt with it), the name slams above it, the maths under it.
- *   B · Panels  the band is cut into manga panels, one slanted panel per post with the face close up (a wider
- *               gap between runs); the name slams across the panels; each panel flashes as it pays.
- *   C · Burst   a gacha pull: light rays spin behind, the cards drop in from above as an even fan (the middle
- *               card in the middle), the name is a sticker stamped on top. The maths line is there from the
- *               start ("X 🧠 × N = R 🧠"): each card's 🧠 flies into X, each like's +1 from its heart into N,
- *               and R follows; the total lands with a ring.
+ * How a scoring hand looks (HandScoreLayer plays the timeline): a gacha pull. Light rays spin behind, the cards
+ * drop in from above as an even fan (the middle card in the middle), the name is a sticker stamped on top. The
+ * maths line is there from the start ("X 🧠 × N  R 🧠"): each card's 🧠 flies into X, each like's +1 from its
+ * heart into N, and R follows; the total lands with a ring.
  */
 import { memo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polygon } from 'react-native-svg';
 import { HAND_NAMES, handRuns, HandScore } from '../game/hands';
 import { TYPE_MAP } from '../game/content';
 import type { TypeId } from '../game/types';
 import { short } from '../theme';
-import { Brain, Icon, ICON_COLOR, TypeIcon } from './Icons';
+import { Brain } from './Icons';
 import { FONT, OutlinedText } from './AnimeText';
 import { suitColor } from './HandChips';
 import { LikeBadge, Thumb } from './HandTracker';
-import { HAND_COLOR, layout, LookProps, Moment, Point, useFastHold } from './HandScoreLayer';
+import { HAND_COLOR, LookProps, Moment, Point, useFastHold } from './HandScoreLayer';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -46,59 +40,11 @@ function useSpin(ms: number) {
   return v;
 }
 
-// speed lines across a band: [top %, width %, left %, thickness]
-const LINES: [number, number, number, number][] = [
-  [8, 60, 30, 2], [17, 40, 52, 1], [27, 70, 18, 3], [38, 35, 60, 1], [49, 55, 40, 2], [58, 80, 10, 1], [68, 45, 48, 3], [79, 65, 25, 1], [90, 38, 55, 2],
-];
-function SpeedLines({ width }: { width: number }) {
-  const v = useSpin(520);
-  const x = v.interpolate({ inputRange: [0, 1], outputRange: [0, -width * 0.5] });
-  return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { transform: [{ translateX: x }] }]}>
-      {[0, 1].map((rep) =>
-        LINES.map(([top, w, left, th], i) => (
-          <View key={`${rep}-${i}`} style={[s.line, { top: `${top}%`, width: `${w * 0.5}%`, left: `${left * 0.5 + rep * 50}%`, height: th }]} />
-        )),
-      )}
-    </Animated.View>
-  );
-}
-
-/** "82 🧠 ×3 = 246 🧠", on one line */
-function MathLine({ m, hand, style }: { m: Moment; hand: HandScore; style?: object }) {
-  const { points, multNow, multiplied, stage, mult, total } = m;
-  const multScale = mult.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] });
-  const totalScale = total.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
-  return (
-    <View pointerEvents="none" style={[s.math, { opacity: stage === 'fly' ? 0 : 1 }, style]}>
-      {points !== null && (
-        <View style={s.row}>
-          <OutlinedText style={s.num} stroke={3} testID="hand-score-points">{short(points)}</OutlinedText>
-          <Brain size={22} />
-        </View>
-      )}
-      {multiplied && multNow > 1 && (stage === 'mult' || stage === 'total') && (
-        <Animated.View style={{ transformOrigin: 'left center', transform: [{ scale: multScale }] }}>
-          <OutlinedText style={s.mult} stroke={3} testID="hand-score-mult">{`×${multNow}`}</OutlinedText>
-        </Animated.View>
-      )}
-      {multiplied && stage === 'total' && (
-        <Animated.View style={[s.row, { opacity: total, transform: [{ scale: totalScale }] }]}>
-          <OutlinedText style={s.eq} stroke={3}>=</OutlinedText>
-          <OutlinedText style={s.totalNum} stroke={3} testID="hand-score-total">{short(hand.total)}</OutlinedText>
-          <Brain size={24} />
-        </Animated.View>
-      )}
-    </View>
-  );
-}
-
 /**
  * The live maths, all of it from the start, on two lines:
  *    ( base + Seen + Like ) × N     every sign fixed in place: each number has its own slot, centred in it,
  *              R 🧠                  and shrinks (then goes short: 1.2k) instead of pushing the signs
- * Seen and Like add up the cards' badges as they go, N the likes' +1s; R is the result (under it, with or
- * without the "=", `eq`). Tells the look where Seen, Like, N and R sit (window coords), for the "+X"
+ * Seen and Like add up the cards' badges as they go, N the likes' +1s; R is the result (under it). Tells the look where Seen, Like, N and R sit (window coords), for the "+X"
  * rising off them.
  */
 export type MathTargets = { seen: Point; like: Point; n: Point; r: Point };
@@ -120,7 +66,7 @@ export const mathTargets = (screenW: number, top: number): Omit<MathTargets, 'r'
   const y = top + LINE_H / 2;
   return { seen: { x: x0 + pieceX(3) + SLOT / 2, y }, like: { x: x0 + pieceX(5) + SLOT / 2, y }, n: { x: x0 + pieceX(8) + MULT_SLOT / 2, y } };
 };
-function LiveMath({ m, hand, top, screenW, eq, onResult }: { m: Moment; hand: HandScore; top: number; screenW: number; eq: boolean; onResult: (r: Point) => void }) {
+function LiveMath({ m, hand, top, screenW, onResult }: { m: Moment; hand: HandScore; top: number; screenW: number; onResult: (r: Point) => void }) {
   const { points, multNow, stage, bumpS, bumpL, bumpN, bumpR, total, seenNow, likeNow } = m;
   // the result's blink as it's done: it swells and settles
   const blink = stage === 'total' ? total.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.5, 1] }) : 1;
@@ -170,11 +116,6 @@ function LiveMath({ m, hand, top, screenW, eq, onResult }: { m: Moment; hand: Ha
             <View style={s.after}>
               <Brain size={26} />
             </View>
-            {eq && (
-              <View style={s.before}>
-                <OutlinedText style={s.sign} stroke={2}>=</OutlinedText>
-              </View>
-            )}
           </Animated.View>
         </View>
       </View>
@@ -205,24 +146,6 @@ function Flyer({ m, hand, from, to }: { m: Moment; hand: HandScore; from: Point;
   );
 }
 
-/** "+12" over a card while it pays, "+1" while its like counts */
-function Pops({ m, k, w }: { m: Moment; k: number; w: number }) {
-  return (
-    <>
-      {m.adds?.k === k && (
-        <OutlinedText style={s.adds} stroke={2.5} wrapStyle={[s.over, { width: w }]}>
-          {m.adds.text}
-        </OutlinedText>
-      )}
-      {m.pop?.k === k && (
-        <OutlinedText style={s.likePop} stroke={2.5} wrapStyle={[s.over, { width: w }]} testID="hand-score-pop">
-          {m.pop.text}
-        </OutlinedText>
-      )}
-    </>
-  );
-}
-
 /** the dim behind, fading out as the total flies */
 function Dim({ m, color = 'rgba(8,6,16,0.55)' }: { m: Moment; color?: string }) {
   const out = m.fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
@@ -231,140 +154,8 @@ function Dim({ m, color = 'rgba(8,6,16,0.55)' }: { m: Moment; color?: string }) 
 
 // ─── A · Band ──────────────────────────────────────────────────────────────────────────────────────────────
 
-export function BandLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
-  const hold = useFastHold(m.speed, pace);
-  const { dim, slide, hop, name, fly, rank } = m;
-  const { w, h, xs, runOf } = layout(hand, screenW - 16);
-  const runs = handRuns(hand);
-  const bandH = h + 64;
-  const bandW = screenW * 1.4;
-  const bandTop = Math.round(screenH * 0.44 - bandH / 2);
-  const [c0, c1] = handColors(hand.types[0]);
-  // the band sweeps in with the dim, and out (to the left) as the total flies
-  const bandX = Animated.add(
-    dim.interpolate({ inputRange: [0, 1], outputRange: [screenW * 1.3, 0] }),
-    fly.interpolate({ inputRange: [0, 1], outputRange: [0, -screenW * 1.5] }),
-  );
-  const out = fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const nameSize = Math.min(36 + rank * 4, Math.floor((screenW * 0.9) / (label(hand).length * 0.62)));
-  return (
-    <>
-      <Dim m={m} />
-      <Animated.View style={[s.band, { top: bandTop, height: bandH, width: bandW, left: (screenW - bandW) / 2, transform: [{ translateX: bandX }, { rotate: '-7deg' }] }]} testID="hand-score-band">
-        <Pressable {...hold} style={StyleSheet.absoluteFill} testID="hand-score">
-          <LinearGradient colors={[c0, c1, '#ffffff']} locations={[0, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-          <SpeedLines width={bandW} />
-          {/* the cards ride on the band: in from the right, one after another */}
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: (bandW - screenW) / 2 + 8 }]} testID="hand-score-chips">
-            {hand.postIds.map((id, k) => {
-              const x = slide[k].interpolate({ inputRange: [0, 1], outputRange: [screenW + 40 + k * 30, xs[k]] });
-              const lift = hop[k].interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, -12, 0] });
-              return (
-                <Animated.View key={id} style={[s.card, { left: x, top: (bandH - h) / 2 - 4, transform: [{ translateY: lift }] }]}>
-                  <Thumb type={hand.types[runOf[k]]} art={artOf(id)} w={w} />
-                  <View style={[s.runLine, { width: w, top: h + 5, backgroundColor: suitColor(runs[runOf[k]].type) }]} />
-                  {hand.liked[k] && <LikeBadge size={w} />}
-                  <Pops m={m} k={k} w={w} />
-                </Animated.View>
-              );
-            })}
-          </View>
-        </Pressable>
-      </Animated.View>
-      {/* the name slams in above the band */}
-      <Animated.View pointerEvents="none" style={[s.center, { top: bandTop - 58, opacity: Animated.multiply(name, out), transform: [{ scale: name.interpolate({ inputRange: [0, 1], outputRange: [2.6, 1] }) }, { rotate: '-7deg' }, { skewX: '-10deg' }] }]}>
-        <OutlinedText style={[s.name, { fontSize: nameSize, color: rank >= 1 ? HAND_COLOR[hand.id] : '#fff' }]} stroke={4} testID={`hand-score-name-${hand.id}`}>
-          {label(hand)}
-        </OutlinedText>
-      </Animated.View>
-      <MathLine m={m} hand={hand} style={[s.center, { top: bandTop + bandH + 30 }]} />
-      <Flyer m={m} hand={hand} from={{ x: screenW / 2, y: bandTop + bandH + 40 }} to={to} />
-    </>
-  );
-}
-
 // ─── B · Panels ────────────────────────────────────────────────────────────────────────────────────────────
 
-const PANEL_GAP = 6;
-const PANEL_RUN_GAP = 18;
-
-export function PanelsLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
-  const hold = useFastHold(m.speed, pace);
-  const { dim, slide, hop, name, fly, rank } = m;
-  const runs = handRuns(hand);
-  const runOf = runs.flatMap((run, r) => run.posts.map(() => r));
-  const n = hand.postIds.length;
-  const bandH = 210;
-  const bandW = screenW * 1.4;
-  const bandTop = Math.round(screenH * 0.42 - bandH / 2);
-  const inner = screenW - 24;
-  const gaps = (n - runs.length) * PANEL_GAP + (runs.length - 1) * PANEL_RUN_GAP;
-  const pw = (inner - gaps) / n;
-  const xs: number[] = [];
-  let x = (bandW - inner) / 2;
-  runOf.forEach((r, k) => {
-    if (k > 0) x += runOf[k - 1] === r ? PANEL_GAP : PANEL_RUN_GAP;
-    xs.push(x);
-    x += pw;
-  });
-  const [c0, c1] = handColors(hand.types[0]);
-  const bandX = Animated.add(
-    dim.interpolate({ inputRange: [0, 1], outputRange: [-screenW * 1.3, 0] }),
-    fly.interpolate({ inputRange: [0, 1], outputRange: [0, screenW * 1.5] }),
-  );
-  const out = fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const nameSize = Math.min(44 + rank * 5, Math.floor((screenW * 0.95) / (label(hand).length * 0.6)));
-  return (
-    <>
-      <Dim m={m} color="rgba(8,6,16,0.6)" />
-      <Animated.View style={[s.band, s.panelBand, { top: bandTop, height: bandH, width: bandW, left: (screenW - bandW) / 2, transform: [{ translateX: bandX }, { rotate: '-6deg' }] }]} testID="hand-score-band">
-        <Pressable {...hold} style={StyleSheet.absoluteFill} testID="hand-score">
-          <LinearGradient colors={['#14101f', c0, '#14101f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-          <SpeedLines width={bandW} />
-          {/* one slanted panel per post, the face close up; they drop into place one after another */}
-          <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="hand-score-chips">
-            {hand.postIds.map((id, k) => {
-              const art = artOf(id);
-              const type = hand.types[runOf[k]];
-              const y = slide[k].interpolate({ inputRange: [0, 1], outputRange: [-bandH * 1.2, 0] });
-              const flash = hop[k].interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.6, 0] });
-              return (
-                <Animated.View key={id} style={[s.panel, { left: xs[k], width: pw, borderColor: '#fff', transform: [{ translateY: y }, { skewX: '-10deg' }] }]}>
-                  {art !== undefined ? (
-                    <Image source={art} style={[s.panelImg, { width: pw * 2.4, left: -pw * 0.7, height: bandH * 1.9 }]} resizeMode="cover" />
-                  ) : (
-                    <View style={[StyleSheet.absoluteFill, s.mid, { backgroundColor: suitColor(type) }]}>
-                      <TypeIcon type={type} size={Math.min(40, pw * 0.6)} color="#fff" strokeWidth={2.2} />
-                    </View>
-                  )}
-                  {/* its run's colour along the bottom */}
-                  <View style={[s.panelRun, { backgroundColor: suitColor(type) }]} />
-                  <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff', opacity: flash }]} />
-                  {hand.liked[k] && (
-                    <View style={s.panelHeart}>
-                      <Icon name="heart" size={18} fill={ICON_COLOR.heart} outline="#fff" strokeWidth={1.6} shadow={false} />
-                    </View>
-                  )}
-                  <View style={{ position: 'absolute', top: 40, left: 0, width: pw }}>
-                    <Pops m={m} k={k} w={pw} />
-                  </View>
-                </Animated.View>
-              );
-            })}
-          </View>
-        </Pressable>
-      </Animated.View>
-      {/* the name slams across the panels */}
-      <Animated.View pointerEvents="none" style={[s.center, { top: bandTop + bandH - 40, opacity: Animated.multiply(name, out), transform: [{ scale: name.interpolate({ inputRange: [0, 1], outputRange: [3, 1] }) }, { rotate: '-6deg' }, { skewX: '-12deg' }] }]}>
-        <OutlinedText style={[s.name, { fontSize: nameSize, color: rank >= 1 ? HAND_COLOR[hand.id] : '#fff' }]} stroke={5} ink={c1} testID={`hand-score-name-${hand.id}`}>
-          {label(hand)}
-        </OutlinedText>
-      </Animated.View>
-      <MathLine m={m} hand={hand} style={[s.center, { top: bandTop + bandH + 44 }]} />
-      <Flyer m={m} hand={hand} from={{ x: screenW / 2, y: bandTop + bandH + 54 }} to={to} />
-    </>
-  );
-}
 
 // ─── C · Burst ─────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -391,7 +182,7 @@ const Rays = memo(function Rays({ size, color }: { size: number; color: string }
 const BURST_GAP = 10;
 const BURST_CARD = 74;
 
-export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf, resultEq }: LookProps) {
+export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
   const hold = useFastHold(m.speed, pace);
   const { dim, slide, hop, name, total, fly, rank, stage } = m;
   const runs = handRuns(hand);
@@ -493,7 +284,7 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf, resultEq
           <Animated.View pointerEvents="none" style={[s.ringAt, { left: aim.r.x - 60, top: aim.r.y - 60, opacity: total.interpolate({ inputRange: [0, 0.1, 1], outputRange: [0, 1, 0] }), transform: [{ scale: ring }] }]} />
         </>
       )}
-      <LiveMath m={m} hand={hand} top={mathTop} screenW={screenW} eq={resultEq} onResult={setResultAt} />
+      <LiveMath m={m} hand={hand} top={mathTop} screenW={screenW} onResult={setResultAt} />
       {/* a like's "+1", rising over the multiplier as it goes up */}
       {m.rises.map((r) => {
         const o = aim[r.at];

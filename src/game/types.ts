@@ -94,15 +94,8 @@ export interface Channel {
  * One post of your deck (deck.ts): what the post IS. Everything else (channel, caption, values, the combo
  * on its like) is rolled when it's shown.
  */
-/** A post's slot in its category's picture pile for the night (postArt.ts) */
-export interface PostArt {
-  /** the night's seed: whose pile */
-  seed: number;
-  /** the post's place in its category's pile tonight */
-  slot: number;
-  /** pictures kept by other posts of its category (their `pic`): left out of the pile */
-  skip?: number[];
-}
+/** Tonight's pictures, decided when the night starts: each category's picture ids in tonight's order (postArt.ts) */
+export type NightArt = Partial<Record<TypeId, string[]>>;
 
 export interface DeckCard {
   id: string;
@@ -113,10 +106,10 @@ export interface DeckCard {
   /** Its filter (Balatro's Enhancements), at most one */
   filter?: FilterId;
   /**
-   * Its own picture, kept for the rest of the run: the one it showed when it got its first layer (an index in its
-   * category's pictures, postArt.generated). None: a plain post, a new picture from tonight's pile every time.
+   * Its own picture, kept for the rest of the run: the one it showed when it got its first layer (a picture id,
+   * <girl>-<n>: artIds.generated). None: a plain post, a new picture from tonight's pile every time.
    */
-  pic?: number;
+  pic?: string;
 }
 
 /**
@@ -181,10 +174,10 @@ export interface Post {
   seal?: SealId;
   /** Its filter (from its deck card) */
   filter?: FilterId;
-  /** Its background picture's slot in tonight's pile (postArt.ts; none: no deck card, the plain gradient) */
-  art?: PostArt;
-  /** Its deck card's own picture (DeckCard.pic): shown instead of a slot in the pile */
-  pic?: number;
+  /** Its picture (<girl>-<n>, postArt.ts): its card's own, or its slot in tonight's pile. None: the plain gradient */
+  pic?: string;
+  /** The girl whose picture it is: her post (her account, her caption for that picture) */
+  girl?: string;
   /** Sparkle: what the luck gave when it was seen */
   sparkled?: { mult?: boolean; clout?: number };
   /** Seen streak: seen as the Nth post of its category in a row (missing = no streak) */
@@ -367,6 +360,8 @@ export interface NightState {
   earned: number;
   /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
   posts: Post[];
+  /** Tonight's pictures, decided at the start (postArt.ts planNightArt): which girl's picture each post shows */
+  art?: NightArt;
   index: number;
   seenCount: number;
   likedCount: number;

@@ -3,8 +3,9 @@
  * category, ads last, with counts that filter; the Feed tab of the night options and between nights)
  * (players never see the word "deck": it's "your feed" on screen).
  */
+import { Pic } from './Pic';
 import { useRef, useState } from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
 import { deckBySuit } from '../game/deck';
@@ -12,7 +13,7 @@ import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './F
 import { TAG_MAP } from '../game/content';
 import { DeckCard, SaveData, TypeId } from '../game/types';
 import { isPlain } from '../game/postArt';
-import { POST_ART } from './postArt.generated';
+import { PICS } from './postArt.generated';
 import { FilterLayer } from './PostLook';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { postValues } from '../game/shop';
@@ -134,10 +135,9 @@ export function FeedSheet({ visible, onClose, deck, save, seen, testID }: { visi
   );
 }
 
-/** The picture a post kept (undefined: none, or its category has no pictures yet) */
+/** The picture a post kept (undefined: none) */
 function keptArt(card: Pick<DeckCard, 'type' | 'pic'>): ImageSourcePropType | undefined {
-  const list = POST_ART[card.type];
-  return card.pic !== undefined && list?.length ? list[card.pic % list.length] : undefined;
+  return card.pic ? PICS[card.pic] : undefined;
 }
 
 /** A post in the grid: its kept picture (with its filter, edition ring, seal) or its category tile (plain: faded) */
@@ -152,7 +152,7 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
       <View style={[{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }, on && styles.on]} testID={testID}>
         {art !== undefined ? (
           <>
-            <Image source={art} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" />
+            <Pic source={art} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
             <FilterLayer filter={card.filter} art={art} width={size} height={h} badge={false} />
           </>
         ) : (

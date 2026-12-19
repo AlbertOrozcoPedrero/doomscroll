@@ -9,8 +9,9 @@
  * A card pops in when a post joins; cards that leave without scoring (a run of 1 that broke the chain) fall
  * away. Cards that leave because their hand scored are taken by the scoring moment (HandScoreLayer).
  */
+import { Pic } from './Pic';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ImageSourcePropType, StyleSheet, Text, View } from 'react-native';
 import { Chain, chainRuns, HAND_NAMES, handNow, HandScore } from '../game/hands';
 import { TypeId } from '../game/types';
 import { suitColor } from './HandChips';
@@ -76,7 +77,7 @@ export function Thumb({ type, art, w }: { type: TypeId; art?: ImageSourcePropTyp
   return (
     <View style={[styles.card, { width: w, height: h, borderRadius: r }]}>
       {art ? (
-        <Image source={art} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <Pic source={art} style={{ width: '100%', height: '100%' }} />
       ) : (
         <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: suitColor(type) }]}>
           <TypeIcon type={type} size={Math.round(w * 0.55)} color="#fff" strokeWidth={2.4} />

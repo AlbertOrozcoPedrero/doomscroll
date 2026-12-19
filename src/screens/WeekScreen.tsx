@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pic, preloadNextNight } from '../components/Pic';
+import { ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -167,6 +168,10 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
   // the day on screen: tonight, or the one you tapped or swiped to
   const [viewed, setViewed] = useState(day);
   useEffect(() => setViewed(day), [day]);
+  // tonight's pictures are decided by now: load them while you look at the week
+  useEffect(() => {
+    preloadNextNight(save);
+  }, [save.seed, save.day]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = useRef((by: number) => {});
   step.current = (by) => setViewed((v) => Math.min(sunDay, Math.max(weekStart, v + by)));
   const swipe = useMemo(
@@ -188,7 +193,7 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
 
   return (
     <View style={styles.root} {...swipe.panHandlers}>
-      {selfie !== undefined && <Image source={selfie} style={styles.selfie} resizeMode="cover" testID="week-selfie" />}
+      {selfie !== undefined && <Pic source={selfie} style={styles.selfie} testID="week-selfie" />}
       {/* a dark band behind the days and the header, fading into the picture */}
       <LinearGradient colors={TOP_FADE} locations={[0, 0.5, 0.78, 1]} style={[styles.top, { paddingTop: insets.top + 12 }]} testID="week-header">
         <WeekBars save={save} viewed={viewed} onPick={setViewed} />

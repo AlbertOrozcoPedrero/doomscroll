@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated } from 'react-native';
 import { makeSave } from '../../../test/fixtures';
 import { MenuScreen } from '../MenuScreen';
-import { NumbersScreen } from '../NumbersScreen';
+import { MinigamesScreen } from '../MinigamesScreen';
 import { CollectionScreen } from '../CollectionScreen';
 import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
@@ -82,11 +82,11 @@ describe('main menu wall', () => {
 });
 
 describe('practice minigames', () => {
-  it('Play a minigame → a New-run-like screen: pick a game (its frame behind), Play runs it with the same rules', async () => {
+  it('The minigames screen: pick a game (its frame behind), Play runs it with the same rules', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    await render(menu());
+    // (hidden from the main menu for now: the screen on its own)
+    await render(<MinigamesScreen b={BASE} rulesLabel="Normal · Bed" onBack={() => {}} />);
     await flush();
-    await fireEvent.press(screen.getByTestId('menu-minigames'));
     expect(screen.getByTestId('minigames-screen')).toBeTruthy();
     expect(screen.getByTestId('preview-likeRush')).toBeTruthy();
     for (const id of ['feedNinja', 'frogHop']) {
@@ -101,8 +101,6 @@ describe('practice minigames', () => {
     expect(screen.getByText(/nothing at stake/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-cancel'));
     expect(screen.queryByTestId('minigame')).toBeNull();
-    await fireEvent.press(screen.getByTestId('minigames-back'));
-    expect(screen.queryByTestId('minigames-screen')).toBeNull();
   });
 });
 
@@ -110,9 +108,9 @@ describe('practice events', () => {
   it('Events → pick one (its place behind) → Play starts the practice night', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     const onPracticeEvent = jest.fn();
-    await render(<MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} onPracticeEvent={onPracticeEvent} />);
+    await render(<MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} onPracticeEvent={onPracticeEvent} openEvents="" />);
     await flush();
-    await fireEvent.press(screen.getByTestId('menu-events'));
+    // (the Events button is hidden for now: the menu opens on it as when coming back from a practice night)
     expect(screen.getByTestId('events-screen')).toBeTruthy();
     expect(screen.getByTestId('scene-bathroom')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('event-bathroom.legs'));
@@ -128,18 +126,6 @@ describe('back from a practice night', () => {
     await flush();
     expect(screen.getByTestId('events-screen')).toBeTruthy();
     expect(screen.getByTestId('play-event')).toHaveTextContent(/Numb legs/);
-  });
-});
-
-describe('The numbers', () => {
-  it('lists the categories, odds and targets from the balance', async () => {
-    const onBack = jest.fn();
-    await render(<NumbersScreen b={BASE} label="Normal · Bed" onBack={onBack} />);
-    expect(screen.getByText('The numbers')).toBeTruthy();
-    expect(screen.getByText('Categories')).toBeTruthy();
-    expect(screen.getByText('Location events')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('numbers-back'));
-    expect(onBack).toHaveBeenCalled();
   });
 });
 

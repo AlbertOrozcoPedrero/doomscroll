@@ -3,8 +3,9 @@
  * Filter by category and by girl; tap a picture to see it big (tap the sides for the previous / next one).
  * It reads the registry, so a new girl's pictures show up here on their own.
  */
+import { Pic } from '../components/Pic';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GIRL_ART, POST_ART } from '../components/postArt.generated';
 import { Face, GIRL_CUT } from '../components/GirlFace';
@@ -130,7 +131,7 @@ export function GalleryScreen({ onBack }: { onBack: () => void }) {
                     const i = index++;
                     return (
                       <Pressable key={n} onPress={() => setOpen(i)} accessibilityRole="imagebutton" accessibilityLabel={`${x.name}, picture ${n + 1}`} testID={`gallery-pic-${x.id}-${n}`}>
-                        <Image source={pic} style={{ width: cell, height: Math.round(cell * 1.25), borderRadius: 6, backgroundColor: '#1c1828' }} resizeMode="cover" />
+                        <Pic source={pic} style={{ width: cell, height: Math.round(cell * 1.25), borderRadius: 6, backgroundColor: '#1c1828' }} />
                       </Pressable>
                     );
                   })}
@@ -144,7 +145,7 @@ export function GalleryScreen({ onBack }: { onBack: () => void }) {
       {/* one picture, big: tap the left / right side for the previous / next one */}
       {big && open !== null && (
         <View style={[StyleSheet.absoluteFill, styles.viewer]} testID="gallery-viewer">
-          <Image source={big.pic} style={{ width: W, height: H }} resizeMode="contain" />
+          <Pic source={big.pic} style={{ width: W, height: H }} fit="contain" />
           <Pressable style={[styles.side, { left: 0 }]} onPress={() => setOpen((open - 1 + shown.length) % shown.length)} accessibilityLabel="Previous picture" testID="gallery-prev" />
           <Pressable style={[styles.side, { right: 0 }]} onPress={() => setOpen((open + 1) % shown.length)} accessibilityLabel="Next picture" testID="gallery-next" />
           <View style={[styles.viewerTop, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">

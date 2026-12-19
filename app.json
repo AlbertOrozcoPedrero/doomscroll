@@ -42,7 +42,9 @@
           "backgroundColor": "#0b0b12"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-image",
+      "expo-asset"
     ],
     "extra": {
       "eas": {

@@ -3,7 +3,6 @@
  * long-press and confirm through the UI (by testID) and check both the store and what's shown.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { usePrefs } from '../../state/prefs';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
@@ -12,7 +11,6 @@ import { NightScreen } from '../NightScreen';
 import { LOCATION_MAP } from '../../game/locations';
 import { getBalance } from '../../game/balance';
 import { handOfPosts, scoreHand } from '../../game/hands';
-import { labPosts } from '../AnimationLabScreen';
 
 jest.useFakeTimers();
 
@@ -35,21 +33,6 @@ const settle = () =>
   });
 
 describe('NightScreen interactions', () => {
-  afterEach(() => usePrefs.setState({ effectsLayout: 'bento' }));
-  it('active banner: tonight\'s buffs in a dropdown; the week\'s boss is not listed on a normal night', async () => {
-    usePrefs.setState({ effectsLayout: 'box' }); // the banner (the bento has a tile instead)
-    const save = makeSave();
-    const store = makeNightStore(save, { buffs: [{ source: '☕ Test buff', type: 'pets', seenAdd: 7 }], boss: undefined });
-    await show(save, store);
-    await fireEvent.press(screen.getByTestId('active-banner'));
-    expect(store.getState().overlay).toBe('active');
-    expect(screen.getByTestId('active-tonight-0')).toBeTruthy();
-    expect(screen.getByText(/Test buff/)).toBeTruthy();
-    expect(screen.queryByTestId('active-tonight-1')).toBeNull(); // no boss tonight
-    await fireEvent.press(screen.getByTestId('active-banner'));
-    expect(store.getState().overlay).toBe(null);
-  });
-
   it('bento: what\'s on tonight is a round button under Seen with a count; tap it for the list', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [{ source: '🎁 Test gift', type: 'pets', seenAdd: 7 }], boss: undefined });
@@ -73,13 +56,6 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(rail('boss-tile'));
     await settle();
     expect(screen.getByTestId('boss-effects')).toHaveTextContent(/Sunday Burnout/);
-  });
-
-  it('active banner: hidden when nothing is active', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { buffs: [], boss: undefined });
-    await show(save, store);
-    expect(screen.queryByTestId('active-banner')).toBeNull();
   });
 
   it('ads: no like button, and no "can\'t be liked" line', async () => {
@@ -118,7 +94,7 @@ describe('NightScreen interactions', () => {
     const save = makeSave();
     const store = makeNightStore(save, { earned: 9999 });
     await show(save, store);
-    const hand = scoreHand(getBalance(), handOfPosts(labPosts('triple', 'plain', 0, 1))!, 0);
+    const hand = scoreHand(getBalance(), handOfPosts([3, 4, 5].map((seen, k) => ({ id: `t-${k}`, type: 'pets' as const, seen })))!, 0);
     // the last post scores a hand and the sleep bar fills, in the same moment
     await act(async () => {
       const n = store.getState().night;

@@ -12,8 +12,6 @@ import { RarityBadge } from './RarityBadge';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
 import { Aura, PackArt, packAura } from './PackArt';
-import { PackFloating } from './PackFloating';
-import { usePrefs } from '../state/prefs';
 
 export type { OpenPack } from '../game/shop';
 import type { OpenPack } from '../game/shop';
@@ -61,18 +59,12 @@ export function PackReveal({ pack, onDone }: { pack: PackDef | null; onDone: () 
 
 function PackFlow({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
   const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
-  const layout = usePrefs((p) => p.packLayout);
   return (
     <View style={styles.backdrop} testID="pack-modal">
       {phase === 'reveal' ? (
         <Reveal pack={open.pack} onDone={() => setPhase('choose')} />
       ) : (
-        // Layout 2: every pack is floating cards
-        layout === 'floating' ? (
-          <PackFloating open={open} save={save} onPick={onPick} onDone={onDone} />
-        ) : (
-          <Carousel open={open} save={save} onPick={onPick} onDone={onDone} />
-        )
+        <Carousel open={open} save={save} onPick={onPick} onDone={onDone} />
       )}
     </View>
   );

@@ -18,6 +18,7 @@ const EVENTS = [
 const COVERED = new Set(['bathroom.legs', 'bus.ticket', 'couch.pet', 'office.boss']);
 
 module.exports = {
+  skip: 'the Events button is hidden from the main menu for now',
   name: 'events: each one handled once (tap / swipe / scratch)',
   async run({ browser, url, save, check }) {
     const p = await phone(browser, url, { save });
