@@ -48,7 +48,7 @@ const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOS
 
 /**
  * "⋯" from the post rail: Tonight / This run as tabs over the same bento (only the numbers change),
- * the category grid, and Main menu fixed at the bottom.
+ * the category grid. The tabs sit at the bottom (under your thumb); Main menu, rarely needed and asked again, at the top.
  */
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
   const [tab, setTab] = useState<Tab>('tonight');
@@ -82,7 +82,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           bossSub: `Sun ${bossLine(sunday)} · this week`,
           grid: run,
         };
-  const header = (
+  const tabs = (
     <View style={styles.tabs} accessibilityRole="tablist">
       {TABS.map(({ id: t, label, icon }) => (
         <Pressable key={t} onPress={() => setTab(t)} style={[styles.tabBtn, tab === t && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} testID={`opt-tab-${t}`}>
@@ -92,7 +92,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
       ))}
     </View>
   );
-  const footer = (
+  const menu = (
     <Pressable style={styles.menuBtn} onPress={onMainMenu} testID="exit-run">
       <View style={styles.menuRow}>
         <Icon name="exit" size={22} color={colors.danger} />
@@ -102,7 +102,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
     </Pressable>
   );
   return (
-    <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={header} footer={footer} testID="night-options">
+    <BottomSheet visible={visible} onClose={onClose} onClosed={onClosed} header={menu} footer={tabs} testID="night-options">
       <View style={{ gap: 14 }} testID={`opt-${tab}`}>
         <View style={styles.bento}>
           <Tile emoji={tab === 'run' ? '👑' : '🧠'} label={tab === 'run' ? 'Clout' : 'Dopamine'} value={d.brain} sub={d.brainSub} tint={tab === 'run' ? CLOUT_COLOR : TINT.brain} wide testID="opt-brain" />
@@ -125,8 +125,8 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 4, marginBottom: 12 },
-  tabBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 10 },
+  tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 4 },
+  tabBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, borderRadius: 10 },
   tabOn: { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
   tabText: { color: colors.textDim, fontWeight: '800', fontSize: 14 },
   tabTextOn: { color: colors.text },
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   tileValue: { color: colors.text, fontWeight: '900', fontSize: 20 },
   tileSub: { color: colors.textDim, fontSize: 12 },
   sub: { color: colors.text, fontWeight: '900', fontSize: 14, marginBottom: 8 },
-  menuBtn: { backgroundColor: 'rgba(229,57,53,0.14)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 16, paddingVertical: 13, alignItems: 'center' },
+  menuBtn: { backgroundColor: 'rgba(229,57,53,0.14)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 16, paddingVertical: 10, alignItems: 'center', marginBottom: 12 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   menuText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
   menuSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },

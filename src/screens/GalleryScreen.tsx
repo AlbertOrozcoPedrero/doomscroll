@@ -14,6 +14,7 @@ import { TYPE_MAP, TYPES } from '../game/content';
 import { GIFT_GIRLS, GiftGirl } from '../game/giftShop';
 import { TypeId } from '../game/types';
 import { colors } from '../theme';
+import { useHardwareBack } from '../components/useHardwareBack';
 
 export interface GalleryGirl {
   id: string;
@@ -51,6 +52,7 @@ const COLS = 3;
 const GAP = 3;
 
 export function GalleryScreen({ onBack }: { onBack: () => void }) {
+  useHardwareBack(onBack);
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
   const all = useMemo(galleryGroups, []);

@@ -109,7 +109,6 @@ export function HomeScreen({ save, onStart }: Props) {
         onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
         onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
         onNext={() => run().setShopStage('gift')}
-        onNight={onStart}
       />
     );
   }

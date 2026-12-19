@@ -16,6 +16,7 @@ import { NATIVE } from '../components/scenes/forever';
 import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { LOCATION_MAP, LOCATIONS, LocationId } from '../game/locations';
 import { colors } from '../theme';
+import { useHardwareBack } from '../components/useHardwareBack';
 
 const DIFFICULTY_ICON: Record<Difficulty, IconName> = { easy: 'moon', normal: 'phone', hard: 'flame', test: 'gear' };
 
@@ -31,6 +32,7 @@ interface Props {
 }
 
 export function NewRunScreen({ difficulty: d0, location: l0, onStart, onBack }: Props) {
+  useHardwareBack(onBack);
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [difficulty, setDifficulty] = useState<Difficulty>(d0);

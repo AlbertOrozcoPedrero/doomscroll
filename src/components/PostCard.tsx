@@ -75,9 +75,10 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       delayLongPress={300}
       disabled={disabled && !onLongPress}
       style={styles.railBtn}
-      accessibilityLabel={`${label}, ${count} left`}
+      accessibilityLabel={count === undefined ? label : `${label}, ${count} left`}
       testID={testID}
-      hitSlop={6}
+      // the icons stay their size; the finger gets at least 44 x 44 (with the slop)
+      hitSlop={{ top: 8, bottom: 8, left: 14, right: 10 }}
     >
       <View style={disabled && !active ? styles.railBtnDisabled : null}>
         <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />

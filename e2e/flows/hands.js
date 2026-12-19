@@ -16,8 +16,13 @@ module.exports = {
     await page.reload();
     await page.waitForTimeout(1500);
     if (await p.has('menu-continue')) await p.tap('menu-continue');
-    await p.skipTo('start-night', 20000);
-    await p.tap('start-night');
+    // the shop's only way on: her message, a reply, the free gift, then Night
+    await p.skipTo('to-shop', 20000);
+    await p.tap('to-shop');
+    await p.tap('gift-answer-0');
+    await p.waitFor('gift-boxes');
+    await p.tap(await page.evaluate(() => document.querySelector('[data-testid^="gift-gift"]')?.getAttribute('data-testid')));
+    await p.tap('gift-night');
     await p.tap('play-night');
     await p.skipTo('like-button', 20000);
     await page.waitForTimeout(600);

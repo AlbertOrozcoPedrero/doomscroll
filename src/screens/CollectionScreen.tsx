@@ -20,6 +20,7 @@ import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts,
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
 import { colors } from '../theme';
+import { useHardwareBack } from '../components/useHardwareBack';
 
 const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
@@ -34,6 +35,7 @@ const SORTS: { id: SortBy; label: string }[] = [
 const VALUES: ValueTag[] = ['see', 'like'];
 
 export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void }) {
+  useHardwareBack(onBack);
   const insets = useSafeAreaInsets();
   const all = useMemo(() => collectionEntries(b), [b]);
   const [tab, setTab] = useState<CollectionTab>('upgrades');

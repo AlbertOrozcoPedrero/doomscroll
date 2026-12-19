@@ -244,13 +244,9 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
           </View>
         </View>
 
-        {/* the weekend bosses, then Skip and Your feed: one grid, every button the same size */}
+        {/* Skip and Your feed, then the weekend bosses: one grid, every button the same size (Skip can't be undone,
+            so it isn't the one right above the start button) */}
         <View style={styles.grid}>
-        <View style={styles.bosses} testID="boss-card">
-          <BossChip id={saturdayBoss} tonight={day === satDay} onTip={(id, anchor) => setBossTip((t) => (t?.id === id ? null : { id, anchor }))} />
-          <BossChip id={sundayBoss} tonight={day === sunDay} onTip={(id, anchor) => setBossTip((t) => (t?.id === id ? null : { id, anchor }))} />
-        </View>
-
         {/* skip (not on boss nights) and your feed */}
         <View style={styles.actions}>
           {!tonightTier ? (
@@ -275,6 +271,10 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
               </View>
             </Pressable>
           )}
+        </View>
+        <View style={styles.bosses} testID="boss-card">
+          <BossChip id={saturdayBoss} tonight={day === satDay} onTip={(id, anchor) => setBossTip((t) => (t?.id === id ? null : { id, anchor }))} />
+          <BossChip id={sundayBoss} tonight={day === sunDay} onTip={(id, anchor) => setBossTip((t) => (t?.id === id ? null : { id, anchor }))} />
         </View>
         </View>
         </LinearGradient>

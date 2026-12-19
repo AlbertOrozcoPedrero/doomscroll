@@ -152,9 +152,8 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   );
 }
 
-/** The shop's top: your clout, and on to the night */
-/** The shop's top bar: your clout, and on to the night (left out where you can't go yet) */
-export function ShopTop({ save, onNight, nightTestID = 'start-night' }: { save: SaveData; onNight?: () => void; nightTestID?: string }) {
+/** The shop's top bar: your clout, at the right (the only way on is through her message, at the bottom) */
+export function ShopTop({ save }: { save: SaveData }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.top, { paddingTop: insets.top + 12 }]}>
@@ -162,11 +161,6 @@ export function ShopTop({ save, onNight, nightTestID = 'start-night' }: { save: 
         <Clout size={18} />
         <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
       </View>
-      {onNight && (
-        <GradientButton onPress={onNight} style={styles.night} testID={nightTestID} label={`Night ${save.day}`}>
-          <Text style={styles.nightText}>Night {save.day} ›</Text>
-        </GradientButton>
-      )}
     </View>
   );
 }
@@ -182,10 +176,9 @@ interface Props {
   onMoveObject?: (from: number, to: number) => void;
   onBuyPack?: (offerId: string) => void;
   onNext: () => void;
-  onNight: () => void;
 }
 
-export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onMoveFriend, onMoveObject, onBuyPack = () => {}, onNext, onNight }: Props) {
+export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onMoveFriend, onMoveObject, onBuyPack = () => {}, onNext }: Props) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   // friends you followed leave the suggestions
@@ -208,7 +201,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.45, 1]} style={{ flex: 1 }} testID="friend-shop">
-      <ShopTop save={save} onNight={onNight} />
+      <ShopTop save={save} />
 
       {/* your bar, as on every screen (LoadoutBar): tap one for what it does, drag to sort, drag down to sell */}
       <View style={styles.barWrap} testID="friend-shop-bar">
@@ -313,11 +306,9 @@ const styles = StyleSheet.create({
 
   gradientFill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, flex: 1 },
 
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
+  top: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: 16 },
   clout: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
   cloutText: { color: C.gold, fontWeight: '700', fontSize: 18, fontVariant: ['tabular-nums'] },
-  night: { height: 34, borderRadius: 17, overflow: 'hidden' },
-  nightText: { color: '#fff', fontWeight: '700', fontSize: 14, paddingHorizontal: 14 },
 
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 22, zIndex: 10 },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 },
@@ -350,9 +341,10 @@ const styles = StyleSheet.create({
   packBtn: { flexDirection: 'row', gap: 2, backgroundColor: '#2a1650' },
   packBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
 
-  foot: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10 },
-  footBtn: { flex: 1, height: 46, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  footBtnWrap: { flex: 1, height: 46, borderRadius: 12, overflow: 'hidden' },
+  // Refresh, then on to the gift full width at the very bottom (as Week view's start button)
+  foot: { gap: 10, paddingHorizontal: 16, paddingTop: 10 },
+  footBtn: { height: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  footBtnWrap: { height: 54, borderRadius: 16, overflow: 'hidden' },
   refresh: { backgroundColor: C.card },
   footText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   msgFace: { marginRight: 8, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },

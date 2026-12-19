@@ -689,14 +689,6 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
                 <RichText text={`[type:${girl.category}]`} size={10} />
               </View>
             </View>
-            {/* only forward from here: on to the night, once you've opened your free gift */}
-            {gift.opened > 0 && (
-              <Pop>
-                <GradientButton onPress={onNight} style={styles.night} testID="gift-night" label={`Night ${save.day}`}>
-                  <Text style={styles.nightText}>Night {save.day} ›</Text>
-                </GradientButton>
-              </Pop>
-            )}
           </View>
 
           {/* the messages, with her standing faintly behind them (sized to fit above the answers) */}
@@ -722,24 +714,33 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
                 </View>
               ))}
               {typing && <Typing />}
-              {/* answer her, right where your reply goes (3 ways; they all lead to the same chat, for now) */}
-              {!replied && shown >= 1 && (
-                <View style={styles.answers} testID="gift-answers">
-                  {lines.answers.map((a, k) => (
-                    <Pressable
-                      key={k}
-                      onPress={() => onReply(k)}
-                      style={({ pressed }) => [styles.answer, pressed && { opacity: 0.7 }]}
-                      testID={`gift-answer-${k}`}
-                      accessibilityLabel={`Answer: ${a}`}
-                    >
-                      <Text style={styles.answerText}>{a}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              )}
             </ScrollView>
           </View>
+
+          {/* the bottom of the chat, where your thumb is: your answers (3 ways; they all lead to the same chat, for
+              now), then, once you've opened your free gift, on to the night (only forward from here) */}
+          {!replied && shown >= 1 && (
+            <View style={[styles.composer, styles.answers]} testID="gift-answers">
+              {lines.answers.map((a, k) => (
+                <Pressable
+                  key={k}
+                  onPress={() => onReply(k)}
+                  style={({ pressed }) => [styles.answer, pressed && { opacity: 0.7 }]}
+                  testID={`gift-answer-${k}`}
+                  accessibilityLabel={`Answer: ${a}`}
+                >
+                  <Text style={styles.answerText}>{a}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {gift.opened > 0 && (
+            <Pop style={styles.composer}>
+              <GradientButton onPress={onNight} style={styles.night} testID="gift-night" label={`Night ${save.day}`}>
+                <Text style={styles.nightText}>Night {save.day} ›</Text>
+              </GradientButton>
+            </Pop>
+          )}
         </View>
       </View>
 
@@ -880,14 +881,16 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   mineText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  // the bottom of the window: your answers, then the Night button
+  composer: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 12, borderTopWidth: 2, borderColor: INK, backgroundColor: '#211b38' },
   // your answers: chips at the bottom of the window
-  answers: { alignItems: 'flex-end', gap: 6 },
+  answers: { alignItems: 'flex-end', gap: 8 },
   answer: {
     borderWidth: 2.5,
     borderColor: '#ff5fa2',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     backgroundColor: '#2c2645',
   },
   answerText: { color: '#fff', fontWeight: '800', fontSize: 14 },
@@ -907,8 +910,8 @@ const styles = StyleSheet.create({
   boxesRow: { flexDirection: 'row', gap: 10 },
   wallet: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 4, marginTop: 2 },
   walletText: { color: '#ffd23f', fontWeight: '800', fontSize: 13, fontVariant: ['tabular-nums'] },
-  night: { height: 32, borderRadius: 16, overflow: 'hidden' },
-  nightText: { color: '#fff', fontWeight: '700', fontSize: 13, paddingHorizontal: 12 },
+  night: { height: 52, borderRadius: 16, overflow: 'hidden' },
+  nightText: { color: '#fff', fontWeight: '900', fontSize: 18 },
   boxCell: { alignItems: 'center', gap: 4 },
   openedSpace: {
     width: 70,

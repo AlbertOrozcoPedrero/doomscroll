@@ -82,7 +82,7 @@ module.exports = {
     await p.waitFor('morning-intro');
     check('morning wake-up plays', true);
     await p.skipTo('friend-shop');
-    check('tap skips into the shop: its Friends stage first', await p.has('start-night'));
+    check('tap skips into the shop: its Friends stage first, no Night button (on only through her message)', (await p.has('to-shop')) && !(await p.has('start-night')));
     await p.tap('to-shop');
     await p.waitFor('gift-shop');
     // the gift (the last stage): answer her good morning, her messages arrive one by one; open the free box, then on

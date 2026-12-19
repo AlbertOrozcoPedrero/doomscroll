@@ -41,6 +41,7 @@ import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
 import { BurnReveal } from '../components/BurnReveal';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
+import { GradientButton } from '../components/FriendShop';
 
 /** using an object plays a burn over the post (no animation in tests) */
 const BURN = process.env.NODE_ENV !== 'test';
@@ -671,15 +672,10 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         <View style={styles.endOverlay} testID="night-end">
           <Text style={styles.endTitle}>You fell asleep</Text>
           <Text style={styles.endQuip}>{quips[Math.floor(quip * quips.length)]}</Text>
-          <Pressable
-            style={styles.wakeBtn}
-            onPress={() => {
-              onFinish(A().finish());
-            }}
-            testID="wake-button"
-          >
+          {/* on: full width at the bottom, in the "go on" gradient, where every screen's next step is */}
+          <GradientButton onPress={() => onFinish(A().finish())} style={[styles.wakeBtn, { bottom: insets.bottom + 12 }]} testID="wake-button" label="Wake up">
             <Text style={styles.wakeText}>Wake up</Text>
-          </Pressable>
+          </GradientButton>
         </View>
       )}
     </View>
@@ -693,8 +689,8 @@ const styles = StyleSheet.create({
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   endTitle: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 12 },
   endQuip: { color: '#ddd', fontSize: 16, textAlign: 'center', marginTop: 16, lineHeight: 22 },
-  wakeBtn: { marginTop: 36, backgroundColor: colors.dopamine, paddingHorizontal: 32, paddingVertical: 14, borderRadius: 28 },
-  wakeText: { color: '#1a1a1a', fontWeight: '900', fontSize: 18 },
+  wakeBtn: { position: 'absolute', left: 12, right: 12, height: 54, borderRadius: 16, overflow: 'hidden' },
+  wakeText: { color: '#fff', fontWeight: '900', fontSize: 18 },
   promptBox: { position: 'absolute', left: 24, right: 24, top: '30%', alignItems: 'center', gap: 10 },
   promptEmoji: { fontSize: 64 },
   promptTitle: { color: '#fff', fontSize: 26, fontWeight: '900' },
