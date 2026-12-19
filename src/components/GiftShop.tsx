@@ -122,6 +122,14 @@ const LINES: Record<
     again: 'Another? I always pack too much anyway 🍫',
     out: 'That’s everything in my backpack! See you at sunrise ⛰️',
   },
+  juno: {
+    hi: 'Hey 📸 Found the best rooftop in town, wanna see?',
+    answers: ['Show me 😎', 'Hi Juno ✌️', 'Where are you now?'],
+    pick: 'Picked these up on my walk… choose one ✌️',
+    got: 'Nice pick. You’ve got an eye 😏',
+    again: 'Another? Okay, but you’re in my next photo 📷',
+    out: 'That’s all of them! Off to catch the blue hour 🌆',
+  },
 };
 
 /** the wrapping papers, box by box */

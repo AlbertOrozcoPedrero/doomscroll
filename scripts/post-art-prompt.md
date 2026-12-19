@@ -188,13 +188,13 @@ Play it with reports/animations/squat.html (point it at the new sheet). Suggeste
 User rule (2026-12-17): a new girl is added to every place that lists all the girls, not only the feed. Today that is:
 - her card in `scripts/post-art.ts` GIRLS (and her full card here);
 - her own ChatGPT project (see "ChatGPT projects" below);
-- her pictures: `npx tsx scripts/post-art.ts --index` (the feed and GIRL_ART);
+- her pictures: `npx tsx scripts/post-art.ts --index` (the feed and GIRL_ART), then `npx tsx scripts/shrink-art.ts` (864 px WebP for the app; the originals stay in assets-originals/, local only);
 - the shop's gift chat, once her 13 pictures are in the game (the 4 steps below);
 - the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the gift chat steps 2 and 3 (until then: her id and initial).
 If a new screen or list of girls is added, add it to this list.
 
 Gift chat steps:
-1. `scripts/girl-cutouts.ts`: her front pose box on her sheet, then `npx tsx scripts/girl-cutouts.ts` → assets/girls/<id>.png (orange pet sheets need `fromEdge`, plus `holes` for gaps between her legs).
+1. `scripts/girl-cutouts.ts`: her front pose box on her sheet, then `npx tsx scripts/girl-cutouts.ts` → assets/girls/<id>.png, then `npx tsx scripts/shrink-art.ts` (orange pet sheets need `fromEdge`, plus `holes` for gaps between her legs).
 2. `src/game/giftShop.ts` GIFT_GIRLS: id, name, handle, category.
 3. `src/components/GirlFace.tsx` GIRL_CUT: the cut-out, its aspect and her face centre and width.
 4. `src/components/GiftShop.tsx` LINES: her hello, 3 answers and lines, in her personality.
@@ -332,7 +332,7 @@ Personality: big-city photographer who walks 30,000 steps a day, knows every roo
 How flirty: a little (a sly smile behind her camera, peace sign).
 Sheet expressions: sly smile, wide-eyed wonder, laughing on the run.
 Her 13 places: 01 New York from a rooftop at blue hour; 02 a big Tokyo crossing at night, rain, umbrellas; 03 the Eiffel Tower from a Paris balcony at dawn; 04 a red double-decker bus on a London bridge; 05 the Hong Kong skyline from the harbour ferry; 06 a Seoul palace gate at night, blue lanterns; 07 Dubai from a sky-high window; 08 a Venice gondola under a bridge; 09 the Sagrada Família towers in Barcelona; 10 an Istanbul ferry with seagulls; 11 a yellow tram up a Lisbon hill (blue azulejo tiles everywhere); 12 Prague's old bridge in the morning fog; 13 Amsterdam canal houses and bikes, her on a bike.
-Already done: none.
+Already done: all 13 + sheet (2026-12-19, ChatGPT project "Juno"; 07, 10, 11 redone in fresh chats, 08 redone for scale).
 ```
 
 ```

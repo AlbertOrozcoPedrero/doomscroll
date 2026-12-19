@@ -57,3 +57,6 @@ scripts/friend-picker.html
 # Internal design docs (local only, never committed)
 docs/
 AGENTS.md
+
+# The pictures before they were shrunk (scripts/shrink-art.ts); kept locally to undo, never committed
+assets-originals/

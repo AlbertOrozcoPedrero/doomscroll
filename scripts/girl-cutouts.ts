@@ -134,6 +134,13 @@ const GIRLS: Girl[] = [
     seed: [300, 500],
     maxX: () => 480,
   },
+  {
+    id: 'juno',
+    // plain sky-blue sheet like Lena's; her front view ends at her right sneaker (x ~490), her back view starts at x ~575
+    box: [110, 0, 520, 1000],
+    seed: [320, 240],
+    maxX: () => 520,
+  },
 ];
 
 const ROOT = path.join(__dirname, '..');

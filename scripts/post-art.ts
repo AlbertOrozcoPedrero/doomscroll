@@ -261,6 +261,8 @@ export function sheetFor(id: string, type: string) {
   return `Anime character reference sheet, modern TV-anime style, clean line art, cel shading, plain light background. An original character named ${g.name}: ${g.look}. Personality: ${g.personality}. Show a full-body front view, a back view, and three face close-ups (${g.expressions ?? 'smirk, laugh, wink'}). ${g.tone ?? WHOLESOME} No text. ${palette(type)}`;
 }
 
+/** a picture is made when it's there in any format (shrink-art.ts turns them into .webp) */
+const made = (file: string) => ['.jpg', '.png', '.webp'].some((ext) => fs.existsSync(file.replace(/\.jpg$/, ext)));
 const fileFor = (id: string, set: ArtSet, i: number) => path.join(OUT, set.type, set.girl ? `${set.girl}-${i + 1}.jpg` : `${i + 1}.jpg`);
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
@@ -328,7 +330,7 @@ async function main() {
   }
   if (!flag('index')) {
     const jobs = sets.flatMap(([id, x]) => x.scenes.map((s, i) => ({ file: fileFor(id, x, i), prompt: promptFor(x, s) })));
-    const todo = jobs.filter((j) => flag('redo') || !fs.existsSync(j.file));
+    const todo = jobs.filter((j) => flag('redo') || !made(j.file));
     console.log(`${todo.length} pictures to make`);
     // a few at a time: the API is slow (~20–60 s a picture) and rate limited
     for (let i = 0; i < todo.length; i += 4) {
@@ -345,6 +347,7 @@ async function main() {
     }
   }
   writeRegistry();
+  if (!flag('index')) console.log('then shrink them for the app: npx tsx scripts/shrink-art.ts');
 }
 
 main().catch((e) => {
