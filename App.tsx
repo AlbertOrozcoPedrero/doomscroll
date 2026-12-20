@@ -10,7 +10,8 @@ import { isLocationId } from './src/game/locations';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdHost } from './src/ads/AdHost';
 import { PopoverLayer } from './src/components/Popover';
-import { initSound } from './src/audio/sound';
+import { initSound, startMusic } from './src/audio/sound';
+import { NowPlaying } from './src/components/NowPlaying';
 import { loadSave, writeSave } from './src/game/storage';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
@@ -70,6 +71,12 @@ function Game() {
     };
   }, [run]);
 
+  // the music starts with the first screen (the menu), then plays on everywhere
+  const ready = !!save && (fontsLoaded || !!fontError);
+  useEffect(() => {
+    if (ready) startMusic();
+  }, [ready]);
+
   if (!save || (!fontsLoaded && !fontError)) {
     return (
       <View style={[styles.root, styles.center]}>
@@ -101,6 +108,7 @@ function Game() {
         )}
       </PopoverLayer>
       <AdHost />
+      <NowPlaying />
     </SafeAreaProvider>
   );
 }

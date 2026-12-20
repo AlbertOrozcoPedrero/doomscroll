@@ -8,6 +8,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import { VOICE_CLIPS } from '../components/voices.generated';
 import type { VoiceSlot } from '../game/girlVoices';
@@ -39,31 +40,56 @@ export const HAPTIC_SFX: Record<'select' | 'light' | 'medium' | 'heavy' | 'succe
 
 const PREFS_KEY = 'doomscroll/sound/v1';
 
+/** on/off and a volume from 1 to 10 for each kind of sound */
 interface SoundPrefs {
   sfx: boolean;
   voices: boolean;
-  set: (p: Partial<Pick<SoundPrefs, 'sfx' | 'voices'>>) => void;
+  music: boolean;
+  sfxVol: number;
+  voicesVol: number;
+  musicVol: number;
+  set: (p: Partial<Omit<SoundPrefs, 'set'>>) => void;
 }
+const PREF_KEYS = ['sfx', 'voices', 'music', 'sfxVol', 'voicesVol', 'musicVol'] as const;
+export const VOLUME_MAX = 10;
+const vol = (level: number) => Math.max(0, Math.min(VOLUME_MAX, level)) / VOLUME_MAX;
 export const useSoundPrefs = create<SoundPrefs>()((set, get) => ({
   sfx: true,
   voices: true,
+  music: true,
+  sfxVol: 10,
+  voicesVol: 10,
+  musicVol: 5,
   set: (p) => {
     set(p);
-    const { sfx, voices } = get();
-    AsyncStorage.setItem(PREFS_KEY, JSON.stringify({ sfx, voices })).catch(() => {});
+    const st = get();
+    AsyncStorage.setItem(PREFS_KEY, JSON.stringify(Object.fromEntries(PREF_KEYS.map((k) => [k, st[k]])))).catch(() => {});
+    if (p.music === false) stopMusic();
+    if (p.music === true) playCurrent();
+    if (p.musicVol !== undefined && musicPlayer) musicPlayer.volume = vol(p.musicVol);
+    if (p.voicesVol !== undefined && voicePlayer) voicePlayer.volume = vol(p.voicesVol);
   },
 }));
 
-let ready = false;
+let ready: Promise<void> | null = null;
 /** Load the saved choices and set how the game's audio mixes (once, at start) */
-export async function initSound() {
-  if (ready) return;
-  ready = true;
+export function initSound() {
+  return (ready ??= loadPrefs());
+}
+async function loadPrefs() {
   try {
     const raw = await AsyncStorage.getItem(PREFS_KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      useSoundPrefs.setState({ sfx: p.sfx !== false, voices: p.voices !== false });
+      const level = (v: unknown, d: number) => (typeof v === 'number' && v >= 1 && v <= VOLUME_MAX ? Math.round(v) : d);
+      useSoundPrefs.setState({
+        sfx: p.sfx !== false,
+        voices: p.voices !== false,
+        music: p.music !== false,
+        sfxVol: level(p.sfxVol, 10),
+        voicesVol: level(p.voicesVol, 10),
+        musicVol: level(p.musicVol, 5),
+      });
     }
   } catch {}
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(() => {});
@@ -74,6 +100,7 @@ export function playSfx(kind: SfxKind) {
   if (!useSoundPrefs.getState().sfx) return;
   try {
     const p = (sfxPlayers[kind] ??= createAudioPlayer(SFX[kind]));
+    p.volume = vol(useSoundPrefs.getState().sfxVol);
     p.seekTo(0).catch(() => {});
     p.play();
   } catch {}
@@ -91,10 +118,87 @@ export function playVoice(girl: string, slot: VoiceSlot, opts: { always?: boolea
   try {
     if (voicePlayer) voicePlayer.replace(clip);
     else voicePlayer = createAudioPlayer(clip);
+    voicePlayer.volume = vol(useSoundPrefs.getState().voicesVol);
     voicePlayer.play();
     lastVoiceAt = now;
     return true;
   } catch {
     return false;
   }
+}
+
+/**
+ * The game's music (assets/music; TRIAL: CC0 tracks from OpenGameArt plus one made in code by
+ * scripts/compose-night-song.ts): one playlist, started when the menu first shows and playing everywhere after,
+ * each song once and then the next, round and round. A new song shows its name (NowPlaying). Settings can switch it
+ * off or skip to the next song.
+ */
+export const MUSIC = [
+  { title: 'Night Lo-fi (made in code)', author: 'Claude', file: require('../../assets/music/night-lofi-claude.mp3') },
+  { title: 'Nighttime Solitude', author: 'celestialghost8', file: require('../../assets/music/nighttime-solitude.mp3') },
+  { title: 'Starlight City', author: 'Zane Little Music', file: require('../../assets/music/starlight-city.mp3') },
+  { title: 'Wednesday Night', author: 'Zane Little Music', file: require('../../assets/music/wednesday-night.mp3') },
+  { title: 'Yoiyami Core Theme', author: 'Yoiyami', file: require('../../assets/music/yoiyami-core-theme.mp3') },
+  { title: 'I Dreamt Of You Last Night', author: 'Pro Sensory', file: require('../../assets/music/i-dreamt-of-you.mp3') },
+  { title: 'Night Escape', author: 'Agecaf', file: require('../../assets/music/night-escape.mp3') },
+  { title: 'On a Bright Night', author: 'haruta', file: require('../../assets/music/on-a-bright-night.mp3') },
+  { title: 'City Loop', author: 'wipics', file: require('../../assets/music/city-loop.mp3') },
+  { title: 'Cyberpunk Beauty', author: 'Tarush Singhal', file: require('../../assets/music/cyberpunk-beauty.mp3') },
+  { title: 'Daydream', author: 'Adiutorium', file: require('../../assets/music/daydream.mp3') },
+];
+/** `track`: the song playing (-1 before the first); `n` counts song starts, so the same song again is still news */
+export const useMusic = create<{ track: number; n: number }>()(() => ({ track: -1, n: 0 }));
+
+let musicPlayer: AudioPlayer | null = null;
+let finished = false; // the end of a song reports more than once: move on once
+function startTrack(i: number) {
+  const track = ((i % MUSIC.length) + MUSIC.length) % MUSIC.length;
+  useMusic.setState((s) => ({ track, n: s.n + 1 }));
+  playCurrent();
+}
+function playCurrent() {
+  const { track } = useMusic.getState();
+  if (track < 0 || !useSoundPrefs.getState().music) return;
+  finished = false;
+  try {
+    if (musicPlayer) musicPlayer.replace(MUSIC[track].file);
+    else {
+      musicPlayer = createAudioPlayer(MUSIC[track].file);
+      musicPlayer.addListener('playbackStatusUpdate', (st) => {
+        if (st.didJustFinish && !finished) {
+          finished = true;
+          nextSong();
+        }
+      });
+    }
+    musicPlayer.loop = false;
+    musicPlayer.volume = vol(useSoundPrefs.getState().musicVol);
+    musicPlayer.play();
+  } catch {}
+}
+/** The playlist's first song, if it hasn't started (the menu calls it) */
+export function startMusic() {
+  initSound().then(firstSong);
+}
+function firstSong() {
+  if (useMusic.getState().track >= 0) return;
+  startTrack(0);
+  // web: a browser won't play sound before the player's first tap, so try again on it
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    const kick = () => {
+      document.removeEventListener('pointerdown', kick, true);
+      document.removeEventListener('keydown', kick, true);
+      if (useSoundPrefs.getState().music) musicPlayer?.play();
+    };
+    document.addEventListener('pointerdown', kick, true);
+    document.addEventListener('keydown', kick, true);
+  }
+}
+export function nextSong() {
+  startTrack(useMusic.getState().track + 1);
+}
+function stopMusic() {
+  try {
+    musicPlayer?.pause();
+  } catch {}
 }
