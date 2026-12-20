@@ -63,3 +63,6 @@ assets-originals/
 
 # Game references (local only, never committed)
 references/
+
+# Sound tryouts: voice picker pages, the interface sounds page, sample clips (local only, never committed)
+sound-samples/
