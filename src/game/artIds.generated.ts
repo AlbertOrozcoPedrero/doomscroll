@@ -1,4 +1,5 @@
 // Made by scripts/post-art.ts (--index). Don't edit by hand.
+import type { BadKind } from './deck';
 import { TypeId } from './types';
 
 /** Each category's pictures by id (<girl>-<n>, assets/posts/<category>/), in the same order as POST_ART */
@@ -9,5 +10,10 @@ export const ART_IDS: Partial<Record<TypeId, string[]>> = {
   travel: ['juno-1', 'juno-2', 'juno-3', 'juno-4', 'juno-5', 'juno-6', 'juno-7', 'juno-8', 'juno-9', 'juno-10', 'juno-11', 'juno-12', 'juno-13', 'juno-14', 'juno-15', 'juno-16', 'juno-17', 'juno-18', 'juno-19', 'juno-20', 'lena-1', 'lena-2', 'lena-3', 'lena-4', 'lena-5', 'lena-6', 'lena-7', 'lena-8', 'lena-9', 'lena-10', 'lena-11', 'lena-12', 'lena-13', 'lena-14', 'lena-15', 'lena-16', 'lena-17', 'lena-18', 'lena-19', 'lena-20', 'marisol-1', 'marisol-2', 'marisol-3', 'marisol-4', 'marisol-5', 'marisol-6', 'marisol-7', 'marisol-8', 'marisol-9', 'marisol-10', 'marisol-11', 'marisol-12', 'marisol-13', 'marisol-14', 'marisol-15', 'marisol-16', 'marisol-17', 'marisol-18', 'marisol-19', 'marisol-20', 'priya-1', 'priya-2', 'priya-3', 'priya-4', 'priya-5', 'priya-6', 'priya-7', 'priya-8', 'priya-9', 'priya-10', 'priya-11', 'priya-12', 'priya-13', 'priya-14', 'priya-15', 'priya-16', 'priya-17', 'priya-18', 'priya-19', 'priya-20'],
 };
 
-/** The bad posts' pictures by id (<who>-<n>, assets/posts/ads/: deck.ts BAD_POSTS who) */
-export const BAD_PIC_IDS: string[] = ['elle-1', 'elle-2', 'elle-3', 'elle-4', 'mimi-1', 'mimi-2', 'mimi-3', 'mimi-4', 'roxy-1', 'roxy-2', 'roxy-3', 'roxy-4', 'tiffani-1', 'tiffani-2', 'tiffani-3', 'tiffani-4'];
+/** Each bad post kind's pictures by id (<who>-<n>, assets/posts/bad/<kind>/: deck.ts BAD_POSTS[kind].who); a kind not listed has none yet */
+export const BAD_PIC_IDS: Partial<Record<BadKind, string[]>> = {
+  ad: ['tiffani-1', 'tiffani-2', 'tiffani-3', 'tiffani-4'],
+  clickbait: ['mimi-1', 'mimi-2', 'mimi-3', 'mimi-4'],
+  ex: ['elle-1', 'elle-2', 'elle-3', 'elle-4'],
+  ragebait: ['roxy-1', 'roxy-2', 'roxy-3', 'roxy-4'],
+};

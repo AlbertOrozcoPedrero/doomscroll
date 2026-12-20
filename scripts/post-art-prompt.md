@@ -199,6 +199,7 @@ User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the othe
 - her face: the cut-out and GIRL_CUT (gift chat steps 1 and 3 below): it's her avatar on her posts and in the gift chat;
 - the shop's gift chat, once her 13 pictures are in the game (the 4 steps below);
 - the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the steps above (until then: her id and initial).
+A new bad-post girl (Part 4) is different: her pictures go in her kind's folder, `assets/posts/bad/<kind>/<who>-<n>`, with `who` and her captions in `deck.ts` BAD_POSTS[kind]; then `--index` and `shrink-art.ts`. She isn't in GIFT_GIRLS, the gallery or the gift chat.
 `src/game/__tests__/postArt.test.ts` fails if a picture in the game has no girl in GIFT_GIRLS or no caption. If a new screen or list of girls is added, or the girls get something new (a new kind of line, a new picture use), add it to this list.
 
 Gift chat steps:
@@ -547,7 +548,7 @@ The user picked these on 2026-12-20: each bad post kind gets one recurring chara
 
 Each picture gets its own caption (in the character's voice, matching the picture): `BAD_POSTS[kind].captions` in `src/game/deck.ts`, in picture order, with her id in `who`.
 
-**Done (2026-12-20):** the 4 sheets and 01-04 of each, made in their ChatGPT projects (Elle, Tiffani, Mimi, Roxy; sheets in `reports/post-art-sheets/`). Files: `assets/posts/ads/<who>-<n>` (by id only: not in a category's pile, the gallery or the gift chat). A bad post shows one of its character's pictures (`postArt.ts` badPic: the 3 cards of a kind get different ones) and the caption written for it. More pictures: add the file, the caption at its place in `captions`, run `post-art.ts --index`.
+**Done (2026-12-20):** the 4 sheets and 01-04 of each, made in their ChatGPT projects (Elle, Tiffani, Mimi, Roxy; sheets in `reports/post-art-sheets/`). Files: one folder per kind, `assets/posts/bad/<kind>/<who>-<n>` (bad/ex/ Elle, bad/ad/ Tiffani, bad/clickbait/ Mimi, bad/ragebait/ Roxy; the kind is `deck.ts` BAD_POSTS[kind].who). By id only: not in a category's pile, the gallery or the gift chat; `--index` writes each kind's ids to `artIds.generated.ts` BAD_PIC_IDS. A bad post shows one of its own kind's pictures (`postArt.ts` badPic: the 3 cards of a kind get different ones) and the caption written for it. More pictures: add the file, the caption at its place in `captions`, run `post-art.ts --index`.
 
 ### BAD POSTS
 

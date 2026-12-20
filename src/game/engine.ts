@@ -809,7 +809,7 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
     const def = BAD_POSTS[bad];
     const r = rngFor(n.seed, 'bad', j);
     // her picture, and the caption she wrote for it (no pictures yet: a random caption)
-    const art = badPic(def.who, card.id, n.seed);
+    const art = badPic(bad, card.id, n.seed);
     const caption = art ? def.captions[art.n - 1] ?? pick(r, def.captions) : pick(r, def.captions);
     return { ...post, bad, user: def.user, avatar: def.emojis[0], emoji: pick(r, def.emojis), caption, colors: BAD_COLORS, ...(art ? { pic: art.pic } : {}) };
   }

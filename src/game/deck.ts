@@ -48,7 +48,7 @@ export interface BadDef {
   text: (b: Balance) => string;
   user: string;
   emojis: string[];
-  /** Its character (assets/posts/ads/<who>-<n>) */
+  /** Its character (her pictures: assets/posts/bad/<kind>/<who>-<n>) */
   who: string;
   /** What she wrote: one per picture, in picture order (picture n → captions[n - 1]) */
   captions: string[];

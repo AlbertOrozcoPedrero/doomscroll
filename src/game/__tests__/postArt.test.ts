@@ -4,11 +4,11 @@
  * girl's picture is her post (her account, her caption for that picture).
  */
 import { artSlot, badPic, keepPic, keptPics, nightPics, picFromIndex, picOwner, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from '../postArt';
-import { ART_IDS } from '../artIds.generated';
+import { ART_IDS, BAD_PIC_IDS } from '../artIds.generated';
 import { GIRL_CAPTIONS } from '../girlCaptions';
 import { GIFT_GIRLS } from '../giftShop';
 import { applyObject, applyObjectWhy, applyResult, ctxFromSave, finishNight, nextPost, startNight, upcomingPosts } from '../engine';
-import { BAD_POSTS, badOf, SUITS, startingDeck } from '../deck';
+import { BAD_KINDS, BAD_POSTS, badOf, SUITS, startingDeck } from '../deck';
 import { Post } from '../types';
 import { makeSave } from '../../../test/fixtures';
 import { newSave } from '../economy';
@@ -226,9 +226,11 @@ describe('bad posts: their character\'s pictures', () => {
       expect(p.caption).toBe(def.captions[o.n - 1]);
     }
     const deck = startingDeck(11).filter((c) => c.type === 'ads');
-    for (const who of ['elle', 'tiffani', 'mimi', 'roxy']) {
-      const kind = (Object.keys(BAD_POSTS) as (keyof typeof BAD_POSTS)[]).find((k) => BAD_POSTS[k].who === who)!;
-      const pics = deck.filter((c) => badOf(c) === kind).map((c) => badPic(who, c.id, 11)!.pic);
+    for (const kind of BAD_KINDS) {
+      // her pictures are in her kind's folder (bad/<kind>/), all hers
+      expect(BAD_PIC_IDS[kind]?.length).toBeGreaterThan(0);
+      expect(BAD_PIC_IDS[kind]!.every((p) => picOwner(p)!.girl === BAD_POSTS[kind].who)).toBe(true);
+      const pics = deck.filter((c) => badOf(c) === kind).map((c) => badPic(kind, c.id, 11)!.pic);
       expect(new Set(pics).size).toBe(pics.length);
     }
   });

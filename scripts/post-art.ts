@@ -354,10 +354,16 @@ function writeRegistry() {
       if (girl) (byGirl[girl] ??= []).push(`    require('../../assets/posts/${type}/${f}'),`);
     }
   }
-  // the bad posts' characters (assets/posts/ads/<who>-<n>): by id only, not in a category's pile or the girls' lists
-  const badDir = path.join(OUT, 'ads');
-  const badFiles = fs.existsSync(badDir) ? fs.readdirSync(badDir).filter((f) => IMG.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
-  for (const f of badFiles) picLines.push(`  '${f.replace(IMG, '')}': require('../../assets/posts/ads/${f}'),`);
+  // the bad posts' characters (assets/posts/bad/<kind>/<who>-<n>): by id only, not in a category's pile or the girls' lists
+  const badRoot = path.join(OUT, 'bad');
+  const badKinds = fs.existsSync(badRoot) ? fs.readdirSync(badRoot).filter((k) => fs.statSync(path.join(badRoot, k)).isDirectory()).sort() : [];
+  const badLines: string[] = [];
+  for (const kind of badKinds) {
+    const files = fs.readdirSync(path.join(badRoot, kind)).filter((f) => IMG.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    if (!files.length) continue;
+    badLines.push(`  ${kind}: [${files.map((f) => `'${f.replace(IMG, '')}'`).join(', ')}],`);
+    for (const f of files) picLines.push(`  '${f.replace(IMG, '')}': require('../../assets/posts/bad/${kind}/${f}'),`);
+  }
   const girlLines = Object.entries(byGirl).map(([g, reqs]) => `  ${g}: [\n${reqs.join('\n')}\n  ],`);
   const body = `// Made by scripts/post-art.ts (--index). Don't edit by hand.
 import { TypeId } from '../game/types';
@@ -375,13 +381,14 @@ export const PICS: Record<string, number> = {${picLines.length ? `\n${picLines.j
   fs.writeFileSync(
     CATALOG,
     `// Made by scripts/post-art.ts (--index). Don't edit by hand.
+import type { BadKind } from './deck';
 import { TypeId } from './types';
 
 /** Each category's pictures by id (<girl>-<n>, assets/posts/<category>/), in the same order as POST_ART */
 export const ART_IDS: Partial<Record<TypeId, string[]>> = {${idLines.length ? `\n${idLines.join('\n')}\n` : ''}};
 
-/** The bad posts' pictures by id (<who>-<n>, assets/posts/ads/: deck.ts BAD_POSTS who) */
-export const BAD_PIC_IDS: string[] = [${badFiles.map((f) => `'${f.replace(IMG, '')}'`).join(', ')}];
+/** Each bad post kind's pictures by id (<who>-<n>, assets/posts/bad/<kind>/: deck.ts BAD_POSTS[kind].who); a kind not listed has none yet */
+export const BAD_PIC_IDS: Partial<Record<BadKind, string[]>> = {${badLines.length ? `\n${badLines.join('\n')}\n` : ''}};
 `,
   );
   console.log(`registry: ${lines.length} categories → ${path.relative(ROOT, REGISTRY)}`);

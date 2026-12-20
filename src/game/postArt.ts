@@ -22,6 +22,7 @@
 import { ART_IDS, BAD_PIC_IDS } from './artIds.generated';
 import { GIFT_GIRLS } from './giftShop';
 import { GIRL_CAPTIONS } from './girlCaptions';
+import { BAD_POSTS, BadKind, badOf } from './deck';
 import { rngFor } from './rng';
 import { DeckCard, NightArt, TypeId } from './types';
 
@@ -86,7 +87,8 @@ export function pickPic(art: NightArt, type: TypeId, slot: number, kept: string[
 export function nightPics(art: NightArt, deck: DeckCard[], passes = 2): string[] {
   const out = new Set<string>();
   for (const c of deck) if (c.pic) out.add(c.pic);
-  if (deck.some((c) => c.type === 'ads')) for (const p of BAD_PIC_IDS) out.add(p);
+  // a bad post's pictures: its own kind's (bad/<kind>/)
+  for (const kind of new Set(deck.map(badOf))) if (kind) for (const p of BAD_PIC_IDS[kind] ?? []) out.add(p);
   for (const type of Object.keys(art) as TypeId[]) {
     const n = deck.filter((c) => c.type === type).length;
     const kept = keptPics(deck, type);
@@ -99,13 +101,14 @@ export function nightPics(art: NightArt, deck: DeckCard[], passes = 2): string[]
 }
 
 /**
- * A bad post's picture: one of its character's (`who`, assets/posts/ads/<who>-<n>), and its number (1-based).
+ * A bad post's picture: one of its kind's (assets/posts/bad/<kind>/<who>-<n>, who: BAD_POSTS[kind].who), and its number (1-based).
  * The deck's cards of one kind are every 4th (ads-0, ads-4, ads-8: deck.ts badOf), so they get consecutive
  * pictures from a start the seed picks: no repeats within a night while she has enough. None yet: null.
  */
-export function badPic(who: string, cardId: string, seed: number): { pic: string; n: number } | null {
-  const pics = BAD_PIC_IDS.filter((p) => p.startsWith(`${who}-`));
+export function badPic(kind: BadKind, cardId: string, seed: number): { pic: string; n: number } | null {
+  const pics = BAD_PIC_IDS[kind] ?? [];
   if (!pics.length) return null;
+  const who = BAD_POSTS[kind].who;
   const k = Math.floor(Number(/\d+/.exec(cardId)?.[0] ?? 0) / 4);
   const start = Math.floor(rngFor(seed, 'bad-pic', who)() * pics.length);
   const pic = pics[(start + k) % pics.length];
