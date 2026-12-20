@@ -32,6 +32,7 @@ import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
+import { bustCue, VoiceCue } from '../game/voiceCues';
 
 export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'end';
 /** Only one thing can be open over the feed at a time. */
@@ -39,7 +40,8 @@ export type NightOverlay = null | 'options' | 'feed' | 'exitAsk' | 'ad' | 'look'
 
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 /** float: "+N 🧠" (with an icon label), or `text` instead of the number ("+3 👑") */
-export type Fx = { type: 'float'; amount: number; label?: string; text?: string } | { type: 'haptic'; kind: HapticKind };
+/** voice: one of the girls speaks (voiceCues.ts) */
+export type Fx = { type: 'float'; amount: number; label?: string; text?: string } | { type: 'haptic'; kind: HapticKind } | { type: 'voice'; cue: VoiceCue };
 
 export interface NightDeps {
   fx?: (e: Fx) => void;
@@ -156,6 +158,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
 
   return createStore<NightStoreState>()((set, get) => {
     const editSave = deps.editSave ?? ((fn: (s: SaveData) => SaveData) => get().setSave(fn(get().save)));
+    /** A pot was lost: its girl says so */
+    const bust = (night: NightState, pot = night.pot) => {
+      const cue = pot?.posts.length ? bustCue(pot.posts.map((p) => p.id), night.posts) : null;
+      if (cue) fx({ type: 'voice', cue });
+    };
     /** Apply a new night state + everything that follows from it (end of night, free packs). */
     const commit = (night: NightState) => {
       const s = get();
@@ -171,6 +178,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           // the night is over: an unbanked pot is lost
           patch.night = closeNightPot(s.ctx, night);
           fx({ type: 'haptic', kind: 'error' });
+          bust(night);
         }
       }
       set(patch);
@@ -275,6 +283,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           }, pb.swipeLockMs);
         } else if (lock) set({ swipeLock: null });
         get().maybeStartEvent();
+        // an Ad broke the pot
+        if (r[1].potLost && r[1].potLost !== r[0].potLost) bust(r[1], r[1].potLost);
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
           const hit = !!seen.hitCombos?.length;
@@ -426,6 +436,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const s = get();
         if (s.phase !== 'prompt' || !s.prompt) return;
         fx({ type: 'haptic', kind: 'error' });
+        bust(s.night);
         set({ phase: 'outro-asleep', prompt: null, night: closeNightPot(s.ctx, s.night) });
       },
       outroDone: () => {

@@ -10,6 +10,7 @@ import { isLocationId } from './src/game/locations';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdHost } from './src/ads/AdHost';
 import { PopoverLayer } from './src/components/Popover';
+import { initSound } from './src/audio/sound';
 import { loadSave, writeSave } from './src/game/storage';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
@@ -62,6 +63,7 @@ function Game() {
   // Load once, then write every change of the save to storage.
   useEffect(() => {
     const stop = persistRun(writeSave);
+    initSound();
     loadSave().then((s) => run().hydrate(s));
     return () => {
       stop();

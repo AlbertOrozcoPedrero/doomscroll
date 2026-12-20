@@ -42,6 +42,8 @@ import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
 import { GradientButton } from '../components/FriendShop';
+import { playSfx, playVoice, SfxKind } from '../audio/sound';
+import { cashOutCue } from '../game/voiceCues';
 
 /** using an object plays its change over the post (no animation in tests) */
 const REVEAL = process.env.NODE_ENV !== 'test';
@@ -75,6 +77,13 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 const haptic = (fn: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
   fn().catch(() => {});
+};
+/** each haptic moment's sound (a like is the medium tap) */
+const SFX_OF: Record<HapticKind, SfxKind> = { select: 'select', light: 'light', medium: 'like', heavy: 'heavy', success: 'success', warning: 'warning', error: 'error' };
+/** a haptic moment: the buzz and its sound */
+const feedback = (k: HapticKind) => {
+  haptic(HAPTIC[k]);
+  playSfx(SFX_OF[k]);
 };
 const HAPTIC: Record<HapticKind, () => Promise<void>> = {
   select: () => Haptics.selectionAsync(),
@@ -131,7 +140,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   }, []);
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
   const onFx = useRef<(e: Fx) => void>(() => {});
-  onFx.current = (e) => (e.type === 'float' ? pushFloat(e.amount, e.label, e.text) : haptic(HAPTIC[e.kind]));
+  onFx.current = (e) => {
+    if (e.type === 'float') pushFloat(e.amount, e.label, e.text);
+    else if (e.type === 'haptic') feedback(e.kind);
+    else playVoice(e.cue.girl, e.cue.slot, { always: e.cue.always });
+  };
 
   const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }));
   const A = store.getState; // actions always see the latest state
@@ -564,8 +577,15 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         to={handTo}
         screenW={W}
         artOf={artOf}
-        onHaptic={(k) => haptic(HAPTIC[k])}
-        onLand={() => setHandPulse((p) => p + 1)}
+        onHaptic={feedback}
+        onLand={(h) => {
+          setHandPulse((p) => p + 1);
+          // the pot's total lands: its girl cheers (her jackpot line if it's half tonight's target)
+          playSfx('cashout');
+          const n = A().night;
+          const cue = cashOutCue(h.postIds, h.total, n.target, n.posts);
+          if (cue) playVoice(cue.girl, cue.slot, { always: cue.always });
+        }}
         onNext={() => setHandQ((q) => q.slice(1))}
       />
       {/* practice night: say so (and which event is coming) until it starts */}

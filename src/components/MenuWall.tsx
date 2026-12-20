@@ -23,6 +23,7 @@
  * Motion on, the wall is shown still.
  */
 import * as Haptics from 'expo-haptics';
+import { playSfx } from '../audio/sound';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, Easing, GestureResponderEvent, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -168,6 +169,7 @@ export function MenuWall({ paused = false, interactive = false }: { paused?: boo
       const id = ++heartId;
       setHearts((hs) => [...hs.slice(-(MAX_HEARTS - 1)), { id, left: hit.left, top: hit.top }]);
       setTimeout(() => setHearts((hs) => hs.filter((h) => h.id !== id)), HEART_MS);
+      playSfx('like');
       try {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       } catch {

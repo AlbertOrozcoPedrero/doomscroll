@@ -6,6 +6,7 @@
 import { ReactNode, useRef } from 'react';
 import { GestureResponderEvent, Platform, StyleProp, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { playSfx } from '../audio/sound';
 import { DragPayload, useDrag } from '../state/drag';
 import { Anchor, measureOrNull } from './Popover';
 
@@ -68,6 +69,7 @@ export function DragSource({
           if (s.moved) return;
           s.active = true;
           if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          playSfx('light');
           cb.current.onHeld?.(true);
           useDrag.getState().start(cb.current.payload(), s.x, s.y);
         }, HOLD_MS);
