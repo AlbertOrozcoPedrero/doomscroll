@@ -116,7 +116,7 @@ export function objectText(o: ObjectDef): string {
     case 'filter':
       return `The post on screen gets the ${givesText(o.gives)} filter`;
     case 'type':
-      return `The post on screen becomes a ${givesText(o.gives)} post (its hand counts it again)`;
+      return `The post on screen becomes a ${givesText(o.gives)} post (the pot counts it again)`;
     case 'delete':
       return 'The post on screen leaves your feed after tonight';
   }

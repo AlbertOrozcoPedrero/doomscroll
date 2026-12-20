@@ -2,7 +2,6 @@
  * Every tunable number in the game lives here.
  * Difficulty presets are partial overrides that get deep-merged onto BASE.
  */
-import type { HandId } from './hands';
 
 /** One possible Play / Lose effect of a playable ad */
 export type PlayableEffect =
@@ -20,13 +19,13 @@ export interface Balance {
   /** The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run. */
   deck: { perSuit: number; ads: number };
   /**
-   * Filters (Balatro's Enhancements, deck.ts → FILTERS). Points / Mult on Seen and Like alike.
-   *   bwPoints                  +Points (Black & White: no category)
-   *   goldHourMult              +Mult (in the +Mult pool)
+   * Filters (Balatro's Enhancements, deck.ts → FILTERS). Each works on the hand its post scores in.
+   *   Black & White             wild: counts as any category (no number)
+   *   goldHourXMult             ×Mult; goldHourFadeChance: each time it scores, the chance it wears off after the night
    *   sparkleMultChance / sparkleMult, sparkleCloutChance / sparkleClout   Sparkle's luck (+Mult, clout)
    */
   filters: {
-    bwPoints: number; goldHourMult: number;
+    goldHourXMult: number; goldHourFadeChance: number;
     sparkleMultChance: number; sparkleMult: number; sparkleCloutChance: number; sparkleClout: number;
   };
   /**
@@ -38,8 +37,10 @@ export interface Balance {
    */
   /** on: the feature flag (off: no streak Mult, no badges; the code stays) */
   streak: { on: boolean; seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
-  /** Seals (deck.ts → SEALS): #motivation gives this much clout per like */
-  seals: { motivationBank: number };
+  /** Seals (deck.ts → SEALS): #motivation gives this much clout each time it scores in a hand */
+  seals: { motivationPerStreakPost: number };
+  pot: { streakStep: number };
+  badPosts: { rageBaitPosts: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   start: { likes: number; foresee: number };
   /** Gained per upgrade level */
@@ -140,7 +141,7 @@ export interface Balance {
   };
 
   /**
-   * Per-category rewards: base Seen and Like 🧠 (random in [min, max]), sleepiness added per
+   * Per-category rewards: base Seen (the card's chips) and Like (the card's +Mult when liked) (random in [min, max]), sleepiness added per
    * post (on top of sleep.basePerPost; negative wakes you up) and how often it shows up.
    */
   categories: Record<
@@ -352,12 +353,12 @@ export interface Balance {
   tolerance: { decay: number; floor: number };
 
   /**
-   * Editions (Balatro style) on a post's 🧠 = Points × Mult, Seen and Like alike:
-   *   rare      (Foil)        +rarePoints Points, first (before upgrades, combos, hooks)
-   *   trending  (Holographic) +trendingMult Mult, added to the other +Mult (streaks) before combos' ×Mult
-   *   viral     (Polychrome)  ×viralXMult, last (after combos, hooks, bosses, retriggers)
+   * Rarities (Balatro's editions), on the hand their post scores in, when the card scores:
+   *   rare      Hyped     (Foil)        +hypedChips chips
+   *   trending  Trending  (Holographic) +trendingMult Mult
+   *   viral     Viral     (Polychrome)  ×viralXMult Mult
    */
-  editions: { rarePoints: number; trendingMult: number; viralXMult: number };
+  editions: { hypedChips: number; trendingMult: number; viralXMult: number };
 
   /** Rare / viral odds of a post rolled without a deck card (a deck card brings its own edition) */
   rarity: { rare: number; viral: number };
@@ -367,16 +368,6 @@ export interface Balance {
     maxCarrySleep: number;
   };
 
-  /**
-   * Seen hands (hands.ts): the categories of the posts you see in a row make a hand. A hand pays
-   * (kinds[hand].points + its posts' Seen + Like 🧠) × (1 + likeMult for each liked post in it), all of it
-   * (the posts' own 🧠 counts again: what the hand shows is what it adds).
-   * `level` is always 1 for now (hand levels come later).
-   * `postsPay`: false = a post's Seen and Like 🧠 only count inside a hand (seeing or liking a post adds
-   * nothing to the night by itself; an ad's negative Seen still costs right away). true = they also pay
-   * when seen / liked (the old way).
-   */
-  hands: { kinds: Record<HandId, { points: number; level: number }>; likeMult: number; postsPay: boolean };
 
   combo: {
     /** Chance a (positive-type) post carries a combo (0 = off: Seen hands replaced them; the code stays) */
@@ -396,7 +387,7 @@ export interface Balance {
   /** Free packs (events, prizes): how likely each tier is (kinds use packs.kinds weights) */
   giftPacks: { tierWeights: { basic: number; trending: number; viral: number } };
 
-  /** Category upgrades: flat 🧠 per level on posts of that category, when SEEN or when LIKED (good categories only) */
+  /** Category upgrades: per level, +seenPerLevel chips on its posts' Seen, +likePerLevel Mult on their Like (good categories only) */
   /** Post upgrades (Boost pack): per level of a category, on its posts */
   categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number; goingViralWeight: number };
 
@@ -419,15 +410,19 @@ export const BASE: Balance = {
   clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
   // 4 × 13 + 12 ads = 64 posts
   deck: { perSuit: 13, ads: 12 },
-  // #motivation: +1 clout per like (Gold seal)
-  seals: { motivationBank: 1 },
+  // #motivation: clout per post of its streak when its pot cashes out
+  seals: { motivationPerStreakPost: 1 },
+  // the pot: a streak's 2nd post +1 Rush, its 3rd +2, its 4th +3… (× streakStep)
+  pot: { streakStep: 1 },
+  // Rage bait: no likes for this many posts after it
+  badPosts: { rageBaitPosts: 3 },
   // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
   streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
-  // Balatro's Stone +50 / Mult +4 / Lucky 1 in 5 +20 Mult, 1 in 15 $20, scaled to our Points
-  // (Dec 2026: cut to 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
+  // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands
+  // (Dec 2026: 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
   filters: {
-    bwPoints: 8, goldHourMult: 1,
-    sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 20,
+    goldHourXMult: 1.5, goldHourFadeChance: 0.25,
+    sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10,
   },
   start: { likes: 5, foresee: 0 },
   perLevel: { likes: 1, foresee: 1 },
@@ -469,11 +464,11 @@ export const BASE: Balance = {
 
   categories: {
     // every suit is the same for now (their own identities come later); ads stay bad
-    pets: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
-    food: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
-    travel: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
-    ads: { view: [-4, -2], like: [0, 0], sleep: 3.5, weight: 1 },
-    fitness: { view: [5, 5], like: [10, 10], sleep: 1, weight: 0.95 },
+    pets: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
+    food: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
+    travel: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
+    ads: { view: [0, 0], like: [0, 0], sleep: 3.5, weight: 1 },
+    fitness: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
   },
 
 
@@ -575,25 +570,13 @@ export const BASE: Balance = {
 
   tolerance: { decay: 1, floor: 0.25 },
 
-  editions: { rarePoints: 8, trendingMult: 2, viralXMult: 1.5 },
+  editions: { hypedChips: 10, trendingMult: 2, viralXMult: 2 },
 
   rarity: { rare: 0.04, viral: 0.006 },
 
   night: { maxCarrySleep: 95 },
 
-  hands: {
-    kinds: {
-      double: { points: 10, level: 1 },
-      triple: { points: 25, level: 1 },
-      twoDoubles: { points: 30, level: 1 },
-      full: { points: 40, level: 1 },
-      poker: { points: 60, level: 1 },
-    },
-    // each liked post in a hand +1 to its multiplier, wherever it sits
-    likeMult: 1,
-    // Seen / Like 🧠 only count when their post scores in a hand (Albert, Dec 2026)
-    postsPay: false,
-  },
+
 
   // combos are off (chance 0): Seen hands took their place. Their code stays.
   combo: { chance: 0, likeFactor: 0.6, mults: [2, 2, 2, 3], addChance: 0.5, adds: [5, 8, 10, 12, 15], windows: [1, 1, 2, 3], sameTypeChance: 0.6 },
@@ -601,7 +584,7 @@ export const BASE: Balance = {
   giftPacks: { tierWeights: { basic: 6, trending: 2, viral: 0.6 } },
 
 
-  categoryPerk: { seenPerLevel: 2, likePerLevel: 3, maxLevel: 10, goingViralWeight: 0.25 },
+  categoryPerk: { seenPerLevel: 2, likePerLevel: 1, maxLevel: 10, goingViralWeight: 0.25 },
 
   // in clout (Balatro vouchers are $10)
   costs: {

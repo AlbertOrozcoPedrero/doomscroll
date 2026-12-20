@@ -3,7 +3,8 @@ import { StyleSheet, Text, TextStyle, View } from 'react-native';
 import type { TypeId } from '../game/types';
 import { TYPES } from '../game/content';
 import Svg, { Path } from 'react-native-svg';
-import { BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from './iconPaths';
+import { BAD_PATHS, BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from './iconPaths';
+import type { BadKind } from '../game/deck';
 export type { IconName } from './iconPaths';
 
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
@@ -109,11 +110,11 @@ export function UpgradeGlyph({ emoji, size }: { emoji: string; size: number }) {
 }
 
 // ---------------- category icons ----------------
-/** Line icon for a post category (replaces the category emoji in chips and cards). */
-export function TypeIcon({ type, size = 16, color = '#fff', strokeWidth = 2 }: { type: TypeId; size?: number; color?: string; strokeWidth?: number }) {
+/** Line icon for a post category (replaces the category emoji in chips and cards); a bad post (`bad`): its own */
+export function TypeIcon({ type, bad, size = 16, color = '#fff', strokeWidth = 2 }: { type: TypeId; bad?: BadKind; size?: number; color?: string; strokeWidth?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={TYPE_PATHS[type]} stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+      <Path d={bad ? BAD_PATHS[bad] : TYPE_PATHS[type]} stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinejoin="round" strokeLinecap="round" />
     </Svg>
   );
 }

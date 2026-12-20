@@ -6,11 +6,11 @@ import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 
 
 describe('like', () => {
-  it('collects the like and uses a like; its 🧠 waits for a hand (no float)', () => {
+  it('collects the like and uses a like; it cashes the pot out (its moment, no float)', () => {
     const st = makeNightStore(makeSave(), { current: postOf({ id: 'p', type: 'pets', likeReward: 9 }), earned: 0 });
     st.getState().like();
     const n = st.getState().night;
-    expect(n.earned).toBe(0);
+    expect(n.earned).toBe(n.hands![0].total);
     expect(n.posts[n.index].liked).toBe(true);
     expect(st.fx.some((f) => f.type === 'float')).toBe(false);
     const left = n.likesLeft;

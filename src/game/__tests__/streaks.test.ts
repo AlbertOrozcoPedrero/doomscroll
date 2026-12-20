@@ -67,10 +67,10 @@ describe('streaks', () => {
     expect(seen.map((p) => p.viewReward)).toEqual([4, 8, 4, 4, -3, 4]);
   });
 
-  it('Seen streak adds to Trending\'s +Mult (one +Mult pool), before combos', () => {
+  it('a rarity doesn\'t join the streak\'s +Mult (it works on its hand)', () => {
     const { seen } = run(['pets', 'pets'], 'food', { rarity: 'trending' });
-    expect(seen[1].viewReward).toBe(4 * (1 + 2 + 1));
-    expect(seen[1].likeReward).toBe(6 * (1 + 2));
+    expect(seen[1].viewReward).toBe(4 * 2);
+    expect(seen[1].likeReward).toBe(6);
   });
 
   it('Like streak: liking 3 Pets in a row: ×1, ×2, ×3 on Like (not on Seen beyond the Seen streak)', () => {
@@ -88,11 +88,6 @@ describe('streaks', () => {
     const { seen } = run(['pets', 'food', 'travel', 'pets'], 'fitness', {}, (k) => k === 0 || k === 3);
     expect(seen[3].likeReward).toBe(12);
     expect(seen[3].likeStreak).toBe(2);
-  });
-
-  it('Like streak and Trending share the +Mult pool', () => {
-    const { seen } = run(['pets', 'fitness', 'pets'], 'travel', { rarity: 'trending' }, (k) => k !== 1);
-    expect(seen[2].likeReward).toBe(6 * (1 + 2 + 1));
   });
 
   it('the night remembers the streak', () => {

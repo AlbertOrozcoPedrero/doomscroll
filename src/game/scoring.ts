@@ -1,22 +1,22 @@
 /**
- * Scoring in named stages: 🧠 = Points × Mult, Balatro style.
+ * A post's own Seen (its chips) and Like (its Mult), scored in named stages. Its rarity, filter, hashtag and your
+ * friends are not here: they work on the hand it scores in (hands.ts cardSteps).
  *
- *   points     +Points (Rare, Sharpen / Black & White, night buffs, category upgrades, linked +🧠)
- *   mult       the +Mult pool: everything here is summed into one ×(1 + Σ) step (Trending, Saturate, Sparkle, streaks)
- *   xmult      ×Mult (linked combos, Flash, Spotlight coming up)
+ *   points     +Points (night buffs, category upgrades, linked +🧠)
+ *   mult       the +Mult pool: everything here is summed into one ×(1 + Σ) step (streaks)
+ *   xmult      ×Mult (linked combos)
  *   hooks      the location, then tonight's boss (hooks: free-form functions)
- *   retrigger  "counts N×" (hooks that retrigger, #relatable)
- *   last       ×Mult after everything (Viral)
+ *   retrigger  "counts N×" (hooks that retrigger)
+ *   last       ×Mult after everything
  *
  * Every source says what it does as ScoreOps (stage + side + kind); runStages applies them stage by stage,
  * in the order they were given within a stage. Seen and Like are scored separately (a side never reads the other).
  * The golden snapshot (__tests__/scoringGolden.test.ts) pins the exact numbers and steps.
  */
 import type { Balance } from './balance';
-import type { FilterDef, SealDef } from './deck';
 import type { Hooks, HookState } from './hooks';
 import { applyTraced } from './hooks';
-import type { Post, Rarity, Step } from './types';
+import type { Post, Step } from './types';
 
 export const STAGES = ['points', 'mult', 'xmult', 'hooks', 'retrigger', 'last'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -100,37 +100,6 @@ export function runStages(
 }
 
 // ——— what each source does, as ops ———
-
-/** Editions: Hyped (id 'rare') +Points (first) · Trending +Mult (in the pool) · Viral ×Mult (last of all) */
-export function editionOps(rarity: Rarity, b: Balance): ScoreOp[] {
-  const ed = b.editions;
-  if (rarity === 'rare') return [{ stage: 'points', side: 'both', kind: 'add', value: ed.rarePoints, label: '[icon:sparkle] Hyped', own: true }];
-  if (rarity === 'trending') return [{ stage: 'mult', side: 'both', kind: 'mult', value: ed.trendingMult, label: '[icon:bolt] Trending' }];
-  if (rarity === 'viral') return [{ stage: 'last', side: 'both', kind: 'x', value: ed.viralXMult, label: '[icon:flame] Viral' }];
-  return [];
-}
-
-/** The edition's Mult on the post's own Points (what the post shows on itself) */
-export const editionOwnMult = (rarity: Rarity, b: Balance) => (rarity === 'trending' ? 1 + b.editions.trendingMult : rarity === 'viral' ? b.editions.viralXMult : 1);
-
-/** A filter on the post itself: +Points, +Mult (and its luck's +Mult) */
-export function filterOps(f: FilterDef, label: string, b: Balance, luckMult: number): { points: ScoreOp[]; mult: ScoreOp[] } {
-  const points = f.points?.(b) ?? 0;
-  const add = f.addMult?.(b) ?? 0;
-  return {
-    points: points ? [{ stage: 'points', side: 'both', kind: 'add', value: points, label, own: true }] : [],
-    mult: [
-      ...(add ? [{ stage: 'mult', side: 'both', kind: 'mult', value: add, label } as ScoreOp] : []),
-      ...(luckMult ? [{ stage: 'mult', side: 'both', kind: 'mult', value: luckMult, label } as ScoreOp] : []),
-    ],
-  };
-}
-
-/** A seal that retriggers (#relatable: its Seen counts twice) */
-export function sealOps(seal: SealDef | undefined, label: string): ScoreOp[] {
-  const times = seal?.seenTimes ?? 1;
-  return times > 1 ? [{ stage: 'retrigger', side: 'seen', kind: 'x', value: times, label: `${label} (counts ${times}×)` }] : [];
-}
 
 /** Hooks that retrigger: Seen / Like count again after every hook */
 export function retriggerOps(hooks: Hooks[], post: Post, s: HookState): ScoreOp[] {

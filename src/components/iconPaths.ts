@@ -3,6 +3,7 @@
  * Plain TS with no React Native imports, so scripts (e.g. scripts/menu-tiles.ts) can draw the same icons.
  */
 import type { TypeId } from '../game/types';
+import type { BadKind } from '../game/deck';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
 export type IconName = 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
@@ -110,6 +111,14 @@ export const PATHS: Record<IconName, string> = {
   lighthouse: 'M9.5 5 12 2.8 14.5 5M10 5h4v3h-4zM10.5 8l-1.3 13h5.6L13.5 8M7.5 21h9M10.1 13h3.8M9.7 17h4.6M15.5 5.5l5-1.5M15.5 7.5l5 1.5M8.5 5.5l-5-1.5M8.5 7.5l-5 1.5',
   // a broken heart (the bathroom mat drawing, a lost Frog Hop)
   heartBroken: 'M12 20.5s-7.6-4.6-9.6-9.3C1 7.9 3.1 4.4 6.7 4.4c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.6 0 5.7 3.5 4.3 6.8-2 4.7-9.6 9.3-9.6 9.3zM12 7.5l-1.8 3.6 3.2 2.1-1.6 3.6',
+};
+
+/** Bad posts: an Ad (megaphone), Your ex (a broken heart), Clickbait (a fish hook), Rage bait (an angry face) */
+export const BAD_PATHS: Record<BadKind, string> = {
+  ad: 'M3.5 10v4h3l8 4.5v-13l-8 4.5zM6.5 14l1.4 5.5h2.4L9.2 14.6M18 9.5a3.5 3.5 0 0 1 0 5M20.2 7.2a6.5 6.5 0 0 1 0 9.6',
+  ex: 'M12 20.5s-7.6-4.6-9.6-9.3C1 7.9 3.1 4.4 6.7 4.4c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.6 0 5.7 3.5 4.3 6.8-2 4.7-9.6 9.3-9.6 9.3zM12 7.5l-1.8 3.6 3.2 2.1-1.6 3.6',
+  clickbait: 'M14 2.5v11.5a5 5 0 0 1-10 0v-2.5l2.5 2M14 2.5h2.5M18 7.5v4M18 14.2v.3',
+  ragebait: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM7 8.2l3.5 1.8M17 8.2l-3.5 1.8M8.3 16.8c2.1-2.2 5.3-2.2 7.4 0M9.3 12.4v.2M14.7 12.4v.2',
 };
 
 export const TYPE_PATHS: Record<TypeId, string> = {

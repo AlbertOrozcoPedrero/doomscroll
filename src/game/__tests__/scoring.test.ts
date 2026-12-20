@@ -1,6 +1,6 @@
 /** Scoring in named stages (scoring.ts): the runner, apart from any game content. */
 import { BASE } from '../balance';
-import { editionOps, runStages, ScoreOp, STAGES } from '../scoring';
+import { runStages, ScoreOp, STAGES } from '../scoring';
 
 const base = { view: 10, like: 4, viewSteps: [], likeSteps: [] };
 const op = (o: Partial<ScoreOp> & Pick<ScoreOp, 'stage' | 'kind' | 'value'>): ScoreOp => ({ side: 'both', label: o.stage, ...o });
@@ -39,12 +39,5 @@ describe('runStages', () => {
     expect(r.view).toBe(12);
     expect(r.ownLike).toBe(6);
     expect(runStages(BASE, { ...base, view: -3 }, [op({ stage: 'last', kind: 'x', value: 2 })]).view).toBe(-3);
-  });
-
-  it('editions declare their stage: Rare +Points, Trending +Mult, Viral ×Mult last', () => {
-    expect(editionOps('rare', BASE).map((o) => [o.stage, o.kind])).toEqual([['points', 'add']]);
-    expect(editionOps('trending', BASE).map((o) => [o.stage, o.kind])).toEqual([['mult', 'mult']]);
-    expect(editionOps('viral', BASE).map((o) => [o.stage, o.kind])).toEqual([['last', 'x']]);
-    expect(editionOps('common', BASE)).toEqual([]);
   });
 });

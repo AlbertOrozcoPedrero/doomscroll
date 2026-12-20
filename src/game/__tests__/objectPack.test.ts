@@ -136,6 +136,18 @@ describe('using a pack', () => {
     if (food) expect(applyPackWhy(s, 0, [food.id])).toBe('It has that already');
   });
 
+  it('a bad post can\'t be turned into another category; deleting it is fine', () => {
+    const s0 = morning();
+    // a pack that deals a bad post and a good one
+    const bad = s0.deck!.find((c) => c.type === 'ads')!;
+    const good = s0.deck!.find((c) => c.type === 'pets')!;
+    const s = { ...s0, objectPack: { id: 'p1', size: '1of3' as ObjectPackSize, objects: ['make.food', 'make.delete', 'make.viral'], posts: [bad.id, good.id], used: [], changed: [] } };
+    expect(applyPackWhy(s, 0, [bad.id])).toBe('Not on a bad post');
+    expect(applyPackWhy(s, 0, [good.id])).toBeNull();
+    expect(applyPackWhy(s, 1, [bad.id])).toBeNull();
+    expect(applyPack(s, 1, [bad.id]).deck!.some((c) => c.id === bad.id)).toBe(false);
+  });
+
   it('make.delete takes up to 2 posts out of your feed', () => {
     const s = opened('1of3', ['make.delete', 'make.sparkle', 'make.viral']);
     const two = ids(s, 2);

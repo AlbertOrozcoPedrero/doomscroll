@@ -2,7 +2,7 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS } from '../deck';
-import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight, tick, waitingHand } from '../engine';
+import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, potNow, startNight, tick } from '../engine';
 import { ART_IDS } from '../artIds.generated';
 import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollObjectOffers, sellObjectAt } from '../friendShop';
 import { giveTo, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
@@ -53,7 +53,7 @@ describe('using an object on the post on screen', () => {
     const look = (p: NightState['posts'][number]) => ({ rarity: p.rarity, seal: p.seal, filter: p.filter, tags: p.tags, viewReward: p.viewReward, likeReward: p.likeReward });
     expect(look(cur(used))).toEqual(look(cur(ref)));
     expect(used.earned).toBe(ref.earned);
-    expect(used.chain).toEqual(ref.chain);
+    expect(used.pot).toEqual(ref.pot);
     expect(used.hands?.length ?? 0).toBe(ref.hands?.length ?? 0);
     // the card keeps it (Tarot style), and its own picture (postArt.ts: every post has one from the run's start)
     const { pic, ...kept } = used.deck!.find((c) => c.id === card)!;
@@ -79,6 +79,10 @@ describe('using an object on the post on screen', () => {
     const ad = playTo(save, 0, (_, m) => cur(m).type === 'ads');
     expect(applyObjectWhy(ad.ctx, ad.n, 'make.viral')).toBe('Not on this post');
     expect(applyObject(ad.ctx, ad.n, 'make.viral')).toBe(ad.n);
+    // a bad post can't become a good one; it can be deleted
+    expect(applyObjectWhy(ad.ctx, ad.n, 'make.pets')).toBe('Not on a bad post');
+    expect(applyObjectWhy(ad.ctx, ad.n, 'make.delete')).toBeNull();
+    expect(applyObject(ad.ctx, ad.n, 'make.delete').deleted).toContain(cur(ad.n).card);
 
     const { ctx, n } = playTo(save, 1, usable('make.viral'));
     const once = applyObject(ctx, n, 'make.viral');
@@ -87,20 +91,11 @@ describe('using an object on the post on screen', () => {
     expect(applyObjectWhy(ctx, once, 'make.duet')).toBeNull();
   });
 
-  it('is refused once a hand scored when the post arrived (it already played)', () => {
-    const { ctx, n } = playTo(makeSave(), 1, (_, m) => (m.hands?.length ?? 0) > (m.beforeSeen?.hands?.length ?? 0) && cur(m).type !== 'ads');
-    expect(n.ended).toBeNull();
-    expect(applyObjectWhy(ctx, n, 'make.viral')).toBe('Too late for this post');
-  });
-
-  it('a liked post stays liked, with its Like scored again', () => {
+  it('is refused once its pot cashed out (a like: it already played)', () => {
     const { ctx, n } = playTo(makeSave(), 2, usable('make.goldhour'));
     const liked = likeCurrent(n, ctx);
-    const used = applyObject(ctx, liked, 'make.goldhour');
-    expect(cur(used).liked).toBe(true);
-    expect(used.likesLeft).toBe(liked.likesLeft);
-    expect(used.likedCount).toBe(liked.likedCount);
-    expect(cur(used).likeReward).toBeGreaterThan(cur(liked).likeReward);
+    expect(liked.hands?.length ?? 0).toBeGreaterThan(n.hands?.length ?? 0);
+    expect(applyObjectWhy(ctx, liked, 'make.goldhour')).toBe('Too late for this post');
   });
 
   it('keeps the time and drowsiness that passed since the post was seen', () => {
@@ -181,7 +176,7 @@ describe("the shop's \"Amazin' offer\" row", () => {
   });
 });
 
-describe('category objects: the post changes category and its Seen hand is worked out again', () => {
+describe('category objects: the post changes category and its pot is worked out again', () => {
   /** A deck (no ads) that deals these categories first, in this order, on night seed 42 */
   function dealing(first: TypeId[]): SaveData {
     const deck = startingDeck(1).filter((c) => c.type !== 'ads');
@@ -195,16 +190,17 @@ describe('category objects: the post changes category and its Seen hand is worke
     return playTo(save, 0, (_, m) => cur(m).card === card);
   }
 
-  it('a Double and a post of another category: turned into that category, a Triple', () => {
+  const types = (n: NightState) => n.pot!.posts.map((p) => p.type);
+
+  it('a streak and a post of another category: turned into that category, the streak goes on', () => {
     const { ctx, n } = onCard(dealing(['pets', 'pets', 'food', 'travel']), 2);
     expect(cur(n).type).toBe('food');
-    expect(waitingHand(ctx, n)!.id).toBe('double');
+    expect(potNow(ctx, n)!.mult).toBe(2);
 
     const used = applyObject(ctx, n, 'make.pets');
     expect(cur(used).type).toBe('pets');
-    expect(used.chain!.current!.posts.map((p) => p.type)).toEqual(['pets', 'pets', 'pets']);
-    expect(used.chain!.pending).toBeUndefined();
-    expect(waitingHand(ctx, used)!.id).toBe('triple');
+    expect(types(used)).toEqual(['pets', 'pets', 'pets']);
+    expect(potNow(ctx, used)!.mult).toBe(4);
     // its card stays a pets post, with a pets girl's picture (her post: her account)
     const card = used.deck!.find((c) => c.id === cur(n).card)!;
     expect(card.type).toBe('pets');
@@ -214,34 +210,22 @@ describe('category objects: the post changes category and its Seen hand is worke
     expect(cur(used).girl).toBeDefined();
   });
 
-  it('a Triple and a post of another category: turned, a Poker that scores right away', () => {
-    const { ctx, n } = onCard(dealing(['pets', 'pets', 'pets', 'food', 'travel']), 3);
-    const handsBefore = n.hands?.length ?? 0;
-    const used = applyObject(ctx, n, 'make.pets');
-    expect(used.hands).toHaveLength(handsBefore + 1);
-    const poker = used.hands!.at(-1)!;
-    expect(poker.id).toBe('poker');
-    expect(poker.postIds).toContain(cur(n).id);
-    expect(used.earned).toBe(n.earned + poker.extra);
-    expect(used.chain).toEqual({});
-  });
-
-  it('the other way: the third of a Triple turned into another category leaves a Double waiting', () => {
+  it('the other way: the third of a streak turned into another category breaks it there', () => {
     const { ctx, n } = onCard(dealing(['pets', 'pets', 'pets', 'food']), 2);
-    expect(waitingHand(ctx, n)!.id).toBe('triple');
+    expect(potNow(ctx, n)!.mult).toBe(4);
     const used = applyObject(ctx, n, 'make.travel');
     expect(cur(used).type).toBe('travel');
-    expect(used.chain!.pending!.posts.map((p) => p.type)).toEqual(['pets', 'pets']);
-    expect(waitingHand(ctx, used)!.id).toBe('double');
+    expect(types(used)).toEqual(['pets', 'pets', 'travel']);
+    expect(potNow(ctx, used)!.mult).toBe(2);
   });
 
-  it('the next post of the new category joins the hand as usual', () => {
+  it('the next post of the new category goes on with the streak as usual', () => {
     const save = dealing(['pets', 'pets', 'food', 'pets']);
     const { ctx, n } = onCard(save, 2);
     const used = applyObject(ctx, n, 'make.pets');
-    // the 4th pets in a row: a Poker
+    // the 4th pets in a row: 1 + 1 + 2 + 3
     const next = nextPost(ctx, { ...used, sleepiness: 0 });
-    expect(next.hands!.at(-1)!.id).toBe('poker');
+    expect(potNow(ctx, next)!.mult).toBe(7);
   });
 
   it('is refused on a post already of that category', () => {

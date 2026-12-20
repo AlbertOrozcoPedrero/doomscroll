@@ -1,6 +1,6 @@
 /**
  * The deck on screen: a card tile (category colours + icon, a rarity badge) and the deck view (one grid by
- * category, then Black & White posts (they have no category), ads last, with counts that filter; the Feed tab of the night options and between nights)
+ * category, then Black & White posts (wild: any category), ads last, with counts that filter; the Feed tab of the night options and between nights)
  * (players never see the word "deck": it's "your feed" on screen).
  */
 import { Pic } from './Pic';
@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TYPE_MAP } from '../game/content';
-import { deckBySuit, FILTERS, filterCategory } from '../game/deck';
+import { deckBySuit, FILTERS, isWild } from '../game/deck';
 import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TAG_MAP } from '../game/content';
 import { DeckCard, SaveData, TypeId } from '../game/types';
@@ -117,11 +117,11 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
 
 const GAP = 2;
 
-/** A section of Your feed: a category, or 'bw' (Black & White posts: no category) */
+/** A section of Your feed: a category, or 'bw' (Black & White posts: wild, any category) */
 type Section = TypeId | 'bw';
 /** Your feed's sections: the categories (a Black & White post leaves its own), then Black & White, then ads */
 export function feedSections(deck: DeckCard[]): { type: Section; cards: DeckCard[] }[] {
-  const bw = (c: DeckCard) => filterCategory(c.filter) === 'none';
+  const bw = (c: DeckCard) => isWild(c.filter);
   const cats = deckBySuit(deck.filter((c) => !bw(c)));
   const ads = cats.filter((g) => g.type === 'ads');
   const mono = deck.filter(bw);

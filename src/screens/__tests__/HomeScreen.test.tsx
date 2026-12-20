@@ -237,8 +237,9 @@ describe('shop stage 1: Friends', () => {
     // (known objects, so every step below runs)
     await act(async () => useRunStore.setState({ save: { ...save(), objectPack: { ...save().objectPack!, size: '1of3', objects: ['make.food', 'make.viral', 'make.sparkle'] } } }));
     const pack = save().objectPack!;
-    // posts first: up to 3, then the object
-    const posts = pack.posts.slice(0, 3);
+    // posts first: up to 3 good ones (a category object can't change a bad post), then the object
+    const posts = pack.posts.filter((id) => save().deck!.find((c) => c.id === id)!.type !== 'ads').slice(0, 3);
+    expect(posts).toHaveLength(3);
     for (const id of posts) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
     expect(screen.getByTestId('pack-use')).toHaveTextContent('Now pick an object');
     // an object that takes fewer: Use stays off and says why

@@ -43,7 +43,7 @@ function bossSave(id: BossId): SaveData {
 
 const fmtSteps = (steps: Post['viewSteps']) => steps.map((s) => `${s.source} ${s.delta >= 0 ? '+' : ''}${s.delta}${s.mult ? ` (×${s.mult})` : ''}`).join(' | ');
 
-/** Plays up to 30 posts, liking every other interactive one; returns one line per post plus the totals. */
+/** Plays up to 30 posts, liking (cashing out) every 4th one if it can; returns one line per post plus the totals. */
 function play(save: SaveData): string[] {
   const ctx = ctxFromSave(save);
   let n: NightState = startNight(save);
@@ -57,12 +57,15 @@ function play(save: SaveData): string[] {
   };
   for (let step = 0; step < 30 && !n.ended; step++) {
     const cur = n.posts[n.index];
-    if (step % 2 === 0 && isInteractive(cur) && !cur.liked && n.likesLeft > 0) n = likeCurrent(n, ctx);
+    if (step % 4 === 3 && isInteractive(cur) && !cur.liked && n.likesLeft > 0) n = likeCurrent(n, ctx);
     log(n);
     n = nextPost(ctx, n);
   }
   const r = finishNight(ctx, { ...n, ended: n.ended ?? 'asleep' });
-  for (const h of r.hands ?? []) lines.push(`HAND ${h.id} ${h.types.join('+')} · ${h.postPoints.map((x, i) => `${x}${h.liked[i] ? '♥' : ''}`).join(',')} · (${h.base}+${h.points - h.base}) × ${h.mult} = ${h.total} (+${h.extra}) · at ${h.at}${h.atEnd ? ' (night end)' : ''}`);
+  for (const h of r.hands ?? []) {
+    lines.push(`POT ${h.by} ${h.types.map((t, i) => `${t}×${h.runSizes[i]}`).join('+')} · ${h.points} × ${h.mult} = ${h.total} (+${h.extra})${h.clout ? ` · clout ${h.clout}` : ''} · at ${h.at}`);
+    h.cards.forEach((steps, k) => lines.push(`   card ${k + 1}${h.liked[k] ? '♥' : ''}: ${steps.map((st) => `${st.by.kind === 'layer' ? st.by.part.id : st.by.kind === 'friend' ? st.by.hit.id : st.by.kind} ${st.to} ${st.op === 'x' ? '×' : '+'}${st.value}`).join(' | ')}`));
+  }
   lines.push(`END ${n.ended ?? 'cut'} · earned ${n.earned} · sleep ${Math.round(n.sleepiness)} · passed ${r.passed} · filterClout ${r.filterClout ?? 0} · sealBank ${JSON.stringify(r.sealBank ?? null)}`);
   return lines;
 }

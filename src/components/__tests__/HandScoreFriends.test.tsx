@@ -1,17 +1,18 @@
-/** A hand scoring with friends: each card's number starts without them, then each friend fires (left to right) and it goes up. */
+/** A pot cashing out card by card: its dopamine flies into the line, then its streaks, layers and friends push the dopamine or the Rush. */
 import { act, render, screen } from '@testing-library/react-native';
 import { handDuration, HandScoreLayer } from '../HandScoreLayer';
-import { HandScore } from '../../game/hands';
+import { CardStep, HandScore } from '../../game/hands';
 import { useFriendPulse } from '../../state/friendPulse';
 
 jest.useFakeTimers();
 
+const seen = (v: number): CardStep => ({ to: 'chips', op: 'add', value: v, delta: v, by: { kind: 'seen' } });
+const pets4: CardStep = { to: 'chips', op: 'add', value: 4, delta: 4, by: { kind: 'friend', hit: { id: 'pets.seen.4', emoji: '🐶', side: 'seen', delta: 4, add: 4 } } };
+// card 1: 6 chips, then @pets.seen.4 +4 chips; card 2: 7 chips
 const hand: HandScore = {
-  id: 'double', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2],
-  // card 1: Seen 10 = 6 of its own + 4 from @pets.seen.4; card 2: Seen 7, no friend
-  postSeen: [10, 7], postLike: [0, 0], postPoints: [10, 7],
-  postFriends: [[{ id: 'pets.seen.4', emoji: '🐶', side: 'seen', delta: 4, add: 4 }], []],
-  liked: [false, false], likeBonus: [0, 0], base: 10, points: 27, mult: 1, total: 27, extra: 27, steps: [], at: 2,
+  by: 'like', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2], liked: [false, true],
+  chips: 10, baseMult: 1, cards: [[seen(6), pets4], [seen(7)]],
+  points: 27, mult: 1, total: 27, extra: 27, steps: [], at: 2,
 };
 
 /** the element reads `re` (now) */
@@ -29,38 +30,73 @@ async function until(done: () => boolean, max = 6000) {
   for (let t = 0; t < max && !done(); t += 40) await act(async () => void jest.advanceTimersByTime(40));
 }
 
-it('the card shows its own +6 first; @pets.seen.4 fires (its avatar pulses) and the card reads +10; then it scores', async () => {
+it('the line starts at the hand\'s chips; card 1\'s chips go in (+6), then @pets.seen.4 fires (its avatar pulses) and adds its +4', async () => {
   const fired = () => useFriendPulse.getState().count['pets.seen.4'] ?? 0;
   const before = fired();
   await render(<HandScoreLayer queue={[hand]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
-  // the cards are in and the line is up, before any card scores
-  await until(() => !!screen.queryByTestId('hand-score-chip-0-seen'));
+  await until(() => !!screen.queryByTestId('hand-score-chips-now'));
+  expect(screen.getByTestId('hand-score-chips-now')).toHaveTextContent(/^10$/);
   expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+6$/);
   expect(screen.getByTestId('hand-score-chip-1-seen')).toHaveTextContent('+7');
   expect(fired()).toBe(before);
-  // the moment card 1's turn comes, its friend fires
   await until(() => fired() > before);
   expect(fired()).toBe(before + 1);
-  expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+10/);
-  expect(screen.getByTestId('hand-score-friend-0')).toHaveTextContent('🐶+4');
+  // the callout over the card: who (the friend's face and handle) and what
+  expect(screen.getByTestId('hand-score-friend-0')).toHaveTextContent('🐶@pets.seen.4+4 dopamine');
+  // the friends that fire, over the dim: this one lit
+  expect(screen.getByTestId('hand-score-friends')).toBeTruthy();
+  expect(screen.getByTestId('hand-score-friend-on')).toHaveTextContent('🐶');
+  expect(screen.getByTestId('hand-score-chips-now')).toHaveTextContent(/^20$/);
+  await until(() => reads('hand-score-chips-now', /^27$/));
+  expect(screen.getByTestId('hand-score-total')).toHaveTextContent(/^27$/);
 });
 
 it('friends make the moment a bit longer (one beat each)', () => {
-  expect(handDuration(hand)).toBeGreaterThan(handDuration({ ...hand, postFriends: [[], []] }));
+  expect(handDuration(hand)).toBeGreaterThan(handDuration({ ...hand, cards: [[seen(6)], [seen(7)]] }));
 });
 
-it('rarity has its own step: the card starts at its base +5, the rarity adds +8 (+13), then its friend fires (+17)', async () => {
-  const fired = () => useFriendPulse.getState().count['pets.seen.4'] ?? 0;
-  const before = fired();
-  // card 1: Seen 17 = 5 base + 8 from Hyped + 4 from @pets.seen.4
-  const hyped: HandScore = { ...hand, postSeen: [17, 7], postPoints: [17, 7], postRarity: [{ seen: 8, like: 0 }, { seen: 0, like: 0 }], points: 34, total: 34, extra: 34 };
-  await render(<HandScoreLayer queue={[hyped]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
-  await until(() => !!screen.queryByTestId('hand-score-chip-0-seen'));
-  expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+5$/);
-  await until(() => reads('hand-score-chip-0-seen', /^\+13/));
-  expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+13/);
-  expect(fired()).toBe(before);
-  await until(() => fired() > before);
-  expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent(/^\+17/);
-  expect(handDuration(hyped)).toBeGreaterThan(handDuration(hand));
+it('a layer has its own step: Viral\'s ×2 goes into the Rush, it shows inside the card', async () => {
+  const viral: CardStep = { to: 'mult', op: 'x', value: 2, delta: 1, by: { kind: 'layer', part: { layer: 'rarity', id: 'viral' } } };
+  const h: HandScore = { ...hand, cards: [[seen(6), viral], [seen(7)]], points: 23, mult: 2, total: 46, extra: 46 };
+  await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
+  await until(() => !!screen.queryByTestId('hand-score-mult'));
+  expect(screen.getByTestId('hand-score-mult')).toHaveTextContent(/^1$/);
+  // it rises into the spotlight with its dopamine number in its middle, the same as on its card in the row
+  await until(() => !!screen.queryByTestId('hand-score-big-chip-0'));
+  expect(screen.getByTestId('hand-score-big-chip-0')).toHaveTextContent('+6');
+  expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent('+6');
+  // its "×2 Rush" pops out of its burning icon, inside the card (no callout over it) …
+  await until(() => !!screen.queryByTestId('hand-score-layer-pop-0'));
+  expect(screen.getByTestId('hand-score-layer-pop-0')).toHaveTextContent('×2Rush');
+  expect(screen.queryByTestId('hand-score-friend-0')).toBeNull();
+  expect(screen.getByTestId('hand-score-mult')).toHaveTextContent(/^1$/);
+  // … then the "×2" flies into the Rush, which goes up as it lands
+  await until(() => reads('hand-score-flying', /×2/));
+  expect(screen.getByTestId('hand-score-mult')).toHaveTextContent(/^1$/);
+  await until(() => reads('hand-score-mult', /^2$/));
+  // no friend fires: no friends row
+  expect(screen.queryByTestId('hand-score-friends')).toBeNull();
+  expect(handDuration(h)).toBeGreaterThan(handDuration({ ...hand, cards: [[seen(6)], [seen(7)]] }));
 });
+
+it('a streak: its stack comes in first, its "+1 Rush" pops out of the stack (with "Streak ×2"), flies into the Rush, then the stack fans out', async () => {
+  const streak: CardStep = { to: 'mult', op: 'add', value: 1, delta: 1, by: { kind: 'streak', length: 2 } };
+  const h: HandScore = { ...hand, cards: [[streak, seen(6)], [seen(7)]], points: 23, mult: 2, total: 46, extra: 46 };
+  await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
+  // one stack of 2, with its count
+  await until(() => !!screen.queryByTestId('hand-score-stack-0'));
+  expect(screen.getByTestId('hand-score-stack-0')).toHaveTextContent('2');
+  // the card behind is only its category's colour while it's in the stack
+  expect(screen.getByTestId('hand-score-back-1')).toBeTruthy();
+  expect(screen.queryByTestId('hand-score-back-0')).toBeNull();
+  await until(() => !!screen.queryByTestId('hand-score-layer-pop-0'));
+  // what made it: the streak, over its number; nothing's up in the spotlight yet
+  expect(screen.getByTestId('hand-score-streak-tag-0')).toHaveTextContent('Streak ×2');
+  expect(screen.getByTestId('hand-score-layer-pop-0')).toHaveTextContent('Streak ×2+1Rush');
+  expect(screen.queryByTestId('hand-score-big')).toBeNull();
+  // the Rush goes up before any card's dopamine flies
+  await until(() => reads('hand-score-mult', /^2$/));
+  expect(screen.getByTestId('hand-score-chip-0-seen')).toHaveTextContent('+6');
+  await until(() => reads('hand-score-mult', /^2$/));
+});
+

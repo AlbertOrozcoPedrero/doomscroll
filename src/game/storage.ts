@@ -48,8 +48,12 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
   });
 }
 
-/** Friends and objects renamed with their hashtag (19 Dec 2026: #relatable and #motivation, were onrepeat / sponsored) */
-const renamed = (id: string) => id.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation');
+/**
+ * Friends and objects renamed: with their hashtag (19 Dec 2026: #relatable and #motivation, were onrepeat /
+ * sponsored), and the ×2 friends that became +2 Mult (19 Dec 2026: `bw.seen.x2` → `bw.like.2`)
+ */
+const renamed = (id: string) =>
+  id.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');
 
 /** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
 function withoutUnknownCards(raw: SaveData): SaveData {

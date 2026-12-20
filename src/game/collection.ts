@@ -86,14 +86,14 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   // category upgrades are off for now (no offers or skip rewards): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: `${t.label} Seen`, description: `[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
-    out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
+    out.push({ id: `${t.id}:like`, tab: 'upgrades', name: `${t.label} Like`, description: `[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] Mult per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });
   }
   // the layers a post can have (its look: `<layer>:<id>`), in the game's order
   const e = b.editions;
   const rarities: [string, string, string][] = [
-    ['rare', 'Hyped', `+${e.rarePoints} Points on [see] and [like]`],
-    ['trending', 'Trending', `+${e.trendingMult} Mult on [see] and [like]`],
-    ['viral', 'Viral', `×${e.viralXMult} Mult on [see] and [like]`],
+    ['rare', 'Hyped', `+${e.hypedChips} dopamine in the pot`],
+    ['trending', 'Trending', `+${e.trendingMult} Rush in the pot`],
+    ['viral', 'Viral', `×${e.viralXMult} Rush in the pot`],
   ];
   for (const [id, name, description] of rarities) out.push({ id: `rarity:${id}`, tab: 'layers', name, description, group: 'rarity', types: [], values: valuesIn(description), look: { kind: 'layer', id: `rarity:${id}` } });
   for (const id of FILTER_IDS) {

@@ -2,9 +2,10 @@
  * Friends: Balatro's Jokers. They sit in the friends bar (at most balance `friends.slots`) and change what your
  * posts give, always on, in bar order. You have each friend once.
  *
- * Names: every friend has an internal alias that says what it does (`pets.seen.4`: [pets] posts +4 Seen;
- * `pets.seen.x2`: ×2). The alias is the friend's id and, until it gets a real account name (`name`), what the
- * UI shows as `@alias`. Aliases are `what.when.amount`: a plain number adds Points, `x` multiplies.
+ * Names: every friend has an internal alias that says what it does (`pets.seen.4`: [pets] posts +4 chips;
+ * `bw.like.2`: Black & White posts +2 Mult). The alias is the friend's id and, until it gets a real account name
+ * (`name`), what the UI shows as `@alias`. Aliases are `what.side.amount`: `seen` works on the hand's chips, `like`
+ * on its Mult (Seen is chips, Like is Mult); a plain number adds, `x` multiplies.
  *
  * Art: `placeholderArt` marks a friend still drawn with an emoji. Each will get an anime profile picture
  * (unnamed characters, not the post girls); `friendsNeedingArt()` lists what's left.
@@ -12,13 +13,12 @@
  * Getting friends: `addFriend` / `sellFriend` are the save operations. How the shop offers them is decided
  * elsewhere (not wired yet).
  *
- * Scoring (`applyFriends`): friends fire left to right, in bar order, on a post's final Seen / Like: "+4" adds
- * exactly 4, "×2" doubles it. Friends only touch good posts (not ads, not minigames), like editions and filters.
- * Each firing is kept on the post (`friendHits`), so the hand animation can replay it card by card.
+ * Scoring (hands.ts cardSteps): when a card scores in a hand, the friends that fit it fire after its own steps,
+ * left to right, in bar order: on the hand's chips (`seen`) or its Mult (`like`). They only touch good posts in a hand.
  */
 import type { Balance } from './balance';
 import { filterLabel } from './deck';
-import { FilterId, Post, Rarity, SaveData, SealId, Step, TypeId } from './types';
+import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -44,11 +44,11 @@ export interface FriendDef {
   placeholderArt?: boolean;
   rarity: FriendRarity;
   target: FriendTarget;
-  /** which value it changes (only Seen for now) */
+  /** what it changes in the pot: seen = the dopamine, like = the Rush */
   side: 'seen' | 'like';
-  /** +Points on that side */
+  /** +that much */
   add?: number;
-  /** ×Mult on that side */
+  /** ×that much */
   x?: number;
 }
 
@@ -58,23 +58,23 @@ export interface FriendDef {
 const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
 const aliasOf = (t: FriendTarget, side: string, add?: number, x?: number) => `${ALIAS_WORD[t.id] ?? t.id}.${side}.${x ? `x${x}` : add}`;
 
-function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, effect: { add?: number; x?: number }): FriendDef {
-  return { id: aliasOf(target, 'seen', effect.add, effect.x), emoji, placeholderArt: true, rarity, target, side: 'seen', ...effect };
+function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, side: FriendDef['side'], effect: { add?: number; x?: number }): FriendDef {
+  return { id: aliasOf(target, side, effect.add, effect.x), emoji, placeholderArt: true, rarity, target, side, ...effect };
 }
 
-/** A +10 friend (Common) and a ×2 friend (Uncommon) for the same posts */
-const pair = (target: FriendTarget, addEmoji: string, xEmoji: string): FriendDef[] => [
-  friend(addEmoji, 'common', target, { add: 10 }),
-  friend(xEmoji, 'uncommon', target, { x: 2 }),
+/** A +dopamine friend (Common) and a +2 Rush friend (Uncommon) for the same posts */
+const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string): FriendDef[] => [
+  friend(chipsEmoji, 'common', target, 'seen', { add: 10 }),
+  friend(multEmoji, 'uncommon', target, 'like', { add: 2 }),
 ];
 
 /** Every friend in the game, in collection order */
 export const FRIENDS: FriendDef[] = [
   // one per category, the same effect
-  friend('🐶', 'common', { kind: 'type', id: 'pets' }, { add: 4 }),
-  friend('💪', 'common', { kind: 'type', id: 'fitness' }, { add: 4 }),
-  friend('🍜', 'common', { kind: 'type', id: 'food' }, { add: 4 }),
-  friend('✈️', 'common', { kind: 'type', id: 'travel' }, { add: 4 }),
+  friend('🐶', 'common', { kind: 'type', id: 'pets' }, 'seen', { add: 4 }),
+  friend('💪', 'common', { kind: 'type', id: 'fitness' }, 'seen', { add: 4 }),
+  friend('🍜', 'common', { kind: 'type', id: 'food' }, 'seen', { add: 4 }),
+  friend('✈️', 'common', { kind: 'type', id: 'travel' }, 'seen', { add: 4 }),
   // filters
   ...pair({ kind: 'filter', id: 'bw' }, '🎞️', '🖤'),
   ...pair({ kind: 'filter', id: 'sparkle' }, '✨', '💎'),
@@ -115,7 +115,7 @@ export function targetText(t: FriendTarget): string {
 
 /** What it does, in token text: "[type:pets] posts: [see] +4" */
 export const friendText = (f: FriendDef) =>
-  `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: [${f.side === 'seen' ? 'see' : 'like'}] ${f.x ? `×${f.x}` : `+${f.add}`}`;
+  `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
 
 // ——— scoring ———
 
@@ -123,15 +123,15 @@ export const friendText = (f: FriendDef) =>
 export interface FriendPostInfo {
   /** a good post (not an ad, not a minigame): only these get friend effects */
   edited: boolean;
-  /** its category after its filter: 'none' for Black & White */
-  category: TypeId | 'none';
+  /** the category it scores as (a wild card: its run's) */
+  category: TypeId;
 }
 
 export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): boolean {
   if (!info.edited) return false;
   switch (t.kind) {
     case 'type':
-      return info.category !== 'none' && post.type === t.id;
+      return info.category === t.id;
     case 'filter':
       return post.filter === t.id;
     case 'rarity':
@@ -143,52 +143,7 @@ export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter
 
 /** The friends that work on this post, in bar order */
 export const friendsOn = (friends: FriendDef[], post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): FriendDef[] =>
-  friends.filter((f) => friendMatches(f.target, post, info) && (!f.onlyType || post.type === f.onlyType));
-
-/** One friend firing on a post: what it added to that side's 🧠 (the scoring animation replays these) */
-export interface FriendHit {
-  /** the friend's id (its alias); a gift's copy has the same id */
-  id: string;
-  /** a gift's one-night copy (not in the bar) */
-  gift?: boolean;
-  emoji: string;
-  side: 'seen' | 'like';
-  /** 🧠 it added (after rounding) */
-  delta: number;
-  /** what it does: +add or ×x */
-  add?: number;
-  x?: number;
-}
-
-/**
- * Friends fire one by one, left to right, on the post's final Seen / Like (after the post's own Points × Mult):
- * "+4" adds exactly 4 and "×2" doubles what it is by then, so order matters (+4 then ×2 ≠ ×2 then +4).
- * ×N never touches a value at 0 or below (like every ×Mult step).
- */
-export function applyFriends(
-  friends: FriendDef[],
-  post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>,
-  info: FriendPostInfo,
-  value: { seen: number; like: number },
-  minPositive = 1,
-): { seen: number; like: number; hits: FriendHit[]; steps: { seen: Step[]; like: Step[] } } {
-  const val = { ...value };
-  const hits: FriendHit[] = [];
-  const steps: { seen: Step[]; like: Step[] } = { seen: [], like: [] };
-  for (const f of friendsOn(friends, post, info)) {
-    const before = val[f.side];
-    let after = before;
-    if (f.add) after = before + f.add;
-    else if (f.x && before > 0) after = Math.max(minPositive, Math.round(before * f.x));
-    const delta = after - before;
-    if (!delta) continue;
-    val[f.side] = after;
-    const source = f.label ?? `${f.emoji} ${friendHandle(f)}`;
-    steps[f.side].push(f.x ? { source, delta, mult: f.x } : { source, delta });
-    hits.push({ id: f.id, ...(f.label ? { gift: true } : {}), emoji: f.emoji, side: f.side, delta, ...(f.add ? { add: f.add } : {}), ...(f.x ? { x: f.x } : {}) });
-  }
-  return { seen: val.seen, like: val.like, hits, steps };
-}
+  friends.filter((f) => friendMatches(f.target, post, info) && (!f.onlyType || info.category === f.onlyType));
 
 // ——— the save ———
 

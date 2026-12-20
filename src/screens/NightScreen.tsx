@@ -17,7 +17,7 @@ import { BOSS_MAP } from '../game/bosses';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
-import { HandScoreLayer, Point, speedUpScoring } from '../components/HandScoreLayer';
+import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import type { HandScore } from '../game/hands';
 import { chainPostId } from '../game/hands';
@@ -30,7 +30,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, projectedTotal, upcomingPosts, waitingHand } from '../game/engine';
+import { applyObjectWhy, describePlayable, likesBlocked, projectedTotal, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -388,8 +388,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
-    () => ({ likes: night.likesLeft }),
-    [night.likesLeft],
+    () => ({ likes: night.likesLeft, blocked: likesBlocked(night), blockedFor: likesBlocked(night) ? night.rageUntil! - night.seenCount + 1 : undefined }),
+    [night.likesLeft, night.rageUntil, night.seenCount],
   );
   // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
@@ -416,7 +416,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     if (!headHand) return;
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
   }, [headHand, rootAt]);
-  const handPreview = useMemo(() => waitingHand(ctx, night), [ctx, night]);
   // under the feed button: posts left this time through your feed / all of them
   const feedCount = useMemo(() => {
     const total = night.deck?.length ?? 0;
@@ -510,7 +509,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            handSlot={role === 'current' ? (w) => <HandTracker chain={night.chain ?? {}} preview={handPreview} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
+            handSlot={role === 'current' ? (w) => <HandTracker pot={night.pot} lost={night.potLost} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
             onOptions={postActions.options}
             onFeed={postActions.feed}
             feedCount={feedCount}
@@ -531,8 +530,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const lookPeek = overlay === 'look' ? lookDir : overlay === 'exitAsk' && menuFromLook ? menuFromLook : null;
 
   return (
-    // (any touch on the screen speeds up the scoring moment on screen; the touch still goes where it was going)
-    <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={speedUpScoring} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
+    // (a finger held anywhere on the screen slows the scoring moment down; the touch still goes where it was going)
+    <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={() => holdScoring(true)} onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)} onTouchCancel={() => holdScoring(false)} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
       <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
@@ -558,7 +557,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
       </BedroomStage>
-      {/* a Seen hand scoring (over the stage, so night-end hands show during the outro too) */}
+      {/* a pot cashing out (over the stage, so the last like's cash out shows during the outro too) */}
       <HandScoreLayer
         queue={handQ}
         from={handFrom}

@@ -54,12 +54,12 @@ describe('ADD and SELL', () => {
     const poor = morning({ clout: 1 });
     expect(buyFriendWhy(poor, poor.shop!.friends![0].id)).toBe('Not enough clout');
     expect(buyFriend(poor, poor.shop!.friends![0].id)).toBe(poor);
-    const full = morning({ friends: ['pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4', 'bw.seen.10', 'bw.seen.x2'] });
+    const full = morning({ friends: ['pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4', 'bw.seen.10', 'bw.like.2'] });
     expect(buyFriendWhy(full, full.shop!.friends![0].id)).toBe('No room: sell a friend');
   });
 
   it('SELL takes the friend out of the bar for half its price', () => {
-    const s = morning({ friends: ['pets.seen.4', 'viral.seen.x2'] });
+    const s = morning({ friends: ['pets.seen.4', 'viral.like.2'] });
     const next = sellFriendAt(s, 1);
     expect(next.friends).toEqual(['pets.seen.4']);
     expect(next.clout).toBe(50 + 3);

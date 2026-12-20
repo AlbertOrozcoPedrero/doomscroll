@@ -517,6 +517,8 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
   const tipBox = tip ? gift.boxes.find((x) => x.id === tip.id) : null;
   const tipFriend = tipBox ? giftDef(tipBox.friend, tipBox.type) : null;
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // her figure fills the chat's whole body (messages and what's under them), behind your answers and the Night button:
+  // it keeps that size whatever shows under the messages
   const [area, setArea] = useState({ width: 360, height: 480 });
   const girlBox = { height: area.height, width: area.height * cut.aspect, left: (area.width - area.height * cut.aspect) / 2 };
 
@@ -707,7 +709,8 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
             </View>
           </View>
 
-          {/* the messages, with her standing faintly behind them (sized to fit above the answers) */}
+          {/* the chat's body: the messages, then your answers or the Night button; her figure stands faintly behind,
+              one size all along (girlBox) */}
           <View style={{ flex: 1 }} onLayout={(ev) => setArea(ev.nativeEvent.layout)}>
             <Wallpaper width={area.width} height={area.height} type={girl.category}>
               {/* she stands behind the chat, whole, in front of the doodles (her silhouette hides them), faint enough
@@ -716,6 +719,7 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
               <Image source={cut.img} style={[styles.girl, girlBox]} accessibilityLabel={girl.name} testID={`gift-girl-${who}`} />
             </Wallpaper>
 
+            <View style={{ flex: 1 }}>
             <ScrollView
               ref={scroll}
               style={{ flex: 1 }}
@@ -731,7 +735,7 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
               ))}
               {typing && <Typing />}
             </ScrollView>
-          </View>
+            </View>
 
           {/* the bottom of the chat, where your thumb is: your answers (3 ways; they all lead to the same chat, for
               now), then, once you've opened your free gift, on to the night (only forward from here) */}
@@ -757,6 +761,7 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
               </GradientButton>
             </Pop>
           )}
+          </View>
         </View>
       </View>
 
@@ -900,7 +905,8 @@ const styles = StyleSheet.create({
   // the bottom of the window: your answers, then the Night button
   composer: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 12, borderTopWidth: 2, borderColor: INK, backgroundColor: '#211b38' },
   // your answers: chips at the bottom of the window
-  answers: { alignItems: 'flex-end', gap: 8 },
+  // (see-through: her figure shows behind your answers)
+  answers: { alignItems: 'flex-end', gap: 8, backgroundColor: 'rgba(33,27,56,0.55)' },
   answer: {
     borderWidth: 2.5,
     borderColor: '#ff5fa2',

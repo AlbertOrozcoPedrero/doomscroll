@@ -68,7 +68,8 @@ describe('event dispatch', () => {
     const before = n.earned;
     const liked = likeCurrent(n, ctx);
     expect(likes).toBe(1);
-    expect(liked.earned).toBe(before + 7); // (the Like itself pays only inside a hand)
+    // (the like cashes the pot out, then its listener's 7)
+    expect(liked.earned).toBe(before + liked.hands![0].total + 7);
   });
 });
 

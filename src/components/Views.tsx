@@ -1,12 +1,13 @@
 /**
  * A post's edition (Rare / Trending / Viral): its icon (as on the post everywhere), glowing, not as a chip (a chip reads like a
  * #tag). On the post it sits above the like heart, with its bonus; it's not a button.
- *   rare     gold, ✨   +Points (shown as "Hyped")
+ *   rare     gold, ✨   +chips (shown as "Hyped")
  *   trending cyan, ⚡   +Mult
  *   viral    pink, 🔥   ×Mult
  */
 import { StyleSheet, Text, View } from 'react-native';
 import { getBalance } from '../game/balance';
+import { rarityBonus } from '../game/deck';
 import { Rarity } from '../game/types';
 import { Brain, Icon, IconName } from './Icons';
 import { colors } from '../theme';
@@ -15,11 +16,8 @@ import { RarityIcon } from './PostLook';
 export const VIEWS_COLOR: Record<Rarity, string> = { common: '#ffffff', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' };
 const ICON: Record<Exclude<Rarity, 'common'>, IconName> = { rare: 'sparkle', trending: 'bolt', viral: 'flame' };
 const NAME: Record<Rarity, string> = { common: 'Common', rare: 'Hyped', trending: 'Trending', viral: 'Viral' };
-/** What the edition adds to both values: "+20", "+3 Mult", "×1.5" */
-export function editionBonus(rarity: Rarity) {
-  const e = getBalance().editions;
-  return rarity === 'rare' ? `+${e.rarePoints}` : rarity === 'trending' ? `+${e.trendingMult} Mult` : rarity === 'viral' ? `×${e.viralXMult}` : '';
-}
+/** What the rarity adds in the pot: "+10 dopamine", "+2 Rush", "×2 Rush" */
+export const editionBonus = (rarity: Rarity) => rarityBonus(rarity, getBalance());
 
 /** On the post, above the like heart: the edition's icon glowing in its colour, and its bonus. Nothing on a plain post */
 export function ViewsMeter({ rarity, testID = 'views-meter' }: { rarity: Rarity; testID?: string }) {

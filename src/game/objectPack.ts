@@ -122,6 +122,8 @@ function postsWhy(save: SaveData, o: ObjectDef, postIds: string[]): string | nul
   const cards = packPosts(save);
   const picked = postIds.map((id) => cards.find((c) => c.id === id));
   if (picked.some((c) => !c) || new Set(postIds).size !== postIds.length) return 'Not in this pack';
+  // a bad post can't be turned into a good one (deleting it is fine)
+  if (o.gives.kind === 'type' && picked.some((c) => c!.type === 'ads')) return 'Not on a bad post';
   if (o.gives.kind === 'delete' && (save.deck ?? []).length - postIds.length < 1) return 'Your feed needs a post';
   if (picked.every((c) => postHas(o.gives, c!))) return postIds.length === 1 ? 'It has that already' : 'They have that already';
   return null;

@@ -111,7 +111,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           {combosOn(runBalance(save)) ? (
             <Tile icon="bolt" label="Combos hit" value={d.combos} tint={TINT.bolt} testID="opt-combos" />
           ) : (
-            <Tile icon="eye" label="Hands" value={d.hands} tint={TINT.bolt} testID="opt-hands" />
+            <Tile icon="eye" label="Pots" value={d.hands} tint={TINT.bolt} testID="opt-hands" />
           )}
           <Tile icon="warning" label="Boss" value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
         </View>

@@ -13,7 +13,10 @@ jest.mock('@shopify/react-native-skia', () => {
   const none = () => null;
   return {
     Canvas: none, Fill: none, Shader: none, ImageShader: none, ColorShader: none,
-    Skia: { RuntimeEffect: { Make: () => ({}) } },
+    Circle: none, Group: none, Image: none, LinearGradient: none, Path: none, RoundedRect: none,
+    vec: (x, y) => ({ x, y }),
+    drawAsImage: async () => null,
+    Skia: { RuntimeEffect: { Make: () => ({}) }, Path: { MakeFromSVGString: () => null } },
     useImage: () => null,
     makeImageFromView: async () => null,
   };

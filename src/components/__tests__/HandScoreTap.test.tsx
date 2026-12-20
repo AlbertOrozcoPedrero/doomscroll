@@ -1,32 +1,25 @@
-/** A tap on the scoring moment speeds it up right away to 3× (no gears, no need to hold). */
+/** The scoring moment runs fast; a finger held anywhere slows it down to its own pace, for as long as it's down. */
 import { renderHook } from '@testing-library/react-native';
-import { speedUpScoring, useFastHold } from '../HandScoreLayer';
+import { FAST, holdScoring, useScoringSpeed, useSlowHold } from '../HandScoreLayer';
 
-describe('a tap on the scoring moment', () => {
-  it('jumps straight to 3× its pace and stays there, even after letting go', async () => {
-    const speed = { current: 0.5 };
-    const { result } = await renderHook(() => useFastHold(speed, 0.5));
-    result.current.onPressIn();
-    expect(speed.current).toBe(1.5);
-    // nothing to let go of: it stays fast
-    expect('onPressOut' in result.current).toBe(false);
+afterEach(() => holdScoring(false));
+
+describe('the scoring moment\'s speed', () => {
+  it(`runs at ${FAST}× its pace; held down, at its pace; let go, fast again`, async () => {
+    const { result } = await renderHook(() => useScoringSpeed(0.5));
+    expect(result.current.current).toBe(0.5 * FAST);
+    holdScoring(true);
+    expect(result.current.current).toBe(0.5);
+    holdScoring(false);
+    expect(result.current.current).toBe(0.5 * FAST);
   });
 
-  it('never slows a moment that already runs faster (a rush)', async () => {
-    const speed = { current: 5 };
-    const { result } = await renderHook(() => useFastHold(speed, 1));
-    result.current.onPressIn();
-    expect(speed.current).toBe(5);
-  });
-
-  it('a tap anywhere on the screen does the same; once the moment is over, it does nothing', async () => {
-    const speed = { current: 1 };
-    const { unmount } = await renderHook(() => useFastHold(speed, 1));
-    speedUpScoring();
-    expect(speed.current).toBe(3);
-    await unmount();
-    speed.current = 1;
-    speedUpScoring();
-    expect(speed.current).toBe(1);
+  it('pressing the moment itself does the same', async () => {
+    const { result: speed } = await renderHook(() => useScoringSpeed(1));
+    const { result: hold } = await renderHook(() => useSlowHold());
+    hold.current.onPressIn();
+    expect(speed.current.current).toBe(1);
+    hold.current.onPressOut();
+    expect(speed.current.current).toBe(FAST);
   });
 });

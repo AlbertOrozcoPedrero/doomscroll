@@ -1,4 +1,3 @@
-import type { HandId } from '../hands';
 /**
  * Balance simulation lab: the run player.
  *
@@ -170,8 +169,8 @@ export interface NightRecord {
   posts: number;
   liked: number;
   combos: number;
-  /** Seen hands scored, by kind, and the 🧠 they added (on top of their posts' own) */
-  hands?: Partial<Record<HandId, number>>;
+  /** Pots cashed out, and the 🧠 they added */
+  hands?: number;
   handBrains?: number;
   bank: number;
   /** how many category / feed / account levels the save has */
@@ -381,7 +380,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       posts: r.postsSeen,
       liked: r.liked,
       combos: r.comboHits,
-      hands: (r.hands ?? []).reduce<Partial<Record<HandId, number>>>((a, h) => ({ ...a, [h.id]: (a[h.id] ?? 0) + 1 }), {}),
+      hands: (r.hands ?? []).length,
       handBrains: (r.hands ?? []).reduce((a, h) => a + h.extra, 0),
       bank: save.clout,
       levels: levelsOf(save),

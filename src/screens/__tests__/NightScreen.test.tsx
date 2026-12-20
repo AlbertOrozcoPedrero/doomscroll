@@ -10,7 +10,7 @@ import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
 import { LOCATION_MAP } from '../../game/locations';
 import { getBalance } from '../../game/balance';
-import { handOfPosts, scoreHand } from '../../game/hands';
+import { scorePot } from '../../game/hands';
 
 jest.useFakeTimers();
 
@@ -66,14 +66,14 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByText(/can't be liked/)).toBeNull();
   });
 
-  it('the post shows small Seen and Like chips: the icon and its base number (no rarity in it), no boxes, no maths', async () => {
+  it('the post shows a small Seen chip (the icon and its base number, no rarity in it), no Like chip, no boxes, no maths', async () => {
     const save = makeSave();
     // (a Hyped post that's been scored: +8 each, but the chips show what it gives before that)
     const store = makeNightStore(save, { current: postOf({ type: 'pets', rarity: 'rare', baseView: 5, baseLike: 10, viewReward: 13, likeReward: 18 }) });
     await show(save, store);
     const chip = (id: string) => screen.getAllByTestId(id)[screen.getAllByTestId(id).length - 1];
     expect(chip('chip-seen')).toHaveTextContent('5');
-    expect(chip('chip-like')).toHaveTextContent('10');
+    expect(screen.queryByTestId('chip-like')).toBeNull();
     expect(screen.queryByTestId('box-seen')).toBeNull();
     expect(screen.queryByTestId('box-like')).toBeNull();
   });
@@ -85,7 +85,9 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(rail('like-button'));
     const n = store.getState().night;
     expect(n.posts[n.index].liked).toBe(true);
-    expect(n.earned).toBe(0); // (its Like pays only inside a hand)
+    // (a like cashes the pot out: the night gets its total)
+    expect(n.hands).toHaveLength(1);
+    expect(n.earned).toBe(n.hands![0].total);
   });
 
   it('end card: Wake up hands the result to the run', async () => {
@@ -102,12 +104,12 @@ describe('NightScreen interactions', () => {
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ reason: 'asleep' }));
   });
 
-  it('falling asleep with a hand scoring right then: the outro waits for the score to land', async () => {
+  it('the night ending with a pot cashing out right then: the outro waits for the score to land', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { earned: 9999 });
     await show(save, store);
-    const hand = scoreHand(getBalance(), handOfPosts([3, 4, 5].map((seen, k) => ({ id: `t-${k}`, type: 'pets' as const, seen })))!, 0);
-    // the last post scores a hand and the sleep bar fills, in the same moment
+    const hand = scorePot(getBalance(), { posts: [3, 4, 5].map((seen, k) => ({ id: `t-${k}`, type: 'pets' as const, seen })) }, 0);
+    // the last like cashes a pot out and the night ends, in the same moment
     await act(async () => {
       const n = store.getState().night;
       store.setState({ night: { ...n, ended: 'asleep', hands: [...(n.hands ?? []), hand] }, phase: 'outro-asleep' });
@@ -115,7 +117,7 @@ describe('NightScreen interactions', () => {
     expect(screen.getByTestId('hand-score')).toBeTruthy();
     expect(screen.queryByTestId('outro-block')).toBeNull(); // still the night, not the outro
     // once it has landed, she falls asleep
-    for (let i = 0; i < 20 && screen.queryByTestId('hand-score'); i++) await settle();
+    for (let i = 0; i < 60 && screen.queryByTestId('hand-score'); i++) await settle();
     expect(screen.queryByTestId('hand-score')).toBeNull();
     expect(screen.getByTestId('outro-block')).toBeTruthy();
   });

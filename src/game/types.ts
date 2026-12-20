@@ -1,4 +1,5 @@
-import type { Chain, HandScore } from './hands';
+import type { HandScore, Pot } from './hands';
+import type { BadKind } from './deck';
 import type { Difficulty } from './balance';
 
 export type TypeId = 'pets' | 'fitness' | 'food' | 'travel' | 'ads';
@@ -26,12 +27,13 @@ export type TagId =
 
 export type PostKind = 'text' | 'photo' | 'video';
 /**
- * A post's edition (Balatro style), on 🧠 = Points × Mult: Hyped (id rare; Foil) +Points, Trending (Holographic) +Mult,
- * Viral (Polychrome) ×Mult applied last. A post has one; better ones replace it (common < rare < trending < viral).
+ * A post's rarity (Balatro's editions), on the hand it scores in (Chips × Mult): Hyped (id rare; Foil) +chips,
+ * Trending (Holographic) +Mult, Viral (Polychrome) ×Mult. A post has one; better ones replace it (common < rare < trending < viral).
  */
 export type Rarity = 'common' | 'rare' | 'trending' | 'viral';
 /** How a night ends: you fall asleep (the sleep bar fills up) */
-export type NightEnd = 'asleep';
+/** asleep: sleepiness hit 100 · likes: your last like was used or lost */
+export type NightEnd = 'asleep' | 'likes';
 
 export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId };
 
@@ -113,17 +115,17 @@ export interface DeckCard {
 }
 
 /**
- * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post.
- *   relatable  (Red)     its Seen counts twice
- *   motivation (Gold)    liking it banks +🧠 straight to the shop
+ * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post, on the hand it scores in.
+ *   relatable  (Red)     it scores twice
+ *   motivation (Gold)    clout for the shop when it scores
  *   duet       (Blue)    counts as two posts in a Seen hand
  */
 export type SealId = 'relatable' | 'motivation' | 'duet';
 
 /**
- * Filters (Balatro's Enhancements): one per post (deck.ts → FILTERS; numbers in balance.filters).
- *   bw         (Stone)  +Points, no category (the picture turns into a grey manga panel)
- *   goldhour   (Mult)   +Mult (warm golden light)
+ * Filters (Balatro's Enhancements): one per post (deck.ts → FILTERS; numbers in balance.filters), on its hand.
+ *   bw         (Wild)   any category (the picture turns into a grey manga panel)
+ *   goldhour   (Glass)  ×Mult, and it may wear off (warm golden light)
  *   sparkle    (Lucky)  a chance of +Mult, a smaller one of clout (twinkling sparkles)
  */
 export type FilterId = 'bw' | 'goldhour' | 'sparkle';
@@ -141,7 +143,9 @@ export interface Post {
   emoji: string;
   colors: [string, string];
   rarity: Rarity;
+  /** its Seen: the chips it adds to its hand (an ad's is negative: it costs right away) */
   viewReward: number;
+  /** its Like: the Mult it adds to its hand when liked */
   likeReward: number;
   /** Values before any modifier, and what changed them (shown in the post's breakdown) */
   baseView: number;
@@ -154,30 +158,22 @@ export interface Post {
   combo: Combo | null;
   /** Active combos that landed on this post when it was seen */
   hitCombos?: Combo[];
-  /** your friends that fired on it, left to right, with what each added (friends.ts) */
-  friendHits?: import('./friends').FriendHit[];
   /** Combo that starts when the post is seen (rare; from effects with seenComboChance) */
   seenCombo?: Combo | null;
   /** Combo multiplier that landed on this post when it was seen */
   boost: number;
-  /** What the post itself gives (base × rarity, plus its category's post upgrades): what the effects box shows.
+  /** What the post itself gives (its base plus its category's post upgrades): what the effects box shows.
    *  Combos and bosses change what you actually get, but aren't shown on the post. */
   ownView?: number;
   ownLike?: number;
-  /** what its rarity added to its Seen / Like (in viewReward / likeReward already): its own step in a hand's scoring */
-  rarityView?: number;
-  rarityLike?: number;
-  /** the same for its filter, then its hashtag (after the rarity: the three add up to what they gave together) */
-  filterView?: number;
-  filterLike?: number;
-  sealView?: number;
-  sealLike?: number;
   /** Playable ad: a minigame instead of a Seen value */
   playable?: PlayableAd;
   seen: boolean;
   liked: boolean;
   /** The deck card this post was dealt from (none: an interruption, or a night without a deck) */
   card?: string;
+  /** A bad post (type ads): which kind (deck.ts → BAD_POSTS; none: an Ad) */
+  bad?: BadKind;
   /** Its seal (from its deck card) */
   seal?: SealId;
   /** Its filter (from its deck card) */
@@ -430,7 +426,7 @@ export interface NightState {
   comboSeq?: number;
   /** Tonight's copy of your deck (saved when the night is banked). None: the old random feed */
   deck?: DeckCard[];
-  /** Clout #motivation likes gave tonight (paid when the night is banked) */
+  /** Clout #motivation gave tonight, as its hands scored (paid when the night is banked) */
   sealBank?: number;
   /** Tonight's streak: posts of the same category seen in a row (an ad resets it; promos and playable ads don't count) */
   streak?: { type: TypeId; count: number };
@@ -438,11 +434,17 @@ export interface NightState {
   likeStreak?: { type: TypeId; count: number };
   /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
-  /** Seen hands (hands.ts): tonight's chain of runs, and the hands that scored so far */
-  chain?: Chain;
+  /** The pot (hands.ts): the posts seen since the last cash out, and the pots cashed out so far */
+  pot?: Pot;
+  /** The pot an Ad just broke (its strip burns it), until the next post is seen */
+  potLost?: Pot;
   hands?: HandScore[];
+  /** Rage bait: likes are blocked until seenCount passes this */
+  rageUntil?: number;
   /** Deck cards an object deleted tonight: they leave your feed when the night ends (tonight's order stays) */
   deleted?: string[];
+  /** Deck cards whose filter wore off tonight (Gold Hour): they lose it when the night ends */
+  faded?: string[];
   /** The night just before the post on screen was scored (without its own copy): an object re-scores that post from here */
   beforeSeen?: NightState;
 }
@@ -487,11 +489,11 @@ export interface NightResult {
   endBonus?: { source: string; amount: number }[];
   /** The deck as the night left it */
   deck?: DeckCard[];
-  /** Clout #motivation likes gave tonight (paid with the night's clout) */
+  /** Clout #motivation gave tonight, as its hands scored (paid with the night's clout) */
   sealBank?: number;
   /** Likes you didn't use (each pays clout) */
   likesLeft?: number;
-  /** Clout filters gave tonight (Sparkle, Gold Hour) */
+  /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
 }
 

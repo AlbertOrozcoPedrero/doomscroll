@@ -9,9 +9,9 @@ jest.useFakeTimers();
 const measured = () => act(async () => void jest.advanceTimersByTime(100));
 
 it('friends, then objects, in one line: then each group\'s dashed empty slots', async () => {
-  await render(<LoadoutBar friends={['viral.seen.x2', 'pets.seen.4', 'gone.seen.1']} objects={['make.viral', 'make.gone']} />);
+  await render(<LoadoutBar friends={['viral.like.2', 'pets.seen.4', 'gone.seen.1']} objects={['make.viral', 'make.gone']} />);
   expect(MAX_FRIENDS).toBe(6);
-  expect(screen.getByTestId('friend-viral.seen.x2')).toHaveTextContent('🌋');
+  expect(screen.getByTestId('friend-viral.like.2')).toHaveTextContent('🌋');
   expect(screen.getByLabelText('@pets.seen.4')).toBeTruthy();
   expect(screen.queryByTestId('friend-gone.seen.1')).toBeNull();
   expect(screen.getAllByTestId(/^friend-slot-\d$/)).toHaveLength(4);
@@ -20,7 +20,7 @@ it('friends, then objects, in one line: then each group\'s dashed empty slots', 
 });
 
 it('tap one: its name and what it does (no rarity); tap again, or wait, to close', async () => {
-  await render(<LoadoutBar friends={['pets.seen.4', 'viral.seen.x2']} objects={['make.viral']} />);
+  await render(<LoadoutBar friends={['pets.seen.4', 'viral.like.2']} objects={['make.viral']} />);
   await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
   await measured();
   expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/@pets\.seen\.4/);
@@ -36,10 +36,10 @@ it('tap one: its name and what it does (no rarity); tap again, or wait, to close
   await fireEvent(screen.getByTestId('object-0'), 'accessibilityTap');
   await measured();
   expect(screen.queryByTestId('object-info-make.viral')).toBeNull();
-  await fireEvent(screen.getByTestId('friend-viral.seen.x2'), 'accessibilityTap');
+  await fireEvent(screen.getByTestId('friend-viral.like.2'), 'accessibilityTap');
   await measured();
   await act(async () => void jest.advanceTimersByTime(6100));
-  expect(screen.queryByTestId('friend-info-viral.seen.x2')).toBeNull();
+  expect(screen.queryByTestId('friend-info-viral.like.2')).toBeNull();
 });
 
 it('at night an object\'s tooltip has Use (it hands its index back), or why it can\'t be used', async () => {
@@ -71,7 +71,7 @@ it('drag one sideways: the new order; drag it down: sold (only where selling is 
   const onMoveFriend = jest.fn();
   const onMoveObject = jest.fn();
   const onSellObject = jest.fn();
-  await render(<LoadoutBar friends={['pets.seen.4', 'viral.seen.x2']} objects={['make.viral', 'make.duet']} onMoveFriend={onMoveFriend} onMoveObject={onMoveObject} onSellObject={onSellObject} />);
+  await render(<LoadoutBar friends={['pets.seen.4', 'viral.like.2']} objects={['make.viral', 'make.duet']} onMoveFriend={onMoveFriend} onMoveObject={onMoveObject} onSellObject={onSellObject} />);
   await drag(screen.getByTestId('friend-pets.seen.4'), 60, 0);
   expect(onMoveFriend).toHaveBeenCalledWith(0, 1);
   await drag(screen.getByTestId('object-1'), -60, 0);

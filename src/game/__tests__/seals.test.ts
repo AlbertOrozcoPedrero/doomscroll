@@ -1,6 +1,7 @@
 /**
  * Seals (Balatro style): one hashtag per post.
- *   #relatable (Red)  Seen counts twice · #motivation (Gold) a like banks clout for the shop · #duet two posts in a hand
+ *   #relatable (Red)  scores twice in its hand · #motivation (Gold) clout when it scores in a hand · #duet two posts in a hand
+ * (hands.test.ts plays them out in a hand)
  */
 import { BASE } from '../balance';
 import { SEAL_IDS, SEALS, startingDeck } from '../deck';
@@ -32,23 +33,29 @@ function see(next: Parameters<typeof postOf>[0]) {
 }
 
 describe('seal effects', () => {
-  it('#relatable: its Seen counts twice (not its Like)', () => {
-    const { night } = see({ id: 'p', type: 'pets', seal: 'relatable', viewReward: 4, likeReward: 6 });
-    expect(night.posts[night.index].viewReward).toBe(8);
-    expect(night.posts[night.index].likeReward).toBe(6);
+  it('a hashtag leaves the post\'s own Seen and Like alone (it works in the pot)', () => {
+    for (const seal of SEAL_IDS) {
+      const { night } = see({ id: 'p', type: 'pets', seal, viewReward: 4, likeReward: 1 });
+      expect(night.posts[night.index]).toMatchObject({ viewReward: 4, likeReward: 1 });
+    }
   });
 
-  it('#motivation: a like banks clout for the shop, not toward tonight', () => {
-    const { ctx, save, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 6 });
-    const liked = likeCurrent(night, ctx);
-    expect(liked.sealBank).toBe(BASE.seals.motivationBank);
-    expect(liked.earned - night.earned).toBe(0); // (a Like pays only inside a hand)
-    const r = finishNight(ctx, { ...liked, ended: 'asleep' });
-    expect(r.sealBank).toBe(BASE.seals.motivationBank);
-    expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(BASE.seals.motivationBank);
+  it('#relatable bridges a streak; #motivation pays clout per post of its streak, only in a streak', () => {
+    expect(SEALS.relatable.bridge).toBe(true);
+    expect(SEALS.motivation.streakClout?.(BASE)).toBe(1);
+    // alone in its pot: no streak, no clout
+    const { ctx, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 1 });
+    expect(likeCurrent({ ...night, pot: { posts: night.pot!.posts.slice(-1) } }, ctx).sealBank).toBeUndefined();
   });
 
-  it('#duet: counts as two posts in a Seen hand (hands.test.ts plays it out)', () => {
-    expect(SEALS.duet.handTimes).toBe(2);
+  it('#motivation\'s clout is paid with the night\'s clout', () => {
+    const { ctx, save, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 1 });
+    const r = finishNight(ctx, { ...night, sealBank: 3, ended: 'asleep' });
+    expect(r.sealBank).toBe(3);
+    expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(3);
+  });
+
+  it('#duet: goes into the pot as two posts (hands.test.ts plays it out)', () => {
+    expect(SEALS.duet.potTimes).toBe(2);
   });
 });

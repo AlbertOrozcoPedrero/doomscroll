@@ -92,7 +92,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <View style={styles.pair}>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setDemo(randomHand())} testID="menu-random-hand">
             <Icon name="sparkle" size={22} />
-            <Text style={styles.btnTextSm}>Random hand</Text>
+            <Text style={styles.btnTextSm}>Random pot</Text>
           </Pressable>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setSettings(true)} testID="menu-settings">
             <Icon name="gear" size={22} />

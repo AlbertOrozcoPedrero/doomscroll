@@ -135,7 +135,7 @@ describe('filters on screen', () => {
     const info = screen.getByTestId('post-info-food-2');
     const text = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === 'string' ? c : text(c as { children: unknown[] }))).join(' ');
     const all = text(info as unknown as { children: unknown[] }).replace(/\s+/g, ' ');
-    const at = ['Food post', 'Points', 'Sparkle:', '#duet'].map((w) => all.indexOf(w));
+    const at = ['Food post', '+10 dopamine in the pot', 'Sparkle:', '#duet'].map((w) => all.indexOf(w));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(all.split('Sparkle').length - 1).toBe(1);

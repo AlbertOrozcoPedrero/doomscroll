@@ -15,8 +15,8 @@ function Cell({ p, size }: { p: Post; size: number }) {
   const inner = size * 0.62;
   return (
     <View style={{ width: size, height: size }} testID="upcoming-cell">
-      <View style={[styles.cell, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: p.playable ? '#3b2a6b' : TYPE_MAP[p.type].colors[0][1] }, RARE[p.rarity] && { borderWidth: 2, borderColor: RARE[p.rarity] }]}>
-        {p.playable ? <Icon name="gamepad" size={inner} color="#fff" strokeWidth={2.2} shadow={false} /> : <TypeIcon type={p.type} size={inner} strokeWidth={2.2} />}
+      <View style={[styles.cell, { width: size, height: size, borderRadius: size * 0.28, backgroundColor: p.playable ? '#3b2a6b' : p.bad ? p.colors[1] : TYPE_MAP[p.type].colors[0][1] }, RARE[p.rarity] && { borderWidth: 2, borderColor: RARE[p.rarity] }]}>
+        {p.playable ? <Icon name="gamepad" size={inner} color="#fff" strokeWidth={2.2} shadow={false} /> : <TypeIcon type={p.type} bad={p.bad} size={inner} strokeWidth={2.2} />}
       </View>
     </View>
   );

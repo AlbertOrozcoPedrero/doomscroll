@@ -7,7 +7,7 @@ import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { colors, fmt } from '../theme';
 import { combosOn } from '../game/balance';
-import { HAND_NAMES, handRuns } from '../game/hands';
+import { handRuns, multText } from '../game/hands';
 import { HandChips } from '../components/HandChips';
 
 interface Props {
@@ -67,7 +67,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
       <Text style={styles.title}>{won ? `You survived ${runBalance(save).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</Text>
       <Text style={styles.subtitle}>
-        Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'your phone died'}
+        Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'out of likes'}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
       </Text>
 
@@ -107,15 +107,15 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
       </View>
 
-      {/* the Seen hands scored tonight, in order */}
+      {/* the pots cashed out tonight, in order */}
       {!!result.hands?.length && (
         <View style={styles.card} testID="summary-hands">
-          <IconText style={styles.cardTitle}>{`Hands tonight · 🧠 ${fmt(handSum)}`}</IconText>
+          <IconText style={styles.cardTitle}>{`Pots tonight · 🧠 ${fmt(handSum)}`}</IconText>
           {result.hands.map((h, i) => (
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
-              <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
+              <Text style={styles.handName}>{h.by === 'clickbait' ? 'Clickbait' : 'Like'}</Text>
               <HandChips runs={handRuns(h)} size={14} />
-              <IconText style={styles.handMath}>{h.mult > 1 ? `${h.points} × ${h.mult} = 🧠 ${h.total}` : `🧠 ${h.total}`}</IconText>
+              <IconText style={styles.handMath}>{h.mult !== 1 ? `${h.points} × ${multText(h.mult)} Rush = 🧠 ${h.total}` : `🧠 ${h.total}`}</IconText>
             </View>
           ))}
         </View>

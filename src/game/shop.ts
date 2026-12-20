@@ -4,7 +4,7 @@
  * Packs (Balatro's): Boost. Open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
 import { runBalance } from './locations';
-import { FILTERS, SEALS, SUITS } from './deck';
+import { FILTERS, rarityBonus, SEALS, SUITS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
@@ -366,9 +366,7 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
   // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
   const extras: string[] = [];
-  if (card.rarity === 'rare') extras.push(`[post:rare] +${b.editions.rarePoints} Points`);
-  if (card.rarity === 'trending') extras.push(`[post:trending] +${b.editions.trendingMult} Mult`);
-  if (card.rarity === 'viral') extras.push(`[post:viral] [mult:${b.editions.viralXMult}] after everything`);
+  if (card.rarity === 'rare' || card.rarity === 'trending' || card.rarity === 'viral') extras.push(`[post:${card.rarity}] ${rarityBonus(card.rarity, b)} in the pot`);
   if (card.filter && FILTERS[card.filter as keyof typeof FILTERS]) {
     const f = FILTERS[card.filter as keyof typeof FILTERS];
     extras.push(`${f.glyph} ${f.name}: ${f.text(b)}`);

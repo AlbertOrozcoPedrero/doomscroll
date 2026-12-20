@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
+import { BAD_POSTS, BadKind } from '../game/deck';
 import { Combo, ComboMatch, PostKind, TagId, TypeId } from '../game/types';
 import { EditionName } from './Views';
 import { RARITY, RarityName } from '../theme';
@@ -11,9 +12,11 @@ import { RARITY, RarityName } from '../theme';
  */
 
 /** Category chips are icon-only everywhere; only the post's own category (on the post) shows its name (iconOnly={false}). */
-/** `empty`: the chip with nothing in it (a Black & White post: it has no category) */
-export function TypeChip({ type, small, large, center, iconOnly = true, empty }: { type: TypeId; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean; empty?: boolean }) {
+/** `empty`: the chip with nothing in it (a Black & White post: wild, any category) */
+export function TypeChip({ type, bad, small, large, center, iconOnly = true, empty }: { type: TypeId; bad?: BadKind; small?: boolean; large?: boolean; center?: boolean; iconOnly?: boolean; empty?: boolean }) {
   const t = TYPE_MAP[type];
+  // a bad post: its own name (Ad, Your ex, Clickbait, Rage bait) and icon
+  const label = bad ? BAD_POSTS[bad].name : t.label;
   if (empty) {
     // (as tall as a chip with its name: a line of text with nothing on it)
     return (
@@ -25,16 +28,16 @@ export function TypeChip({ type, small, large, center, iconOnly = true, empty }:
   if (iconOnly) {
     // compact form for dense places (the effects box): just the category icon in the chip
     return (
-      <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip, center && { alignSelf: 'center' }]} accessibilityLabel={t.label}>
-        <TypeIcon type={type} size={13} strokeWidth={2.2} />
+      <View style={[styles.chip, styles.typeChip, styles.small, styles.iconChip, center && { alignSelf: 'center' }]} accessibilityLabel={label}>
+        <TypeIcon type={type} bad={bad} size={13} strokeWidth={2.2} />
       </View>
     );
   }
   return (
     <View style={[styles.chip, styles.typeChip, small && styles.small, large && styles.large, center && { alignSelf: 'center' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: large ? 5 : 4 }}>
-        <TypeIcon type={type} size={large ? 17 : small ? 12 : 14} strokeWidth={2.2} />
-        <Text style={[styles.text, small && styles.smallText, large && styles.largeText]}>{t.label}</Text>
+        <TypeIcon type={type} bad={bad} size={large ? 17 : small ? 12 : 14} strokeWidth={2.2} />
+        <Text style={[styles.text, small && styles.smallText, large && styles.largeText]}>{label}</Text>
       </View>
     </View>
   );

@@ -26,60 +26,90 @@ export const isSuit = (t: TypeId) => SUITS.includes(t);
 export interface SealDef {
   name: string;
   text: (b: Balance) => string;
-  /** Its Seen counts this many times (a retrigger, after the hooks) */
-  seenTimes?: number;
-  /** Liking it pays this much clout (with the night's clout) */
-  likeClout?: (b: Balance) => number;
-  /** It counts as this many posts in a Seen hand (#duet: 2) */
-  handTimes?: number;
+  /** Its streak survives one post of another category (#relatable) */
+  bridge?: boolean;
+  /** Clout per post of its streak when its pot cashes out, if it's in a streak (#motivation) */
+  streakClout?: (b: Balance) => number;
+  /** It goes into the pot as this many posts (#duet: 2) */
+  potTimes?: number;
 }
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'duet'];
 export const SEALS: Record<SealId, SealDef> = {
-  relatable: { name: 'Relatable', text: () => 'its [see] counts twice', seenTimes: 2 },
-  motivation: { name: 'Motivation', text: (b) => `[like] it: +${b.seals.motivationBank} 👑 clout`, likeClout: (b) => b.seals.motivationBank },
-  duet: { name: 'Duet', text: () => 'it counts as two posts in a hand', handTimes: 2 },
+  relatable: { name: 'Relatable', text: () => 'its streak survives one post of another category', bridge: true },
+  motivation: { name: 'Motivation', text: (b) => `+${b.seals.motivationPerStreakPost} 👑 clout per post of its streak when it cashes out`, streakClout: (b) => b.seals.motivationPerStreakPost },
+  duet: { name: 'Duet', text: () => 'it goes into the pot as two posts', potTimes: 2 },
 };
+
+/** Bad posts: the deck's 12 "ads" are 4 kinds × 3. Each hits something different. */
+export type BadKind = 'ad' | 'ex' | 'clickbait' | 'ragebait';
+export const BAD_KINDS: BadKind[] = ['ad', 'ex', 'clickbait', 'ragebait'];
+export interface BadDef {
+  name: string;
+  text: (b: Balance) => string;
+  user: string;
+  emojis: string[];
+  captions: string[];
+}
+/** Every bad post's background, light → dark (one grey for all of them for now: it may change, B&W is grey too) */
+export const BAD_COLORS: [string, string] = ['#d7d2cc', '#304352'];
+export const BAD_POSTS: Record<BadKind, BadDef> = {
+  ad: { name: 'Ad', text: () => 'breaks the pot: you lose it all', user: 'Sponsored', emojis: ['🛒', '💸', '📦', '🧴'], captions: ['This mattress will fix your life', '90% OFF (ends in 00:59)', 'Learn to code in 7 days!!'] },
+  ex: { name: 'Your ex', text: () => 'takes one of your likes', user: 'your ex', emojis: ['💔', '🥀', '🫠'], captions: ['new year, new me 💅', 'so happy rn 🙂', 'finally with someone who gets me'] },
+  clickbait: { name: 'Clickbait', text: () => 'shuffles the pot, burns half of it, then cashes out the rest', user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], captions: ['you WON’T believe #7', 'doctors HATE this one trick', 'this changes EVERYTHING'] },
+  ragebait: { name: 'Rage bait', text: (b) => `you can’t like the next ${b.badPosts.rageBaitPosts} posts`, user: 'hot_takes_only', emojis: ['😡', '🤬', '🔥'], captions: ['pineapple on pizza is a personality disorder', 'unpopular opinion: dogs are overrated', 'if you sleep in you’re lazy. period.'] },
+};
+/** Which bad post a deck card is: from its number (ads-0 … ads-11: 3 of each) */
+export function badOf(card: Pick<DeckCard, 'id' | 'type'>): BadKind | undefined {
+  if (card.type !== 'ads') return undefined;
+  const n = Number(/\d+/.exec(card.id)?.[0] ?? 0);
+  return BAD_KINDS[n % BAD_KINDS.length];
+}
 /**
- * Filters (Balatro's Enhancements): one per post. Each filter says what it does here, by
- * scoring stage; the engine reads these fields and never checks a filter by id. Numbers in balance.filters.
+ * Filters (Balatro's Enhancements): one per post. Each filter says what it does here, on the hand its post
+ * scores in; the engine reads these fields and never checks a filter by id. Numbers in balance.filters.
  * `glyph`: its chip mark.
  */
 export interface FilterDef {
   name: string;
   glyph: string;
   text: (b: Balance) => string;
-  /** 'none': no category at all (Black & White: breaks streaks and hands, no upgrades) */
-  category?: 'none';
-  /** +Points on Seen and Like (first, with the editions) */
-  points?: (b: Balance) => number;
-  /** +Mult, in the +Mult pool (before combos' ×Mult) */
-  addMult?: (b: Balance) => number;
-  /** Luck, rolled once when it's seen: a chance of +Mult, a chance of clout */
+  /** wild (Black & White): it counts as any category, so it joins the run it lands in */
+  wild?: boolean;
+  /** ×Rush on the pot as it goes in */
+  xMult?: (b: Balance) => number;
+  /** each time it scores, the chance it wears off after the night (Gold Hour) */
+  fadeChance?: (b: Balance) => number;
+  /** Luck, rolled once when it's seen: a chance of +Rush (on the pot), a chance of clout */
   luck?: (b: Balance) => { multChance: number; mult: number; cloutChance: number; clout: number };
 }
 export const FILTER_IDS: FilterId[] = ['bw', 'goldhour', 'sparkle'];
 const oneIn = (p: number) => (Math.abs(1 / p - Math.round(1 / p)) < 1e-9 ? `1 in ${Math.round(1 / p)}` : `${Math.round(p * 100)}%`);
 export const FILTERS: Record<FilterId, FilterDef> = {
-  bw: { name: 'Black & White', glyph: '◐', text: (b) => `+${b.filters.bwPoints} Points, but no category (breaks hands and streaks, no combos or upgrades)`, category: 'none', points: (b) => b.filters.bwPoints },
-  goldhour: { name: 'Gold Hour', glyph: '◒', text: (b) => `+${b.filters.goldHourMult} Mult on [see] and [like]`, addMult: (b) => b.filters.goldHourMult },
+  bw: { name: 'Black & White', glyph: '◐', text: () => 'wild: it continues any streak', wild: true },
+  goldhour: {
+    name: 'Gold Hour', glyph: '◒',
+    text: (b) => `×${b.filters.goldHourXMult} Rush · ${oneIn(b.filters.goldHourFadeChance)} it wears off after the night`,
+    xMult: (b) => b.filters.goldHourXMult,
+    fadeChance: (b) => b.filters.goldHourFadeChance,
+  },
   sparkle: {
     name: 'Sparkle', glyph: '✦',
-    text: (b) => `${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Mult · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout`,
+    text: (b) => `${oneIn(b.filters.sparkleMultChance)}: +${b.filters.sparkleMult} Rush · ${oneIn(b.filters.sparkleCloutChance)}: +${b.filters.sparkleClout} 👑 clout`,
     luck: (b) => ({ multChance: b.filters.sparkleMultChance, mult: b.filters.sparkleMult, cloutChance: b.filters.sparkleCloutChance, clout: b.filters.sparkleClout }),
   },
 };
+/** What a rarity does, on the pot its post goes into: "+10 dopamine", "+2 Rush", "×2 Rush" ('' for common) */
+export const rarityBonus = (r: Rarity, b: Balance) =>
+  r === 'rare' ? `+${b.editions.hypedChips} dopamine` : r === 'trending' ? `+${b.editions.trendingMult} Rush` : r === 'viral' ? `×${b.editions.viralXMult} Rush` : '';
 /** A filter's chip label: "◆ Sharpen" */
 export const filterLabel = (f: FilterId) => `${FILTERS[f].glyph} ${FILTERS[f].name}`;
-/** What a post's filter does to its category: 'none' (Black & White) or its own */
-export const filterCategory = (f: FilterId | undefined) => (f ? FILTERS[f].category : undefined);
+/** Is this filter wild (Black & White: any category)? */
+export const isWild = (f: FilterId | undefined) => !!(f && FILTERS[f].wild);
 /**
- * Is this post of that category? Its own category; Black & White counts as none.
+ * Is this post of that category? Its own category; a wild one (Black & White) is any category.
  * (Streaks and combos go through this.)
  */
-export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean => {
-  const c = filterCategory(p.filter);
-  return c === 'none' ? false : p.type === t;
-};
+export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean => isWild(p.filter) || p.type === t;
 
 /** A run's starting deck: perSuit common posts of each suit (no seals), then the ads. Same for every seed. */
 export function startingDeck(_seed: number, b: Balance = BASE): DeckCard[] {

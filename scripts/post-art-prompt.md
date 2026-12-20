@@ -421,3 +421,122 @@ Already done: all 13 + sheet (2026-12-19, ChatGPT project "Priya", 4 chats; 08 h
 Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 sketching at Stonehenge at dawn; 15 Chichén Itzá pyramid; 16 Borobudur stupas at sunrise; 17 gasp inside the Colosseum; 18 sketching Neuschwanstein in snow; 19 soaked at Iguazu Falls; 20 sketch of the Library of Celsus, Ephesus.
 ```
 
+
+---
+
+## Part 3: friends and objects (draft 2026-12-19, for review)
+
+The user picked the look on 2026-12-19: **friends** are influencer types drawn as anime profile pictures, and **objects** are parody product shots for the "Amazin' offer" row.
+
+**Done (2026-12-19):** all 22 friends and 14 objects are made and saved in `assets/friends/` and `assets/objects/` under their current aliases (1254×1254 PNG, not yet wired into the game). The pairs' big accounts were renamed from `<target>.seen.x2` to `<target>.like.2` when the friends' second effect became +2 Like; the cards below use the new aliases. Friend messages added "full square, do NOT crop it into a circle yourself", and every one came back square. Chats: Friends project (4 chats), Objects project (3 chats).
+
+**Test (2026-12-19):** viral.seen.10 (@chaos.cami), viral.like.2 (@meltdown.max) and make.viral, in the ChatGPT projects "Friends" and "Objects", saved to `assets/friends/` and `assets/objects/` (1254×1254 PNG). All three read well at 40 px. make.viral was redone with the game's Viral flame icon on the can (user's ask; the icon is rendered from src/components/iconPaths.ts and attached; first version kept as make.viral-v1 in the scratch folder only). make.hyped and make.trending were then made the same way with their icons, so every rarity object carries its rarity's icon in white. Attaching: the file inputs on chatgpt.com are flaky; drawing the icon path on a canvas in the page and pasting it as a file into the composer worked every time. @meltdown.max came pre-cropped into a circle with dark corners, which shows as a double ring in the bar: add "full square picture, do NOT crop it into a circle yourself" to friend messages, or crop it ourselves. The rest are still to do.
+
+How it works:
+- **Two ChatGPT projects,** "Friends" and "Objects", each with its own master prompt. Pick "Crea una imagen" before each message. Start a fresh chat every 3–4 pictures and attach the first approved picture as the style reference.
+- **One picture per message.** That's 36 in all, about 43% of a 5-hour Plus limit.
+- **Size:** the bar shows them at 40 px (friends in a circle, objects in a rounded square), and the shop at 116 px. So each picture needs one big, simple shape and one dominant colour. Fine detail is lost.
+- **Files:** `assets/friends/<id>.png` and `assets/objects/<id>.png`, where `<id>` is the alias (`bw.like.2`, `make.viral`). Wiring them in means setting the picture and `name`, and dropping `placeholderArt` in `src/game/friends.ts` / `src/game/objects.ts`.
+
+### Effect colours (the picture's dominant colour)
+- Categories: PETS orange #ffa24d → #e8590c, FITNESS green #5ee07a → #139a5f, FOOD pink #ff6b8a → #c2185b, TRAVEL blue #5aa9ff → #2b59d9
+- Filters: B&W is the whole picture in black and white with film grain; Sparkle is lilac-white with glitter and lens stars; Gold Hour is warm amber sunset light
+- Rarities: Hyped gold #ffcc33, Trending cyan #4fd1ff, Viral magenta #ff4dd2
+- Hashtags: #relatable red #ff4d4d, #motivation gold #ffcc33, #duet blue #4f8cff
+
+### Friends: master prompt
+
+```
+You are the art department for "Doom Scroll", a satirical mobile game about doomscrolling a social-media feed. In this chat you draw the profile pictures of the player's FRIENDS: internet creators the player follows. Each one is a recognisable influencer type, poked fun at with affection. One picture per message.
+
+FORMAT (every picture)
+- Square 1:1 (1024×1024). It will be cropped to a CIRCLE and shown as small as 40 px: nothing important in the corners.
+- Head and shoulders, face in the centre, filling about 60% of the circle. One big, clear silhouette and one prop at most.
+- Anime illustration, modern TV-anime style: clean line art, cel shading, soft glow. The same style for every friend.
+- Background: a simple gradient or a blurred scene in the friend's COLOUR (given on each card). That colour must dominate the picture so players recognise the effect at a glance.
+- No text, letters, numbers, logos, watermarks, UI or frames.
+- Everyone is an adult. Men, women and different ages. They are NOT the game's post girls: ordinary, funny, characterful creators. Nothing sexual.
+- PAIRS: most friends come as a small account (+10 Seen) and a big account (+2 Like) of the same niche. The big account looks more famous: more glamour, more dramatic light, more confidence, a faint glow around them.
+
+After each picture, reply with ONE line only: <ID> · <handle> · <short description>.
+When I paste a FRIEND CARD, draw that friend. When I say REDO <ID> <note>, draw it again with the change.
+```
+
+### Friends: cards
+
+Format: `FRIEND CARD: <id> · <handle> · <colour> · <who>`. The handle is the proposed account `name`.
+
+Categories (+4, common):
+```
+FRIEND CARD: pets.seen.4 · @walkies.wes · PETS orange · a cheerful young dog walker in an orange hoodie, grinning, five leashes tangled around his shoulders, dog ears peeking in at the edges
+FRIEND CARD: fitness.seen.4 · @coach.brick · FITNESS green · a huge bearded personal trainer in a green tank top, whistle in his teeth, a big thumbs-up
+FRIEND CARD: food.seen.4 · @nonna.knows · FOOD pink · a sweet, sharp-eyed grandmother in a pink apron holding up a wooden spoon to taste, steam rising
+FRIEND CARD: travel.seen.4 · @gate.42 · TRAVEL blue · a sunburnt backpacker woman in a blue cap, a huge backpack covered in patches over her shoulder, a plane overhead
+```
+
+Filters:
+```
+FRIEND CARD: bw.seen.10 · @grain.theo · B&W (whole picture black and white, film grain) · a hipster film photographer in a beanie and turtleneck, old film camera raised to his eye
+FRIEND CARD: bw.like.2 · @noir.vesper · B&W (high contrast, one dramatic shadow) · a noir fashion model in a veiled hat and dark lipstick, half her face in shadow, cool stare
+FRIEND CARD: sparkle.seen.10 · @glitter.gigi · Sparkle (lilac-white, glitter) · a bubbly makeup artist with glitter on her cheeks, holding a big brush that throws sparkles
+FRIEND CARD: sparkle.like.2 · @idol.kai · Sparkle (lilac-white, diamond lens stars) · a pop idol in a rhinestone jacket under stage lights, a diamond earring, a confident wink
+FRIEND CARD: goldhour.seen.10 · @sunset.sam · Gold Hour (warm amber sunset) · a laid-back surfer with wet hair and a surfboard on his shoulder, sun low behind him
+FRIEND CARD: goldhour.like.2 · @golden.aurelia · Gold Hour (backlit golden halo) · a fashion influencer on a rooftop at sunset, the sun a halo behind her hair, flowing scarf
+```
+
+Rarities:
+```
+FRIEND CARD: hyped.seen.10 · @hype.danny · Hyped gold · a hype man in a backwards cap, shouting into an air horn, gold lightning bolts around him
+FRIEND CARD: hyped.like.2 · @storm.queen · Hyped gold · a stadium MC with a golden mic and gold chains, arms up in a storm of gold lightning
+FRIEND CARD: trending.seen.10 · @chart.chad · Trending cyan · an analytics bro holding three phones, cyan graph lines going up around him, smug grin
+FRIEND CARD: trending.like.2 · @moonshot.mira · Trending cyan · a startup CEO in a sharp cyan blazer, a rocket launching behind her, arms crossed
+FRIEND CARD: viral.seen.10 · @chaos.cami · Viral magenta · a chaotic streamer with a gaming headset, screaming with joy, magenta flames around her
+FRIEND CARD: viral.like.2 · @meltdown.max · Viral magenta · a meme lord in sunglasses, perfectly calm, sipping a drink while a magenta volcano erupts behind him
+```
+
+Hashtags:
+```
+FRIEND CARD: relatable.seen.10 · @same.tbh · #relatable red · a tired young woman in pyjamas wrapped in a red blanket, phone glowing on her face at 3 a.m., dark circles
+FRIEND CARD: relatable.like.2 · @literally.me · #relatable red · a meme-page admin in a red hoodie, surrounded by mirrored copies of himself all nodding the same way
+FRIEND CARD: motivation.seen.10 · @grind.greg · #motivation gold · a hustle bro awake at 4 a.m. with a gold coffee mug, sweatband, intense stare, gold sunrise
+FRIEND CARD: motivation.like.2 · @yacht.vance · #motivation gold · a finance guru on a yacht in gold sunglasses, banknotes flying out of his hand
+FRIEND CARD: duet.seen.10 · @twinsies · #duet blue · twin sisters doing the same dance move side by side, matching blue outfits, cheek to cheek
+FRIEND CARD: duet.like.2 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
+```
+
+### Objects: master prompt
+
+```
+You are the art department for "Doom Scroll", a satirical mobile game about doomscrolling a social-media feed. In this chat you draw the OBJECTS the player buys in the game's online shop: silly gadgets that change a post. Each is a parody product in a shopping-site photo. One picture per message.
+
+FORMAT (every picture)
+- Square 1:1 (1024×1024). It will be shown as small as 40 px in a rounded square: ONE object, centred, filling about 70%, nothing touching the edges.
+- A glossy product shot in anime style: clean line art, cel shading, shiny highlights, a slight three-quarter view, a soft shadow under it.
+- Background: a soft gradient in the object's COLOUR (given on each card). That colour must dominate the object or its light.
+- No text, letters, numbers, logos, brand names, price tags or UI. Shapes and symbols only.
+- The same style for every object, as if from one product catalogue.
+
+After each picture, reply with ONE line only: <ID> · <product name> · <short description>.
+When I paste an OBJECT CARD, draw that object. When I say REDO <ID> <note>, draw it again with the change.
+```
+
+### Objects: cards
+
+Format: `OBJECT CARD: <id> · <product name> · <colour> · <what it is>`. The product name is the proposed `name`.
+
+```
+OBJECT CARD: make.hyped · Hype-O-Phone · Hyped gold · a chunky gold megaphone, little four-pointed sparkle stars bursting from its mouth (no lightning bolts: the bolt is Trending's); the game's HYPED sparkle icon (attach reports/hyped-icon.png) big on its side in white as its only logo
+OBJECT CARD: make.trending · Trendometer · Trending cyan · a round glossy cyan dial gauge, needle pegged up, cyan sparks; the game's TRENDING bolt icon (attach reports/trending-icon.png) big on its face in white as its only logo, no tick numbers
+OBJECT CARD: make.viral · VIRAL Energy · Viral magenta · a magenta energy-drink can bursting open, fizz and sparks exploding out; the game's VIRAL flame icon (attach reports/viral-icon.png) big on the front in white as its only logo, no lettering
+OBJECT CARD: make.relatable · Same Tape · #relatable red · a red VHS tape with a looping-arrow sticker on its label
+OBJECT CARD: make.motivation · Grind Mindset · #motivation gold · a thick gold hardcover self-help book, a rising sun and a flexed arm on its cover (no title)
+OBJECT CARD: make.duet · Split Buds · #duet blue · an open blue earbuds case, the two buds floating out side by side, a little music note between them
+OBJECT CARD: make.bw · Mono Cam · B&W (whole picture black and white, film grain) · a vintage rangefinder film camera
+OBJECT CARD: make.sparkle · Glitter Bomb · Sparkle (lilac-white, glitter) · a spray can with a disco-ball cap, spraying a burst of glitter and lens stars
+OBJECT CARD: make.goldhour · Golden Ring Light · Gold Hour (warm amber) · a ring light on a small tripod glowing warm sunset gold
+OBJECT CARD: make.pets · Squeak Bone · PETS orange · a big orange squeaky dog-toy bone with a little bite mark
+OBJECT CARD: make.fitness · Pump Bell · FITNESS green · a shiny green hex dumbbell, a tiny sweat drop on it
+OBJECT CARD: make.food · Sunny Pan · FOOD pink · a pink frying pan with a perfect sunny-side-up egg, steam rising
+OBJECT CARD: make.travel · Jetset Case · TRAVEL blue · a blue hard-shell suitcase covered in travel stickers (pictures only, no writing)
+OBJECT CARD: make.delete · Unpost Shredder · neutral grey with a red accent · a small desk paper shredder chewing up a photo, strips coming out the bottom
+```

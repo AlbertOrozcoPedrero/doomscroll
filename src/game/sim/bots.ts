@@ -2,21 +2,22 @@
  * Bots for the simulation lab.
  *
  *  - random     : taps whatever, buys whatever it can afford. The floor: if it wins often, the game is too easy.
- *  - greedy     : sensible taps (likes good posts while it has likes,
- *                 sleeps right before the night would end). Shop: buys what helps TONIGHT the most per 🧠
+ *  - greedy     : sensible taps: cashes the pot out (a like) once it's worth its share of what the night still
+ *                 needs, or right before the night would end. Shop: buys what helps TONIGHT the most per 🧠
  *                 (a paired what-if of tomorrow night with and without the purchase).
- *  - lookahead  : plans its likes on the upcoming feed (the posts are deterministic), values
+ *  - lookahead  : also cashes out before a bad post or a broken streak it can foresee, values
  *                 permanent upgrades over the nights left, refreshes, and skips a night when the skip
  *                 is worth more than playing (or the night looks lost).
  *  - archetypes : lookahead players with a taste: a category specialist, a hoarder (vouchers) and a skipper.
  */
 import { TYPE_MAP, TYPES } from '../content';
 import {
-  comboMatches,
+  canLike,
   Ctx,
   isInteractive,
   likeCurrent,
   foreseeCount,
+  potNow,
   upcomingPosts,
 } from '../engine';
 import { pick } from '../rng';
@@ -36,49 +37,34 @@ function postsLeft(_ctx: Ctx, n: NightState): number {
 }
 
 
-/** A combo's worth on a post: the first matching post in its window (in `after`) */
-function comboWorth(p: Post, after: Post[]): number {
-  if (!p.combo) return 0;
-  const win = p.combo.untilHit ? after : after.slice(0, p.combo.window);
-  const hit = win.find((q) => comboMatches(p.combo!.match, q));
-  if (!hit) return 0;
-  return p.combo.mult > 1 ? (p.combo.mult - 1) * hit.viewReward : p.combo.add ?? 0;
-}
-
 // ---------- the night (shared by greedy / lookahead / archetypes) ----------
 interface NightStyle {
   plan: boolean;
   pet?: (save: SaveData) => TypeId | null;
 }
 
-function smartPost(ctx: Ctx, n: NightState, env: Env, save: SaveData, st: NightStyle): NightState {
+function smartPost(ctx: Ctx, n: NightState, env: Env, _save: SaveData, st: NightStyle): NightState {
   const p = cur(n);
-  const off = env.off;
-  if (!isInteractive(p) || !good(p)) return n;
+  if (env.off.has('likes') || !isInteractive(p) || !good(p) || !canLike(n)) return n;
+  const pot = potNow(ctx, n);
+  if (!pot) return n;
   const R = postsLeft(ctx, n);
-  // planners only see what the player can foresee (the Reveal upgrade); what they see stands in for the rest of the night
+  // passed: keep the likes (each pays clout)
+  if (n.earned >= n.target) return n;
+  const needed = n.target - n.earned;
+  // a pot that finishes the night, the night about to end, or a pot as big as the posts left shared by the likes left
+  let cash = pot.total >= needed || R <= 2 || pot.postIds.length >= R / n.likesLeft;
+  const share = needed / n.likesLeft;
+  // planners only see what the player can foresee (the Reveal upgrade)
   const K = Math.min(R, 30, foreseeCount(ctx));
-  const plan = st.plan && K > 0;
-  const ahead = plan ? upcomingPosts(ctx, n, K) : [];
-  const scale = K > 0 ? Math.max(1, R / K) : 1;
-  const value = (q: Post, after: Post[]) => q.likeReward + comboWorth(q, after);
-  const v = value(p, ahead);
-  // like?
-  let like = false;
-  if (!off.has('likes') && n.likesLeft > 0 && !p.liked) {
-    if (plan) {
-      const better = ahead.filter((q, i) => good(q) && value(q, ahead.slice(i + 1)) > v).length;
-      like = better * scale < n.likesLeft;
-    } else {
-      const seen = n.posts.slice(0, n.index).filter(good);
-      const mean = seen.length ? seen.reduce((a, q) => a + q.likeReward, 0) / seen.length : 0;
-      like = n.likesLeft >= R * 0.6 || v >= mean * (1 - n.likesLeft / R);
-    }
+  if (st.plan && K > 0 && !cash) {
+    const next = upcomingPosts(ctx, n, 1)[0];
+    const threat = next && next.type === 'ads' && (next.bad === 'ad' || next.bad === 'clickbait' || (next.bad === 'ex' && n.likesLeft === 1));
+    const breaks = next && good(next) && next.type !== p.type && next.filter !== 'bw';
+    cash = !!threat || (breaks && pot.total >= share * 0.6);
   }
-  if (like) n = likeCurrent(n, ctx);
-  return n;
+  return cash ? likeCurrent(n, ctx) : n;
 }
-
 
 // ---------- valuing a purchase / card: paired what-if of tomorrow night ----------
 /** How many nights a permanent change pays for (discounted) */

@@ -13,7 +13,7 @@ import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { StreakBadge } from './StreakFire';
 import { UpcomingStrip } from './UpcomingStrip';
-import { FILTERS, filterCategory, SEALS } from '../game/deck';
+import { FILTERS, isWild, SEALS } from '../game/deck';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
@@ -28,6 +28,10 @@ import { FONT, OutlinedText } from './AnimeText';
 
 export interface Counts {
   likes: number;
+  /** Rage bait: likes are blocked for now */
+  blocked?: boolean;
+  /** Rage bait: how many posts it still blocks (this one included) */
+  blockedFor?: number;
 }
 
 interface Props {
@@ -185,7 +189,7 @@ function PostCardBase(p: Props) {
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
   // like: once
-  const canLike = interactive && !post.liked && counts.likes > 0;
+  const canLike = interactive && !post.liked && counts.likes > 0 && !counts.blocked;
 
   const like = (at: { x: number; y: number } | null = null) => {
     if (!canLike) return;
@@ -289,7 +293,7 @@ function PostCardBase(p: Props) {
             <View style={[styles.bigIcon, { alignItems: 'center', justifyContent: 'center' }]} testID="post-big-icon">
               {/* Gold Hour: a halo bigger than the icon, centred on it */}
               {post.filter && FILTER_LOOK[post.filter].halo && <GoldHalo size={iconSize * 1.45} />}
-              <TypeIcon type={post.type} size={iconSize} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
+              <TypeIcon type={post.type} bad={post.bad} size={iconSize} strokeWidth={1.6} color="rgba(255,255,255,0.9)" />
             </View>
             )}
             <View style={styles.streakSlot}>
@@ -409,7 +413,16 @@ function PostCardBase(p: Props) {
         {!promo && <ViewsMeter rarity={post.rarity} />}
         {interactive && (
           <>
-            <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
+            <View>
+              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
+              {/* Rage bait: a tape across the heart, and how many posts it still blocks */}
+              {counts.blocked && !post.liked && (
+                <View style={styles.rageTape} pointerEvents="none" testID="rage-tape">
+                  <TypeIcon type="ads" bad="ragebait" size={13} strokeWidth={2.6} />
+                  <Text style={styles.rageText}>{counts.blockedFor ? `${counts.blockedFor}` : ''}</Text>
+                </View>
+              )}
+            </View>
           </>
         )}
         {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
@@ -437,9 +450,9 @@ function PostCardBase(p: Props) {
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
           <View style={styles.categoryRow} testID="post-type">
-            {/* (a Black & White post has no category: its chip, empty) */}
+            {/* (a Black & White post is wild, any category: its chip, empty) */}
             <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
-              <TypeChip type={post.type} large center iconOnly={false} empty={filterCategory(post.filter) === 'none'} />
+              <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isWild(post.filter)} />
             </View>
             {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
             {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} pop={sealAdded} />}
@@ -449,11 +462,11 @@ function PostCardBase(p: Props) {
             ))}
           </View>
         )}
-        {/* Seen / Like: small chips, the icon and what the post gives, under the category */}
-        {!promo && !SHOW_BENTO && (
+        {/* Seen: a small chip, the icon and the dopamine the post gives, under the category (a like only cashes the pot out: no chip) */}
+        {/* (a post that gives no dopamine, a bad one: no chip) */}
+        {!promo && !SHOW_BENTO && post.baseView !== 0 && (
           <View style={styles.chipRow}>
             <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.baseView} done={post.seen} testID="chip-seen" />
-            {interactive && <StatChip icon="heart" tint={ICON_COLOR.heart ?? '#ff3b5c'} value={post.baseLike} done={post.liked} testID="chip-like" />}
           </View>
         )}
         <Text style={styles.caption} numberOfLines={1}>
@@ -484,6 +497,8 @@ export const PostCard = memo(PostCardBase);
 const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
+  rageTape: { position: 'absolute', top: 10, left: -12, right: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: '#e0241b', borderWidth: 1.5, borderColor: '#fff', borderRadius: 4, paddingVertical: 2, transform: [{ rotate: '-18deg' }], shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 0, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  rageText: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railTagText: { fontSize: 14, lineHeight: 18 },
   shade: { position: 'absolute', left: 0, right: 0 },

@@ -14,7 +14,7 @@
  *  - Run changes (category / feed levels) go to `night.runDelta`: active right away, saved when the night is banked.
  */
 import type { Balance } from './balance';
-import type { HandId } from './hands';
+import { chainPostId } from './hands';
 import { TYPE_MAP } from './content';
 import { PACK_NAMES } from './packNames';
 import { rngFor, Rng } from './rng';
@@ -26,8 +26,8 @@ export type GameEvent =
   | { type: 'like'; post: Post; firstOfType: boolean }
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
-  /** A Seen hand scored (hands.ts): which, its categories and posts (and which were liked), (fixed + posts) × likes' mult = total; extra = what it added */
-  | { type: 'hand'; hand: HandId; types: TypeId[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
+  /** A pot cashed out (hands.ts): its streaks' categories, its posts (and which was liked), dopamine × Rush = total; extra = what it added */
+  | { type: 'hand'; types: TypeId[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
 export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'hand'];
@@ -214,23 +214,11 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       const rank = { common: 0, rare: 1, trending: 2, viral: 3 } as const;
       // only a good, ordinary post (no ads / promos / playable ads) that isn't already that rare
       if (!post || post.playable || !TYPE_MAP[post.type]?.positive || !(a.rarity in rank) || rank[a.rarity] <= rank[post.rarity]) break;
-      // a post already seen: the new edition's effect goes on top of what it's worth now
-      const ed = b.editions;
-      const k = a.rarity === 'trending' ? 1 + ed.trendingMult : a.rarity === 'viral' ? ed.viralXMult : 1;
-      const up = (v: number) => (v <= 0 ? v : a.rarity === 'rare' ? v + ed.rarePoints : Math.round(v * k));
-      const seenExtra = Math.max(0, up(post.viewReward) - post.viewReward);
-      const likeReward = post.liked ? post.likeReward : up(post.likeReward);
-      const label = a.rarity === 'viral' ? '🔥 Went viral' : a.rarity === 'trending' ? '⚡ Went trending' : '✨ Went rare';
-      const step = (delta: number) => ({ source: `${label} (${source})`, delta, ...(k !== 1 ? { mult: k } : {}) });
-      const next: Post = {
-        ...post,
-        rarity: a.rarity,
-        viewReward: post.viewReward + seenExtra,
-        likeReward,
-        viewSteps: [...post.viewSteps, step(seenExtra)],
-        likeSteps: post.liked ? post.likeSteps : [...post.likeSteps, step(likeReward - post.likeReward)],
-      };
-      n = { ...night, earned: night.earned + seenExtra, posts: night.posts.map((q, j) => (j === i ? next : q)) };
+      // its rarity works in the pot: the post, and its place in tonight's pot (a #duet copy too), get it
+      const rarity = a.rarity;
+      const next: Post = { ...post, rarity };
+      const pot = night.pot && { posts: night.pot.posts.map((p) => (chainPostId(p.id) === post.id ? { ...p, rarity } : p)) };
+      n = { ...night, posts: night.posts.map((q, j) => (j === i ? next : q)), ...(pot ? { pot } : {}) };
       break;
     }
   }

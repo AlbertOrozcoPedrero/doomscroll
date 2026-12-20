@@ -1,24 +1,24 @@
 /**
  * How a scoring hand looks (HandScoreLayer plays the timeline): a gacha pull. Light rays spin behind, the cards
  * drop in from above as an even fan (the middle card in the middle), the name is a sticker stamped on top. The
- * maths line is there from the start ("X 🧠 × N  R 🧠"): each card's 🧠 flies into X, each like's +1 from its
- * heart into N, and R follows; the total lands with a ring.
+ * maths line is there from the start ("chips × Mult", the result under it): each card's chips fly into the chips,
+ * its like and its layers and friends push the chips or the Mult, and the result follows; the total lands with a ring.
  */
-import { Fragment, memo, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polygon } from 'react-native-svg';
-import { HAND_NAMES, handRuns, HandScore } from '../game/hands';
+import { handRuns, HandScore, multText } from '../game/hands';
 import { TYPE_MAP } from '../game/content';
 import type { TypeId } from '../game/types';
 import { short } from '../theme';
-import { Brain } from './Icons';
+import { Brain, TypeIcon } from './Icons';
 import { FONT, OutlinedText } from './AnimeText';
-import { LayerIcons, LayerMark } from './PostLook';
-import { BurningIcon } from './BurningIcon';
+import { LayerIcons } from './PostLook';
+import { BurningIcon, GROW_MS } from './BurningIcon';
 import { suitColor } from './HandChips';
 import { LikeBadge, Thumb } from './HandTracker';
-import { HAND_COLOR, handTiming, LookProps, Moment, Point, useFastHold } from './HandScoreLayer';
+import { RANK_COLOR, handTiming, LookProps, Moment, Point, useSlowHold } from './HandScoreLayer';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -27,7 +27,7 @@ function handColors(t: TypeId): [string, string] {
   const c = TYPE_MAP[t].colors[0];
   return [c[1] ?? c[0], c[0]];
 }
-const label = (h: HandScore) => `${HAND_NAMES[h.id].toUpperCase()}!`;
+const label = (h: HandScore) => (h.by === 'clickbait' ? 'CLICKBAIT!' : 'CASH OUT!');
 
 /** a looping 0 → 1 (still in tests) */
 function useSpin(ms: number) {
@@ -44,20 +44,18 @@ function useSpin(ms: number) {
 
 /**
  * The live maths, all of it from the start, on two lines:
- *    ( base + Seen + Like ) × N     every sign fixed in place: each number has its own slot, centred in it,
- *              R 🧠                  and shrinks (then goes short: 1.2k) instead of pushing the signs
- * Seen and Like add up the cards' badges as they go, N the likes' +1s; R is the result (under it). Tells the look where Seen, Like, N and R sit (window coords), for the "+X"
- * rising off them.
+ *    chips × Mult       every sign fixed in place: each number has its own slot, centred in it,
+ *       R 🧠            and shrinks (then goes short: 1.2k) instead of pushing the signs
+ * The chips and the Mult go up as the cards score; R is the result (under it). Tells the look where the chips (`seen`),
+ * the Mult (`n`) and R sit (window coords), for the "+X" rising off them.
  */
-export type MathTargets = { seen: Point; like: Point; n: Point; r: Point };
+export type MathTargets = { seen: Point; n: Point; r: Point };
 const LINE_H = 44;
-const SLOT = 60; // a number's slot (base, Seen, Like)
-const MULT_SLOT = 44;
-const PAREN = 14;
-const PLUS = 22;
+const SLOT = 80; // the chips' slot
+const MULT_SLOT = 64;
 const TIMES = 36;
 /** the line's pieces, left to right, and their widths */
-const MATH_PIECES = [PAREN, SLOT, PLUS, SLOT, PLUS, SLOT, PAREN, TIMES, MULT_SLOT];
+const MATH_PIECES = [SLOT, TIMES, MULT_SLOT];
 const MATH_W = MATH_PIECES.reduce((a, x) => a + x, 0);
 /** where piece `i` of the line starts (from the line's left) */
 const pieceX = (i: number) => MATH_PIECES.slice(0, i).reduce((a, x) => a + x, 0);
@@ -66,10 +64,10 @@ const fitSize = (text: string, base: number) => (text.length <= 3 ? base : text.
 export const mathTargets = (screenW: number, top: number): Omit<MathTargets, 'r'> => {
   const x0 = (screenW - MATH_W) / 2;
   const y = top + LINE_H / 2;
-  return { seen: { x: x0 + pieceX(3) + SLOT / 2, y }, like: { x: x0 + pieceX(5) + SLOT / 2, y }, n: { x: x0 + pieceX(8) + MULT_SLOT / 2, y } };
+  return { seen: { x: x0 + pieceX(0) + SLOT / 2, y }, n: { x: x0 + pieceX(2) + MULT_SLOT / 2, y } };
 };
 function LiveMath({ m, hand, top, screenW, onResult }: { m: Moment; hand: HandScore; top: number; screenW: number; onResult: (r: Point) => void }) {
-  const { points, multNow, stage, bumpS, bumpL, bumpN, bumpR, total, seenNow, likeNow } = m;
+  const { points, multNow, stage, bumpS, bumpN, bumpR, total } = m;
   // the result's blink as it's done: it swells and settles
   const blink = stage === 'total' ? total.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.5, 1] }) : 1;
   const row = useRef(0);
@@ -97,17 +95,11 @@ function LiveMath({ m, hand, top, screenW, onResult }: { m: Moment; hand: HandSc
   );
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, width: screenW, top, opacity: stage === 'fly' ? 0 : 1 }}>
-      {/* ( base + Seen + Like ) × N: every piece in a fixed slot, so nothing moves as the numbers grow */}
+      {/* chips × Mult: every piece in a fixed slot, so nothing moves as the numbers grow */}
       <View style={[s.mathLine, { width: MATH_W, marginLeft: (screenW - MATH_W) / 2 }]} testID="hand-score-points">
-        {sign('(', PAREN)}
-        {slot(short(hand.base), SLOT, null, s.groupNum)}
-        {sign('+', PLUS)}
-        {slot(short(seenNow), SLOT, bumpS, [s.groupNum, s.seenNum].reduce((a, x) => ({ ...a, ...x }), {}), 'hand-score-seen')}
-        {sign('+', PLUS)}
-        {slot(short(likeNow), SLOT, bumpL, [s.groupNum, s.likeNum].reduce((a, x) => ({ ...a, ...x }), {}), 'hand-score-like')}
-        {sign(')', PAREN)}
+        {slot(short(points), SLOT, bumpS, { ...s.groupNum, ...s.seenNum, fontSize: 28 }, 'hand-score-chips-now')}
         {sign('×', TIMES, s.sign)}
-        {slot(`${multNow}`, MULT_SLOT, bumpN, s.mult, 'hand-score-mult')}
+        {slot(multText(multNow), MULT_SLOT, bumpN, s.mult, 'hand-score-mult')}
       </View>
       {/* the result, on its own line */}
       {/* the number centred on its own; the 🧠 (and the "=") hang off its sides, like a CSS ::after */}
@@ -186,27 +178,60 @@ const BURST_GAP = 6;
 const BURST_CARD = 100;
 /** a card resolving: how much bigger it gets in the middle */
 const LIFT_SCALE = 1.9;
+/** the number flying into the line: its font (it starts at its card's size) */
+const FLY_FONT = 20;
+
+/** The friends that fire in this cash out (in the order they first fire), as faces; the one firing now is big and lit */
+function FriendsRow({ hand, m, top }: { hand: HandScore; m: Moment; top: number }) {
+  const seen = new Map<string, string>();
+  for (const st of hand.cards.flat()) if (st.by.kind === 'friend' && !seen.has(st.by.hit.id)) seen.set(st.by.hit.id, st.by.hit.emoji);
+  const now = m.friendPop?.who.kind === 'friend' ? m.friendPop.who.id : null;
+  if (!seen.size) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[s.friendsRow, { top, opacity: m.dim }]} testID="hand-score-friends">
+      {[...seen].map(([id, emoji]) => (
+        <View key={id} style={[s.rowFace, now === id ? s.rowFaceOn : now ? s.rowFaceOff : null]} testID={now === id ? 'hand-score-friend-on' : undefined}>
+          <Text style={{ fontSize: now === id ? 26 : 18 }}>{emoji}</Text>
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
 
 export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
-  const hold = useFastHold(m.speed, pace);
+  const hold = useSlowHold();
   const { dim, slide, hop, name, total, fly, rank, stage } = m;
   const runs = handRuns(hand);
   const runOf = runs.flatMap((run, r) => run.posts.map(() => r));
-  const n = hand.postIds.length;
-  // an even row centred on the screen (the runs show by their colour line): the middle card sits in the
-  // middle and the fan is the same on both sides, whatever the hand
-  const w = Math.min(BURST_CARD, Math.floor((screenW - 12 - (n - 1) * BURST_GAP) / n));
-  // a card's numbers: as big as fits two "+20"s side by side
-  const chipFont = Math.min(18, Math.floor(w * 0.21));
+  // a carousel: the cards in a row at one size, the card scoring in the middle of the screen (the first one at the
+  // start, the last one at the end); the ones before it go off to the left, the ones after it wait on the right
+  const w = Math.min(BURST_CARD, Math.floor(screenW / 4.2));
+  // a card's dopamine number, in its middle
+  const numFont = Math.max(14, Math.round(w * 0.3));
   const h = Math.round(w * 1.4);
   // (a layer's burn: as long as its wait, at the hand's speed)
   const burnMs = handTiming(hand).burn / m.speed.current;
-  const rowW = n * w + (n - 1) * BURST_GAP;
-  const xs = hand.postIds.map((_, k) => (screenW - rowW) / 2 + k * (w + BURST_GAP));
-  const mid = (n - 1) / 2;
-  const fan = (k: number) => (n > 1 ? (k - mid) / mid : 0);
-  // a gentle arc (not a V): the cards next to the middle one drop only a little, so it doesn't stick up
-  const fanY = (k: number) => fan(k) * fan(k) * 5;
+  const stepW = w + BURST_GAP;
+  // the stacks: one per streak, its cards peeking out above its first (up, not sideways: a stack takes one card's
+  // place in the row, so nothing moves under a card as the stacks before it unfold)
+  const peek = Math.max(3, Math.round(w * 0.06));
+  // where card k is, from the middle: one row, the stacks before it as wide as they are (a stack: one card and its
+  // peeks; unfolded, m.open: a card each), and in its own stack, peeking, or unfolded, in its place; the row slides
+  // by m.scroll cards (every stack before the middle has unfolded by then)
+  const xOf = useMemo(() => {
+    const widthOf = (G: number) => Animated.add(stepW, Animated.multiply(m.open[G], (m.groupSizes[G] - 1) * stepW));
+    return hand.postIds.map((_, k) => {
+      const g = m.groupOf[k];
+      const j = k - m.firstOf[g];
+      const before = Array.from({ length: g }, (_, G) => widthOf(G)).reduce<Animated.AnimatedNode | number>((a, x) => (a === 0 ? x : Animated.add(a as Animated.Value, x)), 0);
+      const inStack = Animated.multiply(m.open[g], j * stepW);
+      return Animated.add(Animated.add(before as Animated.Value, inStack), Animated.multiply(m.scroll, -stepW));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [w]);
+  const left0 = screenW / 2 - w / 2;
+  const fan = (_k: number) => 0;
+  const fanY = (_k: number) => 0;
   const rowTop = Math.round(screenH * 0.42 - h / 2);
   const bandH = h + 40;
   const bandTop = rowTop + h / 2 - bandH / 2 + 10;
@@ -226,14 +251,36 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
   // the card resolving, drawn big
   const bigW = Math.round(w * LIFT_SCALE);
   const bigH = Math.round(h * LIFT_SCALE);
+  /**
+   * A layer's or a streak's step, popping out in the middle of a `cw` × `ch` box (a card up in the spotlight, or a
+   * stack): "×2" (`numPx`) over "Rush"; a streak's with what made it ("Streak ×3") over it. Then it flies to the line.
+   */
+  const stepPop = (k: number, cw: number, ch: number, numPx: number) => {
+    const p = m.friendPop!;
+    return (
+      <Animated.View
+        key={`n-${p.key}`}
+        pointerEvents="none"
+        style={[s.resolveWrap, { width: cw, height: ch }, { opacity: p.v.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }), transform: [{ scale: p.v.interpolate({ inputRange: [0, 0.45, 0.75, 1], outputRange: [0.3, 1.2, 0.97, 1] }) }] }]}
+        testID={`hand-score-layer-pop-${k}`}
+      >
+        {p.who.kind === 'streak' && (
+          <View style={[s.streakTag, { backgroundColor: suitColor(hand.types[runOf[k]]) }]} testID={`hand-score-streak-tag-${k}`}>
+            <TypeIcon type={hand.types[runOf[k]]} size={Math.round(numPx * 0.36)} strokeWidth={2.6} />
+            <Text style={[s.streakTagText, { fontSize: Math.round(numPx * 0.36) }]} numberOfLines={1}>{`Streak ×${p.who.length}`}</Text>
+          </View>
+        )}
+        <OutlinedText style={[s.layerNum, { fontSize: numPx, color: p.text.endsWith('Rush') ? '#ff8aa0' : '#ffd23f' }]} stroke={3.5} numberOfLines={1}>{p.text.slice(0, p.text.lastIndexOf(' '))}</OutlinedText>
+        <OutlinedText style={[s.layerUnit, { fontSize: Math.round(numPx * 0.4) }]} stroke={2.5} numberOfLines={1}>{p.text.slice(p.text.lastIndexOf(' ') + 1)}</OutlinedText>
+      </Animated.View>
+    );
+  };
   /** a card's face: its picture, its layers, its like's heart, its numbers (`big`: the one resolving, in the middle) */
   const body = (k: number, id: string, big: boolean) => {
     const cw = big ? bigW : w;
     const ch = big ? bigH : h;
-    // (big: its numbers sit outside it, either side, with room to be big)
-    const cf = big ? 38 : chipFont;
-    const hs = Math.max(11, Math.round(cw * 0.36));
-    const hb = Math.round(hs * 1.3);
+    // its dopamine number sits in its middle; up in the spotlight it's the same number, only bigger with the card
+    const nf = big ? Math.round(numFont * LIFT_SCALE) : numFont;
     return (
       <>
               <View style={s.cardFrame}>
@@ -250,52 +297,50 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
               {/* the layer resolving: its icon big in the middle of the card, then it burns (Skia) */}
               {m.resolving?.k === k && (
                 <View pointerEvents="none" style={[s.resolveWrap, { width: cw, height: ch }]}>
-                  <BurningIcon key={m.resolving.key} part={m.resolving.part} size={Math.round(cw * 0.5)} burning={m.resolving.phase === 'burn'} burnMs={burnMs} />
+                  <BurningIcon key={m.resolving.key} part={m.resolving.part} size={Math.round(cw * 0.5)} burning={m.resolving.phase === 'burn'} burnMs={burnMs} growMs={GROW_MS / m.speed.current} />
                 </View>
               )}
               {!big && <View style={[s.runLine, { width: cw, top: ch + 8, backgroundColor: suitColor(runs[runOf[k]].type) }]} />}
-              {/* its like's heart: burns as its +1 goes into the multiplier */}
-              {hand.liked[k] && m.heartsBurnt.includes(k) ? (
-                // (burnt up in the middle: back in the hand it's gone)
-                !big ? null : (
-                <View pointerEvents="none" style={[s.heartBurn, { top: -hs * 0.45 - (hb - hs) / 2, right: -hs * 0.45 - (hb - hs) / 2 }]}>
-                  <BurningIcon part="like" size={hs} burning burnMs={burnMs} />
-                </View>
-                )
-              ) : hand.liked[k] && (
+              {/* the like that cashed it out: its heart */}
+              {hand.liked[k] && (
                 <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'top right', transform: [{ scale: m.pulse[k].interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.7, 1] }) }] }]}>
                   <LikeBadge size={cw} />
                 </Animated.View>
               )}
-              {/* its numbers, waiting to fly: Seen on top, Like under it */}
+              {/* its dopamine, in its middle, waiting to fly into the line */}
               {stage !== 'slide' && (
-                <View style={big ? [s.bigChips, { width: cw, height: ch }] : [s.cardChips, { width: cw }]}>
+                <View pointerEvents="none" style={[s.cardNum, { width: cw, height: ch }]}>
                   {m.chips.map((c, i) =>
                     c.k !== k ? null : (
-                      <Animated.View key={c.kind} style={[big ? (c.kind === 'like' ? [s.bigLike, { left: cw + 14 }] : [s.bigSeen, { right: cw + 14 }]) : c.kind === 'like' ? s.cardChipLike : s.cardChipSeen, { opacity: i < m.sent || (!big && m.focus !== null && m.focus !== k) ? 0 : 1, transform: [{ scale: m.bumpC[k] }] }]} testID={big ? undefined : `hand-score-chip-${k}-${c.kind}`}>
-                        <OutlinedText style={[s.cardChipText, { fontSize: cf }, c.kind === 'like' ? s.likeNum : s.seenNum]} stroke={big ? 3.5 : 2.5} numberOfLines={1}>{`+${m.shown(c)}`}</OutlinedText>
-                        {/* a friend firing on this number: its "+4" / "×2" rises off it */}
-                        {m.friendPop?.k === k && m.friendPop.kind === c.kind && (
-                          <Animated.View
-                            key={m.friendPop.key}
-                            pointerEvents="none"
-                            style={[s.friendPop, big && { justifyContent: c.kind === 'like' ? 'flex-start' : 'flex-end', alignSelf: c.kind === 'like' ? 'flex-start' : 'flex-end' }, { opacity: m.friendPop.v.interpolate({ inputRange: [0, 0.2, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: m.friendPop.v.interpolate({ inputRange: [0, 1], outputRange: [0, big ? -60 : -26] }) }] }]}
-                            testID={big ? `hand-score-friend-${k}` : undefined}
-                          >
-                            {/* who added it: the friend's face, as in the bar */}
-                            {m.friendPop.emoji && (
-                              <View style={[s.friendFace, { width: big ? 30 : 20, height: big ? 30 : 20, borderRadius: big ? 15 : 10 }]}>
-                                <Text style={{ fontSize: big ? 18 : 12 }}>{m.friendPop.emoji}</Text>
-                              </View>
-                            )}
-                            {m.friendPop.layer && <LayerMark layer={m.friendPop.layer.layer} id={m.friendPop.layer.id} size={big ? 30 : Math.round(cf * 1.1)} />}
-                            <OutlinedText style={[s.friendPopText, { fontSize: big ? 30 : Math.round(cf * 1.1) }]} stroke={2.5} numberOfLines={1}>{m.friendPop.text}</OutlinedText>
-                          </Animated.View>
-                        )}
+                      <Animated.View key={c.kind} style={{ opacity: i < m.sent ? 0 : 1, transform: [{ scale: m.bumpC[k] }] }} testID={big ? `hand-score-big-chip-${k}` : `hand-score-chip-${k}-${c.kind}`}>
+                        <OutlinedText style={[s.cardChipText, { fontSize: nf }, s.seenNum]} stroke={big ? 2.5 * LIFT_SCALE : 2.5} numberOfLines={1}>{`+${m.shown(c)}`}</OutlinedText>
                       </Animated.View>
                     ),
                   )}
                 </View>
+              )}
+              {/* a layer's step: what it does pops out of its icon as it burns, in the card's middle; then it flies */}
+              {big && m.friendPop?.k === k && m.friendPop.who.kind === 'layer' && stepPop(k, cw, ch, Math.round(cw * 0.3))}
+              {/* a friend's step: a callout over the card, who did it and what */}
+              {big && m.friendPop?.k === k && m.friendPop.who.kind === 'friend' && (
+                <Animated.View
+                  key={m.friendPop.key}
+                  pointerEvents="none"
+                  style={[s.callout, { bottom: ch + 14, width: Math.max(220, cw * 1.6), left: (cw - Math.max(220, cw * 1.6)) / 2 }, { opacity: m.friendPop.v.interpolate({ inputRange: [0, 0.12, 0.85, 1], outputRange: [0, 1, 1, 0] }), transform: [{ scale: m.friendPop.v.interpolate({ inputRange: [0, 0.12, 0.2, 1], outputRange: [0.6, 1.12, 1, 1] }) }] }]}
+                  testID={`hand-score-friend-${k}`}
+                >
+                  <View style={s.calloutWho}>
+                    {m.friendPop.who.kind === 'friend' && (
+                      <View style={s.calloutFace}>
+                        <Text style={{ fontSize: 20 }}>{m.friendPop.who.emoji}</Text>
+                      </View>
+                    )}
+                    <Text style={s.calloutName} numberOfLines={1} testID="hand-score-who">
+                      {m.friendPop.who.name}
+                    </Text>
+                  </View>
+                  <OutlinedText style={[s.calloutText, { color: m.friendPop.text.endsWith('Rush') ? '#ff8aa0' : '#ffd23f' }]} stroke={3} numberOfLines={1}>{m.friendPop.text}</OutlinedText>
+                </Animated.View>
               )}
       </>
     );
@@ -305,8 +350,10 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
       <Dim m={m} color="rgba(8,6,16,0.6)" />
       {/* light rays spinning behind */}
       <Animated.View pointerEvents="none" style={[s.center, { top: raysCy - raysSize / 2, opacity: Animated.multiply(dim, out) }]}>
-        <Rays size={raysSize} color={HAND_COLOR[hand.id] === '#ffffff' ? '#fff3c4' : HAND_COLOR[hand.id]} />
+        <Rays size={raysSize} color={rank === 0 ? '#fff3c4' : RANK_COLOR[rank]} />
       </Animated.View>
+      {/* your friends that fire in this cash out, over the dim (the bar is under it): the one firing now bounces */}
+      <FriendsRow hand={hand} m={m} top={Math.max(56, bandTop - 240)} />
       {/* a flat band behind the cards */}
       <Animated.View pointerEvents="none" style={[s.flatBand, { top: bandTop, height: bandH, opacity: Animated.multiply(dim, out), transform: [{ scaleX: dim }] }]}>
         <LinearGradient colors={[`${c0}00`, c0, c1, c0, `${c0}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
@@ -321,24 +368,55 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
           return (
             <Fragment key={id}>
             {/* lifted out to resolve: its place in the hand stays, as an outline */}
-            {m.focus === k && <Animated.View style={[s.ghost, { left: xs[k], top: rowTop + fanY(k), width: w, height: h, opacity: m.lift[k] }]} />}
+            {m.focus === k && <Animated.View style={[s.ghost, { left: left0, top: rowTop + fanY(k), width: w, height: h, opacity: m.lift[k], transform: [{ translateX: xOf[k] }] }]} />}
             <Animated.View
               style={[
                 s.card,
                 {
-                  left: xs[k],
+                  left: left0,
                   top: rowTop + fanY(k),
-                  // (lifted out: the big one is it)
-                  opacity: m.focus === k ? 0 : out,
-                  transform: [{ translateY: Animated.add(y, lift) }, { rotate: spin }],
+                  // (a stack's first card on top)
+                  zIndex: hand.postIds.length - k,
+                  // (lifted out: the big one is it; the rest step back while it's up)
+                  opacity: m.focus === k ? 0 : m.focus !== null ? Animated.multiply(out, m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [1, 0.4] })) : out,
+                  transform: [
+                    { translateX: xOf[k] },
+                    { translateY: Animated.add(y, lift) },
+                    // (in its stack: peeking out above the one in front)
+                    { translateY: m.open[m.groupOf[k]].interpolate({ inputRange: [0, 1], outputRange: [-Math.min(k - m.firstOf[m.groupOf[k]], 2) * peek, 0] }) },
+                    { rotate: spin },
+                    // the cards behind in a stack lean a little; straight once it unfolds
+                    { rotate: m.open[m.groupOf[k]].interpolate({ inputRange: [0, 1], outputRange: [`${Math.min(k - m.firstOf[m.groupOf[k]], 2) * 4}deg`, '0deg'] }) },
+                  ],
                 },
               ]}
             >
-              {body(k, id, false)}
+              {k === m.firstOf[m.groupOf[k]] ? (
+                body(k, id, false)
+              ) : (
+                // a card behind in a stack: only its category's colour (no picture, nothing on it); its face shows as
+                // the stack unfolds
+                <>
+                  <View style={[s.cardBack, { width: w, height: h, borderRadius: Math.round(w * 0.2), backgroundColor: suitColor(hand.types[runOf[k]]) }]} testID={`hand-score-back-${k}`} />
+                  <Animated.View style={{ opacity: m.open[m.groupOf[k]] }}>{body(k, id, false)}</Animated.View>
+                </>
+              )}
+              {/* a stack's count, on its first card, while it's a stack */}
+              {k === m.firstOf[m.groupOf[k]] && m.groupSizes[m.groupOf[k]] > 1 && (
+                <Animated.View pointerEvents="none" style={[s.stackCount, { opacity: m.open[m.groupOf[k]].interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' }) }]} testID={`hand-score-stack-${m.groupOf[k]}`}>
+                  <Text style={s.stackCountText}>{m.groupSizes[m.groupOf[k]]}</Text>
+                </Animated.View>
+              )}
             </Animated.View>
             </Fragment>
           );
         })}
+        {/* a streak's Rush, out of its stack in the middle (before it fans out) */}
+        {m.friendPop?.who.kind === 'streak' && m.focus === null && (
+          <View pointerEvents="none" style={{ position: 'absolute', left: screenW / 2 - w, top: rowTop, zIndex: 20 }}>
+            {stepPop(m.friendPop.k, w * 2, h, Math.round(w * 0.45))}
+          </View>
+        )}
         {/* the card resolving: drawn big (its own size, sharp), out of the hand in the middle, with a shadow; it
             comes from its place and goes back to it (only shrinking it there: no blur) */}
         {m.focus !== null && (
@@ -350,7 +428,8 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
                 left: screenW / 2 - bigW / 2,
                 top: rowTop + h / 2 - bigH / 2 - h * 0.15,
                 transform: [
-                  { translateX: m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [xs[m.focus] + w / 2 - screenW / 2, 0] }) },
+                  // from its place in the row, wherever the row is as it slides, to the middle
+                  { translateX: Animated.multiply(Animated.multiply(Animated.add(m.scroll, -m.focus), -stepW), m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) },
                   { translateY: m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [fanY(m.focus) + h * 0.15, 0] }) },
                   { scale: m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [w / bigW, 1] }) },
                   // its tilt in the fan at its place, straight in the middle (no snap as it leaves or lands)
@@ -367,7 +446,7 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
       </View>
       {/* the name: a sticker stamped on, top left of the row (out of the way while a card is up) */}
       <Animated.View pointerEvents="none" style={[s.sticker, { bottom: screenH - bandTop + 10, opacity: Animated.multiply(Animated.multiply(name, out), m.focus !== null ? m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1), transform: [{ scale: name.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] }) }, { rotate: '-5deg' }] }]}>
-        <OutlinedText style={[s.stickerText, { fontSize: nameSize, color: rank >= 1 ? HAND_COLOR[hand.id] : '#fff' }]} stroke={3} ink="#1a1030" testID={`hand-score-name-${hand.id}`}>
+        <OutlinedText style={[s.stickerText, { fontSize: nameSize, color: RANK_COLOR[rank] }]} stroke={3} ink="#1a1030" testID={`hand-score-name-${hand.by}`}>
           {label(hand)}
         </OutlinedText>
       </Animated.View>
@@ -386,9 +465,11 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
           const f = m.flying;
           const up = m.focus === f.k;
           const bigTop = rowTop + h / 2 - bigH / 2 - h * 0.15;
-          const from = up
-            ? { x: screenW / 2 + (f.kind === 'seen' ? -1 : 1) * (bigW / 2 + 50), y: bigTop + bigH * 0.52 + 22 }
-            : { x: xs[f.k] + (f.kind === 'seen' ? 16 : w - 16), y: rowTop + fanY(f.k) + h - 14 };
+          // from the card's middle (up in the spotlight, or in the row's middle)
+          const from = up ? { x: screenW / 2, y: bigTop + bigH / 2 } : { x: screenW / 2, y: rowTop + fanY(f.k) + h / 2 };
+          // (it starts the size it was on the card: its own dopamine, or a step's pop)
+          const startScale = (f.pop ? (up ? Math.round(bigW * 0.3) : Math.round(w * 0.45)) : up ? numFont * LIFT_SCALE : numFont) / FLY_FONT;
+          const color = f.kind === 'n' ? '#ff8aa0' : f.pop ? '#ffd23f' : undefined;
           const at = aim[f.kind];
           return (
             <Animated.View
@@ -398,26 +479,26 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
                 s.flyNum,
                 {
                   left: -40,
-                  top: -30,
+                  top: -Math.round(FLY_FONT * 0.65),
                   transform: [
                     { translateX: f.v.interpolate({ inputRange: [0, 1], outputRange: [from.x, at.x] }) },
                     { translateY: f.v.interpolate({ inputRange: [0, 1], outputRange: [from.y, at.y] }) },
-                    { scale: f.v.interpolate({ inputRange: [0, 1], outputRange: [up ? 1.4 : 1, 0.8] }) },
+                    { scale: f.v.interpolate({ inputRange: [0, 1], outputRange: [startScale, 0.8] }) },
                   ],
                 },
               ]}
               testID="hand-score-flying"
             >
-              <OutlinedText style={[s.likePop, f.kind === 'seen' ? s.seenNum : s.likeNum]} stroke={2.5} numberOfLines={1}>{f.text}</OutlinedText>
+              <OutlinedText style={[s.likePop, s.seenNum, { fontSize: FLY_FONT }, color ? { color } : null]} stroke={2.5} numberOfLines={1}>{f.text}</OutlinedText>
             </Animated.View>
           );
         })()}
-      {/* a like's "+1", rising a little over the multiplier as it goes up (not up into the cards) */}
+      {/* a "+X" rising a little over the chips or the Mult as it goes up (not up into the cards) */}
       {m.rises.map((r) => {
         const o = aim[r.at];
         return (
           <Animated.View key={r.id} pointerEvents="none" style={[s.flyNum, { left: o.x - 40, top: r.v.interpolate({ inputRange: [0, 1], outputRange: [o.y - 26, o.y - 46] }), opacity: r.v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }) }]} testID="hand-score-pop">
-            <OutlinedText style={[s.likePop, r.at === 'seen' ? s.seenNum : r.at === 'like' ? s.likeNum : null]} stroke={2.5}>{r.text}</OutlinedText>
+            <OutlinedText style={[s.likePop, r.at === 'seen' ? s.seenNum : null]} stroke={2.5}>{r.text}</OutlinedText>
           </Animated.View>
         );
       })}
@@ -435,8 +516,10 @@ const s = StyleSheet.create({
   flatBand: { position: 'absolute', left: 0, right: 0, borderTopWidth: 2, borderBottomWidth: 2, borderColor: 'rgba(255,255,255,0.7)' },
   line: { position: 'absolute', backgroundColor: 'rgba(255,255,255,0.45)', borderRadius: 2 },
   card: { position: 'absolute', top: 0, left: 0 },
-  cardUp: { zIndex: 10 },
-  heartBurn: { position: 'absolute' },
+  cardUp: { zIndex: 100 },
+  cardBack: { position: 'absolute', left: 0, top: 0, borderWidth: 2, borderColor: '#fff' },
+  stackCount: { position: 'absolute', top: -8, right: -8, minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 5, backgroundColor: '#1a1426', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  stackCountText: { color: '#fff', fontFamily: FONT.black, fontSize: 13 },
   ghost: { position: 'absolute', borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)' },
   liftShadow: { position: 'absolute', left: 0, top: 0, borderRadius: 10, backgroundColor: '#000', shadowColor: '#000', shadowOpacity: 0.7, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 16 },
   cardFrame: { borderRadius: 10, shadowColor: '#fff', shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
@@ -455,19 +538,24 @@ const s = StyleSheet.create({
   glowAt: { position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: '#fff6c8', shadowColor: '#fff', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 } },
   flyNum: { position: 'absolute', width: 80, alignItems: 'center' },
   flyText: { color: '#ffd23f', fontSize: 26 },
-  cardChips: { position: 'absolute', left: 0, bottom: 5, height: 22 },
-  // the big card's: Seen to its left, Like to its right, a little below its middle (never wrapping)
-  bigChips: { position: 'absolute', left: 0, top: 0 },
-  bigSeen: { position: 'absolute', top: '52%', width: 140, alignItems: 'flex-end' },
-  bigLike: { position: 'absolute', top: '52%', width: 140, alignItems: 'flex-start' },
-  cardChipSeen: { position: 'absolute', left: 3, bottom: 0 },
-  cardChipLike: { position: 'absolute', right: 3, bottom: 0 },
+  layerNum: { fontFamily: FONT.black },
+  streakTag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 8, paddingVertical: 2, marginBottom: 2 },
+  streakTagText: { fontFamily: FONT.black, color: '#fff' },
+  layerUnit: { fontFamily: FONT.black, color: '#fff', marginTop: -4 },
+  cardNum: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
+  // the big card's: its chips to its left, a little below its middle (never wrapping)
   cardChipText: { fontSize: 18 },
   resolveWrap: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   // (its own width, not the number's under it: a "+10" never wraps)
-  friendPop: { position: 'absolute', bottom: '100%', alignSelf: 'center', width: 140, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 3 },
-  friendFace: { backgroundColor: 'rgba(14,10,28,0.85)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  friendPopText: { fontSize: 20, color: '#ffe066', fontWeight: '900' },
+  callout: { position: 'absolute', alignItems: 'center', gap: 2 },
+  calloutWho: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(14,10,28,0.92)', borderRadius: 18, paddingLeft: 4, paddingRight: 12, paddingVertical: 4, borderWidth: 2, borderColor: '#fff' },
+  calloutFace: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  calloutName: { color: '#fff', fontFamily: FONT.black, fontSize: 16 },
+  calloutText: { fontFamily: FONT.black, fontSize: 30 },
+  friendsRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  rowFace: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(14,10,28,0.85)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
+  rowFaceOn: { width: 46, height: 46, borderRadius: 23, borderColor: '#ffd23f', borderWidth: 3, backgroundColor: 'rgba(60,40,10,0.95)' },
+  rowFaceOff: { opacity: 0.45 },
   math: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   num: { color: '#ffd23f', fontSize: 28, fontVariant: ['tabular-nums'] },
@@ -479,7 +567,6 @@ const s = StyleSheet.create({
   slot: { height: LINE_H, alignItems: 'center', justifyContent: 'center' },
   mathLine: { height: LINE_H, flexDirection: 'row' },
   seenNum: { color: '#5fa0ff' },
-  likeNum: { color: '#ff5a70' },
   resultLine: { alignItems: 'center', marginTop: 4 },
   after: { position: 'absolute', left: '100%', top: 0, bottom: 0, justifyContent: 'center', paddingLeft: 2 },
   before: { position: 'absolute', right: '100%', top: 0, bottom: 0, justifyContent: 'center', paddingRight: 8 },

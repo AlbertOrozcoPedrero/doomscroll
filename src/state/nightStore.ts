@@ -18,7 +18,7 @@ import {
   ctxFromSave,
   endOutcome,
   finishNight,
-  closeNightChain,
+  closeNightPot,
   likeCurrent,
   nextPost,
   revive,
@@ -168,8 +168,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           patch.prompt = out.reason;
         } else {
           patch.phase = 'outro-asleep';
-          // the night is over: the hand the chain has waiting scores now (and plays before the summary)
-          patch.night = closeNightChain(s.ctx, night);
+          // the night is over: an unbanked pot is lost
+          patch.night = closeNightPot(s.ctx, night);
           fx({ type: 'haptic', kind: 'error' });
         }
       }
@@ -239,8 +239,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (get().phase !== 'intro') return;
         set({ phase: 'playing' });
         const first = get().night.posts[get().night.index];
-        // (Seen floats to the counter only when it pays right away: see hands.postsPay)
-        if (first && (get().ctx.b.hands.postsPay || first.viewReward < 0)) fx({ type: 'float', amount: first.viewReward });
+        // (Seen floats to the counter only when it pays right away: a negative one)
+        if (first && (first.viewReward < 0)) fx({ type: 'float', amount: first.viewReward });
         get().maybeStartEvent();
       },
 
@@ -278,7 +278,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const seen = r[1].posts[r[1].index];
         if (seen && !wasSeen) {
           const hit = !!seen.hitCombos?.length;
-          if (get().ctx.b.hands.postsPay || seen.viewReward < 0) fx({ type: 'float', amount: seen.viewReward, label: hit ? '⚡' : undefined });
+          if (seen.viewReward < 0) fx({ type: 'float', amount: seen.viewReward, label: hit ? '⚡' : undefined });
           fx({ type: 'haptic', kind: hit || seen.rarity === 'viral' ? 'success' : seen.viewReward < 0 ? 'warning' : 'select' });
         }
         return true;
@@ -287,7 +287,10 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       like: () => {
         const r = act((n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
-        if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned, label: 'heart' });
+        // (a cash out flies in with its own moment: only what else the like gave floats)
+        const cashed = (r[1].hands ?? []).slice(r[0].hands?.length ?? 0).reduce((t, h) => t + h.extra, 0);
+        const rest = r[1].earned - r[0].earned - cashed;
+        if (rest) fx({ type: 'float', amount: rest, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
       },
       applyObject: (index) => {
@@ -298,7 +301,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const r = act((n, ctx) => applyObject(ctx, n, id));
         if (!r) return false;
         editSave((sv) => removeObject(sv, index));
-        // what the post's Seen changed by (it only floats when a Seen pays right away: hands.postsPay)
+        // what the post's Seen changed by (it only floats when a Seen pays right away: a negative one)
         if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
         fx({ type: 'haptic', kind: 'success' });
         return true;
@@ -423,7 +426,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const s = get();
         if (s.phase !== 'prompt' || !s.prompt) return;
         fx({ type: 'haptic', kind: 'error' });
-        set({ phase: 'outro-asleep', prompt: null, night: closeNightChain(s.ctx, s.night) });
+        set({ phase: 'outro-asleep', prompt: null, night: closeNightPot(s.ctx, s.night) });
       },
       outroDone: () => {
         if (get().phase === 'outro-asleep') set({ phase: 'end' });
