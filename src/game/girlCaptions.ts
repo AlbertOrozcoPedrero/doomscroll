@@ -32,6 +32,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'progress pic. the bicep grew. so did the ego',
     // 13 golden hour window, blowing a kiss
     'golden hour at the gym window. this kiss is for you',
+    // 14 barbell detail, tightening her lifting belt
+    'belt on, chalk up. the bar doesn\'t stand a chance',
+    // 15 straddle stretch from above, wink
+    'stretching is self-care. being this sore is not',
+    // 16 rain run at night, neon
+    'midnight rain run. the city\'s all mine',
+    // 17 POV: showing her PR video
+    'watch it again. i\'ll wait 📱',
+    // 18 pull-up in an outdoor park at sunrise
+    'outdoor gym at sunrise. the pull-up bar missed me',
+    // 19 boxing pads, coach flinches
+    'coach said hit harder. coach regrets it 🥊',
+    // 20 last-rep close-up, biting her lip
+    'last rep face. don\'t look. ok, look',
   ],
   kaede: [
     // 1 basketball dunk attempt
@@ -60,6 +74,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'CHAMPIONS!!! told you all season 🏆',
     // 13 locker-room mirror, 1v1 challenge
     'you. me. one on one. loser buys dinner',
+    // 14 hockey puck detail, slapshot
+    'puck goes in, i go crazy. simple',
+    // 15 night sprints alone in the stadium
+    'everyone went home. i\'m still here. that\'s why i win',
+    // 16 face-paint selfie on the team bus
+    'away game bus. we are LOUD. sorry driver 🚌',
+    // 17 volleyball dig dive
+    'that ball did NOT touch the floor. check the replay',
+    // 18 pitcher wind-up at dusk
+    'fastball. you blinked, you missed it',
+    // 19 POV: tossing you the basketball
+    'your ball. loser buys dinner 🏀',
+    // 20 muddy rugby grin in the rain
+    'we won. i\'m keeping the mud as a trophy',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -88,6 +116,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'powder day! sorry about your face, camera',
     // 13 collapsed after race, medal
     'finished. can\'t feel my legs. worth it',
+    // 14 paraglider launch at golden hour
+    'trust me, the wind knows what it\'s doing 🪂',
+    // 15 rock waterslide into a canyon pool
+    'nature built a waterslide. i HAD to',
+    // 16 paddleboard on a clear lake from above
+    'water so clear i can see all my bad decisions',
+    // 17 map upside down, friend facepalms
+    'we\'re not lost. we\'re exploring. (we\'re lost)',
+    // 18 mud-run finish selfie
+    'mud run done. mud everywhere. 10/10 would drown again',
+    // 19 rappelling down a jungle waterfall
+    'rappelling down a waterfall. totally normal tuesday',
+    // 20 ridge run in silhouette, headlamp
+    'ultra run, km 60. legs gone, vibes immaculate',
   ],
   rin: [
     // 1 rooftop yoga at sunrise
@@ -116,6 +158,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'balance is just stillness that moves.',
     // 13 splits selfie on mat
     'full splits. you may clap now.',
+    // 14 kyudo archery at golden hour
+    'breathe. release. the target never argues',
+    // 15 rowing a scull on a misty lake
+    '6 a.m. lake. nobody else awake. perfect',
+    // 16 tea among exhausted students in the dojo
+    'class is over. they are not okay. i am fine 🍵',
+    // 17 spinning kick into a pad
+    'calm face. fast feet.',
+    // 18 tree pose reflected in a garden pond
+    'tree pose by the pond. the koi are judging',
+    // 19 lotus from above, candles and tea
+    'sit. breathe. do not check your phone (says me, on my phone)',
+    // 20 on top of a parkour wall at dusk
+    'the wall was tall. i was taller',
   ],
   // pets
   hana: [
@@ -145,6 +201,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'tried to take a selfie. sumi said no',
     // 13 cat birthday, tuna cake
     'happy birthday to my babies 🎂 tuna cake only',
+    // 14 asleep on the sofa under both cats, from above
+    'i live here now. under them. forever',
+    // 15 Sumi knocks an ornament off the tree
+    'sumi has decided the tree must fall 🎄',
+    // 16 Mochi in a hand-knitted sweater
+    'knitted mochi a sweater. he hates it. he looks perfect',
+    // 17 both cats watching the rain
+    'the rainy day committee is now in session ☔',
+    // 18 vet day, Mochi refuses the carrier
+    'vet day. mochi has chosen violence',
+    // 19 POV: opening a can, both cats staring
+    'you opened ONE can and now you have two best friends',
+    // 20 cat yoga, both cats in the way
+    'cat yoga: they do nothing, i do everything',
   ],
   sol: [
     // 1 bite suit, Malinois leaping
@@ -173,6 +243,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'your puppy pulls? hold the leash like this. i\'ll show you',
     // 13 carrying Taco home
     'taco refused to walk, so now i\'m his taxi',
+    // 14 Taco in a raincoat refuses the rain
+    'taco looked at the rain and said no. a corgi of principle',
   ],
   yara: [
     // 1 Churro in a dragon costume
@@ -201,6 +273,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'opened the fridge. the guinea pigs started screaming',
     // 13 all five asleep in a pile
     'all five asleep in one pile. shh 🧡',
+    // 14 Pepper and Ghost ruin her notes
+    'my study group (they ate my notes)',
+    // 15 Churro's cucumber birthday cake
+    'churro turned 3!! the cake is 100% cucumber 🎂',
+    // 16 Duchess in a crown on a cushion
+    'her majesty duchess will now accept your compliments 👑',
+    // 17 guinea pig pirate ship from above
+    'captain churro and first mate mocha set sail 🏴‍☠️',
+    // 18 POV: Pepper takes the blueberry
+    'blueberry tax collected by pepper 🫐',
+    // 19 Mocha's first snow, scarf, reflection
+    'mocha\'s first snow. he\'s thinking about it ❄️',
+    // 20 movie night with all five
+    'movie night with the whole gang. duchess picked the film',
   ],
   pip: [
     // 1 Mango and Kiwi cuddled on her shoulder
@@ -229,6 +315,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'all three on one arm! we\'re a team now',
     // 13 asleep in her cardigan hood at sunset
     'sunset nap in my hood. i\'m whistling quietly',
+    // 14 Mango typing on her laptop
+    'mango is writing my emails now. sorry in advance',
+    // 15 Kiwi in her dungaree pocket
+    'pocket kiwi. the best kind of kiwi 💚',
+    // 16 Lima and Kiwi share millet
+    'lima and kiwi are officially besties. mango is jealous',
+    // 17 balcony plants, all three birds
+    'plant day. the birds are "helping" 🌱',
+    // 18 Mango screaming at the camera
+    'mango has an opinion. mango ALWAYS has an opinion',
+    // 19 whistling duet with Kiwi, ukulele
+    'duet practice. kiwi is the better singer, honestly 🎶',
+    // 20 Halloween pumpkin with Mango and Kiwi
+    'spooky birds have entered the chat 🎃',
   ],
   // food
   mei: [
@@ -258,6 +358,18 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'outside the ramen shop again. it\'s a lifestyle',
     // 13 black sesame and dragon fruit soft-serve
     'black sesame x dragon fruit. 11/10. i melted 🍦',
+    // 14 corn dog cheese pull
+    'cheese pull 9/10. the sugar? 10. don\'t tell anyone',
+    // 15 takoyaki stall at 2 a.m.
+    'takoyaki at 2 a.m. the only acceptable bedtime',
+    // 16 tteokbokki pan from above
+    'spicy level: \'are you sure?\' yes. obviously.',
+    // 17 rooftop sushi over the city
+    'rooftop sushi. city below. 8/10, the view\'s a 10',
+    // 18 chilli oil on wontons
+    'chilli oil on everything. it\'s a lifestyle 🌶️',
+    // 19 konbini haul at 3 a.m.
+    'konbini haul at 3 a.m. this is self-care',
   ],
   bianca: [
     // 1 wood-fired pizza out of the oven
@@ -286,6 +398,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'fed fourteen people. taking a tiny nap. don\'t wake me',
     // 13 pink lemon cake and two espressos
     'lemon cake, two espressos. one is for you 😉',
+    // 14 beetroot ravioli from above
+    'beetroot ravioli. pink pasta is a personality',
+    // 15 spinning pizza dough overhead
+    'the dough flies. the crowd gasps. i am the show 🍕',
+    // 16 POV: lasagna, "eat!"
+    'you\'re too thin. eat. that\'s an order',
+    // 17 rainy-day raspberry crostata
+    'rainy day crostata. the whole street can smell it',
   ],
   lulu: [
     // 1 reaching for the top of a macaron tower
@@ -314,6 +434,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'writing down every dessert i\'ve ever loved 📓',
     // 13 blowing out birthday candles
     'made a wish. it\'s about you 🎂',
+    // 14 mille crêpe slice, camera
+    '20 layers of crêpe. i counted. twice 📸',
+    // 15 strawberry mochi ice cream close-up
+    'mochi ice cream. cutest thing i ate all week',
+    // 16 croquembouche window, looking back
+    'café #147 on the list. this tower is illegal',
+    // 17 cracked macarons, friend laughing
+    'macaron attempt #4. we don\'t talk about 1-3',
   ],
   ama: [
     // 1 shaking a cocktail behind a pink-lit bar, sliders on the counter
@@ -342,6 +470,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'afternoon paloma. salt on the rim and the pretzels',
     // 13 side profile with pink champagne and oysters at midnight
     'midnight, champagne, oysters. you know the rest 🥂',
+    // 14 rooftop pool bar, frozen daiquiri
+    'pool bar, frozen daiquiri, zero plans 🍓',
+    // 15 smoked cocktail under a cloche
+    'lift the lid, let the smoke out. that\'s the show 💨',
+    // 16 POV: teaching you to shake
+    'hold it like this. now shake like you mean it 😉',
+    // 17 3 a.m. diner milkshake after the club
+    '3 a.m. diner after the club. pink milkshake, no regrets',
   ],
   // travel
   lena: [

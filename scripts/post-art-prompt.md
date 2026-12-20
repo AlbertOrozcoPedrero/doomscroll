@@ -10,6 +10,7 @@ How to use it:
 - **Chats:** one per girl, named after her in the sidebar: Freya, Rin, Kaede, Nia. Redo a picture in the girl's own chat ("fitness/freya-03 (redo): ...").
 - **Create an image:** with Plus, pick "Crea una imagen" from the + menu before each message; it then draws on every message without first asking for a reference. One picture costs about 1.2% of the 5-hour limit and about 0.2% of the weekly one.
 - **Redone on 2026-12-16** (the old ones are in reports/old-redos): Freya 01-11 (made before the headroom rule), Rin 06 and Nia 09 (framed around her backside), Kaede 03 (skirt flaring) and 04 (seen from behind, a number on the jersey).
+- **Pictures 14-20** (2026-12-20): 7 more per girl, listed on each card. Made 2 per chat in her project with her sheet attached, by an in-page autopilot in 4 tabs at once (local tooling and how it works: reports/chatgpt-relay/README.md). The model draws a preview, then often a corrected final: keep the LAST image. A Plus 5-hour window gave about 75 pictures (~1.3% each; ~0.2% of the weekly limit each).
 - **ChatGPT's filter** refused a lying-on-her-back shot from above and a card that names chest size. Say "slim, lean dancer's build, modest athletic figure" in the message instead.
 
 ---
@@ -107,6 +108,7 @@ How flirty: playful-flirty (winks, smirks, blowing kisses).
 Sheet expressions: smirk, laugh, wink.
 Her 13 scenes: mirror selfie; squat rack; deadlift PR; protein shake; bench press with a spotter; kettlebell swing in a neon gym; laughing at the cable machine with a friend; battle ropes; locker-room selfie in a hoodie; box jump; meal prep at home; flexing for a progress pic in the mirror; leaning on the gym window at golden hour blowing a kiss.
 Already done: all 13 (fitness/freya-01 to fitness/freya-13); 01-11 were redone with the headroom rule.
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 barbell detail, tightening her lifting belt; 15 straddle stretch from above, wink; 16 rain run at night, neon; 17 POV: showing her PR video; 18 pull-up in an outdoor park at sunrise; 19 boxing pads, coach flinches; 20 last-rep close-up, biting her lip.
 ```
 
 ```
@@ -120,6 +122,7 @@ How flirty: a little (a calm, knowing look; never posing for the camera).
 Sheet expressions: calm and neutral, a tiny proud smile, fierce focus.
 Her 13 scenes: yoga at sunrise on a rooftop; pilates reformer; aerial silks; karate kata in a dojo; kendo practice; bouldering; splits stretch; tai chi in a park with old men copying her; ballet barre; handstand; meditation under a waterfall; tea after training; balancing on a slackline.
 Already done: all 13 (01 yoga sunrise, 02 aerial silks low angle, 03 pilates from above, 04 karate profile, 05 kendo dutch angle, 06 bouldering side profile (redone), 07 tai chi candid, 08 ballet barre mirror, 09 handstand wide, 10 waterfall close-up, 11 matcha POV, 12 slackline detail, 13 splits selfie).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 kyudo archery at golden hour; 15 rowing a scull on a misty lake; 16 tea among exhausted students in the dojo; 17 spinning kick into a pad; 18 tree pose reflected in a garden pond; 19 lotus from above, candles and tea; 20 on top of a parkour wall at dusk.
 ```
 
 ```
@@ -133,6 +136,7 @@ How flirty: a little (cocky grins, a wink after scoring).
 Sheet expressions: cocky grin, shouting, laughing.
 Her 13 scenes: basketball dunk attempt; beach volley spike (sporty two-piece); tennis serve; football free kick; badminton smash; softball swing; dodgeball chaos; sprint start on a track; coaching her team in a huddle; arguing with the referee; ice bath after a game, furious; trophy lift; 1v1 challenge pointing at the camera.
 Already done: all 13, in her chat "Kaede" (01 dunk low angle, 02 beach volley dutch angle, 03 tennis serve three-quarter (redone, in shorts), 04 free kick wide from the front (redone), 05 badminton over the shoulder, 06 softball detail, 07 dodgeball candid, 08 sprint start from above, 09 huddle POV, 10 referee in the rain, 11 ice bath close-up, 12 trophy selfie, 13 locker-room mirror). Her old first set was taken out of the game; it is backed up in reports/old-kaede and in git history. Sheet: reports/post-art-sheets/kaede-sheet.jpg.
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 hockey puck detail, slapshot; 15 night sprints alone in the stadium; 16 face-paint selfie on the team bus; 17 volleyball dig dive; 18 pitcher wind-up at dusk; 19 POV: tossing you the basketball; 20 muddy rugby grin in the rain.
 ```
 
 ```
@@ -146,6 +150,7 @@ How flirty: a little (playful, sunny, cheeky).
 Sheet expressions: wild laugh, "trust me" grin, exhausted but happy.
 Her 13 scenes: surfing a wave; trail running down a mountain; mountain biking through mud; kayaking rapids; skateboarding a bowl; wild swimming in a lake (sporty swimsuit); hiking with a huge backpack; a marathon in a costume; cliff jump; camping by a fire; climbing a via ferrata; snowboarding; collapsed on the grass after a race.
 Already done: all 13, in her chat "Nia" (01 surf dutch angle, 02 trail run wide, 03 mountain bike low angle, 04 kayak from above, 05 skate bowl candid, 06 lake reflection, 07 backpack from behind, 08 marathon dino costume POV, 09 cliff jump three-quarter (redone), 10 campfire night, 11 via ferrata selfie, 12 snowboard detail, 13 collapsed close-up). Sheet: reports/post-art-sheets/nia-sheet.jpg.
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 paraglider launch at golden hour; 15 rock waterslide into a canyon pool; 16 paddleboard on a clear lake from above; 17 map upside down, friend facepalms; 18 mud-run finish selfie; 19 rappelling down a jungle waterfall; 20 ridge run in silhouette, headlamp.
 ```
 
 ### Short animated clips (experiment, 2026-12-16)
@@ -248,6 +253,7 @@ How flirty: a little (a slow, sleepy smile; peeking over her mug).
 Sheet expressions: sleepy smile, laughing, mock-offended.
 Her 13 scenes: 01 Mochi asleep on her head while she works at her laptop (Mochi); 02 Sumi pushing her coffee cup off the table, staring at the camera (Sumi); 03 both cats squeezed into one cardboard box, Hana laughing behind them (both); 04 brushing Mochi, a cloud of orange fur in the air (Mochi); 05 a laser pointer: both cats pouncing, Hana on the floor (both); 06 Sumi on the windowsill at sunset, Hana's chin on her arms beside her (Sumi); 07 Mochi stealing a slice of ham from her sandwich (Mochi); 08 under a blanket fort, two pairs of glowing cat eyes (both); 09 Sumi asleep across her neck like a scarf (Sumi); 10 bath time: Mochi in the sink, furious and dripping (Mochi); 11 both cats in her lap, so she can't get up (both); 12 Sumi's paw batting her phone mid-selfie (Sumi); 13 a cat birthday: tuna cake, party hats on both cats (both).
 Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Hana").
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 asleep on the sofa under both cats, from above; 15 Sumi knocks an ornament off the tree; 16 Mochi in a hand-knitted sweater; 17 both cats watching the rain; 18 vet day, Mochi refuses the carrier; 19 POV: opening a can, both cats staring; 20 cat yoga, both cats in the way.
 ```
 
 ```
@@ -262,6 +268,7 @@ How flirty: playful-flirty (winks, a smug "told you so" smile, "wanna learn a tr
 Sheet expressions: confident smirk, big laugh, exasperated (at Taco).
 Her 13 scenes: 01 protection training: in her full padded bite suit, a Malinois leaping to grab her padded sleeve (training); 02 a puppy giving her its paw for the first time (training); 03 night walk on the pavement: Sol pulling the leash, Taco sitting like a fluffy loaf refusing to move, unimpressed (Taco); 04 hero pose in her bite suit, a German Shepherd sitting at attention beside her (training); 05 morning puppy class on a big training field, a row of puppies in a sit, one rolling over (training); 06 puppy class chaos: puppies tugging her shoelaces and stealing her clicker, Sol laughing on the grass (training); 07 Taco asleep belly-up on her lap on the sofa, her trainer certificates on the wall behind (Taco); 08 agility: a Border Collie leaping a hurdle as she runs beside it (training); 09 calming a big nervous rescue Rottweiler, nose to nose (training); 10 walking a pack of five dogs heeling perfectly on loose leashes down a city street (training); 11 a young Husky holding a perfect sit-stay while a tennis ball rolls past (training); 12 teaching the viewer to walk a pulling puppy on a leash (training); 13 carrying Taco home in her arms like a sack of potatoes after he refused to walk (Taco).
 Already done: all 13 + sheet (2026-12-18, Sol project, 4 chats; 08 and 10 redone).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Taco in a raincoat refuses the rain; 15 scent-work Beagle and the boxes; 16 Labrador dock dive; 17 puppy graduation selfie; 18 Taco sits for pizza, friend shocked; 19 Dutch Shepherd "out" at night; 20 sunset beach run with five dogs.
 ```
 
 ```
@@ -276,6 +283,7 @@ How flirty: a little (a shy smile, hiding behind a guinea pig).
 Sheet expressions: shy smile, giggling, gasping in delight.
 Her 13 scenes: 01 Churro in a mini dragon costume (orange felt wings), Yara behind him trying not to laugh (Churro); 02 Mocha in a tiny Santa Claus hat by a mini Christmas tree with fairy lights (Mocha); 03 both guinea pigs eating one long lettuce leaf from opposite ends (guinea pigs); 04 Pepper and Ghost peeking out of her hoodie pocket (rats); 05 Duchess taking a dust bath, a grey cloud around her (Duchess); 06 Pepper on her shoulder whispering in her ear, Yara mid-laugh (Pepper); 07 a cardboard castle with every pet peeking out of a window (all); 08 the guinea pigs popcorning (jumping for joy) on a blanket (guinea pigs); 09 Ghost stealing a cookie from her plate (Ghost); 10 Duchess in her lap, Yara stroking the softest fur ever (Duchess); 11 the rats running a tiny maze she built, Yara with a stopwatch (rats); 12 both guinea pigs screaming for veggies as she opens the fridge (guinea pigs); 13 all five asleep in a pile in a fleece bed, her hand gently over them (all).
 Already done: all 13 + sheet (2026-12-16, ChatGPT chat "Yara"). #07 is a garden picnic instead of the castle; #08 is her spinning with Mocha held up while Churro does zoomies.
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Pepper and Ghost ruin her notes; 15 Churro's cucumber birthday cake; 16 Duchess in a crown on a cushion; 17 guinea pig pirate ship from above; 18 POV: Pepper takes the blueberry; 19 Mocha's first snow, scarf, reflection; 20 movie night with all five.
 ```
 
 ```
@@ -290,6 +298,7 @@ How flirty: barely (wholesome, goofy).
 Sheet expressions: whistling, giggling, surprised.
 Her 13 scenes: 01 Mango and Kiwi cuddled on her shoulder, faces pressed together (both); 02 Mango tugging one of her braids (Mango); 03 Kiwi asleep in her cupped hands (Kiwi); 04 both birds nesting in her hair, Pip pretending not to notice (both); 05 bath time: both splashing in a little dish, droplets flying (both); 06 Mango shredding her homework into confetti (Mango); 07 Kiwi on her fingertip, beak to her nose for a "kiss" (Kiwi); 08 sharing a slice of mango with the birds at breakfast (both); 09 Lima arrives: Mango and Kiwi judging the new bird (all three); 10 Kiwi and Mango on the rim of her teacup (both); 11 Mango flying at the camera, wings wide, Pip blurred behind reaching after him (Mango); 12 all three birds lined up on her outstretched arm (all three); 13 sunset at the window, both birds asleep in the hood of her cardigan (both).
 Already done: all 13 + sheet (2026-12-17, ChatGPT chat "Pip"; 09-12 redone in a fresh chat "Pip 2" with the sheet attached and a rule for natural bird eyes).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Mango typing on her laptop; 15 Kiwi in her dungaree pocket; 16 Lima and Kiwi share millet; 17 balcony plants, all three birds; 18 Mango screaming at the camera; 19 whistling duet with Kiwi, ukulele; 20 Halloween pumpkin with Mango and Kiwi.
 ```
 
 ### FOOD
@@ -307,6 +316,7 @@ How flirty: playful-flirty (a slow smirk over her chopsticks, holding a dumpling
 Sheet expressions: bored deadpan stare, slow sly smirk, melting blissful first bite.
 Her 13 scenes: 01 a bamboo steamer of soup dumplings, one lifted on her spoon, steam rising (food); 02 hand-pulled noodles stretched between the cook's hands, Mei filming it (food); 03 a night market at full glow, pink lanterns, her with three skewers in each hand; 04 a bubbling red hotpot from above, chopsticks from every side (food); 05 ramen at a counter, her face over the bowl, the egg sliced open (food); 06 a mountain of crispy fried chicken in a pink paper cone (food); 07 a dim sum cart, the auntie offering one more basket, Mei can't say no; 08 mango sticky rice, the mango fanned out, a coconut drizzle mid-pour (food); 09 a spicy noodle challenge, sweating, mascara smudging, still eating with a straight face; 10 fluffy bao buns with pork belly, one in her hand toward the camera (food); 11 bubble tea with pink tapioca, the straw at her dark lips; 12 her reflection in a ramen shop window, neon kanji-like shapes blurred (no readable text); 13 a black-sesame and pink dragon-fruit soft-serve swirl, her eyes closed in bliss (food).
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Mei", 4 chats, no redos: 01 dumplings POV, 02 hand-pulled noodles candid, 03 night market wide, 04 hotpot from above, 05 ramen side profile, 06 fried chicken low angle, 07 dim sum cart from behind, 08 mango sticky rice detail, 09 spicy noodles close-up, 10 bao selfie, 11 bubble tea in the rain, 12 ramen-shop window reflection, 13 soft-serve Dutch angle).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 corn dog cheese pull; 15 takoyaki stall at 2 a.m.; 16 tteokbokki pan from above; 17 rooftop sushi over the city; 18 chilli oil on wontons; 19 konbini haul at 3 a.m.; 20 POV: strawberry daifuku.
 ```
 
 ```
@@ -320,6 +330,7 @@ How flirty: playful-flirty (a wink over the wooden spoon, blowing a kiss to the 
 Sheet expressions: singing with her eyes closed, mock outrage, warm laugh.
 Her 13 scenes: 01 a wood-fired pizza sliding out of the oven on a peel, cheese bubbling (food); 02 fresh pasta dough on the board, her hands cracking eggs into the flour well (food); 03 twirling spaghetti in a pink tomato sauce up toward the camera (food); 04 a giant tiramisu, a spoon cutting the first layer (food); 05 her terrace at sunset, a long table of friends, her carrying a huge dish; 06 three scoops of raspberry, pistachio and strawberry gelato melting in the heat (food); 07 cannoli being filled, ricotta piped, pink pistachio crumbs (food); 08 focaccia from above, her fingers dimpling the dough, rosemary and olive oil (food); 09 singing into a wooden spoon at the stove, steam everywhere; 10 a market stall piled with tomatoes and lemons, her sniffing a basil bunch; 11 a pot of ragù that's been cooking since dawn, the lid lifted (food); 12 asleep at the table after the feast, a cat-sized pile of plates; 13 a pink-glazed lemon cake and two espresso cups, golden afternoon light (food).
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Bianca", one new chat per picture; sheet redone slim with a clean face, 13 redone for a seam). Shots: 01 low-angle hero, 02 window light, 03 POV, 04 detail, 05 wide, 06 selfie from above, 07 side profile, 08 top-down, 09 Dutch angle, 10 from behind, 11 reflection, 12 candid, 13 close-up.
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 beetroot ravioli from above; 15 spinning pizza dough overhead; 16 POV: lasagna, "eat!"; 17 rainy-day raspberry crostata; 18 singing over beetroot risotto; 19 wobbling raspberry panna cotta; 20 pineapple on pizza outrage.
 ```
 
 ```
@@ -333,6 +344,7 @@ How flirty: a little (a sweet smile with frosting on her nose, sharing a spoon).
 Sheet expressions: starry-eyed at a cake, frosting on her nose and embarrassed, giggling.
 Her 13 scenes: 01 a tower of pink macarons, her hand reaching for the top one (food); 02 strawberry shortcake slice, glossy berries, her camera hovering over it (food); 03 a fluffy soufflé pancake stack jiggling, syrup mid-pour (food); 04 a wall of doughnuts in a shop, pink glazes and sprinkles (food); 05 a crêpe being folded at a stall, strawberries and cream; 06 a cloud of pink cotton candy bigger than her head at a fair; 07 a raspberry tart from above on a pink marble table (food); 08 an ice cream sundae taller than her, two spoons (food); 09 a chocolate fountain, a strawberry dipped, a drip about to fall (food); 10 decorating cupcakes at home, piping bag, frosting everywhere including her nose; 11 a café window in the rain, her inside with a parfait, reflection in the glass; 12 a strawberry parfait glass in sharp focus, her blurred behind writing in her café notebook (food); 13 a birthday cake with candles in a dark room, her face lit by the flames.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Lulu", one new chat per picture; 04 redone waist-up; 12 redone with her hands spelled out, the first take had two right hands). Shots: 01 low-angle hero, 02 detail, 03 Dutch angle, 04 from behind waist-up, 05 wide, 06 selfie from above, 07 top-down, 08 POV, 09 extreme close-up, 10 candid, 11 reflection, 12 window light, 13 side profile.
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 mille crêpe slice, camera; 15 strawberry mochi ice cream close-up; 16 croquembouche window, looking back; 17 cracked macarons, friend laughing; 18 POV: giant strawberry bingsu; 19 churros at a winter night market; 20 café notebook and red velvet from above.
 ```
 
 ```
@@ -346,6 +358,7 @@ How flirty: very flirty (sliding a drink across the bar to you, a wink over the 
 Sheet expressions: slow confident wink, sipping with a smile over the rim, laughing with her head thrown back.
 Her 13 scenes (a cocktail and the snack that goes with it in every one): 01 low angle: shaking a cocktail shaker high behind a pink-lit bar, ice chips flying, a tray of sliders on the counter (food); 02 detail: a raspberry martini with a sugared rim beside a little bowl of spiced nuts, her fingers adding a rose-petal garnish (food); 03 Dutch angle: a speakeasy, her flaming an orange peel over a pink old fashioned, a plate of truffle fries beside it (food); 04 from behind: in a backless pink dress, looking back over her bare shoulder on a rooftop bar at dusk, the shot built around her back and the curve of her waist, a pink spritz in her hand, a bowl of olives on the ledge, city lights; 05 wide: a beach tiki bar at sunset, her small behind the bar, coconut cocktails and a platter of coconut shrimp; 06 selfie from above: in the pink silk shirt with the top buttons open, a gold necklace at her neckline, clinking a frozen strawberry margarita, chips and guacamole on the table (food); 07 top-down: a table of tapas (croquetas, jamón, patatas bravas) and two pink gin and tonics (food); 08 POV: her sliding a pink cocktail across the bar to you, a little plate of bruschetta beside it (food); 09 extreme close-up: a cherry dropping into a pink sour, the foam splashing, her eyes blurred behind (food); 10 candid: laughing in a velvet booth with friends, mini burgers, fries and a tray of pink shots (food); 11 reflection: her reflection in the mirrored back bar among rows of bottles, a pink negroni and a cheese board in front (food); 12 window light: a pink paloma and a bowl of salted pretzels sharp on a sunny bar windowsill, her blurred behind (food); 13 side profile: in a pink satin slip dress, her silhouette against the party lights, sipping from a pink champagne coupe at midnight, oysters on ice beside her (food).
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Ama", one new chat per picture; sheet first made with braids, then edited to an afro (a buzz cut was tried too, the user kept the afro); 01 edited the same way to keep its composition. Old versions in reports/old-redos/ama-v1).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 rooftop pool bar, frozen daiquiri; 15 smoked cocktail under a cloche; 16 POV: teaching you to shake; 17 3 a.m. diner milkshake after the club; 18 pouring a champagne tower; 19 yacht spritz and oysters at sunset; 20 Christmas punch selfie.
 ```
 
 ### TRAVEL
@@ -363,6 +376,7 @@ How flirty: barely (a shy smile from inside her hood).
 Sheet expressions: quiet smile, awe-struck, laughing in the wind.
 Her 13 places: 01 a Norwegian fjord from a cliff edge, her legs dangling; 02 the northern lights over a red cabin in the snow, her in the doorway; 03 an Icelandic waterfall, her tiny at its foot; 04 the Swiss Alps, a train crossing a stone viaduct, her at the window; 05 the Dolomites at sunrise, peaks glowing, her with a thermos; 06 a turquoise glacier lake in the Rockies, a canoe; 07 Patagonian peaks behind a wild lake, wind whipping her braid; 08 a glacier hike, crampons, blue ice cave; 09 the Scottish Highlands in mist, a stone bridge; 10 a mountain hut at night, stars, her by the window with cocoa; 11 a snowy summit selfie, the clouds below; 12 the Lofoten islands, red fishing huts on blue water; 13 a mountain lake reflecting the peak perfectly, her reflection too.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Lena", 4 chats, no redos).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 dog sled across a frozen lake; 15 Kirkjufell at blue hour; 16 Faroe Islands waterfall into the sea; 17 rowing to Lake Bled church at dawn; 18 Mount Fuji in winter, hot chocolate; 19 ice hotel selfie; 20 on the Trolltunga ledge.
 ```
 
 ```
@@ -376,6 +390,7 @@ How flirty: very flirty, the most flirty girl in the game (winks, blowing kisses
 Sheet expressions: sultry half-smile, wink, splash laugh.
 Her 13 places (12 of 13 in swimwear): 01 diving off the deck of an overwater bungalow in the Maldives; 02 the edge of an infinity pool in Santorini, blue domes behind; 03 the bow of a white yacht off Capri, the Faraglioni rocks behind; 04 Copacabana beach with Sugarloaf Mountain, walking the shoreline with a coconut; 05 floating in a Mexican cenote, light beams through the water; 06 jumping off a little wooden boat on the Amalfi coast; 07 snorkelling over a coral reef with sea turtles; 08 a paddleboard on the Bora Bora lagoon at blue hour; 09 the granite boulders of a Seychelles beach; 10 paddling out to surf a Hawaiian wave; 11 the bow of a long-tail boat among Thailand's limestone cliffs; 12 the Marina Bay Sands rooftop infinity pool in Singapore at night; 13 a beach bonfire under a blue starry night, in a blue sarong dress.
 Already done: all 13 + sheet (2026-12-18, ChatGPT project "Marisol", 4 chats; sheet redone with natural proportions, 01 redone front-on).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Navagio shipwreck beach from above; 15 Whitehaven Beach sand swirls; 16 Tulum ruins, looking back; 17 Maldives sandbank at sunrise; 18 Bahamas swimming pigs; 19 Blue Grotto of Capri reflection; 20 Sarakiniko white rocks, Milos.
 ```
 
 ```
@@ -389,6 +404,7 @@ How flirty: a little (a sly smile behind her camera, peace sign).
 Sheet expressions: sly smile, wide-eyed wonder, laughing on the run.
 Her 13 places: 01 New York from a rooftop at blue hour; 02 a big Tokyo crossing at night, rain, umbrellas; 03 the Eiffel Tower from a Paris balcony at dawn; 04 a red double-decker bus on a London bridge; 05 the Hong Kong skyline from the harbour ferry; 06 a Seoul palace gate at night, blue lanterns; 07 Dubai from a sky-high window; 08 a Venice gondola under a bridge; 09 the Sagrada Família towers in Barcelona; 10 an Istanbul ferry with seagulls; 11 a yellow tram up a Lisbon hill (blue azulejo tiles everywhere); 12 Prague's old bridge in the morning fog; 13 Amsterdam canal houses and bikes, her on a bike.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Juno"; 07, 10, 11 redone in fresh chats, 08 redone for scale).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 Singapore Supertrees at night; 15 Golden Gate in the fog; 16 selfie on the Bund, Shanghai; 17 Trevi Fountain coin toss; 18 POV: Copenhagen's Nyhavn by boat; 19 Chicago L platform at night; 20 Sydney ferry, Opera House.
 ```
 
 ```
@@ -402,5 +418,6 @@ How flirty: a little (a playful look over her notebook).
 Sheet expressions: amazed gasp, focused sketching, delighted laugh.
 Her 13 places: 01 Petra's Treasury through the narrow canyon; 02 Machu Picchu in the morning clouds, a llama beside her; 03 the Taj Mahal reflected in its long pool; 04 the pyramids of Giza at sunrise from a camel; 05 Angkor Wat at dawn, lotus pond; 06 the Great Wall winding over blue hills; 07 hot-air balloons over Cappadocia, her in a basket; 08 the blue streets of Chefchaouen, her sketching on a step; 09 the Grand Canyon at sunset; 10 the Uyuni salt flat mirror, sky above and below; 11 the stone heads of Easter Island; 12 the red torii tunnel in Kyoto, her looking back; 13 the stars over the desert from her tent, the Milky Way.
 Already done: all 13 + sheet (2026-12-19, ChatGPT project "Priya", 4 chats; 08 hat shrunk by editing the original).
+Pictures 14-20 (2026-12-20, two per chat in her project, sheet attached): 14 sketching at Stonehenge at dawn; 15 Chichén Itzá pyramid; 16 Borobudur stupas at sunrise; 17 gasp inside the Colosseum; 18 sketching Neuschwanstein in snow; 19 soaked at Iguazu Falls; 20 sketch of the Library of Celsus, Ephesus.
 ```
 

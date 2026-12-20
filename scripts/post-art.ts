@@ -209,6 +209,14 @@ const SETS: Record<string, ArtSet> = {
     'Extreme close-up, framed low: furious in an ice bath after the game, teeth chattering, steam and ice.',
     "Selfie from above: lifting the trophy on the pitch, laughing, the team cheering behind her in green confetti.",
     'Reflection: in the locker-room mirror she points at the camera with a cocky grin, challenging the viewer to a one-on-one.',
+    // 14-20 added 2026-12-20
+    "Detail shot: a hockey puck sharp in the foreground on the ice, ice shavings flying; Kaede softly blurred behind in a green hockey jersey and helmet winding up a slapshot, cocky grin.",
+    "Wide establishing shot: a huge empty stadium at night under green floodlights; Kaede alone and small on the pitch, sprinting a drill between cones, her breath fogging.",
+    "Selfie from above: on the team bus to an away game, Kaede with a green stripe of face paint on each cheek, shouting into the phone, her teammates behind her singing and banging the seats.",
+    "Dutch angle, mid-motion: indoor volleyball, Kaede diving full-length across a green court to dig the ball an inch above the floor, knee pads, teammates gasping behind.",
+    "Side profile with strong rim light at dusk: Kaede on a pitcher's mound winding up a fastball, green cap, the sky glowing green-gold behind her, stadium lights coming on.",
+    "POV: on an outdoor court Kaede tosses a basketball straight toward the viewer, the ball close to the camera, her cocky grin and pointing finger behind it, green chain-link fence and trees behind.",
+    "Extreme close-up, framed a little low: Kaede after a rugby match in the rain, cheeks smeared with mud, a huge victorious grin, green jersey collar, stadium lights blurred behind.",
   ] },
   // 01-11 redone 2026-12-16 with the headroom rule
   freya: { type: 'fitness', girl: 'freya', scenes: [
@@ -225,6 +233,14 @@ const SETS: Record<string, ArtSet> = {
     'Eye-level at home: meal prep in her kitchen, apron over her sports top, tasting from a wooden spoon and winking, rows of green vegetables and lunch boxes.',
     'Over-the-shoulder shot: from behind her as she flexes a bicep for a progress pic in the mirror, her face and smirk seen in the reflection.',
     'Three-quarter view at golden hour: she leans against the gym\'s big window, headphones around her neck, blowing a kiss toward the camera, city behind her.',
+    // 14-20 added 2026-12-20
+    "Detail shot: a green-taped barbell loaded with plates sharp in the foreground, chalk dust floating; Freya softly blurred behind it, tightening her green lifting belt with a smirk.",
+    "Top-down / bird's-eye view: Freya sitting on the gym floor in a wide straddle stretch, reaching toward one foot, looking up at the camera with a wink, dumbbells, a shaker and a foam roller around her on the green rubber floor.",
+    "Unusual light: rain at night, three-quarter view: Freya jogging down a city street in a cropped green windbreaker and leggings, earbuds in, green neon signs reflected in the wet pavement, rain streaks, a confident grin.",
+    "POV: the viewer sits on a gym bench; Freya stands in front of them holding out her phone toward the viewer to show the video of her new PR, one hand on her hip, smug grin, gym racks behind her.",
+    "Wide establishing shot: an outdoor calisthenics park at sunrise, green trees and a city skyline behind; Freya small in the frame, mid pull-up on a high bar, a green towel on the bench below.",
+    "Candid \"a friend filmed it\" moment: in a green-lit boxing gym Freya throws a big punch into focus mitts held by a burly older coach who flinches comically; she grins, green boxing gloves, hair flying.",
+    "Extreme close-up on her face, framed a little low: mid-set, a drop of sweat on her temple, biting her lip in focus, headphones around her neck, green gym light on her skin, bright blue eyes locked on the camera.",
   ] },
 
   nia: { type: 'fitness', girl: 'nia', scenes: [
@@ -241,6 +257,14 @@ const SETS: Record<string, ArtSet> = {
     "Selfie from above: clipped to a via ferrata cable on a mossy cliff, a cheeky grin into the phone, the valley far below.",
     'Detail shot: a green snowboard spraying powder toward the camera, she carves the turn behind it, laughing.',
     'Extreme close-up, framed low: collapsed in the grass after a race, exhausted but happy, a finisher medal on her cheek.',
+    // 14-20 added 2026-12-20
+    "Unusual light: golden hour, three-quarter view: Nia running off a green hilltop as her paraglider wing fills with air behind her, harness straps, a wild laugh, valleys below.",
+    "Low-angle hero shot, her face in the middle third: Nia sliding down a natural rock waterslide in a mossy canyon into an emerald pool, arms up, splashing, a sporty green one-piece swimsuit and helmet.",
+    "Top-down / bird's-eye view: Nia standing on a green paddleboard on a crystal-clear emerald lake, rocks visible under the water, laughing up at the camera, sunglasses on her head.",
+    "Candid \"a friend filmed it\" moment: at a forest trail junction Nia holds a paper map upside down with a confident \"trust me\" grin while a friend behind her facepalms, green trail signs (no text) and ferns around them.",
+    "Selfie from above: at the finish of a muddy obstacle race, Nia covered in mud from head to toe, a huge grin, green race bib (no numbers), a cargo net and mud pit behind her.",
+    "Wide establishing shot: a huge jungle waterfall cliff; Nia small, rappelling down the rope beside the falling water, green jungle everywhere, mist and a rainbow.",
+    "Side profile with strong rim light: Nia running along a mountain ridge at dusk in silhouette against a green-gold sky, headlamp on, running vest, curls flying.",
   ] },
 
   rin: { type: 'fitness', girl: 'rin', scenes: [
@@ -257,6 +281,14 @@ const SETS: Record<string, ArtSet> = {
     'POV: after training she sits on a tatami mat and holds a steaming cup of matcha out to the viewer with both hands, a tiny proud smile.',
     'Detail shot: the green slackline and its ratchet sharp in the foreground; she balances on the line in the middle distance, arms out, softly blurred.',
     "Selfie from above, arm's-length phone: she sits in full front splits on a green mat, looking up at the phone, deadpan with a tiny proud smile.",
+    // 14-20 added 2026-12-20
+    "Unusual light: golden hour through tall wooden slats, three-quarter view: kyudo archery in a traditional range, Rin in a modest green-and-white archery uniform drawing a long bow, perfectly calm, the target far away on a green lawn.",
+    "Wide establishing shot: dawn mist over a glassy green lake surrounded by forest; Rin small in the middle of it, rowing a slim single scull, ripples trailing behind.",
+    "Candid \"a friend filmed it\" moment: after a hard class in a wooden dojo, a group of exhausted students lie sprawled on the green mats around her; Rin stands among them sipping tea, deadpan; one student weakly gives a thumbs up.",
+    "Dutch angle, mid-motion: a high spinning kick into a green kick pad held by a training partner in a bright gym, her black bob swinging, fierce focus, motion lines.",
+    "Reflection: Rin standing in tree pose on a flat stone at the edge of a still pond in a Japanese garden, her mirrored reflection in the green water, koi swimming through it, maple and pine above.",
+    "Top-down / bird's-eye view: Rin sitting in lotus on a round green mat in a quiet tatami room, a teapot and two cups beside her, a ring of small candles, a tiny proud smile up at the camera.",
+    "Low-angle hero shot, her face in the middle third: Rin standing on top of a tall concrete parkour wall in a green-lit city park at dusk, mid-stride, calm, trees and lamp posts above her.",
   ] },
   food: { type: 'food', scenes: [
     'slurping a huge bowl of ramen at a late-night noodle stand, steam rising, eyes sparkling',
