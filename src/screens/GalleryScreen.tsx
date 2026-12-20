@@ -1,13 +1,16 @@
 /**
  * Gallery (main menu): every picture in the game (components/postArt.generated.ts), by category and by girl.
  * Filter by category and by girl; tap a picture to see it big (tap the sides for the previous / next one).
- * It reads the registry, so a new girl's pictures show up here on their own.
+ * It reads the registry, so a new girl's pictures show up here on their own; the bad posts' girls (deck.ts BAD_POSTS,
+ * artIds BAD_PIC_IDS) are under Ads.
  */
 import { Pic } from '../components/Pic';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GIRL_ART, POST_ART } from '../components/postArt.generated';
+import { GIRL_ART, PICS, POST_ART } from '../components/postArt.generated';
+import { BAD_PIC_IDS } from '../game/artIds.generated';
+import { BAD_KINDS, BAD_POSTS } from '../game/deck';
 import { Face, GIRL_CUT } from '../components/GirlFace';
 import { Icon, TypeIcon } from '../components/Icons';
 import { TYPE_MAP, TYPES } from '../game/content';
@@ -20,6 +23,8 @@ export interface GalleryGirl {
   id: string;
   name: string;
   handle?: string;
+  /** What she is, shown instead of a handle (a bad post's girl: "Your ex") */
+  role?: string;
   pics: number[];
 }
 export interface GalleryGroup {
@@ -27,7 +32,7 @@ export interface GalleryGroup {
   girls: GalleryGirl[];
 }
 
-/** The registry by category, then by girl (pictures with no girl: "Other") */
+/** The registry by category, then by girl (pictures with no girl: "Other"); then the bad posts' girls, under Ads */
 export function galleryGroups(): GalleryGroup[] {
   const out: GalleryGroup[] = [];
   for (const t of TYPES) {
@@ -45,6 +50,11 @@ export function galleryGroups(): GalleryGroup[] {
     if (other.length) girls.push({ id: `other-${t.id}`, name: 'Other', pics: other });
     out.push({ type: t.id, girls });
   }
+  const bad: GalleryGirl[] = BAD_KINDS.map((k) => {
+    const id = BAD_POSTS[k].who;
+    return { id, name: id[0].toUpperCase() + id.slice(1), role: BAD_POSTS[k].name, pics: (BAD_PIC_IDS[k] ?? []).map((p) => PICS[p]).filter((x) => x !== undefined) };
+  }).filter((g) => g.pics.length);
+  if (bad.length) out.push({ type: 'ads', girls: bad });
   return out;
 }
 
@@ -83,7 +93,7 @@ export function GalleryScreen({ onBack }: { onBack: () => void }) {
         </Pressable>
         <View>
           <Text style={styles.title}>Gallery</Text>
-          <Text style={styles.sub}>{total} pictures · {Object.keys(GIRL_ART).length} girls</Text>
+          <Text style={styles.sub}>{total} pictures · {Object.keys(GIRL_ART).length + all.filter((g) => g.type === 'ads').reduce((a, g) => a + g.girls.length, 0)} girls</Text>
         </View>
       </View>
 
@@ -125,6 +135,7 @@ export function GalleryScreen({ onBack }: { onBack: () => void }) {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.girlName}>{x.name}</Text>
                     {!!x.handle && <Text style={styles.sub}>@{x.handle}</Text>}
+                    {!!x.role && <Text style={styles.sub}>{x.role}</Text>}
                   </View>
                   <Text style={styles.sub}>{x.pics.length} pictures</Text>
                 </View>
