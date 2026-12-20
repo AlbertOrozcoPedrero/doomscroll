@@ -2,13 +2,20 @@
  * Location events: boss nights only, each place its own; look up and act in time for the reward, or pay.
  */
 import { makeNightStore, makeSave } from '../../../test/fixtures';
-import { BASE } from '../../game/balance';
+import { BASE, getBalance } from '../../game/balance';
 import { startNight } from '../../game/engine';
 import { eventsFor, LOCATION_EVENTS, rollLocationEvent } from '../../game/locationEvents';
 import { isBossNight } from '../../game/run';
 
 describe('when events happen', () => {
+  it('with events switched off (for now), run nights have none', () => {
+    expect(BASE.locationEvents.chance).toBe(0);
+    for (let day = 1; day <= 14; day++) expect(startNight(makeSave({ day, location: 'bathroom' })).locEvent).toBeUndefined();
+  });
+
   it('any night can have one (about every other night), only in places that have events', () => {
+    const was = getBalance('normal').locationEvents.chance;
+    getBalance('normal').locationEvents.chance = 0.5;
     let weekday = 0;
     let weekend = 0;
     let none = 0;
@@ -26,7 +33,8 @@ describe('when events happen', () => {
     expect(weekday).toBeGreaterThan(0);
     expect(weekend).toBeGreaterThan(0);
     expect(none).toBeGreaterThan(0); // not every night
-    expect(rollLocationEvent(BASE, 1, 'bus', true)).toBeNull();
+    expect(rollLocationEvent(getBalance('normal'), 1, 'bus', true)).toBeNull();
+    getBalance('normal').locationEvents.chance = was;
   });
 
   it('bossNightsOnly keeps them to Saturday / Sunday', () => {

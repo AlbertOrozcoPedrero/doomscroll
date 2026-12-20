@@ -4,17 +4,18 @@
  *   npx tsx scripts/sim-lab.ts --exp=bots --seeds=40      one experiment → reports/sim/bots.json
  *   npx tsx scripts/sim-lab.ts --exp=all --seeds=12       everything (slow: run experiments in parallel instead)
  *   npx tsx scripts/sim-lab.ts --merge                    reports/sim/*.json → report.json + CSVs
- *   npx tsx scripts/sim-lab.ts --merge --record --note="…" also adds the run to reports/sim/history (with a balance snapshot)
+ *   npx tsx scripts/sim-lab.ts --merge --record --note="…" also adds the run to reports/sim/history (with a balance snapshot),
+ *        as run-<n>-<date>_<time>.json (the note can come from SIM_NOTE too: SIM_NOTE="…" npm run sim:lab)
  *        (--snapshot=file.json: use that snapshot instead of the current code's, e.g. for an old baseline)
  *
- * Experiments: bots (every bot, Normal / Bed) · matrix (difficulty × location, greedy + lookahead + random)
- *              lift (lookahead with each component switched off) · sens (minigame / event win rates)
+ * Experiments: bots (every bot, Normal / Bed) · matrix (difficulty × location, random + careful + planner)
+ *              lift (planner with each component switched off) · sens (minigame / event win rates)
  */
 import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { DIFFICULTIES as DIFF_DEFS } from '../src/game/balance';
-import { BOTS } from '../src/game/sim/bots';
+import { DIFFICULTIES as DIFF_DEFS, getBalance } from '../src/game/balance';
+import { BOTS, SMART_RULES } from '../src/game/sim/bots';
 import { COMPONENT_LABEL, DEFAULT_PARAMS } from '../src/game/sim/core';
 import { DIFFICULTIES, expBots, expLift, expMatrix, expSensitivity, LOCATION_IDS, seedsFrom } from '../src/game/sim/lab';
 import { LOCATION_MAP } from '../src/game/locations';
@@ -38,17 +39,25 @@ const save = (name: string, data: unknown) => {
 const run = (name: string) => {
   const seeds = seedsFrom(1000, N);
   if (name === 'bots') save('bots', expBots(seeds));
-  if (name === 'matrix') save('matrix', expMatrix(seedsFrom(5000, N), ['random', 'greedy', 'lookahead']));
-  if (name === 'lift') save('lift', expLift(seedsFrom(9000, N), 'lookahead'));
-  if (name === 'sens') save('sens', expSensitivity(seedsFrom(13000, N), 'lookahead', LOCATION_IDS.filter((l) => eventsFor(l).length)));
+  if (name === 'matrix') save('matrix', expMatrix(seedsFrom(5000, N), ['random', 'careful', 'planner']));
+  if (name === 'lift') save('lift', expLift(seedsFrom(9000, N), 'planner'));
+  if (name === 'sens') save('sens', expSensitivity(seedsFrom(13000, N), 'planner', LOCATION_IDS.filter((l) => eventsFor(l).length)));
 };
 if (exp) (exp === 'all' ? ['bots', 'matrix', 'lift', 'sens'] : exp.split(',')).forEach(run);
 
 // ---------- merge ----------
 if (arg('merge')) {
+  // a part left over from an older lab run (more than an hour before the newest part) is left out
+  const partPath = (n: string) => path.join(OUT, `${n}.json`);
+  const newest = Math.max(0, ...['bots', 'matrix', 'lift', 'sens'].filter((n) => fs.existsSync(partPath(n))).map((n) => fs.statSync(partPath(n)).mtimeMs));
   const read = (n: string) => {
-    const p = path.join(OUT, `${n}.json`);
-    return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null;
+    const p = partPath(n);
+    if (!fs.existsSync(p)) return null;
+    if (fs.statSync(p).mtimeMs < newest - 3600_000) {
+      console.log(`${n}: left out (from an older lab run)`);
+      return null;
+    }
+    return JSON.parse(fs.readFileSync(p, 'utf8'));
   };
   const parts = { bots: read('bots'), matrix: read('matrix'), lift: read('lift'), sens: read('sens') };
   // a readable name for a card key (kind:key), without levels / tokens
@@ -74,8 +83,11 @@ if (arg('merge')) {
     labels: {
       difficulties: Object.fromEntries(DIFFICULTIES.map((d) => [d, DIFF_DEFS[d].label])),
       locations: Object.fromEntries(LOCATION_IDS.map((l) => [l, LOCATION_MAP[l].name ?? l])),
-      locationEvents: Object.fromEntries(LOCATION_IDS.map((l) => [l, eventsFor(l).length])),
+      // (0 everywhere while events are switched off)
+      locationEvents: Object.fromEntries(LOCATION_IDS.map((l) => [l, getBalance('normal').locationEvents.chance > 0 ? eventsFor(l).length : 0])),
       bots: Object.fromEntries(BOTS.map((b) => [b.id, b.label])),
+      botAbout: Object.fromEntries(BOTS.map((b) => [b.id, b.about ?? ''])),
+      botRules: SMART_RULES,
       components: COMPONENT_LABEL,
     },
     bots: parts.bots?.data ? { ...parts.bots.data, picks: parts.bots.data.picks.map((p: any) => ({ ...p, title: cardTitle(p.key) })) } : null,
@@ -106,12 +118,17 @@ if (arg('merge')) {
   if (arg('record')) {
     const hdir = path.join(OUT, 'history');
     fs.mkdirSync(hdir, { recursive: true });
-    const ids = fs.readdirSync(hdir).map((f) => Number(f.match(/^run-(\d+)\.json$/)?.[1])).filter((n) => n > 0);
+    const ids = fs.readdirSync(hdir).map((f) => Number(f.match(/^run-(\d+)[^/]*\.json$/)?.[1])).filter((n) => n > 0);
     const id = (ids.length ? Math.max(...ids) : 0) + 1;
     const snapFile = arg('snapshot');
     const snapshot = snapFile ? JSON.parse(fs.readFileSync(snapFile, 'utf8')) : { balance: balanceSnapshot(), catalog: catalog() };
-    const file = path.join(hdir, `run-${String(id).padStart(3, '0')}.json`);
-    fs.writeFileSync(file, JSON.stringify({ id, generated: report.generated, commit, note: arg('note', '') === 'true' ? '' : arg('note', ''), snapshot, report }));
+    // local time: run-007-2026-12-20_182306
+    const t = new Date(report.generated);
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}_${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}`;
+    const file = path.join(hdir, `run-${String(id).padStart(3, '0')}-${stamp}.json`);
+    const note = (arg('note', '') === 'true' ? '' : arg('note', '')) || process.env.SIM_NOTE || '';
+    fs.writeFileSync(file, JSON.stringify({ id, generated: report.generated, commit, note, snapshot, report }));
     console.log(`recorded run #${id} → ${file}`);
   }
 }

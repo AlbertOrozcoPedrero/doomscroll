@@ -544,9 +544,10 @@ export const BASE: Balance = {
     postJam: { seconds: 20, size: 6, blocks: 8, minMoves: 4, maxMoves: 6, minDistinct: 4 },
   },
 
-  // any night can have one (about every other night); set bossNightsOnly to keep them to Saturday / Sunday
+  // switched off (Albert, Dec 2026): no location events in runs for now (the Events menu's practice still works);
+  // 0.5 brings them back (about every other night); set bossNightsOnly to keep them to Saturday / Sunday
   locationEvents: {
-    chance: 0.5,
+    chance: 0,
     bossNightsOnly: false,
     slotMin: 5,
     slotMax: 14,

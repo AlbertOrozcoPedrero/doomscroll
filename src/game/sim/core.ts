@@ -27,6 +27,7 @@ import {
 } from '../engine';
 import { newSave } from '../economy';
 import { rngFor, Rng } from '../rng';
+import { scorePot } from '../hands';
 import { bossFor, isBossNight, skipNight, skipRewardFor, totalNights, weekOf, weekdayOf } from '../run';
 import {
   applyChoice,
@@ -46,6 +47,11 @@ import {
   rerollCost,
   startPack,
 } from '../shop';
+import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriendSet, newSetCost, objectCost } from '../friendShop';
+import { giftCost, openGift, openGiftWhy } from '../giftShop';
+import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost } from '../objectPack';
+import { applyObject, applyObjectWhy } from '../engine';
+import { removeObject } from '../objects';
 import { NightState, SaveData, UpgradeId } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
@@ -57,6 +63,9 @@ export const COMPONENTS = [
   'minigames',
   'skips',
   'likes',
+  'friends',
+  'objects',
+  'gift',
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
@@ -67,6 +76,9 @@ export const COMPONENT_LABEL: Record<Component, string> = {
   minigames: 'Playable ads',
   skips: 'Skipping nights',
   likes: 'Likes',
+  friends: 'Friends',
+  objects: "Objects & object packs (Amazin' offer)",
+  gift: 'Gift boxes',
 };
 
 export interface SimParams {
@@ -96,7 +108,14 @@ export type DecisionType =
   | 'gift.pick'
   | 'night.skip'
   | 'night.play'
-  | 'minigame';
+  | 'minigame'
+  | 'shop.friend'
+  | 'shop.object'
+  | 'shop.objectPack'
+  | 'shop.gift'
+  | 'shop.newSet'
+  | 'object.use'
+  | 'objectPack.use';
 export interface Decision {
   t: DecisionType;
   day: number;
@@ -112,8 +131,8 @@ export interface Decision {
 /** A buyable thing in the morning */
 export interface ShopOption {
   id: string;
-  type: 'offer' | 'pack' | 'voucher' | 'refresh';
-  /** offer / card kind (category, phone) or pack kind */
+  type: 'offer' | 'pack' | 'voucher' | 'refresh' | 'friend' | 'object' | 'objectPack' | 'gift' | 'newSet';
+  /** offer / card kind (category, phone), pack kind, or friend / object / objectPack / gift / newSet */
   kind: string;
   key: string;
   cost: number;
@@ -140,6 +159,8 @@ export interface Env {
 export interface Policy {
   id: string;
   label: string;
+  /** What it does, in plain words (the dashboard's "The bots") */
+  about?: string;
   /** One post: anything but swiping (like…). Return the night after. */
   onPost(ctx: Ctx, n: NightState, env: Env, save: SaveData): NightState;
   /** Go to sleep now (before the next swipe)? */
@@ -151,6 +172,10 @@ export interface Policy {
   shop(save: SaveData, options: ShopOption[], env: Env): ShopOption | null;
   /** Skip tonight (non-boss nights only)? */
   skip?(save: SaveData, env: Env): boolean;
+  /** Use one of your objects on the post on screen now? (its index in save.objects, or null) */
+  useObject?(ctx: Ctx, n: NightState, env: Env, save: SaveData): number | null;
+  /** An object pack is open (save.objectPack): use it and return the save (core closes it after) */
+  objectPack?(save: SaveData, env: Env): SaveData;
 }
 
 // ---------- results ----------
@@ -175,6 +200,29 @@ export interface NightRecord {
   bank: number;
   /** how many category / feed / account levels the save has */
   levels: number;
+  /** pot play (played nights only) */
+  play?: NightPlay;
+}
+
+/** How the pot went tonight */
+export interface NightPlay {
+  /** pots cashed by a like / by Clickbait, and the 🧠 each way */
+  likePots: number;
+  likeBrains: number;
+  clickbaitPots: number;
+  clickbaitBrains: number;
+  /** pots an Ad broke, and what they'd have paid */
+  adLost: number;
+  adLostBrains: number;
+  /** a pot still open when the night ended, and what it'd have paid */
+  endLostBrains: number;
+  /** posts per cashed pot, and its Rush, summed (divide by pots) */
+  potPosts: number;
+  potRush: number;
+  biggestPot: number;
+  likesLeft: number;
+  objectsUsed: number;
+  friends: number;
 }
 
 export interface RunRecord {
@@ -229,6 +277,15 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
       if (Number.isFinite(c) && c <= s.clout) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
     }
   if (!off.has('refresh') && refreshesLeft(s) > 0 && rerollCost(s) <= s.clout) out.push({ id: 'refresh', type: 'refresh', kind: 'refresh', key: 'refresh', cost: rerollCost(s) });
+  if (!off.has('friends'))
+    for (const f of s.shop.friends ?? []) if (!buyFriendWhy(s, f.id)) out.push({ id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend) });
+  if (!off.has('objects')) {
+    for (const o of s.shop.objects ?? []) if (!buyObjectWhy(s, o.id)) out.push({ id: o.id, type: 'object', kind: 'object', key: o.object, cost: objectCost(s, o.object) });
+    for (const o of s.shop.objectPacks ?? []) if (!buyObjectPackWhy(s, o.id)) out.push({ id: o.id, type: 'objectPack', kind: 'objectPack', key: o.size, cost: objectPackCost(s, o.size) });
+  }
+  if (!off.has('gift'))
+    for (const g of s.shop.gift?.boxes ?? []) if (!openGiftWhy(s, g.id)) out.push({ id: g.id, type: 'gift', kind: 'gift', key: g.friend, cost: giftCost(s) });
+  if ((!off.has('friends') || !off.has('objects')) && newSetCost(s) <= s.clout) out.push({ id: 'newSet', type: 'newSet', kind: 'newSet', key: 'newSet', cost: newSetCost(s) });
   return out;
 }
 
@@ -239,6 +296,7 @@ export const allowedCards = (_s: SaveData, choices: Choice[], off: Set<Component
 interface NightOut {
   night: NightState;
   save: SaveData;
+  play?: NightPlay;
 }
 
 /** Cards from a free pack / prize: to the save right away. */
@@ -276,6 +334,15 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
   let guard = 0;
   const off = env.off;
   env = { ...env, inNight: true };
+  const st: NightPlay = { likePots: 0, likeBrains: 0, clickbaitPots: 0, clickbaitBrains: 0, adLost: 0, adLostBrains: 0, endLostBrains: 0, potPosts: 0, potRush: 0, biggestPot: 0, likesLeft: 0, objectsUsed: 0, friends: ctx.friends.length };
+  let lastLost = n.potLost;
+  const noteLost = () => {
+    if (n.potLost && n.potLost !== lastLost) {
+      st.adLost++;
+      st.adLostBrains += scorePot(ctx.b, n.potLost, n.seenCount, 'like', () => '', ctx.friends).total;
+    }
+    lastLost = n.potLost;
+  };
   while (!n.ended && guard++ < 800) {
     // the location event starts on its post
     const ev = n.locEvent;
@@ -291,15 +358,42 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
       if (won && !n.ended) ({ night: n, save } = takeCards(ctx, n, save, prizeChoices(save, post.id), ctx.b.playables.winPicks, policy, env, 'prize.pick', log));
       if (n.ended) break;
     }
+    // objects on the post on screen (before its like)
+    for (let k = 0; k < 3 && !off.has('objects') && policy.useObject && save.objects?.length; k++) {
+      const i = policy.useObject(ctx, n, env, save);
+      const id = i === null ? undefined : save.objects[i];
+      if (i === null || !id || applyObjectWhy(ctx, n, id)) break;
+      n = applyObject(ctx, n, id);
+      save = removeObject(save, i);
+      st.objectsUsed++;
+      log?.push({ t: 'object.use', day: n.day, key: id, kind: 'object' });
+    }
+    if (n.ended) break;
     n = policy.onPost(ctx, n, env, save);
     ({ night: n, save } = openGifts(ctx, n, save, policy, env, log));
     if (n.ended) break;
     n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
     n = nextPost(ctx, n);
+    noteLost();
   }
+  noteLost();
   if (!n.ended) n = { ...n, ended: 'asleep' };
-  return { night: n, save };
+  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, 'like', () => '', ctx.friends).total;
+  for (const h of n.hands ?? []) {
+    if (h.by === 'clickbait') {
+      st.clickbaitPots++;
+      st.clickbaitBrains += h.extra;
+    } else {
+      st.likePots++;
+      st.likeBrains += h.extra;
+    }
+    st.potPosts += h.postIds.length;
+    st.potRush += h.mult;
+    st.biggestPot = Math.max(st.biggestPot, h.extra);
+  }
+  st.likesLeft = n.likesLeft;
+  return { night: n, save, play: st };
 }
 
 /** Score of tonight for a save (a paired rollout: same seed → same feed). */
@@ -323,7 +417,19 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
     if (o.type === 'offer') s = buyOffer(s, o.id);
     else if (o.type === 'voucher') s = buyVoucher(s, o.id);
     else if (o.type === 'refresh') s = reroll(s);
-    else {
+    else if (o.type === 'friend') s = buyFriend(s, o.id);
+    else if (o.type === 'object') s = buyObject(s, o.id);
+    else if (o.type === 'gift') s = openGift(s, o.id);
+    else if (o.type === 'newSet') s = newFriendSet(s);
+    else if (o.type === 'objectPack') {
+      s = buyObjectPack(s, o.id);
+      if (s.objectPack) {
+        const deckBefore = s.deck;
+        s = policy.objectPack ? policy.objectPack(s, env) : s;
+        if (s.deck !== deckBefore) log.push({ t: 'objectPack.use', day: s.day, key: o.key, kind: 'objectPack' });
+        s = closeObjectPack(s);
+      }
+    } else {
       s = startPack(s, o.id);
       const op = s.openPack;
       if (op) {
@@ -338,7 +444,7 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
       }
     }
     if (s === before) break; // couldn't buy: stop
-    log.push({ t: o.type === 'offer' ? 'shop.offer' : o.type === 'pack' ? 'shop.pack' : o.type === 'voucher' ? 'shop.voucher' : 'shop.refresh', day: s.day, key: o.key, kind: o.kind, cost: o.cost, options });
+    log.push({ t: `shop.${o.type}` as DecisionType, day: s.day, key: o.key, kind: o.kind, cost: o.cost, options });
   }
   return s;
 }
@@ -384,6 +490,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
       handBrains: (r.hands ?? []).reduce((a, h) => a + h.extra, 0),
       bank: save.clout,
       levels: levelsOf(save),
+      play: played.play,
     });
     if (!r.passed) {
       diedOn = day;

@@ -47,7 +47,8 @@
     "e2e": "node e2e/run.js",
     "test:all": "npm run typecheck && npm test && npm run test:slow && npm run e2e",
     "e2e:setup": "npx playwright install chromium",
-    "sim:lab": "npx tsx scripts/sim-lab.ts --exp=bots,sens --seeds=30 & npx tsx scripts/sim-lab.ts --exp=matrix,lift --seeds=20; wait; npx tsx scripts/sim-lab.ts --merge --record && npx tsx scripts/sim-dashboard.ts",
+    "sim:lab": "npx tsx scripts/sim-lab.ts --exp=bots --seeds=60 & npx tsx scripts/sim-lab.ts --exp=lift --seeds=30 & npx tsx scripts/sim-lab.ts --exp=matrix --seeds=20; wait; npx tsx scripts/sim-lab.ts --merge --record && npx tsx scripts/sim-dashboard.ts",
+    "sim:dashboard": "npx tsx scripts/sim-dashboard.ts",
     "sim:merge": "npx tsx scripts/sim-lab.ts --merge",
     "test:slow": "jest -c jest.slow.config.js"
   },
