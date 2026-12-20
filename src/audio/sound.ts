@@ -52,22 +52,31 @@ interface SoundPrefs {
 }
 const PREF_KEYS = ['sfx', 'voices', 'music', 'sfxVol', 'voicesVol', 'musicVol'] as const;
 export const VOLUME_MAX = 10;
-const vol = (level: number) => Math.max(0, Math.min(VOLUME_MAX, level)) / VOLUME_MAX;
+/**
+ * How loud each kind of sound is at level 10 (the player's volume is 1). The music sits well under the rest: it's
+ * mastered loud and plays the whole time, and the voices have to be heard over it.
+ */
+export const VOLUME_TOP = { sfx: 0.5, voices: 0.7, music: 0.25 } as const;
+/** each step down is this much quieter (3 dB: each sounds like the same change, and 1 is still heard) */
+const STEP_DB = 3;
+/** a level 1–10 → the player's volume */
+export const vol = (kind: keyof typeof VOLUME_TOP, level: number) =>
+  VOLUME_TOP[kind] * 10 ** ((STEP_DB * (Math.max(1, Math.min(VOLUME_MAX, level)) - VOLUME_MAX)) / 20);
 export const useSoundPrefs = create<SoundPrefs>()((set, get) => ({
   sfx: true,
   voices: true,
   music: true,
   sfxVol: 10,
   voicesVol: 10,
-  musicVol: 5,
+  musicVol: 7,
   set: (p) => {
     set(p);
     const st = get();
     AsyncStorage.setItem(PREFS_KEY, JSON.stringify(Object.fromEntries(PREF_KEYS.map((k) => [k, st[k]])))).catch(() => {});
     if (p.music === false) stopMusic();
     if (p.music === true) playCurrent();
-    if (p.musicVol !== undefined && musicPlayer) musicPlayer.volume = vol(p.musicVol);
-    if (p.voicesVol !== undefined && voicePlayer) voicePlayer.volume = vol(p.voicesVol);
+    if (p.musicVol !== undefined && musicPlayer) musicPlayer.volume = vol('music', p.musicVol);
+    if (p.voicesVol !== undefined && voicePlayer) voicePlayer.volume = vol('voices', p.voicesVol);
   },
 }));
 
@@ -88,7 +97,7 @@ async function loadPrefs() {
         music: p.music !== false,
         sfxVol: level(p.sfxVol, 10),
         voicesVol: level(p.voicesVol, 10),
-        musicVol: level(p.musicVol, 5),
+        musicVol: level(p.musicVol, 7),
       });
     }
   } catch {}
@@ -100,7 +109,7 @@ export function playSfx(kind: SfxKind) {
   if (!useSoundPrefs.getState().sfx) return;
   try {
     const p = (sfxPlayers[kind] ??= createAudioPlayer(SFX[kind]));
-    p.volume = vol(useSoundPrefs.getState().sfxVol);
+    p.volume = vol('sfx', useSoundPrefs.getState().sfxVol);
     p.seekTo(0).catch(() => {});
     p.play();
   } catch {}
@@ -118,7 +127,7 @@ export function playVoice(girl: string, slot: VoiceSlot, opts: { always?: boolea
   try {
     if (voicePlayer) voicePlayer.replace(clip);
     else voicePlayer = createAudioPlayer(clip);
-    voicePlayer.volume = vol(useSoundPrefs.getState().voicesVol);
+    voicePlayer.volume = vol('voices', useSoundPrefs.getState().voicesVol);
     voicePlayer.play();
     lastVoiceAt = now;
     return true;
@@ -172,7 +181,7 @@ function playCurrent() {
       });
     }
     musicPlayer.loop = false;
-    musicPlayer.volume = vol(useSoundPrefs.getState().musicVol);
+    musicPlayer.volume = vol('music', useSoundPrefs.getState().musicVol);
     musicPlayer.play();
   } catch {}
 }
