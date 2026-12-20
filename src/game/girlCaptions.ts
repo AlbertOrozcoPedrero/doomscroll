@@ -245,6 +245,18 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'taco refused to walk, so now i\'m his taxi',
     // 14 Taco in a raincoat refuses the rain
     'taco looked at the rain and said no. a corgi of principle',
+    // 15 scent-work Beagle and the boxes
+    'nose work class. this beagle is a genius 🐶',
+    // 16 Labrador dock dive
+    'that\'s a personal record, buddy!! 🏊',
+    // 17 puppy graduation selfie
+    'puppy class graduation. i\'m not crying, you\'re crying 🎓',
+    // 18 Taco sits for pizza, friend shocked
+    'taco only knows one trick. it\'s \'sit when there\'s pizza\'',
+    // 19 Dutch Shepherd "out" at night
+    'and... out. clean release. good boy 🧡',
+    // 20 sunset beach run with five dogs
+    'sunset run with the pack. best office in the world',
   ],
   yara: [
     // 1 Churro in a dragon costume
@@ -370,6 +382,8 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'chilli oil on everything. it\'s a lifestyle 🌶️',
     // 19 konbini haul at 3 a.m.
     'konbini haul at 3 a.m. this is self-care',
+    // 20 POV: strawberry daifuku
+    'open wide. it\'s strawberry. trust me 🍓',
   ],
   bianca: [
     // 1 wood-fired pizza out of the oven
@@ -406,6 +420,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'you\'re too thin. eat. that\'s an order',
     // 17 rainy-day raspberry crostata
     'rainy day crostata. the whole street can smell it',
+    // 18 singing over beetroot risotto
+    'stir. sing. stir. sing. risotto is a love song',
+    // 19 wobbling raspberry panna cotta
+    'it wobbles because it\'s happy 💕',
+    // 20 pineapple on pizza outrage
+    'who let him in. WHO. 🍍❌',
   ],
   lulu: [
     // 1 reaching for the top of a macaron tower
@@ -442,6 +462,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'café #147 on the list. this tower is illegal',
     // 17 cracked macarons, friend laughing
     'macaron attempt #4. we don\'t talk about 1-3',
+    // 18 POV: giant strawberry bingsu
+    'strawberry bingsu big enough for three. it\'s for one',
+    // 19 churros at a winter night market
+    'winter market churros. cold hands, warm heart',
+    // 20 café notebook and red velvet from above
+    'the list is now 301 cafés. it only grows',
   ],
   ama: [
     // 1 shaking a cocktail behind a pink-lit bar, sliders on the counter
@@ -478,6 +504,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'hold it like this. now shake like you mean it 😉',
     // 17 3 a.m. diner milkshake after the club
     '3 a.m. diner after the club. pink milkshake, no regrets',
+    // 18 pouring a champagne tower
+    'champagne tower: built it, poured it, toasted it 🥂',
+    // 19 yacht spritz and oysters at sunset
+    'spritz o\'clock at sea. the oysters agree',
+    // 20 Christmas punch selfie
+    'my holiday punch recipe is classified. the wink is free',
   ],
   // travel
   lena: [
@@ -507,6 +539,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'red huts, blue water. lofoten is a dream',
     // 13 mirror lake reflecting the peak
     'the lake copies the mountain. and me',
+    // 14 dog sled across a frozen lake
+    'the dogs know the way. i just hold on',
+    // 15 Kirkjufell at blue hour
+    'kirkjufell at blue hour. i forgot to breathe',
+    // 16 Faroe Islands waterfall into the sea
+    'a waterfall falling into the ocean. the faroes are unreal',
+    // 17 rowing to Lake Bled church at dawn
+    'rowing to the island church before anyone wakes up',
+    // 18 Mount Fuji in winter, hot chocolate
+    'fuji in winter. my hot chocolate went cold staring at it',
+    // 19 ice hotel selfie
+    'slept in a room made of ice. would freeze again',
+    // 20 on the Trolltunga ledge
+    'trolltunga. 10 hours of hiking for this one step',
   ],
   marisol: [
     // 1 diving off a Maldives bungalow deck
@@ -535,6 +581,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'rooftop pool, city lights, one wink just for you',
     // 13 beach bonfire, blue sarong dress
     'bonfire on the beach. come sit closer',
+    // 14 Navagio shipwreck beach from above
+    'found a shipwreck. kept a shell, left the ship 😘',
+    // 15 Whitehaven Beach sand swirls
+    'whitehaven sand is so white it squeaks',
+    // 16 Tulum ruins, looking back
+    'tulum ruins, turquoise sea and me. pick your favourite',
+    // 17 Maldives sandbank at sunrise
+    'my own private sandbank. population: me',
+    // 18 Bahamas swimming pigs
+    'the bahamas pigs swim better than my exes 🐷',
+    // 19 Blue Grotto of Capri reflection
+    'the water glows blue in here. so do i 💙',
+    // 20 Sarakiniko white rocks, Milos
+    'sarakiniko looks like the moon, but with better swimwear',
   ],
   juno: [
     // 1 New York rooftop at blue hour
@@ -563,6 +623,20 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'prague bridge at 6am, fog only. worth the alarm',
     // 13 Amsterdam canals by bike
     'amsterdam by bike. keep up, cutie ✌️',
+    // 14 Singapore Supertrees at night
+    'supertrees at night. this city is from the future',
+    // 15 Golden Gate in the fog
+    'golden gate playing hide and seek in the fog',
+    // 16 selfie on the Bund, Shanghai
+    'the bund at night. took 400 photos. kept 1',
+    // 17 Trevi Fountain coin toss
+    'coin in the trevi. means i\'ll be back. obviously',
+    // 18 POV: Copenhagen's Nyhavn by boat
+    'nyhavn from the water. every house is a postcard',
+    // 19 Chicago L platform at night
+    'the L at night. loud, rattly, perfect',
+    // 20 Sydney ferry, Opera House
+    'sydney ferry, opera house, perfect light. i\'m never leaving',
   ],
   priya: [
     // 1 Petra's Treasury through the canyon
@@ -591,5 +665,19 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'a thousand torii gates. follow me? ⛩️',
     // 13 Milky Way over desert tent
     'desert night, milky way, guidebook closed',
+    // 14 sketching at Stonehenge at dawn
+    'stonehenge at dawn. still no idea how they did it 🤯',
+    // 15 Chichén Itzá pyramid
+    'el castillo at chichén itzá. sketched every step',
+    // 16 Borobudur stupas at sunrise
+    'borobudur at sunrise. 72 stupas, 1 very happy nerd',
+    // 17 gasp inside the Colosseum
+    'the colosseum. reading every plaque out loud, sorry',
+    // 18 sketching Neuschwanstein in snow
+    'a real fairy-tale castle. yes, i\'m sketching the towers',
+    // 19 soaked at Iguazu Falls
+    'iguazu falls. soaked, deafened, completely in love 🌈',
+    // 20 sketch of the Library of Celsus, Ephesus
+    'the library of celsus. imagine the late fees',
   ],
 };
