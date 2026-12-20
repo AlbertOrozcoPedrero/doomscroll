@@ -3,12 +3,12 @@
  * from the deck gets a slot in its category's pile, so no picture repeats within a pass; and a post showing a
  * girl's picture is her post (her account, her caption for that picture).
  */
-import { artSlot, keepPic, keptPics, nightPics, picFromIndex, picOwner, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from '../postArt';
+import { artSlot, badPic, keepPic, keptPics, nightPics, picFromIndex, picOwner, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from '../postArt';
 import { ART_IDS } from '../artIds.generated';
 import { GIRL_CAPTIONS } from '../girlCaptions';
 import { GIFT_GIRLS } from '../giftShop';
 import { applyObject, applyObjectWhy, applyResult, ctxFromSave, finishNight, nextPost, startNight, upcomingPosts } from '../engine';
-import { SUITS, startingDeck } from '../deck';
+import { BAD_POSTS, badOf, SUITS, startingDeck } from '../deck';
 import { Post } from '../types';
 import { makeSave } from '../../../test/fixtures';
 import { newSave } from '../economy';
@@ -73,7 +73,7 @@ describe('whose post', () => {
   });
 
   it('a post with a girl\'s picture is hers: her handle, her caption for that picture', () => {
-    const feed = nightFeed(3, 40).filter((p) => p.pic);
+    const feed = nightFeed(3, 40).filter((p) => p.pic && !p.bad);
     expect(feed.length).toBeGreaterThan(20);
     for (const p of feed) {
       const o = picOwner(p.pic!)!;
@@ -212,5 +212,24 @@ describe('every post has its own picture from the start of the run (pinDeckArt)'
     expect(deck[0].pic).toBe(ART_IDS.pets![0]);
     expect(ART_IDS.pets!).toContain(deck[1].pic);
     expect(deck[1].pic).not.toBe(ART_IDS.pets![0]);
+  });
+});
+
+describe('bad posts: their character\'s pictures', () => {
+  it('each kind shows its character\'s picture with the caption written for it, no repeats within a kind', () => {
+    const posts = nightFeed(11, 80).filter((p) => p.bad);
+    expect(posts.length).toBeGreaterThan(0);
+    for (const p of posts) {
+      const def = BAD_POSTS[p.bad!];
+      const o = picOwner(p.pic!)!;
+      expect(o.girl).toBe(def.who);
+      expect(p.caption).toBe(def.captions[o.n - 1]);
+    }
+    const deck = startingDeck(11).filter((c) => c.type === 'ads');
+    for (const who of ['elle', 'tiffani', 'mimi', 'roxy']) {
+      const kind = (Object.keys(BAD_POSTS) as (keyof typeof BAD_POSTS)[]).find((k) => BAD_POSTS[k].who === who)!;
+      const pics = deck.filter((c) => badOf(c) === kind).map((c) => badPic(who, c.id, 11)!.pic);
+      expect(new Set(pics).size).toBe(pics.length);
+    }
   });
 });

@@ -14,7 +14,7 @@ import { BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filter
 import { rollGiftPack } from './shop';
 import { chainPostId, clickbaitPot, duetId, HandScore, likeInPot, Pot, potAdd, scorePot } from './hands';
 import { retriggerOps, runStages, ScoreOp, streakOps } from './scoring';
-import { artSlot, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
+import { artSlot, badPic, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -808,7 +808,10 @@ function feedPost(ctx: Ctx, n: NightState, j: number): Post {
   if (bad) {
     const def = BAD_POSTS[bad];
     const r = rngFor(n.seed, 'bad', j);
-    return { ...post, bad, user: def.user, avatar: def.emojis[0], emoji: pick(r, def.emojis), caption: pick(r, def.captions), colors: BAD_COLORS };
+    // her picture, and the caption she wrote for it (no pictures yet: a random caption)
+    const art = badPic(def.who, card.id, n.seed);
+    const caption = art ? def.captions[art.n - 1] ?? pick(r, def.captions) : pick(r, def.captions);
+    return { ...post, bad, user: def.user, avatar: def.emojis[0], emoji: pick(r, def.emojis), caption, colors: BAD_COLORS, ...(art ? { pic: art.pic } : {}) };
   }
   // a post that kept its picture (it has layers) shows it; the others: the card's slot in tonight's pile for its category (no repeats within a pass)
   const slot = artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length));

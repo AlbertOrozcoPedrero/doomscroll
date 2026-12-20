@@ -48,15 +48,18 @@ export interface BadDef {
   text: (b: Balance) => string;
   user: string;
   emojis: string[];
+  /** Its character (assets/posts/ads/<who>-<n>) */
+  who: string;
+  /** What she wrote: one per picture, in picture order (picture n → captions[n - 1]) */
   captions: string[];
 }
 /** Every bad post's background, light → dark (one grey for all of them for now: it may change, B&W is grey too) */
 export const BAD_COLORS: [string, string] = ['#d7d2cc', '#304352'];
 export const BAD_POSTS: Record<BadKind, BadDef> = {
-  ad: { name: 'Ad', text: () => 'breaks the pot: you lose it all', user: 'Sponsored', emojis: ['🛒', '💸', '📦', '🧴'], captions: ['This mattress will fix your life', '90% OFF (ends in 00:59)', 'Learn to code in 7 days!!'] },
-  ex: { name: 'Your ex', text: () => 'takes one of your likes', user: 'your ex', emojis: ['💔', '🥀', '🫠'], captions: ['new year, new me 💅', 'so happy rn 🙂', 'finally with someone who gets me'] },
-  clickbait: { name: 'Clickbait', text: () => 'shuffles the pot, burns half of it, then cashes out the rest', user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], captions: ['you WON’T believe #7', 'doctors HATE this one trick', 'this changes EVERYTHING'] },
-  ragebait: { name: 'Rage bait', text: (b) => `you can’t like the next ${b.badPosts.rageBaitPosts} posts`, user: 'hot_takes_only', emojis: ['😡', '🤬', '🔥'], captions: ['pineapple on pizza is a personality disorder', 'unpopular opinion: dogs are overrated', 'if you sleep in you’re lazy. period.'] },
+  ad: { name: 'Ad', text: () => 'breaks the pot: you lose it all', user: 'Sponsored', emojis: ['🛒', '💸', '📦', '🧴'], who: 'tiffani', captions: ['This mattress will fix your life', '90% OFF (ends in 00:59)', 'Learn to code in 7 days!!', 'But wait, there’s MORE'] },
+  ex: { name: 'Your ex', text: () => 'takes one of your likes', user: 'your ex', emojis: ['💔', '🥀', '🫠'], who: 'elle', captions: ['new year, new me 💅', 'so happy rn 🙂', 'still the comfiest hoodie i own', 'finally with someone who gets me'] },
+  clickbait: { name: 'Clickbait', text: () => 'shuffles the pot, burns half of it, then cashes out the rest', user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], who: 'mimi', captions: ['you WON’T believe #7', 'what’s in the box?? (gone wrong)', 'doctors HATE this one trick', 'this changes EVERYTHING'] },
+  ragebait: { name: 'Rage bait', text: (b) => `you can’t like the next ${b.badPosts.rageBaitPosts} posts`, user: 'hot_takes_only', emojis: ['😡', '🤬', '🔥'], who: 'roxy', captions: ['pineapple AND ketchup. cope 🍍', 'curls in the squat rack. it’s my gym too', 'i didn’t come for the painting', 'milk first. fight me 🥛'] },
 };
 /** Which bad post a deck card is: from its number (ads-0 … ads-11: 3 of each) */
 export function badOf(card: Pick<DeckCard, 'id' | 'type'>): BadKind | undefined {

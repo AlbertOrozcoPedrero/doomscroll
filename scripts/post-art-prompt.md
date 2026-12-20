@@ -540,3 +540,53 @@ OBJECT CARD: make.food · Sunny Pan · FOOD pink · a pink frying pan with a per
 OBJECT CARD: make.travel · Jetset Case · TRAVEL blue · a blue hard-shell suitcase covered in travel stickers (pictures only, no writing)
 OBJECT CARD: make.delete · Unpost Shredder · neutral grey with a red accent · a small desk paper shredder chewing up a photo, strips coming out the bottom
 ```
+
+## Part 4: bad posts (2026-12-20)
+
+The user picked these on 2026-12-20: each bad post kind gets one recurring character, **4 pictures each to start** (16, plus a sheet each), all in **grey**: cool grey and slate (#d7d2cc → #304352, the bad posts' colour in `BAD_COLORS`), other colours only as small accents. **Your ex is the most beautiful girl in the whole game.** Same master prompt as the girls (Part 1), with BAD POST in place of a category and the grey colour line; same headroom, same tone rules, every one an adult in her 20s. One ChatGPT project per character, sheet first.
+
+Each picture gets its own caption (in the character's voice, matching the picture): `BAD_POSTS[kind].captions` in `src/game/deck.ts`, in picture order, with her id in `who`.
+
+**Done (2026-12-20):** the 4 sheets and 01-04 of each, made in their ChatGPT projects (Elle, Tiffani, Mimi, Roxy; sheets in `reports/post-art-sheets/`). Files: `assets/posts/ads/<who>-<n>` (by id only: not in a category's pile, the gallery or the gift chat). A bad post shows one of its character's pictures (`postArt.ts` badPic: the 3 cards of a kind get different ones) and the caption written for it. More pictures: add the file, the caption at its place in `captions`, run `post-art.ts --index`.
+
+### BAD POSTS
+
+CHARACTER CARD: bad/ex (Your ex, @your ex)
+Name: Elle
+Look: the most beautiful girl in the whole collection: long, soft, wavy ash-blonde hair, grey-blue eyes with long lashes, a small beauty mark under her left eye, a gentle, knowing smile. Effortless and elegant, never overdone.
+Body type: tall and slender, graceful, long legs.
+Signature outfit and colours: soft greys and silver: an oversized grey hoodie (yours, she never gave it back), grey knits, a grey satin dress for nights out, thin silver jewellery.
+Personality: she's doing great without you and makes sure you see it. Calm, glowing, a little cruel without ever saying anything.
+How flirty: teasing; a knowing "you miss me, don't you" look over her shoulder; never obscene.
+Sheet expressions: soft smile, laughing, knowing look over the shoulder.
+Pictures: 01 mirror selfie in the grey satin dress at a glamorous party, glowing glow-up ("new year, new me 💅"); 02 a café terrace, laughing at someone off-frame, only his hand on the table holding hers ("so happy rn 🙂"); 03 curled up on a sofa in YOUR grey hoodie, coffee in both hands, a sly smile at the camera ("still the comfiest hoodie i own"); 04 sunset on a grey beach, wind in her hair, looking back over her shoulder, a man's blurred silhouette waiting behind her ("finally with someone who gets me").
+
+CHARACTER CARD: bad/ad (Ad, @Sponsored)
+Name: Tiffani
+Look: a TV-shopping host: glossy platinum hair in a perfect high ponytail, big bright eyes, a frozen, too-perfect customer-service smile with sparkling teeth, a tiny headset mic.
+Body type: average height, slim.
+Signature outfit and colours: a fitted grey blazer and pencil skirt, a blank silver name badge, grey heels; the products glow with fake sparkle.
+Personality: relentlessly upbeat, never stops selling, the smile never moves even when things go wrong.
+How flirty: not flirty: salesy (a wink and a thumbs-up at the product).
+Sheet expressions: frozen TV smile, wink with thumbs-up, urgent "act now!" face.
+Pictures: 01 presenting a grey mattress floating in a beam of studio light, sparkles, thumbs-up ("This mattress will fix your life"); 02 an urgent face beside a giant ringing alarm clock and a huge blank price tag, shopping bags flying ("90% OFF (ends in 00:59)"); 03 sitting on a pile of cash with a glowing laptop, the same frozen smile ("Learn to code in 7 days!!"); 04 demonstrating a ridiculous kitchen gadget that is exploding into flour and batter behind her, the smile never moves ("But wait, there's MORE").
+
+CHARACTER CARD: bad/clickbait (Clickbait, @TopTenFacts)
+Name: Mimi
+Look: messy grey-dyed hair in two space buns, huge expressive eyes, big eyebrows, permanent open-mouth shock.
+Body type: short and petite.
+Signature outfit and colours: an oversized grey merch hoodie (no text), chunky headphones around her neck; the pictures use red circles and big red arrows, like video thumbnails (no letters or numbers).
+Personality: everything is the most insane thing she has ever seen. Lives for the reaction face.
+How flirty: not flirty: dramatic.
+Sheet expressions: hands-on-cheeks gasp, pointing in disbelief, screaming.
+Pictures: 01 hands on her cheeks, gasping at the camera, a red circle and red arrow on a blurry shape in the dark background ("you WON'T believe #7"); 02 holding a glowing mystery box, lid lifted a crack, jaw on the floor ("what's in the box?? (gone wrong)"); 03 holding up an ordinary banana like a miracle, pointing at it, red arrow ("doctors HATE this one trick"); 04 running toward the camera screaming while a huge fake explosion goes off behind her ("this changes EVERYTHING").
+
+CHARACTER CARD: bad/ragebait (Rage bait, @hot_takes_only)
+Name: Roxy
+Look: short choppy grey hair under a backwards black cap, half-lidded eyes, a smug lopsided grin, often blowing a bubble-gum bubble.
+Body type: medium height, wiry.
+Signature outfit and colours: a black leather jacket over a grey tee, ripped grey jeans, chunky sneakers.
+Personality: says and does the most annoying thing on purpose and holds your eye while doing it.
+How flirty: smug-teasing (a smirk that dares you to comment).
+Sheet expressions: smug grin, bubble-gum bubble, innocent "what?" shrug.
+Pictures: 01 squeezing ketchup onto a pineapple pizza, eye contact, smirking ("pineapple AND ketchup. cope 🍍"); 02 doing bicep curls in the squat rack while a queue of angry lifters waits behind her ("curls in the squat rack. it's my gym too"); 03 a big selfie in a museum, her head blocking a famous portrait while the crowd behind her fumes ("i didn't come for the painting"); 04 pouring milk into an empty bowl first, cereal second, overflowing, smug ("milk first. fight me 🥛").
