@@ -26,6 +26,16 @@ export const SFX = {
   crack: require('../../assets/sfx/crack.mp3'),
 } as const;
 export type SfxKind = keyof typeof SFX;
+/** each haptic moment's sound (a like is the medium tap) */
+export const HAPTIC_SFX: Record<'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error', SfxKind> = {
+  select: 'select',
+  light: 'light',
+  medium: 'like',
+  heavy: 'heavy',
+  success: 'success',
+  warning: 'warning',
+  error: 'error',
+};
 
 const PREFS_KEY = 'doomscroll/sound/v1';
 

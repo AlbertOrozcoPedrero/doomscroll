@@ -42,7 +42,7 @@ import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
 import { GradientButton } from '../components/FriendShop';
-import { playSfx, playVoice, SfxKind } from '../audio/sound';
+import { HAPTIC_SFX, playSfx, playVoice } from '../audio/sound';
 import { cashOutCue } from '../game/voiceCues';
 
 /** using an object plays its change over the post (no animation in tests) */
@@ -78,12 +78,10 @@ const haptic = (fn: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
   fn().catch(() => {});
 };
-/** each haptic moment's sound (a like is the medium tap) */
-const SFX_OF: Record<HapticKind, SfxKind> = { select: 'select', light: 'light', medium: 'like', heavy: 'heavy', success: 'success', warning: 'warning', error: 'error' };
 /** a haptic moment: the buzz and its sound */
 const feedback = (k: HapticKind) => {
   haptic(HAPTIC[k]);
-  playSfx(SFX_OF[k]);
+  playSfx(HAPTIC_SFX[k]);
 };
 const HAPTIC: Record<HapticKind, () => Promise<void>> = {
   select: () => Haptics.selectionAsync(),

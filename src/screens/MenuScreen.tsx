@@ -2,14 +2,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
-import { nightTarget } from '../game/engine';
+import { nightTarget, targetFor } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { HandScoreLayer } from '../components/HandScoreLayer';
+import { HandScoreLayer, holdScoring } from '../components/HandScoreLayer';
 import { LoadoutBar } from '../components/LoadoutBar';
 import { PICS } from '../components/postArt.generated';
 import { randomHand } from '../game/demoHand';
+import { HAPTIC_SFX, playSfx, playVoice } from '../audio/sound';
+import { picOwner } from '../game/postArt';
+import { cashOutCue } from '../game/voiceCues';
 import { HandScore } from '../game/hands';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -20,7 +23,7 @@ import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
-import { Difficulty, DIFFICULTIES } from '../game/balance';
+import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
@@ -59,7 +62,14 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
 
   return (
-    <LinearGradient colors={['#1b1030', colors.bg, colors.bg]} style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}>
+    <LinearGradient
+      colors={['#1b1030', colors.bg, colors.bg]}
+      style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}
+      // as at night: a finger held anywhere slows a cash out down (the menu still gets the touch)
+      onTouchStart={() => holdScoring(true)}
+      onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)}
+      onTouchCancel={() => holdScoring(false)}
+    >
       <MenuWall paused={pickDifficulty || events || collection || gallery} />
       <View style={styles.logoWrap}>
         <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
@@ -90,7 +100,10 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           </Pressable>
         </View>
         <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setDemo(randomHand())} testID="menu-random-hand">
+          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => {
+              holdScoring(false);
+              setDemo(randomHand());
+            }} testID="menu-random-hand">
             <Icon name="sparkle" size={22} />
             <Text style={styles.btnTextSm}>Random pot</Text>
           </Pressable>
@@ -188,8 +201,14 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           to={{ x: W / 2, y: insets.top + 20 }}
           screenW={W}
           artOf={(id) => (demo.pics[id] ? PICS[demo.pics[id]] : undefined)}
-          onHaptic={() => {}}
-          onLand={() => {}}
+          // its sounds as at night, and its girl's voice (jackpot: half of night 1's target), to try them out
+          onHaptic={(k) => playSfx(HAPTIC_SFX[k])}
+          onLand={(h) => {
+            playSfx('cashout');
+            const posts = h.postIds.map((id) => ({ id, girl: demo.pics[id] ? picOwner(demo.pics[id])?.girl : undefined }));
+            const cue = cashOutCue(h.postIds, h.total, targetFor(getBalance(), 1), posts);
+            if (cue) playVoice(cue.girl, cue.slot, { always: true });
+          }}
           onNext={() => setDemo(null)}
         />
       )}
