@@ -154,6 +154,11 @@ export const MUSIC = [
   { title: 'City Loop', author: 'wipics', file: require('../../assets/music/city-loop.mp3') },
   { title: 'Cyberpunk Beauty', author: 'Tarush Singhal', file: require('../../assets/music/cyberpunk-beauty.mp3') },
   { title: 'Daydream', author: 'Adiutorium', file: require('../../assets/music/daydream.mp3') },
+  { title: 'Midnight Cruiser', author: 'Zane Little Music', file: require('../../assets/music/midnight-cruiser.mp3') },
+  { title: 'Since 2 A.M.', author: 'TAD', file: require('../../assets/music/since-2-am.mp3') },
+  { title: 'Chill Lofi Inspired', author: 'omfgdude', file: require('../../assets/music/chill-lofi.mp3') },
+  { title: 'Mocha Frapp', author: 'Pro Sensory', file: require('../../assets/music/mocha-frapp.mp3') },
+  { title: 'Apple Cider', author: 'Zane Little Music', file: require('../../assets/music/apple-cider.mp3') },
 ];
 /** `track`: the song playing (-1 before the first); `n` counts song starts, so the same song again is still news */
 export const useMusic = create<{ track: number; n: number }>()(() => ({ track: -1, n: 0 }));
