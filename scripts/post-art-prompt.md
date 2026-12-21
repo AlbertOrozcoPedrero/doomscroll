@@ -199,6 +199,7 @@ User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the othe
 - her face: the cut-out and GIRL_CUT (gift chat steps 1 and 3 below): it's her avatar on her posts and in the gift chat;
 - the shop's gift chat, once her 13 pictures are in the game (the 4 steps below);
 - the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the steps above (until then: her id and initial);
+- **her chibis**: her 9-mood chibi sheet (Part 5), made in her project with her sheet attached, then `npx tsx scripts/chibi-cut.ts` → `assets/girls/chibi/<id>/<mood>.webp`. The bad-post girls get theirs too;
 - **her voice**: a VOICEVOX voice whose own terms allow commercial use in a game, voicing an original character, with only a credit (no asking first; check the character's terms page, not just VOICEVOX's), ideally one no other girl uses (else a different style); and her 8 voice lines, one per moment (hello, a tease about her post, win, jackpot, bust, thanks for a gift, a flirty line, good night), with the same intent as the other girls' but in her own words and personality: her entry in `src/game/girlVoices.ts` GIRL_VOICES (voice, style per line, take), then `npx tsx scripts/girl-voices.ts <id>` with the VOICEVOX engine running (assets/voices/<id>/ + `src/components/voices.generated.ts`). Her credit shows in Settings → Credits on its own (VOICE_CREDITS). `voiceCues.test.ts` fails if a girl in GIFT_GIRLS has no voice or misses a clip.
 A new bad-post girl (Part 4) is different: her pictures go in her kind's folder, `assets/posts/bad/<kind>/<who>-<n>`, with `who` and her captions in `deck.ts` BAD_POSTS[kind]; then `--index` and `shrink-art.ts`. She isn't in GIFT_GIRLS or the gift chat, but she **is in the main menu's Gallery**, under Ads (`GalleryScreen.tsx` galleryGroups reads BAD_POSTS and BAD_PIC_IDS, so after `--index` her pictures show up there by themselves, her name from `who`, her kind as her line under it). Every bad-post picture generated goes in the gallery: check it's there.
 `src/game/__tests__/postArt.test.ts` fails if a picture in the game has no girl in GIFT_GIRLS or no caption. If a new screen or list of girls is added, or the girls get something new (a new kind of line, a new picture use), add it to this list.
@@ -592,3 +593,43 @@ Personality: says and does the most annoying thing on purpose and holds your eye
 How flirty: smug-teasing (a smirk that dares you to comment).
 Sheet expressions: smug grin, bubble-gum bubble, innocent "what?" shrug.
 Pictures: 01 squeezing ketchup onto a pineapple pizza, eye contact, smirking ("pineapple AND ketchup. cope 🍍"); 02 doing bicep curls in the squat rack while a queue of angry lifters waits behind her ("curls in the squat rack. it's my gym too"); 03 a big selfie in a museum, her head blocking a famous portrait while the crowd behind her fumes ("i didn't come for the painting"); 04 pouring milk into an empty bowl first, cereal second, overflowing, smug ("milk first. fight me 🥛").
+
+---
+
+## Part 5: chibi moods (2026-12-21)
+
+The user picked these on 2026-12-21: every girl, the 16 and the 4 bad-post girls, gets a **chibi** version with **9 moods**. These are the 8 voice-line moments plus *excited*, a step between win and jackpot. They are meant for the cash-out animation (and anywhere her voice line plays). **One sheet per girl**: a 3×3 grid in a fixed order, made in her own ChatGPT project with her character sheet attached. Then each cell is cut out to a transparent PNG.
+
+The 9 moods, in grid order (row by row):
+1. **hello**: waving hi, bright smile
+2. **tease**: smug grin, finger pointing at the viewer
+3. **win**: happy, fist pump
+4. **excited**: jumping, sparkling eyes, both arms up
+5. **jackpot**: ecstatic, star-shaped eyes, sparkles and confetti burst
+6. **bust**: shocked, crying big anime tears
+7. **thanks**: grateful, hands together, a small heart above her
+8. **flirty**: her own flirty look from her card (a wink, a blown kiss); for the not-flirty ones, her card's version (salesy wink, dramatic, smug)
+9. **good night**: sleepy, yawning, rubbing one eye, pillow or blanket
+
+Message (`<ID>`, name and colour filled in per girl; her sheet attached):
+```
+<ID>-chibi: a CHIBI MOOD SHEET of <Name> (her character sheet attached: same face, hair, eye colour, marks and signature outfit, in chibi form).
+FORMAT: square 1:1. A 3×3 grid of 9 separate chibis of her, each full body (about 2.5 heads tall, big head, small body), centred in its own cell with a clear empty gap around it. Same size and same outfit in all 9.
+BACKGROUND: pure flat WHITE everywhere, no floor, no shadows on the ground, no grid lines, no frames, no scenery. Every chibi has a clean dark outline.
+STYLE: the same anime style as the collection, cute chibi proportions, cel shading. Her colours: <colour line>. She is an adult in her 20s drawn in chibi style: cute, never childlike in outfit or behaviour; never obscene.
+NO text, letters, numbers or speech bubbles with words. Small effect marks are fine (sparkles, hearts, tears, sweat drops, confetti, a sleepy bubble without letters).
+THE 9 MOODS, row by row, left to right:
+1 hello: waving hi, bright smile.
+2 tease: smug grin, pointing at the viewer.
+3 win: happy, fist pump.
+4 excited: jumping, sparkling eyes, both arms up.
+5 jackpot: ecstatic, star-shaped eyes, sparkles and confetti burst around her.
+6 bust: shocked, crying big anime tears.
+7 thanks: grateful, hands together, a small heart above her.
+8 flirty: <her flirty line>.
+9 good night: sleepy, yawning, rubbing one eye, hugging a pillow.
+Her personality shows in every mood: <her personality>.
+After the image, reply with ONE line only: <ID>-chibi · done.
+```
+
+Files: the sheet arrives as `reports/incoming/more/<girl>-chibi.jpg`. Each cell is cut to `assets/girls/chibi/<girl>/<mood>.webp` by `npx tsx scripts/chibi-cut.ts reports/incoming/more/<girl>-chibi.jpg` (transparent, with a white sticker border and a faint shadow; sparkles, hearts and tears go with the nearest chibi).
