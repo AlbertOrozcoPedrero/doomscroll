@@ -49,6 +49,8 @@ interface Props {
   pulse?: number;
   /** the dopamine counter's view (the scoring moment's total flies into it) */
   earnedRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
+  /** the bar (friends and objects): a cash out leaves it lit, over its dim */
+  loadoutRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }
 
 
@@ -59,7 +61,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 
-export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef }: Props) {
+export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -121,7 +123,7 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectW
 
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
           does (an object: Use on this post); drag one to move it */}
-      <View style={styles.loadout} pointerEvents="box-none">
+      <View style={styles.loadout} pointerEvents="box-none" ref={loadoutRef} collapsable={false}>
         <LoadoutBar friends={friends} objects={objects} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
       </View>
 

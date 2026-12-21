@@ -18,7 +18,7 @@ import { LayerIcons } from './PostLook';
 import { BurningIcon, GROW_MS } from './BurningIcon';
 import { suitColor } from './HandChips';
 import { LikeBadge, Thumb } from './HandTracker';
-import { RANK_COLOR, handTiming, LookProps, Moment, Point, useSlowHold } from './HandScoreLayer';
+import { RANK_COLOR, handTiming, Lit, LookProps, Moment, Point, useSlowHold } from './HandScoreLayer';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -141,9 +141,17 @@ function Flyer({ m, hand, from, to }: { m: Moment; hand: HandScore; from: Point;
 }
 
 /** the dim behind, fading out as the total flies */
-function Dim({ m, color = 'rgba(8,6,16,0.55)' }: { m: Moment; color?: string }) {
+/** the dim over the screen; `lit`: a strip left out of it (your bar, lit through) */
+function Dim({ m, lit, color = 'rgba(8,6,16,0.55)' }: { m: Moment; lit?: Lit; color?: string }) {
   const out = m.fly.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity: Animated.multiply(m.dim, out) }]} />;
+  const style = { backgroundColor: color, opacity: Animated.multiply(m.dim, out) };
+  if (!lit) return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]} />;
+  return (
+    <>
+      <Animated.View pointerEvents="none" style={[s.dimPart, { top: 0, height: Math.max(0, lit.top) }, style]} />
+      <Animated.View pointerEvents="none" style={[s.dimPart, { top: lit.bottom, bottom: 0 }, style]} />
+    </>
+  );
 }
 
 // ─── A · Band ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -182,23 +190,7 @@ const LIFT_SCALE = 1.9;
 const FLY_FONT = 20;
 
 /** The friends that fire in this cash out (in the order they first fire), as faces; the one firing now is big and lit */
-function FriendsRow({ hand, m, top }: { hand: HandScore; m: Moment; top: number }) {
-  const seen = new Map<string, string>();
-  for (const st of hand.cards.flat()) if (st.by.kind === 'friend' && !seen.has(st.by.hit.id)) seen.set(st.by.hit.id, st.by.hit.emoji);
-  const now = m.friendPop?.who.kind === 'friend' ? m.friendPop.who.id : null;
-  if (!seen.size) return null;
-  return (
-    <Animated.View pointerEvents="none" style={[s.friendsRow, { top, opacity: m.dim }]} testID="hand-score-friends">
-      {[...seen].map(([id, emoji]) => (
-        <View key={id} style={[s.rowFace, now === id ? s.rowFaceOn : now ? s.rowFaceOff : null]} testID={now === id ? 'hand-score-friend-on' : undefined}>
-          <Text style={{ fontSize: now === id ? 26 : 18 }}>{emoji}</Text>
-        </View>
-      ))}
-    </Animated.View>
-  );
-}
-
-export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookProps) {
+export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: LookProps) {
   const hold = useSlowHold();
   const { dim, slide, hop, name, total, fly, rank, stage } = m;
   const runs = handRuns(hand);
@@ -347,13 +339,13 @@ export function BurstLook({ m, hand, to, screenW, screenH, pace, artOf }: LookPr
   };
   return (
     <>
-      <Dim m={m} color="rgba(8,6,16,0.6)" />
-      {/* light rays spinning behind */}
-      <Animated.View pointerEvents="none" style={[s.center, { top: raysCy - raysSize / 2, opacity: Animated.multiply(dim, out) }]}>
-        <Rays size={raysSize} color={rank === 0 ? '#fff3c4' : RANK_COLOR[rank]} />
-      </Animated.View>
-      {/* your friends that fire in this cash out, over the dim (the bar is under it): the one firing now bounces */}
-      <FriendsRow hand={hand} m={m} top={Math.max(56, bandTop - 240)} />
+      <Dim m={m} lit={lit} color="rgba(8,6,16,0.6)" />
+      {/* light rays spinning behind (not over your bar: it stays lit, its friends bounce in it as they fire) */}
+      <View pointerEvents="none" style={[s.raysClip, { top: lit?.bottom ?? 0 }]}>
+        <Animated.View style={[s.center, { top: raysCy - raysSize / 2 - (lit?.bottom ?? 0), opacity: Animated.multiply(dim, out) }]}>
+          <Rays size={raysSize} color={rank === 0 ? '#fff3c4' : RANK_COLOR[rank]} />
+        </Animated.View>
+      </View>
       {/* a flat band behind the cards */}
       <Animated.View pointerEvents="none" style={[s.flatBand, { top: bandTop, height: bandH, opacity: Animated.multiply(dim, out), transform: [{ scaleX: dim }] }]}>
         <LinearGradient colors={[`${c0}00`, c0, c1, c0, `${c0}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
@@ -552,10 +544,8 @@ const s = StyleSheet.create({
   calloutFace: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   calloutName: { color: '#fff', fontFamily: FONT.black, fontSize: 16 },
   calloutText: { fontFamily: FONT.black, fontSize: 30 },
-  friendsRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  rowFace: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(14,10,28,0.85)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.6)' },
-  rowFaceOn: { width: 46, height: 46, borderRadius: 23, borderColor: '#ffd23f', borderWidth: 3, backgroundColor: 'rgba(60,40,10,0.95)' },
-  rowFaceOff: { opacity: 0.45 },
+  dimPart: { position: 'absolute', left: 0, right: 0 },
+  raysClip: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   math: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   num: { color: '#ffd23f', fontSize: 28, fontVariant: ['tabular-nums'] },

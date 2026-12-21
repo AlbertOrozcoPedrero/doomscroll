@@ -43,9 +43,8 @@ it('the line starts at the hand\'s chips; card 1\'s chips go in (+6), then @pets
   expect(fired()).toBe(before + 1);
   // the callout over the card: who (the friend's face and handle) and what
   expect(screen.getByTestId('hand-score-friend-0')).toHaveTextContent('🐶@pets.seen.4+4 dopamine');
-  // the friends that fire, over the dim: this one lit
-  expect(screen.getByTestId('hand-score-friends')).toBeTruthy();
-  expect(screen.getByTestId('hand-score-friend-on')).toHaveTextContent('🐶');
+  // no copy of the friends over the dim: the bar that's there is lit through it (its avatar pulses, above)
+  expect(screen.queryByTestId('hand-score-friends')).toBeNull();
   expect(screen.getByTestId('hand-score-chips-now')).toHaveTextContent(/^20$/);
   await until(() => reads('hand-score-chips-now', /^27$/));
   expect(screen.getByTestId('hand-score-total')).toHaveTextContent(/^27$/);
@@ -74,8 +73,6 @@ it('a layer has its own step: Viral\'s ×2 goes into the Rush, it shows inside t
   await until(() => reads('hand-score-flying', /×2/));
   expect(screen.getByTestId('hand-score-mult')).toHaveTextContent(/^1$/);
   await until(() => reads('hand-score-mult', /^2$/));
-  // no friend fires: no friends row
-  expect(screen.queryByTestId('hand-score-friends')).toBeNull();
   expect(handDuration(h)).toBeGreaterThan(handDuration({ ...hand, cards: [[seen(6)], [seen(7)]] }));
 });
 

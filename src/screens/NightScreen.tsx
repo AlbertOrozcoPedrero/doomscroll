@@ -42,7 +42,7 @@ import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
 import { GradientButton } from '../components/FriendShop';
-import { HAPTIC_SFX, playSfx, playVoice } from '../audio/sound';
+import { HAPTIC_SFX, playScoreSound, playSfx, playVoice } from '../audio/sound';
 import { cashOutCue } from '../game/voiceCues';
 
 /** using an object plays its change over the post (no animation in tests) */
@@ -234,6 +234,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const handsSeen = useRef<number | null>(null);
   const [handFrom, setHandFrom] = useState<Point>({ x: 18, y: 160 });
   const [handTo, setHandTo] = useState<Point>({ x: 40, y: 20 });
+  // your bar (friends, objects): the cash out leaves its strip lit, so its friends bounce in it as they fire
+  const loadoutRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [handLit, setHandLit] = useState<{ top: number; bottom: number } | undefined>(undefined);
   const outroWaiting = useRef(false);
   const pan = useMemo(
     () =>
@@ -426,6 +429,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   useEffect(() => {
     if (!headHand) return;
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
+    loadoutRef.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => h > 0 && setHandLit({ top: y - rootAt.y - 4, bottom: y - rootAt.y + h + 4 }));
   }, [headHand, rootAt]);
   // under the feed button: posts left this time through your feed / all of them
   const feedCount = useMemo(() => {
@@ -561,6 +565,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             clout={save.clout}
             topInset={insets.top}
             earnedRef={earnedRef}
+            loadoutRef={loadoutRef}
             earnedShown={night.earned - flying}
             pulse={handPulse}
             onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
@@ -573,9 +578,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         queue={handQ}
         from={handFrom}
         to={handTo}
+        lit={handLit}
         screenW={W}
         artOf={artOf}
-        onHaptic={feedback}
+        // its buzzes, and its own sounds (one per moment, rising as the pot builds)
+        onHaptic={(k) => haptic(HAPTIC[k])}
+        onSound={playScoreSound}
         onLand={(h) => {
           setHandPulse((p) => p + 1);
           // the pot's total lands: its girl cheers (her jackpot line if it's half tonight's target)

@@ -8,7 +8,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import type { HandScore } from '../game/hands';
 import { FONT, OutlinedText } from './AnimeText';
 import { BurningCard } from './BurningIcon';
-import { holdFactor } from './HandScoreLayer';
+import { holdFactor, Lit } from './HandScoreLayer';
 
 /** its stages, in ms at speed 1 */
 export const CLICKBAIT_T = { dim: 260, banner: 650, drop: 380, shuffle: 700, burn: 1000, close: 420, hold: 250 };
@@ -16,7 +16,7 @@ export const clickbaitIntroMs = (h: Pick<HandScore, 'clickbait'>) => (h.clickbai
 
 const GAP = 8;
 
-export function ClickbaitIntro({ hand, screenW, screenH, pace = 1, onDone }: { hand: HandScore; screenW: number; screenH: number; pace?: number; onDone: () => void }) {
+export function ClickbaitIntro({ hand, lit, screenW, screenH, pace = 1, onDone }: { hand: HandScore; lit?: Lit; screenW: number; screenH: number; pace?: number; onDone: () => void }) {
   const cb = hand.clickbait!;
   const n = cb.before.length;
   const w = Math.max(24, Math.min(58, Math.floor((screenW - 24 - (n - 1) * GAP) / Math.max(1, n))));
@@ -85,7 +85,15 @@ export function ClickbaitIntro({ hand, screenW, screenH, pace = 1, onDone }: { h
   const burnt = new Set(cb.removed);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" testID="clickbait-intro">
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8,6,16,0.6)', opacity: dim }]} />
+      {/* the dim (your bar's strip left lit, as in the cash out after it) */}
+      {lit ? (
+        <>
+          <Animated.View style={[s.dimPart, { top: 0, height: Math.max(0, lit.top), opacity: dim }]} />
+          <Animated.View style={[s.dimPart, { top: lit.bottom, bottom: 0, opacity: dim }]} />
+        </>
+      ) : (
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8,6,16,0.6)', opacity: dim }]} />
+      )}
       <Animated.View style={[s.banner, { top: top - 86, opacity: banner, transform: [{ scale: banner.interpolate({ inputRange: [0, 1], outputRange: [2, 1] }) }, { rotate: '-4deg' }] }]}>
         <OutlinedText style={s.bannerText} stroke={3} ink="#1a1030" testID="clickbait-banner">
           CLICKBAIT!
@@ -119,6 +127,7 @@ export function ClickbaitIntro({ hand, screenW, screenH, pace = 1, onDone }: { h
 }
 
 const s = StyleSheet.create({
+  dimPart: { position: 'absolute', left: 0, right: 0, backgroundColor: 'rgba(8,6,16,0.6)' },
   banner: { position: 'absolute', alignSelf: 'center', backgroundColor: '#e0421f', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 6, borderWidth: 3, borderColor: '#fff' },
   bannerText: { fontFamily: FONT.black, fontSize: 34, color: '#ffd23f' },
   card: { position: 'absolute' },

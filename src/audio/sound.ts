@@ -13,6 +13,7 @@ import { create } from 'zustand';
 import { VOICE_CLIPS } from '../components/voices.generated';
 import type { VoiceSlot } from '../game/girlVoices';
 import { VOICE_COOLDOWN_MS } from '../game/voiceCues';
+import type { ScoreSound } from '../components/HandScoreLayer';
 
 export const SFX = {
   select: require('../../assets/sfx/select.mp3'),
@@ -25,7 +26,24 @@ export const SFX = {
   error: require('../../assets/sfx/error.mp3'),
   burst: require('../../assets/sfx/burst.mp3'),
   crack: require('../../assets/sfx/crack.mp3'),
+  // the cash out's opening (the whoosh, lower)
+  open: require('../../assets/sfx/score/open.mp3'),
 } as const;
+/** the cash out's tick, a semitone higher each (Kenney tick_001): the pot's numbers climb them, first to last */
+const TICKS = [
+  require('../../assets/sfx/score/tick0.mp3'),
+  require('../../assets/sfx/score/tick1.mp3'),
+  require('../../assets/sfx/score/tick2.mp3'),
+  require('../../assets/sfx/score/tick3.mp3'),
+  require('../../assets/sfx/score/tick4.mp3'),
+  require('../../assets/sfx/score/tick5.mp3'),
+  require('../../assets/sfx/score/tick6.mp3'),
+  require('../../assets/sfx/score/tick7.mp3'),
+  require('../../assets/sfx/score/tick8.mp3'),
+  require('../../assets/sfx/score/tick9.mp3'),
+  require('../../assets/sfx/score/tick10.mp3'),
+  require('../../assets/sfx/score/tick11.mp3'),
+];
 export type SfxKind = keyof typeof SFX;
 /** each haptic moment's sound (a like is the medium tap) */
 export const HAPTIC_SFX: Record<'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error', SfxKind> = {
@@ -113,6 +131,36 @@ export function playSfx(kind: SfxKind) {
     p.seekTo(0).catch(() => {});
     p.play();
   } catch {}
+}
+
+/** ticks closer than this wait their turn (two numbers landing together still sound as two) */
+export const TICK_GAP_MS = 90;
+/** The tick for the nth of `of` numbers to land: the lowest first, the highest last */
+export const tickIndex = (n: number, of: number) => (of <= 1 ? 0 : Math.round((Math.min(n, of - 1) * (TICKS.length - 1)) / (of - 1)));
+/** When a tick asked for `now` plays, the last one having played at `last` */
+export const tickAt = (now: number, last: number) => Math.max(now, last + TICK_GAP_MS);
+
+const tickPlayers: AudioPlayer[] = [];
+let lastTick = -Infinity;
+/** A cash out's sound (HandScoreLayer ScoreSound): its opening, a big pot's name, a number landing, its total */
+export function playScoreSound(cue: ScoreSound, n: number, of: number) {
+  if (cue === 'open') return playSfx('open');
+  if (cue === 'name' || cue === 'total') return playSfx('heavy');
+  if (!useSoundPrefs.getState().sfx) return;
+  const i = tickIndex(n, of);
+  const now = Date.now();
+  const at = tickAt(now, lastTick);
+  lastTick = at;
+  const play = () => {
+    try {
+      const p = (tickPlayers[i] ??= createAudioPlayer(TICKS[i]));
+      p.volume = vol('sfx', useSoundPrefs.getState().sfxVol);
+      p.seekTo(0).catch(() => {});
+      p.play();
+    } catch {}
+  };
+  if (at > now) setTimeout(play, at - now);
+  else play();
 }
 
 let voicePlayer: AudioPlayer | null = null;

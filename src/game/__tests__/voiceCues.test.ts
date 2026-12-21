@@ -45,3 +45,20 @@ describe('every girl has her voice', () => {
     }
   });
 });
+
+describe('the cash out\'s ticks', () => {
+  // (sound.ts reads assets through expo-audio, mocked in test/setup.js)
+  const { tickAt, tickIndex, TICK_GAP_MS } = require('../../audio/sound');
+  it('climb from the lowest to the highest across the pot, whatever its size', () => {
+    expect(tickIndex(0, 20)).toBe(0);
+    expect(tickIndex(19, 20)).toBe(11);
+    expect(tickIndex(0, 1)).toBe(0);
+    expect(tickIndex(2, 3)).toBe(11);
+    const all = Array.from({ length: 20 }, (_, n) => tickIndex(n, 20));
+    expect(all).toEqual([...all].sort((a, b) => a - b));
+  });
+  it('two landing together wait their turn', () => {
+    expect(tickAt(1000, 995)).toBe(995 + TICK_GAP_MS);
+    expect(tickAt(1000, 500)).toBe(1000);
+  });
+});

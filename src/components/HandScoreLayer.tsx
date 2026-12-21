@@ -68,6 +68,15 @@ export function useSlowHold() {
   return { onPressIn: () => holdScoring(true), onPressOut: () => holdScoring(false) };
 }
 
+/**
+ * The cash out's sounds (src/audio/sound.ts playScoreSound), one per moment and never two at once: `open` as it
+ * starts, `name` for a big pot's name, `step` each time a number lands in the line (the `n`th of `of`: they rise
+ * as the pot builds; `into`: the dopamine or the Rush), `total` when the total shows. Where the total lands, the
+ * screen plays its own (onLand).
+ */
+export type ScoreSound = 'open' | 'name' | 'step' | 'total';
+export type OnScoreSound = (cue: ScoreSound, n: number, of: number, into?: 'dopamine' | 'rush') => void;
+
 /** the cards that drop in one after another (the rest, off to the right of the carousel, drop with the last) */
 const DROP_STAGGERED = 6;
 
@@ -140,7 +149,7 @@ export function layout(hand: HandScore, screenW: number) {
 }
 
 /** The scoring timeline, the same for every look: the values each look animates, and what's shown now */
-function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (k: HapticKind) => void, onLand: () => void, onDone: () => void) {
+function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (k: HapticKind) => void, onSound: OnScoreSound, onLand: () => void, onDone: () => void) {
   const speed = useScoringSpeed((rush ? 1.7 : 1) * pace);
   const n = hand.postIds.length;
   const dim = useRef(new Animated.Value(0)).current;
@@ -202,6 +211,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
     (async () => {
       // 1. the dim and the band first, then the cards drop in one after another
       onHaptic('medium');
+      onSound('open', 0, 0);
       await go(dim, t.band);
       if (!alive) return;
       for (let k = 0; k < n; k++) {
@@ -213,6 +223,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       if (!alive) return;
       // 2. the name
       onHaptic(rank >= 3 ? 'heavy' : 'medium');
+      if (rank >= 3) onSound('name', 0, 0);
       Animated.spring(name, { toValue: 1, friction: 4 + rank * 0.3, tension: 150, useNativeDriver: false }).start();
       await wait(t.name);
       if (!alive) return;
@@ -237,8 +248,12 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
           if (alive) setRises((r) => r.filter((x) => x.id !== id));
         });
       };
-      // a step lands on the line: the chips or the Mult goes up, a "+X" / "×X" rises off it
+      // a step lands on the line: the chips or the Mult goes up, a "+X" / "×X" rises off it; its tick (and buzz)
+      let landed = 0;
+      const toLand = hand.cards.reduce((a, steps) => a + steps.length, 0);
       const land = (st: CardStep, id: string) => {
+        onHaptic('select');
+        onSound('step', landed++, toLand, st.to === 'chips' ? 'dopamine' : 'rush');
         if (st.to === 'chips') {
           p += st.delta;
           setPoints(p);
@@ -259,7 +274,6 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
         const v = new Animated.Value(0);
         const text = stepText(st);
         setFriendPop({ k, text, key: `${k}-${j}`, v, who });
-        onHaptic('select');
         await go(v, t.pop, Easing.out(Easing.quad));
         await wait(120);
         if (!alive) return;
@@ -322,7 +336,6 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
             setFlying(null);
             setAdds({ k, text: `+${st.value}` });
             land(st, `c${k}-${j}`);
-            onHaptic('select');
           } else if (by.kind === 'streak') {
             // its place in a streak: "+N Rush" pops out of the card, then flies into the Rush
             await popAndFly(k, j, st, { kind: 'streak', length: by.length });
@@ -333,7 +346,6 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
             grown.add(by.part.layer);
             if (first) {
               setResolving({ k, part: by.part, phase: 'grow', key: `${k}-${by.part.layer}` });
-              onHaptic('select');
               await wait(t.grow);
               if (!alive) return;
               setResolving({ k, part: by.part, phase: 'burn', key: `${k}-${by.part.layer}` });
@@ -354,7 +366,6 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
             Animated.timing(v, { toValue: 1, duration: t.friend / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
             bump(bumpC[k]);
             land(st, `c${k}-${j}`);
-            onHaptic('select');
             await wait(t.friend);
             if (!alive) return;
             setFriendPop(null);
@@ -376,6 +387,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       if (!alive) return;
       bump(bumpR);
       onHaptic('heavy');
+      onSound('total', 0, 0);
       if (!alive) return;
       // 5. the total, under the line, pulsing, held so it can be read
       setStage('total');
@@ -410,29 +422,33 @@ export interface LookProps {
   screenH: number;
   pace: number;
   artOf: ArtOf;
+  /** a strip (y, in the layer) left out of the dim and the rays: your bar, already there, lit through */
+  lit?: Lit;
 }
 
-type MomentProps = { hand: HandScore; to: Point; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void };
+export type Lit = { top: number; bottom: number };
+
+type MomentProps = { hand: HandScore; to: Point; lit?: Lit; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onSound: OnScoreSound; onLand: () => void; onDone: () => void };
 
 /** A cash out: Clickbait's shuffle and burn first (if it's one), then the moment */
 function HandMoment(p: MomentProps) {
   const { height: screenH } = useWindowDimensions();
   const [intro, setIntro] = useState(!!p.hand.clickbait);
-  if (intro) return <ClickbaitIntro hand={p.hand} screenW={p.screenW} screenH={screenH} pace={p.pace * (p.rush ? 1.6 : 1)} onDone={() => setIntro(false)} />;
+  if (intro) return <ClickbaitIntro hand={p.hand} lit={p.lit} screenW={p.screenW} screenH={screenH} pace={p.pace * (p.rush ? 1.6 : 1)} onDone={() => setIntro(false)} />;
   return <CashMoment {...p} />;
 }
 
-function CashMoment({ hand, to, screenW, rush, pace, artOf, onHaptic, onLand, onDone }: MomentProps) {
+function CashMoment({ hand, to, lit, screenW, rush, pace, artOf, onHaptic, onSound, onLand, onDone }: MomentProps) {
   const { height: screenH } = useWindowDimensions();
-  const m = useHandMoment(hand, rush, pace, onHaptic, onLand, onDone);
-  return <BurstLook m={m} hand={hand} to={to} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} />;
+  const m = useHandMoment(hand, rush, pace, onHaptic, onSound, onLand, onDone);
+  return <BurstLook m={m} hand={hand} to={to} lit={lit} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} />;
 }
 
 /**
  * Plays the queued hands one after another. `to`: the dopamine counter (window coords). onLand(hand): its
  * total reached the counter. (`from`, the tracker's cards, is still passed: the moment now plays mid-screen.)
  */
-export function HandScoreLayer({ queue, to, screenW, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; screenW: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
+export function HandScoreLayer({ queue, to, lit, screenW, pace = 1, artOf = () => undefined, onHaptic, onSound = () => {}, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; lit?: Lit; screenW: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onSound?: OnScoreSound; onLand: (h: HandScore) => void; onNext: () => void }) {
   const head = queue[0];
   const key = useRef(0);
   const last = useRef<HandScore | null>(null);
@@ -443,7 +459,7 @@ export function HandScoreLayer({ queue, to, screenW, pace = 1, artOf = () => und
   if (!head) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="hand-score-layer">
-      <HandMoment key={key.current} hand={head} to={to} screenW={screenW} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
+      <HandMoment key={key.current} hand={head} to={to} lit={lit} screenW={screenW} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onSound={onSound} onLand={() => onLand(head)} onDone={onNext} />
     </View>
   );
 }

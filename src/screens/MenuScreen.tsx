@@ -6,11 +6,11 @@ import { nightTarget, targetFor } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { HandScoreLayer, holdScoring } from '../components/HandScoreLayer';
+import { HandScoreLayer, holdScoring, Lit } from '../components/HandScoreLayer';
 import { LoadoutBar } from '../components/LoadoutBar';
 import { PICS } from '../components/postArt.generated';
 import { randomHand } from '../game/demoHand';
-import { HAPTIC_SFX, playSfx, playVoice } from '../audio/sound';
+import { playScoreSound, playSfx, playVoice } from '../audio/sound';
 import { picOwner } from '../game/postArt';
 import { cashOutCue } from '../game/voiceCues';
 import { HandScore } from '../game/hands';
@@ -56,6 +56,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [events, setEvents] = useState(openEvents !== undefined);
   // a random hand scoring, only to see how it looks (nothing saved, nothing paid)
   const [demo, setDemo] = useState<{ hand: HandScore; pics: Record<string, string>; friends: string[] } | null>(null);
+  // its bar's strip: the cash out leaves it lit, as at night
+  const [demoLit, setDemoLit] = useState<Lit | undefined>(undefined);
   const { width: W } = useWindowDimensions();
 
   // New run → (confirm if a run is in progress) → choose the difficulty → play
@@ -199,10 +201,12 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <HandScoreLayer
           queue={[demo.hand]}
           to={{ x: W / 2, y: insets.top + 20 }}
+          lit={demoLit}
           screenW={W}
           artOf={(id) => (demo.pics[id] ? PICS[demo.pics[id]] : undefined)}
           // its sounds as at night, and its girl's voice (jackpot: half of night 1's target), to try them out
-          onHaptic={(k) => playSfx(HAPTIC_SFX[k])}
+          onHaptic={() => {}}
+          onSound={playScoreSound}
           onLand={(h) => {
             playSfx('cashout');
             const posts = h.postIds.map((id) => ({ id, girl: demo.pics[id] ? picOwner(demo.pics[id])?.girl : undefined }));
@@ -214,7 +218,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       )}
       {/* its friends, in the bar as at night: they bounce as they fire; tap one for what it does */}
       {demo && (
-        <View style={[styles.demoBar, { top: insets.top + 8 }]} pointerEvents="box-none" testID="demo-friends">
+        <View style={[styles.demoBar, { top: insets.top + 8 }]} pointerEvents="box-none" testID="demo-friends" onLayout={(e) => setDemoLit({ top: e.nativeEvent.layout.y - 4, bottom: e.nativeEvent.layout.y + e.nativeEvent.layout.height + 4 })}>
           <LoadoutBar friends={demo.friends} objectSlots={0} />
         </View>
       )}
