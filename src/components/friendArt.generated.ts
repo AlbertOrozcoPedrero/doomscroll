@@ -1,0 +1,26 @@
+// Made by scripts/friend-panels.ts: don't edit.
+/** a friend's picture by alias: in colour (on), in black and white (off) */
+export const FRIEND_ART: Record<string, { on: number; off: number }> = {
+  'pets.seen.4': { on: require('../../assets/friend-panels/pets.seen.4.webp'), off: require('../../assets/friend-panels/pets.seen.4.off.webp') },
+  'fitness.seen.4': { on: require('../../assets/friend-panels/fitness.seen.4.webp'), off: require('../../assets/friend-panels/fitness.seen.4.off.webp') },
+  'food.seen.4': { on: require('../../assets/friend-panels/food.seen.4.webp'), off: require('../../assets/friend-panels/food.seen.4.off.webp') },
+  'travel.seen.4': { on: require('../../assets/friend-panels/travel.seen.4.webp'), off: require('../../assets/friend-panels/travel.seen.4.off.webp') },
+  'bw.seen.10': { on: require('../../assets/friend-panels/bw.seen.10.webp'), off: require('../../assets/friend-panels/bw.seen.10.off.webp') },
+  'bw.like.2': { on: require('../../assets/friend-panels/bw.rush.2.webp'), off: require('../../assets/friend-panels/bw.rush.2.off.webp') },
+  'sparkle.seen.10': { on: require('../../assets/friend-panels/sparkle.seen.10.webp'), off: require('../../assets/friend-panels/sparkle.seen.10.off.webp') },
+  'sparkle.like.2': { on: require('../../assets/friend-panels/sparkle.rush.2.webp'), off: require('../../assets/friend-panels/sparkle.rush.2.off.webp') },
+  'goldhour.seen.10': { on: require('../../assets/friend-panels/goldhour.seen.10.webp'), off: require('../../assets/friend-panels/goldhour.seen.10.off.webp') },
+  'goldhour.like.2': { on: require('../../assets/friend-panels/goldhour.rush.2.webp'), off: require('../../assets/friend-panels/goldhour.rush.2.off.webp') },
+  'hyped.seen.10': { on: require('../../assets/friend-panels/hyped.seen.10.webp'), off: require('../../assets/friend-panels/hyped.seen.10.off.webp') },
+  'hyped.like.2': { on: require('../../assets/friend-panels/hyped.rush.2.webp'), off: require('../../assets/friend-panels/hyped.rush.2.off.webp') },
+  'trending.seen.10': { on: require('../../assets/friend-panels/trending.seen.10.webp'), off: require('../../assets/friend-panels/trending.seen.10.off.webp') },
+  'trending.like.2': { on: require('../../assets/friend-panels/trending.rush.2.webp'), off: require('../../assets/friend-panels/trending.rush.2.off.webp') },
+  'viral.seen.10': { on: require('../../assets/friend-panels/viral.seen.10.webp'), off: require('../../assets/friend-panels/viral.seen.10.off.webp') },
+  'viral.like.2': { on: require('../../assets/friend-panels/viral.rush.2.webp'), off: require('../../assets/friend-panels/viral.rush.2.off.webp') },
+  'relatable.seen.10': { on: require('../../assets/friend-panels/relatable.seen.10.webp'), off: require('../../assets/friend-panels/relatable.seen.10.off.webp') },
+  'relatable.like.2': { on: require('../../assets/friend-panels/relatable.rush.2.webp'), off: require('../../assets/friend-panels/relatable.rush.2.off.webp') },
+  'motivation.seen.10': { on: require('../../assets/friend-panels/motivation.seen.10.webp'), off: require('../../assets/friend-panels/motivation.seen.10.off.webp') },
+  'motivation.like.2': { on: require('../../assets/friend-panels/motivation.rush.2.webp'), off: require('../../assets/friend-panels/motivation.rush.2.off.webp') },
+  'duet.seen.10': { on: require('../../assets/friend-panels/duet.seen.10.webp'), off: require('../../assets/friend-panels/duet.seen.10.off.webp') },
+  'duet.like.2': { on: require('../../assets/friend-panels/duet.rush.2.webp'), off: require('../../assets/friend-panels/duet.rush.2.off.webp') },
+};

@@ -46,6 +46,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'coach said hit harder. coach regrets it 🥊',
     // 20 last-rep close-up, biting her lip
     'last rep face. don\'t look. ok, look',
+    // 21 stadium stair sprints at dawn
+    'stairs: 0. me: 1. again tomorrow',
+    // 22 mirror form check, wink
+    'checking my form. you were checking something else',
+    // 23 arm-wrestling a bodybuilder
+    'he said "go easy on me." i did not',
+    // 24 flat on the mat after a workout
+    'dead. tell my shaker i loved it',
   ],
   kaede: [
     // 1 basketball dunk attempt
@@ -88,6 +96,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'your ball. loser buys dinner 🏀',
     // 20 muddy rugby grin in the rain
     'we won. i\'m keeping the mud as a trophy',
+    // 21 spinning the ball at the free-throw line
+    'free throw. nothing but net. obviously',
+    // 22 cooler shower after a win
+    'WE WON. also i am sticky',
+    // 23 sprint blocks under floodlights
+    'set. go. don\'t blink',
+    // 24 ping-pong stare-down
+    '21-0 is a normal score. ask anyone',
   ],
   nia: [
     // 1 surfing a curling wave
@@ -130,6 +146,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'rappelling down a waterfall. totally normal tuesday',
     // 20 ridge run in silhouette, headlamp
     'ultra run, km 60. legs gone, vibes immaculate',
+    // 21 sandboarding on a dune
+    'trust me, it\'s like snowboarding but hotter',
+    // 22 splashing you from her kayak
+    'you\'re wet anyway. relax',
+    // 23 night trail run with fireflies
+    'lost the trail. found fireflies',
+    // 24 rope bridge over a jungle gorge
+    'trust me, it\'s totally safe. mostly',
   ],
   rin: [
     // 1 rooftop yoga at sunrise
@@ -172,6 +196,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'sit. breathe. do not check your phone (says me, on my phone)',
     // 20 on top of a parkour wall at dusk
     'the wall was tall. i was taller',
+    // 21 cartwheel on a forest trail
+    'gravity is a suggestion',
+    // 22 whisking matcha after training
+    'the best part of training is after',
+    // 23 balance pose over rice terraces
+    'found a quiet spot. stayed an hour',
   ],
   // pets
   hana: [
@@ -215,6 +245,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'you opened ONE can and now you have two best friends',
     // 20 cat yoga, both cats in the way
     'cat yoga: they do nothing, i do everything',
+    // 21 Mochi asleep in her beanie
+    'that was my hat. it is his hat now',
+    // 22 Sumi on top of the bookshelf
+    'she will come down when she decides',
+    // 23 cats fighting over one sunbeam
+    'one sunbeam. two cats. zero peace',
+    // 24 cats in the knitting yarn
+    'knitting update: there is no scarf',
   ],
   sol: [
     // 1 bite suit, Malinois leaping
@@ -257,6 +295,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'and... out. clean release. good boy 🧡',
     // 20 sunset beach run with five dogs
     'sunset run with the pack. best office in the world',
+    // 21 seven dogs in a down-stay at sunrise
+    'six out of seven. we\'ll get there, Biscuit',
+    // 22 asleep under a pile of dogs
+    'nap time is also training. trust me',
+    // 23 teaching you to heel in the park
+    'see? he\'s watching you now. good job',
+    // 24 Taco kisses her cheek
+    'he ignores every command. except this one',
   ],
   yara: [
     // 1 Churro in a dragon costume
@@ -299,6 +345,18 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'mocha\'s first snow. he\'s thinking about it ❄️',
     // 20 movie night with all five
     'movie night with the whole gang. duchess picked the film',
+    // 21 board game with the pets
+    'Churro rolled a 6. Mocha demands a recount',
+    // 22 the rats raid the cookie jar
+    'caught red-pawed. they\'re not even sorry',
+    // 23 rats in her hair
+    'my two favourite hair accessories',
+    // 24 tiny restaurant date for the rats
+    'table for two. the chef is nervous',
+    // 25 rat zoomies on the bed
+    'zoomies at midnight. nobody sleeps',
+    // 26 cardboard rocket with the rats
+    'mission control to Pepper: you are cleared for snacks',
   ],
   pip: [
     // 1 Mango and Kiwi cuddled on her shoulder
@@ -341,6 +399,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'duet practice. kiwi is the better singer, honestly 🎶',
     // 20 Halloween pumpkin with Mango and Kiwi
     'spooky birds have entered the chat 🎃',
+    // 21 picnic, birds on her arm
+    'picnic for four. i got one bite',
+    // 22 Mango versus the mirror
+    'he thinks there\'s another Mango. there isn\'t. one is plenty',
+    // 23 Kiwi on her head, cross-eyed
+    'hat status: alive',
   ],
   // food
   mei: [
@@ -384,6 +448,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'konbini haul at 3 a.m. this is self-care',
     // 20 POV: strawberry daifuku
     'open wide. it\'s strawberry. trust me 🍓',
+    // 21 candied strawberry skewer in neon
+    'tanghulu. 9/10. the crack is everything',
+    // 22 konbini fridge reflection
+    'dinner. don\'t judge me',
+    // 23 sizzling dumpling plate
+    'lacy bottoms. this is the one',
   ],
   bianca: [
     // 1 wood-fired pizza out of the oven
@@ -426,6 +496,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'it wobbles because it\'s happy 💕',
     // 20 pineapple on pizza outrage
     'who let him in. WHO. 🍍❌',
+    // 21 tasting the sauce, eyes closed
+    'needs basil. no. it\'s perfect. i am perfect',
+    // 22 presenting a giant cake
+    'nobody leaves until it\'s gone',
+    // 23 picnic in a lemon grove
+    'lunch under the lemons. you\'re invited',
+    // 24 pink tagliatelle from above
+    'i made enough for six. or for me',
   ],
   lulu: [
     // 1 reaching for the top of a macaron tower
@@ -468,6 +546,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'winter market churros. cold hands, warm heart',
     // 20 café notebook and red velvet from above
     'the list is now 301 cafés. it only grows',
+    // 21 staring up at a tiered cake
+    'i\'m not crying. it\'s just so beautiful',
+    // 22 crêpe at a night café window
+    'one more stop on the list ❄️',
+    // 23 fighting over the last strawberry
+    'the last strawberry is MINE',
   ],
   ama: [
     // 1 shaking a cocktail behind a pink-lit bar, sliders on the counter
@@ -510,6 +594,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'spritz o\'clock at sea. the oysters agree',
     // 20 Christmas punch selfie
     'my holiday punch recipe is classified. the wink is free',
+    // 21 blowing out a flaming shot
+    'make a wish first',
+    // 22 rooftop bar at night
+    'friday rush. i love it here',
+    // 23 midnight toast on the bar
+    'to us 🥂',
+    // 24 piano bar, raspberry cocktail
+    'slow song, strong drink',
   ],
   // travel
   lena: [
@@ -553,6 +645,14 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'slept in a room made of ice. would freeze again',
     // 20 on the Trolltunga ledge
     'trolltunga. 10 hours of hiking for this one step',
+    // 21 train window reflection
+    'the slow train is the best train',
+    // 22 arms out over a glacier valley
+    'made it. the chocolate didn\'t',
+    // 23 a Highland cow steals her lunch
+    'he wanted the cheese one',
+    // 24 hot spring under the stars
+    'snow in my hair. warm everywhere else',
   ],
   marisol: [
     // 1 diving off a Maldives bungalow deck
@@ -595,6 +695,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'the water glows blue in here. so do i 💙',
     // 20 Sarakiniko white rocks, Milos
     'sarakiniko looks like the moon, but with better swimwear',
+    // 21 float selfie in a lagoon
+    'floating. thinking about you. jk. floating',
+    // 22 cliff jump in Croatia
+    'first in. always 💙',
+    // 23 blue-hour walk out of the sea in Bali
+    'meet me at the bar? 😉',
   ],
   juno: [
     // 1 New York rooftop at blue hour
@@ -637,6 +743,12 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'the L at night. loud, rattly, perfect',
     // 20 Sydney ferry, Opera House
     'sydney ferry, opera house, perfect light. i\'m never leaving',
+    // 21 Seoul observation deck at night
+    'found the view. you\'re welcome',
+    // 22 peeking out from behind her camera
+    'caught you',
+    // 23 pigeons burst around her in Venice
+    'i came for the photo. the pigeons came for me',
   ],
   priya: [
     // 1 Petra's Treasury through the canyon
@@ -679,5 +791,13 @@ export const GIRL_CAPTIONS: Record<string, string[]> = {
     'iguazu falls. soaked, deafened, completely in love 🌈',
     // 20 sketch of the Library of Celsus, Ephesus
     'the library of celsus. imagine the late fees',
+    // 21 sketching the Leshan Buddha
+    'how do you sketch something this big? slowly',
+    // 22 sketching tiles in Isfahan
+    'every tile is different. i checked',
+    // 23 the Alhambra reflected at blue hour
+    'i read about this place for years',
+    // 24 the Registan in Samarkand
+    'got lost twice. worth it both times',
   ],
 };
