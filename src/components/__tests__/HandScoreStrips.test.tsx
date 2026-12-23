@@ -1,5 +1,6 @@
 /** The manga strips look: friends over posts; the ones a hand sets off in colour, the rest black and white. */
 import { act, render, screen } from '@testing-library/react-native';
+import { useFriendPulse } from '../../state/friendPulse';
 import { HandScoreLayer, holdScoring } from '../HandScoreLayer';
 import { firingFriends, stripWidths } from '../HandScoreStrips';
 import { CardStep, HandScore } from '../../game/hands';
@@ -31,7 +32,10 @@ it('plays the hand: the friends that fire in colour, the others off, to the tota
   expect([...firingFriends(hand)]).toEqual(['pets.seen.4']);
   const onLand = jest.fn();
   const onNext = jest.fn();
+  const asked = useFriendPulse.getState().asked;
   await render(<HandScoreLayer look="strips" friends={['pets.seen.4', 'food.seen.4']} queue={[hand]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={onLand} onNext={onNext} />);
+  // the bar's avatars measure where they are now (it moves during a night's intro)
+  expect(useFriendPulse.getState().asked).toBe(asked + 1);
   await act(async () => void jest.advanceTimersByTime(120));
   expect(screen.getByTestId('hand-score-friend-pets.seen.4-on')).toBeTruthy();
   expect(screen.getByTestId('hand-score-friend-food.seen.4-off')).toBeTruthy();

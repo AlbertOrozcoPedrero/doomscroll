@@ -114,11 +114,11 @@ describe('NightScreen interactions', () => {
       const n = store.getState().night;
       store.setState({ night: { ...n, ended: 'asleep', hands: [...(n.hands ?? []), hand] }, phase: 'outro-asleep' });
     });
-    expect(screen.getByTestId('hand-score')).toBeTruthy();
+    expect(screen.getByTestId('hand-score-layer')).toBeTruthy();
     expect(screen.queryByTestId('outro-block')).toBeNull(); // still the night, not the outro
     // once it has landed, she falls asleep
-    for (let i = 0; i < 60 && screen.queryByTestId('hand-score'); i++) await settle();
-    expect(screen.queryByTestId('hand-score')).toBeNull();
+    for (let i = 0; i < 60 && screen.queryByTestId('hand-score-layer'); i++) await settle();
+    expect(screen.queryByTestId('hand-score-layer')).toBeNull();
     expect(screen.getByTestId('outro-block')).toBeTruthy();
   });
 
@@ -161,7 +161,7 @@ describe('NightScreen interactions', () => {
     await act(async () => {
       store.getState().swipe();
     });
-    for (let i = 0; i < 60 && screen.queryByTestId('hand-score'); i++) await settle();
+    for (let i = 0; i < 60 && screen.queryByTestId('hand-score-layer'); i++) await settle();
     await act(async () => {
       store.getState().outroDone();
     });

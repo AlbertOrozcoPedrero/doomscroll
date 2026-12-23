@@ -9,7 +9,6 @@ import { NightState, Post, SaveData, TypeId } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
-import { handDuration } from '../../components/HandScoreLayer';
 
 jest.useFakeTimers();
 
@@ -150,14 +149,16 @@ describe('the scoring moment', () => {
     await likeAll(store, FULL);
     const h = store.getState().night.hands![0];
     expect(h).toMatchObject({ id: 'full', points: 20, mult: 5, total: 100 });
+    // (a beat, then the strips are on)
+    await act(async () => void jest.advanceTimersByTime(120));
     expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
     expect(textOf('hud-earned')).toBe('0');
-    let named = false;
-    for (let t = 0; t < handDuration(h) + 400; t += 40) {
+    let early = false;
+    for (let t = 0; t < 30000 && screen.queryByTestId('hand-score-layer'); t += 40) {
+      if (textOf('hud-earned') !== '0') early = true;
       await act(async () => void jest.advanceTimersByTime(40));
-      if (screen.queryByTestId('hand-score-streak-tag-0')) named = named || textOf('hand-score-tag-0').includes('Full');
     }
-    expect(named).toBe(true);
+    expect(early).toBe(false);
     expect(screen.queryByTestId('hand-score-layer')).toBeNull();
     expect(textOf('hud-earned')).toBe('100');
   });
@@ -170,6 +171,8 @@ describe('the scoring moment', () => {
     await likeAll(store, FULL);
     expect(store.getState().night.ended).toBe('hands');
     expect(store.getState().phase).toBe('outro-asleep');
+    // (a beat, then the strips are on)
+    await act(async () => void jest.advanceTimersByTime(120));
     expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
     let sawEndWhilePlaying = false;
     for (let t = 0; t < 12000; t += 40) {

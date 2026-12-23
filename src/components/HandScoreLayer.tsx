@@ -406,7 +406,7 @@ export interface LookProps {
 
 export type Lit = { top: number; bottom: number };
 
-/** `burst`: the cards in a row, the one scoring in the middle. `strips`: two manga strips, friends over posts (being tried out in the menu's random hand) */
+/** `burst`: the cards in a row, the one scoring in the middle. `strips`: two manga strips, friends over posts (what the game plays: nights and the menu's random hand) */
 export type ScoreLook = 'burst' | 'strips';
 
 export type MomentProps = { look?: ScoreLook; /** your bar's friends, in order (`strips` draws them) */ friends?: string[]; hand: HandScore; to: Point; lit?: Lit; origin?: Point; speech?: (h: HandScore) => VoiceCue | null; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void };

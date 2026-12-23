@@ -303,6 +303,11 @@ function Item(p: {
     const id = p.pulseId;
     if (id) ref.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => w > 0 && useFriendPulse.getState().place(id, { x, y, w, h }));
   };
+  const asked = useFriendPulse((s) => s.asked);
+  useEffect(() => {
+    if (asked) placeMe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked]);
   const pop = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
   useEffect(() => {

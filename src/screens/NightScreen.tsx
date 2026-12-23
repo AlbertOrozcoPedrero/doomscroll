@@ -586,6 +586,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       </BedroomStage>
       {/* a pot cashing out (over the stage, so the last like's cash out shows during the outro too) */}
       <HandScoreLayer
+        look="strips"
+        friends={save.friends}
         queue={handQ}
         from={handFrom}
         to={handTo}

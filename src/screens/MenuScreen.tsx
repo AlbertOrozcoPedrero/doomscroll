@@ -201,7 +201,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       )}
       {demo && (
         <HandScoreLayer
-          // (trying out the manga strips here; the nights still have the row of cards)
           look="strips"
           friends={demo.friends}
           queue={[demo.hand]}

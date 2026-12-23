@@ -1,5 +1,5 @@
 /**
- * A scoring hand as two manga strips (HandScoreLayer `look="strips"`; for now only the menu's random hand): your
+ * A scoring hand as two manga strips (HandScoreLayer `look="strips"`: the nights and the menu's random hand): your
  * friends on top, the hand's posts at the bottom, the score between them.
  *   1. the friends' avatars grow out of your bar into tall panels: the ones this hand sets off big and in colour, the
  *      rest small and black and white; the posts come up from below
@@ -57,10 +57,11 @@ type Num = { key: number; text: string; to: CardStep['to']; from: Point; rise: n
 
 type Props = MomentProps & { screenH: number };
 
-/** (a beat first: where the friends' avatars are in the bar is measured as it shows) */
+/** (a beat first: where the friends' avatars are in the bar is measured now) */
 export function StripMoment(p: Props) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    useFriendPulse.getState().remeasure();
     const t = setTimeout(() => setReady(true), 80);
     return () => clearTimeout(t);
   }, []);
