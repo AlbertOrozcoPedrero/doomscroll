@@ -27,18 +27,18 @@ describe('locations', () => {
     const bus = LOCATION_MAP.bus;
     const keep = bus.mutations;
     bus.mutations = [
-      { id: 'test-likes', description: '+1 like, harder targets', balance: (b) => ({ ...b, start: { ...b.start, likes: b.start.likes + 1 }, target: { ...b.target, mult: b.target.mult * 2 } }) },
+      { id: 'test-likes', description: '+1 hand, harder targets', balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 }, target: { ...b.target, mult: b.target.mult * 2 } }) },
       { id: 'test-hook', description: 'sleepier', hooks: { sleepMult: 1.5 } },
     ];
     try {
       const save = { ...newSave(7), location: 'bus' as const };
       const b = runBalance(save);
-      expect(b.start.likes).toBe(getBalance('normal').start.likes + 1);
+      expect(b.start.hands).toBe(getBalance('normal').start.hands + 1);
       expect(nightTarget(save, 3)).toBeGreaterThan(nightTarget({ ...save, location: 'bed' }, 3));
       const ctx = ctxFromSave(save);
       expect(ctx.b).toBe(b);
       expect(ctx.hooks[0]).toMatchObject({ sleepMult: 1.5, label: 'Bus' });
-      expect(startNight(save).likesLeft).toBe(startNight({ ...save, location: 'bed' }).likesLeft + 1);
+      expect(startNight(save).handsLeft).toBe(startNight({ ...save, location: 'bed' }).handsLeft + 1);
     } finally {
       bus.mutations = keep;
     }

@@ -1,6 +1,6 @@
 /**
  * When the girls speak in the night, and who (decided with the user, 2026-12-20):
- *  - a cash out: the girl with the most posts in that pot says her `win` line, or `jackpot` when that one cash out is
+ *  - a hand scores: the girl with the most posts in it says her `win` line, or `jackpot` when that one cash out is
  *    worth at least half tonight's target; a jackpot always speaks, a plain win only if no girl spoke for a while.
  * Nothing is heard: the game has no sound for now (removed 2026-12-23; the clips and their player are in git history).
  */

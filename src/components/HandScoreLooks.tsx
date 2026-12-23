@@ -5,20 +5,23 @@
  * its like and its layers and friends push the chips or the Mult, and the result follows; the total lands with a ring.
  */
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polygon } from 'react-native-svg';
-import { handRuns, HandScore, multText } from '../game/hands';
+import { HAND_NAMES, handRuns, HandScore, multText } from '../game/hands';
 import { TYPE_MAP } from '../game/content';
 import type { TypeId } from '../game/types';
 import { short } from '../theme';
 import { Brain, TypeIcon } from './Icons';
 import { FONT, OutlinedText } from './AnimeText';
 import { LayerIcons } from './PostLook';
-import { BurningIcon, GROW_MS } from './BurningIcon';
 import { suitColor } from './HandChips';
 import { LikeBadge, Thumb } from './HandTracker';
-import { RANK_COLOR, handTiming, Lit, LookProps, Moment, Point, useSlowHold } from './HandScoreLayer';
+import { RANK_COLOR, Lit, LookProps, Moment, Point, Speaker, Tag, useSlowHold } from './HandScoreLayer';
+import { useFriendPulse } from '../state/friendPulse';
+import { CHIBI } from './chibis';
+import { SpeechBubble } from './SpeechBubble';
+import type { GiftGirl } from '../game/giftShop';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -27,7 +30,7 @@ function handColors(t: TypeId): [string, string] {
   const c = TYPE_MAP[t].colors[0];
   return [c[1] ?? c[0], c[0]];
 }
-const label = (h: HandScore) => (h.by === 'clickbait' ? 'CLICKBAIT!' : 'CASH OUT!');
+const label = (h: HandScore) => `${HAND_NAMES[h.id].toUpperCase()}${h.id === 'none' ? '' : '!'}`;
 
 /** a looping 0 → 1 (still in tests) */
 function useSpin(ms: number) {
@@ -140,6 +143,24 @@ function Flyer({ m, hand, from, to }: { m: Moment; hand: HandScore; from: Point;
   );
 }
 
+/** The pot's girl saying her line: her chibi pops up bottom left, her words in a burst up and to her right */
+export function SpeakerLook({ sp, screenW, screenH }: { sp: Speaker | null; screenW: number; screenH: number }) {
+  if (!sp) return null;
+  const art = CHIBI[sp.girl as GiftGirl]?.[sp.mood];
+  if (!art) return null;
+  const box = Math.round(Math.min(screenW * 0.42, screenH * 0.28));
+  // her words: a burst up and to the right of her, a little over her (it is drawn on top of her)
+  const bubbleLeft = 8 + Math.round(box * 0.55);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="hand-score-speaker">
+      <Animated.View style={[s.chibi, { width: box, height: box, opacity: sp.v.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: sp.v.interpolate({ inputRange: [0, 1], outputRange: [box * 0.4, 0] }) }, { scale: sp.v.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }]}>
+        <Image source={art} style={{ width: box, height: box }} resizeMode="contain" testID={`hand-score-chibi-${sp.girl}-${sp.mood}`} />
+      </Animated.View>
+      <SpeechBubble text={sp.en} shout={sp.mood === 'jackpot'} v={sp.v} left={bubbleLeft} bottom={24 + Math.round(box * 0.74)} maxWidth={screenW - bubbleLeft - 8} testID="hand-score-line" />
+    </View>
+  );
+}
+
 /** the dim behind, fading out as the total flies */
 /** the dim over the screen; `lit`: a strip left out of it (your bar, lit through) */
 function Dim({ m, lit, color = 'rgba(8,6,16,0.55)' }: { m: Moment; lit?: Lit; color?: string }) {
@@ -187,10 +208,12 @@ const BURST_CARD = 100;
 /** a card resolving: how much bigger it gets in the middle */
 const LIFT_SCALE = 1.9;
 /** the number flying into the line: its font (it starts at its card's size) */
-const FLY_FONT = 20;
+/** the tags' colours: dopamine (blue), the Rush (red) */
+const TAG_BLUE = '#1f8bff';
+const TAG_RED = '#ff3b55';
 
 /** The friends that fire in this cash out (in the order they first fire), as faces; the one firing now is big and lit */
-export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: LookProps) {
+export function BurstLook({ m, hand, to, lit, origin, screenW, screenH, pace, artOf }: LookProps) {
   const hold = useSlowHold();
   const { dim, slide, hop, name, total, fly, rank, stage } = m;
   const runs = handRuns(hand);
@@ -201,8 +224,6 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
   // a card's dopamine number, in its middle
   const numFont = Math.max(14, Math.round(w * 0.3));
   const h = Math.round(w * 1.4);
-  // (a layer's burn: as long as its wait, at the hand's speed)
-  const burnMs = handTiming(hand).burn / m.speed.current;
   const stepW = w + BURST_GAP;
   // the stacks: one per streak, its cards peeking out above its first (up, not sideways: a stack takes one card's
   // place in the row, so nothing moves under a card as the stacks before it unfold)
@@ -222,6 +243,13 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w]);
   const left0 = screenW / 2 - w / 2;
+  // a card scoring: a quick pop and a wobble (Balatro's juice)
+  const cardShake = (k: number) => [
+    { scale: m.shake[k].interpolate({ inputRange: [0, 0.2, 1], outputRange: [1, 1.08, 1] }) },
+    { rotate: m.shake[k].interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-5deg', '4deg', '-2deg', '0deg'] }) },
+  ];
+  // your friends' avatars in the bar (window coords), and where this layer is (its tags go under them)
+  const friendsAt = useFriendPulse((st) => st.at);
   const fan = (_k: number) => 0;
   const fanY = (_k: number) => 0;
   const rowTop = Math.round(screenH * 0.42 - h / 2);
@@ -244,29 +272,27 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
   const bigW = Math.round(w * LIFT_SCALE);
   const bigH = Math.round(h * LIFT_SCALE);
   /**
-   * A layer's or a streak's step, popping out in the middle of a `cw` × `ch` box (a card up in the spotlight, or a
-   * stack): "×2" (`numPx`) over "Rush"; a streak's with what made it ("Streak ×3") over it. Then it flies to the line.
+   * A step's tag (as in Balatro): a rounded box, blue for dopamine, red for the Rush, popping in over the card (or
+   * under a friend's avatar) and fading as the next step comes; the hand's kind says its name ("Triple") above it.
    */
-  const stepPop = (k: number, cw: number, ch: number, numPx: number) => {
-    const p = m.friendPop!;
-    return (
-      <Animated.View
-        key={`n-${p.key}`}
-        pointerEvents="none"
-        style={[s.resolveWrap, { width: cw, height: ch }, { opacity: p.v.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 1] }), transform: [{ scale: p.v.interpolate({ inputRange: [0, 0.45, 0.75, 1], outputRange: [0.3, 1.2, 0.97, 1] }) }] }]}
-        testID={`hand-score-layer-pop-${k}`}
-      >
-        {p.who.kind === 'streak' && (
-          <View style={[s.streakTag, { backgroundColor: suitColor(hand.types[runOf[k]]) }]} testID={`hand-score-streak-tag-${k}`}>
-            <TypeIcon type={hand.types[runOf[k]]} size={Math.round(numPx * 0.36)} strokeWidth={2.6} />
-            <Text style={[s.streakTagText, { fontSize: Math.round(numPx * 0.36) }]} numberOfLines={1}>{`Streak ×${p.who.length}`}</Text>
-          </View>
-        )}
-        <OutlinedText style={[s.layerNum, { fontSize: numPx, color: p.text.endsWith('Rush') ? '#ff8aa0' : '#ffd23f' }]} stroke={3.5} numberOfLines={1}>{p.text.slice(0, p.text.lastIndexOf(' '))}</OutlinedText>
-        <OutlinedText style={[s.layerUnit, { fontSize: Math.round(numPx * 0.4) }]} stroke={2.5} numberOfLines={1}>{p.text.slice(p.text.lastIndexOf(' ') + 1)}</OutlinedText>
-      </Animated.View>
-    );
-  };
+  const tagView = (t: Tag, testID: string) => (
+    <Animated.View
+      key={t.key}
+      pointerEvents="none"
+      style={[s.tagWrap, { opacity: t.v.interpolate({ inputRange: [0, 0.08, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: t.v.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }, { scale: t.v.interpolate({ inputRange: [0, 0.1, 0.2, 1], outputRange: [0.5, 1.15, 1, 1] }) }] }]}
+      testID={testID}
+    >
+      {t.kind !== undefined && (
+        <View style={[s.streakTag, { backgroundColor: suitColor(hand.types[runOf[t.k]]) }]} testID={`hand-score-streak-tag-${t.k}`}>
+          <TypeIcon type={hand.types[runOf[t.k]]} size={13} strokeWidth={2.6} />
+          <Text style={[s.streakTagText, { fontSize: 13 }]} numberOfLines={1}>{t.kind}</Text>
+        </View>
+      )}
+      <View style={[s.tag, { backgroundColor: t.to === 'chips' ? TAG_BLUE : TAG_RED }]}>
+        <OutlinedText style={s.tagText} stroke={2.5} numberOfLines={1}>{t.text}</OutlinedText>
+      </View>
+    </Animated.View>
+  );
   /** a card's face: its picture, its layers, its like's heart, its numbers (`big`: the one resolving, in the middle) */
   const body = (k: number, id: string, big: boolean) => {
     const cw = big ? bigW : w;
@@ -283,15 +309,9 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
                 card={{ type: hand.types[runOf[k]], rarity: hand.postLayers?.[k]?.rarity ?? 'common', filter: hand.postLayers?.[k]?.filter, seal: hand.postLayers?.[k]?.seal }}
                 size={Math.max(12, Math.round(cw * 0.17))}
                 top
-                burnt={[...(m.burnt[k] ?? []), ...(m.resolving?.k === k ? [m.resolving.part.layer] : [])]}
+                shake={m.layerShake?.k === k ? m.layerShake : undefined}
                 testID={big ? `hand-score-big-${k}` : `hand-score-card-${k}`}
               />
-              {/* the layer resolving: its icon big in the middle of the card, then it burns (Skia) */}
-              {m.resolving?.k === k && (
-                <View pointerEvents="none" style={[s.resolveWrap, { width: cw, height: ch }]}>
-                  <BurningIcon key={m.resolving.key} part={m.resolving.part} size={Math.round(cw * 0.5)} burning={m.resolving.phase === 'burn'} burnMs={burnMs} growMs={GROW_MS / m.speed.current} />
-                </View>
-              )}
               {!big && <View style={[s.runLine, { width: cw, top: ch + 8, backgroundColor: suitColor(runs[runOf[k]].type) }]} />}
               {/* the like that cashed it out: its heart */}
               {hand.liked[k] && (
@@ -310,29 +330,6 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
                     ),
                   )}
                 </View>
-              )}
-              {/* a layer's step: what it does pops out of its icon as it burns, in the card's middle; then it flies */}
-              {big && m.friendPop?.k === k && m.friendPop.who.kind === 'layer' && stepPop(k, cw, ch, Math.round(cw * 0.3))}
-              {/* a friend's step: a callout over the card, who did it and what */}
-              {big && m.friendPop?.k === k && m.friendPop.who.kind === 'friend' && (
-                <Animated.View
-                  key={m.friendPop.key}
-                  pointerEvents="none"
-                  style={[s.callout, { bottom: ch + 14, width: Math.max(220, cw * 1.6), left: (cw - Math.max(220, cw * 1.6)) / 2 }, { opacity: m.friendPop.v.interpolate({ inputRange: [0, 0.12, 0.85, 1], outputRange: [0, 1, 1, 0] }), transform: [{ scale: m.friendPop.v.interpolate({ inputRange: [0, 0.12, 0.2, 1], outputRange: [0.6, 1.12, 1, 1] }) }] }]}
-                  testID={`hand-score-friend-${k}`}
-                >
-                  <View style={s.calloutWho}>
-                    {m.friendPop.who.kind === 'friend' && (
-                      <View style={s.calloutFace}>
-                        <Text style={{ fontSize: 20 }}>{m.friendPop.who.emoji}</Text>
-                      </View>
-                    )}
-                    <Text style={s.calloutName} numberOfLines={1} testID="hand-score-who">
-                      {m.friendPop.who.name}
-                    </Text>
-                  </View>
-                  <OutlinedText style={[s.calloutText, { color: m.friendPop.text.endsWith('Rush') ? '#ff8aa0' : '#ffd23f' }]} stroke={3} numberOfLines={1}>{m.friendPop.text}</OutlinedText>
-                </Animated.View>
               )}
       </>
     );
@@ -377,6 +374,7 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
                     // (in its stack: peeking out above the one in front)
                     { translateY: m.open[m.groupOf[k]].interpolate({ inputRange: [0, 1], outputRange: [-Math.min(k - m.firstOf[m.groupOf[k]], 2) * peek, 0] }) },
                     { rotate: spin },
+                    ...cardShake(k),
                     // the cards behind in a stack lean a little; straight once it unfolds
                     { rotate: m.open[m.groupOf[k]].interpolate({ inputRange: [0, 1], outputRange: [`${Math.min(k - m.firstOf[m.groupOf[k]], 2) * 4}deg`, '0deg'] }) },
                   ],
@@ -403,12 +401,6 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
             </Fragment>
           );
         })}
-        {/* a streak's Rush, out of its stack in the middle (before it fans out) */}
-        {m.friendPop?.who.kind === 'streak' && m.focus === null && (
-          <View pointerEvents="none" style={{ position: 'absolute', left: screenW / 2 - w, top: rowTop, zIndex: 20 }}>
-            {stepPop(m.friendPop.k, w * 2, h, Math.round(w * 0.45))}
-          </View>
-        )}
         {/* the card resolving: drawn big (its own size, sharp), out of the hand in the middle, with a shadow; it
             comes from its place and goes back to it (only shrinking it there: no blur) */}
         {m.focus !== null && (
@@ -426,6 +418,7 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
                   { scale: m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [w / bigW, 1] }) },
                   // its tilt in the fan at its place, straight in the middle (no snap as it leaves or lands)
                   { rotate: m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [`${fan(m.focus) * 7}deg`, '0deg'] }) },
+                  ...cardShake(m.focus),
                 ],
               },
             ]}
@@ -438,7 +431,7 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
       </View>
       {/* the name: a sticker stamped on, top left of the row (out of the way while a card is up) */}
       <Animated.View pointerEvents="none" style={[s.sticker, { bottom: screenH - bandTop + 10, opacity: Animated.multiply(Animated.multiply(name, out), m.focus !== null ? m.lift[m.focus].interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1), transform: [{ scale: name.interpolate({ inputRange: [0, 1], outputRange: [1.8, 1] }) }, { rotate: '-5deg' }] }]}>
-        <OutlinedText style={[s.stickerText, { fontSize: nameSize, color: RANK_COLOR[rank] }]} stroke={3} ink="#1a1030" testID={`hand-score-name-${hand.by}`}>
+        <OutlinedText style={[s.stickerText, { fontSize: nameSize, color: RANK_COLOR[rank] }]} stroke={3} ink="#1a1030" testID={`hand-score-name-${hand.id}`}>
           {label(hand)}
         </OutlinedText>
       </Animated.View>
@@ -451,49 +444,27 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
         </>
       )}
       <LiveMath m={m} hand={hand} top={mathTop} screenW={screenW} onResult={setResultAt} />
-      {/* a card's number flying into the line (from the card up in the middle, or from its place in the hand) */}
-      {m.flying &&
+      {/* the step landing now: its tag over the card scoring (up in the spotlight, or in the row's middle), or under
+          its friend's avatar in your bar */}
+      {m.tag &&
         (() => {
-          const f = m.flying;
-          const up = m.focus === f.k;
-          const bigTop = rowTop + h / 2 - bigH / 2 - h * 0.15;
-          // from the card's middle (up in the spotlight, or in the row's middle)
-          const from = up ? { x: screenW / 2, y: bigTop + bigH / 2 } : { x: screenW / 2, y: rowTop + fanY(f.k) + h / 2 };
-          // (it starts the size it was on the card: its own dopamine, or a step's pop)
-          const startScale = (f.pop ? (up ? Math.round(bigW * 0.3) : Math.round(w * 0.45)) : up ? numFont * LIFT_SCALE : numFont) / FLY_FONT;
-          const color = f.kind === 'n' ? '#ff8aa0' : f.pop ? '#ffd23f' : undefined;
-          const at = aim[f.kind];
+          const t = m.tag;
+          const friendAt = t.friend ? friendsAt[t.friend] : undefined;
+          if (t.friend && friendAt && origin) {
+            return (
+              <View pointerEvents="none" style={[s.tagAt, { left: friendAt.x - origin.x + friendAt.w / 2 - 80, top: friendAt.y - origin.y + friendAt.h + 4 }]}>
+                {tagView(t, 'hand-score-friend-tag')}
+              </View>
+            );
+          }
+          const cardTop = m.focus === t.k ? rowTop + h / 2 - bigH / 2 - h * 0.15 : rowTop + fanY(t.k);
           return (
-            <Animated.View
-              key={f.key}
-              pointerEvents="none"
-              style={[
-                s.flyNum,
-                {
-                  left: -40,
-                  top: -Math.round(FLY_FONT * 0.65),
-                  transform: [
-                    { translateX: f.v.interpolate({ inputRange: [0, 1], outputRange: [from.x, at.x] }) },
-                    { translateY: f.v.interpolate({ inputRange: [0, 1], outputRange: [from.y, at.y] }) },
-                    { scale: f.v.interpolate({ inputRange: [0, 1], outputRange: [startScale, 0.8] }) },
-                  ],
-                },
-              ]}
-              testID="hand-score-flying"
-            >
-              <OutlinedText style={[s.likePop, s.seenNum, { fontSize: FLY_FONT }, color ? { color } : null]} stroke={2.5} numberOfLines={1}>{f.text}</OutlinedText>
-            </Animated.View>
+            <View pointerEvents="none" style={[s.tagAt, { left: screenW / 2 - 80, bottom: screenH - cardTop + 6 }]}>
+              {tagView(t, t.friend ? 'hand-score-friend-tag' : `hand-score-tag-${t.k}`)}
+            </View>
           );
         })()}
-      {/* a "+X" rising a little over the chips or the Mult as it goes up (not up into the cards) */}
-      {m.rises.map((r) => {
-        const o = aim[r.at];
-        return (
-          <Animated.View key={r.id} pointerEvents="none" style={[s.flyNum, { left: o.x - 40, top: r.v.interpolate({ inputRange: [0, 1], outputRange: [o.y - 26, o.y - 46] }), opacity: r.v.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }) }]} testID="hand-score-pop">
-            <OutlinedText style={[s.likePop, r.at === 'seen' ? s.seenNum : null]} stroke={2.5}>{r.text}</OutlinedText>
-          </Animated.View>
-        );
-      })}
+      <SpeakerLook sp={m.speaker} screenW={screenW} screenH={screenH} />
       <Flyer m={m} hand={hand} from={{ x: aim.r.x + 20, y: aim.r.y - 16 }} to={to} />
     </>
   );
@@ -501,6 +472,11 @@ export function BurstLook({ m, hand, to, lit, screenW, screenH, pace, artOf }: L
 
 const s = StyleSheet.create({
   center: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  chibi: { position: 'absolute', left: 8, bottom: 24, zIndex: 210 },
+  tagAt: { position: 'absolute', width: 160, alignItems: 'center', zIndex: 200 },
+  tagWrap: { alignItems: 'center', gap: 4 },
+  tag: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10, borderWidth: 2, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 8 },
+  tagText: { color: '#fff', fontFamily: FONT.black, fontSize: 22 },
   mid: { alignItems: 'center', justifyContent: 'center' },
   press: { position: 'absolute', left: 0, right: 0 },
   band: { position: 'absolute', overflow: 'hidden', borderTopWidth: 5, borderBottomWidth: 5, borderColor: '#fff', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
@@ -522,28 +498,18 @@ const s = StyleSheet.create({
   panelHeart: { position: 'absolute', top: 8, right: 6 },
   over: { position: 'absolute', top: -30, left: 0, alignItems: 'center' },
   adds: { color: '#ffd23f', fontSize: 20 },
-  likePop: { color: '#ff8aa0', fontSize: 20 },
   name: { fontFamily: FONT.black, letterSpacing: 0.5 },
   sticker: { position: 'absolute', left: 18, backgroundColor: '#1a1030', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, borderWidth: 3, borderColor: '#fff' },
   stickerText: { fontFamily: FONT.black },
   ringAt: { position: 'absolute', width: 120, height: 120, borderRadius: 60, borderWidth: 5, borderColor: '#ffffff' },
   glowAt: { position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: '#fff6c8', shadowColor: '#fff', shadowOpacity: 1, shadowRadius: 30, shadowOffset: { width: 0, height: 0 } },
-  flyNum: { position: 'absolute', width: 80, alignItems: 'center' },
   flyText: { color: '#ffd23f', fontSize: 26 },
-  layerNum: { fontFamily: FONT.black },
   streakTag: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 12, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 8, paddingVertical: 2, marginBottom: 2 },
   streakTagText: { fontFamily: FONT.black, color: '#fff' },
-  layerUnit: { fontFamily: FONT.black, color: '#fff', marginTop: -4 },
   cardNum: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   // the big card's: its chips to its left, a little below its middle (never wrapping)
   cardChipText: { fontSize: 18 },
-  resolveWrap: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   // (its own width, not the number's under it: a "+10" never wraps)
-  callout: { position: 'absolute', alignItems: 'center', gap: 2 },
-  calloutWho: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(14,10,28,0.92)', borderRadius: 18, paddingLeft: 4, paddingRight: 12, paddingVertical: 4, borderWidth: 2, borderColor: '#fff' },
-  calloutFace: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  calloutName: { color: '#fff', fontFamily: FONT.black, fontSize: 16 },
-  calloutText: { fontFamily: FONT.black, fontSize: 30 },
   dimPart: { position: 'absolute', left: 0, right: 0 },
   raysClip: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
   math: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },

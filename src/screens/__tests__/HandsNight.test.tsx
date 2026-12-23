@@ -1,10 +1,10 @@
 /**
- * The pot at night: the pot strip (one stack per streak, its count; no maths, no hints) and the cash-out moment
- * (the anime cut-in) (queued, never blocking; its 🧠 shows in the HUD once it lands; the last like's cash out plays
- * before the summary).
+ * Hands at night: the hand strip (5 places, what the hand is worth), your saves, the skips left, and the scoring
+ * moment (the anime cut-in) (queued; its 🧠 shows in the HUD once it lands; the last hand's plays before the summary).
  */
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
+import { BASE } from '../../game/balance';
 import { NightState, Post, SaveData, TypeId } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
@@ -31,9 +31,17 @@ async function see(store: NightStore, type: TypeId, o: Partial<Post> = {}) {
     const n: NightState = store.getState().night;
     const posts = n.posts.slice();
     posts[n.index + 1] = postOf({ id: `p${n.index + 1}`, type, index: n.index + 1, viewReward: 4, likeReward: 1, ...o } as Partial<Post> & { type: TypeId });
-    store.setState({ night: { ...n, posts, sleepiness: 0 } });
+    store.setState({ night: { ...n, posts } });
     store.getState().swipe();
   });
+}
+const like = (store: NightStore) => act(async () => store.getState().like());
+/** see and like these, one after another */
+async function likeAll(store: NightStore, types: TypeId[]) {
+  for (const t of types) {
+    await see(store, t);
+    await like(store);
+  }
 }
 const textOf = (id: string) => {
   const el = screen.getByTestId(id);
@@ -41,152 +49,128 @@ const textOf = (id: string) => {
   return flat(el.props.children);
 };
 
-/** a night whose pot starts empty */
+/** a night with an empty hand and a target out of reach */
 const fresh = (save: SaveData) => {
   const store = makeNightStore(save, { current: postOf({ id: 'cur', type: 'ads' }) });
-  store.setState({ night: { ...store.getState().night, pot: undefined } });
+  store.setState({ night: { ...store.getState().night, pot: undefined, earned: 0, target: 1e6 } });
   return store;
 };
 
-describe('the pot strip', () => {
-  it('one stack per streak, in order, with its count; no maths and no hints', async () => {
+describe('the hand strip', () => {
+  const cards = () => screen.queryAllByTestId(/^hand-card-p/).map((v) => v.props.testID);
+
+  it('5 places, filled in the order liked; the kind and what it is worth as it is now', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
-    expect(screen.getByTestId('hand-tracker')).toBeTruthy();
-    await see(store, 'pets');
-    expect(screen.getByTestId('pot-stack-p1')).toBeTruthy();
-    expect(screen.queryByTestId('pot-count-p1')).toBeNull();
-    await see(store, 'pets');
-    await see(store, 'pets');
-    expect(textOf('pot-count-p1')).toBe('3');
-    await see(store, 'food');
-    expect(screen.getByTestId('pot-stack-p4')).toBeTruthy();
-    expect(textOf('pot-count-p1')).toBe('3');
-    // only the newest card moves: the stack it went on
-    const newest = () => screen.queryAllByTestId(/^pot-stack-p/).filter((v) => v.props.accessibilityHint === 'newest').map((v) => v.props.testID);
-    expect(newest()).toEqual(['pot-stack-p4']);
-    await see(store, 'pets');
-    expect(newest()).toEqual(['pot-stack-p5']);
-    // nothing but the stacks: no total, no Rush, no hint
-    expect(screen.queryByTestId('hand-preview')).toBeNull();
-    expect(screen.queryByTestId('hand-now')).toBeNull();
+    expect(screen.getAllByTestId('hand-place')).toHaveLength(5);
+    expect(screen.queryByTestId('hand-value')).toBeNull();
+    await likeAll(store, ['pets', 'food', 'pets']);
+    expect(cards()).toEqual(['hand-card-p1', 'hand-card-p2', 'hand-card-p3']);
+    expect(screen.queryByTestId('hand-name')).toBeNull();
+    expect(screen.getByTestId('hand-total')).toHaveTextContent('12');
+    await likeAll(store, ['food']);
+    expect(screen.getByTestId('hand-name')).toHaveTextContent('Two pair');
+    expect(screen.getByTestId('hand-total')).toHaveTextContent('16 × 2 = 32');
   });
 
-  it('a long pot keeps one card size: the newest stacks on the right, the oldest fold into "+X" on the left', async () => {
+  it('the value is a flag (balance.hand.showValue)', async () => {
     const save = makeSave();
     const store = fresh(save);
+    const { ctx } = store.getState();
+    store.setState({ ctx: { ...ctx, b: { ...ctx.b, hand: { ...ctx.b.hand, showValue: false } } } });
     await show(save, store);
-    // 30 posts, every one another category than the last: 30 stacks of 1 (more than any screen fits)
-    const cats: TypeId[] = ['pets', 'food', 'travel', 'fitness'];
-    for (let i = 0; i < 30; i++) await see(store, cats[i % 4]);
-    expect(textOf('pot-folded')).toMatch(/^\+\d+$/);
-    const folded = Number(textOf('pot-folded').slice(1));
-    expect(folded).toBeGreaterThan(0);
-    // the newest is shown, the oldest folded
-    expect(screen.getByTestId('pot-stack-p30')).toBeTruthy();
-    expect(screen.queryByTestId('pot-stack-p1')).toBeNull();
-    expect(screen.queryAllByTestId(/^pot-stack-p/)).toHaveLength(30 - folded);
+    await likeAll(store, ['pets']);
+    expect(cards()).toHaveLength(1);
+    expect(screen.queryByTestId('hand-value')).toBeNull();
   });
 
-  it('an Ad breaks the pot: it burns away on the Ad\'s strip, then the strip is empty', async () => {
+  it('Your ex: the last liked post falls out; an Ad goes in', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
-    await see(store, 'pets');
-    await see(store, 'pets');
+    await likeAll(store, ['pets', 'food']);
+    await see(store, 'ads', { bad: 'ex' });
+    expect(cards()).toEqual(['hand-card-p1']);
+    expect(screen.getByTestId('hand-card-falling')).toBeTruthy();
+    await tick(600);
+    expect(screen.queryByTestId('hand-card-falling')).toBeNull();
     await see(store, 'ads', { bad: 'ad' });
-    expect(store.getState().night.pot).toBeUndefined();
-    expect(screen.queryByTestId('pot-stack-p1')).toBeNull();
-    // the lost pot, as it was, burns
-    expect(screen.getByTestId('pot-burning')).toBeTruthy();
-    for (let t = 0; t < 600 && !screen.queryAllByTestId('card-burning').length; t += 50) await tick(50);
-    expect(screen.queryAllByTestId('card-burning').length).toBeGreaterThan(0);
-    for (let t = 0; t < 2500 && screen.queryByTestId('pot-burning'); t += 100) await tick(100);
-    expect(screen.queryByTestId('pot-burning')).toBeNull();
+    expect(cards()).toEqual(['hand-card-p1', 'hand-card-p4']);
   });
 });
 
-describe('the cash-out moment', () => {
-  it('plays when a like cashes the pot out; the HUD counts its 🧠 only once it lands; scrolling goes on meanwhile', async () => {
+describe('saves and skips on screen', () => {
+  it('tap saves; hold shows your saved posts, pick one: it is back on screen', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
     await see(store, 'pets');
-    await see(store, 'pets');
-    await act(async () => store.getState().like());
-    const n = store.getState().night;
-    const h = n.hands![0];
-    expect(h).toMatchObject({ by: 'like', points: 8, mult: 2, total: 16 });
-    expect(screen.getByTestId('hand-score-name-like')).toBeTruthy();
-    const shown = () => textOf('hud-earned');
-    expect(shown()).toBe(String(n.earned - h.extra));
-    // not blocking: the next pot starts underneath
+    expect(screen.queryByTestId('saved-0')).toBeNull();
+    await fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
+    expect(screen.queryByTestId('saved-0')).toBeNull();
     await see(store, 'food');
-    expect(screen.getByTestId('pot-stack-p3')).toBeTruthy();
-    await tick(handDuration(h) + 400);
-    expect(screen.queryByTestId('hand-score-layer')).toBeNull();
-    expect(shown()).toBe(String(store.getState().night.earned));
+    // held: your saved posts; pick one
+    await fireEvent(screen.getAllByTestId('save-button').at(-1)!, 'longPress', { nativeEvent: { pageX: 360, pageY: 700, locationX: 10, locationY: 10 } });
+    await fireEvent.press(screen.getByTestId('saved-0'));
+    const n = store.getState().night;
+    expect(n.posts[n.index].id).toBe('p1');
+    expect(screen.queryByTestId('saved-0')).toBeNull();
   });
 
-  it('a streak\'s Rush pops out of its stack, then flies into the line (it reads "X × 2"); the total flies in', async () => {
+  it('the skips left go down; Rage bait shows for how many posts you can\'t skip', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
+    const skips = BASE.sleep.skips;
+    expect(screen.getByTestId('hud-skips')).toHaveTextContent(String(skips));
     await see(store, 'pets');
     await see(store, 'pets');
-    await act(async () => store.getState().like());
+    expect(screen.getByTestId('hud-skips')).toHaveTextContent(String(skips - 1));
+    await like(store);
+    await see(store, 'ads', { bad: 'ragebait' });
+    expect(screen.getByTestId('hud-rage')).toHaveTextContent('3');
+    await see(store, 'pets');
+    expect(screen.getByTestId('hud-rage')).toHaveTextContent('3');
+    await see(store, 'pets');
+    expect(screen.getByTestId('hud-rage')).toHaveTextContent('2');
+    await see(store, 'pets');
+    await see(store, 'pets');
+    expect(screen.queryByTestId('hud-rage')).toBeNull();
+  });
+});
+
+describe('the scoring moment', () => {
+  const FULL: TypeId[] = ['pets', 'pets', 'pets', 'food', 'food'];
+
+  it('plays when the 5th like fills the hand; the HUD counts its 🧠 only once it lands', async () => {
+    const save = makeSave();
+    const store = fresh(save);
+    await show(save, store);
+    await likeAll(store, FULL);
     const h = store.getState().night.hands![0];
-    expect(h).toMatchObject({ liked: [false, true], mult: 2 });
-    let rose = false;
-    let mult = '';
+    expect(h).toMatchObject({ id: 'full', points: 20, mult: 5, total: 100 });
+    expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
+    expect(textOf('hud-earned')).toBe('0');
+    let named = false;
     for (let t = 0; t < handDuration(h) + 400; t += 40) {
       await act(async () => void jest.advanceTimersByTime(40));
-      const pop = screen.queryByTestId('hand-score-layer-pop-0');
-      if (pop && /Streak ×2\+1\s*Rush/.test(textOf('hand-score-layer-pop-0'))) rose = true;
-      if (screen.queryByTestId('hand-score-mult')) mult = textOf('hand-score-mult');
+      if (screen.queryByTestId('hand-score-streak-tag-0')) named = named || textOf('hand-score-tag-0').includes('Full');
     }
-    expect(rose).toBe(true);
-    expect(mult).toBe('2');
-    expect(textOf('hud-earned')).toBe(String(store.getState().night.earned));
-  });
-
-  it('cash outs queue: one that happens while another is playing waits its turn (Clickbait\'s too)', async () => {
-    const save = makeSave();
-    const store = fresh(save);
-    await show(save, store);
-    for (const t of ['food', 'food', 'pets'] as TypeId[]) await see(store, t);
-    await act(async () => store.getState().like());
-    expect(screen.getByTestId('hand-score-name-like')).toBeTruthy();
-    // … and while it plays, Clickbait cashes the next pot out
-    await see(store, 'travel');
-    await see(store, 'travel');
-    await see(store, 'pets');
-    await see(store, 'ads', { bad: 'clickbait' });
-    const hands = store.getState().night.hands!;
-    expect(hands.map((x) => x.by)).toEqual(['like', 'clickbait']);
-    // its intro first: the banner, the shuffle, the burn …
-    for (let t = 0; t < handDuration(hands[0]) + 1500 && !screen.queryByTestId('clickbait-intro'); t += 50) await tick(50);
-    expect(screen.getByTestId('clickbait-banner')).toBeTruthy();
-    expect(screen.getAllByTestId(/^clickbait-card-/)).toHaveLength(hands[1].clickbait!.before.length);
-    // … then its cash out
-    for (let t = 0; t < handDuration(hands[1]) && !screen.queryByTestId('hand-score-name-clickbait'); t += 50) await tick(50);
-    expect(screen.getByTestId('hand-score-name-clickbait')).toBeTruthy();
-    await tick(handDuration(hands[1]) + 400);
+    expect(named).toBe(true);
     expect(screen.queryByTestId('hand-score-layer')).toBeNull();
+    expect(textOf('hud-earned')).toBe('100');
   });
 
-  it('the last like cashes out and ends the night: its moment plays before the summary', async () => {
+  it('the last hand ends the night: its moment plays before the summary', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
-    await act(async () => store.setState({ night: { ...store.getState().night, likesLeft: 1 } }));
-    await see(store, 'pets');
-    await see(store, 'pets');
-    await act(async () => store.getState().like());
-    expect(store.getState().night.ended).toBe('likes');
+    await act(async () => store.setState({ night: { ...store.getState().night, handsLeft: 1 } }));
+    await likeAll(store, FULL);
+    expect(store.getState().night.ended).toBe('hands');
     expect(store.getState().phase).toBe('outro-asleep');
-    expect(screen.getByTestId('hand-score-name-like')).toBeTruthy();
+    expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
     let sawEndWhilePlaying = false;
     for (let t = 0; t < 12000; t += 40) {
       await act(async () => void jest.advanceTimersByTime(40));
@@ -195,24 +179,6 @@ describe('the cash-out moment', () => {
     expect(sawEndWhilePlaying).toBe(false);
     expect(store.getState().phase).toBe('end');
     expect(store.getState().finish().hands).toHaveLength(1);
-  });
-
-  it('falling asleep loses the pot: nothing plays', async () => {
-    const save = makeSave();
-    const store = fresh(save);
-    await show(save, store);
-    await see(store, 'pets');
-    await act(async () => {
-      const n = store.getState().night;
-      const posts = n.posts.slice();
-      posts[n.index + 1] = postOf({ id: 'last', type: 'pets', index: n.index + 1, viewReward: 4, likeReward: 1 });
-      store.setState({ night: { ...n, posts, sleepiness: 99.9 } });
-      store.getState().swipe();
-    });
-    expect(store.getState().phase).toBe('outro-asleep');
-    expect(store.getState().night.pot).toBeUndefined();
-    expect(store.getState().night.hands).toBeUndefined();
-    expect(screen.queryByTestId('hand-score-layer')).toBeNull();
   });
 });
 
@@ -229,22 +195,3 @@ describe('bad posts on screen', () => {
     }
   });
 });
-
-describe('rage bait on screen', () => {
-  it('a rage tape (its icon) across the like button with the posts it still blocks; gone once they pass', async () => {
-    const save = makeSave();
-    const store = fresh(save);
-    await show(save, store);
-    await see(store, 'ads', { bad: 'ragebait', viewReward: 0, baseView: 0 });
-    await see(store, 'pets');
-    const tapes = () => screen.queryAllByTestId('rage-tape');
-    expect(tapes().length).toBeGreaterThan(0);
-    expect(screen.getAllByText('3').length).toBeGreaterThan(0);
-    await see(store, 'pets');
-    expect(screen.getAllByText('2').length).toBeGreaterThan(0);
-    await see(store, 'pets');
-    await see(store, 'pets');
-    expect(tapes()).toHaveLength(0);
-  });
-});
-

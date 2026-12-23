@@ -4,7 +4,7 @@
  */
 import { BASE } from '../balance';
 import { rarityBonus } from '../deck';
-import { ctxFromSave, nextPost } from '../engine';
+import { ctxFromSave, likeCurrent, nextPost } from '../engine';
 import { applyAction } from '../events';
 import { Post } from '../types';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
@@ -24,18 +24,18 @@ describe('rarities', () => {
     expect(['rare', 'trending', 'viral'].map((r) => rarityBonus(r as Post['rarity'], BASE))).toEqual(['+10 dopamine', '+2 Rush', '×2 Rush']);
   });
 
-  it('they leave the post\'s own Seen and Like alone: they go into the pot with it', () => {
+  it('they leave the post\'s own Seen and Like alone: they go into the hand with it', () => {
     for (const rarity of ['common', 'rare', 'trending', 'viral'] as const) {
       const n = see(postOf({ id: 'p', type: 'pets', rarity, viewReward: 4, likeReward: 1 }));
       expect(n.posts[n.index]).toMatchObject({ viewReward: 4, likeReward: 1 });
-      expect(n.pot?.posts.at(-1)).toMatchObject({ id: 'p', seen: 4, ...(rarity !== 'common' ? { rarity } : {}) });
+      expect(likeCurrent(n, ctxFromSave(makeSave())).pot?.posts.at(-1)).toMatchObject({ id: 'p', seen: 4, ...(rarity !== 'common' ? { rarity } : {}) });
     }
   });
 
-  it('a post that goes rarer on screen (an event) gets it in tonight\'s pot too', () => {
+  it('a post that goes rarer on screen (an event) gets it in your hand too', () => {
     const save = makeSave();
     const ctx = ctxFromSave(save);
-    const n0 = see(postOf({ id: 'p', type: 'pets', rarity: 'rare', viewReward: 4, likeReward: 1 }));
+    const n0 = likeCurrent(see(postOf({ id: 'p', type: 'pets', rarity: 'rare', viewReward: 4, likeReward: 1 })), ctx);
     const n = applyAction(ctx, n0, { kind: 'postRarity', rarity: 'viral' }, 'test');
     expect(n.posts[n.index].rarity).toBe('viral');
     expect(n.posts[n.index].viewReward).toBe(4);

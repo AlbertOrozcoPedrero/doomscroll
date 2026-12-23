@@ -245,10 +245,20 @@ export function LayerMark({ layer, id, size = 20 }: { layer: 'rarity' | 'filter'
  * bottom). `burnt`: layers not shown (resolving or burnt: their place stays, empty, so the others don't move). `testID`: the post's (the line is `<testID>-layers`).
  */
 type Layer = 'rarity' | 'filter' | 'seal';
-export function LayerIcons({ card, size = 22, popSeal, top, burnt, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; burnt?: Layer[]; testID?: string }) {
+export function LayerIcons({ card, size = 22, popSeal, top, burnt, shake, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; burnt?: Layer[]; shake?: { layer: Layer; v: Animated.Value }; testID?: string }) {
   const dot = { width: size, height: size, borderRadius: size / 2 };
-  // a layer's icon, or its empty place once it's burnt (or resolving, big, on the card)
-  const fx = (l: Layer, child: ReactNode) => (burnt?.includes(l) ? <View style={dot} testID={testID && `${testID}-burnt-${l}`} /> : child);
+  // a layer's icon, or its empty place once it's burnt (or resolving, big, on the card); `shake`: the one scoring
+  // now pops and wobbles (0 → 1)
+  const fx = (l: Layer, child: ReactNode) =>
+    burnt?.includes(l) ? (
+      <View style={dot} testID={testID && `${testID}-burnt-${l}`} />
+    ) : shake?.layer === l ? (
+      <Animated.View testID={testID && `${testID}-shake-${l}`} style={{ zIndex: 2, transform: [{ scale: shake.v.interpolate({ inputRange: [0, 0.25, 1], outputRange: [1, 1.6, 1] }) }, { rotate: shake.v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-14deg', '10deg', '-5deg', '0deg'] }) }] }}>
+        {child}
+      </Animated.View>
+    ) : (
+      child
+    );
   const glyph = Math.round(size * 0.58);
   return (
     <View style={[styles.layers, { left: size * 0.3, [top ? 'top' : 'bottom']: size * 0.3, gap: Math.round(size * 0.18) }]} pointerEvents="none" testID={testID && `${testID}-layers`}>

@@ -1,28 +1,25 @@
 /**
- * Bots for the simulation lab: one per play style, for the pot (hands.ts: every good post you see goes into the pot,
- * a like cashes it out as dopamine × Rush; Ads break it, Clickbait burns half and cashes the rest, Your ex takes a
- * like, Rage bait blocks likes for a few posts; the last like ends the night).
+ * Bots for the simulation lab: one per play style, for hands (hands.ts: every like puts the post in your hand, 5 make
+ * a hand and score as dopamine × the hand's Rush; scrolling past a good post costs sleep, saving it doesn't).
  *
- *  - random     : likes half the posts, buys and uses whatever. The floor: if it wins, the game is too easy.
- *  - careful    : cashes out as soon as the pot is worth ~¾ of its share of what the night still needs.
- *  - pusher     : pushes its luck: holds the pot until it's worth twice its share.
- *  - streaker   : builds the deck around one category (category friends, category objects, Black & White,
- *                 #relatable), turns posts into it, and cashes at its share.
- *  - collector  : friends and objects first, uses its objects as soon as they fit; cashes at its share.
- *  - planner    : the ceiling: cashes when holding one more post is worth less than cashing now (the risk from
- *                 the bad posts left in this pass of the deck), values everything over the nights left.
+ *  - random     : likes half the posts, saves some, buys and uses whatever. The floor: if it wins, the game is too easy.
+ *  - careful    : likes what fits a hand of two categories; no saves.
+ *  - pusher     : chases one category per hand, saves the others.
+ *  - streaker   : the deck around one category (category friends, category objects), and chases it.
+ *  - collector  : friends and objects first, uses its objects as soon as they fit; hands of two categories.
+ *  - planner    : the ceiling: plays each choice out a few times on what it can know (the next posts, what's left of the
+ *                 deck) and takes the best; values everything over the nights left.
  *  - skipper    : the planner, skipping every night whose skip reward beats a night's pay (and nights that look lost).
  *
- * Every smart bot: never spends its last like unless that pot passes the night (or the night is ending), stops
- * liking once the night is passed (unused likes pay clout), cashes before a bad post it can foresee (Reveal),
- * and buys in the morning by a paired what-if (tomorrow night with and without it), weighted by its taste.
+ * Every smart bot buys in the morning by a paired what-if (tomorrow night with and without it), weighted by its taste.
  */
-import { badOf, dealtThisPass, SUITS } from '../deck';
-import { applyObjectWhy, canLike, Ctx, foreseeCount, isInteractive, likeCurrent, potNow, upcomingPosts } from '../engine';
+import { BadKind, badOf, dealtThisPass, SEALS, SUITS } from '../deck';
+import { applyObjectWhy, canLike, Ctx, isInteractive, likeCurrent, nextPost, putBack, skipsBlocked, skipsLeft, toggleSave, upcomingPosts } from '../engine';
+import { catLevel } from '../events';
 import { buyFriend, buyObject } from '../friendShop';
 import { FRIEND_MAP } from '../friends';
 import { openGift } from '../giftShop';
-import { chainPostId, potStreaks } from '../hands';
+import { cardSteps, ChainPost, handOf } from '../hands';
 import { runBalance } from '../locations';
 import { applyPack, applyPackWhy, buyObjectPack, maxPosts, packPosts, picksLeft } from '../objectPack';
 import { OBJECT_MAP, ObjectDef } from '../objects';
@@ -35,74 +32,188 @@ import { CardPick, Env, levelsOf, Policy, rolloutNight, ShopOption } from './cor
 const cur = (n: NightState) => n.posts[n.index];
 const isGood = (p: Post | undefined) => !!p && isInteractive(p) && !p.playable;
 
-// ---------- reading the night ----------
-/** Posts left tonight, roughly (sleepiness per post so far) */
-function postsLeft(ctx: Ctx, n: NightState): number {
-  const per = Math.max(ctx.b.sleep.basePerPost * 0.3, n.sleepiness / Math.max(1, n.seenCount));
-  return Math.max(0, Math.floor((100 - n.sleepiness) / per));
+// ---------- playing the hand ----------
+/** A post as the bots see it: what it adds to a hand (its steps, with your friends), and its category */
+interface Card {
+  type: TypeId;
+  wild: boolean;
+  dead: boolean;
+  /** #duet: places it takes */
+  times: number;
+  chips: number;
+  add: number;
+  x: number;
 }
+const DEAD: Card = { type: 'ads', wild: false, dead: true, times: 1, chips: 0, add: 0, x: 1 };
 
-/** The pot before the post on screen joined it: its last streak's category and length */
-function potTail(n: NightState): { type: TypeId | null; len: number } {
-  const p = cur(n);
-  const posts = (n.pot?.posts ?? []).filter((x) => chainPostId(x.id) !== p?.id);
-  if (!posts.length) return { type: null, len: 0 };
-  const g = potStreaks(posts).groups;
-  const last = g[g.length - 1];
-  return { type: last?.type ?? null, len: last?.size ?? 0 };
-}
-
-/** What's left in this pass of the deck (what a player counting the deck view knows), as shares */
-function passRisk(n: NightState) {
-  const deck = (n.deck ?? []).filter((c) => !n.deleted?.includes(c.id));
-  const dealt = dealtThisPass(n);
-  let left = deck.filter((c) => !dealt.has(c.id));
-  if (!left.length) left = deck;
-  const N = Math.max(1, left.length);
-  const bad = (k: string) => left.filter((c) => badOf(c) === k).length / N;
-  const good: Partial<Record<TypeId, number>> = {};
-  for (const c of left) if (c.type !== 'ads') good[c.type] = (good[c.type] ?? 0) + 1 / N;
-  return { ad: bad('ad'), clickbait: bad('clickbait'), ex: bad('ex'), rage: bad('ragebait'), good };
-}
-
-interface CashStyle {
-  /** cash once the pot is worth this × its share of what's still needed (share = needed / likes left) */
-  share: number;
-  /** cash by expected value instead (planner) */
-  ev?: boolean;
-}
-
-/** Cash the pot out on the post on screen now? */
-function wantsCash(ctx: Ctx, n: NightState, style: CashStyle): boolean {
-  if (!canLike(n) || !isGood(cur(n))) return false;
-  const pot = potNow(ctx, n);
-  if (!pot || n.earned >= n.target) return false;
-  const needed = n.target - n.earned;
-  const V = pot.total;
-  const R = postsLeft(ctx, n);
-  if (V >= needed || R <= 2) return true;
-  // the last like ends the night: only on a pot that passes it
-  if (n.likesLeft <= 1) return false;
-  // a bad post coming (Reveal): an Ad or Clickbait hits the pot; Your ex on 2 likes leaves 1; Rage bait locks it in
-  const next = foreseeCount(ctx) > 0 ? upcomingPosts(ctx, n, 1)[0] : undefined;
-  const share = needed / n.likesLeft;
-  if (next?.bad && (next.bad === 'ad' || next.bad === 'clickbait' || next.bad === 'ragebait') && V >= share * 0.3) return true;
-  if (!style.ev) return V >= share * style.share;
-  // expected value of one more post vs cashing now
-  const r = passRisk(n);
-  const tail = { type: cur(n).type, len: 0 };
-  const g = potStreaks(n.pot!.posts).groups;
-  tail.len = g[g.length - 1]?.size ?? 1;
-  const k = Math.max(1, n.pot!.posts.length);
-  const add = pot.points / k;
-  let hold = 0;
-  for (const [t, p] of Object.entries(r.good) as [TypeId, number][]) {
-    const dRush = t === tail.type ? tail.len * ctx.b.pot.streakStep : 0;
-    hold += p * (pot.points + add) * (pot.mult + dRush);
+function cardOf(ctx: Ctx, p: Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal'> & { seen: number }): Card {
+  const c: Card = { type: p.type, wild: p.filter === 'bw', dead: false, times: (p.seal ? SEALS[p.seal].potTimes : 0) || 1, chips: 0, add: 0, x: 1 };
+  for (const st of cardSteps(ctx.b, { id: 'x', ...p, ...(p.rarity === 'common' ? { rarity: undefined } : {}) }, p.type, ctx.friends)) {
+    if (st.to === 'chips') c.chips += st.value;
+    else if (st.op === 'add') c.add += st.value;
+    else c.x *= st.value;
   }
-  hold += r.clickbait * V * 0.5 + r.ex * V * (n.likesLeft > 2 ? 1 : 0.5) + r.rage * V * 0.85;
-  // a like spent on a small pot is a like missing later
-  return V >= hold && V >= share * 0.5;
+  return c;
+}
+const cardOfPost = (ctx: Ctx, p: Post) => cardOf(ctx, { type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward });
+
+/** the categories in a hand (wild and dead cards don't count) */
+const catsOf = (hand: Card[]) => new Set(hand.filter((c) => !c.dead && !c.wild).map((c) => c.type));
+/** Does it fit a hand of at most `cats` categories? */
+function fits(hand: Card[], c: Card, cats: number): boolean {
+  if (c.wild) return true;
+  const have = catsOf(hand);
+  return have.has(c.type) || have.size < cats;
+}
+
+/** What a hand of cards is worth */
+function worth(ctx: Ctx, hand: Card[]): number {
+  const shape = handOf(hand.map((c, i) => ({ id: `${i}`, type: c.type, seen: 0, ...(c.wild ? { wild: true } : {}), ...(c.dead ? { dead: true } : {}) })));
+  let chips = 0;
+  let mult = ctx.b.hand.rush[shape.id];
+  for (const c of hand) {
+    chips += c.chips;
+    mult = (mult + c.add) * c.x;
+  }
+  return chips * mult;
+}
+
+type Move = { kind: 'like' | 'skip' | 'save' } | { kind: 'back'; i: number };
+
+/** The night boiled down to cards, to play it out quickly */
+interface Table {
+  feed: (Card | BadKind)[];
+  hand: Card[];
+  saved: Card[];
+  skips: number;
+  rage: number;
+  hands: number;
+  score: number;
+}
+
+function put(ctx: Ctx, t: Table, c: Card) {
+  for (let k = 0; k < c.times && t.hand.length < ctx.b.hand.size; k++) t.hand.push(c);
+  if (t.hand.length >= ctx.b.hand.size) {
+    t.score += worth(ctx, t.hand);
+    t.hand = [];
+    t.hands--;
+  }
+}
+/** Past the bad posts, up to the next good one; false: the night is over */
+function toGood(ctx: Ctx, t: Table, rng: () => number): boolean {
+  while (t.hands > 0 && t.feed.length && typeof t.feed[0] === 'string') {
+    const bad = t.feed.shift();
+    if (bad === 'ad') put(ctx, t, DEAD);
+    else if (bad === 'ex') t.hand.pop();
+    else if (bad === 'clickbait') {
+      for (const c of t.saved) t.feed.splice(Math.floor(rng() * ctx.b.badPosts.clickbaitSpread), 0, c);
+      t.saved = [];
+    } else t.rage = ctx.b.badPosts.rageBaitPosts;
+  }
+  return t.hands > 0 && t.feed.length > 0;
+}
+function move(ctx: Ctx, t: Table, m: Move) {
+  if (m.kind === 'back') return put(ctx, t, t.saved.splice(m.i, 1)[0]);
+  const c = t.feed.shift() as Card;
+  if (t.rage) t.rage--;
+  if (m.kind === 'like') put(ctx, t, c);
+  else if (m.kind === 'save') t.saved.push(c);
+  else t.skips--;
+}
+/** The rule of thumb: like what fits (`cats` categories a hand), use the saves that fit, save the others, then skip them */
+function thumb(t: Table, cats: number, saves: number): Move {
+  const c = t.feed[0] as Card;
+  const have = catsOf(t.hand);
+  const i = t.saved.findIndex((s) => have.has(s.type));
+  if (i >= 0) return { kind: 'back', i };
+  if (fits(t.hand, c, cats)) return { kind: 'like' };
+  if (t.saved.length < saves) return { kind: 'save' };
+  return t.skips > 0 && !t.rage ? { kind: 'skip' } : { kind: 'like' };
+}
+
+function tableOf(ctx: Ctx, n: NightState): Table {
+  return {
+    feed: [cardOfPost(ctx, cur(n))],
+    hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : { ...cardOf(ctx, p), times: 1 })),
+    saved: (n.saved ?? []).map((p) => cardOfPost(ctx, p)),
+    skips: skipsLeft(ctx, n),
+    rage: skipsBlocked(n) ? n.rageUntil! - n.seenCount + 1 : 0,
+    hands: n.handsLeft,
+    score: 0,
+  };
+}
+
+/** The best move, by playing each out `tries` times on what a player can know */
+function planned(ctx: Ctx, n: NightState, env: Env, tries: number): Move {
+  const now = tableOf(ctx, n);
+  const saves = ctx.b.start.saves;
+  const moves: Move[] = [{ kind: 'like' }];
+  if (now.skips > 0 && !now.rage) moves.push({ kind: 'skip' });
+  if (now.saved.length < saves) moves.push({ kind: 'save' });
+  now.saved.forEach((_, i) => moves.push({ kind: 'back', i }));
+  if (moves.length === 1) return moves[0];
+  const seen = upcomingPosts(ctx, n).filter((p) => !p.playable).map((p) => p.bad ?? cardOfPost(ctx, p));
+  const dealt = dealtThisPass(n);
+  const cards = (n.deck ?? []).map((c) => ({ id: c.id, card: badOf(c) ?? cardOf(ctx, { type: c.type, rarity: c.rarity, filter: c.filter, seal: c.seal, seen: ctx.b.categories[c.type].view[0] + catLevel(ctx, n.runDelta, 'see', c.type) * ctx.b.categoryPerk.seenPerLevel }) }));
+  const known = new Set(upcomingPosts(ctx, n).map((p) => p.card));
+  const left = cards.filter((c) => !dealt.has(c.id) && !known.has(c.id)).map((c) => c.card);
+  const need = Math.max(1, n.target - n.earned);
+  const totals = moves.map(() => [0, 0]);
+  const mix = (xs: (Card | BadKind)[]) => {
+    const out = xs.slice();
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(env.rng() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  for (let k = 0; k < tries; k++) {
+    const feed = [...now.feed, ...seen, ...mix(left), ...mix(cards.map((c) => c.card))];
+    const luck = env.rng();
+    moves.forEach((m, j) =>
+      [1, 2].forEach((cats, c) => {
+        const t: Table = { ...now, feed: feed.slice(), hand: now.hand.slice(), saved: now.saved.slice() };
+        const rng = () => luck;
+        move(ctx, t, m);
+        for (let g = 0; g < 90 && toGood(ctx, t, rng); g++) move(ctx, t, thumb(t, cats, saves));
+        // reaching the target is what counts; what's over it, a little
+        totals[j][c] += Math.min(t.score, need) + (env.inRollout ? 1 : 0.1) * Math.max(0, t.score - need);
+      }),
+    );
+  }
+  const best = totals.map((x) => Math.max(...x));
+  return moves[best.indexOf(Math.max(...best))];
+}
+
+interface HandStyle {
+  /** categories in a hand, at most */
+  cats: number;
+  saves: boolean;
+  /** plays each move out this many times instead (planner); not inside what-ifs */
+  tries?: number;
+  /** it starts its hands with this category */
+  pet?: (save: SaveData) => TypeId;
+}
+
+/** Plays the post on screen: likes it, saves it (or puts saved ones back first), or leaves it to be skipped */
+function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, style: HandStyle): NightState {
+  let n = night;
+  for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && canLike(n) && !cur(n).saved; guard++) {
+    let m: Move;
+    if (style.tries && !env.inRollout) m = planned(ctx, n, env, style.tries);
+    else {
+      const t = tableOf(ctx, n);
+      m = thumb(t, style.cats, style.saves ? ctx.b.start.saves : 0);
+      const pet = style.pet?.(save);
+      // (a hand starts with its category, while there are skips)
+      if (pet && m.kind === 'like' && !catsOf(t.hand).size && cur(n).type !== pet && t.skips > 3 && !t.rage) m = { kind: 'skip' };
+    }
+    if (m.kind !== 'back') return m.kind === 'like' ? likeCurrent(n, ctx) : m.kind === 'save' ? toggleSave(ctx, n) : n;
+    n = likeCurrent(putBack(ctx, n, m.i), ctx);
+    // on to the post it had pushed down
+    if (!n.ended) n = nextPost(ctx, n);
+  }
+  return n;
 }
 
 // ---------- objects at night ----------
@@ -115,13 +226,16 @@ interface ObjStyle {
   pet?: (save: SaveData) => TypeId;
 }
 
-function nightObject(ctx: Ctx, n: NightState, save: SaveData, cash: CashStyle, os: ObjStyle): number | null {
+function nightObject(ctx: Ctx, n: NightState, save: SaveData, hs: HandStyle, os: ObjStyle): number | null {
   const objs = save.objects ?? [];
   const p = cur(n);
   if (!p || !objs.length) return null;
-  const tail = potTail(n);
-  const breaks = isGood(p) && tail.type !== null && p.type !== tail.type && p.filter !== 'bw';
-  const cashing = wantsCash(ctx, n, cash);
+  const hand = tableOf(ctx, n).hand;
+  const good = isGood(p) && canLike(n);
+  // it would go into the hand; `off`: it doesn't match what's in it
+  const fit = good && fits(hand, cardOfPost(ctx, p), hs.cats);
+  const cats = catsOf(hand);
+  const off = good && cats.size > 0 && !cats.has(p.type) && p.filter !== 'bw';
   const pet = os.pet?.(save);
   for (let i = 0; i < objs.length; i++) {
     const o = OBJECT_MAP[objs[i]];
@@ -138,17 +252,17 @@ function nightObject(ctx: Ctx, n: NightState, save: SaveData, cash: CashStyle, o
       continue;
     }
     if (g.kind === 'type') {
-      if (breaks && g.id === tail.type) return i;
+      if (off && cats.has(g.id)) return i;
       if (pet && g.id === pet && p.type !== pet) return i;
       continue;
     }
     if (g.kind === 'filter' && g.id === 'bw') {
-      if (breaks) return i;
+      if (off) return i;
       continue;
     }
-    // multipliers (Viral, Trending, Gold Hour, Sparkle): best on the post that cashes; +dopamine / hashtags: any good post
+    // multipliers (Viral, Trending, Gold Hour, Sparkle): on a post that goes in late; +dopamine / hashtags: any that goes in
     const mult = (g.kind === 'rarity' && g.id !== 'rare') || g.kind === 'filter';
-    if (mult ? cashing || (os.eager && tail.len >= 1) : os.eager || tail.len >= 1 || cashing) return i;
+    if (fit && (os.eager || !mult || hand.length >= 2)) return i;
   }
   return null;
 }
@@ -329,7 +443,7 @@ const noTaste: Taste = () => 1;
 
 interface BotOpts {
   about: string;
-  cash: CashStyle;
+  hand: HandStyle;
   taste?: Taste;
   eager?: boolean;
   pet?: (s: SaveData) => TypeId;
@@ -343,8 +457,8 @@ function makeBot(id: string, label: string, o: BotOpts): Policy {
   const fast: Policy = {
     id: `${id}-fast`,
     label,
-    onPost: (ctx, n, env) => (!env.off.has('likes') && wantsCash(ctx, n, o.cash) ? likeCurrent(n, ctx) : n),
-    useObject: (ctx, n, _env, save) => nightObject(ctx, n, save, o.cash, os),
+    onPost: (ctx, n, env, save) => (env.off.has('likes') ? n : playPost(ctx, n, env, save, o.hand)),
+    useObject: (ctx, n, _env, save) => nightObject(ctx, n, save, o.hand, os),
     pickCards: (save, choices, picks, env) => smartCards(save, choices, picks, env, fast, false, taste),
     shop: () => null,
   };
@@ -391,22 +505,24 @@ const collectorTaste: Taste = (_s, kind) => (kind === 'friend' || kind === 'obje
 // ---------- the bots ----------
 /** What every bot but Random does (the dashboard lists it once, above the bots) */
 export const SMART_RULES = [
-  "Its share: what the night still needs ÷ its likes left.",
-  'Cashes out at once when the pot alone passes the night, or when the night is about to end (2 posts of sleep left or less).',
-  'Never spends its last like unless that pot passes the night (the last like ends the night).',
-  'Stops liking once the night is passed (likes left pay clout).',
-  'With Reveal: cashes out before an Ad, Clickbait or Rage bait it can see coming, if the pot is worth 30% of its share or more.',
+  'Likes a post that fits its hand (the categories it already has, or a new one while it has room for one), saves one that doesn\'t if a save is free, else scrolls past it.',
+  'Puts a saved post back as soon as its category is in the hand.',
+  'Out of skips (or Rage bait): the post goes into the hand, whatever it is.',
   "Shop: plays tomorrow night with and without each thing (same feed) and buys the best gain per clout, times the nights left for anything permanent; stops when nothing gains 0.05 per clout. If nothing is worth it: one New set, then one Refresh, if money stays for a buy.",
-  'Objects at night: Delete on an Ad or Clickbait; a category object or Black & White on a post that breaks the streak; Viral, Trending, Gold Hour and Sparkle on the post it cashes out on; Hyped and hashtags on a post that continues a streak.',
+  'Objects at night: Delete on an Ad or Clickbait; a category object or Black & White on a post that doesn\'t match its hand; Viral, Trending, Gold Hour and Sparkle on its 3rd post or later; Hyped and hashtags on any post that goes into its hand.',
   "Object packs: tries each object on the pack's posts (Delete on bad posts, its category on the others, layers on its main category) and keeps the best what-if.",
 ];
 
 export const randomBot: Policy = {
   id: 'random',
   label: 'Random',
-  about: 'Likes each post with a 50% chance. Uses one of its objects on 15% of posts, on whatever is on screen. In the shop, 70% chance each step to buy a random thing it can afford. Skips 10% of nights. None of the rules below.',
+  about: 'Likes each post with a 50% chance, saves 10%, puts a save back on 10% of posts. Uses one of its objects on 15% of posts, on whatever is on screen. In the shop, 70% chance each step to buy a random thing it can afford. Skips 10% of nights. None of the rules below.',
   onPost(ctx, n, env) {
-    if (!env.off.has('likes') && env.rng() < 0.5) n = likeCurrent(n, ctx);
+    if (env.off.has('likes')) return n;
+    if (n.saved?.length && env.rng() < 0.1) n = putBack(ctx, n, 0);
+    const roll = env.rng();
+    if (roll < 0.5) n = likeCurrent(n, ctx);
+    else if (roll < 0.6) n = toggleSave(ctx, n);
     return n;
   },
   useObject: (_ctx, _n, env, save) => (env.rng() < 0.15 ? Math.floor(env.rng() * (save.objects?.length ?? 0)) : null),
@@ -427,37 +543,37 @@ export const randomBot: Policy = {
   skip: (_s, env) => env.rng() < 0.1,
 };
 
-export const carefulBot = makeBot('careful', 'Careful casher', {
-  about: 'Cashes out as soon as the pot is worth ¾ of its share. Never skips.',
-  cash: { share: 0.75 },
+export const carefulBot = makeBot('careful', 'Careful', {
+  about: 'Hands of two categories. No saves. Never skips a night.',
+  hand: { cats: 2, saves: false },
 });
-export const pusherBot = makeBot('pusher', 'Pot pusher', {
-  about: 'Holds the pot until it is worth twice its share. Never skips.',
-  cash: { share: 2 },
+export const pusherBot = makeBot('pusher', 'One-category chaser', {
+  about: 'Hands of one category, whichever comes first; saves the others. Never skips a night.',
+  hand: { cats: 1, saves: true },
 });
-export const streakerBot = makeBot('streaker', 'Streak builder', {
+export const streakerBot = makeBot('streaker', 'Deck builder', {
   about:
-    "Builds around one category: the one its deck has most posts of. Cashes out at its share. Shop: that category's friends, boosts and objects count double, other categories' 0.4×; Black & White, #relatable and Delete objects 1.6×, Black & White and #relatable friends 1.5×, object packs 1.5×. At night it turns posts into its category and deletes posts of other categories. Never skips.",
-  cash: { share: 1 },
+    "Builds around one category: the one its deck has most posts of. Hands start with it, two categories at most. Shop: that category's friends, boosts and objects count double, other categories' 0.4×; Black & White, #relatable and Delete objects 1.6×, Black & White and #relatable friends 1.5×, object packs 1.5×. At night it turns posts into its category and deletes posts of other categories. Never skips.",
+  hand: { cats: 2, saves: true, pet: petOf },
   taste: streakTaste,
   pet: petOf,
   eager: true,
 });
 export const collectorBot = makeBot('collector', 'Friends & objects', {
-  about: 'Cashes out at its share. Shop: friends, objects, object packs and gift boxes count double, everything else 0.6×. Uses its layer objects on the first good post that fits, not waiting for the post it cashes on. Never skips.',
-  cash: { share: 1 },
+  about: 'Hands of two categories. Shop: friends, objects, object packs and gift boxes count double, everything else 0.6×. Uses its layer objects on the first good post that fits. Never skips.',
+  hand: { cats: 2, saves: true },
   taste: collectorTaste,
   eager: true,
 });
 export const plannerBot = makeBot('planner', 'Planner', {
   about:
-    "Counts the deck: from what's left in this pass, the chance the next post continues the streak, is another category, or is an Ad, Clickbait, Your ex or Rage bait. Cashes out when seeing one more post is worth no more, on average, than cashing now (and the pot is worth half its share or more). Never skips.",
-  cash: { share: 1, ev: true },
+    "On each post plays every choice out 12 times on what a player can know (the next posts it sees, the cards left in the deck) and takes the one that gets closest to the target. Never skips a night.",
+  hand: { cats: 2, saves: true, tries: 12 },
 });
 export const skipperBot = makeBot('skipper', 'Skipper', {
   about:
-    "Plays like the Planner. Before each night that can be skipped (not Saturday or Sunday): skips if a what-if says it would lose that night, or if the skip reward is clout or a category level; plays when the reward is a buff (+likes or +Seen). The clout reward (4, +1 a week) always beats a night's pay (3), so it skips every weekday whose reward is clout: about half of them.",
-  cash: { share: 1, ev: true },
+    "Plays like the Planner. Before each night that can be skipped (not Saturday or Sunday): skips if a what-if says it would lose that night, or if the skip reward is clout or a category level; plays when the reward is a buff (+1 hand or +Seen). The clout reward (4, +1 a week) always beats a night's pay (3), so it skips every weekday whose reward is clout: about half of them.",
+  hand: { cats: 2, saves: true, tries: 12 },
   skip: true,
 });
 

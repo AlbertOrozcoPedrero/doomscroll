@@ -85,9 +85,9 @@ describe('NightScreen interactions', () => {
     await fireEvent.press(rail('like-button'));
     const n = store.getState().night;
     expect(n.posts[n.index].liked).toBe(true);
-    // (a like cashes the pot out: the night gets its total)
-    expect(n.hands).toHaveLength(1);
-    expect(n.earned).toBe(n.hands![0].total);
+    // (it goes into the hand: nothing pays yet)
+    expect(n.pot?.posts).toHaveLength(1);
+    expect(n.earned).toBe(0);
   });
 
   it('end card: Wake up hands the result to the run', async () => {
@@ -155,12 +155,13 @@ describe('NightScreen interactions', () => {
 
   it('missed the target: no Wake up card, straight to game over', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { earned: 0, sleepiness: 99.99 });
+    const store = makeNightStore(save, { earned: 0, sleepiness: 100, handsLeft: 1, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 0 })) } });
     const { onFinish } = await show(save, store);
-    // the next swipe kills the phone below the target
+    // too sleepy to skip: the next swipe likes it, and the last hand scores below the target
     await act(async () => {
       store.getState().swipe();
     });
+    for (let i = 0; i < 60 && screen.queryByTestId('hand-score'); i++) await settle();
     await act(async () => {
       store.getState().outroDone();
     });

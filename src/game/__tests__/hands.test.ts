@@ -1,11 +1,11 @@
 /**
- * The pot (hands.ts): every good post you see goes in; streaks of the same category grow its Rush; a like cashes
- * it out (dopamine × Rush); bad posts hit it.
+ * Hands (hands.ts): every like puts the post in your hand; 5 make a hand, which scores as dopamine × Rush, its kind's
+ * Rush first. In a night: skips, forced likes, saves, putting back, and what bad posts do.
  */
 import { BASE } from '../balance';
-import { ChainPost, duetId, potStreaks, scorePot, shufflePot } from '../hands';
+import { ChainPost, duetId, HandId, handOf, scorePot } from '../hands';
 import { FRIEND_MAP } from '../friends';
-import { canLike, ctxFromSave, finishNight, likeCurrent, nextPost, projectedTotal, startNight } from '../engine';
+import { applyObject, canLike, ctxFromSave, finishNight, likeCurrent, mustLike, nextPost, projectedTotal, putBack, saveWhy, skipsLeft, startNight, toggleSave } from '../engine';
 import { badOf, BadKind } from '../deck';
 import { dispatch } from '../events';
 import { NightState, Post, TypeId } from '../types';
@@ -13,273 +13,303 @@ import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 const b = BASE;
 const P = (id: string, type: TypeId, o: Partial<ChainPost> = {}): ChainPost => ({ id, type, seen: 5, ...o });
-/** one letter per post: P pets · F food · T travel · G fitness · W wild (Black & White) · R #relatable pets */
+/** one letter per post: P pets · F food · T travel · G fitness · W wild (Black & White travel) · x dead (an Ad) */
 const CAT: Record<string, TypeId> = { P: 'pets', F: 'food', T: 'travel', G: 'fitness' };
-const pot = (seq: string) =>
-  [...seq].map((ch, i) => (ch === 'W' ? P(`${ch}${i}`, 'travel', { wild: true }) : ch === 'R' ? P(`${ch}${i}`, 'pets', { seal: 'relatable' }) : P(`${ch}${i}`, CAT[ch])));
-const rushOf = (seq: string) => scorePot(b, { posts: pot(seq) }, 0).mult;
+const pot = (seq: string) => [...seq].map((ch, i) => (ch === 'W' ? P(`${ch}${i}`, 'travel', { wild: true }) : ch === 'x' ? P(`${ch}${i}`, 'ads', { dead: true, seen: 0 }) : P(`${ch}${i}`, CAT[ch])));
+const score = (seq: string) => scorePot(b, { posts: pot(seq) }, 0);
 
-describe('streaks', () => {
-  it('Rush starts at 1; each step of a streak grows: the 2nd +1, the 3rd +2, the 4th +3', () => {
-    expect(rushOf('P')).toBe(1);
-    expect(rushOf('PP')).toBe(2);
-    expect(rushOf('PPP')).toBe(4);
-    expect(rushOf('PPPP')).toBe(7);
+describe('kinds of hand', () => {
+  it.each([
+    ['PPFFT', 'twoPair', 25, 2],
+    ['PPPFT', 'triple', 25, 3],
+    ['PPPFF', 'full', 25, 5],
+    ['PPPPF', 'four', 25, 6],
+    ['PPPPP', 'five', 25, 8],
+    ['PPFTG', 'none', 25, 1],
+  ] as [string, HandId, number, number][])('%s is %s: %d dopamine × %d Rush', (seq, id, points, mult) => {
+    expect(score(seq)).toMatchObject({ id, points, mult, total: points * mult });
   });
 
-  it('only posts next to each other count: another category starts a new streak (the Rush stays)', () => {
-    expect(rushOf('PPPF')).toBe(4);
-    expect(rushOf('PPPFF')).toBe(5);
-    expect(rushOf('PPPFFF')).toBe(7);
-    expect(rushOf('PFPF')).toBe(1);
+  it('the order you like them in doesn\'t change the kind', () => {
+    for (const seq of ['PFPFP', 'FPPPF', 'PPFFP']) expect(score(seq).id).toBe('full');
   });
 
-  it('the example: 🐾🐾🐾🍜🍜🍜 → 30 dopamine × 7 Rush = 210', () => {
-    const h = scorePot(b, { posts: pot('PPPFFF') }, 0);
-    expect([h.points, h.mult, h.total]).toEqual([30, 7, 210]);
-    expect([h.types, h.runSizes]).toEqual([['pets', 'food'], [3, 3]]);
+  it('a hand that isn\'t full yet: what it is so far (a pair is nothing)', () => {
+    expect(['P', 'PP', 'PPF', 'PPFF', 'PPP', 'PPPP'].map((s) => score(s).id)).toEqual(['none', 'none', 'none', 'twoPair', 'triple', 'four']);
   });
 
-  it('Black & White is wild: it continues any streak; a streak that starts wild takes the first category', () => {
-    expect(rushOf('PPW')).toBe(4);
-    expect(rushOf('WWF')).toBe(4);
-    const { groups } = potStreaks(pot('WWFP'));
-    expect(groups).toEqual([{ type: 'food', size: 3 }, { type: 'pets', size: 1 }]);
+  it('Black & White counts as whatever makes the best hand', () => {
+    expect(['PPPFW', 'PPFFW', 'PPPPW', 'PPWWF', 'PPFTW', 'WWWWW'].map((s) => score(s).id)).toEqual(['four', 'full', 'five', 'four', 'triple', 'five']);
+    expect(handOf(pot('PPPPW')).types).toEqual(Array(5).fill('pets'));
   });
 
-  it('#relatable: its streak survives one post of another category', () => {
-    // R P P: the food post goes in outside the streak, the streak goes on after it
-    expect(rushOf('PRFP')).toBe(1 + 1 + 2);
-    expect(rushOf('PPFP')).toBe(2);
-    // only once
-    expect(rushOf('RFTP')).toBe(1);
-    const { places, groups } = potStreaks(pot('PRFP'));
-    expect(places.map((p) => p.length)).toEqual([1, 2, 0, 3]);
-    expect(groups).toEqual([{ type: 'pets', size: 2 }, { type: 'food', size: 1 }, { type: 'pets', size: 1 }]);
-  });
-
-  it('a #duet copy is a streak step (dopamine and Rush), without its layers', () => {
-    const posts = [P('a', 'pets', { seal: 'duet', rarity: 'rare' }), P(duetId('a'), 'pets', { seal: 'duet', rarity: 'rare' })];
-    const h = scorePot(b, { posts }, 0);
-    expect(h.points).toBe(5 + b.editions.hypedChips + 5);
-    expect(h.mult).toBe(2);
+  it('a dead card (an Ad) takes a place, pays nothing and matches nothing', () => {
+    expect(score('PPPPx')).toMatchObject({ id: 'four', points: 20, liked: [true, true, true, true, false] });
+    expect(score('PPxxW').id).toBe('triple');
+    expect(score('xxxxx')).toMatchObject({ id: 'none', total: 0 });
   });
 });
 
-describe('layers on the pot', () => {
-  it('rarities: Hyped +dopamine, Trending +Rush, Viral ×Rush (on the Rush built so far)', () => {
-    expect(scorePot(b, { posts: [P('a', 'pets', { rarity: 'rare' })] }, 0).points).toBe(5 + b.editions.hypedChips);
-    expect(scorePot(b, { posts: [P('a', 'pets', { rarity: 'trending' })] }, 0).mult).toBe(1 + b.editions.trendingMult);
-    // its streak's Rush is paid first, so a Viral post anywhere in its streak doubles all of it
-    expect(scorePot(b, { posts: [...pot('PPP'), P('v', 'pets', { rarity: 'viral' })] }, 0).mult).toBe(7 * b.editions.viralXMult);
-    expect(scorePot(b, { posts: [P('v', 'pets', { rarity: 'viral' }), ...pot('PPP').map((p) => ({ ...p, id: `x${p.id}` }))] }, 0).mult).toBe(7 * b.editions.viralXMult);
+describe('layers', () => {
+  it('the kind\'s Rush is the first card\'s first step', () => {
+    const h = score('PPPFF');
+    expect(h.cards[0][0]).toMatchObject({ to: 'mult', op: 'add', value: 4, by: { kind: 'hand', id: 'full' } });
+    expect(h.cards.slice(1).flat().some((st) => st.by.kind === 'hand')).toBe(false);
+    expect([h.types, h.runSizes]).toEqual([['pets', 'food'], [3, 2]]);
   });
 
-  it("a group's streak pays its Rush once, as its first card's first step (2nd +1, 3rd +2 …: 3 posts +3)", () => {
-    const h = scorePot(b, { posts: [...pot('PPP'), P('f', 'food')] }, 0);
-    expect(h.cards[0][0]).toMatchObject({ to: 'mult', op: 'add', value: 3, by: { kind: 'streak', length: 3 } });
-    expect(h.cards.slice(1).flat().some((st) => st.by.kind === 'streak')).toBe(false);
-    expect(h.mult).toBe(4);
+  it('rarities: Hyped +dopamine, Trending +Rush, Viral ×Rush on the Rush built so far (so later is better)', () => {
+    const one = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o)] }, 0);
+    expect(one({ rarity: 'rare' }).points).toBe(5 + b.editions.hypedChips);
+    expect(one({ rarity: 'trending' }).mult).toBe(1 + b.editions.trendingMult);
+    const [v, t] = [P('v', 'pets', { rarity: 'viral' }), P('t', 'pets', { rarity: 'trending' })];
+    expect(scorePot(b, { posts: [...pot('PPP'), t, v] }, 0).mult).toBe((8 + 2) * 2);
+    expect(scorePot(b, { posts: [...pot('PPP'), v, t] }, 0).mult).toBe(8 * 2 + 2);
   });
 
   it('filters: Gold Hour ×1.5 Rush; Sparkle +4 Rush only when its luck came up', () => {
-    expect(scorePot(b, { posts: [...pot('PP'), P('g', 'pets', { filter: 'goldhour' })] }, 0).mult).toBe(4 * b.filters.goldHourXMult);
-    expect(scorePot(b, { posts: [P('s', 'pets', { filter: 'sparkle' })] }, 0).mult).toBe(1);
-    expect(scorePot(b, { posts: [P('s', 'pets', { filter: 'sparkle', sparkle: true })] }, 0).mult).toBe(1 + b.filters.sparkleMult);
+    const mult = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o)] }, 0).mult;
+    expect(mult({ filter: 'goldhour' })).toBe(b.filters.goldHourXMult);
+    expect(mult({ filter: 'sparkle' })).toBe(1);
+    expect(mult({ filter: 'sparkle', sparkle: true })).toBe(1 + b.filters.sparkleMult);
   });
 
-  it('friends fire after the card\'s own steps: +dopamine (seen) or +Rush (like)', () => {
-    const seen = Object.values(FRIEND_MAP).find((f) => f.side === 'seen' && f.target.kind === 'type' && f.target.id === 'pets')!;
-    const h = scorePot(b, { posts: pot('P') }, 0, 'like', undefined, [seen]);
-    expect(h.points).toBe(5 + (seen.add ?? 0));
+  it('friends fire after the card\'s own steps', () => {
+    const h = scorePot(b, { posts: pot('P') }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
+    expect(h.points).toBe(9);
     expect(h.cards[0].map((s) => s.by.kind)).toEqual(['seen', 'friend']);
   });
 
-  it('#motivation pays clout if it\'s in a streak: per post of that streak', () => {
-    const per = b.seals.motivationPerStreakPost;
-    expect(scorePot(b, { posts: [P('m', 'pets', { seal: 'motivation' })] }, 0).clout).toBeUndefined();
-    expect(scorePot(b, { posts: [P('m', 'pets', { seal: 'motivation' }), ...pot('PP')] }, 0).clout).toBe(3 * per);
-    expect(scorePot(b, { posts: [P('m', 'pets', { seal: 'motivation' }), ...pot('FF')] }, 0).clout).toBeUndefined();
+  it('#relatable scores twice: its dopamine, its layers and its friends', () => {
+    const h = scorePot(b, { posts: [P('a', 'pets', { seal: 'relatable', rarity: 'trending' })] }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
+    expect(h).toMatchObject({ points: 2 * (5 + 4), mult: 1 + 2 * b.editions.trendingMult });
+  });
+
+  it('#motivation pays clout per post of its category in the hand, if they match', () => {
+    const m = P('m', 'pets', { seal: 'motivation' });
+    const per = b.seals.motivationPerPost;
+    expect(scorePot(b, { posts: [m, ...pot('PPFT')] }, 0).clout).toBe(3 * per);
+    expect(scorePot(b, { posts: [m, ...pot('FFFT')] }, 0).clout).toBeUndefined();
+    expect(scorePot(b, { posts: [m, ...pot('FTGG')] }, 0).clout).toBeUndefined();
+  });
+
+  it('a #duet copy adds its dopamine, without its layers', () => {
+    const o: Partial<ChainPost> = { seal: 'duet', rarity: 'rare' };
+    expect(scorePot(b, { posts: [P('a', 'pets', o), P(duetId('a'), 'pets', o)] }, 0).points).toBe(5 + b.editions.hypedChips + 5);
   });
 
   it('a post with negative Seen adds nothing (never takes 🧠 away)', () => {
     expect(scorePot(b, { posts: [P('a', 'pets', { seen: -3 })] }, 0).total).toBe(0);
   });
-
-  it('Clickbait\'s shuffle keeps every post and is seeded', () => {
-    const posts = pot('PPPFFF');
-    let i = 0;
-    const rng = () => [0.1, 0.9, 0.4, 0.7, 0.2][i++ % 5];
-    const s = shufflePot({ posts }, rng);
-    expect(s.posts.map((p) => p.id).sort()).toEqual(posts.map((p) => p.id).sort());
-  });
-});
-
-describe('bad posts: 4 kinds × 3', () => {
-  it('the deck\'s 12 ads are 3 of each kind', () => {
-    const kinds = Array.from({ length: 12 }, (_, i) => badOf({ id: `ads-${i}`, type: 'ads' })!);
-    for (const k of ['ad', 'ex', 'clickbait', 'ragebait'] as BadKind[]) expect(kinds.filter((x) => x === k)).toHaveLength(3);
-    expect(badOf({ id: 'pets-0', type: 'pets' })).toBeUndefined();
-  });
 });
 
 type Step = TypeId | 'bw' | 'duet' | BadKind;
-/** In a night: see `steps` one after another (good posts 5 Seen), after a post outside the pot; like the k-th when like(k) */
-function play(steps: Step[], like: (k: number) => boolean = () => false, likes = 99) {
+/** what you do with a post: like, save, or scroll past it */
+type Do = 'L' | 'S' | '.';
+const BAD = ['ad', 'ex', 'clickbait', 'ragebait'];
+/** A night that sees `steps` one after another (good posts 5 Seen) after an ad, doing `acts` on each; it stays on the last one */
+function play(steps: Step[], acts = '', o: Partial<NightState> = {}) {
   const save = makeSave();
-  const events: string[] = [];
   const ctx = ctxFromSave(save);
-  ctx.hooks = [...ctx.hooks, { label: 'spy', on: { hand: (e) => void events.push(`${e.points}x${e.mult}=${e.total}+${e.extra}`) } }];
-  let n: NightState = makeNight(save, { current: postOf({ id: 'cur', type: 'ads' }) });
-  n = { ...n, likesLeft: likes, pot: undefined };
-  const start = n.earned;
-  steps.forEach((t, k) => {
-    const posts = n.posts.slice();
-    const bad = t === 'ad' || t === 'ex' || t === 'clickbait' || t === 'ragebait';
-    const o: Partial<Post> & { type: TypeId } = bad ? { type: 'ads', bad: t } : t === 'bw' ? { type: 'pets', filter: 'bw' } : t === 'duet' ? { type: 'pets', seal: 'duet' } : { type: t };
-    posts[n.index + 1] = postOf({ id: `s${k}`, index: n.index + 1, viewReward: bad ? 0 : 5, likeReward: 1, ...o });
-    n = nextPost(ctx, { ...n, posts, sleepiness: 0 });
-    if (like(k)) n = likeCurrent(n, ctx);
+  const events: string[] = [];
+  ctx.hooks = [...ctx.hooks, { label: 'spy', on: { hand: (e) => void events.push(`${e.id} ${e.points}x${e.mult}=${e.total}`) } }];
+  let n: NightState = { ...makeNight(save, { current: postOf({ id: 'cur', type: 'ads' }) }), target: 1e6, earned: 0, ...o };
+  const posts = [n.posts[0], ...steps.map((t, k) => {
+    const of: Partial<Post> & { type: TypeId } = BAD.includes(t) ? { type: 'ads', bad: t as BadKind } : t === 'bw' ? { type: 'pets', filter: 'bw' } : t === 'duet' ? { type: 'pets', seal: 'duet' } : { type: t as TypeId };
+    return postOf({ id: `s${k}`, index: k + 1, slot: k + 1, viewReward: BAD.includes(t) ? 0 : 5, likeReward: 1, ...of });
+  })];
+  n = { ...n, posts };
+  steps.forEach((_, k) => {
+    n = nextPost(ctx, n);
+    const a = acts[k] as Do | undefined;
+    if (a === 'L') n = likeCurrent(n, ctx);
+    if (a === 'S') n = toggleSave(ctx, n);
   });
-  return { n, ctx, events, start };
+  return { n, ctx, events };
 }
+const ids = (n: NightState) => (n.pot?.posts ?? []).map((p) => p.id);
+const five: Step[] = ['pets', 'pets', 'pets', 'food', 'food'];
 
-describe('the pot in a night', () => {
-  it('a good post goes in; nothing pays until a like cashes it out', () => {
-    const { n, start } = play(['pets', 'pets']);
-    expect(n.pot?.posts.map((p) => p.id)).toEqual(['s0', 's1']);
-    expect(n.earned - start).toBe(0);
-    expect(n.hands).toBeUndefined();
+describe('a hand in a night', () => {
+  it('only liked posts go in; nothing pays until the 5th', () => {
+    const { n } = play(['pets', 'food', 'pets'], 'L.L');
+    expect(ids(n)).toEqual(['s0', 's2']);
+    expect(n.earned).toBe(0);
+    expect(n.handsLeft).toBe(BASE.start.hands);
   });
 
-  it('a like cashes the pot out: dopamine × Rush goes into the night, the pot empties, an event fires', () => {
-    const { n, events, start } = play(['pets', 'pets', 'pets'], (k) => k === 2);
+  it('the 5th like scores it: into the night, one hand used, an event', () => {
+    const { n, events } = play(five, 'LLLLL');
     expect(n.pot).toBeUndefined();
     expect(n.hands).toHaveLength(1);
-    expect(n.hands![0]).toMatchObject({ by: 'like', postIds: ['s0', 's1', 's2'], liked: [false, false, true], points: 15, mult: 4, total: 60 });
-    expect(n.earned - start).toBe(60);
-    expect(events).toEqual(['15x4=60+60']);
+    expect(n.hands![0]).toMatchObject({ id: 'full', total: 125, postIds: ['s0', 's1', 's2', 's3', 's4'] });
+    expect(n.earned).toBe(125);
+    expect(n.handsLeft).toBe(BASE.start.hands - 1);
+    expect(events).toEqual(['full 25x5=125']);
   });
 
-  it('likes add nothing else: a post liked on its own is its dopamine × 1', () => {
-    const { n, start } = play(['pets'], () => true);
-    expect(n.earned - start).toBe(5);
+  it('the last hand ends the night; so does reaching the target', () => {
+    expect(play(five, 'LLLLL', { handsLeft: 1 }).n).toMatchObject({ ended: 'hands', handsLeft: 0 });
+    expect(play(five, 'LLLLL', { target: 125 }).n).toMatchObject({ ended: 'target', handsLeft: BASE.start.hands - 1 });
   });
 
-  it('an Ad breaks the pot: lost', () => {
-    const { n, start } = play(['pets', 'pets', 'ad', 'food'], (k) => k === 3);
-    expect(n.hands![0].postIds).toEqual(['s3']);
-    expect(n.earned - start).toBe(5);
+  it('a #duet post takes two places, one if that\'s all there is', () => {
+    expect(ids(play(['duet'], 'L').n)).toEqual(['s0', duetId('s0')]);
+    expect(play(['pets', 'pets', 'pets', 'pets', 'duet'], 'LLLLL').n.hands![0].postIds).toHaveLength(5);
   });
 
-  it('the pot an Ad broke is kept (its strip burns it) until the next post is seen', () => {
-    const broke = play(['pets', 'food', 'ad'], () => false).n;
-    expect(broke.potLost!.posts.map((p) => p.id)).toEqual(['s0', 's1']);
-    expect(play(['pets', 'food', 'ad', 'travel'], () => false).n.potLost).toBeUndefined();
-    // an Ad on an empty pot breaks nothing
-    expect(play(['ad'], () => false).n.potLost).toBeUndefined();
-  });
-
-  it('Your ex takes a like; losing the last one ends the night (the pot is lost)', () => {
-    expect(play(['pets', 'ex'], () => false, 3).n.likesLeft).toBe(2);
-    const { n } = play(['pets', 'pets', 'ex'], () => false, 1);
-    expect(n.likesLeft).toBe(0);
-    expect(n.ended).toBe('likes');
-    expect(finishNight(ctxFromSave(makeSave()), n).hands).toBeUndefined();
-  });
-
-  it('Clickbait shuffles the pot, burns half of it at random, then cashes out the rest (no like used)', () => {
-    const { n, start } = play(['pets', 'pets', 'food', 'food', 'travel', 'clickbait'], () => false, 5);
-    expect(n.hands).toHaveLength(1);
-    const h = n.hands![0];
-    expect(h.by).toBe('clickbait');
-    const cb = h.clickbait!;
-    expect(cb.before.map((p) => p.id)).toEqual(['s0', 's1', 's2', 's3', 's4']);
-    expect([...cb.shuffled].sort()).toEqual(['s0', 's1', 's2', 's3', 's4']);
-    expect(cb.removed).toHaveLength(2);
-    // what cashed out: the rest, in the shuffled order
-    expect(h.postIds).toEqual(cb.shuffled.filter((id) => !cb.removed.includes(id)));
-    expect(n.likesLeft).toBe(5);
-    expect(n.pot).toBeUndefined();
-    expect(n.earned - start).toBe(h.total);
-  });
-
-  it('Clickbait on an empty pot does nothing', () => {
-    const { n } = play(['clickbait']);
-    expect(n.hands).toBeUndefined();
-  });
-
-  it('Rage bait: you can\'t like the next 3 posts', () => {
-    const k = BASE.badPosts.rageBaitPosts;
-    const after = (m: number) => play(['ragebait', ...Array<TypeId>(m).fill('pets')]).n;
-    for (let m = 1; m <= k; m++) expect(canLike(after(m))).toBe(false);
-    expect(canLike(after(k + 1))).toBe(true);
-    const { n } = play(['ragebait', 'pets'], (i) => i === 1);
-    expect(n.hands).toBeUndefined();
-  });
-
-  it('a #duet post goes in as two posts (two streak steps)', () => {
-    const { n } = play(['duet', 'pets'], (k) => k === 1);
-    expect(n.hands![0]).toMatchObject({ postIds: ['s0', duetId('s0'), 's1'], mult: 4 });
-  });
-
-  it('Black & White continues the streak', () => {
-    const { n } = play(['food', 'bw', 'food'], (k) => k === 2);
-    expect(n.hands![0].mult).toBe(4);
-  });
-
-  it('#motivation pays its clout when its pot cashes out in a streak', () => {
-    const save = makeSave();
-    const ctx = ctxFromSave(save);
-    let n: NightState = { ...makeNight(save, { current: postOf({ id: 'cur', type: 'ads' }) }), likesLeft: 9, pot: undefined };
-    for (const [k, o] of ([{ seal: 'motivation' }, {}] as Partial<Post>[]).entries()) {
-      const posts = n.posts.slice();
-      posts[n.index + 1] = postOf({ id: `m${k}`, index: n.index + 1, type: 'pets', viewReward: 5, ...o });
-      n = nextPost(ctx, { ...n, posts, sleepiness: 0 });
-    }
-    n = likeCurrent(n, ctx);
-    expect(n.sealBank).toBe(2 * BASE.seals.motivationPerStreakPost);
-  });
-
-  it('using the last like cashes out, then ends the night', () => {
-    const { n, start } = play(['pets', 'pets'], (k) => k === 1, 1);
-    expect(n.ended).toBe('likes');
-    expect(n.earned - start).toBe(20);
-  });
-
-  it('the night ends: an unbanked pot is lost, and the projected total doesn\'t count it', () => {
-    const { n, ctx } = play(['pets', 'pets', 'food']);
-    const projected = projectedTotal(ctx, n);
-    const r = finishNight(ctx, { ...n, ended: 'asleep' });
+  it('the night ends: a hand that isn\'t full is lost', () => {
+    const { n, ctx } = play(['pets', 'pets'], 'LL');
+    const r = finishNight(ctx, { ...n, ended: 'hands' });
     expect(r.hands).toBeUndefined();
-    expect(r.total).toBe(projected);
-    expect(r.total).toBe(n.earned);
+    expect(r.total).toBe(projectedTotal(ctx, n));
   });
 
-  it('determinism: the same seed makes the same cash outs', () => {
+  it('determinism: the same seed makes the same hands', () => {
     const night = (seed: number) => {
       const save = makeSave();
       const ctx = ctxFromSave(save);
-      let n = startNight(save, seed, ctx);
-      n = { ...n, likesLeft: 99 };
-      for (let i = 0; i < 60 && !n.ended; i++) {
-        n = nextPost(ctx, { ...n, sleepiness: 0 });
-        if (i % 4 === 3) n = likeCurrent(n, ctx);
-      }
-      return finishNight(ctx, { ...n, ended: 'asleep' }).hands ?? [];
+      let n = { ...startNight(save, seed, ctx), target: 1e6 };
+      for (let i = 0; i < 60 && !n.ended; i++) n = nextPost(ctx, i % 2 ? n : likeCurrent(n, ctx));
+      return n.hands ?? [];
     };
-    const a = night(42);
-    expect(a.length).toBeGreaterThan(3);
-    expect(night(42)).toEqual(a);
-    expect(night(43)).not.toEqual(a);
+    expect(night(42).length).toBeGreaterThan(2);
+    expect(night(42)).toEqual(night(42));
+    expect(night(43)).not.toEqual(night(42));
   });
 
-  it('the cash out event goes through the normal event dispatch', () => {
+  it('its event goes through the normal event dispatch', () => {
+    const save = makeSave();
+    let seen = 0;
+    dispatch(ctxFromSave(save), [{ on: { hand: () => void seen++ } }], makeNight(save), { type: 'hand', id: 'full', types: ['pets'], postIds: [], liked: [], points: 60, mult: 1, total: 60, extra: 60 }, {});
+    expect(seen).toBe(1);
+  });
+});
+
+describe('skipping', () => {
+  it('scrolling past a good post costs 1/15 of the sleep bar; a liked, saved or bad one is free', () => {
+    expect(play(['pets', 'pets'], '.').n.sleepiness).toBeCloseTo(100 / BASE.sleep.skips);
+    expect(play(['pets', 'pets'], 'L').n.sleepiness).toBe(0);
+    expect(play(['pets', 'pets'], 'S').n.sleepiness).toBe(0);
+    expect(play(['ex', 'pets']).n.sleepiness).toBe(0);
+  });
+
+  it('after 15 skips the bar is full: the night goes on, and scrolling on likes the post', () => {
+    const k = BASE.sleep.skips;
+    const { n, ctx } = play(Array<Step>(k + 3).fill('pets').slice(0, k + 1));
+    expect(n.skipped).toBe(k);
+    expect([mustLike(n), skipsLeft(ctx, n), n.ended]).toEqual([true, 0, null]);
+    const on = nextPost(ctx, n);
+    expect(ids(on)).toEqual([`s${k}`]);
+    expect(on.index).toBe(n.index + 1);
+  });
+
+  it('a forced like that ends the night doesn\'t scroll on', () => {
+    const { n, ctx } = play(five, 'LLLL', { handsLeft: 1, sleepiness: 100 });
+    const on = nextPost(ctx, n);
+    expect(on.ended).toBe('hands');
+    expect(on.index).toBe(n.index);
+  });
+
+  it('Rage bait: no skipping the next 3 posts, then you can again', () => {
+    const k = BASE.badPosts.rageBaitPosts;
+    const { n } = play(['ragebait', ...Array<Step>(k + 2).fill('pets')]);
+    expect(ids(n)).toEqual(['s1', 's2', 's3']);
+    expect(n.skipped).toBe(1);
+  });
+});
+
+describe('saves', () => {
+  it('two at most; a save can be taken back; bad and liked posts can\'t be saved', () => {
+    const { n, ctx } = play(['pets', 'food', 'travel'], 'SS');
+    expect(n.saved!.map((p) => p.id)).toEqual(['s0', 's1']);
+    expect(saveWhy(ctx, n)).toBe('Your saves are full');
+    expect(toggleSave(ctx, n)).toBe(n);
+    const one = play(['pets'], 'S');
+    expect(toggleSave(one.ctx, one.n).saved).toEqual([]);
+    for (const x of [play(['ex']), play(['pets'], 'L')]) expect(saveWhy(x.ctx, x.n)).toBe('Not on this post');
+  });
+
+  it('liking a saved post on screen takes it out of the saves', () => {
+    const { n, ctx } = play(['pets'], 'S');
+    const liked = likeCurrent(n, ctx);
+    expect(liked.saved).toEqual([]);
+    expect(ids(liked)).toEqual(['s0']);
+  });
+
+  it('putting one back: it\'s on screen, and the post you were looking at comes right after it, not counted twice', () => {
+    const { n, ctx } = play(['pets', 'food'], 'S');
+    const back = putBack(ctx, n, 0);
+    expect(back.posts[back.index].id).toBe('s0');
+    expect(back.posts[back.index + 1].id).toBe('s1');
+    expect([back.index, back.seenCount, back.saved]).toEqual([n.index, n.seenCount, []]);
+    expect(canLike(back)).toBe(true);
+    const next = nextPost(ctx, likeCurrent(back, ctx));
+    expect([next.posts[next.index].id, next.seenCount]).toEqual(['s1', n.seenCount]);
+  });
+
+  it('after a post you had already decided on, it comes next and that one stays behind', () => {
+    const { n, ctx } = play(['pets', 'food'], 'SL');
+    const back = putBack(ctx, n, 0);
+    expect([back.index, back.posts[back.index].id, back.posts[back.index - 1].id]).toEqual([n.index + 1, 's0', 's1']);
+  });
+
+  it('the feed deals the same posts after a put back, one place later', () => {
     const save = makeSave();
     const ctx = ctxFromSave(save);
-    let seen = 0;
-    const n = dispatch(ctx, [{ on: { hand: () => void seen++ } }], makeNight(save), { type: 'hand', types: ['pets'], postIds: [], liked: [], points: 60, mult: 1, total: 60, extra: 60 }, {});
-    expect(seen).toBe(1);
-    expect(n.earned).toBe(makeNight(save).earned);
+    const deal = (n: NightState, k: number) => {
+      const out: string[] = [];
+      for (let i = 0; i < k; i++) out.push((n = nextPost(ctx, { ...n, sleepiness: 0, rageUntil: undefined })).posts[n.index].id);
+      return out;
+    };
+    const start = { ...startNight(save, 5, ctx), target: 1e6 };
+    let n = start;
+    while (saveWhy(ctx, n)) n = nextPost(ctx, n);
+    n = nextPost(ctx, toggleSave(ctx, n));
+    // (what was on screen, then on as without the save)
+    const plain = [n.posts[n.index].id, ...deal({ ...n, saved: [] }, 70)];
+    const back = putBack(ctx, n, 0);
+    if (back.index === n.index) expect(deal(back, 71)).toEqual(plain);
+    else expect(deal(back, 70)).toEqual(plain.slice(1));
+    expect(back.posts.every((p, i) => p.index === i)).toBe(true);
+  });
+
+  it('an object used on a saved post on screen stays on it when it comes back', () => {
+    const { n, ctx } = play(['pets', 'food'], 'S.');
+    const on = putBack(ctx, n, 0);
+    const viral = nextPost(ctx, toggleSave(ctx, applyObject(ctx, on, 'make.viral')));
+    expect(viral.saved![0].rarity).toBe('viral');
+    const again = putBack(ctx, viral, 0);
+    expect(again.posts[again.index].rarity).toBe('viral');
+  });
+});
+
+describe('bad posts: 4 kinds × 2', () => {
+  it('the deck\'s 8 ads are 2 of each kind', () => {
+    const kinds = Array.from({ length: BASE.deck.ads }, (_, i) => badOf({ id: `ads-${i}`, type: 'ads' })!);
+    for (const k of BAD) expect(kinds.filter((x) => x === k)).toHaveLength(2);
+    expect(badOf({ id: 'pets-0', type: 'pets' })).toBeUndefined();
+  });
+
+  it('an Ad takes a place in the hand; in the last place, the hand scores with it', () => {
+    expect(ids(play(['pets', 'ad'], 'L').n)).toEqual(['s0', 's1']);
+    expect(play(['pets', 'pets', 'pets', 'pets', 'ad'], 'LLLL').n.hands![0]).toMatchObject({ id: 'four', total: 20 * 6 });
+  });
+
+  it('Your ex takes back the last post you liked (a #duet with its copy), not an Ad', () => {
+    expect(ids(play(['pets', 'food', 'ex'], 'LL').n)).toEqual(['s0']);
+    expect(ids(play(['food', 'duet', 'ex'], 'LL').n)).toEqual(['s0']);
+    expect(ids(play(['food', 'ad', 'ex'], 'L').n)).toEqual(['s1']);
+    expect(play(['ex']).n.pot).toBeUndefined();
+  });
+
+  it('Clickbait throws your saves back into the next posts', () => {
+    const { n, ctx } = play(['pets', 'food', 'clickbait'], 'SS');
+    expect(n.saved).toEqual([]);
+    const at = ['s0', 's1'].map((id) => n.posts.findIndex((p, i) => i > n.index && p.id === id));
+    for (const i of at) expect(i).toBeGreaterThan(n.index);
+    for (const i of at) expect(i).toBeLessThanOrEqual(n.index + BASE.badPosts.clickbaitSpread + 1);
+    expect(n.posts.every((p, i) => p.index === i)).toBe(true);
+    expect(nextPost(ctx, n).index).toBe(n.index + 1);
   });
 });

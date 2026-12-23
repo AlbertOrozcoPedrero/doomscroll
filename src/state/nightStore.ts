@@ -21,6 +21,8 @@ import {
   closeNightPot,
   likeCurrent,
   nextPost,
+  putBack,
+  toggleSave as saveToggled,
   revive,
   startNight,
   tick,
@@ -113,6 +115,10 @@ export interface NightStoreState {
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
   like(): void;
+  /** Save the post on screen for later, or take it out of your saves */
+  toggleSave(): void;
+  /** Put the saved post at `index` back into the feed: it's on screen now */
+  putBack(index: number): void;
   /** Use the object at `index` of your bar on the post on screen (it's used up); false if it couldn't be used */
   applyObject(index: number): boolean;
   open(o: Exclude<NightOverlay, null>): void;
@@ -168,9 +174,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           patch.prompt = out.reason;
         } else {
           patch.phase = 'outro-asleep';
-          // the night is over: an unbanked pot is lost
+          // the night is over: a hand that isn't full is lost
           patch.night = closeNightPot(s.ctx, night);
-          fx({ type: 'haptic', kind: 'error' });
+          fx({ type: 'haptic', kind: night.earned >= night.target ? 'success' : 'error' });
         }
       }
       set(patch);
@@ -287,11 +293,21 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       like: () => {
         const r = act((n, ctx) => likeCurrent(n, ctx));
         if (!r) return;
-        // (a cash out flies in with its own moment: only what else the like gave floats)
+        // (a scored hand flies in with its own moment: only what else the like gave floats)
         const cashed = (r[1].hands ?? []).slice(r[0].hands?.length ?? 0).reduce((t, h) => t + h.extra, 0);
         const rest = r[1].earned - r[0].earned - cashed;
         if (rest) fx({ type: 'float', amount: rest, label: 'heart' });
         fx({ type: 'haptic', kind: 'medium' });
+      },
+      toggleSave: () => {
+        if (get().isPaused()) return;
+        if (act((n, ctx) => saveToggled(ctx, n))) fx({ type: 'haptic', kind: 'medium' });
+      },
+      putBack: (index) => {
+        if (get().isPaused()) return;
+        if (!act((n, ctx) => putBack(ctx, n, index))) return;
+        fx({ type: 'haptic', kind: 'medium' });
+        get().maybeStartEvent();
       },
       applyObject: (index) => {
         const s = get();

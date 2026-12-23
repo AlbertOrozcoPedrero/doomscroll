@@ -17,6 +17,8 @@ import {
   finishNight,
   likeCurrent,
   nextPost,
+  putBack,
+  toggleSave,
   revive,
   startNight,
   tick,
@@ -80,7 +82,12 @@ export function checkNight(n: NightState, ctx: Ctx, where: string) {
   const { b } = ctx;
   allFinite(n, 'night', where);
   if (n.sleepiness < 0 || n.sleepiness > 100) fail(`sleepiness ${n.sleepiness}`, where);
-  for (const k of ['likesLeft'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
+  for (const k of ['handsLeft'] as const) if ((n[k] ?? 0) < 0) fail(`${k} ${n[k]}`, where);
+  if ((n.pot?.posts.length ?? 0) >= b.hand.size) fail('a full hand did not score', where);
+  if ((n.saved?.length ?? 0) > b.start.saves) fail(`saves ${n.saved!.length}`, where);
+  // (a post put back is in the feed again, but only once from here on)
+  const ahead = n.posts.slice(n.index);
+  if (new Set(ahead.map((p) => p.id)).size !== ahead.length) fail('a post comes twice', where);
   if (!Number.isInteger(n.earned)) fail(`earned not an integer: ${n.earned}`, where);
   if (n.eventActions > b.events.maxActionsPerNight) fail(`event actions ${n.eventActions}`, where);
   if (n.eventLog.length > b.events.logSize) fail(`event log ${n.eventLog.length}`, where);
@@ -213,7 +220,9 @@ function playNight(save: SaveData, r: Rng, o: FuzzOpts, stats: { steps: number; 
     const roll = r();
     const before = n;
     if (roll < 0.45) n = nextPost(ctx, n);
-    else if (roll < 0.58) n = likeCurrent(n, ctx);
+    else if (roll < 0.62) n = likeCurrent(n, ctx);
+    else if (roll < 0.72) n = toggleSave(ctx, n);
+    else if (roll < 0.78) n = putBack(ctx, n, Math.floor(r() * 2));
     else if (roll < 0.97) n = tick(ctx, n, r() * 5);
     else if (roll < 0.975) n = { ...n, ended: 'asleep' };
     else n = nextPost(ctx, n);

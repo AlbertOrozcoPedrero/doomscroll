@@ -49,7 +49,8 @@ describe('engine', () => {
     // a dopamine penalty is a share of tonight's target
     if (p.playable!.lose.kind === 'dopamine') expect(p.playable!.lose.amount).toBe(-20);
     const n = startNight(save);
-    const withAd = { ...n, posts: [...n.posts.slice(0, n.index + 1), { ...p, index: n.index + 1 }] };
+    // (from a post you liked: no skip)
+    const withAd = { ...n, posts: [...n.posts.slice(0, n.index), { ...n.posts[n.index], liked: true }, { ...p, index: n.index + 1 }] };
     const after = nextPost(ctx, withAd);
     expect(after.earned).toBe(n.earned);
     expect(after.sleepiness).toBe(n.sleepiness);

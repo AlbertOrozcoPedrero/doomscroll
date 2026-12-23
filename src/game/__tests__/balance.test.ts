@@ -42,7 +42,7 @@ describe('Test difficulty', () => {
   it('starts every night with +1 of every charge', () => {
     const n = startNight(s);
     const normal = startNight({ ...s, difficulty: 'normal' });
-    expect(n.likesLeft).toBe(normal.likesLeft + 1);
+    expect(n.handsLeft).toBe(normal.handsLeft + 1);
   });
 });
 

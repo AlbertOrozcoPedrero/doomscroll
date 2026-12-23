@@ -14,12 +14,12 @@ const ids = (cards: { id: string }[]) => cards.map((c) => c.id).sort();
 describe('starting deck', () => {
   const deck = startingDeck(42);
 
-  it('is 4 suits × 13 posts + 12 ads = 64 posts, all common', () => {
-    expect(deck).toHaveLength(64);
+  it('is 4 suits × 12 posts + 8 ads = 56 posts, all common', () => {
+    expect(deck).toHaveLength(56);
     for (const s of SUITS) expect(deck.filter((c) => c.type === s)).toHaveLength(BASE.deck.perSuit);
     expect(deck.filter((c) => c.type === 'ads')).toHaveLength(BASE.deck.ads);
     expect(deck.every((c) => c.rarity === 'common')).toBe(true);
-    expect(new Set(deck.map((c) => c.id)).size).toBe(64);
+    expect(new Set(deck.map((c) => c.id)).size).toBe(56);
   });
 
   it('suits are pets, fitness, food and travel; nothing else is in it', () => {
@@ -134,8 +134,8 @@ describe('scrolled by this pass (Feed view greys them out)', () => {
   });
 
   it('the whole deck at the end of a pass; a reshuffle starts again from the first card of the new pass', () => {
-    expect(dealtThisPass(n(63)).size).toBe(64);
-    expect(dealtThisPass(n(64))).toEqual(new Set([deck[deckOrder(deck, 8, 1)[0]].id]));
+    expect(dealtThisPass(n(55)).size).toBe(56);
+    expect(dealtThisPass(n(56))).toEqual(new Set([deck[deckOrder(deck, 8, 1)[0]].id]));
   });
 
   it('no deck: nothing', () => {
@@ -150,7 +150,7 @@ describe('the deck view', () => {
 
   it('counts the cards of each rarity (ads not counted)', () => {
     const deck = startingDeck(9).map((c, i) => (i === 0 ? { ...c, rarity: 'viral' as const } : c));
-    expect(deckRarities(deck)).toEqual({ common: 51, rare: 0, trending: 0, viral: 1 });
+    expect(deckRarities(deck)).toEqual({ common: 47, rare: 0, trending: 0, viral: 1 });
   });
 });
 

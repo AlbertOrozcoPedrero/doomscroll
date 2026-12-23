@@ -16,7 +16,7 @@ describe('event dispatch', () => {
     const { ctx, n } = fresh();
     const out = dispatch(ctx, [listener({ like: () => [{ kind: 'dopamine', amount: 5 }, { kind: 'charges', charge: 'likes', amount: 2 }] })], n, { type: 'like', post: n.posts[0], firstOfType: true });
     expect(out.earned).toBe(n.earned + 5);
-    expect(out.likesLeft).toBe(n.likesLeft + 2);
+    expect(out.handsLeft).toBe(n.handsLeft + 2);
     expect(out.eventLog.map((e) => e.source)).toEqual(['🧪 Test', '🧪 Test']);
     expect(out.eventActions).toBe(2);
     expect(out.eventSeq).toBe(n.eventSeq + 1);
@@ -68,8 +68,8 @@ describe('event dispatch', () => {
     const before = n.earned;
     const liked = likeCurrent(n, ctx);
     expect(likes).toBe(1);
-    // (the like cashes the pot out, then its listener's 7)
-    expect(liked.earned).toBe(before + liked.hands![0].total + 7);
+    // (the post only goes into the hand: the listener's 7)
+    expect(liked.earned).toBe(before + 7);
   });
 });
 

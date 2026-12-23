@@ -5,7 +5,7 @@
  */
 import { BASE } from '../balance';
 import { SEAL_IDS, SEALS, startingDeck } from '../deck';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight, upcomingPosts } from '../engine';
+import { applyResult, ctxFromSave, finishNight, nextPost, startNight, upcomingPosts } from '../engine';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 describe('seals', () => {
@@ -33,19 +33,16 @@ function see(next: Parameters<typeof postOf>[0]) {
 }
 
 describe('seal effects', () => {
-  it('a hashtag leaves the post\'s own Seen and Like alone (it works in the pot)', () => {
+  it('a hashtag leaves the post\'s own Seen and Like alone (it works in its hand)', () => {
     for (const seal of SEAL_IDS) {
       const { night } = see({ id: 'p', type: 'pets', seal, viewReward: 4, likeReward: 1 });
       expect(night.posts[night.index]).toMatchObject({ viewReward: 4, likeReward: 1 });
     }
   });
 
-  it('#relatable bridges a streak; #motivation pays clout per post of its streak, only in a streak', () => {
-    expect(SEALS.relatable.bridge).toBe(true);
-    expect(SEALS.motivation.streakClout?.(BASE)).toBe(1);
-    // alone in its pot: no streak, no clout
-    const { ctx, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 1 });
-    expect(likeCurrent({ ...night, pot: { posts: night.pot!.posts.slice(-1) } }, ctx).sealBank).toBeUndefined();
+  it('#relatable scores twice; #motivation pays clout (hands.test.ts plays them out)', () => {
+    expect(SEALS.relatable.scores).toBe(2);
+    expect(SEALS.motivation.handClout?.(BASE)).toBe(1);
   });
 
   it('#motivation\'s clout is paid with the night\'s clout', () => {
@@ -55,7 +52,7 @@ describe('seal effects', () => {
     expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(3);
   });
 
-  it('#duet: goes into the pot as two posts (hands.test.ts plays it out)', () => {
+  it('#duet: goes into the hand as two posts (hands.test.ts plays it out)', () => {
     expect(SEALS.duet.potTimes).toBe(2);
   });
 });

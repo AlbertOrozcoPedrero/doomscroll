@@ -47,14 +47,14 @@ describe('scoring', () => {
   const post = (o: Partial<Post>) => ({ type: 'pets', rarity: 'common', ...o }) as Post;
   const good: FriendPostInfo = { edited: true, category: 'pets' };
 
-  it('in the pot, its streak\'s Rush first (once, on its first card), then each card\'s own steps, then friends: dopamine friends on the dopamine, Rush friends on the Rush', () => {
+  it('in a hand, its kind\'s Rush first (once, on its first card), then each card\'s own steps, then friends: dopamine friends on the dopamine, Rush friends on the Rush', () => {
     const friends = ['viral.like.2', 'pets.seen.4'].map((id) => FRIEND_MAP[id]);
-    const h = scorePot(BASE, { posts: [{ id: 'a', type: 'pets', seen: 5, rarity: 'viral' }, { id: 'b', type: 'pets', seen: 5 }] }, 0, 'like', undefined, friends);
+    const h = scorePot(BASE, { posts: [{ id: 'a', type: 'pets', seen: 5, rarity: 'viral' }, { id: 'b', type: 'pets', seen: 5 }, { id: 'c', type: 'pets', seen: 5 }] }, 0, undefined, friends);
     expect(h.cards[0].map((st) => [st.by.kind === 'friend' ? st.by.hit.id : st.by.kind, st.to, st.delta])).toEqual([
-      ['streak', 'mult', 1], ['seen', 'chips', 5], ['layer', 'mult', 2], ['viral.like.2', 'mult', 2], ['pets.seen.4', 'chips', 4],
+      ['hand', 'mult', 2], ['seen', 'chips', 5], ['layer', 'mult', 3], ['viral.like.2', 'mult', 2], ['pets.seen.4', 'chips', 4],
     ]);
     expect(h.cards[1].map((st) => st.by.kind)).toEqual(['seen', 'friend']);
-    expect(h).toMatchObject({ points: 5 + 4 + 5 + 4, mult: (1 + 1) * 2 + 2 });
+    expect(h).toMatchObject({ points: 3 * (5 + 4), mult: 3 * 2 + 2 });
   });
 
   it('only matching posts: category, filter, rarity, hashtag', () => {
@@ -78,7 +78,7 @@ describe('scoring', () => {
   function played(save: SaveData) {
     const ctx = ctxFromSave(save);
     let n = startNight(save, 42, ctx);
-    n = { ...n, likesLeft: 99 };
+    n = { ...n, handsLeft: 99 };
     for (let i = 0; i < 40 && !n.ended; i++) {
       n = nextPost(ctx, { ...n, sleepiness: 0 });
       if (i % 4 === 3) n = likeCurrent(n, ctx);

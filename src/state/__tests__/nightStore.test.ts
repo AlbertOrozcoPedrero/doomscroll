@@ -6,16 +6,30 @@ import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 
 
 describe('like', () => {
-  it('collects the like and uses a like; it cashes the pot out (its moment, no float)', () => {
+  it('the post goes into the hand, once; nothing floats', () => {
     const st = makeNightStore(makeSave(), { current: postOf({ id: 'p', type: 'pets', likeReward: 9 }), earned: 0 });
     st.getState().like();
     const n = st.getState().night;
-    expect(n.earned).toBe(n.hands![0].total);
+    expect(n.pot?.posts.map((p) => p.id)).toEqual(['p']);
+    expect(n.earned).toBe(0);
     expect(n.posts[n.index].liked).toBe(true);
     expect(st.fx.some((f) => f.type === 'float')).toBe(false);
-    const left = n.likesLeft;
     st.getState().like(); // can't like twice
-    expect(st.getState().night.likesLeft).toBe(left);
+    expect(st.getState().night).toBe(n);
+  });
+
+  it('save and put back; not while something is open', () => {
+    const st = makeNightStore(makeSave(), { current: postOf({ id: 'p', type: 'pets' }), next: postOf({ id: 'q', type: 'food' }) });
+    st.getState().toggleSave();
+    st.getState().swipe();
+    expect(st.getState().night.sleepiness).toBe(0);
+    st.getState().open('options');
+    st.getState().putBack(0);
+    expect(st.getState().night.saved).toHaveLength(1);
+    st.getState().close();
+    st.getState().putBack(0);
+    const n = st.getState().night;
+    expect([n.posts[n.index].id, n.posts[n.index + 1].id, n.saved]).toEqual(['p', 'q', []]);
   });
 });
 
@@ -32,31 +46,32 @@ describe('pausing', () => {
 });
 
 describe('end of the night', () => {
-  it('no stay-awake ad: falling asleep below the target goes straight to the outro', () => {
-    const st = makeNightStore(makeSave(), { sleepiness: 99.99, earned: 0 }, { adReady: true });
+  /** too sleepy to skip, one hand left with 4 posts in it: scrolling on likes the post on screen, which ends the night */
+  const last = { sleepiness: 100, handsLeft: 1, earned: 0, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 1 })) } };
+
+  it('out of hands below the target: straight to the outro (no stay-awake ad)', () => {
+    const st = makeNightStore(makeSave(), { ...last, revivesLeft: 1 }, { adReady: true });
     st.getState().swipe();
+    expect(st.getState().night.ended).toBe('hands');
     expect(st.getState().phase).toBe('outro-asleep');
     expect(st.getState().prompt).toBe(null);
   });
 
-  it('(revive kept in code, off by default) with a revive left: stay-awake offer → watch the ad → keep playing', () => {
-    const st = makeNightStore(makeSave(), { sleepiness: 99.99, earned: 0, revivesLeft: 1 }, { adReady: true });
-    st.getState().swipe();
-    expect(st.getState().phase).toBe('prompt');
-    expect(st.getState().prompt).toBe('asleep');
-    expect(st.getState().swipe()).toBe(false);
-    st.getState().stayAwake(true);
-    expect(st.getState().phase).toBe('playing');
-    expect(st.getState().night.ended).toBe(null);
-    expect(st.getState().night.sleepiness).toBeLessThan(100);
+  it('the target reached: the outro right away', () => {
+    const st = makeNightStore(makeSave(), { ...last, handsLeft: 3, target: 10 });
+    st.getState().like();
+    expect(st.getState().night).toMatchObject({ ended: 'target', handsLeft: 2 });
+    expect(st.getState().phase).toBe('outro-asleep');
   });
 
   it('nothing can be done once the night is over', () => {
-    const st = makeNightStore(makeSave(), { current: postOf({ type: 'pets' }), sleepiness: 99.99, earned: 9999 });
+    const st = makeNightStore(makeSave(), last);
     st.getState().swipe();
     st.getState().like();
+    st.getState().toggleSave();
     st.getState().open('options');
     expect(st.getState().overlay).toBe(null);
+    expect(st.getState().night.saved ?? []).toEqual([]);
   });
 
   it('swipe sideways to look around: the night pauses, back to the phone resumes; not while something else is open', () => {

@@ -19,7 +19,8 @@ import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
 import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
-import type { HandScore } from '../game/hands';
+import { SavedPosts } from '../components/SavedPosts';
+import type { ChainPost, HandScore } from '../game/hands';
 import { chainPostId } from '../game/hands';
 import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
@@ -30,7 +31,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, likesBlocked, projectedTotal, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, potNow, projectedTotal, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -42,6 +43,7 @@ import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
 import { GradientButton } from '../components/FriendShop';
+import { cashOutCue } from '../game/voiceCues';
 
 /** using an object plays its change over the post (no animation in tests) */
 const REVEAL = process.env.NODE_ENV !== 'test';
@@ -381,6 +383,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
+      save: () => A().toggleSave(),
       options: () => A().open('options'),
       feed: () => A().open('feed'),
     }),
@@ -394,9 +397,22 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
-    () => ({ likes: night.likesLeft, blocked: likesBlocked(night), blockedFor: likesBlocked(night) ? night.rageUntil! - night.seenCount + 1 : undefined }),
-    [night.likesLeft, night.rageUntil, night.seenCount],
+    () => ({ hands: night.handsLeft, saves: ctx.b.start.saves - (night.saved?.length ?? 0), saved: night.saved?.length ?? 0 }),
+    [night.handsLeft, night.saved, ctx],
   );
+  const skips = { left: skipsLeft(ctx, night), rage: skipsBlocked(night) ? Math.min(ctx.b.badPosts.rageBaitPosts, night.rageUntil! - night.seenCount + 1) : undefined };
+  // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
+  const handValue = useMemo(() => (ctx.b.hand.showValue ? potNow(ctx, night) : null), [ctx, night]);
+  const lastHand = useRef<ChainPost[]>(night.pot?.posts ?? []);
+  // a saved post back into the feed: it's on screen now (after one you had already decided on: the feed slides to it)
+  const putBack = (i: number) => {
+    if (!canSwipe()) return;
+    const was = A().night.index;
+    A().putBack(i);
+    if (A().night.index === was) return;
+    busy.current = true;
+    Animated.timing(scroll, { toValue: base(), duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => (busy.current = false));
+  };
   // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
@@ -516,7 +532,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            handSlot={role === 'current' ? (w) => <HandTracker pot={night.pot} lost={night.potLost} scoredIds={scoredIds} width={w} chipsRef={trackerRef} artOf={artOf} /> : undefined}
+            onSave={postActions.save}
+            saved={role === 'current' && night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
+            handSlot={role === 'current' ? () => <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} chipsRef={trackerRef} last={lastHand} /> : undefined}
             onOptions={postActions.options}
             onFeed={postActions.feed}
             feedCount={feedCount}
@@ -550,6 +568,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           )}
           <Hud
             night={night}
+            skips={skips}
             friends={save.friends}
             objects={save.objects ?? []}
             objectWhy={(id) => objectWhys[id] ?? null}
@@ -574,6 +593,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         screenW={W}
         artOf={artOf}
         onHaptic={(k) => haptic(HAPTIC[k])}
+        // before its total flies in, its girl cheers: her chibi, her line (her jackpot one if it's half tonight's target)
+        speech={(h) => {
+          const n = A().night;
+          return cashOutCue(h.postIds, h.total, n.target, n.posts);
+        }}
         onLand={() => {
           setHandPulse((p) => p + 1);
         }}

@@ -2,6 +2,7 @@
  * Simulation lab experiments + aggregation. Pure: give it seeds, get numbers.
  * The CLI is scripts/sim-lab.ts; the guard rails are src/game/__tests__/balanceGuard.test.ts.
  */
+import { HAND_IDS, HandId } from '../hands';
 import { LOCATIONS, LocationId } from '../locations';
 import { Difficulty } from '../balance';
 import { BOSS_MAP } from '../bosses';
@@ -64,22 +65,20 @@ export interface Summary {
   skipRate: number;
   buys: Record<string, number>;
   final: { levels: number };
-  /** the pot, per played night (means) */
+  /** the hands, per played night (means) */
   play: {
-    likePots: number;
-    clickbaitPots: number;
-    /** share of the night's 🧠 that came from Clickbait cashing out */
-    clickbaitShare: number;
-    adLost: number;
-    /** what the pots Ads broke would have paid, against the night's target */
-    adLostVsTarget: number;
+    hands: number;
+    /** share of each kind among the hands scored */
+    kinds: Partial<Record<HandId, number>>;
+    /** what the hands still open at the end would have paid, against the night's target */
     endLostVsTarget: number;
-    postsPerPot: number;
-    rushPerPot: number;
-    likesLeft: number;
+    rushPerHand: number;
+    skipped: number;
+    putBack: number;
+    handsLeft: number;
     objectsUsed: number;
     friends: number;
-    /** how the nights that were lost ended: out of likes / asleep */
+    /** how the nights that were lost ended */
     lostBy: Record<string, number>;
   };
 }
@@ -144,20 +143,19 @@ export function summarize(runs: RunRecord[]): Summary {
 function playOf(nights: RunRecord['nights']): Summary['play'] {
   const ps = nights.map((x) => x.play!);
   const m = (f: (p: NonNullable<RunRecord['nights'][number]['play']>, i: number) => number) => r2(mean(ps.map(f)));
-  const pots = ps.reduce((a, p) => a + p.likePots + p.clickbaitPots, 0);
-  const brains = ps.reduce((a, p) => a + p.likeBrains + p.clickbaitBrains, 0);
+  const hands = Math.max(1, ps.reduce((a, p) => a + p.hands, 0));
+  const kinds: Summary['play']['kinds'] = {};
+  for (const k of HAND_IDS) kinds[k] = r3(ps.reduce((a, p) => a + (p.kinds[k] ?? 0), 0) / hands);
   const lostBy: Record<string, number> = {};
   for (const x of nights) if (!x.passed) lostBy[x.reason] = (lostBy[x.reason] ?? 0) + 1;
   return {
-    likePots: m((p) => p.likePots),
-    clickbaitPots: m((p) => p.clickbaitPots),
-    clickbaitShare: r3(ps.reduce((a, p) => a + p.clickbaitBrains, 0) / Math.max(1, brains)),
-    adLost: m((p) => p.adLost),
-    adLostVsTarget: m((p, i) => p.adLostBrains / Math.max(1, nights[i].target)),
+    hands: m((p) => p.hands),
+    kinds,
     endLostVsTarget: m((p, i) => p.endLostBrains / Math.max(1, nights[i].target)),
-    postsPerPot: r2(ps.reduce((a, p) => a + p.potPosts, 0) / Math.max(1, pots)),
-    rushPerPot: r2(ps.reduce((a, p) => a + p.potRush, 0) / Math.max(1, pots)),
-    likesLeft: m((p) => p.likesLeft),
+    rushPerHand: r2(ps.reduce((a, p) => a + p.rush, 0) / hands),
+    skipped: m((p) => p.skipped),
+    putBack: m((p) => p.putBack),
+    handsLeft: m((p) => p.handsLeft),
     objectsUsed: m((p) => p.objectsUsed),
     friends: m((p) => p.friends),
     lostBy,

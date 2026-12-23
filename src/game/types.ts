@@ -31,9 +31,8 @@ export type PostKind = 'text' | 'photo' | 'video';
  * Trending (Holographic) +Mult, Viral (Polychrome) ×Mult. A post has one; better ones replace it (common < rare < trending < viral).
  */
 export type Rarity = 'common' | 'rare' | 'trending' | 'viral';
-/** How a night ends: you fall asleep (the sleep bar fills up) */
-/** asleep: sleepiness hit 100 · likes: your last like was used or lost */
-export type NightEnd = 'asleep' | 'likes';
+/** How a night ends: target: you reached it · hands: your last hand scored · asleep: (old; the fuzz) you fell asleep */
+export type NightEnd = 'asleep' | 'hands' | 'target';
 
 export type ComboMatch = { kind: 'type'; id: TypeId } | { kind: 'tag'; id: TagId };
 
@@ -143,6 +142,12 @@ export interface Post {
   emoji: string;
   colors: [string, string];
   rarity: Rarity;
+  /** Which deal of tonight's feed it is (its place, but for posts put back into the feed) */
+  slot?: number;
+  /** It's in your saves */
+  saved?: boolean;
+  /** You scrolled past it */
+  skipped?: boolean;
   /** its Seen: the chips it adds to its hand (an ad's is negative: it costs right away) */
   viewReward: number;
   /** its Like: the Mult it adds to its hand when liked */
@@ -153,7 +158,7 @@ export interface Post {
   viewSteps: Step[];
   likeSteps: Step[];
   sleepDelta: number;
-  /** Sleepiness this post added when it was seen (all modifiers included) */
+  /** Sleepiness scrolling past it costs (all modifiers included) */
   sleepGain?: number;
   combo: Combo | null;
   /** Active combos that landed on this post when it was seen */
@@ -385,7 +390,8 @@ export interface NightState {
   seed: number;
   day: number;
   sleepiness: number;
-  likesLeft: number;
+  /** Hands you can still score tonight (the one you're filling included) */
+  handsLeft: number;
   earned: number;
   /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
   posts: Post[];
@@ -434,19 +440,21 @@ export interface NightState {
   likeStreak?: { type: TypeId; count: number };
   /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
-  /** The pot (hands.ts): the posts seen since the last cash out, and the pots cashed out so far */
+  /** The hand you're filling (hands.ts): the posts liked since the last one scored; and the hands scored so far */
   pot?: Pot;
-  /** The pot an Ad just broke (its strip burns it), until the next post is seen */
-  potLost?: Pot;
+  /** The posts you saved for later (balance.start.saves at most) */
+  saved?: Post[];
+  /** How many posts were put back into the feed (they aren't deals of the deck) */
+  putBack?: number;
+  /** Posts you scrolled past */
+  skipped?: number;
   hands?: HandScore[];
-  /** Rage bait: likes are blocked until seenCount passes this */
+  /** Rage bait: no skipping until seenCount passes this */
   rageUntil?: number;
   /** Deck cards an object deleted tonight: they leave your feed when the night ends (tonight's order stays) */
   deleted?: string[];
   /** Deck cards whose filter wore off tonight (Gold Hour): they lose it when the night ends */
   faded?: string[];
-  /** The night just before the post on screen was scored (without its own copy): an object re-scores that post from here */
-  beforeSeen?: NightState;
 }
 
 /** Permanent changes earned during a night (from event actions). */
@@ -491,8 +499,8 @@ export interface NightResult {
   deck?: DeckCard[];
   /** Clout #motivation gave tonight, as its hands scored (paid with the night's clout) */
   sealBank?: number;
-  /** Likes you didn't use (each pays clout) */
-  likesLeft?: number;
+  /** Hands you didn't use (each pays clout) */
+  handsLeft?: number;
   /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
 }

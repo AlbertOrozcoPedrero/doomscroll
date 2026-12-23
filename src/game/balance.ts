@@ -2,6 +2,7 @@
  * Every tunable number in the game lives here.
  * Difficulty presets are partial overrides that get deep-merged onto BASE.
  */
+import type { HandId } from './hands';
 
 /** One possible Play / Lose effect of a playable ad */
 export type PlayableEffect =
@@ -12,10 +13,10 @@ export type PlayableEffect =
 export interface Balance {
   /**
    * Clout: the shop's money (Balatro's $), apart from dopamine (the night's score). Every night you pass pays
-   * perNight (by night: a weekday, Saturday's minor boss, Sunday's boss), + perUnusedLike for each like left,
+   * perNight (by night: a weekday, Saturday's minor boss, Sunday's boss), + perUnusedHand for each hand left,
    * + 1 for every interestPer you hold (at most interestMax). A run starts with `start`.
    */
-  clout: { start: number; perNight: { normal: number; minor: number; major: number }; perUnusedLike: number; interestPer: number; interestMax: number };
+  clout: { start: number; perNight: { normal: number; minor: number; major: number }; perUnusedHand: number; interestPer: number; interestMax: number };
   /** The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run. */
   deck: { perSuit: number; ads: number };
   /**
@@ -38,11 +39,17 @@ export interface Balance {
   /** on: the feature flag (off: no streak Mult, no badges; the code stays) */
   streak: { on: boolean; seen: { perPost: number; maxMult: number }; like: { perPost: number; maxMult: number } };
   /** Seals (deck.ts → SEALS): #motivation gives this much clout each time it scores in a hand */
-  seals: { motivationPerStreakPost: number };
-  pot: { streakStep: number };
-  badPosts: { rageBaitPosts: number };
+  seals: { motivationPerPost: number };
+  /**
+   * Hands (hands.ts): `size` liked posts make one; `rush`: the Rush each kind starts with. `showValue`: the strip shows
+   * the hand's kind and what it's worth as you fill it (off: only its posts). `endAtTarget`: the night ends as soon as
+   * the target is reached (off: it always goes on until your hands run out).
+   */
+  hand: { size: number; rush: Record<HandId, number>; showValue: boolean; endAtTarget: boolean };
+  badPosts: { rageBaitPosts: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
-  start: { likes: number; foresee: number };
+  /** hands: hands per night · saves: posts you can keep saved at once */
+  start: { hands: number; foresee: number; saves: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; foresee: number };
   /** Reveal: at most this many upcoming posts (the strip under the post: 3 rows of 6); the Reveal upgrade goes up to maxLevel */
@@ -67,12 +74,11 @@ export interface Balance {
     minPositive: number;
   };
 
+  /** Sleep is your skips: scrolling past a good post without liking or saving it fills 1/skips of the bar. Full: you can't
+   *  skip any more, scrolling on likes the post. */
   sleep: {
-    basePerPost: number;
+    skips: number;
     idlePerSec: number;
-    /** After this many posts in one night, every post adds `lateExtra` more */
-    lateAfterPosts: number;
-    lateExtra: number;
     /** Late Coffee upgrade: −x sleep gain per level */
     coffeePerLevel: number;
     /**
@@ -82,8 +88,6 @@ export interface Balance {
     timeRampPerMinute: number;
     /** Late Coffee can't cut sleep gain below this multiplier */
     coffeeMinMult: number;
-    /** Sleepiness a post adds never goes below this (so calming posts don't lower it) */
-    minPerPost: number;
     /** A post shows its sleepiness effect when its category adds/removes at least this much */
     showEffectAt: number;
     /** Drowsy pulse thresholds (sleepiness %) */
@@ -142,7 +146,7 @@ export interface Balance {
 
   /**
    * Per-category rewards: base Seen (the card's chips) and Like (the card's +Mult when liked) (random in [min, max]), sleepiness added per
-   * post (on top of sleep.basePerPost; negative wakes you up) and how often it shows up.
+   * post (on top of a skip's, when you scroll past it) and how often it shows up.
    */
   categories: Record<
     'pets' | 'food' | 'travel' | 'ads' | 'fitness',
@@ -406,16 +410,16 @@ export const UNLIMITED_SLOTS = 99;
 export type Difficulty = 'easy' | 'normal' | 'hard' | 'test';
 
 export const BASE: Balance = {
-  // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per like left, $1 interest per $5 (max $5)
-  clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedLike: 1, interestPer: 5, interestMax: 5 },
-  // 4 × 13 + 12 ads = 64 posts
-  deck: { perSuit: 13, ads: 12 },
-  // #motivation: clout per post of its streak when its pot cashes out
-  seals: { motivationPerStreakPost: 1 },
-  // the pot: a streak's 2nd post +1 Rush, its 3rd +2, its 4th +3… (× streakStep)
-  pot: { streakStep: 1 },
-  // Rage bait: no likes for this many posts after it
-  badPosts: { rageBaitPosts: 3 },
+  // Balatro-like: $4 to start, $3 / $4 / $5 per night, $1 per hand left, $1 interest per $5 (max $5)
+  clout: { start: 4, perNight: { normal: 3, minor: 4, major: 5 }, perUnusedHand: 1, interestPer: 5, interestMax: 5 },
+  // 4 × 12 + 8 bad posts (2 of each kind) = 56 posts
+  deck: { perSuit: 12, ads: 8 },
+  // #motivation: clout per post of its category in the hand
+  seals: { motivationPerPost: 1 },
+  // Balatro: 4 hands of 5. (Rush: from a quick simulation, Dec 2026: collecting two categories ≈ chasing one)
+  hand: { size: 5, rush: { none: 1, twoPair: 2, triple: 3, full: 5, four: 6, five: 8 }, showValue: true, endAtTarget: true },
+  // Rage bait: no skipping for this many posts after it
+  badPosts: { rageBaitPosts: 3, clickbaitSpread: 10 },
   // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
   streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
   // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands
@@ -424,7 +428,7 @@ export const BASE: Balance = {
     goldHourXMult: 1.5, goldHourFadeChance: 0.25,
     sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10,
   },
-  start: { likes: 5, foresee: 0 },
+  start: { hands: 4, foresee: 3, saves: 2 },
   perLevel: { likes: 1, foresee: 1 },
   foresee: { max: 18, maxLevel: 6 },
   maxUpgradeLevel: 10,
@@ -433,7 +437,7 @@ export const BASE: Balance = {
 
   rewards: { positiveMult: 1, negativeMult: 1, minPositive: 1 },
 
-  sleep: { basePerPost: 2.2, idlePerSec: 0, lateAfterPosts: 35, lateExtra: 1, coffeePerLevel: 0.08, coffeeMinMult: 0.2, minPerPost: 0, timeRampPerMinute: 0, showEffectAt: 3, drowsyAt: 90, veryDrowsyAt: 95 },
+  sleep: { skips: 15, idlePerSec: 0, coffeePerLevel: 0.08, coffeeMinMult: 0.2, timeRampPerMinute: 0, showEffectAt: 3, drowsyAt: 90, veryDrowsyAt: 95 },
 
   run: { weeks: 3 },
 
@@ -443,7 +447,7 @@ export const BASE: Balance = {
     // category upgrades are off for now (weight 0)
     kindWeights: { clout: 25, category: 0, buff: 30 },
     buffSeenAdd: [4, 8],
-    buffLikes: 2,
+    buffLikes: 1,
   },
 
   bosses: { burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, lateShiftSleep: 1, slumpMult: 0.75 },
@@ -464,15 +468,16 @@ export const BASE: Balance = {
 
   categories: {
     // every suit is the same for now (their own identities come later); ads stay bad
-    pets: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
-    food: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
-    travel: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
-    ads: { view: [0, 0], like: [0, 0], sleep: 3.5, weight: 1 },
-    fitness: { view: [5, 5], like: [1, 1], sleep: 1, weight: 0.95 },
+    pets: { view: [5, 5], like: [1, 1], sleep: 0, weight: 0.95 },
+    food: { view: [5, 5], like: [1, 1], sleep: 0, weight: 0.95 },
+    travel: { view: [5, 5], like: [1, 1], sleep: 0, weight: 0.95 },
+    ads: { view: [0, 0], like: [0, 0], sleep: 0, weight: 1 },
+    fitness: { view: [5, 5], like: [1, 1], sleep: 0, weight: 0.95 },
   },
 
 
-  target: { base: 30, perNight: 20, accel: 0.75, mult: 1 },
+  // (bots, Dec 2026: two-category hands win ~20% of runs, a planner ~75%, random none)
+  target: { base: 180, perNight: 45, accel: 0, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
@@ -605,7 +610,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'Softer bad posts, slower sleepiness, cheaper upgrades.',
     overrides: {
       rewards: { negativeMult: 0.5 },
-      sleep: { basePerPost: 1.8, idlePerSec: 0 },
+      sleep: { skips: 18, idlePerSec: 0 },
       costs: { growth: 1.4 },
       target: { mult: 0.8 },
     },
@@ -617,7 +622,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     overrides: {
       rewards: { positiveMult: 0.85, negativeMult: 1.5 },
       // Sleep also builds with real time, faster the longer the night goes on.
-      sleep: { basePerPost: 2.5, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
+      sleep: { skips: 13, idlePerSec: 0.3, timeRampPerMinute: 0.12 },
       target: { mult: 1 },
       costs: { growth: 1.6 },
     },
@@ -629,7 +634,7 @@ export const DIFFICULTIES: Record<Difficulty, { label: string; description: stri
     description: 'For testing: everything in the shop is free (unlimited refreshes) and +1 of every charge.',
     overrides: {
       shop: { free: true, maxRefreshes: 99 },
-      start: { likes: BASE.start.likes + 1 },
+      start: { hands: BASE.start.hands + 1 },
     },
   },
 };

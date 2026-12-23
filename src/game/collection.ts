@@ -91,9 +91,9 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   // the layers a post can have (its look: `<layer>:<id>`), in the game's order
   const e = b.editions;
   const rarities: [string, string, string][] = [
-    ['rare', 'Hyped', `+${e.hypedChips} dopamine in the pot`],
-    ['trending', 'Trending', `+${e.trendingMult} Rush in the pot`],
-    ['viral', 'Viral', `×${e.viralXMult} Rush in the pot`],
+    ['rare', 'Hyped', `+${e.hypedChips} dopamine in its hand`],
+    ['trending', 'Trending', `+${e.trendingMult} Rush in its hand`],
+    ['viral', 'Viral', `×${e.viralXMult} Rush in its hand`],
   ];
   for (const [id, name, description] of rarities) out.push({ id: `rarity:${id}`, tab: 'layers', name, description, group: 'rarity', types: [], values: valuesIn(description), look: { kind: 'layer', id: `rarity:${id}` } });
   for (const id of FILTER_IDS) {

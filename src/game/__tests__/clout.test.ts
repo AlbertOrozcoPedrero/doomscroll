@@ -16,7 +16,7 @@ describe('clout', () => {
   });
 
   it('pays the night (weekday 3, Saturday 4, Sunday 5), likes left, interest; nothing when you miss', () => {
-    const r = (day: number, likesLeft = 0, passed = true) => ({ day, passed, likesLeft });
+    const r = (day: number, handsLeft = 0, passed = true) => ({ day, passed, handsLeft });
     expect(nightPayout(0, r(1), BASE)).toEqual({ night: 3, likes: 0, interest: 0, seals: 0, filters: 0, total: 3 });
     expect(nightPayout(0, r(6), BASE).night).toBe(4);
     expect(nightPayout(0, r(7), BASE).night).toBe(5);
@@ -29,7 +29,7 @@ describe('clout', () => {
   it('a passed night adds its pay to your clout; dopamine above the target no longer does', () => {
     const save = makeSave({ clout: 10 });
     const ctx = ctxFromSave(save);
-    const night = { ...startNight(save, 1, ctx), earned: 10_000, likesLeft: 2, ended: 'asleep' as const };
+    const night = { ...startNight(save, 1, ctx), earned: 10_000, handsLeft: 2, ended: 'asleep' as const };
     const after = applyResult(save, finishNight(ctx, night));
     // 3 (night) + 2 (likes left) + 2 (interest on 10)
     expect(after.clout).toBe(10 + 3 + 2 + 2);

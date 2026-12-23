@@ -9,10 +9,10 @@ import { MINIGAME_MAP, pickMinigame } from './minigames';
 import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { sleepMultiplier } from './economy';
-import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch, GameEvent } from './events';
+import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
 import { BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
-import { chainPostId, clickbaitPot, duetId, HandScore, likeInPot, Pot, potAdd, scorePot } from './hands';
+import { ChainPost, chainPostId, dropLast, duetId, handFull, HandScore, Pot, potAdd, scorePot } from './hands';
 import { retriggerOps, runStages, ScoreOp, streakOps } from './scoring';
 import { artSlot, badPic, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
@@ -238,18 +238,6 @@ export function generatePost(
   };
 }
 
-/**
- * Sends an event to the hooks and applies what they do; if it filled the sleep bar, the night ends.
- */
-function fire(ctx: Ctx, n: NightState, event: GameEvent): NightState {
-  const out = dispatch(ctx, ctx.hooks, n, event);
-  return settle(ctx, n, out);
-}
-/** After actions ran: check the end. */
-function settle(_ctx: Ctx, _before: NightState, out: NightState): NightState {
-  return checkEnd(out);
-}
-
 /** Rolls one Play / Lose effect (dopamine ones are a share of tonight's target). */
 function rollPlayable(rng: Rng, all: PlayableEffect[], target: number): PlayableRoll {
   const e = pick(rng, all);
@@ -340,7 +328,7 @@ export function resolveLocationEvent(ctx: Ctx, night: NightState, won: boolean):
   const actions: Action[] = won
     ? [...t.reward.map((e) => playableAction(eventRoll(e, night.target))), ...(gift.pack ? [{ kind: 'pack', packId: gift.pack } as Action] : [])]
     : [playableAction(eventRoll(t.penalty, night.target))];
-  return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { log: false }));
+  return checkEnd(applyActions(ctx, n, actions, LOCATION_EVENT_MAP[ev.id]?.name ?? 'Event', { log: false }), ctx.b.hand.endAtTarget);
 }
 
 /** Can the post on screen be played (a playable ad not played yet)? */
@@ -361,20 +349,22 @@ export function finishMinigame(ctx: Ctx, night: NightState, won: boolean): Night
   posts[night.index] = { ...post, playable: { ...pa, result: won ? 'won' : 'lost' } };
   const actions = won ? [playableAction(pa.play)] : [playableAction(pa.play), playableAction(pa.lose)];
   const n = applyActions(ctx, { ...night, posts }, actions, `🎮 ${MINIGAME_MAP[pa.game]?.name ?? 'Playable ad'}`, { log: false });
-  return checkEnd(n);
+  return checkEnd(n, ctx.b.hand.endAtTarget);
 }
 
 // (tag combos are no longer created; old saved posts may still carry one)
 export const comboMatches = (match: ComboMatch, post: Pick<Post, 'type' | 'tags'> & Partial<Pick<Post, 'filter'>>) =>
   match.kind === 'type' ? postIs(post, match.id) : post.tags.includes(match.id);
 
-function checkEnd(n: NightState): NightState {
+function checkEnd(n: NightState, endAtTarget: boolean): NightState {
   // always keep the sleep bar in range
   const clamped = n.sleepiness > 100 ? { ...n, sleepiness: 100 } : n;
   if (clamped.ended) return clamped;
-  if (clamped.sleepiness >= 100) return { ...clamped, sleepiness: 100, ended: 'asleep' };
-  // your last like used or lost: the night is over
-  if (clamped.likesLeft <= 0) return { ...clamped, likesLeft: 0, ended: 'likes' };
+  // (a full sleep bar doesn't end the night: you just can't skip any more, see mustLike)
+  // the target is reached: the night is over (your hands left pay clout)
+  if (endAtTarget && clamped.earned >= clamped.target) return { ...clamped, ended: 'target' };
+  // your last hand scored: the night is over
+  if (clamped.handsLeft <= 0) return { ...clamped, handsLeft: 0, ended: 'hands' };
   return clamped;
 }
 
@@ -384,19 +374,71 @@ function trackBest(n: NightState, post: Post, amount: number): NightState['bestP
   return n.bestPost;
 }
 
+/** Is this a good post you haven't decided on yet (not liked, saved or skipped)? */
+const undecided = (p: Post | undefined): p is Post => !!p && isInteractive(p) && !isSponsored(p) && !p.liked && !p.saved && !p.skipped;
+
+/** posts[i + 1] is always there */
+const withNext = (ctx: Ctx, n: NightState): NightState => (n.ended || n.posts[n.index + 1] ? n : { ...n, posts: [...n.posts, feedPost(ctx, n, n.index + 1)] });
+
+/** What scrolling past this post costs in sleepiness (a bad one: nothing) */
+export function skipCost(ctx: Ctx, post: Post): number {
+  if (isSponsored(post) || !isInteractive(post)) return 0;
+  return Math.max(0, 100 / ctx.b.sleep.skips + post.sleepDelta + sleepFlat(ctx.hooks, post)) * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
+}
+
+/** The night's sleep bar is full (a rounding hair under 100 counts) */
+export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
+/** Rage bait: no skipping right now */
+export const skipsBlocked = (night: Pick<NightState, 'rageUntil' | 'seenCount'>) => night.rageUntil !== undefined && night.seenCount <= night.rageUntil;
+/** You can't scroll past a post now: scrolling on likes it (too sleepy, or Rage bait) */
+export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 'seenCount'>) => tooSleepy(night) || skipsBlocked(night);
+/** How many good posts you can still scroll past tonight (by what skipping the post on screen costs) */
+export function skipsLeft(ctx: Ctx, night: NightState): number {
+  const post = night.posts[night.index];
+  const cost = (post && skipCost(ctx, post)) || skipCost(ctx, { type: 'pets', sleepDelta: TYPE_MAP.pets.sleep } as Post);
+  return tooSleepy(night) ? 0 : cost > 0 ? Math.ceil((100 - night.sleepiness) / cost - 1e-6) : 99;
+}
+
 /** Applies the "seen" effects of posts[i] and pre-generates posts[i + 1]. */
 function seePost(ctx: Ctx, night: NightState, i: number): NightState {
-  const { b } = ctx;
   const post = night.posts[i];
   if (!post) return night;
-  if (post.seen) {
-    // (safety) a post already seen is never scored twice; linked effects still count it
-    const counted = night.activeCombos.filter((c) => c.untilHit || c.remaining > 1).map((c) => (c.untilHit ? c : { ...c, remaining: c.remaining - 1 }));
-    let again: NightState = checkEnd({ ...night, index: i, activeCombos: counted });
-    if (!again.ended && !again.posts[i + 1]) again = { ...again, posts: [...again.posts, feedPost(ctx, again, i + 1)] };
-    return again;
-  }
+  // a post you've seen comes back (put back from your saves, or pushed down by one): it's never counted twice
+  if (post.seen) return withNext(ctx, checkEnd({ ...night, index: i }, ctx.b.hand.endAtTarget));
 
+  const v = valuePost(ctx, night, post);
+  const { seen, seenBefore } = v;
+  const posts = night.posts.slice();
+  posts[i] = seen;
+  let next: NightState = {
+    ...night,
+    posts,
+    index: i,
+    // (a post's Seen pays only through its hand; a negative Seen costs right away)
+    earned: night.earned + (seen.viewReward < 0 ? seen.viewReward : 0),
+    seenCount: night.seenCount + 1,
+    comboHits: night.comboHits + v.hits,
+    typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
+    ...(v.streak ? { streak: v.streak } : {}),
+    ...(seen.sparkled?.clout ? { filterClout: (night.filterClout ?? 0) + seen.sparkled.clout } : {}),
+    activeCombos: post.seenCombo ? [...v.stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : v.stillActive,
+    bestPost: trackBest(night, seen, seen.viewReward),
+  };
+  if (!isSponsored(post)) {
+    if (post.type === 'ads') next = badPost(ctx, next, post);
+    // Events (before the next post is generated, so feed changes already apply to it).
+    if (v.hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits: v.hits });
+    next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 });
+  }
+  return withNext(ctx, checkEnd(next, ctx.b.hand.endAtTarget));
+}
+
+/**
+ * What a post gives tonight, worked out as it's seen (`night`: before it counts): its Seen and Like after every
+ * effect, its filter's luck, the combos that land on it.
+ */
+function valuePost(ctx: Ctx, night: NightState, post: Post) {
+  const { b } = ctx;
   // A post's Seen (its chips) and Like (its Mult), scored in stages (scoring.ts): every source below says what it
   // does as ScoreOps. Its rarity, filter, hashtag and your friends work on the hand it scores in (hands.ts).
   const edited = !isSponsored(post) && isInteractive(post);
@@ -480,79 +522,18 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
   const ownLike = scored.ownLike;
 
   const seen: Post = { ...post, seen: true, ...(sparkleMult || sparkleClout ? { sparkled: { ...(sparkleMult ? { mult: true } : {}), ...(sparkleClout ? { clout: sparkleClout } : {}) } } : {}), ...(b.streak.on && streak && streak.count > 1 ? { streak: streak.count } : {}), ...(b.streak.on && likeCount > 1 ? { likeStreak: likeCount } : {}), viewReward, likeReward, ownView, ownLike, boost: comboAdd > 0 && boost === 1 ? 1 : boost, viewSteps, likeSteps, hitCombos };
-  const late = night.seenCount >= b.sleep.lateAfterPosts ? b.sleep.lateExtra : 0;
-  const sleepGain = isSponsored(post)
-    ? 0
-    : Math.max(b.sleep.minPerPost, b.sleep.basePerPost + late + post.sleepDelta + sleepFlat(ctx.hooks, post)) *
-      sleepMultiplier(ctx.upgrades.coffee, b) *
-      product(ctx.hooks, 'sleepMult');
-  // shown on the post ("Sleepiness +5.7%") for categories that change it a lot
-  seen.sleepGain = Math.round(sleepGain * 10) / 10;
-
-  // keep anything queued after it (posts pushed down by an inserted one)
-  const posts = night.posts.slice();
-  posts[i] = seen;
-  let next: NightState = {
-    ...night,
-    // the night as it was before this post was scored: an object re-scores the post from here (applyObject)
-    beforeSeen: withoutSnapshot(night),
-    posts,
-    index: i,
-    sleepiness: clamp(night.sleepiness + sleepGain, 0, 100),
-    // (a post's Seen pays only through the pot; a negative Seen costs right away)
-    earned: night.earned + (viewReward < 0 ? viewReward : 0),
-    seenCount: night.seenCount + 1,
-    comboHits: night.comboHits + hits,
-    typeSeen: isSponsored(post) ? night.typeSeen : { ...night.typeSeen, [post.type]: seenBefore + 1 },
-    ...(streak ? { streak } : {}),
-    ...(sparkleClout ? { filterClout: (night.filterClout ?? 0) + sparkleClout } : {}),
-    activeCombos: post.seenCombo ? [...stillActive, { ...post.seenCombo, remaining: post.seenCombo.window, sourceEmoji: post.emoji, key: `${post.id}-seen` }] : stillActive,
-    bestPost: trackBest(night, seen, viewReward),
-  };
-  // The pot: a good post goes in (#duet twice, its copy: duetId; a wild one: Black & White); a bad post hits it
-  // (promos and playable ads are skipped over)
-  let cashed: Cashed | null = null;
-  if (next.potLost) next = { ...next, potLost: undefined };
-  if (!isSponsored(post)) {
-    if (post.type === 'ads') {
-      const hit = badPost(ctx, next, post);
-      next = hit.night;
-      cashed = hit.cashed;
-    } else {
-      const times = (post.seal ? SEALS[post.seal].potTimes : undefined) ?? 1;
-      let pot = next.pot;
-      for (let t = 0; t < times; t++) pot = potAdd(pot, { id: t ? duetId(post.id) : post.id, type: post.type, seen: viewReward, ...layersOf(post), ...(sparkleMult ? { sparkle: true } : {}), ...(isWild(filt) ? { wild: true } : {}) });
-      next = { ...next, pot };
-    }
-  }
-  // Events (before the next post is generated, so feed changes already apply to it).
-  if (!isSponsored(post)) {
-    const before = next;
-    if (hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits });
-    next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 });
-    if (cashed) next = cashOut(ctx, next, cashed.pot, cashed.by, cashed.clickbait);
-    // an upcoming post that already exists follows the new feed rules
-    next = settle(ctx, before, next);
-  }
-  next = checkEnd(next);
-  if (!next.ended && !next.posts[i + 1]) next = { ...next, posts: [...next.posts, feedPost(ctx, next, i + 1)] };
-  return next;
+  // what scrolling past it costs
+  seen.sleepGain = Math.round(skipCost(ctx, post) * 10) / 10;
+  return { seen, seenBefore, streak, hits, stillActive };
 }
 
 const runEmoji = (t: TypeId) => TYPE_MAP[t].icon;
 
-/** A night without its `beforeSeen` copy (a snapshot never holds another one) */
-function withoutSnapshot(n: NightState): NightState {
-  if (!n.beforeSeen) return n;
-  const { beforeSeen: _, ...rest } = n;
-  return rest;
-}
-
 /**
  * Why an object can't be used on the post on screen right now (null = it can): only a good post (not an ad, not a
- * minigame) that doesn't have it yet, before anything else happened on it (a hand it closed, an event on it).
+ * minigame) that doesn't have it yet, before you like it (deleting: any post).
  */
-export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): string | null {
+export function applyObjectWhy(_ctx: Ctx, night: NightState, objectId: string): string | null {
   const o = OBJECT_MAP[objectId];
   if (!o) return 'Unknown object';
   if (night.ended) return 'The night is over';
@@ -562,7 +543,7 @@ export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): s
   if (!isInteractive(post) && o.gives.kind !== 'delete') return o.gives.kind === 'type' ? 'Not on a bad post' : 'Not on this post';
   if (postHas(o.gives, post)) return 'It has that already';
   if (o.gives.kind === 'delete') {
-    // (it leaves after tonight: no score changes, so nothing to replay)
+    // (it leaves after tonight: no score changes)
     if (!post.card || !night.deck) return 'Not on this post';
     if (night.deleted?.includes(post.card)) return 'Deleted already';
     if (night.deck.length - (night.deleted?.length ?? 0) <= 1) return 'Your feed needs a post';
@@ -570,55 +551,21 @@ export function applyObjectWhy(ctx: Ctx, night: NightState, objectId: string): s
   }
   // a new category: the post is dealt again from its deck card (a night without a deck has none)
   if (o.gives.kind === 'type' && !post.card) return 'Not on this post';
-  const replayed = replaySeen(ctx, night, (p) => p);
-  if (!replayed) return 'Too late for this post';
+  if (post.liked) return 'You liked it already';
   return null;
 }
 
-/**
- * The post on screen, scored again from the night just before it was seen (`beforeSeen`), with `change` made to
- * it (its like replayed too). Null when that can't be done honestly: no snapshot, or something else happened
- * since (a hand it closed, a location event on it, a minigame…).
- */
-function replaySeen(ctx: Ctx, night: NightState, change: (p: Post) => Post, card?: (c: DeckCard) => DeckCard): NightState | null {
-  const snap = night.beforeSeen;
-  const i = night.index;
-  const was = snap?.posts[i];
-  const post = night.posts[i];
-  if (!snap || !was || was.seen || !post || was.id !== post.id) return null;
-  const replay = (s: NightState) => {
-    let n = seePost(ctx, s, i);
-    if (post.liked) n = likeCurrent(n, ctx);
-    return n;
-  };
-  // the night as seeing (and liking) it made it: anything else since means we can't replay it
-  const orig = replay(snap);
-  const same = (a: NightState, b: NightState) =>
-    a.index === b.index && a.seenCount === b.seenCount && a.likedCount === b.likedCount && a.likesLeft === b.likesLeft && a.posts.length === b.posts.length &&
-    (a.hands?.length ?? 0) === (b.hands?.length ?? 0) && (a.pendingPacks?.length ?? 0) === (b.pendingPacks?.length ?? 0) && JSON.stringify(a.locEvent ?? null) === JSON.stringify(b.locEvent ?? null);
-  if (!same(orig, night)) return null;
-  // a hand that scored when it arrived has already played: the post can't change under it
-  if ((orig.hands?.length ?? 0) > (snap.hands?.length ?? 0)) return null;
-  const posts = snap.posts.slice();
-  posts[i] = change(was);
-  let deck = card && snap.deck && post.card ? snap.deck.map((c) => (c.id === post.card ? card(c) : c)) : snap.deck;
-  // its card changed category: it gets a picture of its new category (postArt.ts restickDeck) and the post is dealt
-  // again as one of that category (her account, her caption), so the Seen hand counts it as its new category
-  const typeOf = (d: DeckCard[] | undefined) => d?.find((c) => c.id === post.card)?.type;
-  if (deck && snap.deck && typeOf(deck) !== typeOf(snap.deck)) {
-    deck = restickDeck(snap.deck, deck, snap.art ?? planNightArt(snap.seed));
-    posts[i] = feedPost(ctx, { ...snap, deck }, i);
-  }
-  const next = replay({ ...snap, posts, ...(deck ? { deck } : {}) });
-  // time kept passing since it was seen: keep the clock and the idle drowsiness it added
-  return checkEnd({ ...next, elapsed: night.elapsed, sleepiness: clamp(next.sleepiness + (night.sleepiness - orig.sleepiness), 0, 100) });
-}
+/** The night with this post changed everywhere it is: on screen, in the feed, in your saves */
+const setPost = (n: NightState, post: Post): NightState => ({
+  ...n,
+  posts: n.posts.map((p) => (p.id === post.id ? { ...post, index: p.index } : p)),
+  ...(n.saved ? { saved: n.saved.map((p) => (p.id === post.id ? post : p)) } : {}),
+});
 
 /**
  * Use an object on the post on screen: it gets the object's rarity, hashtag, filter or category (its deck card too,
- * so it keeps it), and is scored again, with the Seen hand it's in (a new category can turn 🐾🐾 + 🍜 into a
- * Triple). The caller takes the object out of your bar. Unchanged if it can't be used.
- * If this is its first layer, the post keeps the picture it's showing for the rest of the run.
+ * so it keeps it), and what it gives is worked out again. The caller takes the object out of your bar. Unchanged if it
+ * can't be used. If this is its first layer, the post keeps the picture it's showing for the rest of the run.
  */
 export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
@@ -628,68 +575,91 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${post.emoji} leaves your feed after tonight`, at: night.seenCount };
     return { ...night, deleted: [...(night.deleted ?? []), post.card!], eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
-  const pic = night.posts[night.index]?.pic;
-  let kept: string | undefined;
-  const card = (c: DeckCard) => {
-    const next = keepPic(c, giveTo(o.gives, c), pic);
-    kept = next.pic;
-    return next;
-  };
-  let next = replaySeen(ctx, night, (p) => giveTo(o.gives, p), card);
-  if (!next) return night;
-  // the post on screen shows the picture its card now keeps
-  // (a post that changed category has its new category's picture already: never its old one)
-  if (o.gives.kind !== 'type' && kept !== undefined && next.posts[next.index].pic === undefined) {
-    const posts = next.posts.slice();
-    posts[next.index] = withPic(posts[next.index], kept);
-    next = { ...next, posts };
+  const was = night.posts[night.index];
+  let raw: Post = giveTo(o.gives, was);
+  let deck = night.deck;
+  const old = deck?.find((c) => c.id === was.card);
+  if (deck && old) {
+    const card = keepPic(old, giveTo(o.gives, old), was.pic);
+    deck = deck.map((c) => (c.id === old.id ? card : c));
+    if (card.type !== old.type) {
+      // a new category: it gets a picture of it (postArt.ts restickDeck), and it's dealt again as one of that category
+      // (her account, her caption)
+      deck = restickDeck(night.deck!, deck, night.art ?? planNightArt(night.seed));
+      raw = { ...feedPost(ctx, { ...night, deck }, was.index, was.slot), rarity: raw.rarity };
+    } else if (card.pic !== undefined && was.pic === undefined) raw = withPic(raw, card.pic);
   }
+  // what it gives, from its own values (before tonight's effects), as if it had just been seen
+  const seenOf = { ...night.typeSeen, [was.type]: Math.max(0, (night.typeSeen[was.type] ?? 0) - 1) };
+  const { viewReward, likeReward, viewSteps, likeSteps } = feedPost(ctx, { ...night, deck }, was.index, was.slot);
+  const fresh: Post = { ...raw, viewReward, likeReward, viewSteps, likeSteps };
+  delete fresh.sparkled;
+  const v = valuePost(ctx, { ...night, typeSeen: seenOf, activeCombos: [] }, fresh);
+  const luck = (v.seen.sparkled?.clout ?? 0) - (was.sparkled?.clout ?? 0);
+  const next = setPost(
+    {
+      ...night,
+      ...(deck ? { deck } : {}),
+      typeSeen: { ...seenOf, [v.seen.type]: (seenOf[v.seen.type] ?? 0) + 1 },
+      ...(luck ? { filterClout: (night.filterClout ?? 0) + luck } : {}),
+    },
+    { ...v.seen, ...(was.saved ? { saved: true } : {}) },
+  );
   const post = next.posts[next.index];
   const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `gave ${givesText(o.gives)} to ${post.emoji}`, at: next.seenCount };
   return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
 }
 
-/** A bad post hits (deck.ts → BAD_POSTS): what it does to the night, and a pot it cashes out (Clickbait) */
-function badPost(ctx: Ctx, night: NightState, post: Post): { night: NightState; cashed: Cashed | null } {
+/** A bad post hits (deck.ts → BAD_POSTS): what it does to your hand, your saves or your skips */
+function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
   const kind: BadKind = post.bad ?? 'ad';
   const def = BAD_POSTS[kind];
   const log = (n: NightState, text: string): NightState => ({ ...n, eventLog: [...(n.eventLog ?? []), { source: `${post.emoji} ${def.name}`, text, at: n.seenCount }].slice(-ctx.b.events.logSize) });
-  const pot = night.pot?.posts.length ? night.pot : undefined;
   switch (kind) {
     case 'ad':
-      return { night: pot ? log({ ...night, pot: undefined, potLost: pot }, 'broke the pot: lost') : night, cashed: null };
-    case 'ex':
-      return { night: night.likesLeft > 0 ? log({ ...night, likesLeft: night.likesLeft - 1 }, 'took a like') : night, cashed: null };
+      return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, 'took a place in your hand'));
+    case 'ex': {
+      if (!night.pot) return night;
+      const { pot, dropped } = dropLast(night.pot);
+      return dropped ? log({ ...night, pot }, 'took back the last post you liked') : night;
+    }
     case 'clickbait': {
-      if (!pot) return { night, cashed: null };
-      const cb = clickbaitPot(pot, rngFor(night.seed, 'clickbait', post.id));
-      const clickbait = { before: pot.posts.map((p) => ({ id: p.id, type: p.type })), shuffled: cb.shuffled, removed: cb.removed };
-      return { night: log({ ...night, pot: undefined }, `shuffled the pot, burnt ${cb.removed.length}, cashed out the rest`), cashed: { pot: cb.pot, by: 'clickbait', clickbait } };
+      if (!night.saved?.length) return night;
+      // each goes in somewhere among the next posts
+      const rng = rngFor(night.seed, 'clickbait', post.id);
+      let n: NightState = { ...night, saved: [] };
+      for (const p of night.saved) n = insertPost(ctx, n, p, n.index + 1 + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread));
+      return log(n, 'threw your saved posts back into the feed');
     }
     case 'ragebait': {
       const k = ctx.b.badPosts.rageBaitPosts;
-      return { night: log({ ...night, rageUntil: night.seenCount + k }, `no likes for the next ${k} posts`), cashed: null };
+      return log({ ...night, rageUntil: night.seenCount + k }, `no skipping the next ${k} posts`);
     }
   }
 }
 
-/** A pot about to cash out: what cashes it, and Clickbait's shuffle and burn */
-type Cashed = { pot: Pot; by: HandScore['by']; clickbait?: HandScore['clickbait'] };
+/** Puts a post into the feed at place `at` (the ones from there on move down one) */
+function insertPost(ctx: Ctx, night: NightState, post: Post, at: number): NightState {
+  let n = night;
+  while (n.posts.length < at) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
+  const { saved: _, ...back } = post;
+  const posts = [...n.posts.slice(0, at), { ...back, index: at }, ...n.posts.slice(at).map((p) => ({ ...p, index: p.index + 1 }))];
+  return { ...n, posts, putBack: (n.putBack ?? 0) + 1 };
+}
 
-/** Likes are blocked right now (Rage bait) */
-export const likesBlocked = (night: Pick<NightState, 'rageUntil' | 'seenCount'>) => night.rageUntil !== undefined && night.seenCount <= night.rageUntil;
-
-/** A pot cashes out: it scores (added to the night's 🧠, listed, an event) and empties */
-function cashOut(ctx: Ctx, night: NightState, pot: Pot, by: HandScore['by'], clickbait?: HandScore['clickbait']): NightState {
-  const h = { ...scorePot(ctx.b, pot, night.seenCount, by, runEmoji, ctx.friends), ...(clickbait ? { clickbait } : {}) };
-  let n: NightState = { ...night, pot: undefined, earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
-  // clout its cards pay as it cashes out (#motivation; paid with the night's clout)
+/** A full hand scores: it's added to the night's 🧠, listed, an event; it uses up one of your hands */
+function scoreIfFull(ctx: Ctx, night: NightState): NightState {
+  const pot = night.pot;
+  if (!pot || !handFull(ctx.b, pot)) return night;
+  const h = scorePot(ctx.b, pot, night.seenCount, runEmoji, ctx.friends);
+  let n: NightState = { ...night, pot: undefined, handsLeft: Math.max(0, night.handsLeft - 1), earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
+  // clout its cards pay as it scores (#motivation; paid with the night's clout)
   if (h.clout) {
     n.sealBank = (n.sealBank ?? 0) + h.clout;
-    const tags = [...new Set((h.postLayers ?? []).flatMap((l) => (l.seal && SEALS[l.seal].streakClout ? [`[tag:${l.seal}]`] : [])))];
+    const tags = [...new Set((h.postLayers ?? []).flatMap((l) => (l.seal && SEALS[l.seal].handClout ? [`[tag:${l.seal}]`] : [])))];
     n.eventLog = [...(n.eventLog ?? []), { source: tags.join(' '), text: `+${h.clout} 👑 clout`, at: n.seenCount }].slice(-ctx.b.events.logSize);
   }
-  // a filter that may wear off (Gold Hour): each card that cashed out rolls once; its deck card loses it after tonight
+  // a filter that may wear off (Gold Hour): each card that scored rolls once; its deck card loses it after tonight
   for (const id of h.postIds) {
     if (chainPostId(id) !== id) continue;
     const post = n.posts.find((p) => p.id === id);
@@ -699,17 +669,17 @@ function cashOut(ctx: Ctx, night: NightState, pot: Pot, by: HandScore['by'], cli
       n = { ...n, faded: [...(n.faded ?? []), post.card], eventLog: [...(n.eventLog ?? []), { source: filterLabel(post.filter!), text: 'wore off: gone after tonight', at: n.seenCount }].slice(-ctx.b.events.logSize) };
     }
   }
-  return dispatch(ctx, ctx.hooks, n, { type: 'hand', types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra });
+  return dispatch(ctx, ctx.hooks, n, { type: 'hand', id: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra });
 }
 
-/** The night ends: an unbanked pot is lost */
+/** The night ends: a hand that isn't full is lost */
 export function closeNightPot(_ctx: Ctx, night: NightState): NightState {
   return night.pot ? { ...night, pot: undefined } : night;
 }
 
-/** What the pot would pay if you cashed it out now (dopamine × Rush), or null */
+/** What your hand is worth as it is now (dopamine × Rush), or null */
 export function potNow(ctx: Ctx, night: NightState): HandScore | null {
-  return night.pot?.posts.length ? scorePot(ctx.b, night.pot, night.seenCount, 'like', runEmoji, ctx.friends) : null;
+  return night.pot?.posts.length ? scorePot(ctx.b, night.pot, night.seenCount, runEmoji, ctx.friends) : null;
 }
 
 /** `ctx` defaults to ctxFromSave(save); pass one to add listeners (tests, fuzz). */
@@ -720,7 +690,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     seed,
     day: save.day,
     sleepiness: clamp(save.sleepPct ?? 0, 0, b.night.maxCarrySleep),
-    likesLeft: b.start.likes + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
+    handsLeft: b.start.hands + lvl.likes * b.perLevel.likes + sum(ctx.hooks, 'extraLikes'),
     earned: 0,
     posts: [],
     index: 0,
@@ -749,7 +719,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   };
   // Buffs carried over from a skip reward.
   for (const bf of save.nextNightBuffs) {
-    if (bf.likes) base.likesLeft += bf.likes;
+    if (bf.likes) base.handsLeft += bf.likes;
   }
   // Boss nights: something happens where you are (practice: on the very first post)
   const ev = save.practiceEvent ? { id: save.practiceEvent, at: 0 } : rollLocationEvent(b, seed, locationOf(save).id, !!ctx.boss);
@@ -770,10 +740,58 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
   return seePost(ctx, first, 0);
 }
 
-/** Swipe: move to the next post. Only ever one step forward. */
+/**
+ * Swipe: on to the next post. Scrolling past a good post you didn't like or save is a skip: it makes you sleepier. If you
+ * can't skip (mustLike), the post is liked as you scroll on. Only ever one step forward.
+ */
 export function nextPost(ctx: Ctx, night: NightState): NightState {
   if (night.ended) return night;
-  return seePost(ctx, night, night.index + 1);
+  const post = current(night);
+  let n = night;
+  if (undecided(post)) {
+    if (mustLike(n)) n = likeCurrent(n, ctx);
+    else {
+      const posts = n.posts.slice();
+      posts[n.index] = { ...post, skipped: true };
+      n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
+    }
+    if (n.ended) return n;
+  }
+  return seePost(ctx, n, n.index + 1);
+}
+
+/** Can the post on screen be saved now (null = yes), or why not */
+export function saveWhy(ctx: Ctx, night: NightState): string | null {
+  if (night.ended) return 'The night is over';
+  if (!undecided(current(night))) return 'Not on this post';
+  return (night.saved?.length ?? 0) < ctx.b.start.saves ? null : 'Your saves are full';
+}
+
+/** Save the post on screen for later (scrolling on from it is free), or take it out of your saves again */
+export function toggleSave(ctx: Ctx, night: NightState): NightState {
+  const post = current(night);
+  if (!night.ended && post?.saved) return unsave(night, post);
+  if (saveWhy(ctx, night)) return night;
+  const saved = { ...post, saved: true };
+  return { ...setPost(night, saved), saved: [...(night.saved ?? []), saved] };
+}
+const unsave = (n: NightState, post: Post): NightState => {
+  const { saved: _, ...rest } = post;
+  return setPost({ ...n, saved: (n.saved ?? []).filter((p) => p.id !== post.id) }, rest);
+};
+
+/**
+ * Put a saved post back into the feed: it's on screen now, and the post you were looking at comes right after it (one
+ * you had already decided on stays behind).
+ */
+export function putBack(ctx: Ctx, night: NightState, i: number): NightState {
+  const p = night.saved?.[i];
+  if (night.ended || !p) return night;
+  const on = current(night);
+  if (on.id === p.id) return unsave(night, on);
+  const n = { ...night, saved: night.saved!.filter((_, k) => k !== i) };
+  const at = undecided(on) ? n.index : n.index + 1;
+  return withNext(ctx, { ...insertPost(ctx, n, p, at), index: at });
 }
 
 /**
@@ -797,7 +815,11 @@ export function upcomingPosts(ctx: Ctx, night: NightState, count = foreseeCount(
 /**
  * The post for feed slot `j`: a random interruption (playable ad), or the next card of tonight's shuffled deck (deck.ts). Without a deck: a random post.
  */
-function feedPost(ctx: Ctx, n: NightState, j: number): Post {
+function feedPost(ctx: Ctx, n: NightState, place: number, slot = place - (n.putBack ?? 0)): Post {
+  // `place`: where it is in tonight's feed; `slot`: which deal it is (posts put back into the feed aren't deals)
+  return { ...dealPost(ctx, n, slot), index: place, slot };
+}
+function dealPost(ctx: Ctx, n: NightState, j: number): Post {
   const card = deckCardAt(n, j);
   if (!card) return generatePost(ctx, n, j);
   // the card is what the post is (category, edition, seal: its only tag); the rest is rolled when it's shown
@@ -836,27 +858,31 @@ const current = (n: NightState) => n.posts[n.index];
 /** Can the post on screen be liked now */
 export const canLike = (night: NightState) => {
   const post = current(night);
-  return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && night.likesLeft > 0 && !likesBlocked(night);
+  return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && !post.skipped && night.handsLeft > 0;
 };
 
-/** Like the post on screen: it cashes the pot out (hooks can react to it through events). Your last like ends the night. */
+/** Like the post on screen: it goes into your hand (#duet: twice, if there's room). A full hand scores. */
 export function likeCurrent(night: NightState, ctx: Ctx): NightState {
-  const post = current(night);
   if (!canLike(night)) return night;
-  const posts = night.posts.slice();
-  posts[night.index] = { ...post, liked: true };
+  const on = current(night);
+  const base = on.saved ? unsave(night, on) : night;
+  const { saved: _, ...was } = on;
+  const post: Post = { ...was, liked: true };
+  let pot: Pot | undefined = base.pot;
+  const times = (post.seal ? SEALS[post.seal].potTimes : undefined) ?? 1;
+  const card: Omit<ChainPost, 'id'> = { type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) ? { wild: true } : {}) };
+  for (let t = 0; t < times && !handFull(ctx.b, pot); t++) pot = potAdd(pot, { ...card, id: t ? duetId(post.id) : post.id });
   let n: NightState = {
-    ...night,
-    posts,
-    likesLeft: night.likesLeft - 1,
+    ...setPost(base, post),
+    pot,
     likedCount: night.likedCount + 1,
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     likeStreak: { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
-  if (night.pot?.posts.length) n = cashOut(ctx, n, likeInPot(night.pot, post.id), 'like');
-  return checkEnd(fire(ctx, n, { type: 'like', post: posts[night.index], firstOfType: !night.typeLiked[post.type] }));
+  n = dispatch(ctx, ctx.hooks, n, { type: 'like', post, firstOfType: !night.typeLiked[post.type] });
+  return checkEnd(scoreIfFull(ctx, n), ctx.b.hand.endAtTarget);
 }
 
 /** What happens once a night has ended: offer "stay awake" (rewarded ad) or go straight to the outro. */
@@ -875,7 +901,7 @@ export function tick(ctx: Ctx, night: NightState, seconds: number): NightState {
   const { idlePerSec, timeRampPerMinute } = ctx.b.sleep;
   const rate = idlePerSec + timeRampPerMinute * (night.elapsed / 60);
   const gain = rate * seconds * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
-  return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) });
+  return checkEnd({ ...night, elapsed: night.elapsed + seconds, sleepiness: clamp(night.sleepiness + gain, 0, 100) }, ctx.b.hand.endAtTarget);
 }
 
 /** 🧠 hooks add when the night ends (from the night as it is now), by source */
@@ -903,7 +929,7 @@ export function revive(ctx: Ctx, night: NightState): NightState {
 
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const night = closeNightPot(ctx, ended);
-  const reason = night.ended ?? 'asleep';
+  const reason = night.ended ?? 'hands';
   const ends = endBonus(ctx, night);
   // hooks' night-end 🧠 is part of what you earned tonight
   const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
@@ -919,7 +945,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     banked: Math.max(0, total - night.target),
     postsSeen: night.seenCount,
     liked: night.likedCount,
-    likesLeft: night.likesLeft,
+    handsLeft: night.handsLeft,
     comboHits: night.comboHits,
     ...(night.hands?.length ? { hands: night.hands } : {}),
     bestPost: night.bestPost,
@@ -995,7 +1021,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
 
 /**
  * Clout a night pays (Balatro's cash-out): nothing if you missed the target; otherwise the night's pay
- * (weekday / Saturday / Sunday boss), + per like left, + interest on the clout you held, + #motivation's hands.
+ * (weekday / Saturday / Sunday boss), + per hand left, + interest on the clout you held, + #motivation's hands.
  */
 export interface Payout {
   night: number;
@@ -1006,11 +1032,11 @@ export interface Payout {
   filters: number;
   total: number;
 }
-export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'likesLeft' | 'sealBank' | 'filterClout'>, b: Balance): Payout {
+export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'sealBank' | 'filterClout'>, b: Balance): Payout {
   if (!r.passed) return { night: 0, likes: 0, interest: 0, seals: 0, filters: 0, total: 0 };
   const tier = bossTier(r.day);
   const night = tier === 'major' ? b.clout.perNight.major : tier === 'minor' ? b.clout.perNight.minor : b.clout.perNight.normal;
-  const likes = Math.max(0, r.likesLeft ?? 0) * b.clout.perUnusedLike;
+  const likes = Math.max(0, r.handsLeft ?? 0) * b.clout.perUnusedHand;
   const interest = Math.min(b.clout.interestMax, Math.floor(Math.max(0, held) / b.clout.interestPer));
   const seals = r.sealBank ?? 0;
   const filters = r.filterClout ?? 0;

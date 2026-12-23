@@ -37,29 +37,28 @@ describe('filter effects', () => {
     expect(fx).toEqual({ goldHourXMult: 1.5, goldHourFadeChance: 0.25, sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10 });
   });
 
-  it('a filter leaves the post\'s own Seen and Like alone (it works in the pot)', () => {
+  it('a filter leaves the post\'s own Seen and Like alone (it works in its hand)', () => {
     for (const filter of FILTER_IDS as FilterId[]) expect(see({ id: `p-${filter}`, type: 'pets', filter }).p).toMatchObject({ viewReward: 4, likeReward: 6 });
   });
 
-  it('Black & White: wild, it goes into the pot as any category (and counts as any category for combos)', () => {
-    const { n } = see({ type: 'travel', filter: 'bw' });
-    expect(n.pot?.posts.at(-1)).toMatchObject({ id: 'p', wild: true });
+  it('Black & White: wild, it goes into the hand as any category (and counts as any category for combos)', () => {
+    const { n, ctx } = see({ type: 'travel', filter: 'bw' });
+    expect(likeCurrent(n, ctx).pot?.posts.at(-1)).toMatchObject({ id: 'p', wild: true });
     expect(comboMatches({ kind: 'type', id: 'pets' }, { type: 'travel', tags: [], filter: 'bw' })).toBe(true);
   });
 
-  it('Gold Hour: each time it cashes out, 1 in 4 it wears off; its deck card loses it after the night', () => {
+  it('Gold Hour: each time its hand scores, 1 in 4 it wears off; its deck card loses it after the night', () => {
     let faded = 0;
     for (let k = 0; k < 200; k++) {
       const save = makeSave();
       const ctx = ctxFromSave(save);
       const card = { id: `pets-g${k}`, type: 'pets' as const, rarity: 'common' as const, filter: 'goldhour' as const };
       let n = makeNight(save, { current: postOf({ id: 'cur', type: 'ads' }), deck: [card, { id: 'x', type: 'pets', rarity: 'common' }] });
-      for (const [j, o] of ([{ card: card.id, filter: 'goldhour' }, {}] as Partial<Post>[]).entries()) {
+      for (const [j, o] of ([{ card: card.id, filter: 'goldhour' }, {}, {}, {}, {}] as Partial<Post>[]).entries()) {
         const posts = n.posts.slice();
         posts[n.index + 1] = postOf({ id: `g${k}-${j}`, index: n.index + 1, type: 'pets', ...o });
-        n = nextPost(ctx, { ...n, posts, sleepiness: 0 });
+        n = likeCurrent(nextPost(ctx, { ...n, posts }), ctx);
       }
-      n = likeCurrent(n, ctx);
       expect(n.hands).toHaveLength(1);
       const r = finishNight(ctx, { ...n, ended: 'asleep' });
       const after = r.deck!.find((c) => c.id === card.id)!;
@@ -72,16 +71,15 @@ describe('filter effects', () => {
     expect(faded).toBeLessThan(75);
   });
 
-  it('Sparkle: luck rolled once when seen (sometimes +4 Rush in the pot, rarely +10 clout)', () => {
+  it('Sparkle: luck rolled once when seen (sometimes +4 Rush in its hand, rarely +10 clout)', () => {
     let lucky = 0;
     let rich = 0;
     for (let k = 0; k < 300; k++) {
-      const { p, n } = see({ id: `s${k}`, type: 'pets', filter: 'sparkle' });
+      const { p, n, ctx } = see({ id: `s${k}`, type: 'pets', filter: 'sparkle' });
       expect(p.viewReward).toBe(4);
-      if (p.sparkled?.mult) {
-        lucky++;
-        expect(n.pot?.posts.at(-1)?.sparkle).toBe(true);
-      } else expect(n.pot?.posts.at(-1)?.sparkle).toBeUndefined();
+      const inHand = likeCurrent(n, ctx).pot?.posts.at(-1);
+      expect(inHand?.sparkle).toBe(p.sparkled?.mult ? true : undefined);
+      if (p.sparkled?.mult) lucky++;
       if (p.sparkled?.clout) {
         rich++;
         expect(n.filterClout).toBe(fx.sparkleClout);

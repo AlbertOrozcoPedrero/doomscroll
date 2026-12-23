@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
-import { nightTarget } from '../game/engine';
+import { nightTarget, targetFor } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -10,6 +10,10 @@ import { HandScoreLayer, holdScoring, Lit } from '../components/HandScoreLayer';
 import { LoadoutBar } from '../components/LoadoutBar';
 import { PICS } from '../components/postArt.generated';
 import { randomHand } from '../game/demoHand';
+import { FRIENDS } from '../game/friends';
+import { FRIEND_ART } from '../components/friendArt.generated';
+import { picOwner } from '../game/postArt';
+import { cashOutCue } from '../game/voiceCues';
 import { HandScore } from '../game/hands';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -20,7 +24,7 @@ import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
-import { Difficulty, DIFFICULTIES } from '../game/balance';
+import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
@@ -101,10 +105,11 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         <View style={styles.pair}>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => {
               holdScoring(false);
-              setDemo(randomHand());
+              // (friends with a picture only: the strips show it)
+              setDemo(randomHand(Math.random, FRIENDS.filter((f) => FRIEND_ART[f.id])));
             }} testID="menu-random-hand">
             <Icon name="sparkle" size={22} />
-            <Text style={styles.btnTextSm}>Random pot</Text>
+            <Text style={styles.btnTextSm}>Random hand</Text>
           </Pressable>
           <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setSettings(true)} testID="menu-settings">
             <Icon name="gear" size={22} />
@@ -196,19 +201,28 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       )}
       {demo && (
         <HandScoreLayer
+          // (trying out the manga strips here; the nights still have the row of cards)
+          look="strips"
+          friends={demo.friends}
           queue={[demo.hand]}
           to={{ x: W / 2, y: insets.top + 20 }}
           lit={demoLit}
           screenW={W}
           artOf={(id) => (demo.pics[id] ? PICS[demo.pics[id]] : undefined)}
+          // its girl saying her line, chibi and bubble (jackpot: half of night 1's target), to try them out
           onHaptic={() => {}}
+          speech={(h) => {
+            const posts = h.postIds.map((id) => ({ id, girl: demo.pics[id] ? picOwner(demo.pics[id])?.girl : undefined }));
+            const cue = cashOutCue(h.postIds, h.total, targetFor(getBalance(), 1), posts);
+            return cue && { ...cue, always: true };
+          }}
           onLand={() => {}}
           onNext={() => setDemo(null)}
         />
       )}
-      {/* its friends, in the bar as at night: they bounce as they fire; tap one for what it does */}
+      {/* its friends' bar: not seen, only where their panels grow out of and go back to */}
       {demo && (
-        <View style={[styles.demoBar, { top: insets.top + 8 }]} pointerEvents="box-none" testID="demo-friends" onLayout={(e) => setDemoLit({ top: e.nativeEvent.layout.y - 4, bottom: e.nativeEvent.layout.y + e.nativeEvent.layout.height + 4 })}>
+        <View style={[styles.demoBar, { top: insets.top + 8, opacity: 0 }]} pointerEvents="none" testID="demo-friends" onLayout={(e) => setDemoLit({ top: e.nativeEvent.layout.y - 4, bottom: e.nativeEvent.layout.y + e.nativeEvent.layout.height + 4 })}>
           <LoadoutBar friends={demo.friends} objectSlots={0} />
         </View>
       )}

@@ -1,7 +1,6 @@
 /**
- * What's coming: the next posts as small category icons (3 rows of 6), right under the post's big icon.
- * Playable ads show a gamepad.
- * Always visible for now (later it'll be something items / friends unlock).
+ * What's coming: the next posts as small category icons, one under another low on the post, where they come from: the
+ * next one on top. Playable ads show a gamepad. How many: foreseeCount (balance.start.foresee and the Reveal upgrade).
  */
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -22,19 +21,26 @@ function Cell({ p, size }: { p: Post; size: number }) {
   );
 }
 
-export const UpcomingStrip = memo(function UpcomingStrip({ posts, width, perRow = 6 }: { posts: Post[]; width: number; perRow?: number }) {
-  const gap = 6;
-  const size = Math.min(30, Math.floor((width - gap * (perRow - 1)) / perRow));
+/** how tall a column gets before a second one starts (on its left) */
+const PER_COLUMN = 9;
+
+export const UpcomingStrip = memo(function UpcomingStrip({ posts, size = 28 }: { posts: Post[]; size?: number }) {
+  const columns = Array.from({ length: Math.ceil(posts.length / PER_COLUMN) }, (_, c) => posts.slice(c * PER_COLUMN, (c + 1) * PER_COLUMN));
   return (
-    <View style={[styles.grid, { width: size * perRow + gap * (perRow - 1), gap }]} testID="upcoming">
-      {posts.map((p, i) => (
-        <Cell key={`${p.id}-${i}`} p={p} size={size} />
+    <View style={styles.columns} testID="upcoming">
+      {columns.map((col, c) => (
+        <View key={c} style={styles.column}>
+          {col.map((p, i) => (
+            <Cell key={`${p.id}-${i}`} p={p} size={size} />
+          ))}
+        </View>
       ))}
     </View>
   );
 });
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'center', opacity: 0.92 },
+  columns: { flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 6, opacity: 0.92 },
+  column: { gap: 6 },
   cell: { alignItems: 'center', justifyContent: 'center' },
 });

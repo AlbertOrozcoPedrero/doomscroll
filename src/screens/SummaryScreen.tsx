@@ -7,7 +7,7 @@ import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
 import { colors, fmt } from '../theme';
 import { combosOn } from '../game/balance';
-import { handRuns, multText } from '../game/hands';
+import { HAND_NAMES, handRuns, multText } from '../game/hands';
 import { HandChips } from '../components/HandChips';
 
 interface Props {
@@ -32,7 +32,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
-  const how = 'you fell asleep';
+  const how = result.reason === 'asleep' ? 'you fell asleep' : result.reason === 'target' ? 'target reached' : 'out of hands';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
   // what hands added on top of their posts' own 🧠
@@ -67,7 +67,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
       <Text style={styles.title}>{won ? `You survived ${runBalance(save).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</Text>
       <Text style={styles.subtitle}>
-        Night {result.day} · {result.reason === 'asleep' ? 'you fell asleep' : 'out of likes'}
+        Night {result.day} · {how}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
       </Text>
 
@@ -89,16 +89,16 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <View style={styles.card} testID="summary-clout">
           <IconText style={styles.cardTitle}>👑 Clout</IconText>
           <Row label={result.boss ? 'Boss night pay' : 'Night pay'} value={`+${save.lastPayout.night}`} color={CLOUT_COLOR} />
-          {save.lastPayout.likes > 0 && <Row label={`Likes left (${result.likesLeft ?? 0})`} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
+          {save.lastPayout.likes > 0 && <Row label={`Hands left (${result.handsLeft ?? 0})`} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
           {save.lastPayout.interest > 0 && <Row label="Interest" value={`+${save.lastPayout.interest}`} color={CLOUT_COLOR} />}
-          {save.lastPayout.seals > 0 && <Row label="#motivation likes" value={`+${save.lastPayout.seals}`} color={CLOUT_COLOR} />}
+          {save.lastPayout.seals > 0 && <Row label="#motivation" value={`+${save.lastPayout.seals}`} color={CLOUT_COLOR} />}
           <Row label="You have" value={`👑 ${save.clout}`} />
         </View>
       )}
 
       <View style={styles.card}>
         <Row label="From scrolling & likes" value={fmt(result.earned - endSum - handSum)} />
-        {handSum > 0 && <Row label={`Seen hands (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
+        {handSum > 0 && <Row label={`Hands (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
         {ends.map((e) => (
           <Row key={e.source} label={`${e.source} (night end)`} value={fmt(e.amount)} color={colors.dopamine} />
         ))}
@@ -107,13 +107,13 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row icon="heart" label="Liked" value={`${result.liked}`} />
       </View>
 
-      {/* the pots cashed out tonight, in order */}
+      {/* the hands scored tonight, in order */}
       {!!result.hands?.length && (
         <View style={styles.card} testID="summary-hands">
-          <IconText style={styles.cardTitle}>{`Pots tonight · 🧠 ${fmt(handSum)}`}</IconText>
+          <IconText style={styles.cardTitle}>{`Hands tonight · 🧠 ${fmt(handSum)}`}</IconText>
           {result.hands.map((h, i) => (
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
-              <Text style={styles.handName}>{h.by === 'clickbait' ? 'Clickbait' : 'Like'}</Text>
+              <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
               <HandChips runs={handRuns(h)} size={14} />
               <IconText style={styles.handMath}>{h.mult !== 1 ? `${h.points} × ${multText(h.mult)} Rush = 🧠 ${h.total}` : `🧠 ${h.total}`}</IconText>
             </View>

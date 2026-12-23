@@ -28,8 +28,8 @@ describe('balance guard rails (bots)', () => {
     expect(s.survivedMean).toBeLessThan(8);
   });
 
-  test('difficulties are ordered: Chill > Normal > Doomscroller (nights survived, planner)', () => {
-    const surv = (difficulty: Difficulty) => mean(runMany('planner', seedsFrom(200, 6), { difficulty }).map((r) => r.survived));
+  test('difficulties are ordered: Chill > Normal > Doomscroller (nights survived, careful)', () => {
+    const surv = (difficulty: Difficulty) => mean(runMany('careful', seedsFrom(200, 24), { difficulty }).map((r) => r.survived));
     const [easy, normal, hard] = [surv('easy'), surv('normal'), surv('hard')];
     expect(easy).toBeGreaterThan(normal);
     expect(normal).toBeGreaterThan(hard);

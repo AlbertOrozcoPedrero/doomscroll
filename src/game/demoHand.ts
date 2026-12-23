@@ -1,8 +1,7 @@
 /**
- * A random pot to watch it cash out (the main menu's "Random pot"): only to see how it looks. Its streaks get a
- * random category each, its cards a random picture, rarity, filter and hashtag; the last card has the like; a bar of
+ * A random hand to watch it score (the main menu's "Random pot"): only to see how it looks. Its cards get a random picture, rarity, filter and hashtag; the last card has the like; a bar of
  * friends (up to the bar's slots, most of them fitting some card) fires on the cards they fit, left to right. It
- * scores as a real pot (a #duet card goes in twice), nothing is saved and it pays nothing.
+ * scores as a real hand (a #duet card goes in twice, if there's room), nothing is saved and it pays nothing.
  */
 import { BASE, getBalance } from './balance';
 import { SUITS } from './deck';
@@ -42,9 +41,9 @@ function card(r: Rng, c: Face): { post: ChainPost; pic?: string } {
   return { post, pic: pics?.length ? pick(r, pics) : undefined };
 }
 
-/** A random pot (2–4 streaks of 1–4 posts, each streak another category), each card's picture id, and the bar's friends */
-export function randomHand(r: Rng = Math.random): { hand: HandScore; pics: Record<string, string>; friends: string[] } {
-  const sizes = Array.from({ length: int(r, 2, 4) }, () => int(r, 1, 4));
+/** A random hand (5 posts of 1–3 categories), each card's picture id, and the bar's friends (out of `pool`) */
+export function randomHand(r: Rng = Math.random, pool: FriendDef[] = FRIENDS): { hand: HandScore; pics: Record<string, string>; friends: string[] } {
+  const sizes = pick(r, [[5], [4, 1], [3, 2], [2, 3], [3, 1, 1], [2, 2, 1], [1, 4]]);
   const types: TypeId[] = [];
   for (let i = 0; i < sizes.length; i++) types.push(pick(r, SUITS.filter((t) => t !== types[i - 1])));
   const pics: Record<string, string> = {};
@@ -52,8 +51,8 @@ export function randomHand(r: Rng = Math.random): { hand: HandScore; pics: Recor
   const faces = sizes.flatMap((size, i) => Array.from({ length: size }, () => face(r, `demo-${n++}`, types[i])));
   faces[faces.length - 1].liked = true;
   // the bar: friends that fit some card first (shuffled), then maybe one that fits none; up to the bar's slots
-  const fitting = FRIENDS.filter((f) => faces.some((c) => fits(f, c))).sort(() => r() - 0.5);
-  const others = FRIENDS.filter((f) => !fitting.includes(f)).sort(() => r() - 0.5);
+  const fitting = pool.filter((f) => faces.some((c) => fits(f, c))).sort(() => r() - 0.5);
+  const others = pool.filter((f) => !fitting.includes(f)).sort(() => r() - 0.5);
   const bar = [...fitting.slice(0, BASE.friends.slots - 1), ...others.slice(0, 1)].slice(0, BASE.friends.slots).sort(() => r() - 0.5);
   const posts: ChainPost[] = faces.flatMap((c) => {
     const made = card(r, c);
@@ -61,5 +60,5 @@ export function randomHand(r: Rng = Math.random): { hand: HandScore; pics: Recor
     if (made.pic) for (const id of ids) pics[id] = made.pic;
     return ids.map((id) => ({ ...made.post, id }));
   });
-  return { hand: scorePot(getBalance(), { posts }, 0, 'like', undefined, bar), pics, friends: bar.map((f) => f.id) };
+  return { hand: scorePot(getBalance(), { posts: posts.slice(0, getBalance().hand.size) }, 0, undefined, bar), pics, friends: bar.map((f) => f.id) };
 }

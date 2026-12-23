@@ -366,7 +366,7 @@ export function postValues(save: SaveData, card: { type: TypeId; rarity: string;
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
   // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
   const extras: string[] = [];
-  if (card.rarity === 'rare' || card.rarity === 'trending' || card.rarity === 'viral') extras.push(`[post:${card.rarity}] ${rarityBonus(card.rarity, b)} in the pot`);
+  if (card.rarity === 'rare' || card.rarity === 'trending' || card.rarity === 'viral') extras.push(`[post:${card.rarity}] ${rarityBonus(card.rarity, b)} in its hand`);
   if (card.filter && FILTERS[card.filter as keyof typeof FILTERS]) {
     const f = FILTERS[card.filter as keyof typeof FILTERS];
     extras.push(`${f.glyph} ${f.name}: ${f.text(b)}`);

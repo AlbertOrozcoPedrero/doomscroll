@@ -58,12 +58,13 @@ describe('Your feed sheet at night', () => {
 });
 
 describe('feature flags on screen', () => {
-  it('no Share, Report, Save, Follow or Go to sleep buttons; Like is still there', async () => {
+  it('no Share, Report, Follow or Go to sleep buttons; Like and Save are there', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets' }) });
     await show(save, store);
     expect(rail('like-button')).toBeTruthy();
-    for (const id of ['share-button', 'report-button', 'save-button', 'follow-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
+    expect(rail('save-button')).toBeTruthy();
+    for (const id of ['share-button', 'report-button', 'follow-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
   });
 });
 
@@ -135,7 +136,7 @@ describe('filters on screen', () => {
     const info = screen.getByTestId('post-info-food-2');
     const text = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === 'string' ? c : text(c as { children: unknown[] }))).join(' ');
     const all = text(info as unknown as { children: unknown[] }).replace(/\s+/g, ' ');
-    const at = ['Food post', '+10 dopamine in the pot', 'Sparkle:', '#duet'].map((w) => all.indexOf(w));
+    const at = ['Food post', '+10 dopamine in its hand', 'Sparkle:', '#duet'].map((w) => all.indexOf(w));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(all.split('Sparkle').length - 1).toBe(1);

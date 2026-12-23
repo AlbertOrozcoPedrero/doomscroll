@@ -53,7 +53,7 @@ export const BOSSES: BossDef[] = [
   { id: 'overexposed', tier: 'major', name: 'Overexposed', icon: '📵', memory: 'liked', description: `[both] −${pct(X.overexposedPerLike)} per post of that category you liked this week (min ${pct(X.overexposedFloor)})`,
     effect: (b, save) => ({ hooks: scaled('📵 Overexposed', b, (t, s) => Math.max(b.bosses.overexposedFloor, 1 - b.bosses.overexposedPerLike * ((save.weekLiked?.[t] ?? 0) + (s.night?.typeLiked[t] ?? 0)))) }) },
   // Saturday
-  { id: 'lateshift', tier: 'minor', name: 'Late Shift', icon: '🥱', description: `Every post: +${X.lateShiftSleep}% sleepiness`,
+  { id: 'lateshift', tier: 'minor', name: 'Late Shift', icon: '🥱', description: `Every skip: +${X.lateShiftSleep}% sleepiness`,
     effect: (b) => ({ hooks: { label: '🥱 Late Shift', sleepFlat: () => b.bosses.lateShiftSleep } }) },
   { id: 'slump', tier: 'minor', name: 'Saturday Slump', icon: '😑', description: `Every post: [both] [mult:${X.slumpMult}] (rounded down)`,
     effect: (b) => ({ hooks: cut('😑 Saturday Slump', b.bosses.slumpMult) }) },

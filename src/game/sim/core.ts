@@ -27,7 +27,7 @@ import {
 } from '../engine';
 import { newSave } from '../economy';
 import { rngFor, Rng } from '../rng';
-import { scorePot } from '../hands';
+import { HandId, scorePot } from '../hands';
 import { bossFor, isBossNight, skipNight, skipRewardFor, totalNights, weekOf, weekdayOf } from '../run';
 import {
   applyChoice,
@@ -194,7 +194,7 @@ export interface NightRecord {
   posts: number;
   liked: number;
   combos: number;
-  /** Pots cashed out, and the 🧠 they added */
+  /** Hands scored, and the 🧠 they added */
   hands?: number;
   handBrains?: number;
   bank: number;
@@ -204,23 +204,21 @@ export interface NightRecord {
   play?: NightPlay;
 }
 
-/** How the pot went tonight */
+/** How the hands went tonight */
 export interface NightPlay {
-  /** pots cashed by a like / by Clickbait, and the 🧠 each way */
-  likePots: number;
-  likeBrains: number;
-  clickbaitPots: number;
-  clickbaitBrains: number;
-  /** pots an Ad broke, and what they'd have paid */
-  adLost: number;
-  adLostBrains: number;
-  /** a pot still open when the night ended, and what it'd have paid */
+  /** hands scored, the 🧠 they gave, and how many of each kind */
+  hands: number;
+  handBrains: number;
+  kinds: Partial<Record<HandId, number>>;
+  /** a hand still open when the night ended, and what it'd have paid */
   endLostBrains: number;
-  /** posts per cashed pot, and its Rush, summed (divide by pots) */
-  potPosts: number;
-  potRush: number;
-  biggestPot: number;
-  likesLeft: number;
+  /** its hands' Rush, summed (divide by hands) */
+  rush: number;
+  biggest: number;
+  /** good posts scrolled past, and posts put back from the saves (or thrown back by Clickbait) */
+  skipped: number;
+  putBack: number;
+  handsLeft: number;
   objectsUsed: number;
   friends: number;
 }
@@ -329,20 +327,14 @@ function openGifts(ctx: Ctx, n: NightState, save: SaveData, policy: Policy, env:
  * Returns the ended night and the save (upgrades taken mid-night land in it right away).
  */
 export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decision[]): NightOut {
-  const ctx = ctxFromSave(save);
+  let ctx = ctxFromSave(save);
+  // a what-if plays all its hands: it's after how much the night can give, not when it stops
+  if (env.inRollout) ctx = { ...ctx, b: { ...ctx.b, hand: { ...ctx.b.hand, endAtTarget: false } } };
   let n = startNight(save, undefined, ctx);
   let guard = 0;
   const off = env.off;
   env = { ...env, inNight: true };
-  const st: NightPlay = { likePots: 0, likeBrains: 0, clickbaitPots: 0, clickbaitBrains: 0, adLost: 0, adLostBrains: 0, endLostBrains: 0, potPosts: 0, potRush: 0, biggestPot: 0, likesLeft: 0, objectsUsed: 0, friends: ctx.friends.length };
-  let lastLost = n.potLost;
-  const noteLost = () => {
-    if (n.potLost && n.potLost !== lastLost) {
-      st.adLost++;
-      st.adLostBrains += scorePot(ctx.b, n.potLost, n.seenCount, 'like', () => '', ctx.friends).total;
-    }
-    lastLost = n.potLost;
-  };
+  const st: NightPlay = { hands: 0, handBrains: 0, kinds: {}, endLostBrains: 0, rush: 0, biggest: 0, skipped: 0, putBack: 0, handsLeft: 0, objectsUsed: 0, friends: ctx.friends.length };
   while (!n.ended && guard++ < 800) {
     // the location event starts on its post
     const ev = n.locEvent;
@@ -375,24 +367,19 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
     n = nextPost(ctx, n);
-    noteLost();
   }
-  noteLost();
-  if (!n.ended) n = { ...n, ended: 'asleep' };
-  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, 'like', () => '', ctx.friends).total;
+  if (!n.ended) n = { ...n, ended: 'hands' };
+  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, () => '', ctx.friends).total;
   for (const h of n.hands ?? []) {
-    if (h.by === 'clickbait') {
-      st.clickbaitPots++;
-      st.clickbaitBrains += h.extra;
-    } else {
-      st.likePots++;
-      st.likeBrains += h.extra;
-    }
-    st.potPosts += h.postIds.length;
-    st.potRush += h.mult;
-    st.biggestPot = Math.max(st.biggestPot, h.extra);
+    st.hands++;
+    st.handBrains += h.extra;
+    st.kinds[h.id] = (st.kinds[h.id] ?? 0) + 1;
+    st.rush += h.mult;
+    st.biggest = Math.max(st.biggest, h.extra);
   }
-  st.likesLeft = n.likesLeft;
+  st.skipped = n.skipped ?? 0;
+  st.putBack = n.putBack ?? 0;
+  st.handsLeft = n.handsLeft;
   return { night: n, save, play: st };
 }
 

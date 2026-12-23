@@ -64,7 +64,7 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
-  if (b.likes) parts.push(`+${b.likes} [icon:heart]`);
+  if (b.likes) parts.push(`+${b.likes} hand${b.likes === 1 ? '' : 's'}`);
   const gift = b.friend ? giftDef(b.friend, b.onlyType) : null;
   if (gift) parts.push(friendText(gift));
   return parts.join(', ');

@@ -297,8 +297,12 @@ function Item(p: {
     }),
   ).current;
 
-  // a friend fires: a bounce and a glow ring
+  // a friend fires: a bounce and a glow ring (and the cash out's "+X" under it: where it is, kept up to date)
   const fired = useFriendPulse((s) => (p.pulseId ? s.count[p.pulseId] ?? 0 : 0));
+  const placeMe = () => {
+    const id = p.pulseId;
+    if (id) ref.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => w > 0 && useFriendPulse.getState().place(id, { x, y, w, h }));
+  };
   const pop = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
   useEffect(() => {
@@ -306,6 +310,7 @@ function Item(p: {
       first.current = false;
       return;
     }
+    placeMe();
     pop.setValue(0);
     Animated.timing(pop, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
   }, [fired, pop]);
@@ -323,6 +328,7 @@ function Item(p: {
       accessibilityLabel={p.label}
       accessibilityHint="Tap for what it does; drag to move it"
       testID={p.testID}
+      onLayout={placeMe}
       style={[p.style, p.lifted && styles.lifted, { zIndex: p.lifted ? 2 : 1, transform: [{ translateX: slide.x }, { translateY: slide.y }, { translateX: p.shift.x }, { translateY: p.shift.y }, { scale: p.lifted ? 1.12 : scale }] }]}
     >
       {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}

@@ -1,24 +1,26 @@
 /**
- * The pot: every good post you SEE goes into it; a like cashes it out.
+ * Hands: the posts you LIKE make a hand of `balance.hand.size` (5). When it's full it scores and a new one starts.
  *
- *   - A post goes in with its dopamine (its Seen). #duet goes in twice (its copy: duetId).
- *   - Rush (the pot's multiplier) starts at 1 and grows with streaks: a post of the same category as the one just
- *     before it in the pot. Each step grows: the 2nd in a row +1, the 3rd +2, the 4th +3… (balance.pot.streakStep)
- *     Black & White is wild: it continues any streak (a streak that starts wild takes the first real category).
- *     #relatable: its streak survives one post of another category (that post goes in, the streak waits for it).
- *   - Then its layers: rarity (Hyped +dopamine, Trending +Rush, Viral ×Rush), filter (Sparkle's luck +Rush,
- *     Gold Hour ×Rush), then your friends that fit it, left to right (+dopamine / +Rush).
- *     Layers work in order, so a Viral post doubles the Rush built so far.
- *   - A like cashes out: dopamine × Rush goes into the night and the pot empties. Likes add nothing else.
- *     #motivation pays clout as its pot cashes out, if it's in a streak: per post of that streak.
- *   - Bad posts (engine): an Ad breaks the pot (lost), Clickbait shuffles it, burns half and cashes out the rest, Your ex takes a
- *     like, Rage bait blocks likes for a few posts. When the night ends, an unbanked pot is lost.
- * Pure and deterministic. Numbers: balance.pot, balance.editions, balance.filters, balance.seals.
+ *   - A hand's kind is how many of its posts share a category (handOf): Two pair, Triple, Full, Four of a kind, Five of
+ *     a kind. Anything less is "No hand". Black & White is wild: it counts as whatever makes the best hand.
+ *   - It scores dopamine × Rush: Rush starts at the kind's (balance.hand.rush), then its posts score one by one, in
+ *     the order you liked them: a post's dopamine (its Seen), its rarity (Hyped +dopamine, Trending +Rush, Viral ×Rush),
+ *     its filter (Sparkle's luck +Rush, Gold Hour ×Rush), then your friends that fit it, left to right.
+ *     Every post scores, in the kind or not. Order matters: a Viral post doubles the Rush built so far.
+ *   - Hashtags: #duet takes two places (its copy: duetId), if there's room. #relatable scores twice. #motivation pays
+ *     clout for each post of its category in the hand, if it's part of the kind.
+ *   - A dead card (an Ad) takes a place and gives nothing.
+ *   - A hand still open when the night ends is lost.
+ * Pure and deterministic. Numbers: balance.hand, balance.editions, balance.filters, balance.seals.
  */
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
 import { FriendDef, friendsOn } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
+
+export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
+export type HandId = (typeof HAND_IDS)[number];
+export const HAND_NAMES: Record<HandId, string> = { none: 'No hand', twoPair: 'Two pair', triple: 'Triple', full: 'Full', four: 'Four of a kind', five: 'Five of a kind' };
 
 export interface ChainPost {
   id: string;
@@ -26,7 +28,7 @@ export interface ChainPost {
   type: TypeId;
   /** its Seen: the dopamine it adds (never below 0) */
   seen: number;
-  /** the like that cashed its pot out was on it */
+  /** you liked it (every post of a hand, but an Ad's dead card) */
   liked?: boolean;
   /** its layers */
   rarity?: Rarity;
@@ -34,11 +36,13 @@ export interface ChainPost {
   seal?: SealId;
   /** Sparkle's luck came up when it was seen: its +Rush scores */
   sparkle?: boolean;
-  /** wild (Black & White): it continues any streak */
+  /** wild (Black & White): it counts as any category */
   wild?: boolean;
+  /** a dead card (an Ad): it takes a place, gives nothing and matches nothing */
+  dead?: boolean;
 }
 
-/** Tonight's pot: the posts seen since the last cash out (or break), in order */
+/** The hand you're filling: the posts liked since the last one scored, in order */
 export interface Pot {
   posts: ChainPost[];
 }
@@ -66,7 +70,7 @@ export interface FriendHit {
 }
 
 /** What made a step of a card's scoring */
-export type StepBy = { kind: 'seen' } | { kind: 'streak'; length: number } | { kind: 'layer'; part: LayerPart } | { kind: 'friend'; hit: FriendHit };
+export type StepBy = { kind: 'seen' } | { kind: 'hand'; id: HandId } | { kind: 'layer'; part: LayerPart } | { kind: 'friend'; hit: FriendHit };
 
 /** One step of a card's scoring: it changes the pot's dopamine ('chips') or its Rush ('mult') */
 export interface CardStep {
@@ -79,20 +83,20 @@ export interface CardStep {
   by: StepBy;
 }
 
-/** A pot that cashed out */
+/** A hand that scored */
 export interface HandScore {
-  /** what cashed it out: a like, or Clickbait */
-  by: 'like' | 'clickbait';
-  /** its streaks' categories, in order (a post on its own is a streak of 1) */
+  /** its kind */
+  id: HandId;
+  /** the categories of its runs (posts of one category next to each other), in order */
   types: TypeId[];
   postIds: string[];
-  /** how many posts each streak has (in order) */
+  /** how many posts each run has (in order) */
   runSizes: number[];
   /** per card: its layers (their icons on the card) */
   postLayers?: { rarity?: Rarity; filter?: FilterId; seal?: SealId }[];
-  /** which post the like was on */
+  /** which posts were liked (not an Ad's dead card) */
   liked: boolean[];
-  /** the pot's own dopamine and Rush, before its cards (0 × 1) */
+  /** the hand's own dopamine and Rush, before its cards (0 × 1: the kind's Rush is the first card's first step) */
   chips: number;
   baseMult: number;
   /** per card, in order: its scoring steps */
@@ -111,11 +115,11 @@ export interface HandScore {
   steps: Step[];
   /** posts seen tonight when it cashed out */
   at: number;
-  /** Clickbait: the pot as it was, its shuffled order and the posts it burnt (the rest is what cashed out) */
+  /** (from the pot: Clickbait's shuffle and burn; hands never have it) */
   clickbait?: { before: { id: string; type: TypeId }[]; shuffled: string[]; removed: string[] };
 }
 
-/** How loud a cash out plays (the scoring animation): 0–4, by its total against the pot's size */
+/** How loud a hand plays (the scoring animation): 0–4, by its Rush */
 export const potRank = (h: Pick<HandScore, 'mult'>) => (h.mult >= 12 ? 4 : h.mult >= 8 ? 3 : h.mult >= 5 ? 2 : h.mult >= 3 ? 1 : 0);
 
 /** A Rush as shown: whole, or to one decimal (×1.5) */
@@ -129,80 +133,67 @@ export const duetId = (postId: string) => `${postId}~duet`;
 export const chainPostId = (id: string) => id.replace(/~duet$/, '');
 const isCopy = (id: string) => id !== chainPostId(id);
 
-/** Where each post of the pot stands in its streak */
-export interface StreakPlace {
-  /** the category it counts as (a wild post: its streak's) */
-  type: TypeId;
-  /** its place in its streak (1: it starts one; 0: it went in over a #relatable bridge, outside any streak) */
-  length: number;
-  /** which streak it's in (-1: a bridged post) */
-  streak: number;
+/** What a set of posts makes: its kind, the category each post counts as (a wild one: what it stands for), and which
+ *  posts are part of the kind */
+export interface HandShape {
+  id: HandId;
+  types: TypeId[];
+  matched: boolean[];
 }
 
-/**
- * The pot's streaks, post by post, and the groups the strip draws (a post on its own is a group of 1; a streak a
- * #relatable bridge carried on shows as two groups). Pure: streaks are counted on the pot's order.
- */
-export function potStreaks(posts: ChainPost[]): { places: StreakPlace[]; groups: { type: TypeId; size: number }[]; sizes: number[] } {
-  const places: StreakPlace[] = [];
-  const groups: { type: TypeId; size: number; open: boolean }[] = [];
-  const sizes: number[] = [];
-  let type: TypeId | null = null;
-  let open = false; // only wild posts so far: the next real category decides it
-  let length = 0;
-  let bridge = false;
-  let resumed = false; // the next post of the streak opens a new group (after a bridged post)
-  for (const p of posts) {
-    const s = sizes.length - 1;
-    if (length > 0 && (p.wild || open || p.type === type)) {
-      if (resumed) groups.push({ type: type!, size: 0, open });
-      resumed = false;
-      const g = groups[groups.length - 1];
-      if (open && !p.wild) {
-        type = p.type;
-        open = false;
-        g.type = p.type;
-        g.open = false;
-      }
-      length++;
-      g.size++;
-      sizes[s] = length;
-      places.push({ type: type!, length, streak: s });
-    } else if (length > 0 && bridge) {
-      // #relatable: this post goes in outside the streak, and the streak waits for the next one
-      bridge = false;
-      resumed = true;
-      groups.push({ type: p.type, size: 1, open: false });
-      places.push({ type: p.type, length: 0, streak: -1 });
-      continue;
-    } else {
-      type = p.type;
-      open = !!p.wild;
-      length = 1;
-      resumed = false;
-      groups.push({ type: p.type, size: 1, open });
-      sizes.push(1);
-      places.push({ type: p.type, length, streak: sizes.length - 1 });
+/** The kind of a set of category counts */
+function kindOf(counts: number[]): HandId {
+  const [a = 0, b = 0] = [...counts].sort((x, y) => y - x);
+  if (a >= 5) return 'five';
+  if (a === 4) return 'four';
+  if (a === 3) return b >= 2 ? 'full' : 'triple';
+  return a === 2 && b === 2 ? 'twoPair' : 'none';
+}
+
+/** The hand these posts make right now (a wild post counts as whatever makes the best one) */
+export function handOf(posts: ChainPost[]): HandShape {
+  const plain = posts.filter((p) => !p.dead && !p.wild);
+  const counts = new Map<TypeId, number>();
+  for (const p of plain) counts.set(p.type, (counts.get(p.type) ?? 0) + 1);
+  const wilds = posts.filter((p) => p.wild && !p.dead);
+  // the categories a wild can stand for: the hand's, and its own (a hand of wilds only)
+  const options = [...new Set([...counts.keys(), ...wilds.map((p) => p.type)])];
+  let best: { id: HandId; as: TypeId[] } = { id: 'none', as: wilds.map((p) => p.type) };
+  const tryAll = (k: number, as: TypeId[], from: number) => {
+    if (k === wilds.length) {
+      const c = new Map(counts);
+      for (const t of as) c.set(t, (c.get(t) ?? 0) + 1);
+      const id = kindOf([...c.values()]);
+      if (HAND_IDS.indexOf(id) > HAND_IDS.indexOf(best.id)) best = { id, as };
+      return;
     }
-    if (p.seal && SEALS[p.seal].bridge) bridge = true;
-  }
-  return { places, groups: groups.map((g) => ({ type: g.type, size: g.size })), sizes };
+    // (wilds are alike: only combinations, not orders)
+    for (let o = from; o < options.length; o++) tryAll(k + 1, [...as, options[o]], o);
+  };
+  if (wilds.length) tryAll(0, [], 0);
+  else best.id = kindOf([...counts.values()]);
+  let w = 0;
+  const types = posts.map((p) => (p.wild && !p.dead ? best.as[w++] : p.type));
+  const total = new Map<TypeId, number>();
+  posts.forEach((p, i) => !p.dead && total.set(types[i], (total.get(types[i]) ?? 0) + 1));
+  const matched = posts.map((p, i) => !p.dead && best.id !== 'none' && total.get(types[i])! >= 2);
+  return { id: best.id, types, matched };
 }
 
-/** The Rush a post's place in its streak adds: the 2nd +1, the 3rd +2… (× balance.pot.streakStep) */
-export const streakRush = (b: Balance, length: number) => (length >= 2 ? (length - 1) * b.pot.streakStep : 0);
+/** Is this one of the posts that don't fit any more? (a full hand) */
+export const handFull = (b: Balance, pot: Pot | undefined) => (pot?.posts.length ?? 0) >= b.hand.size;
 
 /**
- * A card's scoring steps, in order (their deltas are filled in when the pot adds them up): its Seen (dopamine), its
- * streak (Rush), its rarity, its filter, then the friends that fit it, left to right. A #duet copy adds its
- * dopamine and its streak step only.
+ * A card's scoring steps, in order (their deltas are filled in when the hand adds them up): its Seen (dopamine), its
+ * rarity, its filter, then the friends that fit it, left to right. A #duet copy adds its dopamine only; a #relatable
+ * post does it all twice; a dead card does nothing. `as`: the category it counts as.
  */
-export function cardSteps(b: Balance, p: ChainPost, place: StreakPlace, friends: FriendDef[] = []): CardStep[] {
+export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends: FriendDef[] = []): CardStep[] {
+  if (p.dead) return [];
   const seen = Math.max(0, p.seen);
   const step = (to: CardStep['to'], op: CardStep['op'], value: number, by: StepBy): CardStep => ({ to, op, value, delta: 0, by });
   const out: CardStep[] = [];
   if (seen) out.push(step('chips', 'add', seen, { kind: 'seen' }));
-  // (its streak's Rush is paid once for its whole group, first: scorePot)
   if (isCopy(p.id)) return out;
   const ed = b.editions;
   const rarity = (op: CardStep['op'], to: CardStep['to'], v: number) => out.push(step(to, op, v, { kind: 'layer', part: { layer: 'rarity', id: p.rarity! } }));
@@ -215,12 +206,14 @@ export function cardSteps(b: Balance, p: ChainPost, place: StreakPlace, friends:
   if (luck && p.sparkle) out.push(step('mult', 'add', luck.mult, part));
   const fx = f?.xMult?.(b);
   if (fx) out.push(step('mult', 'x', fx, part));
-  for (const fr of friendsOn(friends, { type: place.type, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, { edited: true, category: place.type })) {
+  for (const fr of friendsOn(friends, { type: as, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, { edited: true, category: as })) {
     const v = fr.x ?? fr.add ?? 0;
     if (!v) continue;
     out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, ...(fr.label ? { gift: true } : {}), emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: fr.add }) } }));
   }
-  return out;
+  // #relatable: all of it again
+  const times = (p.seal ? SEALS[p.seal].scores : undefined) ?? 1;
+  return Array.from({ length: times }, () => out).flat();
 }
 
 /** What a step is called in "why" */
@@ -229,8 +222,8 @@ function stepSource(s: CardStep, card: string): string {
   const what =
     by.kind === 'seen'
       ? 'Seen'
-      : by.kind === 'streak'
-        ? `streak ×${by.length}`
+      : by.kind === 'hand'
+        ? HAND_NAMES[by.id]
         : by.kind === 'layer'
           ? by.part.layer === 'rarity'
             ? `[post:${by.part.id}]`
@@ -242,25 +235,27 @@ function stepSource(s: CardStep, card: string): string {
 }
 
 /**
- * Scores a pot: 0 dopamine × 1 Rush, then card by card, left to right, each step on the dopamine or the Rush
- * (cardSteps). `friends`: your bar (and tonight's gifts), in order.
+ * Scores a hand: 0 dopamine × 1 Rush, then the kind's Rush, then card by card in the order liked, each step on the
+ * dopamine or the Rush (cardSteps). `friends`: your bar (and tonight's gifts), in order. Works on a hand that isn't
+ * full yet too: what it would be worth as it is.
  */
-export function scorePot(b: Balance, pot: Pot, at: number, by: HandScore['by'] = 'like', emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = []): HandScore {
+export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = []): HandScore {
   const posts = pot.posts;
-  const { places, groups, sizes } = potStreaks(posts);
+  const shape = handOf(posts);
+  // its runs: posts of one category next to each other (how the scoring draws them)
+  const runs: { type: TypeId; size: number }[] = [];
+  shape.types.forEach((t) => {
+    const last = runs[runs.length - 1];
+    if (last?.type === t) last.size++;
+    else runs.push({ type: t, size: 1 });
+  });
   let chips = 0;
   let mult = 1;
   const steps: Step[] = [];
-  // a group's streak pays its Rush once, before its cards: what each of its posts' places in the streak gives (2nd
-  // +1, 3rd +2 …), on the group's first card, as its first step
-  const groupRush: (CardStep | null)[] = posts.map(() => null);
-  for (let g = 0, i = 0; g < groups.length; i += groups[g].size, g++) {
-    const at = places.slice(i, i + groups[g].size);
-    const value = at.reduce((a, pl) => a + streakRush(b, pl.length), 0);
-    if (value) groupRush[i] = { to: 'mult', op: 'add', value, delta: 0, by: { kind: 'streak', length: Math.max(...at.map((pl) => pl.length)) } };
-  }
+  const kindRush = b.hand.rush[shape.id] - 1;
+  const lead: CardStep[] = kindRush ? [{ to: 'mult', op: 'add', value: kindRush, delta: 0, by: { kind: 'hand', id: shape.id } }] : [];
   const cards = posts.map((p, i) =>
-    [...(groupRush[i] ? [groupRush[i]!] : []), ...cardSteps(b, p, places[i], friends)].map((s): CardStep => {
+    [...(i === 0 ? lead : []), ...cardSteps(b, p, shape.types[i], friends)].map((s): CardStep => {
       let delta: number;
       if (s.to === 'chips') {
         const v = s.op === 'add' ? chips + s.value : Math.round(chips * s.value);
@@ -276,19 +271,18 @@ export function scorePot(b: Balance, pot: Pot, at: number, by: HandScore['by'] =
     }),
   );
   const total = Math.round(chips * mult);
-  // #motivation: clout if it's in a streak, per post of that streak
+  // #motivation: clout if it's part of the kind, per post of its category in the hand
   const clout = posts.reduce((a, p, i) => {
-    const per = p.seal && !isCopy(p.id) ? SEALS[p.seal].streakClout?.(b) ?? 0 : 0;
-    const n = places[i].streak >= 0 ? sizes[places[i].streak] : 0;
-    return a + (per && n >= 2 ? per * n : 0);
+    const per = p.seal && !p.dead && !isCopy(p.id) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
+    return a + (per && shape.matched[i] ? per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length : 0);
   }, 0);
   return {
-    by,
-    types: groups.map((g) => g.type),
+    id: shape.id,
+    types: runs.map((g) => g.type),
     postIds: posts.map((p) => p.id),
-    runSizes: groups.map((g) => g.size),
+    runSizes: runs.map((g) => g.size),
     postLayers: posts.map((p) => ({ ...(p.rarity && p.rarity !== 'common' ? { rarity: p.rarity } : {}), ...(p.filter ? { filter: p.filter } : {}), ...(p.seal ? { seal: p.seal } : {}) })),
-    liked: posts.map((p) => !!p.liked),
+    liked: posts.map((p) => !p.dead),
     chips: 0,
     baseMult: 1,
     cards,
@@ -302,42 +296,19 @@ export function scorePot(b: Balance, pot: Pot, at: number, by: HandScore['by'] =
   };
 }
 
-/** A post goes into the pot */
+/** A post goes into the hand */
 export const potAdd = (pot: Pot | undefined, p: ChainPost): Pot => ({ posts: [...(pot?.posts ?? []), p] });
 
-/** The like that cashes the pot out was on this post (a #duet post's copy is marked with it) */
-export function likeInPot(pot: Pot, postId: string): Pot {
-  const is = (id: string) => id === postId || id === duetId(postId);
-  return pot.posts.some((p) => is(p.id)) ? { posts: pot.posts.map((p) => (is(p.id) ? { ...p, liked: true } : p)) } : pot;
+/** Your ex: the hand without the last post you liked (a #duet post takes its copy along; a dead card stays) */
+export function dropLast(pot: Pot): { pot: Pot | undefined; dropped: string | null } {
+  const last = [...pot.posts].reverse().find((p) => !p.dead);
+  if (!last) return { pot, dropped: null };
+  const id = chainPostId(last.id);
+  const posts = pot.posts.filter((p) => chainPostId(p.id) !== id);
+  return { pot: posts.length ? { posts } : undefined, dropped: id };
 }
 
-/** Clickbait: the pot's posts in a new order (from its own dice) */
-export function shufflePot(pot: Pot, rng: () => number): Pot {
-  const posts = pot.posts.slice();
-  for (let i = posts.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [posts[i], posts[j]] = [posts[j], posts[i]];
-  }
-  return { posts };
-}
-
-/**
- * Clickbait: the pot shuffled, then half its posts (rounded down) burnt at random; what's left cashes out in the
- * shuffled order. (Its own dice.)
- */
-export function clickbaitPot(pot: Pot, rng: () => number): { pot: Pot; shuffled: string[]; removed: string[] } {
-  const mixed = shufflePot(pot, rng).posts;
-  const k = Math.floor(mixed.length / 2);
-  const idx = mixed.map((_, i) => i);
-  for (let i = idx.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [idx[i], idx[j]] = [idx[j], idx[i]];
-  }
-  const gone = new Set(idx.slice(0, k));
-  return { pot: { posts: mixed.filter((_, i) => !gone.has(i)) }, shuffled: mixed.map((p) => p.id), removed: mixed.filter((_, i) => gone.has(i)).map((p) => p.id) };
-}
-
-/** A cashed-out pot's streaks (for drawing its chips) */
+/** A scored hand's runs (for drawing its chips) */
 export function handRuns(h: Pick<HandScore, 'types' | 'runSizes'>): { type: TypeId; posts: { type: TypeId }[] }[] {
   return h.types.map((type, i) => ({ type, posts: Array.from({ length: h.runSizes[i] }, () => ({ type })) }));
 }

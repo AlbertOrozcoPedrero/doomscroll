@@ -4,26 +4,30 @@
  *      settles into a row in the middle (a gap between cards, a bigger one between runs; a heart on liked ones)
  *   2. the hand's name pops in above them, big and outlined ("TRIPLE!"), bigger for rarer hands
  *   3. the line starts at the hand's own chips × Mult; then card by card, left to right, each card plays its steps
- *      (hands.ts cardSteps): its Seen flies into the chips, its like's heart burns into the Mult, then its rarity,
- *      its filter (their icons grow and burn) and its friends (their avatars bounce) push the chips or the Mult
- *   4. the total holds under the line so it can be read ("70 × 5" → 350 🧠); then the cards lift away and the
- *      total flies into the dopamine counter (it pulses)
+ *      (hands.ts cardSteps), as in Balatro: the card shakes and a tag pops over it as each step lands in the line (its
+ *      dopamine "+6" blue, its streak's, its layers' "+2 Rush" / "×2 Rush" red; a layer's icon shakes too); a friend's
+ *      avatar bounces in your bar instead, its tag under it
+ *   4. the total holds under the line so it can be read ("70 × 5" → 350 🧠); the pot's girl pops up (her chibi)
+ *      and says her line (`speech`: which girl and line, or none), in a bubble; once she's done the
+ *      cards lift away and the total flies into the dopamine counter (it pulses)
  * ~3 s for a Double, ~4.5 s for a Poker. It runs 4× fast; a finger held anywhere on the screen slows it to 1× (useScoringSpeed). While it plays the feed
  * holds still (NightScreen: no swiping on, no looking away) until it has landed; new hands wait their turn.
  * `pace` slows it down or speeds it up (0.5 = half speed).
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { CardStep, handRuns, HandScore, LayerPart, multText, potRank } from '../game/hands';
+import { CardStep, HAND_NAMES, handRuns, HandScore, LayerPart, multText, potRank } from '../game/hands';
 import type { HapticKind } from '../state/nightStore';
 import { useFriendPulse } from '../state/friendPulse';
-import { FRIEND_MAP, friendHandle } from '../game/friends';
 import { FILTERS } from '../game/deck';
 import type { FilterId } from '../game/types';
 import { ArtOf } from './HandTracker';
 import { ClickbaitIntro, clickbaitIntroMs } from './ClickbaitIntro';
-import { GROW_MS } from './BurningIcon';
+import { GIRL_VOICES } from '../game/girlVoices';
+import { VOICE_COOLDOWN_MS, VoiceCue } from '../game/voiceCues';
+import type { ChibiMood } from './chibis';
 import { BurstLook } from './HandScoreLooks';
+import { StripMoment } from './HandScoreStrips';
 
 /**
  * How a scoring hand looks (BurstLook, HandScoreLooks.tsx): a gacha pull: light rays spin behind, the cards
@@ -74,16 +78,22 @@ const DROP_STAGGERED = 6;
 /** How long each stage takes (ms at speed 1), by rank: bigger cash outs take longer */
 export function handTiming(h: Pick<HandScore, 'mult'>) {
   const r = potRank(h);
-  return { band: 320, slide: 400, stagger: 150, name: 520 + r * 40, look: 650, flight: 480, wave: 260, gap: 160, mult: 260 + r * 40, total: 620, hold: 650 + r * 140, fly: 420, friend: 700, pop: 420, open: 360, grow: GROW_MS + 160, burn: 1000, lift: 380, scroll: 300 };
+  return { band: 320, slide: 400, stagger: 150, name: 520 + r * 40, look: 650, wave: 260, gap: 160, mult: 260 + r * 40, total: 620, hold: 650 + r * 140, fly: 420, tag: 620, shake: 320, open: 360, lift: 380, scroll: 300 };
 }
 /** a step that plays on its card (a streak, a layer, a friend): the card lifts out to the middle for it */
 /** a step that's played up in the spotlight (a layer, a friend): not its dopamine, not its streak (that's its stack's) */
-const plays = (st: CardStep) => st.by.kind !== 'seen' && st.by.kind !== 'streak';
-/** what a step pops off its card: "+10", "+2 Rush", "×2" */
-export const stepText = (st: CardStep) => (st.op === 'x' ? `×${multText(st.value)} Rush` : st.to === 'mult' ? `+${multText(st.value)} Rush` : `+${st.value} dopamine`);
+const plays = (st: CardStep) => st.by.kind !== 'seen' && st.by.kind !== 'hand';
+/** a step's tag (as in Balatro): the dopamine "+10" (blue), the Rush "+2 Rush" / "×2 Rush" (red) */
+export const tagText = (st: CardStep) => {
+  const n = st.to === 'mult' ? multText(st.value) : String(st.value);
+  return `${st.op === 'x' ? '×' : '+'}${n}${st.to === 'mult' ? ' Rush' : ''}`;
+};
 
-/** Who a step comes from (the callout over the card names it) */
-export type Who = { kind: 'friend'; id: string; emoji: string; name: string } | { kind: 'layer'; part: LayerPart; name: string } | { kind: 'streak'; length: number };
+/**
+ * A step's tag, shown as it lands in the line: over the card scoring (its dopamine, a streak, a layer, a gift), or
+ * under the friend's avatar in your bar (`friend`: its id; the avatar bounces). `kind`: the hand's kind (over its first card).
+ */
+export type Tag = { k: number; text: string; to: 'chips' | 'mult'; key: string; v: Animated.Value; friend?: string; kind?: string };
 
 const RARITY_NAME: Record<string, string> = { rare: 'Hyped', trending: 'Trending', viral: 'Viral' };
 /** A layer's name: Viral, Gold Hour, #duet */
@@ -105,17 +115,8 @@ export const handDuration = (h: Pick<HandScore, 'mult' | 'postIds' | 'cards' | '
   let ms = clickbaitIntroMs(h) + t.band + t.slide + t.stagger * Math.min(n - 1, DROP_STAGGERED - 1) + t.scroll * Math.max(0, n - 1) + groups.length * t.open + t.name + t.look + t.gap + t.total + t.hold + t.fly;
   for (const steps of h.cards ?? []) {
     if (steps.some(plays)) ms += t.lift * 2;
-    const seenLayers = new Set<string>();
-    for (const st of steps) {
-      if (st.by.kind === 'seen') ms += t.flight;
-      else if (st.by.kind === 'friend') ms += t.friend;
-      else if (st.by.kind === 'streak') ms += t.pop + 120 + t.flight;
-      else {
-        const key = st.by.part.layer;
-        ms += seenLayers.has(key) ? t.pop + 120 + t.flight : t.grow + Math.max(t.burn, t.pop + 120 + t.flight);
-        seenLayers.add(key);
-      }
-    }
+    // (each step: its tag)
+    ms += steps.length * t.tag;
   }
   return ms;
 };
@@ -140,7 +141,38 @@ export function layout(hand: HandScore, screenW: number) {
 }
 
 /** The scoring timeline, the same for every look: the values each look animates, and what's shown now */
-function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (k: HapticKind) => void, onLand: () => void, onDone: () => void) {
+/** The girl saying her line before the total flies: her chibi (`mood`), her line in English, her pop-in (0 → 1) */
+export type Speaker = { girl: string; mood: ChibiMood; en: string; v: Animated.Value };
+
+/** how long her line shows: enough to read it */
+const readMs = (en: string) => Math.min(4500, 1400 + en.length * 45);
+let lastLineAt = -Infinity;
+
+/** The hand's girl says her line (`speech`: which, or none): her chibi pops up, and it's over once there was time to read it */
+export async function girlSpeaks(hand: HandScore, speech: ((h: HandScore) => VoiceCue | null) | undefined, setSpeaker: (s: Speaker | null) => void, after: (ms: number) => Promise<void>, alive: () => boolean) {
+  const cue = speech?.(hand);
+  const line = cue ? GIRL_VOICES[cue.girl as keyof typeof GIRL_VOICES]?.lines[cue.slot] : undefined;
+  if (!cue || !line) return;
+  const now = Date.now();
+  if (!cue.always && now - lastLineAt < VOICE_COOLDOWN_MS) return;
+  lastLineAt = now;
+  // (whatever goes wrong with her, the cash out still ends)
+  try {
+    const v = new Animated.Value(0);
+    setSpeaker({ girl: cue.girl, mood: cue.slot === 'jackpot' ? 'jackpot' : 'win', en: line.en, v });
+    Animated.spring(v, { toValue: 1, friction: 5, tension: 140, useNativeDriver: false }).start();
+    await after(readMs(line.en));
+    if (!alive()) return;
+    // (a beat after she's done, then she goes)
+    await after(250);
+    await Promise.race([new Promise<void>((r) => Animated.timing(v, { toValue: 0, duration: 200, easing: Easing.in(Easing.quad), useNativeDriver: false }).start(() => r())), after(400)]);
+  } catch {
+    // (on to the total)
+  }
+  if (alive()) setSpeaker(null);
+}
+
+function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (k: HapticKind) => void, speech: ((h: HandScore) => VoiceCue | null) | undefined, onLand: () => void, onDone: () => void) {
   const speed = useScoringSpeed((rush ? 1.7 : 1) * pace);
   const n = hand.postIds.length;
   const dim = useRef(new Animated.Value(0)).current;
@@ -167,23 +199,17 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
   // each card's Seen chips, waiting on it until they fly into the line; `sent`: how many have left their card
   const chips = handChips(hand);
   const [sent, setSent] = useState(0);
-  // a step popping off a card (a layer's or a friend's "+10" / "+2 Mult" / "×2"): its friend's face or its layer's mark
-  // a step playing on the card up in the middle: what it does ("+4 dopamine"), who did it, its 0 → 1
-  const [friendPop, setFriendPop] = useState<{ k: number; text: string; key: string; v: Animated.Value; who: Who } | null>(null);
-  // a layer resolving: its icon big on its card (`grow`), then it burns (`burn`); `burnt`: the layers done, by card
-  // (their icons are gone from the card's row)
-  const [resolving, setResolving] = useState<{ k: number; part: LayerPart; phase: 'grow' | 'burn'; key: string } | null>(null);
-  const [burnt, setBurnt] = useState<Record<number, LayerPart['layer'][]>>({});
-  // a card's chips on their way into the line
-  // (`kind`: where it goes, the dopamine 'seen' or the Rush 'n'; `pop`: it comes out of a step's pop in the card)
-  const [flying, setFlying] = useState<{ k: number; kind: 'seen' | 'n'; text: string; v: Animated.Value; key: string; pop?: boolean } | null>(null);
+  // the step landing now: its tag (over its card, or under its friend in the bar)
+  const [tag, setTag] = useState<Tag | null>(null);
+  const [speaker, setSpeaker] = useState<Speaker | null>(null);
+  // a card scoring: it shakes (0 → 1); a layer scoring: its icon on the card shakes
+  const shake = useRef(hand.postIds.map(() => new Animated.Value(1))).current;
+  const [layerShake, setLayerShake] = useState<{ k: number; layer: LayerPart['layer']; v: Animated.Value; key: string } | null>(null);
   const bumpC = useRef(hand.postIds.map(() => new Animated.Value(1))).current;
   /** what a card's chip shows */
   const shown = (c: { value: number }) => c.value;
   // a like: its heart pulses
   const pulse = useRef(hand.postIds.map(() => new Animated.Value(0))).current;
-  // "+X" rising off the line's number it just went into (the chips 'seen', the Mult 'n')
-  const [rises, setRises] = useState<{ id: string; at: 'seen' | 'n'; text: string; v: Animated.Value }[]>([]);
   const [points, setPoints] = useState<number | null>(null);
   const [adds, setAdds] = useState<{ k: number; text: string } | null>(null);
   const [multNow, setMultNow] = useState(hand.baseMult);
@@ -229,47 +255,33 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
         v.setValue(1.35);
         Animated.spring(v, { toValue: 1, friction: 4, tension: 220, useNativeDriver: false }).start();
       };
-      // a "+X" rising off the line's number `at`
-      const riseOff = (id: string, at: 'seen' | 'n', text: string) => {
-        const v = new Animated.Value(0);
-        setRises((r) => [...r, { id, at, text, v }]);
-        Animated.timing(v, { toValue: 1, duration: t.flight / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
-          if (alive) setRises((r) => r.filter((x) => x.id !== id));
-        });
-      };
-      // a step lands on the line: the chips or the Mult goes up, a "+X" / "×X" rises off it, with a buzz
-      const land = (st: CardStep, id: string) => {
+      // a step lands on the line: the chips or the Mult goes up (its number bumps), with a buzz
+      const land = (st: CardStep) => {
         onHaptic('select');
         if (st.to === 'chips') {
           p += st.delta;
           setPoints(p);
           bump(bumpS);
-          riseOff(id, 'seen', st.op === 'x' ? `×${multText(st.value)}` : `+${st.delta}`);
         } else {
           m = Math.round((m + st.delta) * 100) / 100;
           setStage('mult');
           setMultNow(m);
           bump(bumpN);
-          riseOff(id, 'n', st.op === 'x' ? `×${multText(st.value)}` : `+${multText(st.delta)}`);
         }
         bump(bumpR);
       };
-      // a step from the card itself (a layer, a streak): its "×2" / "+10" pops out in the card's middle, then flies
-      // into the line's number (the dopamine or the Rush) the way a card's own dopamine does, and lands there
-      const popAndFly = async (k: number, j: number, st: CardStep, who: Who) => {
+      const shakeCard = (k: number) => {
+        shake[k].setValue(0);
+        Animated.timing(shake[k], { toValue: 1, duration: t.shake / speed.current, easing: Easing.linear, useNativeDriver: false }).start();
+      };
+      // a step scores: its tag shows (and lands in the line at once), held a moment, then it's gone
+      const tagged = async (k: number, j: number, st: CardStep, extra: { friend?: string; kind?: string } = {}) => {
         const v = new Animated.Value(0);
-        const text = stepText(st);
-        setFriendPop({ k, text, key: `${k}-${j}`, v, who });
-        await go(v, t.pop, Easing.out(Easing.quad));
-        await wait(120);
-        if (!alive) return;
-        setFriendPop(null);
-        const f = new Animated.Value(0);
-        setFlying({ k, kind: st.to === 'chips' ? 'seen' : 'n', text: text.slice(0, text.lastIndexOf(' ')), v: f, key: `${k}-${j}-f`, pop: true });
-        await go(f, t.flight, Easing.inOut(Easing.cubic));
-        if (!alive) return;
-        setFlying(null);
-        land(st, `c${k}-${j}`);
+        setTag({ k, text: tagText(st), to: st.to, key: `${k}-${j}`, v, ...extra });
+        Animated.timing(v, { toValue: 1, duration: t.tag / speed.current, easing: Easing.linear, useNativeDriver: false }).start();
+        land(st);
+        await wait(t.tag);
+        if (alive) setTag(null);
       };
       // 4. stack by stack: it comes to the middle, its streak's Rush first (out of the stack), then it unfolds into the
       // row for good and its cards play one by one, left to right, each its steps in order
@@ -283,10 +295,11 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       if (!alive) return;
       if (g > 0) await all([toScroll(k0, t.scroll)]);
       if (!alive) return;
-      // its streak: "Streak ×3" and its "+3 Rush" out of the stack, into the line
+      // the hand's kind (on its first card): "Triple" and its "+2 Rush", into the line
       const lead = hand.cards[k0]?.[0];
-      if (lead?.by.kind === 'streak') {
-        await popAndFly(k0, -1, lead, { kind: 'streak', length: lead.by.length });
+      if (lead?.by.kind === 'hand') {
+        shakeCard(k0);
+        await tagged(k0, -1, lead, { kind: HAND_NAMES[lead.by.id] });
         if (!alive) return;
       }
       // it unfolds into the row (its first card stays in the middle, the rest to its right, the next stacks move on)
@@ -295,7 +308,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       // (the carousel already brought this card to the middle, as the last one went back down)
       let there = k0;
       for (let k = k0; k < kEnd; k++) {
-        const steps = (hand.cards[k] ?? []).filter((st) => st.by.kind !== 'streak');
+        const steps = (hand.cards[k] ?? []).filter((st) => st.by.kind !== 'hand');
         if (!alive) return;
         // the carousel slides this card to the middle; something to resolve on it (a layer, a friend, a streak): it
         // rises out of the row to the spotlight as it comes (one move), everything plays there, then it goes back
@@ -307,54 +320,29 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
         await all([...(there < k ? [toScroll(k, resolves ? Math.max(t.scroll, t.lift) : t.scroll)] : []), ...(resolves ? [Animated.timing(lift[k], { toValue: 1, duration: t.lift / speed.current, easing: Easing.inOut(Easing.cubic), useNativeDriver: false })] : [])]);
         there = k;
         if (!alive) return;
-        const grown = new Set<string>();
         for (const [j, st] of steps.entries()) {
           if (!alive) return;
           const by = st.by;
-          if (by.kind === 'seen') {
-            // its chips fly from the card into the line
-            sentNow += 1;
-            setSent(sentNow);
-            const v = new Animated.Value(0);
-            setFlying({ k, kind: 'seen', text: `+${st.value}`, v, key: `${k}-${j}` });
-            await go(v, t.flight, Easing.inOut(Easing.cubic));
-            if (!alive) return;
-            setFlying(null);
-            setAdds({ k, text: `+${st.value}` });
-            land(st, `c${k}-${j}`);
-          } else if (by.kind === 'streak') {
-            // its place in a streak: "+N Rush" pops out of the card, then flies into the Rush
-            await popAndFly(k, j, st, { kind: 'streak', length: by.length });
-            if (!alive) return;
-          } else if (by.kind === 'layer') {
-            // a layer: its icon grows big on the card and burns away (the first time), its "+N" rising
-            const first = !grown.has(by.part.layer);
-            grown.add(by.part.layer);
-            if (first) {
-              setResolving({ k, part: by.part, phase: 'grow', key: `${k}-${by.part.layer}` });
-              await wait(t.grow);
-              if (!alive) return;
-              setResolving({ k, part: by.part, phase: 'burn', key: `${k}-${by.part.layer}` });
-              setBurnt((b) => ({ ...b, [k]: [...(b[k] ?? []), by.part.layer] }));
-            }
-            // what it does pops out of its burning icon, then flies into the line (the burn goes on meanwhile)
-            const started = Date.now();
-            await popAndFly(k, j, st, { kind: 'layer', part: by.part, name: layerName(by.part) });
-            if (!alive) return;
-            if (first) await wait(Math.max(0, t.burn - (Date.now() - started) * speed.current));
-            if (!alive) return;
-            setResolving(null);
+          if (by.kind === 'friend' && !by.hit.gift) {
+            // a friend: its avatar bounces in your bar, its tag under it
+            useFriendPulse.getState().fire(by.hit.id);
+            await tagged(k, j, st, { friend: by.hit.id });
           } else {
-            // a friend: its avatar bounces in the bar, its "+N" rises off the card
-            if (!by.hit.gift) useFriendPulse.getState().fire(by.hit.id);
-            const v = new Animated.Value(0);
-            setFriendPop({ k, text: stepText(st), key: `${k}-${j}`, v, who: { kind: 'friend', id: by.hit.id, emoji: by.hit.emoji, name: by.hit.gift ? 'A gift' : FRIEND_MAP[by.hit.id] ? friendHandle(FRIEND_MAP[by.hit.id]) : `@${by.hit.id}` } });
-            Animated.timing(v, { toValue: 1, duration: t.friend / speed.current, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
-            bump(bumpC[k]);
-            land(st, `c${k}-${j}`);
-            await wait(t.friend);
+            // the card's own dopamine, its place in a streak, a layer (its icon shakes too), a gift: the card
+            // shakes, the tag over it
+            if (by.kind === 'seen') {
+              sentNow += 1;
+              setSent(sentNow);
+            }
+            if (by.kind === 'layer') {
+              const v = new Animated.Value(0);
+              setLayerShake({ k, layer: by.part.layer, v, key: `${k}-${j}` });
+              Animated.timing(v, { toValue: 1, duration: t.shake / speed.current, easing: Easing.linear, useNativeDriver: false }).start();
+            }
+            shakeCard(k);
+            await tagged(k, j, st);
             if (!alive) return;
-            setFriendPop(null);
+            setLayerShake(null);
           }
         }
         // back down into the row, with nothing left on it; the row slides on meanwhile (unless the next card goes up too)
@@ -379,6 +367,9 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
       await go(total, t.total, Easing.out(Easing.quad));
       await wait(t.hold);
       if (!alive) return;
+      // 5b. the pot's girl pops up (her chibi) and says her line, in a bubble; the total waits for her
+      await girlSpeaks(hand, speech, setSpeaker, (ms) => new Promise<void>((r) => timers.push(setTimeout(r, ms))), () => alive);
+      if (!alive) return;
       // 6. the cards lift away, the total flies into the dopamine counter
       setStage('fly');
       await go(fly, t.fly, Easing.in(Easing.cubic));
@@ -394,7 +385,7 @@ function useHandMoment(hand: HandScore, rush: boolean, pace: number, onHaptic: (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { speed, dim, slide, hop, name, mult, total, fly, bumpN, bumpR, bumpS, chips, sent, pulse, rises, points, adds, multNow, pop, multiplied, stage, rank, shown, friendPop, bumpC, burnt, resolving, lift, focus, flying, scroll, open, groupOf, firstOf, groupSizes };
+  return { speed, dim, slide, hop, name, mult, total, fly, bumpN, bumpR, bumpS, chips, sent, pulse, points, adds, multNow, pop, multiplied, stage, rank, shown, tag, shake, layerShake, bumpC, lift, focus, scroll, open, groupOf, firstOf, groupSizes, speaker };
 }
 export type Moment = ReturnType<typeof useHandMoment>;
 
@@ -409,31 +400,37 @@ export interface LookProps {
   artOf: ArtOf;
   /** a strip (y, in the layer) left out of the dim and the rays: your bar, already there, lit through */
   lit?: Lit;
+  /** where this layer is on the screen (window coords): a friend's tag goes under its avatar in the bar */
+  origin?: Point;
 }
 
 export type Lit = { top: number; bottom: number };
 
-type MomentProps = { hand: HandScore; to: Point; lit?: Lit; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void };
+/** `burst`: the cards in a row, the one scoring in the middle. `strips`: two manga strips, friends over posts (being tried out in the menu's random hand) */
+export type ScoreLook = 'burst' | 'strips';
+
+export type MomentProps = { look?: ScoreLook; /** your bar's friends, in order (`strips` draws them) */ friends?: string[]; hand: HandScore; to: Point; lit?: Lit; origin?: Point; speech?: (h: HandScore) => VoiceCue | null; screenW: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void };
 
 /** A cash out: Clickbait's shuffle and burn first (if it's one), then the moment */
 function HandMoment(p: MomentProps) {
   const { height: screenH } = useWindowDimensions();
   const [intro, setIntro] = useState(!!p.hand.clickbait);
   if (intro) return <ClickbaitIntro hand={p.hand} lit={p.lit} screenW={p.screenW} screenH={screenH} pace={p.pace * (p.rush ? 1.6 : 1)} onDone={() => setIntro(false)} />;
+  if (p.look === 'strips') return <StripMoment {...p} screenH={screenH} />;
   return <CashMoment {...p} />;
 }
 
-function CashMoment({ hand, to, lit, screenW, rush, pace, artOf, onHaptic, onLand, onDone }: MomentProps) {
+function CashMoment({ hand, to, lit, origin, speech, screenW, rush, pace, artOf, onHaptic, onLand, onDone }: MomentProps) {
   const { height: screenH } = useWindowDimensions();
-  const m = useHandMoment(hand, rush, pace, onHaptic, onLand, onDone);
-  return <BurstLook m={m} hand={hand} to={to} lit={lit} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} />;
+  const m = useHandMoment(hand, rush, pace, onHaptic, speech, onLand, onDone);
+  return <BurstLook m={m} hand={hand} to={to} lit={lit} origin={origin} screenW={screenW} screenH={screenH} pace={pace} artOf={artOf} />;
 }
 
 /**
  * Plays the queued hands one after another. `to`: the dopamine counter (window coords). onLand(hand): its
  * total reached the counter. (`from`, the tracker's cards, is still passed: the moment now plays mid-screen.)
  */
-export function HandScoreLayer({ queue, to, lit, screenW, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { queue: HandScore[]; from?: Point; to: Point; lit?: Lit; screenW: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
+export function HandScoreLayer({ look, friends, queue, to, lit, speech, screenW, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { look?: ScoreLook; friends?: string[]; queue: HandScore[]; from?: Point; to: Point; lit?: Lit; speech?: (h: HandScore) => VoiceCue | null; screenW: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
   const head = queue[0];
   const key = useRef(0);
   const last = useRef<HandScore | null>(null);
@@ -441,10 +438,13 @@ export function HandScoreLayer({ queue, to, lit, screenW, pace = 1, artOf = () =
     last.current = head;
     key.current++;
   }
+  // where it is on the screen (window coords: the friends' avatars are measured so)
+  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
+  const [origin, setOrigin] = useState<Point | undefined>(undefined);
   if (!head) return null;
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="hand-score-layer">
-      <HandMoment key={key.current} hand={head} to={to} lit={lit} screenW={screenW} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
+    <View ref={rootRef} style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="hand-score-layer" onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setOrigin((o) => (o && o.x === x && o.y === y ? o : { x, y })))}>
+      <HandMoment key={key.current} look={look} friends={friends} hand={head} to={to} lit={lit} origin={origin} speech={speech} screenW={screenW} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
     </View>
   );
 }

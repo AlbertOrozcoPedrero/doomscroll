@@ -14,7 +14,7 @@
  *  - Run changes (category / feed levels) go to `night.runDelta`: active right away, saved when the night is banked.
  */
 import type { Balance } from './balance';
-import { chainPostId } from './hands';
+import { chainPostId, HandId } from './hands';
 import { TYPE_MAP } from './content';
 import { PACK_NAMES } from './packNames';
 import { rngFor, Rng } from './rng';
@@ -26,12 +26,13 @@ export type GameEvent =
   | { type: 'like'; post: Post; firstOfType: boolean }
   /** One or more combos landed on a post */
   | { type: 'combo'; post: Post; hits: number }
-  /** A pot cashed out (hands.ts): its streaks' categories, its posts (and which was liked), dopamine × Rush = total; extra = what it added */
-  | { type: 'hand'; types: TypeId[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
+  /** A hand scored (hands.ts): its kind, its runs' categories, its posts, dopamine × Rush = total; extra = what it added */
+  | { type: 'hand'; id: HandId; types: TypeId[]; postIds: string[]; liked: boolean[]; points: number; mult: number; total: number; extra: number };
 export type EventType = GameEvent['type'];
 export type EventOf<T extends EventType> = Extract<GameEvent, { type: T }>;
 export const EVENT_TYPES: EventType[] = ['nightStart', 'seen', 'like', 'combo', 'hand'];
 
+/** likes: hands (5 likes each) */
 export type Charge = 'likes';
 export const CHARGES: Charge[] = ['likes'];
 
@@ -103,7 +104,6 @@ export function applyRunDelta<T extends { catSeen: Record<TypeId, number>; catLi
 }
 
 // ---------- describing ----------
-const CHARGE_ICON: Record<Charge, string> = { likes: 'heart' };
 const signed = (v: number) => (v >= 0 ? `+${v}` : `−${Math.abs(v)}`);
 
 /** Token text for an action ("[see] [type:pets] [+10] tonight"). */
@@ -114,7 +114,7 @@ export function describeAction(a: Action): string {
     case 'sleep':
       return `${signed(a.amount)}% sleepiness`;
     case 'charges':
-      return `${signed(a.amount)} [icon:${CHARGE_ICON[a.charge]}] tonight`;
+      return `${signed(a.amount)} hand${Math.abs(a.amount) === 1 ? '' : 's'} tonight`;
     case 'combo':
       if (a.untilHit) return `Next ${a.add ? '[see]' : '[both]'} [type:${a.type}] post: ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
       return `If next is [type:${a.type}]${a.window === 1 ? '' : ` (×${a.window})`}: ${a.add ? `[see] [+${a.add}]` : `[both] [mult:${a.mult ?? 1}]`}`;
@@ -168,7 +168,7 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
     case 'charges': {
       if (!amt(a.amount)) break;
       const v = Math.round(a.amount);
-      if (a.charge === 'likes') n = { ...night, likesLeft: Math.max(0, night.likesLeft + v) };
+      if (a.charge === 'likes') n = { ...night, handsLeft: Math.max(0, night.handsLeft + v) };
       break;
     }
     case 'combo': {

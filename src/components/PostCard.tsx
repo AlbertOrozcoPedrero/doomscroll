@@ -19,7 +19,7 @@ import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post } from '../game/types';
-import type { ViewRef } from './Popover';
+import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { colors, fmt } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ViewsMeter } from './Views';
@@ -27,11 +27,12 @@ import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
 
 export interface Counts {
-  likes: number;
-  /** Rage bait: likes are blocked for now */
-  blocked?: boolean;
-  /** Rage bait: how many posts it still blocks (this one included) */
-  blockedFor?: number;
+  /** hands you can still score tonight (the one you're filling included) */
+  hands: number;
+  /** saves left */
+  saves: number;
+  /** posts saved now */
+  saved: number;
 }
 
 interface Props {
@@ -42,15 +43,18 @@ interface Props {
   bottomInset: number;
   counts: Counts;
   onLike: () => void;
+  onSave?: () => void;
+  /** Your saved posts, in a popover when the save button is held (none saved: undefined). `close` closes it */
+  saved?: (close: () => void) => React.ReactNode;
   /** Bento layout: the 'what's active' button under the Seen box (only on the post on screen) */
   activeTile?: React.ReactNode;
-  /** The next posts (only on the post on screen): shown under the big icon */
+  /** The next posts (only on the post on screen): a column low on the post */
   upcoming?: Post[];
   /** Playable ad: open its minigame */
   onPlay?: () => void;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
   footer?: React.ReactNode;
-  /** Seen hands: the chain's photo strip, centred at 60% of the post's height (the post on screen only) */
+  /** Your hand, centred on top (the post on screen only) */
   handSlot?: (slotWidth: number) => React.ReactNode;
   onOptions: () => void;
   /** Opens your feed (the button under Like) */
@@ -70,7 +74,7 @@ const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: () => void; badge?: number; tag?: string; label: string; testID: string }) {
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: (e: GestureResponderEvent) => void; badge?: number; tag?: string; label: string; testID: string }) {
   const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, badge, tag, label, testID } = props;
   return (
     <Pressable
@@ -188,8 +192,14 @@ function PostCardBase(p: Props) {
   // Scroll only when the content is taller than the visible scroll area.
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
+  // the save button held: your saved posts, in a popover over it
+  const saveRef = useRef<ViewRef>(null);
+  const saveSize = useRef({ w: RAIL_W, h: 48 });
+  const [savesAt, setSavesAt] = useState<Anchor | null>(null);
+  const closeSaves = () => setSavesAt(null);
+
   // like: once
-  const canLike = interactive && !post.liked && counts.likes > 0 && !counts.blocked;
+  const canLike = interactive && !post.liked && !post.skipped && counts.hands > 0;
 
   const like = (at: { x: number; y: number } | null = null) => {
     if (!canLike) return;
@@ -301,14 +311,18 @@ function PostCardBase(p: Props) {
               {getBalance().streak.on && <StreakBadge kind="like" count={post.likeStreak ?? 0} lit={post.liked} maxHeat={getBalance().streak.like.maxMult} testID="streak-like" />}
             </View>
           </View>
-          {!!p.upcoming?.length && <UpcomingStrip posts={p.upcoming} width={Math.min(width * 0.62, 240)} />}
         </View>
       )}
 
-      {/* Seen hands: the chain's photo strip, centred, lower on the post (x 50%, y 67%) */}
+      {/* your hand on top, where the posts you scroll go; the next ones low on the post, where they come from */}
       {!promo && p.handSlot && (
-        <View style={[styles.handLayer, { top: height * 0.67 }]} pointerEvents="none">
+        <View style={[styles.handLayer, { top: topOffset + 10 }]} pointerEvents="none">
           {p.handSlot(width - 2 * (RAIL_W + 8))}
+        </View>
+      )}
+      {!!p.upcoming?.length && (
+        <View style={[styles.nextLayer, { bottom: bottomInset + 46 }]} pointerEvents="none">
+          <UpcomingStrip posts={p.upcoming} />
         </View>
       )}
 
@@ -414,16 +428,15 @@ function PostCardBase(p: Props) {
         {interactive && (
           <>
             <View>
-              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
-              {/* Rage bait: a tape across the heart, and how many posts it still blocks */}
-              {counts.blocked && !post.liked && (
-                <View style={styles.rageTape} pointerEvents="none" testID="rage-tape">
-                  <TypeIcon type="ads" bad="ragebait" size={13} strokeWidth={2.6} />
-                  <Text style={styles.rageText}>{counts.blockedFor ? `${counts.blockedFor}` : ''}</Text>
-                </View>
-              )}
+              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.hands} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
             </View>
           </>
+        )}
+        {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
+        {p.onSave && (
+          <View ref={saveRef} onLayout={(e) => (saveSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={`${counts.saved}/${counts.saved + counts.saves}`} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} label="Save" testID="save-button" />
+          </View>
         )}
         {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
           // posts left, a thin slash, the total a bit smaller
@@ -435,6 +448,10 @@ function PostCardBase(p: Props) {
         ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
+
+      <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" testID="saved-popover">
+        {p.saved?.(closeSaves)}
+      </Popover>
 
       {/* Bottom: avatar + channel, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
@@ -449,7 +466,7 @@ function PostCardBase(p: Props) {
         </View>
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
-          <View style={styles.categoryRow} testID="post-type">
+          <View style={[styles.categoryRow, !!p.upcoming?.length && { marginRight: 44 }]} testID="post-type">
             {/* (a Black & White post is wild, any category: its chip, empty) */}
             <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
               <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isWild(post.filter)} />
@@ -497,8 +514,6 @@ export const PostCard = memo(PostCardBase);
 const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
 
 const styles = StyleSheet.create({
-  rageTape: { position: 'absolute', top: 10, left: -12, right: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: '#e0241b', borderWidth: 1.5, borderColor: '#fff', borderRadius: 4, paddingVertical: 2, transform: [{ rotate: '-18deg' }], shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 0, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
-  rageText: { color: '#fff', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railTagText: { fontSize: 14, lineHeight: 18 },
   shade: { position: 'absolute', left: 0, right: 0 },
@@ -568,5 +583,6 @@ const styles = StyleSheet.create({
   handle: { color: '#fff', fontWeight: '800', fontSize: 15, flexShrink: 1, ...shadow },
   caption: { color: '#fff', fontSize: 14, ...shadow },
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
+  nextLayer: { position: 'absolute', right: RAIL_W + 18 },
   handLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

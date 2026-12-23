@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { Brain, Clout, Icon, IconName, IconText } from './Icons';
+import { Brain, Clout, Icon, IconName, IconText, TypeIcon } from './Icons';
 import { LoadoutBar } from './LoadoutBar';
 import { moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
@@ -40,6 +40,8 @@ interface Props {
   /** your clout (held since the shop); what the night has paid so far shows next to it */
   clout?: number;
   night: NightState;
+  /** posts you can still scroll past; Rage bait: `rage`, how many posts you can't skip */
+  skips?: { left: number; rage?: number };
   topInset: number;
   /** the HUD's real height (status bar, sleep bar, title): posts start below it */
   onHeight?: (h: number) => void;
@@ -61,7 +63,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 
-export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, skips, friends, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -119,6 +121,13 @@ export function Hud({ night, friends, onMoveFriend = moveInRun, objects, objectW
             <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
           </View>
         </View>
+        {/* skips left; Rage bait: its icon and for how many posts you can't skip */}
+        {skips && (
+          <View style={[styles.skips, !!skips.rage && styles.skipsRage]} testID={skips.rage ? 'hud-rage' : 'hud-skips'}>
+            {!!skips.rage && <TypeIcon type="ads" bad="ragebait" size={13} strokeWidth={2.6} />}
+            <Text style={styles.skipsText}>{skips.rage || skips.left}</Text>
+          </View>
+        )}
       </View>
 
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
@@ -144,6 +153,9 @@ const styles = StyleSheet.create({
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontSize: 18, fontVariant: ['tabular-nums'] },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  skips: { minWidth: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  skipsRage: { backgroundColor: '#e0241b', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 },
+  skipsText: { color: '#fff', fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
   sleepIconBox: { width: 20, alignItems: 'center' },
   sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },
   sleepFace: { position: 'absolute', top: 0, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: '#2b3561', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.sleep },

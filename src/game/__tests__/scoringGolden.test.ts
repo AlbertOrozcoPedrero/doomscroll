@@ -43,10 +43,10 @@ function bossSave(id: BossId): SaveData {
 
 const fmtSteps = (steps: Post['viewSteps']) => steps.map((s) => `${s.source} ${s.delta >= 0 ? '+' : ''}${s.delta}${s.mult ? ` (×${s.mult})` : ''}`).join(' | ');
 
-/** Plays up to 30 posts, liking (cashing out) every 4th one if it can; returns one line per post plus the totals. */
+/** Plays up to 40 posts, liking 2 of every 3 if it can; returns one line per post plus the totals. */
 function play(save: SaveData): string[] {
   const ctx = ctxFromSave(save);
-  let n: NightState = startNight(save);
+  let n: NightState = { ...startNight(save), target: 1e6 };
   const lines: string[] = [];
   const log = (night: NightState) => {
     const p = night.posts[night.index];
@@ -55,15 +55,15 @@ function play(save: SaveData): string[] {
     if (p.viewSteps.length) lines.push(`   seen: ${fmtSteps(p.viewSteps)}`);
     if (p.liked && p.likeSteps.length) lines.push(`   like: ${fmtSteps(p.likeSteps)}`);
   };
-  for (let step = 0; step < 30 && !n.ended; step++) {
+  for (let step = 0; step < 40 && !n.ended; step++) {
     const cur = n.posts[n.index];
-    if (step % 4 === 3 && isInteractive(cur) && !cur.liked && n.likesLeft > 0) n = likeCurrent(n, ctx);
+    if (step % 3 && isInteractive(cur) && !cur.liked && n.handsLeft > 0) n = likeCurrent(n, ctx);
     log(n);
     n = nextPost(ctx, n);
   }
   const r = finishNight(ctx, { ...n, ended: n.ended ?? 'asleep' });
   for (const h of r.hands ?? []) {
-    lines.push(`POT ${h.by} ${h.types.map((t, i) => `${t}×${h.runSizes[i]}`).join('+')} · ${h.points} × ${h.mult} = ${h.total} (+${h.extra})${h.clout ? ` · clout ${h.clout}` : ''} · at ${h.at}`);
+    lines.push(`HAND ${h.id} ${h.types.map((t, i) => `${t}×${h.runSizes[i]}`).join('+')} · ${h.points} × ${h.mult} = ${h.total} (+${h.extra})${h.clout ? ` · clout ${h.clout}` : ''} · at ${h.at}`);
     h.cards.forEach((steps, k) => lines.push(`   card ${k + 1}${h.liked[k] ? '♥' : ''}: ${steps.map((st) => `${st.by.kind === 'layer' ? st.by.part.id : st.by.kind === 'friend' ? st.by.hit.id : st.by.kind} ${st.to} ${st.op === 'x' ? '×' : '+'}${st.value}`).join(' | ')}`));
   }
   lines.push(`END ${n.ended ?? 'cut'} · earned ${n.earned} · sleep ${Math.round(n.sleepiness)} · passed ${r.passed} · filterClout ${r.filterClout ?? 0} · sealBank ${JSON.stringify(r.sealBank ?? null)}`);

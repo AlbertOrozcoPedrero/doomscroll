@@ -1,0 +1,87 @@
+/** The manga strips look: friends over posts; the ones a hand sets off in colour, the rest black and white. */
+import { act, render, screen } from '@testing-library/react-native';
+import { HandScoreLayer, holdScoring } from '../HandScoreLayer';
+import { firingFriends, stripWidths } from '../HandScoreStrips';
+import { CardStep, HandScore } from '../../game/hands';
+
+jest.useFakeTimers();
+
+const seen = (v: number): CardStep => ({ to: 'chips', op: 'add', value: v, delta: v, by: { kind: 'seen' } });
+const pets4: CardStep = { to: 'chips', op: 'add', value: 4, delta: 4, by: { kind: 'friend', hit: { id: 'pets.seen.4', emoji: '🐶', side: 'seen', delta: 4, add: 4 } } };
+const pair: CardStep = { to: 'mult', op: 'add', value: 1, delta: 1, by: { kind: 'hand', id: 'twoPair' } };
+const hand: HandScore = {
+  id: 'twoPair', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2], liked: [true, true],
+  chips: 0, baseMult: 1, cards: [[pair, seen(6), pets4], [seen(7)]],
+  points: 17, mult: 2, total: 34, extra: 34, steps: [], at: 2,
+};
+
+it('a strip always fills its width: one open, the others share the rest, the off ones stay small', () => {
+  const sum = (ws: number[]) => ws.reduce((a, w) => a + w, 0) + 5 * (ws.length - 1);
+  expect(sum(stripWidths(372, 5, null, 170))).toBeCloseTo(372);
+  const open = stripWidths(372, 5, 1, 170);
+  expect(open[1]).toBe(170);
+  expect(sum(open)).toBeCloseTo(372);
+  const mixed = stripWidths(372, 3, 0, 120, [false, true, false], 28);
+  expect(mixed[1]).toBe(28);
+  expect(sum(mixed)).toBeCloseTo(372);
+  expect(sum(stripWidths(372, 1, 0, 120))).toBeCloseTo(372);
+});
+
+it('plays the hand: the friends that fire in colour, the others off, to the total', async () => {
+  expect([...firingFriends(hand)]).toEqual(['pets.seen.4']);
+  const onLand = jest.fn();
+  const onNext = jest.fn();
+  await render(<HandScoreLayer look="strips" friends={['pets.seen.4', 'food.seen.4']} queue={[hand]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={onLand} onNext={onNext} />);
+  await act(async () => void jest.advanceTimersByTime(120));
+  expect(screen.getByTestId('hand-score-friend-pets.seen.4-on')).toBeTruthy();
+  expect(screen.getByTestId('hand-score-friend-food.seen.4-off')).toBeTruthy();
+  const nums: string[] = [];
+  let chips = '';
+  let mult = '';
+  let total = '';
+  for (let t = 0; t < 20000 && !onNext.mock.calls.length; t += 40) {
+    await act(async () => void jest.advanceTimersByTime(40));
+    const read = (id: string) => screen.queryByTestId(id)?.props.children as string | undefined;
+    chips = read('hand-score-chips-now') ?? chips;
+    mult = read('hand-score-mult') ?? mult;
+    total = read('hand-score-total') ?? total;
+    const n = screen.queryByTestId('hand-score-num');
+    const text = n ? ['+6', '+4', '+7'].find((x) => screen.queryByText(x)) : undefined;
+    if (text && nums[nums.length - 1] !== text) nums.push(text);
+  }
+  expect(nums).toEqual(['+6', '+4', '+7']);
+  expect([chips, mult, total]).toEqual(['17', '2', '34']);
+  expect(onLand).toHaveBeenCalledTimes(1);
+  expect(onNext).toHaveBeenCalledTimes(1);
+});
+
+it('speeds up as the combo grows; a finger held is flat and slow, letting go carries on at the speed earned by then', async () => {
+  const big: HandScore = { ...hand, id: 'none', cards: [Array.from({ length: 24 }, () => seen(1)), []], points: 24, mult: 1, total: 24, extra: 24 };
+  await render(<HandScoreLayer look="strips" friends={[]} queue={[big]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
+  // how long from each number landing to the next
+  const gaps: number[] = [];
+  let landed = 0;
+  let since = 0;
+  for (let t = 0; t < 40000 && landed < 24; t += 16) {
+    await act(async () => void jest.advanceTimersByTime(16));
+    since += 16;
+    const now = Number(screen.queryByTestId('hand-score-chips-now')?.props.children ?? 0);
+    if (now > landed) {
+      gaps[now] = since;
+      since = 0;
+      landed = now;
+      if (now === 10) holdScoring(true);
+      if (now === 14) holdScoring(false);
+    }
+  }
+  holdScoring(false);
+  expect(landed).toBe(24);
+  // faster and faster
+  expect(gaps[5]).toBeLessThan(gaps[2]);
+  expect(gaps[10]).toBeLessThan(gaps[5]);
+  // held: slower than the start, and the same for each
+  expect(gaps[12]).toBeGreaterThan(gaps[2] * 2.5);
+  expect(Math.abs(gaps[14] - gaps[12])).toBeLessThan(60);
+  // let go: no reset, faster than when the finger went down
+  expect(gaps[16]).toBeLessThan(gaps[10]);
+});
