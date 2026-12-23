@@ -1,6 +1,6 @@
 /**
  * Seals (Balatro style): one hashtag per post.
- *   #relatable (Red)  scores twice in its hand · #motivation (Gold) clout when it scores in a hand · #duet two posts in a hand
+ *   #relatable (Red)  scores twice in its hand · #motivation (Gold) clout when it scores in a hand · #duet (Purple) scrolling past it gives an object
  * (hands.test.ts plays them out in a hand)
  */
 import { BASE } from '../balance';
@@ -52,7 +52,7 @@ describe('seal effects', () => {
     expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(3);
   });
 
-  it('#duet: goes into the hand as two posts (hands.test.ts plays it out)', () => {
-    expect(SEALS.duet.potTimes).toBe(2);
+  it('#duet: scrolling past it gives an object (hands.test.ts plays it out)', () => {
+    expect(SEALS.duet.skipObject).toBe(true);
   });
 });

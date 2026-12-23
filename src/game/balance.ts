@@ -46,7 +46,7 @@ export interface Balance {
    * the target is reached (off: it always goes on until your hands run out).
    */
   hand: { size: number; rush: Record<HandId, number>; showValue: boolean; endAtTarget: boolean };
-  badPosts: { rageBaitPosts: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
+  badPosts: { rageBaitPosts: number; /** Your ex: how many posts you must like */ exLikes: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   /** hands: hands per night · saves: posts you can keep saved at once */
   start: { hands: number; foresee: number; saves: number };
@@ -419,7 +419,7 @@ export const BASE: Balance = {
   // Balatro: 4 hands of 5. (Rush: from a quick simulation, Dec 2026: collecting two categories ≈ chasing one)
   hand: { size: 5, rush: { none: 1, twoPair: 2, triple: 3, full: 5, four: 6, five: 8 }, showValue: true, endAtTarget: true },
   // Rage bait: no skipping for this many posts after it
-  badPosts: { rageBaitPosts: 3, clickbaitSpread: 10 },
+  badPosts: { rageBaitPosts: 3, exLikes: 2, clickbaitSpread: 10 },
   // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
   streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
   // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands

@@ -29,7 +29,7 @@ import {
   applyObject,
   applyObjectWhy,
 } from '../game/engine';
-import { removeObject } from '../game/objects';
+import { addObject, OBJECT_MAP, objectForSkip, objectLabel, removeObject } from '../game/objects';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
@@ -270,6 +270,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const wasSeen = !!before.posts[before.index + 1]?.seen;
         const r = act((n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;
+        // scrolled past a #duet: a random object
+        const got = objectForSkip(get().save, r[1].posts[before.index], r[1].seed, get().ctx.b);
+        if (got) {
+          editSave((sv) => addObject(sv, got, get().ctx.b));
+          fx({ type: 'float', amount: 0, text: `${OBJECT_MAP[got].emoji} ${objectLabel(OBJECT_MAP[got])}` });
+        }
         const pb = get().ctx.b.playables;
         const fast = arrivedAt > 0 && t - arrivedAt < pb.fastSwipeMs;
         arrivedAt = t;

@@ -12,7 +12,7 @@ import { sleepMultiplier } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
 import { BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, postIs, SEALS } from './deck';
 import { rollGiftPack } from './shop';
-import { ChainPost, chainPostId, dropLast, duetId, handFull, HandScore, Pot, potAdd, scorePot } from './hands';
+import { ChainPost, handFull, HandScore, potAdd, scorePot } from './hands';
 import { retriggerOps, runStages, ScoreOp, streakOps } from './scoring';
 import { artSlot, badPic, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
@@ -375,7 +375,7 @@ function trackBest(n: NightState, post: Post, amount: number): NightState['bestP
 }
 
 /** Is this a good post you haven't decided on yet (not liked, saved or skipped)? */
-const undecided = (p: Post | undefined): p is Post => !!p && isInteractive(p) && !isSponsored(p) && !p.liked && !p.saved && !p.skipped;
+export const undecided = (p: Post | undefined): p is Post => !!p && isInteractive(p) && !isSponsored(p) && !p.liked && !p.saved && !p.skipped;
 
 /** posts[i + 1] is always there */
 const withNext = (ctx: Ctx, n: NightState): NightState => (n.ended || n.posts[n.index + 1] ? n : { ...n, posts: [...n.posts, feedPost(ctx, n, n.index + 1)] });
@@ -390,8 +390,8 @@ export function skipCost(ctx: Ctx, post: Post): number {
 export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
 /** Rage bait: no skipping right now */
 export const skipsBlocked = (night: Pick<NightState, 'rageUntil' | 'seenCount'>) => night.rageUntil !== undefined && night.seenCount <= night.rageUntil;
-/** You can't scroll past a post now: scrolling on likes it (too sleepy, or Rage bait) */
-export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 'seenCount'>) => tooSleepy(night) || skipsBlocked(night);
+/** You can't scroll past a post now: scrolling on likes it (too sleepy, Rage bait or Your ex) */
+export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 'seenCount' | 'exLikes'>) => tooSleepy(night) || skipsBlocked(night) || !!night.exLikes;
 /** How many good posts you can still scroll past tonight (by what skipping the post on screen costs) */
 export function skipsLeft(ctx: Ctx, night: NightState): number {
   const post = night.posts[night.index];
@@ -619,9 +619,8 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
     case 'ad':
       return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, 'took a place in your hand'));
     case 'ex': {
-      if (!night.pot) return night;
-      const { pot, dropped } = dropLast(night.pot);
-      return dropped ? log({ ...night, pot }, 'took back the last post you liked') : night;
+      const k = ctx.b.badPosts.exLikes;
+      return log({ ...night, exLikes: k }, `made you like the next ${k} posts`);
     }
     case 'clickbait': {
       if (!night.saved?.length) return night;
@@ -661,7 +660,6 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   }
   // a filter that may wear off (Gold Hour): each card that scored rolls once; its deck card loses it after tonight
   for (const id of h.postIds) {
-    if (chainPostId(id) !== id) continue;
     const post = n.posts.find((p) => p.id === id);
     const chance = post?.filter ? FILTERS[post.filter].fadeChance?.(ctx.b) ?? 0 : 0;
     if (!post?.card || !chance || n.faded?.includes(post.card)) continue;
@@ -764,6 +762,7 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
 export function saveWhy(ctx: Ctx, night: NightState): string | null {
   if (night.ended) return 'The night is over';
   if (!undecided(current(night))) return 'Not on this post';
+  if (night.exLikes) return 'Your ex: you must like it';
   return (night.saved?.length ?? 0) < ctx.b.start.saves ? null : 'Your saves are full';
 }
 
@@ -861,21 +860,19 @@ export const canLike = (night: NightState) => {
   return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && !post.skipped && night.handsLeft > 0;
 };
 
-/** Like the post on screen: it goes into your hand (#duet: twice, if there's room). A full hand scores. */
+/** Like the post on screen: it goes into your hand. A full hand scores. */
 export function likeCurrent(night: NightState, ctx: Ctx): NightState {
   if (!canLike(night)) return night;
   const on = current(night);
   const base = on.saved ? unsave(night, on) : night;
   const { saved: _, ...was } = on;
   const post: Post = { ...was, liked: true };
-  let pot: Pot | undefined = base.pot;
-  const times = (post.seal ? SEALS[post.seal].potTimes : undefined) ?? 1;
-  const card: Omit<ChainPost, 'id'> = { type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) ? { wild: true } : {}) };
-  for (let t = 0; t < times && !handFull(ctx.b, pot); t++) pot = potAdd(pot, { ...card, id: t ? duetId(post.id) : post.id });
+  const card: ChainPost = { id: post.id, type: post.type, seen: post.viewReward, liked: true, ...layersOf(post), ...(post.sparkled?.mult ? { sparkle: true } : {}), ...(isWild(post.filter) ? { wild: true } : {}) };
   let n: NightState = {
     ...setPost(base, post),
-    pot,
+    pot: potAdd(base.pot, card),
     likedCount: night.likedCount + 1,
+    ...(night.exLikes ? { exLikes: night.exLikes - 1 } : {}),
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     likeStreak: { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
     activeCombos: activate(night, post.combo, post.emoji, post.id),

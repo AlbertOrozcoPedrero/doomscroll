@@ -30,14 +30,14 @@ export interface SealDef {
   scores?: number;
   /** Clout per post of its category in its hand, if it's part of the hand's kind (#motivation) */
   handClout?: (b: Balance) => number;
-  /** It goes into the hand as this many posts (#duet: 2) */
-  potTimes?: number;
+  /** Scrolling past it gives you a random object, if there's room in your bar (#duet, like Balatro's Purple Seal) */
+  skipObject?: boolean;
 }
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'duet'];
 export const SEALS: Record<SealId, SealDef> = {
   relatable: { name: 'Relatable', text: () => 'it scores twice', scores: 2 },
   motivation: { name: 'Motivation', text: (b) => `+${b.seals.motivationPerPost} 👑 clout per post of its category in the hand, if they match`, handClout: (b) => b.seals.motivationPerPost },
-  duet: { name: 'Duet', text: () => 'it counts as two posts in the hand', potTimes: 2 },
+  duet: { name: 'Duet', text: () => 'scroll past it to get a random object, if you have room', skipObject: true },
 };
 
 /** Bad posts: the deck's 8 "ads" are 4 kinds × 2. Each hits something different. */
@@ -56,9 +56,9 @@ export interface BadDef {
 /** Every bad post's background, light → dark (one grey for all of them for now: it may change, B&W is grey too) */
 export const BAD_COLORS: [string, string] = ['#d7d2cc', '#304352'];
 export const BAD_POSTS: Record<BadKind, BadDef> = {
-  ad: { name: 'Ad', text: () => 'takes a place in your hand, worth nothing', user: 'Sponsored', emojis: ['🛒', '💸', '📦', '🧴'], who: 'tiffani', captions: ['This mattress will fix your life', '90% OFF (ends in 00:59)', 'Learn to code in 7 days!!', 'But wait, there’s MORE', 'Hydration has never been this SMART!', 'FREE GIFT with every order!!*', 'Abs in 3 minutes a day! (results may vary)', 'It picks up EVERYTHING!'] },
-  ex: { name: 'Your ex', text: () => 'takes back the last post you liked', user: 'your ex', emojis: ['💔', '🥀', '🫠'], who: 'elle', captions: ['new year, new me 💅', 'so happy rn 🙂', 'still the comfiest hoodie i own', 'finally with someone who gets me', 'getting ready. not for you 💋', 'best trip ever ❄️ (you hated skiing)', 'finally cleaning out my closet 📦'] },
-  clickbait: { name: 'Clickbait', text: () => 'throws your saved posts back into the feed', user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], who: 'mimi', captions: ['you WON’T believe #7', 'what’s in the box?? (gone wrong)', 'doctors HATE this one trick', 'this changes EVERYTHING', 'there was something IN the pool 😱', 'i can’t believe they DID this', 'i ordered 100 mystery boxes. you won’t BELIEVE'] },
+  ad: { name: 'Ad', text: () => 'wastes a place in your hand', user: 'Sponsored', emojis: ['🛒', '💸', '📦', '🧴'], who: 'tiffani', captions: ['This mattress will fix your life', '90% OFF (ends in 00:59)', 'Learn to code in 7 days!!', 'But wait, there’s MORE', 'Hydration has never been this SMART!', 'FREE GIFT with every order!!*', 'Abs in 3 minutes a day! (results may vary)', 'It picks up EVERYTHING!'] },
+  ex: { name: 'Your ex', text: (b) => `like the next ${b.badPosts.exLikes}: no saves, no skips`, user: 'your ex', emojis: ['💔', '🥀', '🫠'], who: 'elle', captions: ['new year, new me 💅', 'so happy rn 🙂', 'still the comfiest hoodie i own', 'finally with someone who gets me', 'getting ready. not for you 💋', 'best trip ever ❄️ (you hated skiing)', 'finally cleaning out my closet 📦'] },
+  clickbait: { name: 'Clickbait', text: () => 'throws your saves back into the feed', user: 'TopTenFacts', emojis: ['😱', '❗', '👀'], who: 'mimi', captions: ['you WON’T believe #7', 'what’s in the box?? (gone wrong)', 'doctors HATE this one trick', 'this changes EVERYTHING', 'there was something IN the pool 😱', 'i can’t believe they DID this', 'i ordered 100 mystery boxes. you won’t BELIEVE'] },
   ragebait: { name: 'Rage bait', text: (b) => `you can’t skip the next ${b.badPosts.rageBaitPosts} posts`, user: 'hot_takes_only', emojis: ['😡', '🤬', '🔥'], who: 'roxy', captions: ['pineapple AND ketchup. cope 🍍', 'curls in the squat rack. it’s my gym too', 'i didn’t come for the painting', 'milk first. fight me 🥛', 'movies are better with commentary. mine', 'libraries are too quiet. fixed it', 'croissant, the right way. cry about it 🥐'] },
 };
 /** Which bad post a deck card is: from its number (ads-0 … ads-7: 2 of each) */

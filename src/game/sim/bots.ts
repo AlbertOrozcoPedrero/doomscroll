@@ -13,7 +13,7 @@
  *
  * Every smart bot buys in the morning by a paired what-if (tomorrow night with and without it), weighted by its taste.
  */
-import { BadKind, badOf, dealtThisPass, SEALS, SUITS } from '../deck';
+import { BadKind, badOf, dealtThisPass, SUITS } from '../deck';
 import { applyObjectWhy, canLike, Ctx, isInteractive, likeCurrent, nextPost, putBack, skipsBlocked, skipsLeft, toggleSave, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { buyFriend, buyObject } from '../friendShop';
@@ -38,16 +38,14 @@ interface Card {
   type: TypeId;
   wild: boolean;
   dead: boolean;
-  /** #duet: places it takes */
-  times: number;
   chips: number;
   add: number;
   x: number;
 }
-const DEAD: Card = { type: 'ads', wild: false, dead: true, times: 1, chips: 0, add: 0, x: 1 };
+const DEAD: Card = { type: 'ads', wild: false, dead: true, chips: 0, add: 0, x: 1 };
 
 function cardOf(ctx: Ctx, p: Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal'> & { seen: number }): Card {
-  const c: Card = { type: p.type, wild: p.filter === 'bw', dead: false, times: (p.seal ? SEALS[p.seal].potTimes : 0) || 1, chips: 0, add: 0, x: 1 };
+  const c: Card = { type: p.type, wild: p.filter === 'bw', dead: false, chips: 0, add: 0, x: 1 };
   for (const st of cardSteps(ctx.b, { id: 'x', ...p, ...(p.rarity === 'common' ? { rarity: undefined } : {}) }, p.type, ctx.friends)) {
     if (st.to === 'chips') c.chips += st.value;
     else if (st.op === 'add') c.add += st.value;
@@ -87,12 +85,14 @@ interface Table {
   saved: Card[];
   skips: number;
   rage: number;
+  /** Your ex: posts still to like, no saving or skipping */
+  ex: number;
   hands: number;
   score: number;
 }
 
 function put(ctx: Ctx, t: Table, c: Card) {
-  for (let k = 0; k < c.times && t.hand.length < ctx.b.hand.size; k++) t.hand.push(c);
+  t.hand.push(c);
   if (t.hand.length >= ctx.b.hand.size) {
     t.score += worth(ctx, t.hand);
     t.hand = [];
@@ -104,7 +104,7 @@ function toGood(ctx: Ctx, t: Table, rng: () => number): boolean {
   while (t.hands > 0 && t.feed.length && typeof t.feed[0] === 'string') {
     const bad = t.feed.shift();
     if (bad === 'ad') put(ctx, t, DEAD);
-    else if (bad === 'ex') t.hand.pop();
+    else if (bad === 'ex') t.ex = ctx.b.badPosts.exLikes;
     else if (bad === 'clickbait') {
       for (const c of t.saved) t.feed.splice(Math.floor(rng() * ctx.b.badPosts.clickbaitSpread), 0, c);
       t.saved = [];
@@ -113,10 +113,10 @@ function toGood(ctx: Ctx, t: Table, rng: () => number): boolean {
   return t.hands > 0 && t.feed.length > 0;
 }
 function move(ctx: Ctx, t: Table, m: Move) {
-  if (m.kind === 'back') return put(ctx, t, t.saved.splice(m.i, 1)[0]);
+  if (m.kind === 'back') return (t.ex = Math.max(0, t.ex - 1)), put(ctx, t, t.saved.splice(m.i, 1)[0]);
   const c = t.feed.shift() as Card;
   if (t.rage) t.rage--;
-  if (m.kind === 'like') put(ctx, t, c);
+  if (m.kind === 'like') (t.ex = Math.max(0, t.ex - 1)), put(ctx, t, c);
   else if (m.kind === 'save') t.saved.push(c);
   else t.skips--;
 }
@@ -127,6 +127,7 @@ function thumb(t: Table, cats: number, saves: number): Move {
   const i = t.saved.findIndex((s) => have.has(s.type));
   if (i >= 0) return { kind: 'back', i };
   if (fits(t.hand, c, cats)) return { kind: 'like' };
+  if (t.ex) return { kind: 'like' };
   if (t.saved.length < saves) return { kind: 'save' };
   return t.skips > 0 && !t.rage ? { kind: 'skip' } : { kind: 'like' };
 }
@@ -134,10 +135,11 @@ function thumb(t: Table, cats: number, saves: number): Move {
 function tableOf(ctx: Ctx, n: NightState): Table {
   return {
     feed: [cardOfPost(ctx, cur(n))],
-    hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : { ...cardOf(ctx, p), times: 1 })),
+    hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p))),
     saved: (n.saved ?? []).map((p) => cardOfPost(ctx, p)),
     skips: skipsLeft(ctx, n),
     rage: skipsBlocked(n) ? n.rageUntil! - n.seenCount + 1 : 0,
+    ex: n.exLikes ?? 0,
     hands: n.handsLeft,
     score: 0,
   };
@@ -148,8 +150,8 @@ function planned(ctx: Ctx, n: NightState, env: Env, tries: number): Move {
   const now = tableOf(ctx, n);
   const saves = ctx.b.start.saves;
   const moves: Move[] = [{ kind: 'like' }];
-  if (now.skips > 0 && !now.rage) moves.push({ kind: 'skip' });
-  if (now.saved.length < saves) moves.push({ kind: 'save' });
+  if (now.skips > 0 && !now.rage && !now.ex) moves.push({ kind: 'skip' });
+  if (now.saved.length < saves && !now.ex) moves.push({ kind: 'save' });
   now.saved.forEach((_, i) => moves.push({ kind: 'back', i }));
   if (moves.length === 1) return moves[0];
   const seen = upcomingPosts(ctx, n).filter((p) => !p.playable).map((p) => p.bad ?? cardOfPost(ctx, p));
@@ -206,7 +208,7 @@ function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, style: 
       m = thumb(t, style.cats, style.saves ? ctx.b.start.saves : 0);
       const pet = style.pet?.(save);
       // (a hand starts with its category, while there are skips)
-      if (pet && m.kind === 'like' && !catsOf(t.hand).size && cur(n).type !== pet && t.skips > 3 && !t.rage) m = { kind: 'skip' };
+      if (pet && m.kind === 'like' && !catsOf(t.hand).size && cur(n).type !== pet && t.skips > 3 && !t.rage && !t.ex) m = { kind: 'skip' };
     }
     if (m.kind !== 'back') return m.kind === 'like' ? likeCurrent(n, ctx) : m.kind === 'save' ? toggleSave(ctx, n) : n;
     n = likeCurrent(putBack(ctx, n, m.i), ctx);

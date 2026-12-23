@@ -117,7 +117,7 @@ export interface DeckCard {
  * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post, on the hand it scores in.
  *   relatable  (Red)     it scores twice
  *   motivation (Gold)    clout for the shop when it scores
- *   duet       (Blue)    counts as two posts in a Seen hand
+ *   duet       (Purple)  scrolling past it gives a random object
  */
 export type SealId = 'relatable' | 'motivation' | 'duet';
 
@@ -451,6 +451,8 @@ export interface NightState {
   hands?: HandScore[];
   /** Rage bait: no skipping until seenCount passes this */
   rageUntil?: number;
+  /** Your ex: how many posts you still must like (no saving, no scrolling past) */
+  exLikes?: number;
   /** Deck cards an object deleted tonight: they leave your feed when the night ends (tonight's order stays) */
   deleted?: string[];
   /** Deck cards whose filter wore off tonight (Gold Hour): they lose it when the night ends */

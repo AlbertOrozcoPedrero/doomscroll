@@ -14,7 +14,7 @@
  *  - Run changes (category / feed levels) go to `night.runDelta`: active right away, saved when the night is banked.
  */
 import type { Balance } from './balance';
-import { chainPostId, HandId } from './hands';
+import { HandId } from './hands';
 import { TYPE_MAP } from './content';
 import { PACK_NAMES } from './packNames';
 import { rngFor, Rng } from './rng';
@@ -214,10 +214,10 @@ export function applyAction(actx: ActionCtx, night: NightState, a: Action, sourc
       const rank = { common: 0, rare: 1, trending: 2, viral: 3 } as const;
       // only a good, ordinary post (no ads / promos / playable ads) that isn't already that rare
       if (!post || post.playable || !TYPE_MAP[post.type]?.positive || !(a.rarity in rank) || rank[a.rarity] <= rank[post.rarity]) break;
-      // its rarity works in the pot: the post, and its place in tonight's pot (a #duet copy too), get it
+      // its rarity works in the pot: the post, and its place in tonight's pot, get it
       const rarity = a.rarity;
       const next: Post = { ...post, rarity };
-      const pot = night.pot && { posts: night.pot.posts.map((p) => (chainPostId(p.id) === post.id ? { ...p, rarity } : p)) };
+      const pot = night.pot && { posts: night.pot.posts.map((p) => (p.id === post.id ? { ...p, rarity } : p)) };
       n = { ...night, posts: night.posts.map((q, j) => (j === i ? next : q)), ...(pot ? { pot } : {}) };
       break;
     }

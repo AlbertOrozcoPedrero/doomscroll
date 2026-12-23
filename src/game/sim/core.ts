@@ -51,7 +51,7 @@ import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriend
 import { giftCost, openGift, openGiftWhy } from '../giftShop';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost } from '../objectPack';
 import { applyObject, applyObjectWhy } from '../engine';
-import { removeObject } from '../objects';
+import { addObject, objectForSkip, removeObject } from '../objects';
 import { NightState, SaveData, UpgradeId } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
@@ -366,7 +366,10 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     if (n.ended) break;
     n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
+    const from = n.index;
     n = nextPost(ctx, n);
+    const got = objectForSkip(save, n.posts[from], n.seed, ctx.b);
+    if (got) save = addObject(save, got, ctx.b);
   }
   if (!n.ended) n = { ...n, ended: 'hands' };
   if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, () => '', ctx.friends).total;

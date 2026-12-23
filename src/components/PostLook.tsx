@@ -352,7 +352,7 @@ export function RarityFrame({
 export const SEAL_COLOR: Record<SealId, { bg: string; ink: string }> = {
   relatable: { bg: '#ff4d5e', ink: '#fff' },
   motivation: { bg: '#f2b51a', ink: '#2a1a00' },
-  duet: { bg: '#3d7bff', ink: '#fff' },
+  duet: { bg: '#9a4dff', ink: '#fff' },
 };
 /** its name on screen, the same everywhere (content.ts: #relatable, #motivation, #duet) */
 export const hashtag = (s: SealId) => TAG_MAP[s].label;

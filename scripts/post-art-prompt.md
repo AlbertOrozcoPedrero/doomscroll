@@ -446,7 +446,7 @@ How it works:
 - Categories: PETS orange #ffa24d → #e8590c, FITNESS green #5ee07a → #139a5f, FOOD pink #ff6b8a → #c2185b, TRAVEL blue #5aa9ff → #2b59d9
 - Filters: B&W is the whole picture in black and white with film grain; Sparkle is lilac-white with glitter and lens stars; Gold Hour is warm amber sunset light
 - Rarities: Hyped gold #ffcc33, Trending cyan #4fd1ff, Viral magenta #ff4dd2
-- Hashtags: #relatable red #ff4d4d, #motivation gold #ffcc33, #duet blue #4f8cff
+- Hashtags: #relatable red #ff4d4d, #motivation gold #ffcc33, #duet purple #a259ff
 
 ### Friends: master prompt
 

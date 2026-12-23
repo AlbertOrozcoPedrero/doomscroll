@@ -91,3 +91,10 @@ describe('end of the night', () => {
   });
 });
 
+it('scrolling past a #duet puts a random object in your bar; a full bar gets nothing', () => {
+  for (const [objects, more] of [[[], 1], [['make.viral', 'make.bw'], 0]] as const) {
+    const st = makeNightStore(makeSave({ objects: [...objects] }), { current: postOf({ id: 'p', type: 'pets', seal: 'duet' }), next: postOf({ id: 'q', type: 'food' }) });
+    st.getState().swipe();
+    expect(st.getState().save.objects).toHaveLength(objects.length + more);
+  }
+});

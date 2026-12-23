@@ -16,7 +16,8 @@
  * Art: product pictures, by alias: components/ItemPic.tsx.
  */
 import type { Balance } from './balance';
-import { filterLabel } from './deck';
+import { filterLabel, SEALS } from './deck';
+import { rngFor } from './rng';
 import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
 /** A category a post can be turned into (not ads) */
@@ -178,6 +179,13 @@ export function addObjectWhy(save: Pick<SaveData, 'objects'>, id: string, b: Bal
 /** Adds an object at the end of the bar (unchanged if it doesn't fit) */
 export function addObject<S extends Pick<SaveData, 'objects'>>(save: S, id: string, b: Balance): S {
   return addObjectWhy(save, id, b) ? save : { ...save, objects: [...(save.objects ?? []), id] };
+}
+
+/** The random object scrolling past this post gives (#duet), or null: it wasn't skipped, gives none, or your bar is full */
+export function objectForSkip(save: Pick<SaveData, 'objects'>, post: Pick<Post, 'id' | 'seal' | 'skipped'> | undefined, nightSeed: number, b: Balance): string | null {
+  if (!post?.skipped || !post.seal || !SEALS[post.seal].skipObject) return null;
+  const { id } = OBJECTS[Math.floor(rngFor(nightSeed, 'skip-object', post.id)() * OBJECTS.length)];
+  return addObjectWhy(save, id, b) ? null : id;
 }
 
 /** Takes the object at `index` out of the bar (it was used) */

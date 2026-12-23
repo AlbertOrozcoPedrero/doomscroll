@@ -1,12 +1,12 @@
 /**
  * A random hand to watch it score (the main menu's "Random pot"): only to see how it looks. Its cards get a random picture, rarity, filter and hashtag; the last card has the like; a bar of
  * friends (up to the bar's slots, most of them fitting some card) fires on the cards they fit, left to right. It
- * scores as a real hand (a #duet card goes in twice, if there's room), nothing is saved and it pays nothing.
+ * scores as a real hand, nothing is saved and it pays nothing.
  */
 import { BASE, getBalance } from './balance';
 import { SUITS } from './deck';
 import { FriendDef, FRIENDS, friendMatches } from './friends';
-import { ChainPost, duetId, HandScore, scorePot } from './hands';
+import { ChainPost, HandScore, scorePot } from './hands';
 import { ART_IDS } from './artIds.generated';
 import { FilterId, Rarity, SealId, TypeId } from './types';
 
@@ -54,11 +54,10 @@ export function randomHand(r: Rng = Math.random, pool: FriendDef[] = FRIENDS): {
   const fitting = pool.filter((f) => faces.some((c) => fits(f, c))).sort(() => r() - 0.5);
   const others = pool.filter((f) => !fitting.includes(f)).sort(() => r() - 0.5);
   const bar = [...fitting.slice(0, BASE.friends.slots - 1), ...others.slice(0, 1)].slice(0, BASE.friends.slots).sort(() => r() - 0.5);
-  const posts: ChainPost[] = faces.flatMap((c) => {
+  const posts: ChainPost[] = faces.map((c) => {
     const made = card(r, c);
-    const ids = made.post.seal === 'duet' ? [made.post.id, duetId(made.post.id)] : [made.post.id];
-    if (made.pic) for (const id of ids) pics[id] = made.pic;
-    return ids.map((id) => ({ ...made.post, id }));
+    if (made.pic) pics[made.post.id] = made.pic;
+    return made.post;
   });
   return { hand: scorePot(getBalance(), { posts: posts.slice(0, getBalance().hand.size) }, 0, undefined, bar), pics, friends: bar.map((f) => f.id) };
 }

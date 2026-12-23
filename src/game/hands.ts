@@ -7,7 +7,7 @@
  *     the order you liked them: a post's dopamine (its Seen), its rarity (Hyped +dopamine, Trending +Rush, Viral ×Rush),
  *     its filter (Sparkle's luck +Rush, Gold Hour ×Rush), then your friends that fit it, left to right.
  *     Every post scores, in the kind or not. Order matters: a Viral post doubles the Rush built so far.
- *   - Hashtags: #duet takes two places (its copy: duetId), if there's room. #relatable scores twice. #motivation pays
+ *   - Hashtags: #relatable scores twice. #motivation pays
  *     clout for each post of its category in the hand, if it's part of the kind.
  *   - A dead card (an Ad) takes a place and gives nothing.
  *   - A hand still open when the night ends is lost.
@@ -127,12 +127,6 @@ export const multText = (m: number) => (Number.isInteger(m) ? `${m}` : `${Math.r
 
 const r2 = (m: number) => Math.round(m * 100) / 100;
 
-/** A #duet post's second place in the pot (it goes in as two posts): its id with a mark */
-export const duetId = (postId: string) => `${postId}~duet`;
-/** The post a pot id stands for (a #duet copy → its post) */
-export const chainPostId = (id: string) => id.replace(/~duet$/, '');
-const isCopy = (id: string) => id !== chainPostId(id);
-
 /** What a set of posts makes: its kind, the category each post counts as (a wild one: what it stands for), and which
  *  posts are part of the kind */
 export interface HandShape {
@@ -185,7 +179,7 @@ export const handFull = (b: Balance, pot: Pot | undefined) => (pot?.posts.length
 
 /**
  * A card's scoring steps, in order (their deltas are filled in when the hand adds them up): its Seen (dopamine), its
- * rarity, its filter, then the friends that fit it, left to right. A #duet copy adds its dopamine only; a #relatable
+ * rarity, its filter, then the friends that fit it, left to right. A #relatable
  * post does it all twice; a dead card does nothing. `as`: the category it counts as.
  */
 export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends: FriendDef[] = []): CardStep[] {
@@ -194,7 +188,6 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
   const step = (to: CardStep['to'], op: CardStep['op'], value: number, by: StepBy): CardStep => ({ to, op, value, delta: 0, by });
   const out: CardStep[] = [];
   if (seen) out.push(step('chips', 'add', seen, { kind: 'seen' }));
-  if (isCopy(p.id)) return out;
   const ed = b.editions;
   const rarity = (op: CardStep['op'], to: CardStep['to'], v: number) => out.push(step(to, op, v, { kind: 'layer', part: { layer: 'rarity', id: p.rarity! } }));
   if (p.rarity === 'rare') rarity('add', 'chips', ed.hypedChips);
@@ -273,7 +266,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   const total = Math.round(chips * mult);
   // #motivation: clout if it's part of the kind, per post of its category in the hand
   const clout = posts.reduce((a, p, i) => {
-    const per = p.seal && !p.dead && !isCopy(p.id) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
+    const per = p.seal && !p.dead ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
     return a + (per && shape.matched[i] ? per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length : 0);
   }, 0);
   return {
@@ -298,15 +291,6 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
 
 /** A post goes into the hand */
 export const potAdd = (pot: Pot | undefined, p: ChainPost): Pot => ({ posts: [...(pot?.posts ?? []), p] });
-
-/** Your ex: the hand without the last post you liked (a #duet post takes its copy along; a dead card stays) */
-export function dropLast(pot: Pot): { pot: Pot | undefined; dropped: string | null } {
-  const last = [...pot.posts].reverse().find((p) => !p.dead);
-  if (!last) return { pot, dropped: null };
-  const id = chainPostId(last.id);
-  const posts = pot.posts.filter((p) => chainPostId(p.id) !== id);
-  return { pot: posts.length ? { posts } : undefined, dropped: id };
-}
 
 /** A scored hand's runs (for drawing its chips) */
 export function handRuns(h: Pick<HandScore, 'types' | 'runSizes'>): { type: TypeId; posts: { type: TypeId }[] }[] {

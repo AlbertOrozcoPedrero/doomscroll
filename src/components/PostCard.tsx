@@ -404,8 +404,8 @@ function PostCardBase(p: Props) {
               const seenVal = post.ownView ?? post.viewReward;
               const likeVal = post.ownLike ?? post.likeReward;
               const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
-                // for now: no boxes (small Seen / Like chips at the bottom left instead)
-                if (!SHOW_BENTO) return <View style={styles.bento}>{p.activeTile}</View>;
+                // for now: no boxes (small Seen / Like chips at the bottom left instead). As tall as your hand: what's under it stays clear of it
+                if (!SHOW_BENTO) return <View style={[styles.bento, { minHeight: 92 }]}>{p.activeTile}</View>;
                 return (
                   <View style={styles.bento}>
                     {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}

@@ -21,7 +21,6 @@ import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer
 import { HandTracker } from '../components/HandTracker';
 import { SavedPosts } from '../components/SavedPosts';
 import type { ChainPost, HandScore } from '../game/hands';
-import { chainPostId } from '../game/hands';
 import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
 import { FeedSheet } from '../components/DeckCards';
@@ -523,8 +522,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const flying = handQ.reduce((a, h) => a + h.extra, 0);
   // a post's picture by id (the strip's cards, the cut-in's faces)
   const artOf = useCallback((id: string) => {
-    // (a #duet post's copy shows the post's own picture)
-    const post = night.posts.find((x) => x.id === chainPostId(id));
+    const post = night.posts.find((x) => x.id === id);
     return post ? postArt(post) : undefined;
   }, [night.posts]);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);

@@ -3,7 +3,8 @@
  * Rush first. In a night: skips, forced likes, saves, putting back, and what bad posts do.
  */
 import { BASE } from '../balance';
-import { ChainPost, duetId, HandId, handOf, scorePot } from '../hands';
+import { OBJECT_MAP, objectForSkip } from '../objects';
+import { ChainPost, HandId, handOf, scorePot } from '../hands';
 import { FRIEND_MAP } from '../friends';
 import { applyObject, canLike, ctxFromSave, finishNight, likeCurrent, mustLike, nextPost, projectedTotal, putBack, saveWhy, skipsLeft, startNight, toggleSave } from '../engine';
 import { badOf, BadKind } from '../deck';
@@ -93,11 +94,6 @@ describe('layers', () => {
     expect(scorePot(b, { posts: [m, ...pot('FTGG')] }, 0).clout).toBeUndefined();
   });
 
-  it('a #duet copy adds its dopamine, without its layers', () => {
-    const o: Partial<ChainPost> = { seal: 'duet', rarity: 'rare' };
-    expect(scorePot(b, { posts: [P('a', 'pets', o), P(duetId('a'), 'pets', o)] }, 0).points).toBe(5 + b.editions.hypedChips + 5);
-  });
-
   it('a post with negative Seen adds nothing (never takes 🧠 away)', () => {
     expect(scorePot(b, { posts: [P('a', 'pets', { seen: -3 })] }, 0).total).toBe(0);
   });
@@ -153,9 +149,19 @@ describe('a hand in a night', () => {
     expect(play(five, 'LLLLL', { target: 125 }).n).toMatchObject({ ended: 'target', handsLeft: BASE.start.hands - 1 });
   });
 
-  it('a #duet post takes two places, one if that\'s all there is', () => {
-    expect(ids(play(['duet'], 'L').n)).toEqual(['s0', duetId('s0')]);
-    expect(play(['pets', 'pets', 'pets', 'pets', 'duet'], 'LLLLL').n.hands![0].postIds).toHaveLength(5);
+  it('a #duet post scores like any other; scrolling past it (not liking or saving it) gives a random object, if there\'s room', () => {
+    expect(ids(play(['duet'], 'L').n)).toEqual(['s0']);
+    const got = (marks: string, objects: string[] = [], o: Partial<NightState> = {}) => {
+      const { n, ctx } = play(['duet', 'pets'], marks, o);
+      return objectForSkip({ objects }, n.posts[1], n.seed, ctx.b);
+    };
+    const id = got('.')!;
+    expect(OBJECT_MAP[id]).toBeDefined();
+    expect(got('.')).toBe(id);
+    for (const m of ['L', 'S']) expect(got(m)).toBeNull();
+    // your bar is full; too sleepy to skip (scrolling on likes it)
+    expect(got('.', Array(BASE.objects.slots).fill('make.viral'))).toBeNull();
+    expect(got('.', [], { sleepiness: 100 })).toBeNull();
   });
 
   it('the night ends: a hand that isn\'t full is lost', () => {
@@ -296,11 +302,17 @@ describe('bad posts: 4 kinds × 2', () => {
     expect(play(['pets', 'pets', 'pets', 'pets', 'ad'], 'LLLL').n.hands![0]).toMatchObject({ id: 'four', total: 20 * 6 });
   });
 
-  it('Your ex takes back the last post you liked (a #duet with its copy), not an Ad', () => {
-    expect(ids(play(['pets', 'food', 'ex'], 'LL').n)).toEqual(['s0']);
-    expect(ids(play(['food', 'duet', 'ex'], 'LL').n)).toEqual(['s0']);
-    expect(ids(play(['food', 'ad', 'ex'], 'L').n)).toEqual(['s1']);
-    expect(play(['ex']).n.pot).toBeUndefined();
+  it('Your ex: you must like the next 2 posts: no saving, and scrolling on likes them', () => {
+    const { n, ctx } = play(['ex', 'pets', 'food', 'travel']);
+    expect(ids(n)).toEqual(['s1', 's2']);
+    expect([n.skipped ?? 0, n.exLikes, saveWhy(ctx, n)]).toEqual([0, 0, null]);
+    const on = play(['ex', 'pets']);
+    expect(saveWhy(on.ctx, on.n)).toBe('Your ex: you must like it');
+    expect(toggleSave(on.ctx, on.n)).toBe(on.n);
+  });
+
+  it('Your ex counts likes: a bad post in between doesn\'t use one up', () => {
+    expect(play(['ex', 'pets', 'ad', 'food']).n.exLikes).toBe(1);
   });
 
   it('Clickbait throws your saves back into the next posts', () => {
