@@ -5,6 +5,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { BASE } from '../../game/balance';
+import { BAD_POSTS } from '../../game/deck';
 import { NightState, Post, SaveData, TypeId } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
@@ -84,37 +85,100 @@ describe('the hand strip', () => {
     expect(screen.queryByTestId('hand-value')).toBeNull();
   });
 
-  it('Your ex: the last liked post falls out; an Ad goes in', async () => {
+  it('an Ad goes in; Your ex: how many posts you must like shows by the sleep bar, and saving is off', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
     await likeAll(store, ['pets', 'food']);
-    await see(store, 'ads', { bad: 'ex' });
-    expect(cards()).toEqual(['hand-card-p1']);
-    expect(screen.getByTestId('hand-card-falling')).toBeTruthy();
-    await tick(600);
-    expect(screen.queryByTestId('hand-card-falling')).toBeNull();
     await see(store, 'ads', { bad: 'ad' });
-    expect(cards()).toEqual(['hand-card-p1', 'hand-card-p4']);
+    expect(cards()).toEqual(['hand-card-p1', 'hand-card-p2', 'hand-card-p3']);
+    await see(store, 'ads', { bad: 'ex' });
+    expect(screen.getByTestId('hud-ex')).toHaveTextContent('2');
+    await see(store, 'pets');
+    await fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
+    expect(store.getState().night.saved ?? []).toHaveLength(0);
+    await like(store);
+    expect(screen.getByTestId('hud-ex')).toHaveTextContent('1');
   });
 });
 
 describe('saves and skips on screen', () => {
-  it('tap saves; hold shows your saved posts, pick one: it is back on screen', async () => {
-    const save = makeSave();
-    const store = fresh(save);
-    await show(save, store);
+  const save = () => fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
+  const hold = () => fireEvent(screen.getAllByTestId('save-button').at(-1)!, 'longPress', { nativeEvent: { pageX: 360, pageY: 700, locationX: 10, locationY: 10 } });
+  const onScreen = (store: NightStore) => store.getState().night.posts[store.getState().night.index].id;
+
+  it('tap saves: the post flies into the button, the next one is on screen, and it costs no skip', async () => {
+    const save_ = makeSave();
+    const store = fresh(save_);
+    await show(save_, store);
     await see(store, 'pets');
+    await tick(100);
+    const at = store.getState().night.index;
+    const skips = store.getState().night.skipped ?? 0;
+    await save();
+    expect(screen.getByTestId('post-saving')).toBeTruthy();
+    expect(store.getState().night.index).toBe(at + 1);
+    expect(store.getState().night.saved!.map((p) => p.id)).toEqual(['p1']);
+    expect(store.getState().night.skipped ?? 0).toBe(skips);
+    await tick(600);
+    expect(screen.queryByTestId('post-saving')).toBeNull();
+  });
+
+  it('hold shows your saved posts; pick one: it grows out of the button, and the post on screen comes right after it', async () => {
+    const save_ = makeSave();
+    const store = fresh(save_);
+    await show(save_, store);
+    await see(store, 'pets');
+    await tick(100);
+    await save();
+    await tick(600);
     expect(screen.queryByTestId('saved-0')).toBeNull();
-    await fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
-    expect(screen.queryByTestId('saved-0')).toBeNull();
-    await see(store, 'food');
-    // held: your saved posts; pick one
-    await fireEvent(screen.getAllByTestId('save-button').at(-1)!, 'longPress', { nativeEvent: { pageX: 360, pageY: 700, locationX: 10, locationY: 10 } });
+    await see(store, 'food', { id: 'on' });
+    await tick(100);
+    await hold();
     await fireEvent.press(screen.getByTestId('saved-0'));
-    const n = store.getState().night;
-    expect(n.posts[n.index].id).toBe('p1');
+    expect(screen.getByTestId('post-returning')).toBeTruthy();
     expect(screen.queryByTestId('saved-0')).toBeNull();
+    await tick(800);
+    expect(screen.queryByTestId('post-returning')).toBeNull();
+    const n = store.getState().night;
+    expect(onScreen(store)).toBe('p1');
+    expect(n.posts[n.index + 1].id).toBe('on');
+    expect(n.saved).toHaveLength(0);
+  });
+
+  it('a post you had already liked stays behind the one you bring back', async () => {
+    const save_ = makeSave();
+    const store = fresh(save_);
+    await show(save_, store);
+    await see(store, 'pets');
+    await tick(100);
+    await save();
+    await tick(600);
+    await see(store, 'food', { id: 'on' });
+    await tick(100);
+    await like(store);
+    await hold();
+    await fireEvent.press(screen.getByTestId('saved-0'));
+    await tick(800);
+    const n = store.getState().night;
+    expect(onScreen(store)).toBe('p1');
+    expect(n.posts[n.index - 1].id).toBe('on');
+  });
+
+  it('under the heart: the likes left tonight, one less with each like', async () => {
+    const save_ = makeSave();
+    const store = fresh(save_);
+    await show(save_, store);
+    const all = store.getState().night.handsLeft * BASE.hand.size;
+    const left = () => screen.getAllByTestId('like-button').at(-1)!;
+    await see(store, 'pets');
+    expect(left()).toHaveTextContent(String(all));
+    await like(store);
+    expect(left()).toHaveTextContent(String(all - 1));
+    await likeAll(store, ['food', 'pets', 'food', 'pets']);
+    await tick(400);
+    expect(left()).toHaveTextContent(String(all - 5));
   });
 
   it('the skips left go down; Rage bait shows for how many posts you can\'t skip', async () => {
@@ -186,7 +250,7 @@ describe('the scoring moment', () => {
 });
 
 describe('bad posts on screen', () => {
-  it('each shows its own name', async () => {
+  it('each shows its own name and a banner saying what it does', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
@@ -195,6 +259,7 @@ describe('bad posts on screen', () => {
       const n = store.getState().night;
       expect(n.posts[n.index].bad).toBe(bad);
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+      expect(screen.getByTestId('bad-banner')).toHaveTextContent(BAD_POSTS[bad].text(BASE), { exact: false });
     }
   });
 });

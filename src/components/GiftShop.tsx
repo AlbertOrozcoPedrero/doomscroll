@@ -26,6 +26,7 @@ import { RARITY, short } from '../theme';
 import { RichText } from './Chips';
 import { C, GRADIENT, GradientButton } from './FriendShop';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { ItemPic } from './ItemPic';
 import { GIRL_ART } from './postArt.generated';
 import { Face, GIRL_CUT } from './GirlFace';
 import { Clout, Icon, ICON_COLOR, TypeIcon } from './Icons';
@@ -482,7 +483,7 @@ function OpenedBox({ box, onTip }: { box: GiftBox; onTip: (a: Anchor) => void })
             },
           ]}
         >
-          <Text style={{ fontSize: 30 }}>{f.emoji}</Text>
+          <ItemPic id={f.id} size={54} />
         </Animated.View>
       </View>
       {/* (no tag: it's plainly open) an empty spot the height of a price tag keeps the row even */}

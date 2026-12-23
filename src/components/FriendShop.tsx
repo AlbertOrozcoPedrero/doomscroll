@@ -27,6 +27,7 @@ import { RARITY, short } from '../theme';
 import { Clout } from './Icons';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { Face } from './GirlFace';
+import { ItemPic } from './ItemPic';
 import { ItemTip, LoadoutBar } from './LoadoutBar';
 import { giftGirl, giftUnread } from '../game/giftShop';
 import { buyObjectPackWhy, objectPackCost, packSize } from '../game/objectPack';
@@ -87,7 +88,7 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
       accessibilityHint="Shows what this friend does"
     >
       <View style={[styles.avatar, { borderColor: RARITY[f.rarity].color }]}>
-        <Text style={{ fontSize: AVATAR * 0.46 }}>{f.emoji}</Text>
+        <ItemPic id={f.id} size={AVATAR - 6} />
       </View>
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
@@ -117,7 +118,7 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
       accessibilityHint="Shows what this object does"
     >
       <View style={[styles.objPic, { borderColor: RARITY[obj.tier].color }]}>
-        <Text style={{ fontSize: AVATAR * 0.5 }}>{obj.emoji}</Text>
+        <ItemPic id={obj.id} size={AVATAR - 6} height={AVATAR - 22} radius={9} />
       </View>
       <Text style={styles.objName} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
@@ -251,11 +252,11 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </ScrollView>
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="friend-tip">
-        {tipFriend && <ItemTip bare emoji={tipFriend.emoji} title={friendHandle(tipFriend)} text={friendText(tipFriend)} />}
+        {tipFriend && <ItemTip bare id={tipFriend.id} title={friendHandle(tipFriend)} text={friendText(tipFriend)} />}
       </Popover>
 
       <Popover anchor={tipObject ? objTip!.anchor : null} onClose={() => setObjTip(null)} prefer="above" testID="object-tip">
-        {tipObject && <ItemTip bare emoji={tipObject.emoji} title={objectLabel(tipObject)} text={objectText(tipObject)} />}
+        {tipObject && <ItemTip bare id={tipObject.id} title={objectLabel(tipObject)} text={objectText(tipObject)} />}
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>

@@ -1,58 +1,21 @@
 /**
- * The deck on screen: a card tile (category colours + icon, a rarity badge) and the deck view (one grid by
+ * The deck on screen: the deck view (one grid by
  * category, then Black & White posts (wild: any category), ads last, with counts that filter; the Feed tab of the night options and between nights)
  * (players never see the word "deck": it's "your feed" on screen).
  */
-import { Pic } from './Pic';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TYPE_MAP } from '../game/content';
 import { deckBySuit, FILTERS, isWild } from '../game/deck';
-import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
-import { TAG_MAP } from '../game/content';
 import { DeckCard, SaveData, TypeId } from '../game/types';
 import { isPlain } from '../game/postArt';
-import { PICS } from './postArt.generated';
-import { FilterLayer, LayerIcons, RarityFrame } from './PostLook';
+import { PostFace } from './PostFace';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { postValues } from '../game/shop';
 import { colors } from '../theme';
-import { Icon, IconName, TypeIcon } from './Icons';
+import { IconName, TypeIcon } from './Icons';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
-
-/** Rare / viral, as on a post's rarity chip */
-const RARITY_TINT = { common: null, rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' } as const;
-// (edition badge top right, seal band at the bottom: both readable at the feed view's size)
-
-/** One post of the deck: its category (colours + icon), a badge for its edition (rare / trending / viral) and a # for its seal. */
-export function DeckCardTile({ card, size = 44, dim, selected, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'seal' | 'filter'>; size?: number; dim?: boolean; selected?: boolean; testID?: string }) {
-  const t = TYPE_MAP[card.type];
-  const tint = RARITY_TINT[card.rarity];
-  const icon = Math.round(size * 0.48);
-  return (
-    <View style={[{ width: size, height: size * 1.3, opacity: dim ? 0.35 : 1 }, selected && styles.selected]} testID={testID}>
-      <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={[styles.card, tint ? { borderColor: tint, borderWidth: 2 } : null]}>
-        {/* its filter: the same motif as on the post, small and still */}
-        <FilterLook filter={card.filter} width={size} height={size * 1.3} still />
-        {card.filter && FILTER_LOOK[card.filter].halo && <GoldHalo size={icon * 1.45} />}
-        <TypeIcon type={card.type} size={icon} strokeWidth={2.2} />
-      </LinearGradient>
-      {/* its seal: a band in the tag's colour (Balatro seal colours) with a # */}
-      {card.seal && (
-        <View style={[styles.seal, { backgroundColor: TAG_MAP[card.seal].color }]} testID={testID ? `${testID}-seal-${card.seal}` : undefined}>
-          <Icon name="hash" size={Math.max(9, Math.round(size * 0.24))} color="#1a1426" strokeWidth={3} shadow={false} />
-        </View>
-      )}
-      {tint && (
-        <View style={[styles.badge, { backgroundColor: tint }]} testID={testID ? `${testID}-edition-${card.rarity}` : undefined}>
-          <Icon name={card.rarity === 'viral' ? 'flame' : card.rarity === 'trending' ? 'bolt' : 'sparkle'} size={11} color="#1a1426" strokeWidth={2.8} shadow={false} />
-        </View>
-      )}
-    </View>
-  );
-}
 
 /**
  * Your feed: the counts on top (tap one: only that category; again: all), then one grid. Each category starts with
@@ -149,16 +112,10 @@ export function FeedSheet({ visible, onClose, deck, save, seen, testID }: { visi
   );
 }
 
-/** The picture a post kept (undefined: none) */
-function keptArt(card: Pick<DeckCard, 'type' | 'pic'>): ImageSourcePropType | undefined {
-  return card.pic ? PICS[card.pic] : undefined;
-}
-
 /** A post in the grid: its kept picture (with its filter, edition ring, seal) or its category tile (plain: faded) */
 function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor | null) => void; testID?: string }) {
   const ref = useRef<ViewRef>(null);
   const t = TYPE_MAP[card.type];
-  const art = keptArt(card);
   const h = Math.round(size * 1.25);
   // picked: it grows in place (and shrinks back when let go), with a shadow under it; no ring
   const grow = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -171,26 +128,16 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
     <Pressable ref={ref} collapsable={false} onPress={() => measureOrNull(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={`${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
       <Animated.View style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
       <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }} testID={testID}>
-        {art !== undefined ? (
-          <>
-            <Pic source={art} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} />
-            <FilterLayer filter={card.filter} art={art} width={size} height={h} badge={false} />
-          </>
-        ) : (
-          <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={styles.tile}>
-            <FilterLook filter={card.filter} width={size} height={h} still />
-            {card.filter && FILTER_LOOK[card.filter].halo && <GoldHalo size={size * 0.4} />}
-            <TypeIcon type={card.type} size={Math.round(size * 0.3)} strokeWidth={2.2} />
-          </LinearGradient>
-        )}
-        {/* its rarity's frame (Viral: the rainbow), thinner; its layers as one line of icons, as in a pack */}
-        <RarityFrame rarity={card.rarity} width={size} height={h} radius={3} stroke={3} badge={false} />
-        <LayerIcons card={card} size={17} testID={testID} />
+        <PostFace card={card} width={size} height={h} testID={testID} />
       </View>
       </Animated.View>
     </Pressable>
   );
 }
+
+/** the post in its tooltip */
+const INFO_W = 72;
+const INFO_H = 90;
 
 /** What a post of your feed is and what it gives: category, seal, filter, edition, its Seen / Like values (with your upgrades) and what its extras do. Long-press a post in a pack, or tap one in your feed */
 export function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
@@ -198,9 +145,8 @@ export function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
   const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
   return (
     <View style={{ flexDirection: 'row', gap: 12 }} testID={`post-info-${card.id}`}>
-      {/* (room for its edition badge, which sits over the tile's corner) */}
-      <View style={{ paddingTop: 6, paddingRight: 6 }}>
-        <DeckCardTile card={card} size={44} />
+      <View style={styles.infoFace}>
+        <PostFace card={card} width={INFO_W} height={INFO_H} radius={10} iconSize={13} />
       </View>
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -219,11 +165,8 @@ export function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
 }
 
 const styles = StyleSheet.create({
+  infoFace: { width: INFO_W, height: INFO_H, borderRadius: 10, overflow: 'hidden' },
   infoName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  card: { flex: 1, borderRadius: 7, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
-  selected: { transform: [{ translateY: -6 }] },
-  seal: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '28%', borderBottomLeftRadius: 7, borderBottomRightRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   sheetTitle: { color: '#fff', fontWeight: '900', fontSize: 20, marginBottom: 2 },
   sub: { color: colors.textDim, fontSize: 13 },
   counts: { flexDirection: 'row', gap: 6 },
@@ -231,7 +174,6 @@ const styles = StyleSheet.create({
   countN: { color: colors.text, fontWeight: '900', fontSize: 17 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   head: { alignItems: 'center', justifyContent: 'center' },
-  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   lift: { zIndex: 5, elevation: 12 },
   liftShadow: { backgroundColor: '#000', elevation: 12, shadowColor: '#000', shadowOpacity: 0.7, shadowRadius: 10, shadowOffset: { width: 0, height: 6 } },
 });

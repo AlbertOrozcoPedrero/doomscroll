@@ -201,7 +201,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       )}
       {demo && (
         <HandScoreLayer
-          look="strips"
           friends={demo.friends}
           queue={[demo.hand]}
           to={{ x: W / 2, y: insets.top + 20 }}

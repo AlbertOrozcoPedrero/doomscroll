@@ -1,0 +1,54 @@
+/**
+ * A post, small: the one look it has everywhere but the feed itself (your feed's grid and its tooltip, object packs,
+ * your saved posts): its picture with its filter on it (no picture: its category's colours and icon), its rarity's frame,
+ * and its layers as one line of icons. It fills its parent, which clips it (`width` × `height`, corners `radius`).
+ */
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet } from 'react-native';
+import { TYPE_MAP } from '../game/content';
+import { DeckCard } from '../game/types';
+import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
+import { TypeIcon } from './Icons';
+import { Pic } from './Pic';
+import { PICS } from './postArt.generated';
+import { FilterLayer, LayerIcons, RarityFrame } from './PostLook';
+
+export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'pic'>;
+
+export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize = 17, popSeal, testID }: {
+  card: FaceCard;
+  width: number;
+  height: number;
+  radius?: number;
+  /** the rarity frame's width */
+  stroke?: number;
+  /** its layers' icons */
+  iconSize?: number;
+  /** its hashtag pops on after that many ms (an object just gave it) */
+  popSeal?: number;
+  testID?: string;
+}) {
+  const art = card.pic ? PICS[card.pic] : undefined;
+  return (
+    <>
+      {art !== undefined ? (
+        <>
+          <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} />
+          <FilterLayer filter={card.filter} art={art} width={width} height={height} badge={false} />
+        </>
+      ) : (
+        <LinearGradient colors={filterColors(card.filter, TYPE_MAP[card.type].colors[0])} style={[StyleSheet.absoluteFill, styles.plain]}>
+          <FilterLook filter={card.filter} width={width} height={height} still />
+          {card.filter && FILTER_LOOK[card.filter].halo && <GoldHalo size={width * 0.4} />}
+          <TypeIcon type={card.type} size={Math.round(width * 0.36)} strokeWidth={2.2} />
+        </LinearGradient>
+      )}
+      <RarityFrame rarity={card.rarity} width={width} height={height} radius={radius} stroke={stroke} badge={false} />
+      <LayerIcons card={card} size={iconSize} popSeal={popSeal} testID={testID} />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  plain: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+});

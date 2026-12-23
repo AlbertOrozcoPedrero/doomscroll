@@ -220,7 +220,7 @@ export function RarityIcon({ rarity, size = 26, style, testID }: { rarity: Exclu
   );
 }
 
-/** One layer's mark (the scoring shows it by what it adds): its rarity's icon, its filter's glyph, its hashtag's # */
+/** One layer's mark (on a post too small for its picture: MiniLayers): its rarity's icon, its filter's glyph, its hashtag's # */
 export function LayerMark({ layer, id, size = 20 }: { layer: 'rarity' | 'filter' | 'seal'; id: string; size?: number }) {
   const dot = { width: size, height: size, borderRadius: size / 2 };
   const glyph = Math.round(size * 0.58);
@@ -239,20 +239,33 @@ export function LayerMark({ layer, id, size = 20 }: { layer: 'rarity' | 'filter'
 }
 
 /**
+ * A post too small for its picture (your hand, what's coming): its rarity's frame, and its filter's and hashtag's marks
+ * at the bottom. `over`: the marks sit over its bottom edge (what's coming: its icon fills the cell)
+ */
+export function MiniLayers({ card, width, height, radius, mark, over = 0 }: { card: { rarity?: Rarity; filter?: FilterId; seal?: SealId }; width: number; height: number; radius: number; mark: number; over?: number }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { width, height }]} pointerEvents="none">
+      <RarityFrame rarity={card.rarity ?? 'common'} width={width} height={height} radius={radius} stroke={3} badge={false} />
+      <View style={[styles.miniMarks, { bottom: over ? -over : 5 }]}>
+        {card.filter && <View testID={`mini-filter-${card.filter}`}><LayerMark layer="filter" id={card.filter} size={mark} /></View>}
+        {card.seal && <View testID={`mini-seal-${card.seal}`}><LayerMark layer="seal" id={card.seal} size={mark} /></View>}
+      </View>
+    </View>
+  );
+}
+
+/**
  * A small post's layers as one line of icons, in this order: its category (an empty badge on a Black & White post:
  * it has none), its rarity, its filter, its hashtag. Tap the post for what they do. `popSeal`: the hashtag pops on after
  * that many ms (an object just gave it). `top`: at the top left (the scoring's cards: their numbers are at the
- * bottom). `burnt`: layers not shown (resolving or burnt: their place stays, empty, so the others don't move). `testID`: the post's (the line is `<testID>-layers`).
+ * bottom). `column`: one under another (the scoring's cards get too narrow for a line). `testID`: the post's (the line is `<testID>-layers`).
  */
 type Layer = 'rarity' | 'filter' | 'seal';
-export function LayerIcons({ card, size = 22, popSeal, top, burnt, shake, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; burnt?: Layer[]; shake?: { layer: Layer; v: Animated.Value }; testID?: string }) {
+export function LayerIcons({ card, size = 22, popSeal, top, column, shake, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; column?: boolean; shake?: { layer: Layer; v: Animated.Value }; testID?: string }) {
   const dot = { width: size, height: size, borderRadius: size / 2 };
-  // a layer's icon, or its empty place once it's burnt (or resolving, big, on the card); `shake`: the one scoring
-  // now pops and wobbles (0 → 1)
+  // a layer's icon; `shake`: the one scoring now pops and wobbles (0 → 1)
   const fx = (l: Layer, child: ReactNode) =>
-    burnt?.includes(l) ? (
-      <View style={dot} testID={testID && `${testID}-burnt-${l}`} />
-    ) : shake?.layer === l ? (
+    shake?.layer === l ? (
       <Animated.View testID={testID && `${testID}-shake-${l}`} style={{ zIndex: 2, transform: [{ scale: shake.v.interpolate({ inputRange: [0, 0.25, 1], outputRange: [1, 1.6, 1] }) }, { rotate: shake.v.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-14deg', '10deg', '-5deg', '0deg'] }) }] }}>
         {child}
       </Animated.View>
@@ -261,7 +274,7 @@ export function LayerIcons({ card, size = 22, popSeal, top, burnt, shake, testID
     );
   const glyph = Math.round(size * 0.58);
   return (
-    <View style={[styles.layers, { left: size * 0.3, [top ? 'top' : 'bottom']: size * 0.3, gap: Math.round(size * 0.18) }]} pointerEvents="none" testID={testID && `${testID}-layers`}>
+    <View style={[styles.layers, column && { flexDirection: 'column' }, { left: size * 0.3, [top ? 'top' : 'bottom']: size * 0.3, gap: Math.round(size * 0.18) }]} pointerEvents="none" testID={testID && `${testID}-layers`}>
       <View style={[styles.layerDot, dot]} testID={testID && `${testID}-type`}>
         {card.filter !== 'bw' && <TypeIcon type={card.type} size={glyph} strokeWidth={2.6} color={TYPE_MAP[card.type].colors[0][0]} />}
       </View>
@@ -380,6 +393,7 @@ const styles = StyleSheet.create({
   badgeText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16, height: 16 },
   rarityIcon: { borderColor: '#fff', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   layers: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
+  miniMarks: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 2 },
   layerDot: { backgroundColor: 'rgba(15,11,25,0.85)', alignItems: 'center', justifyContent: 'center' },
   layerGlyph: { color: '#fff', fontWeight: '900', textAlign: 'center' },
   sticker: {

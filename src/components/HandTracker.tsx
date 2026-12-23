@@ -1,19 +1,19 @@
 /**
  * The hand strip: a floating row on top of the post on screen, centred (PostCard: where the posts you scroll go), with no
  * box behind it: one place per post of a hand (balance.hand.size), filled in the order you like them. A card is its
- * category's colour and icon (no pictures); a wild one (Black & White) shows its own with a white look, an Ad its icon.
+ * category's colour and icon (no pictures) with its rarity's frame and its filter's and hashtag's marks; a wild one (Black &
+ * White) is white, an Ad grey.
  * Under it: what the hand is and what it's worth as it is now (balance.hand.showValue turns that off).
- * Only the newest card moves: it pops in. One that leaves without scoring (Your ex, the night's end) falls away; a
+ * Only the newest card moves: it pops in. One that leaves without scoring (the night's end) falls away; a
  * hand that scored is taken by the scoring moment (HandScoreLayer).
  */
-import { Pic } from './Pic';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ImageSourcePropType, StyleSheet, View } from 'react-native';
 import { ChainPost, HAND_NAMES, HandScore, multText, Pot } from '../game/hands';
-import { TypeId } from '../game/types';
 import { suitColor } from './HandChips';
-import { Brain, Icon, ICON_COLOR, TypeIcon } from './Icons';
+import { Brain, TypeIcon } from './Icons';
 import { OutlinedText } from './AnimeText';
+import { MiniLayers } from './PostLook';
 
 /** a card's size */
 export const THUMB_W = 40;
@@ -24,39 +24,22 @@ const GAP = 8;
 /** A post's picture, by id (undefined: no picture: the category's colour and icon) */
 export type ArtOf = (postId: string) => ImageSourcePropType | undefined;
 
-/** A liked post's heart, on its card's corner */
-export function LikeBadge({ size }: { size: number }) {
-  const s = Math.max(11, Math.round(size * 0.36));
+/** One card of the hand: its category's colour and icon (Black & White: white; an Ad: grey), with its layers */
+function HandCard({ p }: { p: ChainPost }) {
+  const r = THUMB_W * 0.2;
+  const framed = !!p.rarity && p.rarity !== 'common';
   return (
-    <View style={[styles.heart, { width: s, height: s, top: -s * 0.45, right: -s * 0.45 }]} testID="hand-like-badge">
-      <Icon name="heart" size={s} fill={ICON_COLOR.heart} outline="#fff" strokeWidth={1.6} shadow={false} />
-    </View>
-  );
-}
-
-/** One post as a small card: its picture, or its category's colour and icon */
-export function Thumb({ type, art, w }: { type: TypeId; art?: ImageSourcePropType; w: number }) {
-  const h = Math.round((w * THUMB_H) / THUMB_W);
-  const r = Math.round(w * 0.2);
-  return (
-    <View style={[styles.card, { width: w, height: h, borderRadius: r }]}>
-      {art ? (
-        <Pic source={art} style={{ width: '100%', height: '100%' }} />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: suitColor(type) }]}>
-          <TypeIcon type={type} size={Math.round(w * 0.55)} color="#fff" strokeWidth={2.4} />
+    <View style={[styles.card, styles.center, { width: THUMB_W, height: THUMB_H, borderRadius: r, backgroundColor: p.dead ? '#3a3a44' : p.wild ? '#f2f2f2' : suitColor(p.type) }, framed && { borderWidth: 0 }]}>
+      {/* (up a little when it has marks under it) */}
+      <View style={!p.dead && (p.filter || p.seal) ? { marginBottom: 15 } : undefined}>
+        <TypeIcon type={p.type} bad={p.dead ? 'ad' : undefined} size={Math.round(THUMB_W * 0.55)} color={p.dead ? 'rgba(255,255,255,0.7)' : p.wild ? '#1a1030' : '#fff'} strokeWidth={2.4} />
+      </View>
+      {!p.dead && (
+        // (over its border: the frame takes the border's place)
+        <View style={[styles.layers, framed && { top: 0, left: 0 }]}>
+          <MiniLayers card={p} width={THUMB_W} height={THUMB_H} radius={r} mark={14} />
         </View>
       )}
-    </View>
-  );
-}
-
-/** One card of the hand */
-function HandCard({ p }: { p: ChainPost }) {
-  if (!p.dead && !p.wild) return <Thumb type={p.type} w={THUMB_W} />;
-  return (
-    <View style={[styles.card, styles.center, { width: THUMB_W, height: THUMB_H, borderRadius: THUMB_W * 0.2, backgroundColor: p.dead ? '#3a3a44' : '#f2f2f2' }]}>
-      <TypeIcon type={p.type} bad={p.dead ? 'ad' : undefined} size={Math.round(THUMB_W * 0.55)} color={p.dead ? 'rgba(255,255,255,0.7)' : '#1a1030'} strokeWidth={2.4} />
     </View>
   );
 }
@@ -107,7 +90,6 @@ export function HandTracker({
   size,
   value,
   scoredIds,
-  chipsRef,
   last,
 }: {
   pot: Pot | undefined;
@@ -117,8 +99,6 @@ export function HandTracker({
   value: HandScore | null;
   /** post ids that left in a hand that scored (they don't fall) */
   scoredIds: Set<string>;
-  /** the cards' box (the scoring moment starts there) */
-  chipsRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
   /** the hand as last drawn, kept by the screen: every post has its own strip, and a bad post changes the hand as it comes */
   last?: React.RefObject<ChainPost[]>;
 }) {
@@ -138,7 +118,7 @@ export function HandTracker({
   const [first] = useState(() => new Set(prev.current.map((p) => p.id)));
   return (
     <View style={styles.wrap} pointerEvents="none" testID="hand-tracker">
-      <View style={{ width: placeX(size) - GAP, height: THUMB_H + 6 }} ref={chipsRef} collapsable={false}>
+      <View style={{ width: placeX(size) - GAP, height: THUMB_H + 6 }}>
         {Array.from({ length: size }, (_, i) => (
           <View key={i} style={[styles.slot, styles.empty, { left: placeX(i), width: THUMB_W, height: THUMB_H, borderRadius: THUMB_W * 0.2 }]} testID="hand-place" />
         ))}
@@ -169,7 +149,7 @@ const styles = StyleSheet.create({
   slot: { position: 'absolute', top: 0 },
   card: { overflow: 'hidden', borderWidth: 2, borderColor: '#fff', backgroundColor: '#222', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  heart: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  layers: { position: 'absolute', top: -2, left: -2, width: THUMB_W, height: THUMB_H },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.55)', backgroundColor: 'rgba(0,0,0,0.22)' },
   line: { height: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   lineText: { color: '#fff', fontSize: 14 },

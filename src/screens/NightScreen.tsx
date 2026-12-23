@@ -31,8 +31,8 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, potNow, projectedTotal, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
-import { NightResult, SaveData } from '../game/types';
+import { applyObjectWhy, describePlayable, potNow, projectedTotal, skipsBlocked, skipsLeft, undecided, upcomingPosts } from '../game/engine';
+import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
@@ -73,6 +73,15 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
     </View>
   );
 }
+
+/** a post flying into the save button, or out of it: how long, and how wide it is there */
+const FLY_MS = 420;
+const FLY_W = 26;
+/**
+ * `save`: the post that was at `slot` shrinks into the save button while the next one scrolls in. `back`: a saved post
+ * grows out of it, over the post on screen, which scrolls out of the way (back in the feed once it's there).
+ */
+type Flight = { kind: 'save'; slot: number } | { kind: 'back'; post: Post };
 
 const haptic = (fn: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
@@ -182,10 +191,34 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     }
     return v;
   };
+  // a post going into the save button (0 = full screen, 1 = in it). `pin` 1: it no longer moves with the feed
+  const flyTo = useRef({ x: new Animated.Value(0), y: new Animated.Value(0) }).current;
+  const flightOf = (y: Animated.WithAnimatedValue<number> | null) => {
+    const t = new Animated.Value(y ? 0 : 1);
+    const pin = new Animated.Value(0);
+    const own = Animated.multiply(t, flyTo.y);
+    const translateY = y ? Animated.add(Animated.multiply(y as Animated.AnimatedAddition, Animated.subtract(1, pin)), own) : own;
+    const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, FLY_W / W] });
+    const opacity = t.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] });
+    return { t, pin, style: { opacity, transform: [{ translateX: Animated.multiply(t, flyTo.x) }, { translateY }, { scale }] } };
+  };
+  const slots = useRef(new Map<number, ReturnType<typeof flightOf>>()).current;
+  const slotFor = (index: number) => {
+    let v = slots.get(index);
+    if (!v) slots.set(index, (v = flightOf(yFor(index))));
+    return v;
+  };
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const inFlight = useRef(false);
+  /** the slot of the post flying into the save button (a ref: known in the very render the feed moves on, so it never blinks out) */
+  const leaving = useRef<number | null>(null);
+  const backFly = useRef<ReturnType<typeof flightOf> | null>(null);
+  /** where the save button's icon is on a post (PostCard keeps it) */
+  const saveAt = useRef({ x: W - 32, y: H - 150 });
   const busy = useRef(false);
   // a hand scoring holds the feed still (no swiping on, no looking away) until its moment has landed
   const scoring = useRef(false);
-  const canSwipe = () => !A().isPaused() && !busy.current && !scoring.current && !isPagerScrollLocked();
+  const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !isPagerScrollLocked();
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
@@ -208,8 +241,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   useLayoutEffect(() => {
     busy.current = false;
     // forget positions of slots that are gone
-    for (const k of cardY.keys()) if (k < night.index - 1) cardY.delete(k);
-  }, [night.index, cardY]);
+    for (const k of cardY.keys()) if (k < night.index - 1) cardY.delete(k), slots.delete(k);
+  }, [night.index, cardY, slots]);
 
   // vertical drag = next post (captured, so it wins over anything inside the feed, but not the top bar); horizontal swipe = look around
   // (not captured: a row's own swipe still wins)
@@ -220,15 +253,13 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [rootAt, setRootAt] = useState({ x: 0, y: 0 });
   // ---- Seen hands: each scored hand plays its moment (queued); its 🧠 shows in the HUD once it lands ----
-  const trackerRef = useRef<React.ComponentRef<typeof View>>(null);
   const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
   const [handQ, setHandQ] = useState<HandScore[]>([]);
   scoring.current = handQ.length > 0;
   const [handPulse, setHandPulse] = useState(0);
   const handsSeen = useRef<number | null>(null);
-  const [handFrom, setHandFrom] = useState<Point>({ x: 18, y: 160 });
   const [handTo, setHandTo] = useState<Point>({ x: 40, y: 20 });
-  // your bar (friends, objects): the cash out leaves its strip lit, so its friends bounce in it as they fire
+  // your bar (friends, objects): Clickbait's shuffle leaves its strip lit
   const loadoutRef = useRef<React.ComponentRef<typeof View>>(null);
   const [handLit, setHandLit] = useState<{ top: number; bottom: number } | undefined>(undefined);
   const outroWaiting = useRef(false);
@@ -383,7 +414,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const postActions = useMemo(
     () => ({
       like: () => A().like(),
-      save: () => A().toggleSave(),
+      save: () => saveNow.current(),
       options: () => A().open('options'),
       feed: () => A().open('feed'),
     }),
@@ -397,22 +428,71 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   );
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
-    () => ({ hands: night.handsLeft, saves: ctx.b.start.saves - (night.saved?.length ?? 0), saved: night.saved?.length ?? 0 }),
-    [night.handsLeft, night.saved, ctx],
+    // likes left: the places still open in tonight's hands (an Ad in your hand takes one too)
+    () => ({ likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: ctx.b.start.saves - (night.saved?.length ?? 0), saved: night.saved?.length ?? 0, noSave: !!night.exLikes }),
+    [night.handsLeft, night.pot, night.saved, night.exLikes, ctx],
   );
-  const skips = { left: skipsLeft(ctx, night), rage: skipsBlocked(night) ? Math.min(ctx.b.badPosts.rageBaitPosts, night.rageUntil! - night.seenCount + 1) : undefined };
+  const skips = { left: skipsLeft(ctx, night), forced: night.exLikes ? { by: 'ex' as const, n: night.exLikes } : skipsBlocked(night) ? { by: 'ragebait' as const, n: Math.min(ctx.b.badPosts.rageBaitPosts, night.rageUntil! - night.seenCount + 1) } : undefined };
   // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
   const handValue = useMemo(() => (ctx.b.hand.showValue ? potNow(ctx, night) : null), [ctx, night]);
   const lastHand = useRef<ChainPost[]>(night.pot?.posts ?? []);
-  // a saved post back into the feed: it's on screen now (after one you had already decided on: the feed slides to it)
-  const putBack = (i: number) => {
-    if (!canSwipe()) return;
-    const was = A().night.index;
-    A().putBack(i);
-    if (A().night.index === was) return;
-    busy.current = true;
-    Animated.timing(scroll, { toValue: base(), duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => (busy.current = false));
+  /** the feed scrolls to `scrollTo` while `f` flies between full screen and the save button */
+  const fly = (f: ReturnType<typeof flightOf>, to: 0 | 1, scrollTo: number, done: () => void) => {
+    const o = { duration: FLY_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true };
+    Animated.parallel([Animated.timing(f.t, { toValue: to, ...o }), Animated.timing(scroll, { toValue: scrollTo, ...o })]).start(done);
   };
+  const startFlight = (f: Flight) => {
+    inFlight.current = true;
+    flyTo.x.setValue(saveAt.current.x - W / 2);
+    flyTo.y.setValue(saveAt.current.y - H / 2);
+    setFlight(f);
+  };
+  const endFlight = () => {
+    inFlight.current = false;
+    leaving.current = null;
+    setFlight(null);
+  };
+  // save the post on screen: on to the next one, as it shrinks into the save button
+  const saveNow = useRef(() => {});
+  saveNow.current = () => {
+    if (!canSwipe()) return;
+    const slot = A().night.index;
+    A().toggleSave();
+    if (!A().night.posts[slot].saved) return;
+    slotFor(slot).pin.setValue(1);
+    leaving.current = slot;
+    startFlight({ kind: 'save', slot });
+    if (A().swipe()) return;
+    // nowhere to go: it stays on screen, saved
+    slotFor(slot).pin.setValue(0);
+    endFlight();
+  };
+  // a saved post back into the feed: it grows out of the save button. The post on screen goes down, where it comes next
+  // (one you had already decided on goes up: it's behind you)
+  const putBack = (i: number) => {
+    const post = A().night.saved?.[i];
+    if (!post || !canSwipe()) return;
+    const { posts, index } = A().night;
+    if (posts[index].id === post.id) return A().putBack(i);
+    backFly.current = flightOf(null);
+    startFlight({ kind: 'back', post: { ...post, saved: undefined } });
+  };
+  // (it starts once the flying post is on screen)
+  useEffect(() => {
+    if (!flight) return;
+    if (flight.kind === 'save') return fly(slotFor(flight.slot), 1, base(), endFlight);
+    const goesDown = undecided(A().night.posts[A().night.index]);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    fly(backFly.current!, 0, base() + (goesDown ? H : -H), () => {
+      const at = (A().night.saved ?? []).findIndex((x) => x.id === flight.post.id);
+      if (at >= 0) A().putBack(at);
+      scroll.setValue(base());
+      // it stays on top a moment more, while the same post is drawn in the feed under it
+      t = setTimeout(endFlight, 120);
+    });
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flight]);
   // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
@@ -427,13 +507,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     handsSeen.current = all.length;
     setHandQ((q) => [...q, ...fresh]);
   }, [night.hands]);
-  // where the moment starts (the tracker's chips) and where its total flies (the 🧠 counter), in this screen
+  // where its total flies (the 🧠 counter), in this screen
   const headHand = handQ[0];
-  // the tracker sits at the same place on every post: measured once the post on screen has settled
-  useEffect(() => {
-    const t = setTimeout(() => trackerRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandFrom({ x: x - rootAt.x, y: y - rootAt.y })), 420);
-    return () => clearTimeout(t);
-  }, [night.index, phase, rootAt]);
   useEffect(() => {
     if (!headHand) return;
     earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
@@ -508,19 +583,22 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     if (!A().applyObject(i)) setReveal(null);
   };
 
-  const card = (p: typeof current, role: 'current' | 'next') =>
+  const hand = () => <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} last={lastHand} />;
+  /** `leaving`: just saved, on its way into the save button */
+  const card = (p: typeof current, role: 'current' | 'next' | 'leaving') =>
     p && (
       <Animated.View
         // keyed by slot (not post id): each slot keeps its own native-driven position for its whole life
         key={`slot-${p.index}`}
-        style={[StyleSheet.absoluteFill, { transform: [{ translateY: yFor(p.index) }] }]}
-        pointerEvents={role === 'current' ? 'auto' : 'none'}
+        style={[StyleSheet.absoluteFill, slotFor(p.index).style, role === 'leaving' && styles.flying]}
+        pointerEvents={role === 'current' && !flight ? 'auto' : 'none'}
+        testID={role === 'leaving' ? 'post-saving' : undefined}
       >
         {role === 'next' ? (
           // The upcoming post stays hidden until you actually land on it (no peeking by half-swiping).
           <NextPlaceholder width={W} height={H} topOffset={topOffset} />
         ) : (
-          <View ref={postFace} collapsable={false} style={StyleSheet.absoluteFill}>
+          <View ref={role === 'current' ? postFace : undefined} collapsable={false} style={StyleSheet.absoluteFill}>
           <PostCard
             key={p.id}
             post={p}
@@ -533,14 +611,15 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             counts={counts}
             onLike={postActions.like}
             onSave={postActions.save}
+            saveAt={saveAt}
             saved={role === 'current' && night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
-            handSlot={role === 'current' ? () => <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} chipsRef={trackerRef} last={lastHand} /> : undefined}
+            handSlot={role === 'current' ? hand : undefined}
             onOptions={postActions.options}
             onFeed={postActions.feed}
             feedCount={feedCount}
             onPlay={p.playable ? () => A().play() : undefined}
           />
-          {reveal && <RevealLayer key={reveal.key} image={reveal.image} mode={reveal.mode} width={W} height={H} duration={900} onDone={() => setReveal((r) => (r?.key === reveal.key ? null : r))} />}
+          {role === 'current' && reveal && <RevealLayer key={reveal.key} image={reveal.image} mode={reveal.mode} width={W} height={H} duration={900} onDone={() => setReveal((r) => (r?.key === reveal.key ? null : r))} />}
           </View>
         )}
       </Animated.View>
@@ -562,6 +641,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
+          {leaving.current !== null && leaving.current < night.index && card(night.posts[leaving.current], 'leaving')}
+          {flight?.kind === 'back' && (
+            <Animated.View style={[StyleSheet.absoluteFill, backFly.current!.style, styles.flying]} pointerEvents="none" testID="post-returning">
+              <PostCard post={flight.post} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} onSave={postActions.save} handSlot={hand} onOptions={postActions.options} onFeed={postActions.feed} feedCount={feedCount} />
+            </Animated.View>
+          )}
           {/* Your eyes, not the phone: only while the phone is your whole view */}
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
@@ -586,10 +671,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       </BedroomStage>
       {/* a pot cashing out (over the stage, so the last like's cash out shows during the outro too) */}
       <HandScoreLayer
-        look="strips"
         friends={save.friends}
         queue={handQ}
-        from={handFrom}
         to={handTo}
         lit={handLit}
         screenW={W}
@@ -723,6 +806,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 const styles = StyleSheet.create({
   practicePill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111', borderRadius: 12, borderWidth: 1.5, borderColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 5 },
   practiceText: { color: colors.dopamine, fontWeight: '900', fontSize: 12, letterSpacing: 1 },
+  /** a post on its way into the save button, or out of it: a card */
+  flying: { borderRadius: 46, overflow: 'hidden' },
   root: { flex: 1, backgroundColor: '#000', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   endTitle: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 12 },

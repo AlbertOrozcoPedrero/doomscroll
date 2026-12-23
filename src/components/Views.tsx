@@ -10,7 +10,7 @@ import { getBalance } from '../game/balance';
 import { rarityBonus } from '../game/deck';
 import { Rarity } from '../game/types';
 import { Brain, Icon, IconName } from './Icons';
-import { colors } from '../theme';
+import { colors, SCORE_BLUE, SCORE_RED } from '../theme';
 import { RarityIcon } from './PostLook';
 
 export const VIEWS_COLOR: Record<Rarity, string> = { common: '#ffffff', rare: colors.gold, trending: '#4fd1ff', viral: '#ff4dd2' };
@@ -19,7 +19,8 @@ const NAME: Record<Rarity, string> = { common: 'Common', rare: 'Hyped', trending
 /** What the rarity adds in the pot: "+10 dopamine", "+2 Rush", "×2 Rush" */
 export const editionBonus = (rarity: Rarity) => rarityBonus(rarity, getBalance());
 
-/** On the post, above the like heart: the edition's icon glowing in its colour, and its bonus. Nothing on a plain post */
+/** On the post, above the like heart: the edition's icon glowing in its colour, and its bonus as the
+ *  scoring shows it: only the number, blue (dopamine) or red (Rush). Nothing on a plain post */
 export function ViewsMeter({ rarity, testID = 'views-meter' }: { rarity: Rarity; testID?: string }) {
   if (rarity === 'common') return null;
   const c = VIEWS_COLOR[rarity];
@@ -29,11 +30,10 @@ export function ViewsMeter({ rarity, testID = 'views-meter' }: { rarity: Rarity;
       <View style={[styles.glow, { shadowColor: c }]}>
         <RarityIcon rarity={rarity} size={40} testID={`${testID}-${rarity}`} />
       </View>
-      <View style={[styles.bonus, { backgroundColor: c }]} testID={`${testID}-bonus`}>
+      <View style={[styles.bonus, { backgroundColor: rarity === 'rare' ? SCORE_BLUE : SCORE_RED }]} testID={`${testID}-bonus`}>
         <Text style={styles.bonusText} numberOfLines={1}>
-          {editionBonus(rarity)}
+          {editionBonus(rarity).split(' ')[0]}
         </Text>
-        <Brain size={13} />
       </View>
     </View>
   );
@@ -61,8 +61,8 @@ export function ViewsLine({ rarity, bonus = false, testID }: { rarity: Rarity; b
 const styles = StyleSheet.create({
   meter: { alignItems: 'center' },
   glow: { borderRadius: 20, shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
-  bonus: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 7, paddingHorizontal: 5, paddingVertical: 1 },
-  bonusText: { color: '#1a1426', fontSize: 11, fontWeight: '900' },
+  bonus: { marginTop: 4, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 1 },
+  bonusText: { color: '#fff', fontSize: 14, fontWeight: '900' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   lineText: { fontSize: 13, fontWeight: '900' },
 });

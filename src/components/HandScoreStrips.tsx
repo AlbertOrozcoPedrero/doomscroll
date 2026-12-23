@@ -1,5 +1,5 @@
 /**
- * A scoring hand as two manga strips (HandScoreLayer `look="strips"`: the nights and the menu's random hand): your
+ * A scoring hand as two manga strips (HandScoreLayer plays it: the nights and the menu's random hand): your
  * friends on top, the hand's posts at the bottom, the score between them.
  *   1. the friends' avatars grow out of your bar into tall panels: the ones this hand sets off big and in colour, the
  *      rest small and black and white; the posts come up from below
@@ -15,16 +15,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardStep, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
 import { FRIEND_MAP } from '../game/friends';
-import { short } from '../theme';
+import { SCORE_BLUE as BLUE, SCORE_RED as RED, short } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
 import { FONT, OutlinedText } from './AnimeText';
 import { FRIEND_ART } from './friendArt.generated';
 import { suitColor } from './HandChips';
 import { Brain, TypeIcon } from './Icons';
 import { Pic } from './Pic';
-import { LayerIcons } from './PostLook';
+import { FilterLayer, FRAME, LayerIcons } from './PostLook';
+import { LinearGradient } from 'expo-linear-gradient';
 import { girlSpeaks, holdFactor, MomentProps, Point, RANK_COLOR, Speaker, useScoringSpeed, useSlowHold } from './HandScoreLayer';
-import { SpeakerLook } from './HandScoreLooks';
+import { SpeakerLook } from './HandScoreSpeaker';
 
 const T = { enter: 1100, stagger: 200, stamp: 900, settle: 850, look: 500, open: 800, pop: 760, read: 340, fly: 680, landed: 260, gap: 1000, crash: 850, total: 1300, hold: 2000, leave: 1500 };
 /** a big combo speeds up: it starts at its own pace, each number landed adds this much, up to a top speed */
@@ -32,8 +33,6 @@ const QUICKEN = 0.12;
 const TOP_SPEED = 3.5;
 const EDGE = 9;
 const GAP = 5;
-const BLUE = '#1f8bff';
-const RED = '#ff3b55';
 
 type Box = { x: number; w: number; h: number; y: number; r: number; dark: number };
 type Panel = { [K in keyof Box]: Animated.Value };
@@ -346,23 +345,35 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
         {hand.postIds.map((id, k) => {
           const art = artOf(id);
           const layers = hand.postLayers?.[k];
+          // its rarity's frame, in the white border's place
+          const frame = layers?.rarity && layers.rarity !== 'common' ? FRAME[layers.rarity].colors : undefined;
+          const picW = Math.max(L.openCard, L.cardH * 0.67);
           return (
             <Animated.View key={id} style={[s.shadow, box(cardP[k]), { transform: juice(v.cards[k]) }]} testID={`hand-score-card-${k}`}>
-              <Animated.View style={[s.panel, { borderRadius: cardP[k].r, backgroundColor: suitColor(typeOf[k]) }]}>
+              <Animated.View style={[s.panel, { borderRadius: cardP[k].r, backgroundColor: suitColor(typeOf[k]) }, frame && s.framed]}>
+                {frame && <LinearGradient colors={frame as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} testID={`hand-score-frame-${layers!.rarity}`} />}
+                <View style={[frame ? s.inFrame : StyleSheet.absoluteFill, { backgroundColor: suitColor(typeOf[k]) }]}>
                 {art ? (
                   <View style={s.wideMid}>
-                    <Pic source={art} style={{ width: Math.max(L.openCard, L.cardH * 0.67), height: '100%' }} />
+                    {/* (its own box: the filter blends with the picture only) */}
+                    <View style={{ width: picW, height: '100%', overflow: 'hidden' }}>
+                      <Pic source={art} style={{ width: '100%', height: '100%' }} />
+                      <FilterLayer filter={layers?.filter} art={art} width={picW} height={L.cardH} badge={false} />
+                    </View>
                   </View>
                 ) : (
                   <View style={[StyleSheet.absoluteFill, s.mid]}>
                     <TypeIcon type={typeOf[k]} size={30} color="#fff" strokeWidth={2.4} />
                   </View>
                 )}
+                </View>
                 <Animated.View style={[StyleSheet.absoluteFill, s.shade, { opacity: cardP[k].dark }]} />
                 <LayerIcons
                   card={{ type: typeOf[k], rarity: layers?.rarity ?? 'common', filter: layers?.filter, seal: layers?.seal }}
                   size={24}
                   top
+                  column
+                  testID={`hand-score-icons-${k}`}
                   shake={shaking?.k === k ? { layer: shaking.layer, v: v.layer } : undefined}
                 />
               </Animated.View>
@@ -448,6 +459,8 @@ const s = StyleSheet.create({
   across: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   shadow: { position: 'absolute', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 4 } },
   panel: { flex: 1, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', backgroundColor: '#222' },
+  framed: { borderWidth: 0 },
+  inFrame: { position: 'absolute', top: 5, left: 5, right: 5, bottom: 5, borderRadius: 8, overflow: 'hidden' },
   firing: { borderColor: '#ffd23f' },
   // the picture keeps its size and its middle as the panel opens and squeezes
   wideMid: { position: 'absolute', top: 0, bottom: 0, left: -300, right: -300, alignItems: 'center' },

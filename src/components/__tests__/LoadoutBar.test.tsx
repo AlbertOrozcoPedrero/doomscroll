@@ -11,11 +11,11 @@ const measured = () => act(async () => void jest.advanceTimersByTime(100));
 it('friends, then objects, in one line: then each group\'s dashed empty slots', async () => {
   await render(<LoadoutBar friends={['viral.like.2', 'pets.seen.4', 'gone.seen.1']} objects={['make.viral', 'make.gone']} />);
   expect(MAX_FRIENDS).toBe(6);
-  expect(screen.getByTestId('friend-viral.like.2')).toHaveTextContent('🌋');
+  expect(screen.getByTestId('item-pic-viral.like.2')).toBeTruthy();
   expect(screen.getByLabelText('@pets.seen.4')).toBeTruthy();
   expect(screen.queryByTestId('friend-gone.seen.1')).toBeNull();
   expect(screen.getAllByTestId(/^friend-slot-\d$/)).toHaveLength(4);
-  expect(screen.getByTestId('object-0')).toHaveTextContent('💥');
+  expect(screen.getByTestId('item-pic-make.viral')).toBeTruthy();
   expect(screen.getAllByTestId(/^object-slot-\d$/)).toHaveLength(1);
 });
 

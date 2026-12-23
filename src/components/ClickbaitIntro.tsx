@@ -12,7 +12,6 @@ import { holdFactor, Lit } from './HandScoreLayer';
 
 /** its stages, in ms at speed 1 */
 export const CLICKBAIT_T = { dim: 260, banner: 650, drop: 380, shuffle: 700, burn: 1000, close: 420, hold: 250 };
-export const clickbaitIntroMs = (h: Pick<HandScore, 'clickbait'>) => (h.clickbait ? Object.values(CLICKBAIT_T).reduce((a, b) => a + b, 0) : 0);
 
 const GAP = 8;
 

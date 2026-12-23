@@ -40,8 +40,8 @@ interface Props {
   /** your clout (held since the shop); what the night has paid so far shows next to it */
   clout?: number;
   night: NightState;
-  /** posts you can still scroll past; Rage bait: `rage`, how many posts you can't skip */
-  skips?: { left: number; rage?: number };
+  /** posts you can still scroll past; `forced`: Rage bait (posts you can't skip) or Your ex (posts you must like), and how many */
+  skips?: { left: number; forced?: { by: 'ragebait' | 'ex'; n: number } };
   topInset: number;
   /** the HUD's real height (status bar, sleep bar, title): posts start below it */
   onHeight?: (h: number) => void;
@@ -51,7 +51,7 @@ interface Props {
   pulse?: number;
   /** the dopamine counter's view (the scoring moment's total flies into it) */
   earnedRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
-  /** the bar (friends and objects): a cash out leaves it lit, over its dim */
+  /** the bar (friends and objects): Clickbait's shuffle leaves it lit, over its dim */
   loadoutRef?: React.RefObject<React.ComponentRef<typeof View> | null>;
 }
 
@@ -121,11 +121,11 @@ export function Hud({ night, skips, friends, onMoveFriend = moveInRun, objects, 
             <Icon name={sleepFace(night.sleepiness)} size={18} color="#fff" />
           </View>
         </View>
-        {/* skips left; Rage bait: its icon and for how many posts you can't skip */}
+        {/* skips left; Rage bait or Your ex: its icon and for how many posts */}
         {skips && (
-          <View style={[styles.skips, !!skips.rage && styles.skipsRage]} testID={skips.rage ? 'hud-rage' : 'hud-skips'}>
-            {!!skips.rage && <TypeIcon type="ads" bad="ragebait" size={13} strokeWidth={2.6} />}
-            <Text style={styles.skipsText}>{skips.rage || skips.left}</Text>
+          <View style={[styles.skips, skips.forced && styles.skipsRage]} testID={skips.forced ? (skips.forced.by === 'ex' ? 'hud-ex' : 'hud-rage') : 'hud-skips'}>
+            {skips.forced && <TypeIcon type="ads" bad={skips.forced.by} size={13} strokeWidth={2.6} />}
+            <Text style={styles.skipsText}>{skips.forced?.n ?? skips.left}</Text>
           </View>
         )}
       </View>

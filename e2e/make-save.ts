@@ -2,7 +2,8 @@
 //   (none)        a ready-to-shop day-2 save
 //   shop          + 200 clout (the shop's own offers and packs)
 //   boost-pack    + an open Boost Pack (2 picks): Pets Seen, Food Like, Travel Seen
-//   hands         a feed of only pets and food (no ads): Seen hands come often (Doubles, Fulls, Pokers)
+//   hands         a feed of only pets and food (no ads), with a friend who fires on pets and one who never does here;
+//                 day 4: one hand doesn't reach the target, so the night goes on after it
 import { newSave } from '../src/game/economy';
 import { describeChoice, ensureShop, PACK_MAP } from '../src/game/shop';
 import { startingDeck } from '../src/game/deck';
@@ -18,6 +19,6 @@ const withPack = (packId: string, keys: string[], picks: number): SaveData => {
 const out =
   variant === 'shop' ? ensureShop({ ...base, clout: 200 })
   : variant === 'boost-pack' ? withPack('category-viral', ['pets:see', 'food:like', 'travel:see'], 2)
-  : variant === 'hands' ? ensureShop({ ...base, deck: startingDeck(11).filter((c) => c.type === 'pets' || c.type === 'food') })
+  : variant === 'hands' ? ensureShop({ ...base, day: 4, friends: ['pets.seen.4', 'travel.seen.4'], deck: startingDeck(11).filter((c) => c.type === 'pets' || c.type === 'food') })
   : base;
 console.log(JSON.stringify(out));

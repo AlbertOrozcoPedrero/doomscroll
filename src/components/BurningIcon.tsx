@@ -20,7 +20,7 @@ import { RevealLayer } from './RevealLayer';
 
 /** Its look: the disc's colours, its ring, the line icon (24 grid) and its ink, or a filter's drawn glyph */
 function lookOf(part: LayerPart | 'like'): { bg?: string[]; ring?: string; icon?: IconName; ink: string; stroke: number; glyph?: FilterId; fill?: string } | null {
-  // a like's heart: filled, with a white outline (as LikeBadge)
+  // a like's heart: filled, with a white outline
   if (part === 'like') return { icon: 'heart', ink: '#fff', stroke: 1.6 * 2.4, fill: ICON_COLOR.heart };
   if (part.layer === 'rarity' && part.id in FRAME) {
     const f = FRAME[part.id as Exclude<Rarity, 'common'>];
@@ -65,7 +65,7 @@ export function BurningIcon({ part, size, burning, burnMs, growMs = GROW_MS }: {
   }, [burnNow, image, burnMs, fade]);
   if (!look) return null;
   // the line icon: 24 grid → about 58% of the disc, centred
-  // (a heart fills it, as LikeBadge)
+  // (a heart fills it)
   const g = (size * (part === 'like' ? 1 : 0.58)) / 24;
   const off = c - 12 * g;
   // (drawn at 2×: sharp on a phone)

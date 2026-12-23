@@ -37,12 +37,14 @@ module.exports = {
     await p.gone('look-around');
     check('swiping back → back to the feed', true);
 
-    // like: spends a like; its 🧠 waits for a hand (Seen / Like pay only inside a hand)
-    const likes0 = await p.text('like-button');
+    // like: the post goes into the hand; no hand is used up and nothing is earned until 5 fill it
+    const hands0 = await p.text('like-button');
     const earned0 = await p.text('hud-earned');
+    const inHand = () => page.locator(sel('hand-card-^')).count();
+    const cards0 = await inHand();
     await page.locator(sel('like-button')).last().click();
-    await page.waitForFunction(([s, v]) => document.querySelectorAll(s)[document.querySelectorAll(s).length - 1]?.innerText.trim() !== v, [sel('like-button'), likes0], { timeout: 3000 }).catch(() => {});
-    check('a like spends a like (its 🧠 waits for a hand)', (await p.text('like-button')) !== likes0 && (await p.text('hud-earned')) === earned0);
+    await p.waitFor('hand-card-^', 3000).catch(() => {});
+    check('a like puts the post in the hand (its 🧠 waits until the hand is full)', cards0 === 0 && (await inHand()) === 1 && (await p.text('like-button')) === hands0 && (await p.text('hud-earned')) === earned0);
 
     // options → main menu → cancel, then swiping still works
     await p.tap('options-button');
@@ -63,22 +65,22 @@ module.exports = {
     }, before, { timeout: 3000 }).catch(() => {});
     check('swiping still works after the modals', (await onScreen()) > before);
 
-    // Seen hands: the chain tracker is always there under the bar
-    check('the photo strip shows on the post', await p.has('hand-tracker'));
+    // the hand's strip is always there under the bar
+    check('the hand\'s strip shows on the post', await p.has('hand-tracker'));
     // scroll (liking on the way) until the night ends by itself; a hand scores on the way
     let handSeen = false;
     for (let i = 0; i < 300 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {
       if (i % 2 === 0) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(100);
-      if (!handSeen && ((await p.has('hand-score')) || (await p.has('hand-now')))) handSeen = true;
+      if (!handSeen && (await p.has('hand-score'))) handSeen = true;
     }
     // (the summary waits for the hands the night's end scored to play)
     if (!(await p.has('game-over'))) await p.waitFor('wake-button', 15000).catch(() => {});
     check('the night ends (end card with Wake up)', await p.has('wake-button'));
     await p.tap('wake-button');
     await p.waitFor('morning-intro');
-    check('Seen hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
+    check('hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
     await p.waitFor('morning-intro');
     check('morning wake-up plays', true);
     await p.skipTo('friend-shop');

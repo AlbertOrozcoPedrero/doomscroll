@@ -12,6 +12,7 @@ import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { StreakBadge } from './StreakFire';
+import { BadBanner } from './BadBanner';
 import { UpcomingStrip } from './UpcomingStrip';
 import { FILTERS, isWild, SEALS } from '../game/deck';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
@@ -27,10 +28,12 @@ import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
 
 export interface Counts {
-  /** hands you can still score tonight (the one you're filling included) */
-  hands: number;
+  /** likes left tonight: 5 per hand, going down with each one */
+  likes: number;
   /** saves left */
   saves: number;
+  /** Your ex: no saving now */
+  noSave?: boolean;
   /** posts saved now */
   saved: number;
 }
@@ -44,6 +47,8 @@ interface Props {
   counts: Counts;
   onLike: () => void;
   onSave?: () => void;
+  /** where the save button's icon is on the card (kept here): saved posts fly into it and out of it */
+  saveAt?: React.RefObject<{ x: number; y: number }>;
   /** Your saved posts, in a popover when the save button is held (none saved: undefined). `close` closes it */
   saved?: (close: () => void) => React.ReactNode;
   /** Bento layout: the 'what's active' button under the Seen box (only on the post on screen) */
@@ -195,11 +200,17 @@ function PostCardBase(p: Props) {
   // the save button held: your saved posts, in a popover over it
   const saveRef = useRef<ViewRef>(null);
   const saveSize = useRef({ w: RAIL_W, h: 48 });
+  const saveY = useRef<{ rail?: number; button?: number }>({});
+  const saveMoved = (y: { rail?: number; button?: number }) => {
+    const { rail, button } = Object.assign(saveY.current, y);
+    // (15: half the icon)
+    if (p.saveAt && rail !== undefined && button !== undefined) p.saveAt.current = { x: width - 8 - RAIL_W / 2, y: rail + button + 15 };
+  };
   const [savesAt, setSavesAt] = useState<Anchor | null>(null);
   const closeSaves = () => setSavesAt(null);
 
   // like: once
-  const canLike = interactive && !post.liked && !post.skipped && counts.hands > 0;
+  const canLike = interactive && !post.liked && !post.skipped && counts.likes > 0;
 
   const like = (at: { x: number; y: number } | null = null) => {
     if (!canLike) return;
@@ -320,6 +331,12 @@ function PostCardBase(p: Props) {
           {p.handSlot(width - 2 * (RAIL_W + 8))}
         </View>
       )}
+      {/* a bad post: what it does, under your hand */}
+      {post.bad && (
+        <View style={[styles.badLayer, { top: topOffset + 112 }]} pointerEvents="none">
+          <BadBanner bad={post.bad} width={width} />
+        </View>
+      )}
       {!!p.upcoming?.length && (
         <View style={[styles.nextLayer, { bottom: bottomInset + 46 }]} pointerEvents="none">
           <UpcomingStrip posts={p.upcoming} />
@@ -422,20 +439,20 @@ function PostCardBase(p: Props) {
 
 
       {/* Right column: like (per-night), your feed, then options. */}
-      <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => setRailTop(e.nativeEvent.layout.y)}>
+      <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => (setRailTop(e.nativeEvent.layout.y), saveMoved({ rail: e.nativeEvent.layout.y }))}>
         {/* its edition (Rare / Trending / Viral): a glowing eye and its bonus, above the heart; not a button */}
         {!promo && <ViewsMeter rarity={post.rarity} />}
         {interactive && (
           <>
             <View>
-              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.hands} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
+              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
             </View>
           </>
         )}
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
-          <View ref={saveRef} onLayout={(e) => (saveSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={`${counts.saved}/${counts.saved + counts.saves}`} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} label="Save" testID="save-button" />
+          <View ref={saveRef} onLayout={(e) => ((saveSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }), saveMoved({ button: e.nativeEvent.layout.y }))}>
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={`${counts.saved}/${counts.saved + counts.saves}`} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} label="Save" testID="save-button" />
           </View>
         )}
         {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
@@ -583,6 +600,7 @@ const styles = StyleSheet.create({
   handle: { color: '#fff', fontWeight: '800', fontSize: 15, flexShrink: 1, ...shadow },
   caption: { color: '#fff', fontSize: 14, ...shadow },
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
+  badLayer: { position: 'absolute', left: 0, right: 0 },
   nextLayer: { position: 'absolute', right: RAIL_W + 18 },
   handLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

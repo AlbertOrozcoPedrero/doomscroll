@@ -24,3 +24,20 @@ export const FRIEND_ART: Record<string, { on: number; off: number }> = {
   'duet.seen.10': { on: require('../../assets/friend-panels/duet.seen.10.webp'), off: require('../../assets/friend-panels/duet.seen.10.off.webp') },
   'duet.like.2': { on: require('../../assets/friend-panels/duet.rush.2.webp'), off: require('../../assets/friend-panels/duet.rush.2.off.webp') },
 };
+/** an object's picture by alias */
+export const OBJECT_ART: Record<string, number> = {
+  'make.hyped': require('../../assets/object-panels/make.hyped.webp'),
+  'make.trending': require('../../assets/object-panels/make.trending.webp'),
+  'make.viral': require('../../assets/object-panels/make.viral.webp'),
+  'make.relatable': require('../../assets/object-panels/make.relatable.webp'),
+  'make.motivation': require('../../assets/object-panels/make.motivation.webp'),
+  'make.duet': require('../../assets/object-panels/make.duet.webp'),
+  'make.bw': require('../../assets/object-panels/make.bw.webp'),
+  'make.sparkle': require('../../assets/object-panels/make.sparkle.webp'),
+  'make.goldhour': require('../../assets/object-panels/make.goldhour.webp'),
+  'make.pets': require('../../assets/object-panels/make.pets.webp'),
+  'make.fitness': require('../../assets/object-panels/make.fitness.webp'),
+  'make.food': require('../../assets/object-panels/make.food.webp'),
+  'make.travel': require('../../assets/object-panels/make.travel.webp'),
+  'make.delete': require('../../assets/object-panels/make.delete.webp'),
+};

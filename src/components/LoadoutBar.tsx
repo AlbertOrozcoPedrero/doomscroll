@@ -9,8 +9,6 @@
  *            Bar order is the order friends fire in (left to right).
  *   sell     where selling is allowed (the shop), drag one down off the bar: "Sell +N" shows, letting go sells it
  *   fires    when a friend fires in a hand's scoring, its avatar bounces and glows (state/friendPulse)
- *
- * Pictures are emoji stand-ins for now (friends.ts / objects.ts `placeholderArt`).
  */
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -19,6 +17,7 @@ import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
 import { OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { useFriendPulse } from '../state/friendPulse';
 import { RichText } from './Chips';
+import { ItemPic } from './ItemPic';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 
 export const MAX_FRIENDS = BASE.friends.slots;
@@ -47,12 +46,12 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
 export const isSellDrop = (dy: number) => dy > SELL_DY;
 
 /** The tooltip for a friend or an object, everywhere: its picture, its name, what it does (and any actions) */
-export function ItemTip({ emoji, title, text, children, testID, bare }: { emoji: string; title: string; text: string; children?: ReactNode; testID?: string; bare?: boolean }) {
+export function ItemTip({ id, title, text, children, testID, bare }: { /** the friend's or object's alias: its picture */ id: string; title: string; text: string; children?: ReactNode; testID?: string; bare?: boolean }) {
   return (
     // (`bare`: inside a Popover, which draws its own box)
     <View style={[styles.tip, bare && styles.tipBare]} testID={testID}>
       <View style={styles.tipTop}>
-        <Text style={styles.tipEmoji}>{emoji}</Text>
+        <ItemPic id={id} size={44} radius={FRIEND_MAP[id] ? 22 : 9} />
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={styles.tipName} numberOfLines={1}>{title}</Text>
           <RichText text={text} color="#fff" size={13} iconTypes />
@@ -144,9 +143,9 @@ export function LoadoutBar(props: Props) {
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
       <Popover anchor={open && (f || o) ? open.anchor ?? fallback : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip bare emoji={f.emoji} title={friendHandle(f)} text={friendText(f)} testID={`friend-info-${f.id}`} />}
+        {f && <ItemTip bare id={f.id} title={friendHandle(f)} text={friendText(f)} testID={`friend-info-${f.id}`} />}
         {o && open && (
-          <ItemTip bare emoji={o.emoji} title={objectLabel(o)} text={objectText(o)} testID={`object-info-${o.id}`}>
+          <ItemTip bare id={o.id} title={objectLabel(o)} text={objectText(o)} testID={`object-info-${o.id}`}>
             {onUseObject &&
               (blocked ? (
                 <Text style={styles.why} testID="object-why">{blocked}</Text>
@@ -195,7 +194,6 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, onSell, 
     <>
       {ids.map((id, i) => {
         const dragging = drag?.from === i;
-        const def = round ? FRIEND_MAP[id] : OBJECT_MAP[id];
         return (
           <Item
             key={`${id}-${ids.slice(0, i).filter((x) => x === id).length}`}
@@ -206,8 +204,8 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, onSell, 
             pulseId={round ? id : undefined}
             label={round ? friendHandle(FRIEND_MAP[id]) : objectLabel(OBJECT_MAP[id])}
             style={[styles.slot, slotStyle, styles.filled, openIndex === i && styles.open, dim?.(id, i) && styles.dim]}
-            emoji={def.emoji}
-            emojiSize={Math.round(size * (round ? 0.5 : 0.45))}
+            // (inside its border)
+            pic={<ItemPic id={id} size={size - 4} radius={round ? (size - 4) / 2 : 7} />}
             // the dragged one stays under the finger while the others slide over to make room
             shift={dragging ? { x: drag!.dx, y: onSell ? Math.max(0, drag!.dy) : 0 } : { x: 0, y: 0 }}
             offset={dragging ? 0 : (order.indexOf(i) - i) * step}
@@ -238,8 +236,7 @@ function Item(p: {
   pulseId?: string;
   label: string;
   style: object;
-  emoji: string;
-  emojiSize: number;
+  pic: ReactNode;
   shift: { x: number; y: number };
   /** making room for one being dragged: how far it slides (animated) */
   offset: number;
@@ -337,7 +334,7 @@ function Item(p: {
       style={[p.style, p.lifted && styles.lifted, { zIndex: p.lifted ? 2 : 1, transform: [{ translateX: slide.x }, { translateY: slide.y }, { translateX: p.shift.x }, { translateY: p.shift.y }, { scale: p.lifted ? 1.12 : scale }] }]}
     >
       {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
-      <Text style={{ fontSize: p.emojiSize }}>{p.emoji}</Text>
+      {p.pic}
       {p.sellLabel && (
         <View style={styles.sell} pointerEvents="none">
           <Text style={styles.sellText} numberOfLines={1}>{p.sellLabel}</Text>
@@ -363,7 +360,6 @@ const styles = StyleSheet.create({
   tip: { gap: 8, padding: 10, borderRadius: 14, backgroundColor: 'rgba(20,14,40,0.97)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
   tipBare: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   tipTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tipEmoji: { fontSize: 28 },
   tipName: { color: '#fff', fontWeight: '800', fontSize: 15 },
   use: { height: 34, borderRadius: 9, backgroundColor: '#ff3d7f', alignItems: 'center', justifyContent: 'center' },
   useText: { color: '#fff', fontWeight: '800', fontSize: 14 },

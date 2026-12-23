@@ -36,11 +36,10 @@ import { DeckCard, SaveData } from '../game/types';
 import { RARITY } from '../theme';
 import { RichText } from './Chips';
 import { C, GRADIENT } from './FriendShop';
-import { FilterLook, filterColors } from './FilterLook';
-import { TypeIcon } from './Icons';
-import { Pic } from './Pic';
+import { ItemPic } from './ItemPic';
 import { PICS } from './postArt.generated';
-import { FilterLayer, hashtag, LayerIcons, RarityFrame } from './PostLook';
+import { PostFace } from './PostFace';
+import { hashtag } from './PostLook';
 
 const PAD = 16;
 const GAP = 8;
@@ -70,8 +69,7 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
   onPress: () => void;
 }) {
   const t = TYPE_MAP[card.type];
-  const art = card.pic ? PICS[card.pic] : undefined;
-  const label = `${art !== undefined ? '' : card.type === 'ads' ? 'An ' : 'A plain '}${t.label} post${card.rarity !== 'common' ? `, ${card.rarity}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
+  const label = `${card.pic && PICS[card.pic] !== undefined ? '' : card.type === 'ads' ? 'An ' : 'A plain '}${t.label} post${card.rarity !== 'common' ? `, ${card.rarity}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
   return (
     <Pressable
       onPress={onPress}
@@ -84,21 +82,7 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
     >
       {!empty && (
         <View ref={faceRef} collapsable={false} style={[StyleSheet.absoluteFill, styles.postClip]}>
-          {art !== undefined ? (
-            <>
-              <Pic source={art} style={StyleSheet.absoluteFill} />
-              <FilterLayer filter={card.filter} art={art} width={width} height={POST_H} badge={false} />
-            </>
-          ) : (
-            // a plain post (or an ad): its category's colours and icon, as in your feed
-            <LinearGradient colors={filterColors(card.filter, t.colors[0])} style={[StyleSheet.absoluteFill, styles.plain]}>
-              <FilterLook filter={card.filter} width={width} height={POST_H} still />
-              <TypeIcon type={card.type} size={44} strokeWidth={2.2} />
-            </LinearGradient>
-          )}
-          {/* the rarity's frame; its layers as one line of icons (tap the post for what they do) */}
-          {card.rarity !== 'common' && <RarityFrame rarity={card.rarity} width={width} height={POST_H} radius={12} badge={false} />}
-          <LayerIcons card={card} popSeal={popSeal} testID={`pack-post-${card.id}`} />
+          <PostFace card={card} width={width} height={POST_H} radius={12} stroke={card.rarity === 'viral' ? 7 : 6} iconSize={22} popSeal={popSeal} testID={`pack-post-${card.id}`} />
         </View>
       )}
       {reveal && (
@@ -330,7 +314,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
               accessibilityState={{ selected: isOn, disabled: done || (off && !isOn) }}
             >
               <View style={[styles.objPic, big ? styles.objPicBig : styles.objPicSmall, { borderColor: RARITY[x.tier].color }]}>
-                <Text style={{ fontSize: big ? 28 : 20 }}>{x.emoji}</Text>
+                <ItemPic id={x.id} size={big ? 50 : 34} radius={9} />
               </View>
               <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
               <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>up to {m}</Text>
@@ -413,7 +397,6 @@ const styles = StyleSheet.create({
   post: { height: POST_H, borderRadius: 12 },
   postDim: { opacity: 0.45, transform: [{ scale: 0.9 }] },
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
-  plain: { alignItems: 'center', justifyContent: 'center' },
   postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
 
   useWrap: { height: 54, borderRadius: 14, overflow: 'hidden' },
