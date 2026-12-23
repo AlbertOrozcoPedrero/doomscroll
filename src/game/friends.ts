@@ -7,8 +7,7 @@
  * (`name`), what the UI shows as `@alias`. Aliases are `what.side.amount`: `seen` works on the hand's chips, `like`
  * on its Mult (Seen is chips, Like is Mult); a plain number adds, `x` multiplies.
  *
- * Art: `placeholderArt` marks a friend still drawn with an emoji. Each will get an anime profile picture
- * (unnamed characters, not the post girls); `friendsNeedingArt()` lists what's left.
+ * Art: anime profile pictures (unnamed characters, not the post girls), by alias: components/ItemPic.tsx.
  *
  * Getting friends: `addFriend` / `sellFriend` are the save operations. How the shop offers them is decided
  * elsewhere (not wired yet).
@@ -34,14 +33,12 @@ export interface FriendDef {
   id: string;
   /** its @account name, once it has one */
   name?: string;
-  /** stand-in avatar */
+  /** its mark in the scoring's texts (its picture: ItemPic) */
   emoji: string;
   /** what scoring calls it (default: emoji + @handle); a gift's one-night copy says it's a gift */
   label?: string;
   /** only on this category's posts too (a gift from a girl: her category) */
   onlyType?: TypeId;
-  /** still an emoji: needs its anime profile picture */
-  placeholderArt?: boolean;
   rarity: FriendRarity;
   target: FriendTarget;
   /** what it changes in the pot: seen = the dopamine, like = the Rush */
@@ -59,7 +56,7 @@ const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
 const aliasOf = (t: FriendTarget, side: string, add?: number, x?: number) => `${ALIAS_WORD[t.id] ?? t.id}.${side}.${x ? `x${x}` : add}`;
 
 function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, side: FriendDef['side'], effect: { add?: number; x?: number }): FriendDef {
-  return { id: aliasOf(target, side, effect.add, effect.x), emoji, placeholderArt: true, rarity, target, side, ...effect };
+  return { id: aliasOf(target, side, effect.add, effect.x), emoji, rarity, target, side, ...effect };
 }
 
 /** A +dopamine friend (Common) and a +2 Rush friend (Uncommon) for the same posts */
@@ -90,9 +87,6 @@ export const FRIENDS: FriendDef[] = [
 ];
 
 export const FRIEND_MAP: Record<string, FriendDef> = Object.fromEntries(FRIENDS.map((f) => [f.id, f]));
-
-/** Friends still drawn with an emoji */
-export const friendsNeedingArt = () => FRIENDS.filter((f) => f.placeholderArt);
 
 /** What the UI calls it: its @name, or @alias until it has one */
 export const friendHandle = (f: FriendDef) => `@${f.name ?? f.id}`;

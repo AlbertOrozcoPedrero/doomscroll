@@ -13,7 +13,7 @@
  *
  * `make.delete` takes the post out of your feed (its deck card): at night after tonight, in a pack at once.
  *
- * Art: `placeholderArt` marks an object still drawn with an emoji.
+ * Art: product pictures, by alias: components/ItemPic.tsx.
  */
 import type { Balance } from './balance';
 import { filterLabel } from './deck';
@@ -39,10 +39,8 @@ export interface ObjectDef {
   id: string;
   /** its product name, once it has one */
   name?: string;
-  /** stand-in picture */
+  /** shown only if it has no picture (ItemPic) */
   emoji: string;
-  /** still an emoji: needs its picture */
-  placeholderArt?: boolean;
   tier: ObjectTier;
   gives: ObjectGives;
 }
@@ -54,7 +52,7 @@ const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
 
 const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => {
   const word = gives.kind === 'delete' ? 'delete' : ALIAS_WORD[gives.id] ?? gives.id;
-  return { id: `make.${word}`, emoji, placeholderArt: true, tier, gives };
+  return { id: `make.${word}`, emoji, tier, gives };
 };
 
 /** Every object in the game, in collection order: one per rarity, hashtag, filter and category */
@@ -81,9 +79,6 @@ export const OBJECTS: ObjectDef[] = [
 ];
 
 export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
-
-/** Objects still drawn with an emoji */
-export const objectsNeedingArt = () => OBJECTS.filter((o) => o.placeholderArt);
 
 /** What the UI calls it: its name, or its alias until it has one */
 export const objectLabel = (o: ObjectDef) => o.name ?? o.id;

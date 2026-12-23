@@ -3,7 +3,9 @@ import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { collectionEntries } from '../collection';
 import { ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../engine';
-import { addFriend, addFriendWhy, FRIEND_MAP, FriendPostInfo, friendHandle, friendsOn, FRIENDS, friendSellValue, friendsNeedingArt, friendText, moveFriend, sellFriend } from '../friends';
+import { FRIEND_ART, OBJECT_ART } from '../../components/friendArt.generated';
+import { OBJECTS } from '../objects';
+import { addFriend, addFriendWhy, FRIEND_MAP, FriendPostInfo, friendHandle, friendsOn, FRIENDS, friendSellValue, friendText, moveFriend, sellFriend } from '../friends';
 import { scorePot } from '../hands';
 import { migrateSave } from '../storage';
 import { Post, SaveData } from '../types';
@@ -23,8 +25,9 @@ describe('the roster', () => {
     expect(new Set(FRIENDS.map((f) => f.emoji)).size).toBe(FRIENDS.length);
   });
 
-  it('every friend is still a placeholder emoji (they all need their profile picture)', () => {
-    expect(friendsNeedingArt()).toHaveLength(FRIENDS.length);
+  it('every friend and every object has its picture', () => {
+    expect(FRIENDS.filter((f) => !FRIEND_ART[f.id])).toEqual([]);
+    expect(OBJECTS.filter((o) => !OBJECT_ART[o.id])).toEqual([]);
   });
 
   it('shows as @alias until it has a name; its text says what it does', () => {

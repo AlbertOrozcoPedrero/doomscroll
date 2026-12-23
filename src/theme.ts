@@ -33,3 +33,7 @@ export const short = (n: number): string => {
   return cut(a / 1_000_000, 'M');
 };
 export const fmt = (n: number) => (n > 0 ? `+${short(n)}` : short(n));
+
+/** the two halves of a hand's score, everywhere: its dopamine (blue) and its Rush (red) */
+export const SCORE_BLUE = '#1f8bff';
+export const SCORE_RED = '#ff3b55';
