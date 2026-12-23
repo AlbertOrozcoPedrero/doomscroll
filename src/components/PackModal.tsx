@@ -4,7 +4,6 @@ import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet,
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Polyline } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
-import { playSfx } from '../audio/sound';
 import { Choice, describeChange, PackDef, parseCategory } from '../game/shop';
 import { categoryLevel } from '../game/economy';
 import { SaveData } from '../game/types';
@@ -122,12 +121,10 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
     const crackHaptics = [600, 750, 900, 1050].map((t, i) =>
       setTimeout(() => {
         haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-        if (i === 0) playSfx('crack');
       }, t),
     );
     const boom = setTimeout(() => {
       haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
-      playSfx('burst');
     }, 1250);
 
     Animated.sequence([
@@ -294,7 +291,6 @@ function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
     targetRef.current = to;
     if (to !== index) {
       haptic(() => Haptics.selectionAsync());
-      playSfx('select');
     }
     Animated.spring(pos, { toValue: to, velocity, friction: 8, tension: 60, useNativeDriver: ND }).start();
   };
@@ -327,7 +323,6 @@ function Carousel({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
   const take = (c: Choice) => {
     if (done || open.taken.includes(c.key)) return;
     haptic(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-    playSfx('success');
     onPick(c);
   };
 

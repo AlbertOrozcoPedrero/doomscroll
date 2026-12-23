@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Icon, IconText } from '../components/Icons';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
-import { nightTarget, targetFor } from '../game/engine';
+import { nightTarget } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -10,9 +10,6 @@ import { HandScoreLayer, holdScoring, Lit } from '../components/HandScoreLayer';
 import { LoadoutBar } from '../components/LoadoutBar';
 import { PICS } from '../components/postArt.generated';
 import { randomHand } from '../game/demoHand';
-import { playScoreSound, playSfx, playVoice } from '../audio/sound';
-import { picOwner } from '../game/postArt';
-import { cashOutCue } from '../game/voiceCues';
 import { HandScore } from '../game/hands';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -23,7 +20,7 @@ import { NewRunScreen } from './NewRunScreen';
 import { LocationId, locationOf } from '../game/locations';
 import { BottomSheet } from '../components/BottomSheet';
 import { SettingsPanel } from '../components/SettingsPanel';
-import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
+import { Difficulty, DIFFICULTIES } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
@@ -204,15 +201,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           lit={demoLit}
           screenW={W}
           artOf={(id) => (demo.pics[id] ? PICS[demo.pics[id]] : undefined)}
-          // its sounds as at night, and its girl's voice (jackpot: half of night 1's target), to try them out
           onHaptic={() => {}}
-          onSound={playScoreSound}
-          onLand={(h) => {
-            playSfx('cashout');
-            const posts = h.postIds.map((id) => ({ id, girl: demo.pics[id] ? picOwner(demo.pics[id])?.girl : undefined }));
-            const cue = cashOutCue(h.postIds, h.total, targetFor(getBalance(), 1), posts);
-            if (cue) playVoice(cue.girl, cue.slot, { always: true });
-          }}
+          onLand={() => {}}
           onNext={() => setDemo(null)}
         />
       )}

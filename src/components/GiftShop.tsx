@@ -29,7 +29,6 @@ import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { GIRL_ART } from './postArt.generated';
 import { Face, GIRL_CUT } from './GirlFace';
 import { Clout, Icon, ICON_COLOR, TypeIcon } from './Icons';
-import { playVoice } from '../audio/sound';
 
 /** what she says: her hello (under the selfie, which changes every day: keep it general), her invitation, after you open one, "another?" and goodbye */
 const LINES: Record<
@@ -558,7 +557,7 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
         text: 'a picture…',
         render: () => (
           <Pop style={styles.selfieWrap}>
-            <Selfie source={selfie} liked={!!gift.liked} onLike={likeSelfie} />
+            <Selfie source={selfie} liked={!!gift.liked} onLike={onLike} />
           </Pop>
         ),
       });
@@ -676,23 +675,6 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
       clearTimeout(t2);
     };
   }, [shown, msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // her voice: her greeting when you come in to a new chat, then her thanks for each gift and her goodbye as they appear
-  useEffect(() => {
-    if (!replied) playVoice(who, 'greeting', { always: true });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const voiced = useRef(shown);
-  useEffect(() => {
-    if (shown <= voiced.current) return;
-    voiced.current = shown;
-    const m = msgs[shown - 1];
-    if (m?.key.startsWith('re-')) playVoice(who, 'gift', { always: true });
-    else if (m?.key.startsWith('follow-') && m.text === lines.out) playVoice(who, 'night', { always: true });
-  }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
-  const likeSelfie = () => {
-    playVoice(who, 'flirty', { always: true });
-    onLike();
-  };
 
   // your last message: "Seen" under it once she's answering
   const lastMine = msgs.map((m) => m.from).lastIndexOf('me');

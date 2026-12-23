@@ -42,8 +42,6 @@ import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
 import { GradientButton } from '../components/FriendShop';
-import { HAPTIC_SFX, playScoreSound, playSfx, playVoice } from '../audio/sound';
-import { cashOutCue } from '../game/voiceCues';
 
 /** using an object plays its change over the post (no animation in tests) */
 const REVEAL = process.env.NODE_ENV !== 'test';
@@ -77,11 +75,6 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 const haptic = (fn: () => Promise<void>) => {
   if (Platform.OS === 'web') return;
   fn().catch(() => {});
-};
-/** a haptic moment: the buzz and its sound */
-const feedback = (k: HapticKind) => {
-  haptic(HAPTIC[k]);
-  playSfx(HAPTIC_SFX[k]);
 };
 const HAPTIC: Record<HapticKind, () => Promise<void>> = {
   select: () => Haptics.selectionAsync(),
@@ -140,8 +133,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const onFx = useRef<(e: Fx) => void>(() => {});
   onFx.current = (e) => {
     if (e.type === 'float') pushFloat(e.amount, e.label, e.text);
-    else if (e.type === 'haptic') feedback(e.kind);
-    else playVoice(e.cue.girl, e.cue.slot, { always: e.cue.always });
+    else haptic(HAPTIC[e.kind]);
   };
 
   const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }));
@@ -581,16 +573,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         lit={handLit}
         screenW={W}
         artOf={artOf}
-        // its buzzes, and its own sounds (one per moment, rising as the pot builds)
         onHaptic={(k) => haptic(HAPTIC[k])}
-        onSound={playScoreSound}
-        onLand={(h) => {
+        onLand={() => {
           setHandPulse((p) => p + 1);
-          // the pot's total lands: its girl cheers (her jackpot line if it's half tonight's target)
-          playSfx('cashout');
-          const n = A().night;
-          const cue = cashOutCue(h.postIds, h.total, n.target, n.posts);
-          if (cue) playVoice(cue.girl, cue.slot, { always: cue.always });
         }}
         onNext={() => setHandQ((q) => q.slice(1))}
       />

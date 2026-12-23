@@ -31,19 +31,6 @@ describe('pausing', () => {
   });
 });
 
-describe('voices', () => {
-  it('the night ends with the pot unbanked: the girl with the most posts in it says her bust line', () => {
-    const cur = postOf({ id: 'p', type: 'pets', girl: 'hana' });
-    const pot = { posts: [{ id: 'p0', type: 'pets' as const, seen: 5 }, { id: 'p', type: 'pets' as const, seen: 5 }] };
-    const st = makeNightStore(makeSave(), { sleepiness: 99.99, earned: 0, current: cur, pot });
-    // (the earlier post in the pot is hana's too)
-    st.setState({ night: { ...st.getState().night, posts: [...st.getState().night.posts, postOf({ id: 'p0', type: 'pets', girl: 'hana' })] } });
-    st.getState().swipe();
-    expect(st.getState().phase).toBe('outro-asleep');
-    expect(st.fx.filter((f) => f.type === 'voice')).toEqual([{ type: 'voice', cue: { girl: 'hana', slot: 'bust', always: true } }]);
-  });
-});
-
 describe('end of the night', () => {
   it('no stay-awake ad: falling asleep below the target goes straight to the outro', () => {
     const st = makeNightStore(makeSave(), { sleepiness: 99.99, earned: 0 }, { adReady: true });

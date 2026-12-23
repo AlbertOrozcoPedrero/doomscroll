@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { playSfx } from '../audio/sound';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choice, OpenPack } from '../game/shop';
 import { SaveData } from '../game/types';
@@ -57,7 +56,6 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
       stopHold();
       dragging = true;
       haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-      playSfx('light');
       useDrag.getState().start({ kind: 'card', key: c.key, choiceKind: c.kind }, x, y);
     };
     return PanResponder.create({
@@ -200,7 +198,6 @@ export function ShopPack({
     });
     setTimeout(() => {
       haptic(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
-      playSfx('heavy');
     }, CONSUME.toCentre + CONSUME.still + 60);
   };
   const [detail, setDetail] = useState<{ key: string; anchor: Anchor | null } | null>(null);

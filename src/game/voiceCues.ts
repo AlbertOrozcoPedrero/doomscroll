@@ -1,9 +1,8 @@
 /**
  * When the girls speak in the night, and who (decided with the user, 2026-12-20):
  *  - a cash out: the girl with the most posts in that pot says her `win` line, or `jackpot` when that one cash out is
- *    worth at least half tonight's target; a jackpot always speaks, a plain win only if no girl spoke for a while;
- *  - the pot is lost (an Ad breaks it, or the night ends with it unbanked): that pot's girl says `bust`, always.
- * Pure: the screen plays what these return (src/audio/sound.ts).
+ *    worth at least half tonight's target; a jackpot always speaks, a plain win only if no girl spoke for a while.
+ * Nothing is heard: the game has no sound for now (removed 2026-12-23; the clips and their player are in git history).
  */
 import type { VoiceSlot } from './girlVoices';
 import type { Post } from './types';
@@ -43,10 +42,4 @@ export function cashOutCue(postIds: string[], total: number, target: number, pos
   if (!girl) return null;
   const jackpot = target > 0 && total >= target / 2;
   return { girl, slot: jackpot ? 'jackpot' : 'win', always: jackpot };
-}
-
-/** A pot that was lost */
-export function bustCue(postIds: string[], posts: Pick<Post, 'id' | 'girl'>[]): VoiceCue | null {
-  const girl = potSpeaker(postIds, posts);
-  return girl ? { girl, slot: 'bust', always: true } : null;
 }

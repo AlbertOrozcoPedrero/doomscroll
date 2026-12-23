@@ -1,15 +1,12 @@
 /**
  * The girls' voices: VOICEVOX (free Japanese text-to-speech), one voice per girl and 8 lines, one per moment, with the
- * same intent for every girl but in her own words. `npx tsx scripts/girl-voices.ts` (with the VOICEVOX engine running)
- * turns these into assets/voices/<girl>/<slot>.mp3 and src/components/voices.generated.ts.
+ * same intent for every girl but in her own words. The game has no sound for now
+ * (removed 2026-12-23): the clips, the script that made them and the player are in git history; the lines stay as text.
  *
  * Every voice here was checked against its character's own terms (not only VOICEVOX's): commercial use in a game, as
  * the voice of an original character, with only a credit and no asking first. A new girl's voice must pass the same
- * check (scripts/post-art-prompt.md, "Every new girl goes everywhere the girls are listed"). Each voice's credit,
- * `VOICEVOX:<voice>`, is listed in Settings → Credits (VOICE_CREDITS).
- *
- * Where they speak: the gift chat (greeting, flirty on liking her selfie, gift thanks, good night) and the night
- * (win / jackpot on a cash out, bust when the pot is lost; voiceCues.ts). `tease` has no place yet.
+ * check (scripts/post-art-prompt.md, "Every new girl goes everywhere the girls are listed"). If the clips come back, each voice
+ * needs its credit, `VOICEVOX:<voice>`, where players can find it.
  */
 import type { GiftGirl } from './giftShop';
 
@@ -271,6 +268,3 @@ export const GIRL_VOICES: Record<GiftGirl, GirlVoice> = {
     },
   },
 };
-
-/** Every voice's credit, once each (the voices' terms ask for it where players can find it) */
-export const VOICE_CREDITS = [...new Set(Object.values(GIRL_VOICES).map((v) => `VOICEVOX:${v.voice}`))];
