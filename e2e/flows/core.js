@@ -6,7 +6,7 @@ const { phone, cleanEnd, sel, finger, centreOf, dragTo } = require('../lib');
 module.exports = {
   name: 'core loop: new run → night → morning → shop → next night',
   async run({ browser, url, check }) {
-    const p = await phone(browser, url);
+    const p = await phone(browser, url, { easy: true }); // (it likes without choosing: the real goal is sometimes missed)
     const { page } = p;
     await p.tap('menu-new-run');
     await p.waitFor('start-run');
@@ -37,14 +37,15 @@ module.exports = {
     await p.gone('look-around');
     check('swiping back → back to the feed', true);
 
-    // like: the post goes into the hand; no hand is used up and nothing is earned until 5 fill it
-    const hands0 = await p.text('like-button');
+    // like: the post goes into the hand and uses up one of tonight's likes; nothing is earned until 5 fill the hand
+    const likesLeft = async () => parseInt((await p.text('like-button')).replace(/\D/g, ''), 10);
+    const likes0 = await likesLeft();
     const earned0 = await p.text('hud-earned');
     const inHand = () => page.locator(sel('hand-card-^')).count();
     const cards0 = await inHand();
     await page.locator(sel('like-button')).last().click();
     await p.waitFor('hand-card-^', 3000).catch(() => {});
-    check('a like puts the post in the hand (its 🧠 waits until the hand is full)', cards0 === 0 && (await inHand()) === 1 && (await p.text('like-button')) === hands0 && (await p.text('hud-earned')) === earned0);
+    check('a like puts the post in the hand and takes one like (its 🧠 waits until the hand is full)', cards0 === 0 && (await inHand()) === 1 && (await likesLeft()) === likes0 - 1 && (await p.text('hud-earned')) === earned0);
 
     // options → main menu → cancel, then swiping still works
     await p.tap('options-button');

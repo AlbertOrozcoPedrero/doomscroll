@@ -21,16 +21,30 @@ function serve(root, port) {
 
 const sel = (id) => (/[\^$*]$/.test(id) ? `[data-testid${id.slice(-1)}="${id.slice(0, -1)}"]` : `[data-testid="${id}"]`);
 
-/** Opens a phone page. `save`: a save JSON string seeded once (a reload keeps what the app wrote). */
-async function phone(browser, url, { save } = {}) {
+/** The app's code with a night's goal of 1 dopamine on day 1 (balance → target.base): any hand wins it */
+const GOAL = /(\btarget:\s*\{\s*base:\s*)\d+/g;
+async function easyGoal(ctx, seen) {
+  await ctx.route(/\.js(\?|$)/, async (route) => {
+    const res = await route.fetch();
+    const body = await res.text();
+    await route.fulfill({ response: res, body: body.replace(GOAL, (_, at) => (seen.n++, `${at}1`)) });
+  });
+}
+
+/** Opens a phone page. `save`: a save JSON string seeded once (a reload keeps what the app wrote).
+ *  `easy`: the first night can't be lost (a flow that likes without choosing sometimes misses the real goal). */
+async function phone(browser, url, { save, easy } = {}) {
   const ctx = await browser.newContext({ ...devices['iPhone 14 Pro'], deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   const rawEmoji = await emojiGuard(ctx);
   if (save) await ctx.addInitScript(([k, v]) => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, [SAVE_KEY, save]);
+  const goal = { n: 0 };
+  if (easy) await easyGoal(ctx, goal);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
+  if (easy && !goal.n) throw new Error('easy: no target.base found in the app\'s code (see GOAL in e2e/lib.js)');
   const has = async (id) => (await page.locator(sel(id)).count()) > 0;
   const waitFor = (id, timeout = 8000) => page.locator(sel(id)).first().waitFor({ state: 'attached', timeout });
   const gone = (id, timeout = 8000) => page.locator(sel(id)).first().waitFor({ state: 'detached', timeout });

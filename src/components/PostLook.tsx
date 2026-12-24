@@ -13,7 +13,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, ImageSourcePropType, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient as LG } from 'expo-linear-gradient';
 import Svg, { Defs, RadialGradient, Rect, Stop, LinearGradient } from 'react-native-svg';
-import { FILTERS } from '../game/deck';
+import { BadKind, FILTERS } from '../game/deck';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
 import { DeckCard, FilterId, Rarity, SealId } from '../game/types';
 import { FONT } from './AnimeText';
@@ -261,7 +261,7 @@ export function MiniLayers({ card, width, height, radius, mark, over = 0 }: { ca
  * bottom). `column`: one under another (the scoring's cards get too narrow for a line). `testID`: the post's (the line is `<testID>-layers`).
  */
 type Layer = 'rarity' | 'filter' | 'seal';
-export function LayerIcons({ card, size = 22, popSeal, top, column, shake, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'>; size?: number; popSeal?: number; top?: boolean; column?: boolean; shake?: { layer: Layer; v: Animated.Value }; testID?: string }) {
+export function LayerIcons({ card, size = 22, popSeal, top, column, shake, testID }: { card: Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal'> & { bad?: BadKind }; size?: number; popSeal?: number; top?: boolean; column?: boolean; shake?: { layer: Layer; v: Animated.Value }; testID?: string }) {
   const dot = { width: size, height: size, borderRadius: size / 2 };
   // a layer's icon; `shake`: the one scoring now pops and wobbles (0 → 1)
   const fx = (l: Layer, child: ReactNode) =>
@@ -276,7 +276,7 @@ export function LayerIcons({ card, size = 22, popSeal, top, column, shake, testI
   return (
     <View style={[styles.layers, column && { flexDirection: 'column' }, { left: size * 0.3, [top ? 'top' : 'bottom']: size * 0.3, gap: Math.round(size * 0.18) }]} pointerEvents="none" testID={testID && `${testID}-layers`}>
       <View style={[styles.layerDot, dot]} testID={testID && `${testID}-type`}>
-        {card.filter !== 'bw' && <TypeIcon type={card.type} size={glyph} strokeWidth={2.6} color={TYPE_MAP[card.type].colors[0][0]} />}
+        {card.filter !== 'bw' && <TypeIcon type={card.type} bad={card.bad} size={glyph} strokeWidth={2.6} color={TYPE_MAP[card.type].colors[0][0]} />}
       </View>
       {card.rarity !== 'common' && fx('rarity', <RarityIcon rarity={card.rarity} size={size} testID={testID && `${testID}-edition-${card.rarity}`} />)}
       {card.filter &&

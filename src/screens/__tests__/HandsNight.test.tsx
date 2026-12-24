@@ -3,6 +3,7 @@
  * moment (the anime cut-in) (queued; its 🧠 shows in the HUD once it lands; the last hand's plays before the summary).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
 import { BASE } from '../../game/balance';
 import { BAD_POSTS } from '../../game/deck';
@@ -145,6 +146,29 @@ describe('saves and skips on screen', () => {
     expect(onScreen(store)).toBe('p1');
     expect(n.posts[n.index + 1].id).toBe('on');
     expect(n.saved).toHaveLength(0);
+  });
+
+  it('no more saves (or a post you can\'t save): the button looks off only when there is nothing to bring back', async () => {
+    const save_ = makeSave();
+    const store = fresh(save_);
+    await show(save_, store);
+    const off = () => StyleSheet.flatten(screen.getAllByTestId('save-button-icon').at(-1)!.props.style)?.opacity !== undefined;
+    await see(store, 'ads', { bad: 'ad' });
+    await tick(100);
+    expect(off()).toBe(true);
+    for (let i = 0; i < BASE.start.saves; i++) {
+      await see(store, 'pets');
+      await tick(100);
+      await save();
+      await tick(600);
+    }
+    await see(store, 'food', { id: 'on' });
+    await tick(100);
+    expect(off()).toBe(false);
+    await save(); // (a tap saves nothing more)
+    expect(store.getState().night.saved).toHaveLength(BASE.start.saves);
+    await hold();
+    expect(screen.getByTestId('saved-0')).toBeTruthy();
   });
 
   it('a post you had already liked stays behind the one you bring back', async () => {

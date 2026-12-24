@@ -200,6 +200,49 @@ describe('the Your feed button under Like', () => {
   });
 });
 
+describe('bad posts in Your feed', () => {
+  it('each is its own kind; tap one: its name and what it does', async () => {
+    const save = makeSave();
+    const deck = [...save.deck.filter((c) => c.type !== 'ads'), ...[0, 1, 2, 3].map((i) => ({ id: `ads-${i}`, type: 'ads' as const, rarity: 'common' as const }))];
+    await show({ ...save, deck }, makeNightStore({ ...save, deck }, { deck }, { overlay: 'feed' }));
+    const names = [0, 1, 2, 3].map((i) => screen.getByTestId(`night-feed-view-card-ads-${i}-tap`).props.accessibilityLabel);
+    expect(names).toEqual(['Ad', 'Your ex', 'Clickbait', 'Rage bait']);
+    await fireEvent.press(screen.getByTestId('night-feed-view-card-ads-3-tap'));
+    await act(async () => void jest.advanceTimersByTime(100));
+    expect(screen.getByTestId('post-info-ads-3')).toHaveTextContent(/Rage bait.*you\s*can’t\s*skip/);
+  });
+});
+
+describe('the info button under Your feed', () => {
+  const open = async (o: Parameters<typeof postOf>[0]) => {
+    const save = makeSave();
+    await show(save, makeNightStore(save, { current: postOf({ id: 'p', ...o }) }));
+  };
+  const press = async () => {
+    await fireEvent.press(rail('info-button'), { nativeEvent: { locationX: 5, locationY: 5, pageX: 300, pageY: 600 } });
+    await act(async () => void jest.advanceTimersByTime(100));
+  };
+
+  it('the post explains nothing itself; the tooltip says what its rarity, filter and hashtag do, and its own dopamine', async () => {
+    await open({ type: 'pets', rarity: 'rare', filter: 'goldhour', seal: 'motivation', baseView: 7 });
+    expect(screen.queryByText(/wears off|in its hand|per post/)).toBeNull();
+    expect(screen.queryByTestId('info-popover')).toBeNull();
+    await press();
+    const info = screen.getByTestId('post-info-p');
+    for (const t of [/Pets post/, /7/, /\+10\s*dopamine\s*in\s*its\s*hand/, /Gold\s*Hour:/, /#motivation/]) expect(info).toHaveTextContent(t);
+  });
+
+  it("Sparkle's luck, and what a bad post does", async () => {
+    await open({ type: 'pets', filter: 'sparkle', sparkled: { mult: true, clout: 10 } });
+    await press();
+    expect(screen.getByTestId('post-info-p')).toHaveTextContent(/Lucky:\s*\+4\s*Rush/);
+    await screen.unmount();
+    await open({ type: 'ads', bad: 'ragebait' });
+    await press();
+    expect(screen.getByTestId('post-info-p')).toHaveTextContent(/Rage bait.*you\s*can’t\s*skip/);
+  });
+});
+
 describe('Black & White posts (no category)', () => {
   it('Your feed: they leave their category for their own section, after the categories and before ads', () => {
     const deck = [...startingDeck(1), { id: 'ad-x', type: 'ads' as const, rarity: 'common' as const }];
@@ -215,7 +258,9 @@ describe('Black & White posts (no category)', () => {
     const store = makeNightStore(save, { current: postOf({ type: 'pets', filter: 'bw' }) });
     await show(save, store);
     const row = screen.getAllByTestId('post-type').at(-1)!;
-    expect(row).toHaveTextContent(/Black & White/);
+    // (its name is in the row under it, next to Seen)
+    expect(screen.getAllByTestId('post-stats').at(-1)!).toHaveTextContent(/Black & White/);
+    expect(row).not.toHaveTextContent(/Black & White/);
     expect(row).not.toHaveTextContent(/Pets/);
   });
 });

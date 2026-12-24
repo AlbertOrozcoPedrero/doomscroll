@@ -6,6 +6,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
 import { TYPE_MAP } from '../game/content';
+import type { BadKind } from '../game/deck';
 import { DeckCard } from '../game/types';
 import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { TypeIcon } from './Icons';
@@ -13,7 +14,8 @@ import { Pic } from './Pic';
 import { PICS } from './postArt.generated';
 import { FilterLayer, LayerIcons, RarityFrame } from './PostLook';
 
-export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'pic'>;
+/** `bad`: a bad post's kind (its own icon) */
+export type FaceCard = Pick<DeckCard, 'type' | 'rarity' | 'filter' | 'seal' | 'pic'> & { bad?: BadKind };
 
 export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize = 17, popSeal, testID }: {
   card: FaceCard;
@@ -40,7 +42,7 @@ export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize
         <LinearGradient colors={filterColors(card.filter, TYPE_MAP[card.type].colors[0])} style={[StyleSheet.absoluteFill, styles.plain]}>
           <FilterLook filter={card.filter} width={width} height={height} still />
           {card.filter && FILTER_LOOK[card.filter].halo && <GoldHalo size={width * 0.4} />}
-          <TypeIcon type={card.type} size={Math.round(width * 0.36)} strokeWidth={2.2} />
+          <TypeIcon type={card.type} bad={card.bad} size={Math.round(width * 0.36)} strokeWidth={2.2} />
         </LinearGradient>
       )}
       <RarityFrame rarity={card.rarity} width={width} height={height} radius={radius} stroke={stroke} badge={false} />

@@ -23,7 +23,7 @@ import { SavedPosts } from '../components/SavedPosts';
 import type { ChainPost, HandScore } from '../game/hands';
 import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
-import { FeedSheet } from '../components/DeckCards';
+import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
@@ -73,6 +73,8 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
   );
 }
 
+/** a post in flight keeps the info button's place; nothing opens from it */
+const noInfo = () => null;
 /** a post flying into the save button, or out of it: how long, and how wide it is there */
 const FLY_MS = 420;
 const FLY_W = 26;
@@ -614,6 +616,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             handSlot={role === 'current' ? hand : undefined}
             onOptions={postActions.options}
             onFeed={postActions.feed}
+            info={() => <PostInfo save={save} card={{ ...p, id: p.card ?? p.id }} post={p} />}
             feedCount={feedCount}
             onPlay={p.playable ? () => A().play() : undefined}
           />
@@ -642,7 +645,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           {leaving.current !== null && leaving.current < night.index && card(night.posts[leaving.current], 'leaving')}
           {flight?.kind === 'back' && (
             <Animated.View style={[StyleSheet.absoluteFill, backFly.current!.style, styles.flying]} pointerEvents="none" testID="post-returning">
-              <PostCard post={flight.post} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} onSave={postActions.save} handSlot={hand} onOptions={postActions.options} onFeed={postActions.feed} feedCount={feedCount} />
+              <PostCard post={flight.post} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} onSave={postActions.save} handSlot={hand} onOptions={postActions.options} onFeed={postActions.feed} info={noInfo} feedCount={feedCount} />
             </Animated.View>
           )}
           {/* Your eyes, not the phone: only while the phone is your whole view */}

@@ -6,10 +6,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TYPE_MAP } from '../game/content';
-import { deckBySuit, FILTERS, isWild } from '../game/deck';
-import { DeckCard, SaveData, TypeId } from '../game/types';
-import { isPlain } from '../game/postArt';
-import { PostFace } from './PostFace';
+import { BAD_POSTS, badOf, deckBySuit, FILTERS, isWild } from '../game/deck';
+import { DeckCard, Post, SaveData, TypeId } from '../game/types';
+import { runBalance } from '../game/locations';
+import { badPic, isPlain } from '../game/postArt';
+import { nightSeed } from '../game/rng';
+import { FaceCard, PostFace } from './PostFace';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { postValues } from '../game/shop';
 import { colors } from '../theme';
@@ -67,7 +69,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
             <SectionIcon type={g.type} size={Math.round(cell * 0.42)} color={sectionColor(g.type)} strokeWidth={2} />
           </View>,
           ...g.cards.map((c) => (
-            <FeedPost key={c.id} card={c} size={cell} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
+            <FeedPost key={c.id} card={c} face={faceOf(save, c)} size={cell} dim={seen?.has(c.id)} on={open?.card.id === c.id} testID={testID ? `${testID}-card-${c.id}` : undefined} onTap={(anchor) => setOpen((o) => (o?.card.id === c.id ? null : { card: c, anchor }))} />
           )),
         ])}
       </View>
@@ -112,8 +114,14 @@ export function FeedSheet({ visible, onClose, deck, save, seen, testID }: { visi
   );
 }
 
+/** How a post of your feed looks: a bad one shows its kind's icon, and the picture it has tonight */
+function faceOf(save: SaveData, card: DeckCard): FaceCard {
+  const bad = badOf(card);
+  return bad ? { ...card, bad, pic: badPic(bad, card.id, nightSeed(save.seed, save.day))?.pic } : card;
+}
+
 /** A post in the grid: its kept picture (with its filter, edition ring, seal) or its category tile (plain: faded) */
-function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor | null) => void; testID?: string }) {
+function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard; face: FaceCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor | null) => void; testID?: string }) {
   const ref = useRef<ViewRef>(null);
   const t = TYPE_MAP[card.type];
   const h = Math.round(size * 1.25);
@@ -125,10 +133,10 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
   const scale = grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   return (
     // (its tooltip opens next to it)
-    <Pressable ref={ref} collapsable={false} onPress={() => measureOrNull(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={`${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
+    <Pressable ref={ref} collapsable={false} onPress={() => measureOrNull(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : `${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
       <Animated.View style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
       <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }} testID={testID}>
-        <PostFace card={card} width={size} height={h} testID={testID} />
+        <PostFace card={face} width={size} height={h} testID={testID} />
       </View>
       </Animated.View>
     </Pressable>
@@ -139,26 +147,35 @@ function FeedPost({ card, size, dim, on, onTap, testID }: { card: DeckCard; size
 const INFO_W = 72;
 const INFO_H = 90;
 
-/** What a post of your feed is and what it gives: category, seal, filter, edition, its Seen / Like values (with your upgrades) and what its extras do. Long-press a post in a pack, or tap one in your feed */
-export function PostInfo({ save, card }: { save: SaveData; card: DeckCard }) {
+/** What a post of your feed is and what it gives: category, seal, filter, edition, its Seen / Like values (with your upgrades) and what its extras do. Tap one in your feed, or the info button on
+ *  the post on screen at night (`post`: that one, with its own dopamine and what Sparkle's luck gave; a bad post: what it does) */
+export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard; post?: Post }) {
   const v = postValues(save, card);
+  const face: FaceCard = post ?? faceOf(save, card);
+  const luck = post?.sparkled;
+  const lucky = [luck?.mult ? `+${runBalance(save).filters.sparkleMult} Rush` : '', luck?.clout ? `+${luck.clout} 👑` : ''].filter(Boolean);
   const range = (r: [number, number]) => (r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`);
   return (
     <View style={{ flexDirection: 'row', gap: 12 }} testID={`post-info-${card.id}`}>
       <View style={styles.infoFace}>
-        <PostFace card={card} width={INFO_W} height={INFO_H} radius={10} iconSize={13} />
+        <PostFace card={face} width={INFO_W} height={INFO_H} radius={10} iconSize={13} />
       </View>
       <View style={{ flex: 1, gap: 5 }}>
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           {/* (its hashtag, filter and edition aren't named here: each has its own line below, with what it does) */}
-          <Text style={styles.infoName}>{TYPE_MAP[card.type].label} post</Text>
+          <Text style={styles.infoName}>{face.bad ? BAD_POSTS[face.bad].name : `${TYPE_MAP[card.type].label} post`}</Text>
         </View>
-        <View testID={`post-info-values-${card.id}`}>
-          <RichText text={`[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={13} />
-        </View>
+        {face.bad ? (
+          <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={13} />
+        ) : (
+          <View testID={`post-info-values-${card.id}`}>
+            <RichText text={post ? `[see] ${post.baseView} 🧠` : `[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={13} />
+          </View>
+        )}
         {v.extras.map((t) => (
           <RichText key={t} text={t} size={12} color={colors.textDim} />
         ))}
+        {!!lucky.length && <RichText text={`Lucky: ${lucky.join(', ')}`} size={12} color={colors.textDim} />}
       </View>
     </View>
   );

@@ -14,7 +14,7 @@ import { describePlayable, isInteractive } from '../game/engine';
 import { StreakBadge } from './StreakFire';
 import { BadBanner } from './BadBanner';
 import { UpcomingStrip } from './UpcomingStrip';
-import { FILTERS, isWild, SEALS } from '../game/deck';
+import { isWild } from '../game/deck';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
@@ -23,7 +23,6 @@ import { Combo, Post } from '../game/types';
 import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
 import { colors, fmt } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
-import { ViewsMeter } from './Views';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
 
@@ -64,6 +63,8 @@ interface Props {
   onOptions: () => void;
   /** Opens your feed (the button under Like) */
   onFeed?: () => void;
+  /** What this post is and what its rarity, filter and hashtag do: a tooltip on the info button (under your feed's) */
+  info?: () => React.ReactNode;
   /** The feed button: posts left this time through your feed, and all of them */
   feedCount?: { left: number; total: number };
 }
@@ -79,8 +80,9 @@ const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; onPress: () => void; onLongPress?: (e: GestureResponderEvent) => void; badge?: number; tag?: string; label: string; testID: string }) {
-  const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, badge, tag, label, testID } = props;
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; badge?: number; tag?: string; label: string; testID: string }) {
+  const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, lit, badge, tag, label, testID } = props;
+  const dim = disabled && !active && !lit;
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -93,10 +95,10 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       // the icons stay their size; the finger gets at least 44 x 44 (with the slop)
       hitSlop={{ top: 8, bottom: 8, left: 14, right: 10 }}
     >
-      <View style={disabled && !active ? styles.railBtnDisabled : null}>
+      <View style={dim ? styles.railBtnDisabled : null} testID={`${testID}-icon`}>
         <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />
       </View>
-      {(count !== undefined || countNode) && <Text style={[styles.railCount, disabled && !active && styles.railBtnDisabled]}>{countNode ?? count}</Text>}
+      {(count !== undefined || countNode) && <Text style={[styles.railCount, dim && styles.railBtnDisabled]}>{countNode ?? count}</Text>}
       {!!badge && (
         <View style={styles.railBadge} pointerEvents="none">
           <Text style={styles.railBadgeText}>{badge}</Text>
@@ -208,6 +210,10 @@ function PostCardBase(p: Props) {
   };
   const [savesAt, setSavesAt] = useState<Anchor | null>(null);
   const closeSaves = () => setSavesAt(null);
+  // the info button: this post's info, in a popover over it
+  const infoRef = useRef<ViewRef>(null);
+  const infoSize = useRef({ w: RAIL_W, h: 30 });
+  const [infoAt, setInfoAt] = useState<Anchor | null>(null);
 
   // like: once
   const canLike = interactive && !post.liked && !post.skipped && counts.likes > 0;
@@ -239,22 +245,13 @@ function PostCardBase(p: Props) {
   };
 
 
-  // Linked lines sit right under the row they belong to (Seen / Like); status lines go last.
+  // Linked lines sit right under the row they belong to (Seen / Like). What its filter, hashtag and rarity do: the info button.
   type Extra = { icon: IconName; color?: string; fill?: string; node: React.ReactNode };
   const line = (text: string, color?: string) => <RichText size={14} color={color} text={text} iconTypes />;
   const seenExtras: Extra[] = [];
   const likeExtras: Extra[] = [];
-  const statusExtras: Extra[] = [];
   // (linked effects, a combo the post starts, sit on their box's line)
   // (streaks: shown as badges beside the post's big icon, see StreakFire)
-  // its filter: what it does (and what Sparkle's luck gave)
-  if (post.filter) {
-    const f = FILTERS[post.filter];
-    const luck = post.sparkled ? ` · lucky: ${[post.sparkled.mult ? `+${getBalance().filters.sparkleMult} Mult` : '', post.sparkled.clout ? `+${post.sparkled.clout} 👑` : ''].filter(Boolean).join(', ')}` : '';
-    statusExtras.push({ icon: 'camera', color: '#ffd166', node: line(`${f.glyph} ${f.name}: ${f.text(getBalance())}${luck}`) });
-  }
-  // its seal (a hashtag, Balatro style): what it does
-  if (post.seal) statusExtras.push({ icon: 'hash', color: '#c6a7ff', node: line(`[tag:${post.seal}] ${SEALS[post.seal].text(getBalance())}`) });
   // categories that change sleepiness a lot say exactly how much (an effect of seeing it)
   // only when it actually moves the bar by 1 or more (posts never lower it below +0)
   const gain = post.sleepGain ?? def.sleep;
@@ -428,7 +425,6 @@ function PostCardBase(p: Props) {
                   </View>
                 );
             })()}
-            {extras(statusExtras)}
           </View>
           </ScrollView>
           </View>
@@ -438,10 +434,8 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like (per-night), your feed, then options. */}
+      {/* Right column: like (per-night), save, your feed, this post's info, then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => (setRailTop(e.nativeEvent.layout.y), saveMoved({ rail: e.nativeEvent.layout.y }))}>
-        {/* its edition (Rare / Trending / Viral): a glowing eye and its bonus, above the heart; not a button */}
-        {!promo && <ViewsMeter rarity={post.rarity} />}
         {interactive && (
           <>
             <View>
@@ -452,7 +446,7 @@ function PostCardBase(p: Props) {
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
           <View ref={saveRef} onLayout={(e) => ((saveSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }), saveMoved({ button: e.nativeEvent.layout.y }))}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={`${counts.saved}/${counts.saved + counts.saves}`} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} label="Save" testID="save-button" />
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={`${counts.saved}/${counts.saved + counts.saves}`} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
           </View>
         )}
         {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
@@ -463,11 +457,20 @@ function PostCardBase(p: Props) {
             <Text style={styles.feedTotal}>{p.feedCount.total}</Text>
           </>
         ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
+        {!promo && p.info && (
+          <View ref={infoRef} collapsable={false} onLayout={(e) => (infoSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+            <RailButton icon="info" disabled={false} onPress={(e) => anchorFor(e, infoRef, infoSize.current, setInfoAt)} label="About this post" testID="info-button" />
+          </View>
+        )}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 
       <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" testID="saved-popover">
         {p.saved?.(closeSaves)}
+      </Popover>
+
+      <Popover anchor={p.info ? infoAt : null} onClose={() => setInfoAt(null)} prefer="above" testID="info-popover">
+        {infoAt && p.info?.()}
       </Popover>
 
       {/* Bottom: avatar + channel, then a one-line description */}
@@ -490,7 +493,6 @@ function PostCardBase(p: Props) {
             </View>
             {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
             {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} pop={sealAdded} />}
-            {post.filter && <FilterChip filter={post.filter} />}
             {post.tags.filter((t) => t !== post.seal).map((t) => (
               <TagChip key={t} tag={t} small center />
             ))}
@@ -498,9 +500,11 @@ function PostCardBase(p: Props) {
         )}
         {/* Seen: a small chip, the icon and the dopamine the post gives, under the category (a like only cashes the pot out: no chip) */}
         {/* (a post that gives no dopamine, a bad one: no chip) */}
-        {!promo && !SHOW_BENTO && post.baseView !== 0 && (
-          <View style={styles.chipRow}>
-            <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.baseView} done={post.seen} testID="chip-seen" />
+        {/* its filter's name next to it */}
+        {!promo && ((!SHOW_BENTO && post.baseView !== 0) || post.filter) && (
+          <View style={styles.chipRow} testID="post-stats">
+            {!SHOW_BENTO && post.baseView !== 0 && <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.baseView} done={post.seen} testID="chip-seen" />}
+            {post.filter && <FilterChip filter={post.filter} />}
           </View>
         )}
         <Text style={styles.caption} numberOfLines={1}>
