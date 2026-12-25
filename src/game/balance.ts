@@ -307,6 +307,18 @@ export interface Balance {
       /** share of cards that are bad posts */
       bombChance: number;
     };
+    /** Never Skip a Beat (rhythm game): tap on the beat. A tap within `perfect` s of the beat is perfect, within `ok` s ok; the
+     *  score is the share of notes you got (an ok is worth `okWorth`, a tap on nothing takes `strayCost` off): `pass` to win */
+    skipBeat: {
+      bpm: number;
+      remixBpm: number;
+      perfect: number;
+      ok: number;
+      okWorth: number;
+      strayCost: number;
+      pass: number;
+      superb: number;
+    };
     /** Whack-a-Post: posts pop up from a grid of holes; tap the good ones to like them, leave the bad ones alone.
      *  Tapping a bomb or letting a good post hide again is a strike, `maxStrikes` = lost; like `good` to win */
     whackPost: {
@@ -577,6 +589,7 @@ export const BASE: Balance = {
     // a small board (7 × 9): about 15–20 s to beat
     frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
     swipeRight: { goal: 15, maxStrikes: 3, timeStart: 2.4, timeEnd: 1.1, bombChance: 0.4 },
+    skipBeat: { bpm: 112, remixBpm: 136, perfect: 0.09, ok: 0.19, okWorth: 0.7, strayCost: 0.5, pass: 0.6, superb: 0.88 },
     whackPost: { good: 20, maxStrikes: 3, cols: 3, rows: 3, gapStart: 0.85, gapEnd: 0.42, upStart: 1.5, upEnd: 0.8, maxUp: 3, bombStart: 0.25, bombEnd: 0.4 },
     // timed puzzles, ~20 s each (good posts only in Feed Sort and Post Crush)
     feedSort: { seconds: 20, kinds: 3, depth: 4, empty: 2, minMoves: 6, maxMoves: 8 },

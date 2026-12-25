@@ -16,6 +16,7 @@ import { FrogHop } from './FrogHop';
 import { LikeRush } from './LikeRush';
 import { PostCrush } from './PostCrush';
 import { PostJam } from './PostJam';
+import { SkipBeat } from './SkipBeat';
 import { SwipeRight } from './SwipeRight';
 import { WhackPost } from './WhackPost';
 import type { MinigameProps } from './registry';
@@ -30,6 +31,7 @@ export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> =
   feedSort: FeedSort,
   postCrush: PostCrush,
   postJam: PostJam,
+  skipBeat: SkipBeat,
 };
 
 /** What a playable ad gives / costs, as chip text */

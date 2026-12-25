@@ -20,10 +20,27 @@ import { Mole, WhackBoard } from './WhackPost';
 import { newNinja, sliceNinja, stepNinja } from './ninjaLogic';
 import { CrushBoard, crushLayout } from './PostCrush';
 import { collapse, findLines, newCrush } from './crushLogic';
+import { newPlay, newSong, passBeat, tapBeat } from './beatLogic';
+import { Stage } from './SkipBeat';
 import { SortBoard } from './FeedSort';
 import { newSort, pour, pourCount } from './sortLogic';
 import { JamBoard, jamLayout } from './PostJam';
 import { newJam } from './jamLogic';
+
+/** Freya catching the first of two plates */
+function BeatFrame({ b }: { b: Balance }) {
+  const { song, hits, t } = useMemo(() => {
+    const cfg = b.playables.skipBeat;
+    const song = newSong(cfg);
+    const two = song.phrases.findIndex((p) => p.scene === 'plates' && p.notes.length === 2);
+    const first = song.notes.find((n) => n.phrase === two)!;
+    const play = newPlay();
+    passBeat(play, song, first.t - 0.01, cfg);
+    tapBeat(play, song, first.t, cfg);
+    return { song, hits: play.hits, t: first.t + 0.16 };
+  }, [b]);
+  return <Stage song={song} hits={hits} t={t} />;
+}
 
 function RushFrame({ W, H }: { W: number; H: number }) {
   const items = useMemo(() => {
@@ -178,6 +195,7 @@ const FRAMES: Record<string, (p: { W: number; H: number; b: Balance }) => React.
   feedSort: SortFrame,
   postCrush: CrushFrame,
   postJam: JamFrame,
+  skipBeat: BeatFrame,
 };
 
 export function MinigamePreview({ id, W, H, b }: { id: string; W: number; H: number; b: Balance }) {

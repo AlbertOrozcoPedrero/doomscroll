@@ -5,7 +5,6 @@ import { makeSave } from '../../../test/fixtures';
 import { drawStickers, TAP_MOODS } from '../../components/MenuStickers';
 import { CHARACTER_MAP, Feed } from '../../game/characters';
 import { MenuScreen } from '../MenuScreen';
-import { MinigamesScreen } from '../MinigamesScreen';
 import { CollectionScreen } from '../CollectionScreen';
 import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
@@ -135,11 +134,11 @@ describe('main menu wall', () => {
 describe('practice minigames', () => {
   it('The minigames screen: pick a game (its frame behind), Play runs it with the same rules', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    // (hidden from the main menu for now: the screen on its own)
-    await render(<MinigamesScreen b={BASE} rulesLabel="Normal · Bed" onBack={() => {}} />);
+    await render(menu());
+    await fireEvent.press(screen.getByTestId('menu-minigames'));
     await flush();
     expect(screen.getByTestId('minigames-screen')).toBeTruthy();
-    expect(screen.getByTestId('preview-likeRush')).toBeTruthy();
+    expect(screen.getByTestId('preview-skipBeat')).toBeTruthy(); // the fake ad games come first
     for (const id of ['feedNinja', 'frogHop']) {
       await fireEvent.press(screen.getByTestId(`minigame-${id}`));
       await act(async () => {

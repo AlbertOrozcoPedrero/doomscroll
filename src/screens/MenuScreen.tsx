@@ -23,6 +23,7 @@ import { CollectionScreen } from './CollectionScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { NewRunScreen } from './NewRunScreen';
 import { characterOf, feedPic } from '../game/characters';
+import { MinigamesScreen } from './MinigamesScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { FONT } from '../components/AnimeText';
 import { MenuStickers } from '../components/MenuStickers';
@@ -58,12 +59,13 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [collection, setCollection] = useState(false);
   // every picture in the game, by category and girl
   const [gallery, setGallery] = useState(false);
+  const [games, setGames] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
   // a random hand scoring, only to see how it looks (nothing saved, nothing paid)
   const [demo, setDemo] = useState<{ hand: HandScore; pics: Record<string, string>; friends: string[] } | null>(null);
   // its bar's strip: the cash out leaves it lit, as at night
   const [demoLit, setDemoLit] = useState<Lit | undefined>(undefined);
-  const { width: W } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   // a sticker is in your hand (drawn over the buttons)
   const [holding, setHolding] = useState(false);
 
@@ -76,20 +78,21 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   return (
     <LinearGradient
       colors={['#1b1030', colors.bg, colors.bg]}
-      style={[styles.root, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 28 }]}
+      style={[styles.root, { paddingTop: insets.top + (H < 740 ? 12 : 40), paddingBottom: insets.bottom + (H < 740 ? 12 : 28) }]}
       // as at night: a finger held anywhere slows a cash out down (the menu still gets the touch)
       onTouchStart={() => holdScoring(true)}
       onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)}
       onTouchCancel={() => holdScoring(false)}
     >
-      <MenuWall paused={picking || events || collection || gallery || settings} />
+      <MenuWall paused={picking || events || games || collection || gallery || settings} />
       <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
         <GameLogo size={46} layout="stacked" />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
         <MenuStickers feed={save.feed ?? 'girls'} onHold={setHolding} />
       </View>
 
-      <View style={styles.buttons}>
+      {/* (closer together on a short phone, or they'd run into the stickers) */}
+      <View style={[styles.buttons, H < 740 && { gap: 8 }]}>
         {canContinue && <StickerButton label="Continue" sub={`Week ${weekOf(save.day)} · Night ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
         <StickerButton kind={canContinue ? 'light' : 'main'} label="New run" onPress={newRun} testID="menu-new-run" />
         <View style={styles.pair}>
@@ -108,7 +111,8 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           />
           <StickerButton kind="dark" size="s" icon="gear" label="Settings" onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
         </View>
-        {/* hidden for now (the screens are still here): Minigames (MinigamesScreen) and Events (EventsScreen; a practice night comes back to it) */}
+        <StickerButton kind="dark" size="s" icon="gamepad" label="Minigames" onPress={() => setGames(true)} testID="menu-minigames" />
+        {/* hidden for now (the screen is still here): Events (EventsScreen; a practice night comes back to it) */}
         <IconText style={styles.best}>
           Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
         </IconText>
@@ -154,6 +158,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           }}
         />
       )}
+      {games && <MinigamesScreen b={runBalance(save)} onBack={() => setGames(false)} />}
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
 

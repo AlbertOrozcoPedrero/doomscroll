@@ -1,38 +1,43 @@
 /**
- * Practice minigames (main menu → Play a minigame): every game as a small tile (at most 3 per row, like
- * New run), its rules in a box below, and behind it a still frame of the selected game (changing it fades
- * to black and back, like the places on New run). Play runs it with the run's exact rules, nothing at stake.
+ * Minigames (main menu): every game as a small sticker (3 per row), the fake ad games first, its rules in a box
+ * below, and behind it a still frame of the selected game (changing it fades to black and back). Play runs it
+ * with the run's exact rules, nothing at stake.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FONT } from '../components/AnimeText';
 import { RichText } from '../components/Chips';
 import { Icon } from '../components/Icons';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { MinigamePreview } from '../components/minigames/previews';
+import { S, ScreenHeader, sticker, StickerButton } from '../components/Sticker';
+import { useHardwareBack } from '../components/useHardwareBack';
 import { NATIVE } from '../components/scenes/forever';
 import type { Balance } from '../game/balance';
-import { MINIGAME_MAP, MINIGAMES } from '../game/minigames';
-import { colors } from '../theme';
+import { FAKE_AD_GAMES, MINIGAME_MAP, MINIGAMES } from '../game/minigames';
 
 // the New run screen's violet, a bit lighter so the game frame shows
 const SCRIM = ['rgba(26,16,72,0.55)', 'rgba(26,16,72,0.18)', 'rgba(26,16,72,0.10)', 'rgba(26,16,72,0.88)'] as const;
 const SCRIM_AT = [0, 0.35, 0.62, 0.9] as const;
 
+const GAMES = [...FAKE_AD_GAMES, ...MINIGAMES];
+const COLS = 3;
+const GAP = 13;
+
 interface Props {
   /** the run's balance (difficulty + location): practice plays exactly like the feed */
   b: Balance;
-  /** e.g. "Normal · Couch" */
-  rulesLabel: string;
   onBack: () => void;
 }
 
-export function MinigamesScreen({ b, rulesLabel, onBack }: Props) {
+export function MinigamesScreen({ b, onBack }: Props) {
+  useHardwareBack(onBack);
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [game, setGame] = useState(MINIGAMES[0].id);
-  const [shown, setShown] = useState(MINIGAMES[0].id);
+  const [game, setGame] = useState(GAMES[0].id);
+  const [shown, setShown] = useState(GAMES[0].id);
   const [playing, setPlaying] = useState(false);
   const dark = useRef(new Animated.Value(0)).current;
   const want = useRef(game);
@@ -60,8 +65,7 @@ export function MinigamesScreen({ b, rulesLabel, onBack }: Props) {
   };
 
   const def = MINIGAME_MAP[game];
-  const COLS = 3;
-  const tileW = Math.floor((W - 40 - (COLS - 1) * 10) / COLS);
+  const tileW = Math.floor((W - 32 - (COLS - 1) * GAP) / COLS);
 
   return (
     <View style={StyleSheet.absoluteFill} testID="minigames-screen">
@@ -71,36 +75,26 @@ export function MinigamesScreen({ b, rulesLabel, onBack }: Props) {
         <LinearGradient colors={SCRIM} locations={SCRIM_AT} style={StyleSheet.absoluteFill} />
       </View>
 
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn} testID="minigames-back">
-          <Icon name="back" size={22} color="#fff" shadow={false} />
-        </Pressable>
-        <Text style={styles.title}>Minigames</Text>
-      </View>
+      <ScreenHeader title="Minigames" onBack={onBack} backTestID="minigames-back" />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }}>
-        <Text style={styles.section}>Pick a game</Text>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
         <View style={styles.grid}>
-          {MINIGAMES.map((g) => (
-            <Pressable key={g.id} onPress={() => pick(g.id)} style={[styles.tile, { width: tileW }, g.id === game && styles.selected]} testID={`minigame-${g.id}`}>
-              <Icon name={g.glyph} size={30} color="#fff" shadow={false} />
-              <Text style={[styles.tileName, tileW < 115 && { fontSize: 13 }]} numberOfLines={1} adjustsFontSizeToFit>
+          {GAMES.map((g) => (
+            <Pressable key={g.id} onPress={() => pick(g.id)} style={[sticker, styles.tile, { width: tileW }, g.id === game && { backgroundColor: S.pink }]} accessibilityRole="button" accessibilityState={{ selected: g.id === game }} testID={`minigame-${g.id}`}>
+              <Icon name={g.glyph} size={28} color="#fff" shadow={false} />
+              <Text style={styles.tileName} numberOfLines={2}>
                 {g.name}
               </Text>
             </Pressable>
           ))}
         </View>
-        <View style={styles.info} testID="minigame-info">
+        <View style={[sticker, styles.info]} testID="minigame-info">
           <RichText text={def.rules(b)} size={14} iconTypes />
-          <Text style={styles.note}>Same rules as in playable ads ({rulesLabel}). Nothing at stake here.</Text>
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable onPress={() => setPlaying(true)} style={({ pressed }) => [styles.start, pressed && { opacity: 0.85 }]} testID="play-minigame">
-          <Text style={styles.startText}>Play</Text>
-          <Text style={styles.startSub}>{def.name} · practice</Text>
-        </Pressable>
+      <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 20, paddingTop: 10 }}>
+        <StickerButton label="Play" sub={def.name} onPress={() => setPlaying(true)} testID="play-minigame" />
       </View>
 
       <MinigameHost visible={playing} gameId={game} b={b} onDone={() => setPlaying(false)} />
@@ -108,21 +102,10 @@ export function MinigamesScreen({ b, rulesLabel, onBack }: Props) {
   );
 }
 
-const shadow = { textShadowColor: 'rgba(10,6,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
-
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 6 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.text, fontWeight: '900', fontSize: 26, ...shadow },
-  section: { color: '#e4e0f6', fontWeight: '900', fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', marginTop: 18, marginBottom: 10, marginHorizontal: 20, ...shadow },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 },
-  tile: { alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,14,28,0.86)', borderRadius: 18, paddingVertical: 14, paddingHorizontal: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.08)' },
-  tileName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  info: { marginHorizontal: 20, marginTop: 10, backgroundColor: 'rgba(16,14,28,0.78)', borderRadius: 14, padding: 12, gap: 8 },
-  note: { color: '#b7b2cc', fontSize: 13, fontStyle: 'italic' },
-  selected: { borderColor: colors.accent, backgroundColor: 'rgba(32,18,48,0.92)' },
-  footer: { paddingHorizontal: 20, paddingTop: 10 },
-  start: { backgroundColor: colors.accent, borderRadius: 20, paddingVertical: 16, alignItems: 'center', gap: 2 },
-  startText: { color: '#fff', fontWeight: '900', fontSize: 20 },
-  startSub: { color: 'rgba(255,255,255,0.85)', fontWeight: '700', fontSize: 12 },
+  body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 18 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  tile: { alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 88, borderRadius: 18, backgroundColor: S.dark, paddingVertical: 10, paddingHorizontal: 5 },
+  tileName: { color: '#fff', fontFamily: FONT.black, fontSize: 13, lineHeight: 17, textAlign: 'center' },
+  info: { backgroundColor: S.box, borderRadius: 18, padding: 14 },
 });

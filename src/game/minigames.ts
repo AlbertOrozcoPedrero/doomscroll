@@ -96,6 +96,21 @@ export const MINIGAMES: MinigameDef[] = [
   },
 ];
 
-export const MINIGAME_MAP: Record<string, MinigameDef> = Object.fromEntries(MINIGAMES.map((g) => [g.id, g]));
+/**
+ * The fake ad games (docs/fake-ad-games.md): one per category, with our characters. Not in the playable ads'
+ * rotation: where they show up isn't decided yet. You play them from the main menu (Minigames).
+ */
+export const FAKE_AD_GAMES: MinigameDef[] = [
+  {
+    id: 'skipBeat',
+    name: 'Never Skip a Beat',
+    icon: '🏋️',
+    glyph: 'bolt',
+    colors: ['#0c5a3b', '#5ee07a'],
+    rules: () => 'Tap anywhere, on the beat. Each scene shows you its rhythm first, then it’s your turn. The last part mixes them all, faster. Get an OK or better to win.',
+  },
+];
+
+export const MINIGAME_MAP: Record<string, MinigameDef> = Object.fromEntries([...MINIGAMES, ...FAKE_AD_GAMES].map((g) => [g.id, g]));
 
 export const pickMinigame = (rng: Rng): MinigameDef => pick(rng, MINIGAMES);
