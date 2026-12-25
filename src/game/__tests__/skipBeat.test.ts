@@ -1,5 +1,6 @@
 /** Never Skip a Beat: the song's shape and how taps are judged */
-import { beatScore, newPlay, newSong, passBeat, phraseAt, tapBeat, verdict } from '../../components/minigames/beatLogic';
+import { beatScore, newPlay, newSong, passBeat, phraseAt, songKey, tapBeat, verdict } from '../../components/minigames/beatLogic';
+import { MUSIC_KEY } from '../../components/minigames/beatMusic.generated';
 import { BASE } from '../balance';
 
 const cfg = BASE.playables.skipBeat;
@@ -16,16 +17,16 @@ const run = (taps: number[]) => {
 };
 const mine = song.notes.filter((n) => !n.demo).map((n) => n.t);
 
-it('about 45 seconds; every scene shows itself first, the remix never does', () => {
-  expect(song.end).toBeGreaterThan(38);
-  expect(song.end).toBeLessThan(62);
+it('about a minute and a half; every scene shows itself first, the remix never does', () => {
+  expect(song.end).toBeGreaterThan(75);
+  expect(song.end).toBeLessThan(105);
   const first = new Set<string>();
   for (const p of song.phrases) {
     if (!p.remix && !first.has(p.scene)) expect(p.demo).toBe(true);
     else expect(p.demo).toBe(false);
     first.add(p.scene);
   }
-  expect(new Set(song.phrases.filter((p) => p.remix).map((p) => p.scene)).size).toBe(3);
+  expect(new Set(song.phrases.filter((p) => p.remix).map((p) => p.scene)).size).toBe(6);
 });
 
 it('two notes are never so close that a tap could mean either', () => {
@@ -62,4 +63,8 @@ it('phraseAt follows the song', () => {
   expect(phraseAt(song, 0)).toBe(0);
   expect(phraseAt(song, song.phrases[3].start)).toBe(3);
   expect(phraseAt(song, song.end + 5)).toBe(song.phrases.length - 1);
+});
+
+it('the music was made from this very song (if not: npx tsx scripts/skip-beat-music.ts)', () => {
+  expect(MUSIC_KEY).toBe(songKey(song));
 });

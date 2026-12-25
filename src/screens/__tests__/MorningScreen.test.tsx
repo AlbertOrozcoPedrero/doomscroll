@@ -21,8 +21,7 @@ describe('morning', () => {
     expect(onAwake).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('morning-intro')).toBeNull();
     expect(screen.queryByTestId('stage-skip')).toBeNull();
-    const offer = useRunStore.getState().save!.shop!.friends![0];
-    expect(screen.getByTestId(`friend-offer-${offer.friend}`)).toBeTruthy();
+    expect(screen.getAllByTestId(/^(friend|object)-offer-/)).toHaveLength(2);
   });
 
   it('the intro also ends on its own', async () => {
@@ -42,8 +41,11 @@ describe('lock screen', () => {
     await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
     await fireEvent.press(screen.getByTestId('stage-skip'));
     expect(screen.getByTestId('lock-total')).toHaveTextContent(/1.2k.*Target 800 reached/);
-    expect(screen.getByTestId('lock-clout')).toHaveTextContent(/\+7 clout.*Night \+4 · Hands left \+2 · Interest \+1/);
-    expect(screen.getByTestId('lock-hands')).toHaveTextContent(/2 hands.*Best: Triple, 640/);
+    expect(screen.getByTestId('lock-night')).toHaveTextContent(/\+4.*Night/);
+    expect(screen.getByTestId('lock-left')).toHaveTextContent(/\+2.*Hands left/);
+    expect(screen.getByTestId('lock-interest')).toHaveTextContent(/\+1.*Interest/);
+    // nothing about the hands, and no new message
+    expect(screen.queryByText(/Best:|New message/)).toBeNull();
     expect(screen.getByTestId('chibi-finn-win')).toBeTruthy();
     expect(screen.queryByTestId('friend-shop')).toBeNull();
     await fireEvent.press(screen.getByTestId('unlock'));
@@ -68,8 +70,14 @@ describe('its notifications', () => {
       await act(async () => { jest.advanceTimersByTime(ms); });
       came.push(felt.mock.calls.length);
     }
-    // the total, the clout, the hands (and her message, if she has one)
-    expect(came.slice(0, 4)).toEqual([0, 1, 2, 3]);
+    // the target, then the night's pay, the hands left and the interest
+    expect(came).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('always add up to what you got: what else paid goes with the night', async () => {
+    await open({ night: 4, likes: 0, interest: 1, seals: 2, friends: 3, total: 10 });
+    expect(screen.getByTestId('lock-night')).toHaveTextContent(/\+9.*Night · #motivation \+2 · Friends \+3/);
+    expect(screen.getByTestId('lock-left')).toHaveTextContent(/\+0/);
   });
 
   it('say which friend a boss brought (or what it sold for)', async () => {

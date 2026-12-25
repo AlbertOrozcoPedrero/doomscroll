@@ -138,8 +138,8 @@ describe('practice minigames', () => {
     await fireEvent.press(screen.getByTestId('menu-minigames'));
     await flush();
     expect(screen.getByTestId('minigames-screen')).toBeTruthy();
-    expect(screen.getByTestId('preview-skipBeat')).toBeTruthy(); // the fake ad games come first
-    for (const id of ['feedNinja', 'frogHop']) {
+    expect(screen.getByTestId('preview-skipBeat')).toBeTruthy();
+    for (const id of ['bath', 'orderUp', 'boarding']) {
       await fireEvent.press(screen.getByTestId(`minigame-${id}`));
       await act(async () => {
         await new Promise((r) => setTimeout(r, 450)); // fade to black, swap, fade in

@@ -171,13 +171,15 @@ export interface Balance {
     price: { common: number; uncommon: number; rare: number; legend: number };
     /** selling pays this share of the price (rounded down, at least 1) */
     sellShare: number;
-    /** the shop's Friends stage: how many friends it offers, how often each rarity shows up */
-    offers: number;
+    /** how often each rarity shows up in the shop */
     weight: { common: number; uncommon: number; rare: number; legend: number };
-    /** "New set": a fresh offer costs base, then +step more each time (per morning) */
+    /** Refresh ("New set"): two new suggestions cost base, then +step more each time (per morning) */
     newSetBase: number;
     newSetStep: number;
   };
+
+  /** "Suggested for you" (Balatro's two card slots): how many cards, and how often each is a friend or an object */
+  suggest: { slots: number; friend: number; object: number };
 
   /** Objects (objects.ts): one use each, on the post on screen. How many you can hold, what they cost, the shop's row */
   objects: {
@@ -185,8 +187,7 @@ export interface Balance {
     price: { common: number; uncommon: number; rare: number };
     /** selling pays this share of the price (rounded down, at least 1) */
     sellShare: number;
-    /** the shop's "Amazin' offer" row: how many objects it offers, how often each tier shows up */
-    offers: number;
+    /** how often each tier shows up in the shop */
     weight: { common: number; uncommon: number; rare: number };
     /**
      * Object packs (objectPack.ts): how many posts one object can change at once, by what it gives. Change one
@@ -215,6 +216,8 @@ export interface Balance {
 
   /** The shop's Gift stage (giftShop.ts): wrapped boxes holding a friend's effect for your next night */
   gift: {
+    /** false: the stage is out of the game (Friends goes straight on to the night) */
+    on: boolean;
     boxes: number;
     /** the first box is free; each more costs base, then +step more each time */
     extraBase: number;
@@ -261,52 +264,6 @@ export interface Balance {
     lose: PlayableEffect[];
     winOffers: number;
     winPicks: number;
-    /** Like Rush: like `good` posts to win; touching a bomb or letting a good post get away is a strike, `maxStrikes` = lost */
-    likeRush: {
-      good: number;
-      maxStrikes: number;
-      /** seconds between posts, start → end of the round; each gap is ±`gapJitter` random */
-      gapStart: number;
-      gapEnd: number;
-      gapJitter: number;
-      /** chance a post comes with a second one at once */
-      burstChance: number;
-      /** seconds to cross the screen, start → end (±`riseJitter`) */
-      riseStart: number;
-      riseEnd: number;
-      riseJitter: number;
-      bombStart: number;
-      bombEnd: number;
-    };
-    /** Feed Ninja: slice `good` balls to win; slicing a bomb or dropping a good ball is a strike, `maxStrikes` = lost */
-    feedNinja: {
-      good: number;
-      maxStrikes: number;
-      /** seconds between throws, start → end */
-      waveStart: number;
-      waveEnd: number;
-      /** balls per throw, start → end (random up to this) */
-      perWaveStart: number;
-      perWaveEnd: number;
-      bombStart: number;
-      bombEnd: number;
-      /** gravity in screen heights per s² (at the start; it speeds up to ×`speedEnd`) */
-      gravity: number;
-      speedEnd: number;
-      /** ball radius, as a share of the screen width */
-      radius: number;
-    };
-    /** Swipe Right (dating-app style): one post at a time, swipe right on good ones, left on bad ones, before its timer runs out.
-     *  A wrong swipe or a timeout is a strike, `maxStrikes` = lost; `goal` right calls to win */
-    swipeRight: {
-      goal: number;
-      maxStrikes: number;
-      /** seconds to decide on a card, start → end of the round */
-      timeStart: number;
-      timeEnd: number;
-      /** share of cards that are bad posts */
-      bombChance: number;
-    };
     /** Never Skip a Beat (rhythm game): tap on the beat. A tap within `perfect` s of the beat is perfect, within `ok` s ok; the
      *  score is the share of notes you got (an ok is worth `okWorth`, a tap on nothing takes `strayCost` off): `pass` to win */
     skipBeat: {
@@ -319,47 +276,17 @@ export interface Balance {
       pass: number;
       superb: number;
     };
-    /** Whack-a-Post: posts pop up from a grid of holes; tap the good ones to like them, leave the bad ones alone.
-     *  Tapping a bomb or letting a good post hide again is a strike, `maxStrikes` = lost; like `good` to win */
-    whackPost: {
-      good: number;
-      maxStrikes: number;
-      cols: number;
-      rows: number;
-      /** seconds between pop-ups, start → end */
-      gapStart: number;
-      gapEnd: number;
-      /** seconds a post stays up, start → end */
-      upStart: number;
-      upEnd: number;
-      /** most posts up at once */
-      maxUp: number;
-      bombStart: number;
-      bombEnd: number;
-    };
-    /** Doom Crossing (Frogger): like every post on the board, then reach the top; a car hit = lost */
-    frogHop: {
-      cols: number;
-      goods: number;
-      /** passable spots in each fence / river */
-      gaps: number;
-      carsPerLane: number;
-      /** car speed range, cells per second */
-      speedMin: number;
-      speedMax: number;
-    };
-    /** Feed Sort (water-sort puzzle): `kinds` categories × `depth` posts shuffled over `kinds` feeds (each for one category),
-     *  plus `empty` spare feeds; tap a feed, then another, to move its top posts there. Every category in its own feed within `seconds` = won.
-     *  Boards are rolled until the shortest solution is `minMoves`–`maxMoves` moves */
-    feedSort: { seconds: number; kinds: number; depth: number; empty: number; minMoves: number; maxMoves: number };
-    /** Post Crush (match-3): swap neighbours to line up 3+ of a category; clear `goal` posts within `seconds`.
-     *  Bad posts can't be moved; a line next to one blows it up (clears the 3 × 3 around it, chains).
-     *  `badStart` on the board at the start; new posts are bad at `badChance`, at most `badMax` at once */
-    postCrush: { seconds: number; goal: number; cols: number; rows: number; kinds: number; badStart: number; badChance: number; badMax: number };
-    /** Post Jam (Unblock Me): slide the bad posts out of the way and get the good post out through the hole within `seconds`.
-     *  `size` × `size` board, `blocks` bad posts; boards are rolled until the shortest solution is `minMoves`–`maxMoves` slides.
-     *  Also: at least `minDistinct` different posts have to move, and the way out is chained (a post in the way can't clear it in one slide) */
-    postJam: { seconds: number; size: number; blocks: number; minMoves: number; maxMoves: number; minDistinct: number };
+    /** Bath Time: clean `dogs` dogs within `seconds`. A muddy spot takes `rub` board units of scrubbing (at most `fast` a second count). After `calm` (from, to)
+     *  seconds of it, × `twitchier` for each dog before, the dog trembles for `warn` s and shakes: still scrubbing, you're soaked and `splash` mud is back on each spot;
+     *  `maxSoaked` times and you lose */
+    bath: { seconds: number; dogs: number; rub: number; fast: number; calm: [number, number]; twitchier: number; warn: number; splash: number; maxSoaked: number };
+    /** Order Up!: serve `goal` customers within `seconds`; `maxAngry` leave without their food = lost. A dish is back `restock` s
+     *  after you take it; a customer waits `patience` s (first → last). The critic is the `critic`-th one: two dishes, waits
+     *  `criticPatience` of a normal one's time per dish. Two served within `comboS` s are a combo: everybody waits `comboBonus` s longer */
+    orderUp: { seconds: number; goal: number; maxAngry: number; restock: number; patienceStart: number; patienceEnd: number; critic: number; criticPatience: number; speed: number; comboS: number; comboBonus: number };
+    /** Final Boarding: `start` followers, `gates` pairs of gates, two obstacles between them. The plane has as many seats as
+     *  `seats` × the most you could bring; fill them to win. `speed` in units a second (a pair of gates every 36), × `walkway` on a walkway; something in the way stops `hit` of the ones who run into it */
+    boarding: { start: number; gates: number; seats: number; speed: number; walkway: number; hit: number };
   };
 
   /**
@@ -523,16 +450,18 @@ export const BASE: Balance = {
   friends: {
     slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
     // legends (0) only come out of find.legend, never in the shop's row
-    // the shop's Friends stage: 5 to pick from; Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
-    offers: 5, weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0 }, newSetBase: 2, newSetStep: 1,
+    // Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
+    weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0 }, newSetBase: 2, newSetStep: 1,
   },
+
+  // Balatro: 2 slots, a Joker 20 times in 28, a Tarot or a Planet the other 8
+  suggest: { slots: 2, friend: 20, object: 8 },
 
   // Balatro: 2 consumable slots, Tarots $3, Spectrals $4
   objects: {
     slots: 2,
     price: { common: 3, uncommon: 4, rare: 6 },
     sellShare: 0.5,
-    offers: 3,
     weight: { common: 3, uncommon: 2, rare: 1 },
     // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 3
     maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 3, bonus: 2, copy: 1 },
@@ -554,7 +483,8 @@ export const BASE: Balance = {
   },
 
   // one box free each morning; more cost 5, 10, 15…
-  gift: { boxes: 3, extraBase: 5, extraStep: 5 },
+  // switched off (Albert, 2026-12-26): what it's for is still being thought about; true brings the whole chat back
+  gift: { on: false, boxes: 3, extraBase: 5, extraStep: 5 },
 
   shop: {
     free: false,
@@ -582,19 +512,11 @@ export const BASE: Balance = {
     lose: [{ kind: 'dopamine', targetPct: 0.1 }, { kind: 'sleep', amount: 12 }],
     winOffers: 5,
     winPicks: 2,
-    // not timed: like 25 good posts; a bomb or a post that gets away is a strike (3 = lost); it speeds up as you go
-    likeRush: { good: 25, maxStrikes: 3, gapStart: 0.62, gapEnd: 0.34, gapJitter: 0.6, burstChance: 0.25, riseStart: 2.9, riseEnd: 1.8, riseJitter: 0.2, bombStart: 0.3, bombEnd: 0.42 },
-    // easier (Nov 2026: players failed it a lot): fewer to slice, slower and floatier, smaller waves, fewer bombs, bigger balls
-    feedNinja: { good: 20, maxStrikes: 3, waveStart: 1.3, waveEnd: 0.85, perWaveStart: 2, perWaveEnd: 3, bombStart: 0.12, bombEnd: 0.24, gravity: 1.75, speedEnd: 1.2, radius: 0.115 },
-    // a small board (7 × 9): about 15–20 s to beat
-    frogHop: { cols: 7, goods: 4, gaps: 2, carsPerLane: 2, speedMin: 1.3, speedMax: 2.6 },
-    swipeRight: { goal: 15, maxStrikes: 3, timeStart: 2.4, timeEnd: 1.1, bombChance: 0.4 },
     skipBeat: { bpm: 112, remixBpm: 136, perfect: 0.09, ok: 0.19, okWorth: 0.7, strayCost: 0.5, pass: 0.6, superb: 0.88 },
-    whackPost: { good: 20, maxStrikes: 3, cols: 3, rows: 3, gapStart: 0.85, gapEnd: 0.42, upStart: 1.5, upEnd: 0.8, maxUp: 3, bombStart: 0.25, bombEnd: 0.4 },
-    // timed puzzles, ~20 s each (good posts only in Feed Sort and Post Crush)
-    feedSort: { seconds: 20, kinds: 3, depth: 4, empty: 2, minMoves: 6, maxMoves: 8 },
-    postCrush: { seconds: 20, goal: 50, cols: 6, rows: 7, kinds: 4, badStart: 3, badChance: 0.06, badMax: 4 },
-    postJam: { seconds: 20, size: 6, blocks: 8, minMoves: 4, maxMoves: 6, minDistinct: 4 },
+    bath: { seconds: 40, dogs: 3, rub: 340, fast: 800, calm: [0.8, 2.4], twitchier: 0.85, warn: 0.6, splash: 0.7, maxSoaked: 3 },
+    orderUp: { seconds: 40, goal: 8, maxAngry: 3, restock: 2.5, patienceStart: 12, patienceEnd: 8, critic: 5, criticPatience: 0.7, speed: 430, comboS: 3, comboBonus: 0.8 },
+    // (bots: all the better gates and most things dodged ~90% won, one wrong gate ~2 in 3, two ~1 in 5, standing still never)
+    boarding: { start: 10, gates: 7, seats: 0.3, speed: 10, walkway: 1.5, hit: 0.55 },
   },
 
   // switched off (Albert, Dec 2026): no location events in runs for now (the Events menu's practice still works);

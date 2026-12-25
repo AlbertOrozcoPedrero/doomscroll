@@ -1,38 +1,25 @@
 /**
- * Runs one minigame full screen: intro (rules + what's at stake) → the game → result.
+ * Runs one minigame full screen: intro (rules + what's at stake) → its fake ad → the game → result.
  * Used by playable ads in the night and by the main menu's practice screen (`stakes` left out).
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { ComponentType, useState } from 'react';
+import { ComponentType, useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Balance } from '../../game/balance';
 import { MINIGAME_MAP } from '../../game/minigames';
 import { colors } from '../../theme';
 import { RichText } from '../Chips';
 import { Icon, IconName } from '../Icons';
-import { FeedNinja } from './FeedNinja';
-import { FeedSort } from './FeedSort';
-import { FrogHop } from './FrogHop';
-import { LikeRush } from './LikeRush';
-import { PostCrush } from './PostCrush';
-import { PostJam } from './PostJam';
-import { SkipBeat } from './SkipBeat';
-import { SwipeRight } from './SwipeRight';
-import { WhackPost } from './WhackPost';
+import { BathAd, BathTime } from './BathTime';
+import { BoardingAd, FinalBoarding } from './FinalBoarding';
+import { AD_S, AdProps, AdWords, Player, useLoop } from './kit';
+import { OrderAd, OrderUp } from './OrderUp';
 import type { MinigameProps } from './registry';
+import { SkipBeat, SkipBeatAd } from './SkipBeat';
 
-/** Every game's component, by id (add a new game here and in src/game/minigames.ts) */
-export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = {
-  likeRush: LikeRush,
-  feedNinja: FeedNinja,
-  frogHop: FrogHop,
-  swipeRight: SwipeRight,
-  whackPost: WhackPost,
-  feedSort: FeedSort,
-  postCrush: PostCrush,
-  postJam: PostJam,
-  skipBeat: SkipBeat,
-};
+/** Every game's component, by id (add a new game here and in src/game/minigames.ts), and the ad it opens with */
+export const MINIGAME_COMPONENTS: Record<string, ComponentType<MinigameProps>> = { skipBeat: SkipBeat, bath: BathTime, orderUp: OrderUp, boarding: FinalBoarding };
+export const MINIGAME_ADS: Record<string, ComponentType<AdProps>> = { skipBeat: SkipBeatAd, bath: BathAd, orderUp: OrderAd, boarding: BoardingAd };
 
 /** What a playable ad gives / costs, as chip text */
 export interface Stakes {
@@ -47,22 +34,42 @@ interface Props {
   b: Balance;
   /** Leave out for practice (nothing at stake) */
   stakes?: Stakes;
+  /** who you play as and whose posts you see (who's in the game) */
+  player?: Player;
   /** null = left before playing */
   onDone: (won: boolean | null) => void;
 }
 
-export function MinigameHost({ visible, gameId, b, stakes, onDone }: Props) {
+export function MinigameHost({ visible, gameId, b, stakes, player, onDone }: Props) {
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={() => {}}>
-      {visible && <Body gameId={gameId} b={b} stakes={stakes} onDone={onDone} />}
+      {visible && <Body gameId={gameId} b={b} stakes={stakes} player={player} onDone={onDone} />}
     </Modal>
   );
 }
 
-function Body({ gameId, b, stakes, onDone }: Omit<Props, 'visible'>) {
+/** The fake ad before the game: somebody playing it badly. A tap skips it. */
+function Ad({ gameId, b, onDone }: { gameId: string; b: Balance; onDone: () => void }) {
+  const Play = MINIGAME_ADS[gameId];
+  const t = useRef(0);
+  useLoop((dt) => {
+    t.current += dt;
+    if (t.current < AD_S) return;
+    onDone();
+    return true;
+  }, []);
+  return (
+    <Pressable style={StyleSheet.absoluteFill} onPress={onDone} testID="game-ad-skip">
+      <Play b={b} t={t.current} />
+      <AdWords t={t.current} />
+    </Pressable>
+  );
+}
+
+function Body({ gameId, b, stakes, player, onDone }: Omit<Props, 'visible'>) {
   const def = MINIGAME_MAP[gameId];
   const Game = MINIGAME_COMPONENTS[gameId];
-  const [phase, setPhase] = useState<'intro' | 'playing' | 'won' | 'lost'>('intro');
+  const [phase, setPhase] = useState<'intro' | 'ad' | 'playing' | 'won' | 'lost'>('intro');
   // a new key restarts the game (practice: "Play again")
   const [round, setRound] = useState(0);
   if (!def || !Game) return null;
@@ -79,8 +86,9 @@ function Body({ gameId, b, stakes, onDone }: Omit<Props, 'visible'>) {
   return (
     <View style={styles.fill} testID="minigame">
       <LinearGradient colors={def.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      {phase === 'playing' && <Game key={round} b={b} onEnd={(won) => setPhase(won ? 'won' : 'lost')} />}
-      {phase !== 'playing' && (
+      {phase === 'playing' && <Game key={round} b={b} player={player} onEnd={(won) => setPhase(won ? 'won' : 'lost')} />}
+      {phase === 'ad' && <Ad gameId={gameId} b={b} onDone={() => setPhase('playing')} />}
+      {phase !== 'playing' && phase !== 'ad' && (
         <View style={styles.center}>
           <View style={styles.card}>
             {phase === 'intro' ? (
@@ -99,7 +107,7 @@ function Body({ gameId, b, stakes, onDone }: Omit<Props, 'visible'>) {
                 ) : (
                   <Text style={styles.note}>Practice: same rules, nothing at stake.</Text>
                 )}
-                <Pressable style={styles.btn} onPress={() => setPhase('playing')} testID="game-start">
+                <Pressable style={styles.btn} onPress={() => setPhase('ad')} testID="game-start">
                   <Text style={styles.btnText}>Start</Text>
                 </Pressable>
                 <Pressable style={styles.link} onPress={() => onDone(null)} testID="game-cancel">

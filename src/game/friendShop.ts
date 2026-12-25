@@ -1,12 +1,11 @@
 /**
- * The morning shop comes in stages. Stage 1, Friends: a set of random friends (balance `friends.offers`, 5) you
- * don't have yet, as a list. ADD one for its price (if your bar has room); SELL one of yours from the bar for
- * half. "New set" rolls a fresh set for clout (+1 more each time this morning). Then on to the shop (stage 2).
+ * The morning shop, laid out like Balatro's. "Suggested for you" (balance `suggest`): two cards, each a friend you
+ * don't have or an object, bought for their price while you have room. "Amazin' offer": one voucher (an account upgrade,
+ * shop.ts currentVoucher: buy it and the week's second one takes its place) and two object packs (objectPack.ts), opened
+ * at once. You SELL friends and objects from your bar for half.
  *
- * The same stage has a second row, "Amazin' offer": objects (objects.ts, balance `objects.offers`, 3), bought for
- * their price while you have room, and an object pack (objectPack.ts), opened at once. "New set" rolls them all again.
- *
- * The set is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
+ * Refresh ("New set") rolls the two suggestions again for clout (+1 more each time this morning); the voucher and the
+ * packs stay. Everything is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
 import { runBalance } from './locations';
 import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, sellFriend } from './friends';
@@ -16,41 +15,51 @@ import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
 import { FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
 
-/** A set of friends you don't have, weighted by rarity (no repeats) */
-export function rollFriendOffers(save: SaveData, sets = 0): FriendOffer[] {
+/** The slot an offer is in (its id ends with it) */
+const slotOf = (id: string) => Number(id.slice(id.lastIndexOf('-') + 1));
+
+/** The suggestions: each slot a friend you don't have or an object, weighted by rarity (no repeats) */
+export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffer[]; objects: ObjectOffer[] } {
   const b = runBalance(save);
-  const rng = rngFor(save.seed, 'friends', save.day, sets);
-  const pool = FRIENDS.filter((f) => !save.friends.includes(f.id) && b.friends.weight[f.rarity] > 0);
-  const out: FriendOffer[] = [];
-  while (out.length < b.friends.offers && pool.length) {
-    const f = weightedPick(rng, pool, pool.map((p) => b.friends.weight[p.rarity]));
-    pool.splice(pool.indexOf(f), 1);
-    out.push({ id: `fr${save.day}-${sets}-${out.length}`, friend: f.id, sold: false });
+  const rng = rngFor(save.seed, 'suggest', save.day, sets);
+  const friendPool = FRIENDS.filter((f) => !save.friends.includes(f.id) && b.friends.weight[f.rarity] > 0);
+  const objectPool = LOOSE_OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
+  const friends: FriendOffer[] = [];
+  const objects: ObjectOffer[] = [];
+  for (let slot = 0; slot < b.suggest.slots && friendPool.length + objectPool.length; slot++) {
+    const kind = weightedPick(rng, ['friend', 'object'] as const, [friendPool.length ? b.suggest.friend : 0, objectPool.length ? b.suggest.object : 0]);
+    if (kind === 'friend') {
+      const f = weightedPick(rng, friendPool, friendPool.map((p) => b.friends.weight[p.rarity]));
+      friendPool.splice(friendPool.indexOf(f), 1);
+      friends.push({ id: `fr${save.day}-${sets}-${slot}`, friend: f.id, sold: false });
+    } else {
+      const o = weightedPick(rng, objectPool, objectPool.map((p) => objectOdds(p, b)));
+      objectPool.splice(objectPool.indexOf(o), 1);
+      objects.push({ id: `ob${save.day}-${sets}-${slot}`, object: o.id, sold: false });
+    }
   }
-  return out;
+  return { friends, objects };
 }
 
-/** A row of different objects, weighted by tier (you can buy one you already hold) */
-export function rollObjectOffers(save: SaveData, sets = 0): ObjectOffer[] {
-  const b = runBalance(save);
-  const rng = rngFor(save.seed, 'objects', save.day, sets);
-  const pool = LOOSE_OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
-  const out: ObjectOffer[] = [];
-  while (out.length < b.objects.offers && pool.length) {
-    const o = weightedPick(rng, pool, pool.map((p) => objectOdds(p, b)));
-    pool.splice(pool.indexOf(o), 1);
-    out.push({ id: `ob${save.day}-${sets}-${out.length}`, object: o.id, sold: false });
-  }
-  return out;
+/** What's still on offer in "Suggested for you", slot by slot */
+export function suggestions(shop: ShopState | null | undefined): ({ kind: 'friend'; o: FriendOffer } | { kind: 'object'; o: ObjectOffer })[] {
+  return [
+    ...(shop?.friends ?? []).filter((o) => FRIEND_MAP[o.friend]).map((o) => ({ kind: 'friend' as const, o })),
+    ...(shop?.objects ?? []).filter((o) => OBJECT_MAP[o.object]).map((o) => ({ kind: 'object' as const, o })),
+  ]
+    .filter((x) => !x.o.sold)
+    .sort((a, z) => slotOf(a.o.id) - slotOf(z.o.id));
 }
 
-/** The shop with its Friends stage filled in (a shop from before the stages gets one; one from before objects, its row) */
+/** The shop with its suggestions and packs filled in (a shop from before them gets some) */
 export function withFriendStage(save: SaveData, shop: ShopState): ShopState {
+  // (a morning from when the shop had two long rows: it gets its two suggestions)
+  if (shop.friends && shop.objects && shop.friends.length + shop.objects.length > runBalance(save).suggest.slots) shop = { ...shop, ...rollSuggestions(save, shop.friendSets ?? 0) };
   if (shop.friends && shop.objects && shop.objectPacks) return shop;
   const sets = shop.friendSets ?? 0;
-  if (shop.friends)
-    return { ...shop, objects: shop.objects ?? rollObjectOffers(save, sets), objectPacks: shop.objectPacks ?? rollObjectPackOffers(save, sets) };
-  return { ...shop, friends: rollFriendOffers(save, 0), objects: rollObjectOffers(save, 0), objectPacks: rollObjectPackOffers(save, 0), friendSets: 0, stage: 'friends' };
+  const objectPacks = shop.objectPacks ?? rollObjectPackOffers(save, sets);
+  if (shop.friends) return { ...shop, objects: shop.objects ?? [], objectPacks };
+  return { ...shop, ...rollSuggestions(save, 0), objectPacks, friendSets: 0, stage: 'friends' };
 }
 
 export const shopStage = (save: Pick<SaveData, 'shop'>): ShopStage => save.shop?.stage ?? 'friends';
@@ -96,17 +105,17 @@ export function newSetCost(save: SaveData): number {
   return paid < 0 ? 0 : roundPrice(b.friends.newSetBase + b.friends.newSetStep * paid, b);
 }
 
-/** "New set": pay, and the offers are rolled again (friends you have now are left out) */
+/** Refresh: pay, and the suggestions are rolled again (friends you have now are left out). The packs stay (Test: new ones too, to try them all). */
 export function newFriendSet(save: SaveData): SaveData {
   if (!save.shop) return save;
   const cost = newSetCost(save);
   if (save.clout < cost) return save;
   const sets = (save.shop.friendSets ?? 0) + 1;
   const paid = { ...save, clout: save.clout - cost };
-  return { ...paid, shop: { ...save.shop, friends: rollFriendOffers(paid, sets), objects: rollObjectOffers(paid, sets), objectPacks: rollObjectPackOffers(paid, sets), friendSets: sets } };
+  return { ...paid, shop: { ...save.shop, ...rollSuggestions(paid, sets), ...(save.difficulty === 'test' ? { objectPacks: rollObjectPackOffers(paid, sets) } : {}), friendSets: sets } };
 }
 
-// ——— the "Amazin' offer" row: objects ———
+// ——— objects ———
 
 /** What an object costs in the shop (0 on the Test difficulty) */
 export function objectCost(save: SaveData, objectId: string): number {

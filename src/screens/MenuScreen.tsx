@@ -2,33 +2,23 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { IconText } from '../components/Icons';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
-import { nightTarget, targetFor } from '../game/engine';
+import { nightTarget } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useEffect, useState } from 'react';
 import { preloadRoster } from '../components/Pic';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { HandScoreLayer, holdScoring, Lit } from '../components/HandScoreLayer';
-import { LoadoutBar } from '../components/LoadoutBar';
-import { PICS } from '../components/postArt.generated';
-import { randomHand } from '../game/demoHand';
-import { FRIENDS } from '../game/friends';
-import { FRIEND_ART } from '../components/friendArt.generated';
-import { picOwner } from '../game/postArt';
-import { cashOutCue } from '../game/voiceCues';
-import { HandScore } from '../game/hands';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { NewRunScreen } from './NewRunScreen';
-import { characterOf, feedPic } from '../game/characters';
+import { characterOf } from '../game/characters';
 import { MinigamesScreen } from './MinigamesScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { FONT } from '../components/AnimeText';
 import { MenuStickers } from '../components/MenuStickers';
 import { StickerButton } from '../components/Sticker';
-import { getBalance } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
@@ -61,11 +51,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [gallery, setGallery] = useState(false);
   const [games, setGames] = useState(false);
   const [events, setEvents] = useState(openEvents !== undefined);
-  // a random hand scoring, only to see how it looks (nothing saved, nothing paid)
-  const [demo, setDemo] = useState<{ hand: HandScore; pics: Record<string, string>; friends: string[] } | null>(null);
-  // its bar's strip: the cash out leaves it lit, as at night
-  const [demoLit, setDemoLit] = useState<Lit | undefined>(undefined);
-  const { width: W, height: H } = useWindowDimensions();
+  const { height: H } = useWindowDimensions();
   // a sticker is in your hand (drawn over the buttons)
   const [holding, setHolding] = useState(false);
 
@@ -79,10 +65,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
     <LinearGradient
       colors={['#1b1030', colors.bg, colors.bg]}
       style={[styles.root, { paddingTop: insets.top + (H < 740 ? 12 : 40), paddingBottom: insets.bottom + (H < 740 ? 12 : 28) }]}
-      // as at night: a finger held anywhere slows a cash out down (the menu still gets the touch)
-      onTouchStart={() => holdScoring(true)}
-      onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)}
-      onTouchCancel={() => holdScoring(false)}
     >
       <MenuWall paused={picking || events || games || collection || gallery || settings} />
       <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
@@ -100,18 +82,9 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <StickerButton kind="dark" size="s" icon="camera" label="Gallery" onPress={() => setGallery(true)} style={{ flex: 1 }} testID="menu-gallery" />
         </View>
         <View style={styles.pair}>
-          <StickerButton
-            kind="dark" size="s" icon="sparkle" label="Random hand" style={{ flex: 1 }} testID="menu-random-hand"
-            onPress={() => {
-              holdScoring(false);
-              // (friends with a picture only: the strips show it)
-              const d = randomHand(Math.random, FRIENDS.filter((f) => FRIEND_ART[f.id]));
-              setDemo({ ...d, pics: Object.fromEntries(Object.entries(d.pics).map(([k, p]) => [k, feedPic(p, save.feed)])) });
-            }}
-          />
+          <StickerButton kind="dark" size="s" icon="gamepad" label="Minigames" onPress={() => setGames(true)} style={{ flex: 1 }} testID="menu-minigames" />
           <StickerButton kind="dark" size="s" icon="gear" label="Settings" onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
         </View>
-        <StickerButton kind="dark" size="s" icon="gamepad" label="Minigames" onPress={() => setGames(true)} testID="menu-minigames" />
         {/* hidden for now (the screen is still here): Events (EventsScreen; a practice night comes back to it) */}
         <IconText style={styles.best}>
           Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
@@ -158,7 +131,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           }}
         />
       )}
-      {games && <MinigamesScreen b={runBalance(save)} onBack={() => setGames(false)} />}
+      {games && <MinigamesScreen b={runBalance(save)} player={save} onBack={() => setGames(false)} />}
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
 
@@ -173,31 +146,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           }}
         />
       )}
-      {demo && (
-        <HandScoreLayer
-          friends={demo.friends}
-          queue={[demo.hand]}
-          to={{ x: W / 2, y: insets.top + 20 }}
-          lit={demoLit}
-          screenW={W}
-          artOf={(id) => (demo.pics[id] ? PICS[demo.pics[id]] : undefined)}
-          // its girl saying her line, chibi and bubble (jackpot: half of night 1's target), to try them out
-          onHaptic={() => {}}
-          speech={(h) => {
-            const posts = h.postIds.map((id) => ({ id, girl: demo.pics[id] ? picOwner(demo.pics[id])?.girl : undefined }));
-            const cue = cashOutCue(h.postIds, h.total, targetFor(getBalance(), 1), posts);
-            return cue && { ...cue, always: true };
-          }}
-          onLand={() => {}}
-          onNext={() => setDemo(null)}
-        />
-      )}
-      {/* its friends' bar: not seen, only where their panels grow out of and go back to */}
-      {demo && (
-        <View style={[styles.demoBar, { top: insets.top + 8, opacity: 0 }]} pointerEvents="none" testID="demo-friends" onLayout={(e) => setDemoLit({ top: e.nativeEvent.layout.y - 4, bottom: e.nativeEvent.layout.y + e.nativeEvent.layout.height + 4 })}>
-          <LoadoutBar friends={demo.friends} objectSlots={0} />
-        </View>
-      )}
     </LinearGradient>
   );
 }
@@ -206,7 +154,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 const readable = { textShadowColor: 'rgba(10,6,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
 
 const styles = StyleSheet.create({
-  demoBar: { position: 'absolute', left: 16, right: 16 },
   root: { flex: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
   logoWrap: { alignItems: 'center', marginTop: 8, gap: 4 },
   tagline: { color: '#fff', fontFamily: FONT.heavy, letterSpacing: 2, fontSize: 13, ...readable },

@@ -89,20 +89,11 @@ module.exports = {
     await p.waitFor('morning-intro');
     check('morning wake-up plays', true);
     await p.skipTo('unlock');
-    check('the lock screen says what the night paid', (await p.has('lock-total')) && (await p.has('lock-clout')));
+    check('the lock screen says what the night paid', (await p.has('lock-total')) && (await p.has('lock-night')) && (await p.has('lock-left')) && (await p.has('lock-interest')));
     await p.tap('unlock');
     await p.waitFor('friend-shop');
-    check('unlock → the shop: its Friends stage first, no Night button (on only through her message)', (await p.has('to-shop')) && !(await p.has('start-night')));
+    check('unlock → the shop: its Friends stage first, no way back to the old grid', (await p.has('to-shop')) && !(await p.has('start-night')));
     await p.tap('to-shop');
-    await p.waitFor('gift-shop');
-    // the gift (the last stage): answer her good morning, her messages arrive one by one; open the free box, then on
-    await p.tap('gift-answer-0');
-    await p.waitFor('gift-boxes');
-    const box = await page.evaluate(() => document.querySelector('[data-testid^="gift-gift"]')?.getAttribute('data-testid'));
-    await p.tap(box);
-    await p.waitFor('gift-reply');
-    check('the gift: the first box opens free and she answers', await p.has('gift-reply'));
-    await p.tap('gift-night');
     await p.waitFor('play-night');
     await p.tap('play-night');
     await p.skipTo('like-button');

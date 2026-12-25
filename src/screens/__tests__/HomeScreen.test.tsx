@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
 import { dragBy } from '../../../test/gestures';
 import { describeChoice, ensureShop, PACK_MAP } from '../../game/shop';
-import { setShopStage } from '../../game/friendShop';
+import { getBalance } from '../../game/balance';
+import { setShopStage, suggestions } from '../../game/friendShop';
 import { useRunStore } from '../../state/runStore';
 import { DragPayload, useDrag } from '../../state/drag';
 import { HomeScreen } from '../HomeScreen';
@@ -12,7 +13,7 @@ jest.useFakeTimers();
 
 function App() {
   const save = useRunStore((s) => s.save)!;
-  return <HomeScreen save={save} onStart={() => {}} />;
+  return <HomeScreen save={save} onStart={() => useRunStore.getState().toWeek()} />;
 }
 const settle = (ms = 4000) =>
   act(async () => {
@@ -146,17 +147,23 @@ describe('shop', () => {
 
 describe('shop stage 1: Friends', () => {
   beforeEach(() => {
-    useRunStore.setState({ save: ensureShop(makeSave({ day: 2, clout: 20, friends: ['pets.seen.4'], history: ['played'] })), screen: { name: 'home' } });
+    const s = ensureShop(makeSave({ day: 2, clout: 20, friends: ['pets.seen.4'], history: ['played'] }));
+    // (one friend and one object suggested, so every step below runs)
+    const shop = { ...s.shop!, friends: [{ id: 'fr2-0-0', friend: 'food.seen.4', sold: false }], objects: [{ id: 'ob2-0-1', object: 'make.viral', sold: false }] };
+    useRunStore.setState({ save: { ...s, shop }, screen: { name: 'home' } });
   });
   const save = () => useRunStore.getState().save!;
 
-  it('a morning opens on Friends: your bar (and empty slots), 5 friends on offer, no grid yet', async () => {
+  it('a morning opens on Friends: your bar (and empty slots), two suggestions, the voucher and two packs, no grid', async () => {
     await render(<App />);
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
     expect(screen.queryByTestId('shop-grid')).toBeNull();
     expect(screen.getByTestId('friend-pets.seen.4')).toBeTruthy();
     expect(screen.getAllByTestId(/^friend-slot-\d$/)).toHaveLength(5);
-    for (const o of save().shop!.friends!) expect(screen.getByTestId(`friend-offer-${o.friend}`)).toBeTruthy();
+    expect(screen.getByTestId('friend-offer-food.seen.4')).toBeTruthy();
+    expect(screen.getByTestId('object-offer-make.viral')).toBeTruthy();
+    expect(screen.getAllByTestId(/^voucher-offer-/)).toHaveLength(1);
+    expect(screen.getAllByTestId(/^object-pack-offer-/)).toHaveLength(2);
   });
 
   it('a card shows the face, @name and Follow; tap it: what the friend does, in a tooltip', async () => {
@@ -182,7 +189,21 @@ describe('shop stage 1: Friends', () => {
     expect(screen.queryByTestId(`friend-offer-${o.friend}`)).toBeNull();
   });
 
-  it("Amazin' offer: object cards; Buy puts it in your bar; tap one of yours: Sell for half", async () => {
+  it('the voucher: tap it for what it does; buy it and the next one is there, then none this week', async () => {
+    useRunStore.setState({ save: { ...save(), clout: 99 } });
+    await render(<App />);
+    const [first, second] = save().vouchers!.offers.map((o) => o.key);
+    await fireEvent.press(screen.getByTestId(`voucher-offer-${first}`));
+    await settle(100);
+    expect(screen.getByTestId('voucher-tip')).toHaveTextContent(/Lvl 1/);
+    await fireEvent.press(screen.getByTestId(`buy-voucher-${first}`));
+    expect(save().upgrades[first as 'likes']).toBe(1);
+    expect(screen.queryByTestId(`voucher-offer-${first}`)).toBeNull();
+    await fireEvent.press(screen.getByTestId(`buy-voucher-${second}`));
+    expect(screen.getByTestId('voucher-none')).toBeTruthy();
+  });
+
+  it("Suggested: object cards; Buy puts it in your bar; tap one of yours: Sell for half", async () => {
     await render(<App />);
     const [o] = save().shop!.objects!;
     expect(screen.getByTestId(`object-offer-${o.object}`)).toHaveTextContent(new RegExp(o.object.replace('.', '\\.')));
@@ -291,22 +312,32 @@ describe('shop stage 1: Friends', () => {
     expect(save().clout).toBe(22);
   });
 
-  it('New set rolls new offers for clout; Shop › goes on to the grid, and the tabs come back', async () => {
+  it('New set rolls new offers for clout; then straight on to the night, no message in between', async () => {
     await render(<App />);
-    const before = save().shop!.friends!.map((o) => o.id);
+    const before = suggestions(save().shop).map((x) => x.o.id);
     await fireEvent.press(screen.getByTestId('new-set'));
     expect(save().clout).toBe(18);
-    expect(save().shop!.friends!.map((o) => o.id)).not.toEqual(before);
-    // on to the gift: a new message from her, unread
-    expect(screen.getByTestId('to-shop')).toHaveTextContent(/New message/);
-    expect(screen.getByTestId('gift-badge')).toHaveTextContent('1');
+    expect(suggestions(save().shop).map((x) => x.o.id)).not.toEqual(before);
+    expect(screen.getAllByTestId(/^object-pack-offer-/)).toHaveLength(2);
+    expect(screen.getByTestId('to-shop')).toHaveTextContent(/Night 2/);
+    expect(screen.queryByTestId('gift-badge')).toBeNull();
     await fireEvent.press(screen.getByTestId('to-shop'));
-    expect(screen.getByTestId('gift-shop')).toBeTruthy();
+    expect(screen.queryByTestId('gift-shop')).toBeNull();
+    expect(useRunStore.getState().screen.name).toBe('week');
+  });
+
+  it('a save left in the gift chat is back at Friends', async () => {
+    useRunStore.setState({ save: setShopStage(save(), 'gift') });
+    await render(<App />);
+    expect(screen.getByTestId('friend-shop')).toBeTruthy();
   });
 });
 
+// switched off in the game for now (balance gift.on): its code is still tested
 describe('shop stage 2: Gift', () => {
+  afterEach(() => void (getBalance('normal').gift.on = false));
   beforeEach(() => {
+    getBalance('normal').gift.on = true;
     useRunStore.setState({ save: setShopStage(ensureShop(makeSave({ day: 2, clout: 20, history: ['played'] })), 'gift'), screen: { name: 'home' } });
   });
   const save = () => useRunStore.getState().save!;

@@ -1,12 +1,16 @@
 /** The shop's stage 2, Gift: the boxes, opening them (first free), and what's inside working for one night. */
 import { makeSave } from '../../../test/fixtures';
-import { BASE } from '../balance';
+import { BASE, getBalance } from '../balance';
 import { ctxFromSave } from '../engine';
 import { FRIEND_MAP, friendsOn, FRIENDS, friendText, giftDef } from '../friends';
 import { giftCost, giftGirl, giftUnread, likeGift, openGift, openGiftWhy, replyGift, rollGift } from '../giftShop';
 import { describeBuff } from '../run';
 import { ensureShop } from '../shop';
 import { SaveData } from '../types';
+
+// (switched off in the game for now: balance gift.on)
+beforeAll(() => void (getBalance('normal').gift.on = true));
+afterAll(() => void (getBalance('normal').gift.on = false));
 
 const morning = (o: Partial<SaveData> = {}) => ensureShop(makeSave({ day: 3, clout: 50, ...o }));
 const box = (s: SaveData, i: number) => s.shop!.gift!.boxes[i].id;
@@ -125,4 +129,11 @@ describe('her category', () => {
     // opening a box keeps your answer
     expect(openGift(s, s.shop!.gift!.boxes[0].id).shop!.gift!.reply).toBe(2);
   });
+});
+
+it('switched off: no box opens, not even the free one', () => {
+  getBalance('normal').gift.on = false;
+  const s = morning();
+  expect(openGift(s, box(s, 0))).toBe(s);
+  getBalance('normal').gift.on = true;
 });

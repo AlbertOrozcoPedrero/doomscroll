@@ -9,7 +9,7 @@ Started 2026-12-25. The games are in `docs/fake-ad-games.md`. A sprite sheet is 
 | Game | Characters | Things |
 |---|---|---|
 | Never Skip a Beat | finn, ren, kenji, kaedeball (volleyball), rin, kaede, nia (the class) | gym |
-| Walkies | sol, silas | dogsa, dogsb, park |
+| Bath Time | sol, silas | dogsa |
 | Order Up! | bianca, bruno | dishes, cafe |
 | Final Boarding | priya, pranav, lena, lars, juno, jude, marisol, mateo | airport, tourists |
 
@@ -63,3 +63,8 @@ For another character: change the id, the name and HER LOOK. A pink character (h
 - **Distance:** further away is smaller and a bit darker, with a soft round shadow under the feet.
 - **Catching on the beat:** ready → catch, with a big stretch and pop on the beat, then back to ready.
 - **Hit:** a white flash, a spin, then she drops out.
+
+## Cutting and using them
+`~/trellis-lab/venv/bin/python reports/sprites/sheet.py <key> <px> <m|b|g> <9 names>` writes `assets/sprites/<key>/<name>.webp` (`-` skips one). In the games since 2026-12-25: freya, finn, kenji, kaedeball (rhythm game), sol and dogsa (Bath Time; the dogs cut at 480), dishes (Order Up!).
+
+**Still missing (ChatGPT's limit, again from 3:28 on 2026-12-26), and what stands in for them:** ren, rin, kaede, nia (their chibis in the class), gym (the plate and the ball are drawn), silas (his chibis), bianca and bruno (their chibis), cafe (drawn), the eight travellers (their chibis, from the front), airport (trolley, sign and plane are drawn), tourists (people from the ads).

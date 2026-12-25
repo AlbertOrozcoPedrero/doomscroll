@@ -1,6 +1,6 @@
 /**
- * The morning after a night you passed: your phone's lock screen, with what the night paid as its notifications, and who
- * you play as cheering. Unlock: on to the shop.
+ * The morning after a night you passed: your phone's lock screen, with the target you reached and what the night paid in clout (the
+ * night, the hands left, the interest) as its notifications, and who you play as cheering. Unlock: on to the shop.
  */
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -8,13 +8,10 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { characterOf } from '../game/characters';
 import { FRIEND_MAP, friendHandle } from '../game/friends';
-import { giftGirl, giftUnread } from '../game/giftShop';
-import { HAND_NAMES } from '../game/hands';
 import { NightResult, SaveData } from '../game/types';
 import { fmt, short } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Chibi } from './Character';
-import { Face } from './GirlFace';
 import { IconText } from './Icons';
 import { ItemPic } from './ItemPic';
 import { Backdrop, S, StickerButton } from './Sticker';
@@ -52,26 +49,15 @@ function Note({ at, title, text, hot, icon, testID }: { at: number; title: strin
 export function LockScreen({ save, result, onUnlock }: { save: SaveData; result: NightResult; onUnlock: () => void }) {
   const insets = useSafeAreaInsets();
   const pay = save.lastPayout;
-  const lines = pay
-    ? [
-        `${result.boss ? 'Boss night' : 'Night'} +${pay.night}`,
-        pay.likes > 0 && `Hands left +${pay.likes}`,
-        pay.interest > 0 && `Interest +${pay.interest}`,
-        pay.seals > 0 && `#motivation +${pay.seals}`,
-        !!pay.filters && `Filters +${pay.filters}`,
-        !!pay.friends && `Friends +${pay.friends}`,
-      ].filter(Boolean)
-    : [];
-  const hands = result.hands ?? [];
-  const best = hands.reduce<(typeof hands)[number] | null>((a, h) => (!a || h.total > a.total ? h : a), null);
-  const girl = giftGirl(save);
+  // what else paid goes with the night's own pay, so the three always add up to what you got
+  const extras = pay ? [pay.seals > 0 && `#motivation +${pay.seals}`, !!pay.filters && `Filters +${pay.filters}`, !!pay.friends && `Friends +${pay.friends}`].filter(Boolean) : [];
   const found = pay?.found;
   const notes = [
     { hot: true, title: `${fmt(result.total)} 🧠`, text: `Target ${short(result.target)} reached`, testID: 'lock-total' },
-    pay && { title: `👑 +${pay.total} clout`, text: lines.join(' · '), testID: 'lock-clout' },
-    best && { title: `${hands.length} ${hands.length === 1 ? 'hand' : 'hands'}`, text: `Best: ${HAND_NAMES[best.id]}, ${short(best.total)} 🧠`, testID: 'lock-hands' },
+    pay && { title: `+${pay.total - pay.likes - pay.interest} 👑`, text: [result.boss ? 'Boss night' : 'Night', ...extras].join(' · '), testID: 'lock-night' },
+    pay && { title: `+${pay.likes} 👑`, text: 'Hands left', testID: 'lock-left' },
+    pay && { title: `+${pay.interest} 👑`, text: 'Interest', testID: 'lock-interest' },
     found && { title: friendHandle(FRIEND_MAP[found.friend]), text: found.clout ? `Dug up, but you had no room: +${found.clout} 👑` : 'Dug up a Rare friend: now in your bar', icon: <ItemPic id={found.friend} size={38} />, testID: 'lock-found' },
-    giftUnread(save) > 0 && { title: girl.handle, text: 'New message', icon: <Face who={girl.id} size={38} />, testID: 'lock-message' },
   ].filter((x) => !!x);
   return (
     <View style={StyleSheet.absoluteFill} testID="lock-screen">

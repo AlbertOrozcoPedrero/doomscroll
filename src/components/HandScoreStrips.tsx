@@ -1,5 +1,5 @@
 /**
- * A scoring hand as two manga strips (HandScoreLayer plays it: the nights and the menu's random hand): your
+ * A scoring hand as two manga strips (HandScoreLayer plays it): your
  * friends on top, the hand's posts at the bottom, the score between them.
  *   1. the friends' avatars grow out of your bar into tall panels: the ones this hand sets off big and in colour, the
  *      rest small and black and white; the posts come up from below

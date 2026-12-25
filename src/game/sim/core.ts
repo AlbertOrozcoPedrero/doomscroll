@@ -35,6 +35,7 @@ import {
   applyChoice,
   buyOffer,
   buyVoucher,
+  currentVoucher,
   Choice,
   closePack,
   ensureShop,
@@ -105,8 +106,8 @@ export interface SimParams {
   maxNights?: number;
 }
 
-/** The old shop grid (boosts, vouchers, their packs, its refresh): its code is there, but players can't open it */
-export const OLD_SHOP: Component[] = ['boosts', 'vouchers', 'packs', 'refresh'];
+/** The old shop grid (boosts, their packs, its refresh): its code is there, but players can't open it */
+export const OLD_SHOP: Component[] = ['boosts', 'packs', 'refresh'];
 export const DEFAULT_PARAMS: SimParams = { difficulty: 'normal', location: 'bed', secondsPerPost: 3, minigameWin: 0.6, eventWin: 0.7, off: OLD_SHOP };
 
 // ---------- decisions (same shape as future telemetry) ----------
@@ -296,8 +297,8 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
       if (c <= s.clout) out.push({ id: p.id, type: 'pack', kind, key: p.packId, cost: c });
     }
   if (!off.has('vouchers'))
-    for (const v of s.vouchers?.offers ?? []) {
-      if (v.sold) continue;
+    for (const v of [currentVoucher(s)]) {
+      if (!v) continue;
       const c = upgradeCost(v.key as UpgradeId, s.upgrades[v.key as UpgradeId], runBalance(s));
       if (Number.isFinite(c) && c <= s.clout) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
     }

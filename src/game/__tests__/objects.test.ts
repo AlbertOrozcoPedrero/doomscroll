@@ -5,7 +5,7 @@ import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS } from '../deck';
 import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight, tick } from '../engine';
 import { ART_IDS } from '../artIds.generated';
 import { FRIEND_MAP, FRIENDS } from '../friends';
-import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollFriendOffers, rollObjectOffers, sellObjectAt } from '../friendShop';
+import { buyObject, buyObjectWhy, objectCost, rollSuggestions, sellObjectAt } from '../friendShop';
 import { giveCard, isPostGives, LOOSE_OBJECTS, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
 import { runUse, runUseWhy, useResult } from '../objectUse';
 import { ensureShop } from '../shop';
@@ -184,24 +184,19 @@ describe('objects for your run', () => {
   it("the shop's rows never offer a legend, nor what only packs hold", () => {
     for (let seed = 1; seed <= 60; seed++) {
       const s = makeSave({ seed, day: 5 });
-      expect(rollFriendOffers(s).every((o) => FRIEND_MAP[o.friend].rarity !== 'legend')).toBe(true);
-      expect(rollObjectOffers(s).every((o) => LOOSE_OBJECTS.some((x) => x.id === o.object))).toBe(true);
+      expect(rollSuggestions(s).friends.every((o) => FRIEND_MAP[o.friend].rarity !== 'legend')).toBe(true);
+      expect(rollSuggestions(s).objects.every((o) => LOOSE_OBJECTS.some((x) => x.id === o.object))).toBe(true);
     }
   });
 });
 
-describe("the shop's \"Amazin' offer\" row", () => {
+describe('objects in the shop', () => {
   const morning = (o: Partial<SaveData> = {}) => ensureShop(makeSave({ day: 3, clout: 50, ...o }));
 
-  it('offers different objects, the same for the same run and day', () => {
-    const ids = morning().shop!.objects!.map((o) => o.object);
-    expect(ids).toHaveLength(BASE.objects.offers);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(rollObjectOffers(makeSave({ day: 3 }))).toEqual(rollObjectOffers(makeSave({ day: 3 })));
-  });
+  const stocked = (s: SaveData): SaveData => ({ ...s, shop: { ...s.shop!, friends: [], objects: ['make.viral', 'make.food', 'make.sparkle'].map((object, i) => ({ id: `ob3-0-${i}`, object, sold: false })) } });
 
   it('BUY pays the price and adds it; a full bar refuses; SELL pays half back', () => {
-    let s = morning();
+    let s = stocked(morning());
     const [a, b, c] = s.shop!.objects!;
     const price = objectCost(s, a.object);
     s = buyObject(s, a.id);
@@ -216,17 +211,11 @@ describe("the shop's \"Amazin' offer\" row", () => {
     expect(s.clout).toBe(before + objectSellValue(OBJECT_MAP[a.object], BASE));
   });
 
-  it('Refresh rolls the objects again too', () => {
-    const s = morning();
-    const r = newFriendSet(s);
-    expect(r.shop!.objects!.map((o) => o.id)).not.toEqual(s.shop!.objects!.map((o) => o.id));
-  });
-
-  it("a shop from before objects gets its row; a save loses objects the game doesn't have", () => {
+  it("a shop from before objects keeps its friends; a save loses objects the game doesn't have", () => {
     const s = morning();
     const old = { ...s, shop: { ...s.shop!, objects: undefined } };
     const fixed = ensureShop(old);
-    expect(fixed.shop!.objects).toHaveLength(BASE.objects.offers);
+    expect(fixed.shop!.objects).toEqual([]);
     expect(fixed.shop!.friends).toEqual(s.shop!.friends);
     expect(migrateSave({ ...makeSave(), objects: ['make.viral', 'make.gone'] }).objects).toEqual(['make.viral']);
   });

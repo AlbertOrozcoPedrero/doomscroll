@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { totalNights } from '../game/run';
+import { runBalance } from '../game/locations';
 import { nightTarget } from '../game/engine';
 import { offerCost, packCost, PACK_MAP, refreshesLeft, rerollCost } from '../game/shop';
 import { SaveData } from '../game/types';
@@ -44,7 +45,9 @@ export function HomeScreen({ save, onStart }: Props) {
   // a tile you tapped: its details in a popover pointing at it
   const [detail, setDetail] = useState<{ kind: 'offer' | 'pack'; id: string; anchor: Anchor | null } | null>(null);
   const shop = save.shop;
-  const stage = shopStage(save);
+  const giftOn = runBalance(save).gift.on;
+  // (a save left in the gift chat, now switched off, is back at Friends)
+  const stage = shopStage(save) === 'gift' && !giftOn ? 'friends' : shopStage(save);
 
   // a pack you just opened: its opening plays first, then its cards come in where the grid was
   const [opening, setOpening] = useState<string | null>(null);
@@ -106,9 +109,10 @@ export function HomeScreen({ save, onStart }: Props) {
         onBuyObject={(id) => run().buyObject(id)}
         onSellObject={(i) => run().sellObject(i)}
         onBuyPack={(id) => run().buyObjectPack(id)}
+        onBuyVoucher={(id) => run().buyVoucher(id)}
         onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
         onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
-        onNext={() => run().setShopStage('gift')}
+        onNext={() => (giftOn ? run().setShopStage('gift') : onStart())}
       />
     );
   }

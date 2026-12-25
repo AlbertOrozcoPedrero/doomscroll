@@ -3,13 +3,16 @@
  *
  * The song is a row of phrases. In each one somebody gives the cue on the beat (`calls`) and you answer on
  * the beat (`notes`): Finn throws and Freya catches, Ren moves and the class repeats, Kenji counts and Kaede
- * smashes. Every scene opens with a phrase that plays itself (`demo`), then it's your turn, and the remix
- * at the end mixes them all, faster. There's no sound in the game for now, so the beat is on the screen.
+ * smashes, a rope comes round and Finn jumps, things roll down Kenji's treadmill and he hops over them, a phone
+ * counts down and Nia poses. Every scene opens with a phrase that plays itself (`demo`), then it's your turn, and
+ * the remix at the end mixes them all, faster. The music is made from this very data (scripts/skip-beat-music.ts):
+ * change the song or its speed and make it again (a test checks they match).
  */
 import type { Balance } from '../../game/balance';
+import { hash } from '../../game/rng';
 
 export type BeatConfig = Balance['playables']['skipBeat'];
-export type BeatScene = 'plates' | 'copy' | 'rematch';
+export type BeatScene = 'plates' | 'copy' | 'rematch' | 'rope' | 'tread' | 'selfie';
 
 export interface Phrase {
   scene: BeatScene;
@@ -50,12 +53,24 @@ const copy = (on: number[]): Bar => ({ scene: 'copy', beats: 8, calls: on, notes
 /** one, two, smash on three; `slow`: he counts at half the speed */
 const rematch = (slow = false): Bar => ({ scene: 'rematch', beats: slow ? 8 : 4, calls: slow ? [0, 2] : [0, 1], notes: slow ? [4] : [2] });
 
+/** The rope comes round every two beats; `fast`: he calls "faster!" on 3 and then it's every beat */
+const rope = (fast = false): Bar => ({ scene: 'rope', beats: 8, calls: fast ? [3] : [], notes: fast ? [2, 4, 5, 6] : [2, 4, 6] });
+/** Something drops on the treadmill and is at his feet two beats later (it can come between two beats) */
+const tread = (drops: number[], beats = 8): Bar => ({ scene: 'tread', beats, calls: drops, notes: drops.map((x) => x + 2) });
+/** 3, 2, 1, pose; with fewer numbers the phone stops counting and you do it in your head */
+const selfie = (numbers = 3): Bar => ({ scene: 'selfie', beats: 4, calls: [0, 1, 2].slice(0, numbers), notes: [3] });
+
 const SCENES: Bar[][] = [
   [plates(), plates(), plates(), plates(true), plates(true)],
   [copy([0, 2]), copy([0, 1, 2]), copy([0, 1, 3])],
   [rematch(), rematch(), rematch(), rematch(true), rematch()],
+  [rope(), rope(), rope(true)],
+  [selfie(), selfie(), selfie(2), selfie(1)],
+  [tread([0, 2, 4]), tread([0, 1.5, 4]), tread([0, 1, 2.5, 4])],
 ];
-const REMIX: Bar[] = [plates(), rematch(), plates(true), rematch(), copy([0, 1, 2]), rematch(true), plates(true), rematch()];
+const REMIX: Bar[] = [
+  plates(), rematch(), selfie(), plates(true), tread([0, 1.5], 4), rematch(), copy([0, 1, 2]), selfie(1), rope(true), rematch(true), plates(true), rematch(),
+];
 
 export function newSong(cfg: BeatConfig): Song {
   const beat = 60 / cfg.bpm;
@@ -71,6 +86,9 @@ export function newSong(cfg: BeatConfig): Song {
   const notes = phrases.flatMap((p, i) => p.notes.map((n) => ({ phrase: i, t: p.start + n * p.beat, demo: p.demo }))).map((n, id) => ({ ...n, id }));
   return { intro, phrases, notes, end: t };
 }
+
+/** What the music has to match: every cue, note and phrase to the millisecond */
+export const songKey = (song: Song) => String(hash('beat', ...song.phrases.flatMap((p) => [p.scene, ...[p.start, p.beat, ...p.calls, 99, ...p.notes].map((x) => Math.round(x * 1000))]), Math.round(song.end * 1000)));
 
 /** Which phrase is on at `t` (the first one during the count-in, the last one after the end) */
 export function phraseAt(song: Song, t: number): number {

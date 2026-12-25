@@ -1,4 +1,6 @@
 /**
+ * SWITCHED OFF for now (balance `gift.on`): no chat, no boxes, for the bots either.
+ *
  * The morning shop's stage 2, Gift: one of the girls brings wrapped boxes (balance `gift.boxes`, 3). Each holds
  * a friend's effect (filter, rarity or hashtag) on HER category's posts only, or her category's own friend, for
  * your NEXT night only: a buff, not a friend, and nothing the Friends stage sells. Open one for free; each more
@@ -47,6 +49,7 @@ export function giftCost(save: SaveData): number {
 
 /** Why this box can't be opened (null = it can) */
 export function openGiftWhy(save: SaveData, boxId: string): string | null {
+  if (!runBalance(save).gift.on) return 'Off';
   const box = save.shop?.gift?.boxes.find((x) => x.id === boxId);
   if (!box) return 'Gone';
   if (box.opened) return 'Opened';

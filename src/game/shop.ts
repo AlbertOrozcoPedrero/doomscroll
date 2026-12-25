@@ -184,9 +184,11 @@ export function prizeChoices(save: SaveData, key: string, n = runBalance(save).p
 
 export function ensureShop(save: SaveData): SaveData {
   const s = ensureVouchers(save);
-  // (a shop from before the stages gets its Friends stage)
   // (a shop from before the stages gets its Friends stage, one from before the Gift its boxes)
-  if (s.shop && s.shop.day === s.day) return withGift(s.shop.friends && s.shop.objects && s.shop.objectPacks ? s : { ...s, shop: withFriendStage(s, s.shop) });
+  if (s.shop && s.shop.day === s.day) {
+    const shop = withFriendStage(s, s.shop);
+    return withGift(shop === s.shop ? s : { ...s, shop });
+  }
   return withGift({ ...s, shop: withFriendStage(s, generateShop(s)) });
 }
 
@@ -199,6 +201,9 @@ export function ensureVouchers(save: SaveData): SaveData {
   const keys = sample(rng, phoneKeys(save), VOUCHERS_PER_WEEK);
   return { ...save, vouchers: { week, offers: keys.map((key, i) => ({ id: `v${week}-${i}`, kind: 'phone' as const, key, sold: false })) } };
 }
+
+/** The voucher on offer: the first of this week's you haven't bought (none left: undefined, until next week) */
+export const currentVoucher = (save: SaveData): ShopOffer | undefined => save.vouchers?.offers.find((o) => !o.sold);
 
 /** Buy one of this week's vouchers: its account upgrade level, for its price */
 export function buyVoucher(save: SaveData, id: string): SaveData {

@@ -15,7 +15,7 @@ const playable = (o: Partial<NonNullable<Post['playable']>> = {}): Post =>
     type: 'ads',
     viewReward: 0,
     likeReward: 0,
-    playable: { game: 'likeRush', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 }, ...o },
+    playable: { game: 'bath', play: { kind: 'sleep', amount: -6 }, lose: { kind: 'dopamine', amount: -10 }, ...o },
   });
 
 describe('engine', () => {

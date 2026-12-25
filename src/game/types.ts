@@ -265,7 +265,7 @@ export interface FriendOffer {
   friend: string;
   sold: boolean;
 }
-/** An object for sale in the shop's "Amazin' offer" row (objects.ts) */
+/** An object for sale in the shop's suggestions (objects.ts) */
 export interface ObjectOffer {
   id: string;
   /** objects.ts id */
@@ -279,7 +279,7 @@ export interface ShopState {
   packs: PackOffer[];
   /** Stage 1, Friends: the friends on offer (missing in saves from before the stages) */
   friends?: FriendOffer[];
-  /** Stage 1, "Amazin' offer": the objects on offer (missing in saves from before objects) */
+  /** the objects among the suggestions (missing in saves from before objects) */
   objects?: ObjectOffer[];
   /** "Amazin' offer": the object packs on offer (missing in saves from before them) */
   objectPacks?: ObjectPackOffer[];

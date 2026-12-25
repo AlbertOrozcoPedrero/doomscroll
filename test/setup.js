@@ -6,6 +6,11 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
+// Music (src/components/minigames/beatMusic.ts): a player that plays nothing.
+jest.mock('expo-audio', () => {
+  const player = () => ({ play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(async () => {}), remove: jest.fn(), playing: false, isLoaded: false, currentTime: 0 });
+  return { createAudioPlayer: jest.fn(player), setAudioModeAsync: jest.fn(async () => {}) };
+});
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 // Skia (the Viral foil, the pack's burn) draws on the GPU: under Jest its components render nothing and pictures never load.

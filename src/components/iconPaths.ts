@@ -6,12 +6,14 @@ import type { TypeId } from '../game/types';
 import type { BadKind } from '../game/deck';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
+export type IconName = 'paw' | 'plane' | 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep' | 'lighthouse';
 
 export const PATHS: Record<IconName, string> = {
+  paw: 'M7.8 16c0-2.3 1.9-4 4.2-4s4.2 1.7 4.2 4c0 2.4-1.9 3.8-4.2 3.8S7.8 18.4 7.8 16zM3.4 10.4a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0M7 5.6a1.8 2.2 0 1 0 3.6 0 1.8 2.2 0 1 0-3.6 0M13.4 5.6a1.8 2.2 0 1 0 3.6 0 1.8 2.2 0 1 0-3.6 0M17.2 10.4a1.7 2.1 0 1 0 3.4 0 1.7 2.1 0 1 0-3.4 0',
+  plane: 'M21 15.5 13.5 11V5a1.5 1.5 0 0 0-3 0v6L3 15.5v2l7.5-2.3v3.6l-2 1.5v1.5l3.5-1 3.5 1v-1.5l-2-1.5v-3.6l7.5 2.3z',
   heart:
     'M12 20.5s-7.6-4.6-9.6-9.3C1 7.9 3.1 4.4 6.7 4.4c2.2 0 3.7 1.2 5.3 3.1 1.6-1.9 3.1-3.1 5.3-3.1 3.6 0 5.7 3.5 4.3 6.8-2 4.7-9.6 9.3-9.6 9.3z',
   flag: 'M5.5 21V4.5M5.5 4.5c3-1.6 5.6 1.6 8.6 0 1.6-.8 3-1 4.4-.6v9.2c-1.4-.4-2.8-.2-4.4.6-3 1.6-5.6-1.6-8.6 0',

@@ -1,43 +1,43 @@
 /**
- * Minigames (main menu): every game as a small sticker (3 per row), the fake ad games first, its rules in a box
+ * Minigames (main menu): every game as a small sticker (2 per row), its rules in a box
  * below, and behind it a still frame of the selected game (changing it fades to black and back). Play runs it
  * with the run's exact rules, nothing at stake.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT } from '../components/AnimeText';
 import { RichText } from '../components/Chips';
 import { Icon } from '../components/Icons';
 import { MinigameHost } from '../components/minigames/MinigameHost';
+import type { Player } from '../components/minigames/kit';
 import { MinigamePreview } from '../components/minigames/previews';
 import { S, ScreenHeader, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { NATIVE } from '../components/scenes/forever';
 import type { Balance } from '../game/balance';
-import { FAKE_AD_GAMES, MINIGAME_MAP, MINIGAMES } from '../game/minigames';
+import { MINIGAME_MAP, MINIGAMES } from '../game/minigames';
 
 // the New run screen's violet, a bit lighter so the game frame shows
 const SCRIM = ['rgba(26,16,72,0.55)', 'rgba(26,16,72,0.18)', 'rgba(26,16,72,0.10)', 'rgba(26,16,72,0.88)'] as const;
 const SCRIM_AT = [0, 0.35, 0.62, 0.9] as const;
 
-const GAMES = [...FAKE_AD_GAMES, ...MINIGAMES];
-const COLS = 3;
 const GAP = 13;
 
 interface Props {
   /** the run's balance (difficulty + location): practice plays exactly like the feed */
   b: Balance;
+  /** who you play as and whose posts you see: who's in the games */
+  player?: Player;
   onBack: () => void;
 }
 
-export function MinigamesScreen({ b, onBack }: Props) {
+export function MinigamesScreen({ b, player, onBack }: Props) {
   useHardwareBack(onBack);
-  const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [game, setGame] = useState(GAMES[0].id);
-  const [shown, setShown] = useState(GAMES[0].id);
+  const [game, setGame] = useState(MINIGAMES[0].id);
+  const [shown, setShown] = useState(MINIGAMES[0].id);
   const [playing, setPlaying] = useState(false);
   const dark = useRef(new Animated.Value(0)).current;
   const want = useRef(game);
@@ -65,12 +65,11 @@ export function MinigamesScreen({ b, onBack }: Props) {
   };
 
   const def = MINIGAME_MAP[game];
-  const tileW = Math.floor((W - 32 - (COLS - 1) * GAP) / COLS);
 
   return (
     <View style={StyleSheet.absoluteFill} testID="minigames-screen">
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <MinigamePreview id={shown} W={W} H={H} b={b} />
+        <MinigamePreview id={shown} b={b} />
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000', opacity: dark }]} />
         <LinearGradient colors={SCRIM} locations={SCRIM_AT} style={StyleSheet.absoluteFill} />
       </View>
@@ -79,8 +78,8 @@ export function MinigamesScreen({ b, onBack }: Props) {
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
         <View style={styles.grid}>
-          {GAMES.map((g) => (
-            <Pressable key={g.id} onPress={() => pick(g.id)} style={[sticker, styles.tile, { width: tileW }, g.id === game && { backgroundColor: S.pink }]} accessibilityRole="button" accessibilityState={{ selected: g.id === game }} testID={`minigame-${g.id}`}>
+          {MINIGAMES.map((g) => (
+            <Pressable key={g.id} onPress={() => pick(g.id)} style={[sticker, styles.tile, g.id === game && { backgroundColor: S.pink }]} accessibilityRole="button" accessibilityState={{ selected: g.id === game }} testID={`minigame-${g.id}`}>
               <Icon name={g.glyph} size={28} color="#fff" shadow={false} />
               <Text style={styles.tileName} numberOfLines={2}>
                 {g.name}
@@ -97,7 +96,7 @@ export function MinigamesScreen({ b, onBack }: Props) {
         <StickerButton label="Play" sub={def.name} onPress={() => setPlaying(true)} testID="play-minigame" />
       </View>
 
-      <MinigameHost visible={playing} gameId={game} b={b} onDone={() => setPlaying(false)} />
+      <MinigameHost visible={playing} gameId={game} b={b} player={player} onDone={() => setPlaying(false)} />
     </View>
   );
 }
@@ -105,7 +104,7 @@ export function MinigamesScreen({ b, onBack }: Props) {
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 24, gap: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  tile: { alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 88, borderRadius: 18, backgroundColor: S.dark, paddingVertical: 10, paddingHorizontal: 5 },
+  tile: { flexBasis: '40%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 88, borderRadius: 18, backgroundColor: S.dark, paddingVertical: 10, paddingHorizontal: 5 },
   tileName: { color: '#fff', fontFamily: FONT.black, fontSize: 13, lineHeight: 17, textAlign: 'center' },
   info: { backgroundColor: S.box, borderRadius: 18, padding: 14 },
 });
