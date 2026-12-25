@@ -19,7 +19,7 @@ describe('the roster', () => {
       'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
       'twopair.seen.15', 'twopair.like.3', 'triple.seen.8', 'triple.like.2', 'full.like.4', 'four.like.x1.5', 'five.like.x2', 'rainbow.like.8',
       'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'triple.grow.2', 'full.grow.like.1',
-      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.2', 'saved.seen.30',
+      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'layered.seen.2', 'saved.seen.30',
       'rule.saves.2', 'rule.skips.4', 'rule.hands.1', 'rule.pay.3', 'rule.badpay.1', 'rule.again', 'rule.copy',
       'rarity.like.x1.5', 'saved.like.x2.5',
     ]);
@@ -189,7 +189,8 @@ describe('friends that look at the hand, the night and the rules', () => {
     const p = score(TRIPLE, []);
     expect(score(TRIPLE, ['skips.seen.1'], { skips: 7 }).points).toBe(p.points + 7);
     expect(score(TRIPLE, ['bad.seen.3'], { bad: 2 }).points).toBe(p.points + 6);
-    expect(score(TRIPLE, ['clout.seen.2'], { clout: 9 }).points).toBe(p.points + 18);
+    expect(score(TRIPLE, ['clout.seen.3'], { clout: 9 }).points).toBe(p.points + 27);
+    expect(score(TRIPLE, ['layered.seen.2'], { layered: 5 }).points).toBe(p.points + 10);
     expect(score(TRIPLE, ['thin.like.1'], { thin: 3 }).mult).toBe(p.mult + 3);
     // (this hand counts too)
     expect(score(TRIPLE, ['triple.grow.2'], { grown: { 'triple.grow.2': 4 } }).points).toBe(p.points + 10);

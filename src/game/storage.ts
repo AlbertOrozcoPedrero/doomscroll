@@ -70,6 +70,7 @@ const RETUNED: Record<string, string> = {
   'twopair.like.2': 'twopair.like.3', 'full.like.3': 'full.like.4', 'rainbow.like.6': 'rainbow.like.8',
   'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'full.grow.like.1',
   'saved.seen.20': 'saved.seen.30', 'rule.saves.1': 'rule.saves.2', 'rarity.like.x2': 'rarity.like.x1.5',
+  'clout.seen.2': 'clout.seen.3',
 };
 const renamed = (old: string) => {
   const id = old.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');

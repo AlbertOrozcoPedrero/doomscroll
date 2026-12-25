@@ -46,7 +46,7 @@ export type FriendTarget =
 export type HandHas = 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered';
 /** skips: skips left · bad: bad posts seen tonight · thin: posts your feed has lost since the start · clout: clout you hold ·
  *  grown: how often it grew */
-export type NightCount = 'skips' | 'bad' | 'thin' | 'clout' | 'grown';
+export type NightCount = 'skips' | 'bad' | 'thin' | 'clout' | 'layered' | 'grown';
 /** saves / skips: +that many a night · hands: +that many hands, but no saves · pay: clout when a night is passed ·
  *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does */
 export type FriendRule = 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy';
@@ -155,7 +155,8 @@ export const FRIENDS: FriendDef[] = [
   per('⏭️', 'common', 'skips', 'seen', 1),
   per('🤡', 'common', 'bad', 'seen', 3),
   per('🧹', 'uncommon', 'thin', 'like', 1),
-  per('🏦', 'uncommon', 'clout', 'seen', 2),
+  per('🏦', 'uncommon', 'clout', 'seen', 3),
+  per('🎀', 'uncommon', 'layered', 'seen', 2),
   friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
   // rules
   rule('📌', 'common', 'saves', 2),
@@ -216,6 +217,7 @@ const COUNT_TEXT: Record<NightCount, string> = {
   bad: 'For each bad post seen tonight',
   thin: 'For each post your feed has lost since the start',
   clout: 'For each clout you have',
+  layered: 'For each post in your feed that has a rarity, filter or hashtag',
   grown: 'Each time it grew',
 };
 function ruleText(f: FriendDef, r: FriendRule): string {

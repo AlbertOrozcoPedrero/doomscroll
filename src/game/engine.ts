@@ -642,7 +642,7 @@ function typeAhead(ctx: Ctx, night: NightState, g: Extract<ObjectGives, { kind: 
     // (made now: the feed is the same whenever it's made)
     while (n.posts.length <= j) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
     const p = n.posts[j];
-    const card = p.seen || p.type === 'ads' || p.type === g.id ? undefined : n.deck?.find((c) => c.id === p.card);
+    const card = p.seen || p.type === 'ads' ? undefined : n.deck?.find((c) => c.id === p.card);
     if (!card) continue;
     left--;
     const before = n.deck!;

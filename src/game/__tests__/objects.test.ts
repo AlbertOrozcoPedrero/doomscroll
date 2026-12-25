@@ -261,8 +261,14 @@ describe('category objects: the post changes category', () => {
     expect(cur(used).girl).toBeDefined();
   });
 
-  it('is refused on a post already of that category', () => {
+  it('on a post already of that category: it keeps its picture and gives more dopamine', () => {
     const { ctx, n } = onCard(dealing(['pets', 'pets', 'food']), 2);
-    expect(applyObjectWhy(ctx, n, 'make.food')).toBe('It has that already');
+    expect(applyObjectWhy(ctx, n, 'make.food')).toBeNull();
+    const used = applyObject(ctx, n, 'make.food');
+    const [was, now] = [n.posts[n.index], used.posts[n.index]];
+    expect(now.type).toBe('food');
+    expect(now.pic).toBe(was.pic);
+    expect(now.viewReward).toBe(was.viewReward + BASE.objects.typeBonus);
+    expect(used.deck!.find((c) => c.id === was.card)!.bonus).toBe(BASE.objects.typeBonus);
   });
 });

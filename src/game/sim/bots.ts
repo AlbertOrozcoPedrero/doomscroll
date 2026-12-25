@@ -34,7 +34,7 @@ const isGood = (p: Post | undefined): p is Post => !!p && isInteractive(p) && !p
 
 /** What a bot builds: a category ('main': the one it has most of), a layer, or nothing in particular */
 /** …or a plan: the friends and objects whose id starts with one of these */
-export type Theme = FriendTarget | { kind: 'main' } | { kind: 'plan'; ids: string[] };
+export type Theme = FriendTarget | { kind: 'main' } | { kind: 'plan'; ids: string[]; /** leans to it, but takes other good offers too */ mild?: boolean };
 const sameTarget = (a: FriendTarget, b: FriendTarget) => a.kind === b.kind && a.id === b.id;
 const givesOf = (t: FriendTarget): ObjectGives => t as ObjectGives;
 
@@ -49,7 +49,7 @@ export function mainSuit(s: SaveData): TypeId {
 }
 const themeOf = (s: SaveData, t?: Theme): FriendTarget | undefined => (t?.kind === 'main' ? { kind: 'type', id: mainSuit(s) } : t?.kind === 'plan' ? undefined : t);
 /** What a plan is made of counts more */
-const fond = (t: Theme | undefined, id: string) => (t?.kind !== 'plan' ? 1 : t.ids.some((x) => id.startsWith(x)) ? 2.5 : 0.7);
+const fond = (t: Theme | undefined, id: string) => (t?.kind !== 'plan' ? 1 : t.ids.some((x) => id.startsWith(x)) ? (t.mild ? 1.5 : 2.5) : t.mild ? 0.9 : 0.7);
 
 /** How many layers a card has, and whether they make each other better */
 const layers = (c: DeckCard) => (c.rarity !== 'common' ? 1 : 0) + (c.filter ? 1 : 0) + (c.seal ? 1 : 0);
@@ -62,7 +62,7 @@ function bestCards(cards: DeckCard[], g: ObjectGives, suit: TypeId): DeckCard[] 
   const good = cards.filter((c) => c.type !== 'ads' && !postHas(g, c));
   // (more dopamine, a copy: for the best posts; a ×Rush one's copy most of all)
   if (g.kind === 'bonus' || g.kind === 'copy') return good.sort((a, z) => layers(z) - layers(a) || Number(z.type === suit) - Number(a.type === suit));
-  if (g.kind === 'type') return good.filter((c) => c.type !== g.id).sort((a, z) => layers(z) - layers(a));
+  if (g.kind === 'type') return good.sort((a, z) => Number(a.type === g.id) - Number(z.type === g.id) || layers(z) - layers(a));
   const loses = (c: DeckCard) => (g.kind === 'rarity' ? c.rarity !== 'common' : g.kind === 'filter' ? !!c.filter : !!c.seal);
   // Black & White is for posts of the other categories
   const other = g.kind === 'filter' && g.id === 'bw';
@@ -168,6 +168,12 @@ function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget 
   const now = gain(save, withF, env);
   // (one that grows: halfway through what it will have grown to, at about 2 hands a night)
   if (f.grows) return gain(save, { ...withF, grown: { ...withF.grown, [f.id]: env.nightsLeft } }, env);
+  // (the ones that count posts with a layer: with the ones it will still get)
+  if (f.target.id === 'layered') {
+    const more: FriendTarget = { kind: 'filter', id: 'sparkle' };
+    const n = Math.min(8, Math.round(env.nightsLeft * 0.6));
+    return n ? LATER * gain(further(save, more, n), further(withF, more, n), env) + (1 - LATER) * now : now;
+  }
   if (!isLayerFriend(f)) return now;
   const mine = !!theme && sameTarget(theme, f.target);
   // how many it can hope to get: rarer objects, and ones for fewer posts, come slower
@@ -614,18 +620,20 @@ export const HABIT_BOTS: Policy[] = [
   habit('saver', 'keeps its clout for the interest', undefined, { saver: true }),
 ];
 /** Plans around the friends that look at the hand and the night */
-const plan = (id: string, label: string, ids: string[]) => makeBot(`g.${id}`, label, { about: `The good player going for ${label}: its things count 2.5×, everything else 0.7×.`, skill: { kind: 'expert', tries: 8, slips: 0.1 }, theme: { kind: 'plan', ids } });
+const plan = (id: string, label: string, ids: string[], more: Partial<BotOpts> = {}) => makeBot(`g.${id}`, label, { about: `The good player going for ${label}: its things count 2.5×, everything else 0.7×.`, skill: { kind: 'expert', tries: 8, slips: 0.1 }, theme: { kind: 'plan', ids }, ...more });
+const LAYERS = ['layered.', 'rarity.', 'hyped.', 'trending.', 'viral.', 'bw.', 'sparkle.', 'goldhour.', 'relatable.', 'motivation.', 'duet.', 'make.hyped', 'make.trending', 'make.viral', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.relatable', 'make.motivation', 'make.duet', 'swap.'];
 export const PLAN_BOTS: Policy[] = [
   plan('pairs', 'Two pairs and Fulls', ['twopair.', 'full.', 'level.twopair', 'level.full']),
   plan('many', 'Triples to Fives', ['triple.', 'four.', 'five.', 'level.triple', 'level.four', 'level.five', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
   plan('rainbow', 'all 4 categories', ['rainbow.', 'level.none', 'level.twopair']),
   plan('thin', 'a small feed', ['thin.', 'make.delete', 'purge.', 'swap.']),
   plan('saves', 'saved posts', ['saved.', 'rule.saves', 'glow.', 'copy.']),
-  plan('bank', 'clout', ['clout.', 'rule.pay', 'rule.badpay', 'double.', 'make.motivation', 'motivation.']),
+  plan('bank', 'clout', ['clout.', 'rule.pay', 'rule.badpay', 'double.', 'make.motivation', 'motivation.'], { saver: true }),
   plan('noskips', 'no skips left', ['noskips.', 'last.', 'rule.hands']),
   plan('skips', 'many skips', ['skips.', 'rule.skips']),
   plan('bad', 'bad posts', ['bad.', 'rule.badpay']),
-  plan('layers', 'a feed full of layers', ['layered.', 'rarity.', 'make.hyped', 'make.trending', 'make.viral', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.relatable', 'make.motivation', 'make.duet', 'swap.']),
+  plan('layers', 'a feed full of layers', LAYERS),
+  plan('mixed', 'layers, but not only', LAYERS, { theme: { kind: 'plan', ids: LAYERS, mild: true } }),
   plan('grow', 'growing friends', ['triple.grow', 'twopair.grow', 'rule.copy']),
 ];
 

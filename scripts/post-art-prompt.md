@@ -528,7 +528,8 @@ FRIEND CARD: full.grow.like.1 · @jungle.flat · fresh green · a plant parent b
 FRIEND CARD: skips.seen.1 · @next.next · silver blue · an impatient commuter swiping so fast their thumb blurs
 FRIEND CARD: bad.seen.3 · @bait.enjoyer · sour yellow · a clown-nosed troll giggling at a phone
 FRIEND CARD: thin.like.1 · @declutter.dee · clean white · a minimalist in white linen holding a broom in an empty room
-FRIEND CARD: clout.seen.2 · @old.money · violet and gold · a smug heir in a velvet jacket stacking little gold crowns
+FRIEND CARD: clout.seen.3 · @old.money · violet and gold · a smug heir in a velvet jacket stacking little gold crowns
+FRIEND CARD: layered.seen.2 · @all.dressed.up · pastel mix, one ribbon per layer · a stylist wrapped in ribbons, stickers and glitter, pinning one more bow on a phone
 FRIEND CARD: saved.seen.30 · @save.for.later · warm red · a librarian with bookmarks sticking out of everything, even their hair
 FRIEND CARD: rule.saves.2 · @pinned.pam · warm red · a scrapbooker with pushpins in her mouth and a corkboard behind
 FRIEND CARD: rule.skips.4 · @keep.running · silver blue · a parkour runner leaping toward the viewer

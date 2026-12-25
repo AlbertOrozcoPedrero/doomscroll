@@ -132,10 +132,14 @@ describe('using a pack', () => {
     expect(closeObjectPack(two).objectPack).toBeNull();
   });
 
-  it('refuses when every post picked has it already', () => {
+  it('refuses when every post picked has it already; a category takes them all the same, for the dopamine', () => {
     const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
-    const food = packPosts(s).find((c) => c.type === 'food');
-    if (food) expect(applyPackWhy(s, 0, [food.id])).toBe('It has that already');
+    const [a] = ids(s, 1);
+    const has = { ...s, deck: s.deck!.map((c) => (c.id === a ? { ...c, type: 'food' as const, filter: 'sparkle' as const } : c)) };
+    expect(applyPackWhy(has, 1, [a])).toBe('It has that already');
+    expect(applyPackWhy(has, 0, [a])).toBeNull();
+    const next = applyPack(has, 0, [a]);
+    expect(card(next, a)).toEqual({ ...card(has, a), bonus: BASE.objects.typeBonus });
   });
 
   it('a bad post can\'t be turned into another category; deleting it is fine', () => {

@@ -190,7 +190,7 @@ export interface Balance {
     /** glow.up: the dopamine a post gains · double.clout: at most +this · purge.4: how many posts go, for how much clout ·
      *  swap.3: how many posts join */
     bonus: number;
-    /** a post that changes category gives this much more dopamine from then on */
+    /** a post given a category gives this much more dopamine from then on (one that has it already too) */
     typeBonus: number;
     doubleMax: number;
     purge: { posts: number; clout: number };
@@ -497,7 +497,7 @@ export const BASE: Balance = {
 
 
   // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
-  target: { base: 170, perNight: 2, accel: 11.6, mult: 1 },
+  target: { base: 140, perNight: 0, accel: 12.6, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
@@ -516,7 +516,7 @@ export const BASE: Balance = {
     weight: { common: 3, uncommon: 2, rare: 1 },
     // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 3
     maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 3, bonus: 2, copy: 1 },
-    bonus: 15,
+    bonus: 20,
     typeBonus: 10,
     doubleMax: 10,
     purge: { posts: 4, clout: 6 },

@@ -219,10 +219,8 @@ export function postHas(g: ObjectGives, p: Effects): boolean {
       return p.seal === g.id;
     case 'filter':
       return p.filter === g.id;
-    case 'type':
-      return p.type === g.id;
     default:
-      // (a post marked to go is turned away by the engine: applyObjectWhy; the rest can be had again)
+      // (a category: one that has it gets the dopamine all the same: giveCard; a post marked to go is turned away by the engine: applyObjectWhy; the rest can be had again)
       return false;
   }
 }
@@ -248,9 +246,9 @@ export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGiv
   }
 }
 
-/** A deck card with what this gives: as giveTo, and a post that changes category gives more dopamine from then on */
+/** A deck card with what this gives: as giveTo; a category also gives more dopamine from then on (to a post that has it already too) */
 export const giveCard = (g: ObjectGives, c: DeckCard, b: Balance): DeckCard =>
-  g.kind === 'type' && c.type !== g.id && b.objects.typeBonus ? { ...giveTo(g, c), bonus: (c.bonus ?? 0) + b.objects.typeBonus } : giveTo(g, c);
+  g.kind === 'type' && b.objects.typeBonus ? { ...giveTo(g, c), bonus: (c.bonus ?? 0) + b.objects.typeBonus } : giveTo(g, c);
 
 // ——— the save ———
 
