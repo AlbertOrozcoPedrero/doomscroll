@@ -25,6 +25,9 @@ const SHEET_FACE: Record<string, [number, number, number]> = {
 const FACE_AT: Record<string, [number, number]> = {
   freya: [0.49, 0.5], finn: [0.5, 0.55], kenji: [0.52, 0.43], ren: [0.5, 0.54], niko: [0.52, 0.48], haru: [0.51, 0.59], yusuf: [0.52, 0.5],
   percy: [0.52, 0.5], silas: [0.51, 0.48], ming: [0.51, 0.5], bruno: [0.53, 0.48], louis: [0.49, 0.49], ato: [0.51, 0.49],
+  rin: [0.51, 0.51], kaede: [0.45, 0.53], nia: [0.47, 0.55], hana: [0.47, 0.5], sol: [0.5, 0.52], yara: [0.47, 0.56], pip: [0.5, 0.5], mei: [0.53, 0.52],
+  bianca: [0.5, 0.54], lulu: [0.5, 0.52], ama: [0.51, 0.51], lena: [0.5, 0.53], lars: [0.5, 0.47], marisol: [0.51, 0.52], mateo: [0.49, 0.44], juno: [0.51, 0.49],
+  priya: [0.5, 0.49], pranav: [0.54, 0.47],
 };
 const FACE_DEFAULT: [number, number] = [0.51, 0.5];
 /** the tile's width, in portrait widths, and its shape (NewRunScreen's cells) */

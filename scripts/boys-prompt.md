@@ -9,6 +9,7 @@ Started 2026-12-25. Kept apart from `post-art-prompt.md` because the relay scrip
 - For now each boy gets a **reference sheet** and a **chibi mood sheet**. No feed pictures yet.
 - All 40 characters get one **selection portrait** in the same style, on their category's colour.
 - Order: the user reads the cards, then one test pair (Freya and Finn), then the rest after the user's OK.
+- **All made (2026-12-25, 22:45):** the 20 boys' sheets and chibis, and the 40 portraits, in the game (`npx tsx scripts/character-art.ts`; `FACE_AT` there centres each roster tile). None needed redoing.
 - **Test pair made (2026-12-25), style approved:** Finn's sheet, his chibis (`assets/boys/chibi/finn`, cut with `chibi-cut.ts --boys`), and the portraits of Freya and Finn (`reports/post-art-sheets/<id>-portrait.jpg`).
 
 | Category | Pairs |
