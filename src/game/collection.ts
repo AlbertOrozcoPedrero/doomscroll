@@ -46,6 +46,10 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'filter', label: 'Filter friends' },
     { id: 'rarity', label: 'Rarity friends' },
     { id: 'seal', label: 'Hashtag friends' },
+    { id: 'hand', label: 'Hand friends' },
+    { id: 'night', label: 'Night friends' },
+    { id: 'post', label: 'Post friends' },
+    { id: 'rule', label: 'Rule friends' },
   ],
   upgrades: [
     { id: 'account', label: 'Account' },

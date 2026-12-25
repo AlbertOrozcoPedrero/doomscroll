@@ -13,10 +13,17 @@
  *
  * `make.delete` takes the post out of your feed (its deck card): at night after tonight, in a pack at once.
  *
+ * Not every object gives a post something: some work on your run (a level for a kind of hand, clout, a friend: `run`),
+ * some on a whole pack (`pack`). objectUse.ts is what they do. `only`: found in that kind of pack, never in the shop's row
+ * or from a #duet:
+ *   hands   (Balatro's Planets) a kind of hand gains a level for the rest of the run
+ *   dark    (Balatro's Spectrals) strong, most with a price
+ *
  * Art: product pictures, by alias: components/ItemPic.tsx.
  */
-import type { Balance } from './balance';
+import { Balance, BASE } from './balance';
 import { filterLabel, SEALS } from './deck';
+import { HAND_IDS, HAND_NAMES, HandId } from './hands';
 import { rngFor } from './rng';
 import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
@@ -33,7 +40,20 @@ export type ObjectGives =
   | { kind: 'filter'; id: FilterId }
   | { kind: 'type'; id: SuitId }
   /** the post leaves your feed (at night: after tonight, so tonight's order stays as it is) */
-  | { kind: 'delete' };
+  | { kind: 'delete' }
+  /** the post gives more dopamine for the rest of the run (balance objects.bonus) */
+  | { kind: 'bonus' }
+  /** copies of the post join your feed (at night: after tonight) */
+  | { kind: 'copy'; id: 1 | 2 }
+  /** a level for a kind of hand (two: 2 random kinds · all: every kind) */
+  | { kind: 'level'; id: HandId | 'two' | 'all' }
+  /** clout: doubles yours · objects: 2 random ones · friend / rare / legend: a random friend of that kind */
+  | { kind: 'run'; id: 'clout' | 'objects' | 'friend' | 'rare' | 'legend' }
+  /** on the pack's posts: purge: random ones leave, for clout · mix: all become one category · swap: one leaves, new ones with a layer join */
+  | { kind: 'pack'; id: 'purge' | 'mix' | 'swap' };
+
+/** The kind of pack an object is only found in */
+export type PackOnly = 'hands' | 'dark';
 
 export interface ObjectDef {
   /** the alias: what it does (`make.viral`), shown until it has a name */
@@ -44,17 +64,25 @@ export interface ObjectDef {
   emoji: string;
   tier: ObjectTier;
   gives: ObjectGives;
+  only?: PackOnly;
 }
+/** What a post can get (it stays on it) */
+export type PostGives = Extract<ObjectGives, { kind: 'rarity' | 'seal' | 'filter' | 'type' }>;
+export const isPostGives = (g: ObjectGives): g is PostGives => g.kind === 'rarity' || g.kind === 'seal' || g.kind === 'filter' || g.kind === 'type';
+/** Does it work without a post? */
+export const needsNoPost = (g: ObjectGives) => g.kind === 'level' || g.kind === 'run' || g.kind === 'pack';
 
 // ——— the roster ———
 
 /** The words aliases use (the player's words: Hyped, not the 'rare' id) */
 const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
 
-const object = (emoji: string, tier: ObjectTier, gives: ObjectGives): ObjectDef => {
+const object = (emoji: string, tier: ObjectTier, gives: PostGives | { kind: 'delete' }): ObjectDef => {
   const word = gives.kind === 'delete' ? 'delete' : ALIAS_WORD[gives.id] ?? gives.id;
   return { id: `make.${word}`, emoji, tier, gives };
 };
+const other = (id: string, emoji: string, tier: ObjectTier, gives: ObjectGives, only?: PackOnly, name?: string): ObjectDef => ({ id, ...(name ? { name } : {}), emoji, tier, gives, ...(only ? { only } : {}) });
+const HAND_EMOJI: Record<HandId, string> = { none: '🫥', twoPair: '👟', triple: '🎲', full: '🏠', four: '🍀', five: '🖐️' };
 
 /** Every object in the game, in collection order: one per rarity, hashtag, filter and category */
 export const OBJECTS: ObjectDef[] = [
@@ -63,13 +91,13 @@ export const OBJECTS: ObjectDef[] = [
   object('📊', 'uncommon', { kind: 'rarity', id: 'trending' }),
   object('💥', 'rare', { kind: 'rarity', id: 'viral' }),
   // hashtags (seals)
-  object('📼', 'uncommon', { kind: 'seal', id: 'relatable' }),
+  object('📼', 'rare', { kind: 'seal', id: 'relatable' }),
   object('🏷️', 'uncommon', { kind: 'seal', id: 'motivation' }),
   object('🎧', 'uncommon', { kind: 'seal', id: 'duet' }),
   // filters
   object('📷', 'common', { kind: 'filter', id: 'bw' }),
   object('🪩', 'common', { kind: 'filter', id: 'sparkle' }),
-  object('🔆', 'common', { kind: 'filter', id: 'goldhour' }),
+  object('🔆', 'uncommon', { kind: 'filter', id: 'goldhour' }),
   // categories (Balatro's suit Tarots)
   object('🦴', 'common', { kind: 'type', id: 'pets' }),
   object('🏋️', 'common', { kind: 'type', id: 'fitness' }),
@@ -77,7 +105,27 @@ export const OBJECTS: ObjectDef[] = [
   object('🧳', 'common', { kind: 'type', id: 'travel' }),
   // removal (Balatro's Hanged Man)
   object('🗑️', 'uncommon', { kind: 'delete' }),
+  // more for a post
+  other('glow.up', '💄', 'common', { kind: 'bonus' }),
+  other('copy.1', '🖨️', 'uncommon', { kind: 'copy', id: 1 }),
+  // for your run
+  other('level.two', '📈', 'uncommon', { kind: 'level', id: 'two' }),
+  other('double.clout', '💳', 'common', { kind: 'run', id: 'clout' }),
+  other('find.objects', '🎁', 'common', { kind: 'run', id: 'objects' }),
+  other('find.friend', '💌', 'uncommon', { kind: 'run', id: 'friend' }),
+  // hands packs: one per kind of hand
+  ...HAND_IDS.map((id) => other(`level.${id.toLowerCase()}`, HAND_EMOJI[id], 'common', { kind: 'level', id }, 'hands', HAND_NAMES[id])),
+  // dark packs
+  other('copy.2', '👥', 'common', { kind: 'copy', id: 2 }, 'dark'),
+  other('purge.4', '🧨', 'common', { kind: 'pack', id: 'purge' }, 'dark'),
+  other('mix.one', '🫠', 'common', { kind: 'pack', id: 'mix' }, 'dark'),
+  other('swap.3', '🃏', 'common', { kind: 'pack', id: 'swap' }, 'dark'),
+  other('find.rare', '🕶️', 'common', { kind: 'run', id: 'rare' }, 'dark'),
+  other('level.all', '🌌', 'rare', { kind: 'level', id: 'all' }, 'dark'),
+  other('find.legend', '🔮', 'rare', { kind: 'run', id: 'legend' }, 'dark'),
 ];
+/** The objects the shop's row, a #duet and a plain object pack can give */
+export const LOOSE_OBJECTS: ObjectDef[] = OBJECTS.filter((o) => !o.only);
 
 export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
 
@@ -99,11 +147,39 @@ export function givesText(g: ObjectGives): string {
       return `[type:${g.id}]`;
     case 'delete':
       return '🗑️ Deleted';
+    case 'bonus':
+      return 'more dopamine';
+    case 'copy':
+      return g.id === 1 ? 'a copy' : `${g.id} copies`;
+    default:
+      return '';
   }
 }
 
+/** What an object that works on your run or a whole pack does (null: it works on posts) */
+export function runText(g: ObjectGives, b: Balance): string | null {
+  const o = b.objects;
+  if (g.kind === 'level') {
+    if (g.id === 'two') return '2 random kinds of hand gain a level';
+    if (g.id === 'all') return 'Every kind of hand gains a level';
+    const l = b.hand.perLevel[g.id];
+    return `${HAND_NAMES[g.id]} gains a level: +${l.dopamine} dopamine and +${l.rush} Rush for the rest of the run`;
+  }
+  if (g.kind === 'run') {
+    if (g.id === 'clout') return `Doubles your 👑 clout (up to +${o.doubleMax})`;
+    if (g.id === 'objects') return '2 random objects, if you have room';
+    if (g.id === 'friend') return 'A random friend, if you have room';
+    if (g.id === 'rare') return 'A random Rare friend, if you have room. Your 👑 clout goes to 0';
+    return 'A random Legend friend, if you have room';
+  }
+  if (g.kind !== 'pack') return null;
+  if (g.id === 'purge') return `${o.purge.posts} random posts here leave your feed. +${o.purge.clout} 👑 clout`;
+  if (g.id === 'mix') return 'All the good posts here become one random category';
+  return `A random post here leaves your feed. ${o.swapPosts} new ones join it, each with a random rarity, filter or hashtag`;
+}
+
 /** What it does, in token text: "The post on screen becomes [icon:flame] Viral" */
-export function objectText(o: ObjectDef): string {
+export function objectText(o: ObjectDef, b: Balance = BASE): string {
   switch (o.gives.kind) {
     case 'rarity':
       return `The post on screen becomes ${givesText(o.gives)}`;
@@ -112,9 +188,15 @@ export function objectText(o: ObjectDef): string {
     case 'filter':
       return `The post on screen gets the ${givesText(o.gives)} filter`;
     case 'type':
-      return `The post on screen becomes a ${givesText(o.gives)} post`;
+      return `The post on screen and the next ${b.objects.maxPosts.type - 1} good ones become ${givesText(o.gives)} posts`;
     case 'delete':
       return 'The post on screen leaves your feed after tonight';
+    case 'bonus':
+      return `The post on screen gives +${b.objects.bonus} dopamine for the rest of the run`;
+    case 'copy':
+      return 'A copy of the post on screen joins your feed after tonight';
+    default:
+      return runText(o.gives, b) ?? '';
   }
 }
 
@@ -133,8 +215,8 @@ export function postHas(g: ObjectGives, p: Effects): boolean {
       return p.filter === g.id;
     case 'type':
       return p.type === g.id;
-    case 'delete':
-      // (a post marked to go is turned away by the engine: applyObjectWhy)
+    default:
+      // (a post marked to go is turned away by the engine: applyObjectWhy; the rest can be had again)
       return false;
   }
 }
@@ -154,8 +236,8 @@ export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGiv
       return { ...p, filter: g.id };
     case 'type':
       return { ...p, type: g.id };
-    case 'delete':
-      // nothing on the post itself: the engine takes its card out of the feed
+    default:
+      // nothing on the post itself (deleting, copying…): objectUse.ts and the engine change the feed
       return p;
   }
 }
@@ -184,7 +266,7 @@ export function addObject<S extends Pick<SaveData, 'objects'>>(save: S, id: stri
 /** The random object scrolling past this post gives (#duet), or null: it wasn't skipped, gives none, or your bar is full */
 export function objectForSkip(save: Pick<SaveData, 'objects'>, post: Pick<Post, 'id' | 'seal' | 'skipped'> | undefined, nightSeed: number, b: Balance): string | null {
   if (!post?.skipped || !post.seal || !SEALS[post.seal].skipObject) return null;
-  const { id } = OBJECTS[Math.floor(rngFor(nightSeed, 'skip-object', post.id)() * OBJECTS.length)];
+  const { id } = LOOSE_OBJECTS[Math.floor(rngFor(nightSeed, 'skip-object', post.id)() * LOOSE_OBJECTS.length)];
   return addObjectWhy(save, id, b) ? null : id;
 }
 

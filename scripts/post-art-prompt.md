@@ -434,13 +434,13 @@ The user picked the look on 2026-12-19: **friends** are influencer types drawn a
 
 **Done (2026-12-19):** all 22 friends and 14 objects are made and saved in `assets/friends/` and `assets/objects/` under their current aliases (1254×1254 PNG; in the game since 2026-12-24). The pairs' big accounts were renamed from `<target>.seen.x2` to `<target>.like.2` when the friends' second effect became +2 Like; the cards below use the new aliases. Friend messages added "full square, do NOT crop it into a circle yourself", and every one came back square. Chats: Friends project (4 chats), Objects project (3 chats).
 
-**Test (2026-12-19):** viral.seen.10 (@chaos.cami), viral.like.2 (@meltdown.max) and make.viral, in the ChatGPT projects "Friends" and "Objects", saved to `assets/friends/` and `assets/objects/` (1254×1254 PNG). All three read well at 40 px. make.viral was redone with the game's Viral flame icon on the can (user's ask; the icon is rendered from src/components/iconPaths.ts and attached; first version kept as make.viral-v1 in the scratch folder only). make.hyped and make.trending were then made the same way with their icons, so every rarity object carries its rarity's icon in white. Attaching: the file inputs on chatgpt.com are flaky; drawing the icon path on a canvas in the page and pasting it as a file into the composer worked every time. @meltdown.max came pre-cropped into a circle with dark corners, which shows as a double ring in the bar: add "full square picture, do NOT crop it into a circle yourself" to friend messages, or crop it ourselves. The rest are still to do.
+**Test (2026-12-19):** viral.seen.40 (@chaos.cami), viral.like.8 (@meltdown.max) and make.viral, in the ChatGPT projects "Friends" and "Objects", saved to `assets/friends/` and `assets/objects/` (1254×1254 PNG). All three read well at 40 px. make.viral was redone with the game's Viral flame icon on the can (user's ask; the icon is rendered from src/components/iconPaths.ts and attached; first version kept as make.viral-v1 in the scratch folder only). make.hyped and make.trending were then made the same way with their icons, so every rarity object carries its rarity's icon in white. Attaching: the file inputs on chatgpt.com are flaky; drawing the icon path on a canvas in the page and pasting it as a file into the composer worked every time. @meltdown.max came pre-cropped into a circle with dark corners, which shows as a double ring in the bar: add "full square picture, do NOT crop it into a circle yourself" to friend messages, or crop it ourselves. The rest are still to do.
 
 How it works:
 - **Two ChatGPT projects,** "Friends" and "Objects", each with its own master prompt. Pick "Crea una imagen" before each message. Start a fresh chat every 3–4 pictures and attach the first approved picture as the style reference.
-- **One picture per message.** That's 36 in all, about 43% of a 5-hour Plus limit.
+- **One picture per message.** The first 36 took about 43% of a 5-hour Plus limit.
 - **Size:** the bar shows them at 40 px (friends in a circle, objects in a rounded square), and the shop at 116 px. So each picture needs one big, simple shape and one dominant colour. Fine detail is lost.
-- **Files:** `assets/friends/<id>.png` and `assets/objects/<id>.png`, where `<id>` is the alias (`bw.like.2`, `make.viral`). Then `npx tsx scripts/friend-panels.ts` makes the small copies and their index, which the game shows by alias (`src/components/ItemPic.tsx`).
+- **Files:** `assets/friends/<id>.png` and `assets/objects/<id>.png`, where `<id>` is the alias (`bw.like.3`, `make.viral`). Then `npx tsx scripts/friend-panels.ts` makes the small copies and their index, which the game shows by alias (`src/components/ItemPic.tsx`).
 
 ### Effect colours (the picture's dominant colour)
 - Categories: PETS orange #ffa24d → #e8590c, FITNESS green #5ee07a → #139a5f, FOOD pink #ff6b8a → #c2185b, TRAVEL blue #5aa9ff → #2b59d9
@@ -480,32 +480,63 @@ FRIEND CARD: travel.seen.4 · @gate.42 · TRAVEL blue · a sunburnt backpacker w
 
 Filters:
 ```
-FRIEND CARD: bw.seen.10 · @grain.theo · B&W (whole picture black and white, film grain) · a hipster film photographer in a beanie and turtleneck, old film camera raised to his eye
-FRIEND CARD: bw.like.2 · @noir.vesper · B&W (high contrast, one dramatic shadow) · a noir fashion model in a veiled hat and dark lipstick, half her face in shadow, cool stare
-FRIEND CARD: sparkle.seen.10 · @glitter.gigi · Sparkle (lilac-white, glitter) · a bubbly makeup artist with glitter on her cheeks, holding a big brush that throws sparkles
-FRIEND CARD: sparkle.like.2 · @idol.kai · Sparkle (lilac-white, diamond lens stars) · a pop idol in a rhinestone jacket under stage lights, a diamond earring, a confident wink
-FRIEND CARD: goldhour.seen.10 · @sunset.sam · Gold Hour (warm amber sunset) · a laid-back surfer with wet hair and a surfboard on his shoulder, sun low behind him
-FRIEND CARD: goldhour.like.2 · @golden.aurelia · Gold Hour (backlit golden halo) · a fashion influencer on a rooftop at sunset, the sun a halo behind her hair, flowing scarf
+FRIEND CARD: bw.seen.15 · @grain.theo · B&W (whole picture black and white, film grain) · a hipster film photographer in a beanie and turtleneck, old film camera raised to his eye
+FRIEND CARD: bw.like.3 · @noir.vesper · B&W (high contrast, one dramatic shadow) · a noir fashion model in a veiled hat and dark lipstick, half her face in shadow, cool stare
+FRIEND CARD: sparkle.seen.15 · @glitter.gigi · Sparkle (lilac-white, glitter) · a bubbly makeup artist with glitter on her cheeks, holding a big brush that throws sparkles
+FRIEND CARD: sparkle.like.3 · @idol.kai · Sparkle (lilac-white, diamond lens stars) · a pop idol in a rhinestone jacket under stage lights, a diamond earring, a confident wink
+FRIEND CARD: goldhour.seen.20 · @sunset.sam · Gold Hour (warm amber sunset) · a laid-back surfer with wet hair and a surfboard on his shoulder, sun low behind him
+FRIEND CARD: goldhour.like.4 · @golden.aurelia · Gold Hour (backlit golden halo) · a fashion influencer on a rooftop at sunset, the sun a halo behind her hair, flowing scarf
 ```
 
 Rarities:
 ```
-FRIEND CARD: hyped.seen.10 · @hype.danny · Hyped gold · a hype man in a backwards cap, shouting into an air horn, gold lightning bolts around him
-FRIEND CARD: hyped.like.2 · @storm.queen · Hyped gold · a stadium MC with a golden mic and gold chains, arms up in a storm of gold lightning
-FRIEND CARD: trending.seen.10 · @chart.chad · Trending cyan · an analytics bro holding three phones, cyan graph lines going up around him, smug grin
-FRIEND CARD: trending.like.2 · @moonshot.mira · Trending cyan · a startup CEO in a sharp cyan blazer, a rocket launching behind her, arms crossed
-FRIEND CARD: viral.seen.10 · @chaos.cami · Viral magenta · a chaotic streamer with a gaming headset, screaming with joy, magenta flames around her
-FRIEND CARD: viral.like.2 · @meltdown.max · Viral magenta · a meme lord in sunglasses, perfectly calm, sipping a drink while a magenta volcano erupts behind him
+FRIEND CARD: hyped.seen.20 · @hype.danny · Hyped gold · a hype man in a backwards cap, shouting into an air horn, gold lightning bolts around him
+FRIEND CARD: hyped.like.4 · @storm.queen · Hyped gold · a stadium MC with a golden mic and gold chains, arms up in a storm of gold lightning
+FRIEND CARD: trending.seen.30 · @chart.chad · Trending cyan · an analytics bro holding three phones, cyan graph lines going up around him, smug grin
+FRIEND CARD: trending.like.6 · @moonshot.mira · Trending cyan · a startup CEO in a sharp cyan blazer, a rocket launching behind her, arms crossed
+FRIEND CARD: viral.seen.40 · @chaos.cami · Viral magenta · a chaotic streamer with a gaming headset, screaming with joy, magenta flames around her
+FRIEND CARD: viral.like.8 · @meltdown.max · Viral magenta · a meme lord in sunglasses, perfectly calm, sipping a drink while a magenta volcano erupts behind him
 ```
 
 Hashtags:
 ```
-FRIEND CARD: relatable.seen.10 · @same.tbh · #relatable red · a tired young woman in pyjamas wrapped in a red blanket, phone glowing on her face at 3 a.m., dark circles
-FRIEND CARD: relatable.like.2 · @literally.me · #relatable red · a meme-page admin in a red hoodie, surrounded by mirrored copies of himself all nodding the same way
-FRIEND CARD: motivation.seen.10 · @grind.greg · #motivation gold · a hustle bro awake at 4 a.m. with a gold coffee mug, sweatband, intense stare, gold sunrise
-FRIEND CARD: motivation.like.2 · @yacht.vance · #motivation gold · a finance guru on a yacht in gold sunglasses, banknotes flying out of his hand
-FRIEND CARD: duet.seen.10 · @twinsies · #duet blue · twin sisters doing the same dance move side by side, matching blue outfits, cheek to cheek
-FRIEND CARD: duet.like.2 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
+FRIEND CARD: relatable.seen.25 · @same.tbh · #relatable red · a tired young woman in pyjamas wrapped in a red blanket, phone glowing on her face at 3 a.m., dark circles
+FRIEND CARD: relatable.like.5 · @literally.me · #relatable red · a meme-page admin in a red hoodie, surrounded by mirrored copies of himself all nodding the same way
+FRIEND CARD: motivation.seen.15 · @grind.greg · #motivation gold · a hustle bro awake at 4 a.m. with a gold coffee mug, sweatband, intense stare, gold sunrise
+FRIEND CARD: motivation.like.3 · @yacht.vance · #motivation gold · a finance guru on a yacht in gold sunglasses, banknotes flying out of his hand
+FRIEND CARD: duet.seen.30 · @twinsies · #duet blue · twin sisters doing the same dance move side by side, matching blue outfits, cheek to cheek
+FRIEND CARD: duet.like.6 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
+```
+
+Hands, the night, rules and legends (2026-12-25; not drawn yet, the game shows their emoji until then):
+```
+FRIEND CARD: twopair.seen.15 · @sole.mates · sky blue · a sneaker collector hugging two matching pairs of trainers
+FRIEND CARD: twopair.like.2 · @odd.socks · sky blue · a grinning student holding up two pairs of loud socks
+FRIEND CARD: triple.seen.8 · @three.dice · teal · a street magician with three dice floating over an open hand
+FRIEND CARD: triple.like.2 · @lucky.fern · teal · a lucky girl in a green beanie with a three-leaf clover between her teeth
+FRIEND CARD: full.like.3 · @house.party · orange · a party host in a doorway, a full house glowing behind them
+FRIEND CARD: four.like.x1.5 · @ace.high · deep red · a card shark in a visor fanning out four cards (shapes only)
+FRIEND CARD: five.like.x2 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
+FRIEND CARD: rainbow.like.6 · @every.vibe · rainbow · a lifestyle blogger with four-colour hair, one colour per category
+FRIEND CARD: last.like.x2 · @one.more · midnight blue · a sleepless scroller under a duvet, moon in the window, eyes wide open
+FRIEND CARD: noskips.like.4 · @no.skips · grey violet · a bored teen yawning, chin in hand, thumb resting on the phone
+FRIEND CARD: layered.like.x1.5 · @the.curator · ivory and gold · a gallery owner in round glasses in front of a wall of framed photos
+FRIEND CARD: triple.grow.1 · @sprout.diary · fresh green · a plant kid proudly holding a tiny sprout in a cup
+FRIEND CARD: twopair.grow.2 · @jungle.flat · fresh green · a plant parent buried in big leafy pots
+FRIEND CARD: skips.seen.1 · @next.next · silver blue · an impatient commuter swiping so fast their thumb blurs
+FRIEND CARD: bad.seen.3 · @bait.enjoyer · sour yellow · a clown-nosed troll giggling at a phone
+FRIEND CARD: thin.like.1 · @declutter.dee · clean white · a minimalist in white linen holding a broom in an empty room
+FRIEND CARD: clout.seen.2 · @old.money · violet and gold · a smug heir in a velvet jacket stacking little gold crowns
+FRIEND CARD: saved.seen.20 · @save.for.later · warm red · a librarian with bookmarks sticking out of everything, even their hair
+FRIEND CARD: rule.saves.1 · @pinned.pam · warm red · a scrapbooker with pushpins in her mouth and a corkboard behind
+FRIEND CARD: rule.skips.4 · @keep.running · silver blue · a parkour runner leaping toward the viewer
+FRIEND CARD: rule.hands.1 · @hands.up · bright pink · a raver with both hands in the air, lasers behind
+FRIEND CARD: rule.pay.3 · @side.hustle · violet and gold · a cheerful market seller flipping a gold coin
+FRIEND CARD: rule.badpay.1 · @ad.revenue · sour yellow · a slick ad man in a loud suit, a long receipt round his neck
+FRIEND CARD: rule.again · @take.two · black and red · a film director snapping a clapperboard
+FRIEND CARD: rule.copy · @not.a.copy · chrome · a copycat holding a mirror, wearing the same outfit as their reflection
+FRIEND CARD: rarity.like.x2 · @main.character · legend gold, stars · a superstar stepping out of blinding white light, stars orbiting
+FRIEND CARD: saved.like.x2.5 · @the.archivist · legend gold, old paper · a hooded keeper of a vault lifting an ancient glowing key
 ```
 
 ### Objects: master prompt
@@ -543,6 +574,29 @@ OBJECT CARD: make.fitness · Pump Bell · FITNESS green · a shiny green hex dum
 OBJECT CARD: make.food · Sunny Pan · FOOD pink · a pink frying pan with a perfect sunny-side-up egg, steam rising
 OBJECT CARD: make.travel · Jetset Case · TRAVEL blue · a blue hard-shell suitcase covered in travel stickers (pictures only, no writing)
 OBJECT CARD: make.delete · Unpost Shredder · neutral grey with a red accent · a small desk paper shredder chewing up a photo, strips coming out the bottom
+```
+
+For posts and your run, then hands packs, then dark web packs (2026-12-25; not drawn yet, the game shows their emoji until then):
+```
+OBJECT CARD: glow.up · Glow Stick · hot pink · a lipstick glowing like a neon tube
+OBJECT CARD: copy.1 · Repost Printer · pale blue · a tiny photo printer spitting out the same picture twice
+OBJECT CARD: level.two · Growth Hack · electric blue · a syringe-shaped highlighter with two arrows of light going up
+OBJECT CARD: double.clout · Clout Card · violet and gold · a shiny credit card with a crown on it, a second one sliding out from behind
+OBJECT CARD: find.objects · Mystery Haul · kraft brown and pink · a half-open parcel, two glowing shapes inside
+OBJECT CARD: find.friend · Follow Request · rose · a sealed love letter with a little profile silhouette on its seal
+OBJECT CARD: level.none · No hand · grey · a see-through dotted-outline hand
+OBJECT CARD: level.twopair · Two pair · sky blue · two pairs of photo tiles, each pair clipped together
+OBJECT CARD: level.triple · Triple · teal · three matching photo tiles fanned out
+OBJECT CARD: level.full · Full · orange · a little house built from five photo tiles, three and two
+OBJECT CARD: level.four · Four of a kind · deep red · four matching photo tiles in a square
+OBJECT CARD: level.five · Five of a kind · gold · five matching photo tiles in a star
+OBJECT CARD: copy.2 · Clone Vat · toxic green · a glass tank with two identical photos floating in it
+OBJECT CARD: purge.4 · Wipe Bomb · toxic green · a round black bomb with a trash-can lid, fuse lit
+OBJECT CARD: mix.one · Feed Blender · toxic green · a blender turning four colours of photos into one
+OBJECT CARD: swap.3 · Shady Trade · toxic green · a gloved hand swapping one plain photo for three shiny ones
+OBJECT CARD: find.rare · Burner Phone · toxic green · a cracked flip phone with sunglasses on, an empty wallet beside it
+OBJECT CARD: level.all · The Source Code · toxic green · a cube of glowing green light with a galaxy inside
+OBJECT CARD: find.legend · The Oracle · toxic green and gold · a crystal ball with a golden star silhouette inside
 ```
 
 ## Part 4: bad posts (2026-12-20)

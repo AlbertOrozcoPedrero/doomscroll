@@ -14,6 +14,9 @@
  * Your bar (LoadoutBar) shows under the packet: tap one of your own objects for its tooltip and "Use on this
  * post" / "Use on these N posts" (the same limits): it spends itself, not the pack's picks.
  *
+ * Some objects take no posts (a level, clout, a friend, or the whole pack): Use is on as soon as one is picked, and the line
+ * under the title says what came of it. An Algorithm pack has no posts: your kinds of hand and their levels are there instead.
+ *
  * Opening: the objects slide in from the right one after another, then the posts fly up from the bottom in order.
  *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
@@ -27,13 +30,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TYPE_MAP } from '../game/content';
 import { FILTERS } from '../game/deck';
 import { runBalance } from '../game/locations';
-import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
-import { OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
+import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
+import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
+import { useResult } from '../game/objectUse';
+import { HAND_IDS, HAND_NAMES, HandId, withHandLevels } from '../game/hands';
 import { LoadoutBar } from './LoadoutBar';
 import { RevealLayer, RevealMode, revealFor } from './RevealLayer';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { DeckCard, SaveData } from '../game/types';
-import { RARITY } from '../theme';
+import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
 import { RichText } from './Chips';
 import { C, GRADIENT } from './FriendShop';
 import { ItemPic } from './ItemPic';
@@ -100,6 +105,23 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
   );
 }
 
+/** Your kinds of hand: the level of each, and what it starts with (an Algorithm pack: in the posts' place). `up`: the one picked */
+function HandLevels({ save, up }: { save: SaveData; up: HandId | null }) {
+  const b = withHandLevels(runBalance(save), save.handLevels);
+  return (
+    <View style={styles.levels} testID="hand-levels">
+      {[...HAND_IDS].reverse().map((id) => (
+        <View key={id} style={[styles.level, up === id && styles.levelUp]} testID={`hand-level-${id}`}>
+          <Text style={styles.levelName}>{HAND_NAMES[id]}</Text>
+          <Text style={styles.levelNo}>Lvl {(save.handLevels?.[id] ?? 0) + 1}</Text>
+          <Text style={[styles.levelNum, { backgroundColor: SCORE_BLUE }]}>{b.hand.dopamine[id]}</Text>
+          <Text style={[styles.levelNum, { backgroundColor: SCORE_RED }]}>×{b.hand.rush[id]}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 interface Props {
   save: SaveData;
   onUse: (index: number, postIds: string[]) => void;
@@ -144,6 +166,16 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const o = picked === null ? null : objs[picked];
   const max = o ? maxPosts(o, b) : mostPosts(b);
   const why = picked === null ? 'Pick an object' : applyPackWhy(save, picked, sel);
+  const kind = PACK_KINDS[packKind(pack)];
+  const hands = packKind(pack) === 'hands';
+  // what the last object without posts did ("Full +1 level")
+  const [result, setResult] = useState<string | null>(null);
+  const was = useRef<SaveData | null>(null);
+  useEffect(() => {
+    if (!was.current || was.current === save) return;
+    setResult(useResult(was.current, save));
+    was.current = null;
+  }, [save]);
 
   // sizes: 3 objects in a row, or 5 smaller ones
   // a used object leaves the row (its index in the pack stays its id)
@@ -173,12 +205,14 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const pickObject = (i: number) => {
     if (busy || done || pack.used.includes(i)) return;
     setPicked(picked === i ? null : i);
+    // (it takes no posts)
+    if (picked !== i && maxPosts(objs[i], b) === 0) setSel([]);
     setTip(null);
     // (not measured: under the middle of the row)
     if (picked !== i) measureOrNull(cardRef(i), (a) => setTip(a ?? { x: W / 2 - 20, y: 160, w: 40, h: cardH }));
   };
   const pickPost = (id: string) => {
-    if (busy || done) return;
+    if (busy || done || (o && max === 0)) return;
     if (sel.includes(id)) setSel(sel.filter((x) => x !== id));
     else if (sel.length < mostPosts(b)) setSel([...sel, id]);
   };
@@ -187,12 +221,15 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
    * (burn, wipe or frame: revealFor). A hashtag: no snapshot, its sticker pops on each post in turn.
    * (No snapshot, as in tests: the change shows at once.)
    */
-  const play = async (ids: string[], x: ObjectDef, apply: () => void) => {
+  const play = async (ids: string[], x: ObjectDef, apply: () => void, ownIndex?: number) => {
     setPicked(null);
     setSel([]);
     setTip(null);
     const finish = () => setAnim(null);
-    if (!ANIMATE) {
+    setResult(null);
+    if (needsNoPost(x.gives)) was.current = x.gives.kind === 'run' && ownIndex !== undefined ? { ...save, objects: (save.objects ?? []).filter((_, i) => i !== ownIndex) } : save;
+    // (nothing to see on the posts)
+    if (!ANIMATE || needsNoPost(x.gives) || x.gives.kind === 'copy' || x.gives.kind === 'bonus') {
       apply();
       return finish();
     }
@@ -243,7 +280,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (busy || !x || applyOwnedWhy(save, i, sel)) return;
     revealed.current = 0;
     const ids = sel;
-    void play(ids, x, () => onUseOwned(i, ids));
+    void play(ids, x, () => onUseOwned(i, ids), i);
   };
   // the grid: while a change plays, the posts in their places as they were (a changed one shows its new look under
   // its reveal; a deleted one, nothing)
@@ -251,8 +288,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
   let label: string;
   if (done) label = 'Done';
-  else if (!o && !sel.length) label = pack.used.length ? 'Pick your next object' : 'Pick an object and posts';
+  else if (!o && !sel.length) label = pack.used.length ? 'Pick your next object' : hands ? 'Pick a hand' : 'Pick an object and posts';
   else if (!o) label = 'Now pick an object';
+  else if (max === 0) label = why ?? `Use ${objectLabel(o)}`;
   else if (!sel.length) label = max === 1 ? 'Pick 1 post' : `Pick 1 to ${max} posts`;
   else if (why) label = why;
   else label = `Use ${objectLabel(o)} on ${sel.length} post${sel.length > 1 ? 's' : ''}`;
@@ -263,14 +301,14 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]} testID="object-pack">
       {/* the packet: how many objects you can still use */}
       <View style={styles.head}>
-        <LinearGradient colors={['#ffe08a', '#ff7eb3', '#9d7bff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packet}>
+        <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packet}>
           <Text style={styles.packetWord}>PACK</Text>
           <Text style={styles.packetCount} testID="pack-count">{left}/{size.objects}</Text>
         </LinearGradient>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Object pack</Text>
-          <Text style={[styles.sub, !done && pack.used.length > 0 && { color: C.gold }]}>
-            {done ? 'All used' : pack.used.length ? `${left} more object to use` : `Use ${size.picks} of these objects on your posts`}
+          <Text style={styles.title}>{kind.name}</Text>
+          <Text style={[styles.sub, (!!result || (!done && pack.used.length > 0)) && { color: C.gold }]} testID="pack-sub">
+            {result ?? (done ? 'All used' : pack.used.length ? `${left} more to use` : hands ? `Level up ${size.picks} of these` : `Use ${size.picks} of these objects`)}
           </Text>
         </View>
         <Pressable onPress={onClose} style={styles.skip} testID="pack-skip" accessibilityLabel={done ? 'Close the pack' : 'Skip the pack'}>
@@ -281,6 +319,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       {/* your bar, as everywhere: tap one of your objects to use it on the posts picked (the pack's picks stay) */}
       <LoadoutBar
         friends={save.friends}
+        grown={save.grown}
         objects={save.objects ?? []}
         friendSlots={b.friends.slots}
         objectSlots={b.objects.slots}
@@ -296,9 +335,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         {shown.map(({ x, i }) => {
           const isOn = picked === i;
           const m = maxPosts(x, b);
-          const over = isOn && sel.length > m;
-          // can't take the posts picked (too many, or they all have it): disabled, as in your bar
-          const off = sel.length > 0 && applyPackWhy(save, i, sel) !== null;
+          const over = isOn && m > 0 && sel.length > m;
+          // can't take the posts picked (too many, or they all have it), or can't be used now: disabled, as in your bar
+          const off = !done && (sel.length > 0 || m === 0) && applyPackWhy(save, i, m === 0 ? [] : sel) !== null;
           return (
             <Animated.View key={i} style={fromRight(objIn[i])}>
             <Pressable
@@ -310,14 +349,14 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
                 { opacity: off ? 0.3 : picked === null || isOn ? 1 : 0.5, transform: [{ scale: picked === null || isOn ? 1 : 0.88 }] },
               ]}
               testID={`pack-object-${i}`}
-              accessibilityLabel={`${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}`}
+              accessibilityLabel={m === 0 ? objectLabel(x) : `${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}`}
               accessibilityState={{ selected: isOn, disabled: done || (off && !isOn) }}
             >
               <View style={[styles.objPic, big ? styles.objPicBig : styles.objPicSmall, { borderColor: RARITY[x.tier].color }]}>
                 <ItemPic id={x.id} size={big ? 50 : 34} radius={9} />
               </View>
               <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
-              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>up to {m}</Text>
+              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>{m > 0 ? `up to ${m}` : x.gives.kind === 'level' && x.gives.id !== 'two' && x.gives.id !== 'all' ? `Lvl ${(save.handLevels?.[x.gives.id] ?? 0) + 2}` : ' '}</Text>
             </Pressable>
             </Animated.View>
           );
@@ -328,14 +367,15 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         {o && (
           <>
             <Text style={styles.tipTitle}>{objectLabel(o)}</Text>
-            <RichText text={packObjectText(o)} color="#fff" size={13} iconTypes />
-            <Text style={styles.tipLimit}>{max === 1 ? 'On 1 post' : `On up to ${max} posts`}</Text>
+            <RichText text={packObjectText(o, b)} color="#fff" size={13} iconTypes />
+            {max > 0 && <Text style={styles.tipLimit}>{max === 1 ? 'On 1 post' : `On up to ${max} posts`}</Text>}
           </>
         )}
       </Popover>
 
       {/* the posts drawn from your feed */}
-      <Text style={styles.section}>From your feed</Text>
+      <Text style={styles.section}>{hands ? 'Your hands' : 'From your feed'}</Text>
+      {hands && <HandLevels save={save} up={o?.gives.kind === 'level' && o.gives.id !== 'two' && o.gives.id !== 'all' ? o.gives.id : null} />}
       <View style={styles.grid}>
         {grid.map((c) => (
           <Animated.View key={c.id} style={fromBottom(postIn.get(c.id))}>
@@ -392,6 +432,12 @@ const styles = StyleSheet.create({
   tipTitle: { color: '#fff', fontWeight: '800', fontSize: 14 },
   tipLimit: { color: C.gold, fontWeight: '800', fontSize: 12 },
 
+  levels: { gap: 6 },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: C.card, paddingHorizontal: 14 },
+  levelUp: { borderColor: PINK },
+  levelName: { flex: 1, color: '#fff', fontWeight: '800', fontSize: 15 },
+  levelNo: { color: C.gold, fontWeight: '800', fontSize: 13, marginRight: 6 },
+  levelNum: { minWidth: 46, borderRadius: 8, paddingVertical: 4, color: '#fff', fontWeight: '900', fontSize: 14, textAlign: 'center', overflow: 'hidden' },
   section: { color: '#fff', fontWeight: '800', fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   post: { height: POST_H, borderRadius: 12 },

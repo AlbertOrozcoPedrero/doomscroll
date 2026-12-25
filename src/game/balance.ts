@@ -45,10 +45,11 @@ export interface Balance {
    * the hand's kind and what it's worth as you fill it (off: only its posts). `endAtTarget`: the night ends as soon as
    * the target is reached (off: it always goes on until your hands run out).
    */
-  hand: { size: number; rush: Record<HandId, number>; showValue: boolean; endAtTarget: boolean };
+  /** rush / dopamine: what a hand of that kind starts with · perLevel: what each level of it adds (hands.ts withHandLevels) */
+  hand: { size: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean };
   badPosts: { rageBaitPosts: number; /** Your ex: how many posts you must like */ exLikes: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
-  /** hands: hands per night · saves: posts you can keep saved at once */
+  /** hands: hands per night · saves: how many posts you can save in a night (bringing one back doesn't give the save back) */
   start: { hands: number; foresee: number; saves: number };
   /** Gained per upgrade level */
   perLevel: { likes: number; foresee: number };
@@ -185,11 +186,19 @@ export interface Balance {
      * Object packs (objectPack.ts): how many posts one object can change at once, by what it gives. Change one
      * number here and the pack's rules and screen follow.
      */
-    maxPosts: { type: number; filter: number; seal: number; rarity: number; delete: number };
+    maxPosts: { type: number; filter: number; seal: number; rarity: number; delete: number; bonus: number; copy: number };
+    /** glow.up: the dopamine a post gains · double.clout: at most +this · purge.4: how many posts go, for how much clout ·
+     *  swap.3: how many posts join */
+    bonus: number;
+    doubleMax: number;
+    purge: { posts: number; clout: number };
+    swapPosts: number;
     /** Object packs: how many the shop row offers, how many posts one draws from your feed, and each size */
     packs: {
       offers: number;
       posts: number;
+      /** how often each kind of pack shows up */
+      kinds: Record<import('./types').ObjectPackKind, number>;
       sizes: Record<import('./types').ObjectPackSize, { picks: number; objects: number; price: number; weight: number }>;
     };
   };
@@ -417,16 +426,25 @@ export const BASE: Balance = {
   // #motivation: clout per post of its category in the hand
   seals: { motivationPerPost: 1 },
   // Balatro: 4 hands of 5. (Rush: from a quick simulation, Dec 2026: collecting two categories ≈ chasing one)
-  hand: { size: 5, rush: { none: 1, twoPair: 2, triple: 3, full: 5, four: 6, five: 8 }, showValue: true, endAtTarget: true },
+  hand: {
+    size: 5,
+    rush: { none: 1, twoPair: 2, triple: 3, full: 5, four: 6, five: 8 },
+    dopamine: { none: 0, twoPair: 0, triple: 0, full: 0, four: 0, five: 0 },
+    perLevel: {
+      none: { dopamine: 15, rush: 1 }, twoPair: { dopamine: 10, rush: 1 }, triple: { dopamine: 10, rush: 1 },
+      full: { dopamine: 10, rush: 1 }, four: { dopamine: 12, rush: 2 }, five: { dopamine: 15, rush: 2 },
+    },
+    showValue: true, endAtTarget: true,
+  },
   // Rage bait: no skipping for this many posts after it
   badPosts: { rageBaitPosts: 3, exLikes: 2, clickbaitSpread: 10 },
   // switched off (Albert, Dec 2026): Seen hands are the 'in a row' mechanic now
   streak: { on: false, seen: { perPost: 1, maxMult: 5 }, like: { perPost: 1, maxMult: 5 } },
-  // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands
+  // Balatro's Wild / Glass (×2, 1 in 4 breaks) / Lucky (1 in 5 +20 Mult, 1 in 15 $20), scaled to our hands (Sparkle's Rush: 1 in 3)
   // (Dec 2026: 3 filters, each with its own look on the post: Black & White, Gold Hour, Sparkle)
   filters: {
     goldHourXMult: 1.5, goldHourFadeChance: 0.25,
-    sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10,
+    sparkleMultChance: 1 / 3, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10,
   },
   start: { hands: 4, foresee: 3, saves: 2 },
   perLevel: { likes: 1, foresee: 1 },
@@ -450,7 +468,7 @@ export const BASE: Balance = {
     buffLikes: 1,
   },
 
-  bosses: { burnoutMult: 0.5, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, lateShiftSleep: 1, slumpMult: 0.75 },
+  bosses: { burnoutMult: 0.6, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, lateShiftSleep: 1, slumpMult: 0.8 },
 
   packs: {
     kinds: {
@@ -476,14 +494,15 @@ export const BASE: Balance = {
   },
 
 
-  // (bots, Dec 2026: two-category hands win ~20% of runs, a planner ~75%, random none)
-  target: { base: 180, perNight: 45, accel: 0, mult: 1 },
+  // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
+  target: { base: 155, perNight: 12, accel: 8.2, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
     slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
+    // legends (0) only come out of find.legend, never in the shop's row
     // the shop's Friends stage: 5 to pick from; Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
-    offers: 5, weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0.3 }, newSetBase: 2, newSetStep: 1,
+    offers: 5, weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0 }, newSetBase: 2, newSetStep: 1,
   },
 
   // Balatro: 2 consumable slots, Tarots $3, Spectrals $4
@@ -494,10 +513,15 @@ export const BASE: Balance = {
     offers: 3,
     weight: { common: 3, uncommon: 2, rare: 1 },
     // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 2
-    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 2 },
+    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 2, bonus: 2, copy: 1 },
+    bonus: 15,
+    doubleMax: 10,
+    purge: { posts: 4, clout: 6 },
+    swapPosts: 3,
     packs: {
-      offers: 1,
+      offers: 2,
       posts: 6,
+      kinds: { objects: 4, hands: 3, dark: 0.7 },
       sizes: {
         '1of3': { picks: 1, objects: 3, price: 4, weight: 3 },
         '1of5': { picks: 1, objects: 5, price: 6, weight: 2 },
@@ -576,7 +600,7 @@ export const BASE: Balance = {
 
   tolerance: { decay: 1, floor: 0.25 },
 
-  editions: { hypedChips: 10, trendingMult: 2, viralXMult: 2 },
+  editions: { hypedChips: 15, trendingMult: 3, viralXMult: 2 },
 
   rarity: { rare: 0.04, viral: 0.006 },
 

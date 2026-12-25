@@ -92,6 +92,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           {save.lastPayout.likes > 0 && <Row label={`Hands left (${result.handsLeft ?? 0})`} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
           {save.lastPayout.interest > 0 && <Row label="Interest" value={`+${save.lastPayout.interest}`} color={CLOUT_COLOR} />}
           {save.lastPayout.seals > 0 && <Row label="#motivation" value={`+${save.lastPayout.seals}`} color={CLOUT_COLOR} />}
+          {!!save.lastPayout.friends && <Row label="Friends" value={`+${save.lastPayout.friends}`} color={CLOUT_COLOR} />}
           <Row label="You have" value={`👑 ${save.clout}`} />
         </View>
       )}

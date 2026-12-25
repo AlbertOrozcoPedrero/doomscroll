@@ -43,8 +43,13 @@ describe('save migration', () => {
   it('friends and objects named onrepeat / sponsored get their hashtag\'s name (relatable / motivation)', () => {
     const s = { ...newSave(3), friends: ['onrepeat.seen.10', 'sponsored.seen.x2'], objects: ['make.onrepeat', 'make.sponsored', 'make.duet'] };
     const m = migrateSave(s);
-    expect(m.friends).toEqual(['relatable.seen.10', 'motivation.like.2']);
+    expect(m.friends).toEqual(['relatable.seen.25', 'motivation.like.3']);
     expect(m.objects).toEqual(['make.relatable', 'make.motivation', 'make.duet']);
+  });
+
+  it('friends whose number changed keep their place under the new alias, from any earlier number', () => {
+    const s = { ...newSave(3), friends: ['viral.seen.10', 'viral.like.6', 'hyped.seen.15', 'bw.like.2', 'pets.seen.4'] };
+    expect(migrateSave(s).friends).toEqual(['viral.seen.40', 'viral.like.8', 'hyped.seen.20', 'bw.like.3', 'pets.seen.4']);
   });
 
   it('a save with an unknown location goes back to bed', () => {

@@ -6,18 +6,18 @@ import { startingDeck } from '../deck';
 import { applyObject, applyObjectWhy, ctxFromSave, finishNight, nextPost, startNight } from '../engine';
 import { newFriendSet } from '../friendShop';
 import { applyOwned, applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, packPosts, picksLeft, rollObjectPack } from '../objectPack';
-import { OBJECT_MAP } from '../objects';
+import { OBJECT_MAP, OBJECTS } from '../objects';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
-import { DeckCard, ObjectPackSize, SaveData } from '../types';
+import { DeckCard, ObjectPackKind, ObjectPackSize, SaveData } from '../types';
 
 const deck = startingDeck(7);
 const morning = (o: Partial<SaveData> = {}) => ensureShop(makeSave({ day: 3, clout: 50, deck, ...o }));
 
 /** A save with a pack of `size` open, holding these objects and the first 6 cards of the deck */
-function opened(size: ObjectPackSize, objects: string[], o: Partial<SaveData> = {}): SaveData {
+function opened(size: ObjectPackSize, objects: string[], o: Partial<SaveData> = {}, kind?: ObjectPackKind): SaveData {
   const s = morning(o);
-  return { ...s, objectPack: { id: 'p1', size, objects, posts: (s.deck ?? []).slice(0, 6).map((c) => c.id), used: [], changed: [] } };
+  return { ...s, objectPack: { id: 'p1', size, ...(kind ? { kind } : {}), objects, posts: (s.deck ?? []).slice(0, 6).map((c) => c.id), used: [], changed: [] } };
 }
 const card = (s: SaveData, id: string) => s.deck!.find((c) => c.id === id)!;
 const ids = (s: SaveData, n: number, skip = 0) => packPosts(s).slice(skip, skip + n).map((c) => c.id);
@@ -34,7 +34,7 @@ describe('the shop offers a pack', () => {
   it('a shop from before packs gets its pack row', () => {
     const s = morning();
     const { objectPacks: _drop, ...shop } = s.shop!;
-    expect(ensureShop({ ...s, shop }).shop!.objectPacks).toHaveLength(1);
+    expect(ensureShop({ ...s, shop }).shop!.objectPacks).toHaveLength(BASE.objects.packs.offers);
   });
 
   it('buying pays and opens it: its objects (all different) and 6 posts from your feed', () => {
@@ -199,5 +199,71 @@ describe('make.delete at night: only the post on screen, gone after tonight', ()
     const r = finishNight(ctx, { ...after, ended: 'asleep' });
     expect(r.deck).toHaveLength(deck.length - 1);
     expect(r.deck!.some((c) => c.id === post.card)).toBe(false);
+  });
+});
+
+describe('the kinds of pack', () => {
+  /** the open pack shows posts of several categories */
+  const mixed = (s: SaveData): SaveData => ({ ...s, objectPack: { ...s.objectPack!, posts: ['pets', 'fitness', 'food', 'travel', 'ads'].map((t) => deck.find((c) => c.type === t)!.id) } });
+
+  it('each holds only its own objects, all different; a hands pack has no posts', () => {
+    const s = morning();
+    for (let i = 0; i < 30; i++) {
+      const hands = rollObjectPack(s, `h${i}`, '1of3', 'hands');
+      expect(hands.objects.every((id) => OBJECT_MAP[id].only === 'hands')).toBe(true);
+      expect(new Set(hands.objects).size).toBe(3);
+      const dark = rollObjectPack(s, `d${i}`, '1of5', 'dark');
+      expect(dark.objects.every((id) => OBJECT_MAP[id].only === 'dark')).toBe(true);
+      expect(rollObjectPack(s, `o${i}`, '1of5').objects.every((id) => !OBJECT_MAP[id].only)).toBe(true);
+    }
+    expect(rollObjectPack(s, 'x', '1of3', 'hands').posts).toEqual([]);
+  });
+
+  it('a level: no posts needed, and none allowed for', () => {
+    const s = opened('1of3', ['level.full', 'level.two', 'level.five'], {}, 'hands');
+    expect(maxPosts(OBJECT_MAP['level.full'], BASE)).toBe(0);
+    expect(applyPackWhy(s, 0, [])).toBeNull();
+    const next = applyPack(s, 0, []);
+    expect(next.handLevels).toEqual({ full: 1 });
+    expect(picksLeft(next)).toBe(0);
+    expect(next.deck).toEqual(s.deck);
+  });
+
+  it('purge.4 takes 4 of its posts out of the feed and pays; swap.3 takes 1 and adds 3 with a layer', () => {
+    const s = opened('1of3', ['purge.4', 'swap.3', 'mix.one'], {}, 'dark');
+    const purged = applyPack(s, 0, []);
+    expect(purged.deck).toHaveLength(deck.length - BASE.objects.purge.posts);
+    expect(purged.clout).toBe(s.clout + BASE.objects.purge.clout);
+    const swapped = applyPack(s, 1, []);
+    expect(swapped.deck).toHaveLength(deck.length - 1 + BASE.objects.swapPosts);
+    const added = swapped.deck!.filter((c) => !deck.some((d) => d.id === c.id));
+    expect(added).toHaveLength(BASE.objects.swapPosts);
+    expect(added.every((c) => c.rarity !== 'common' || c.filter || c.seal)).toBe(true);
+  });
+
+  it('mix.one turns its good posts into one category, bad ones stay', () => {
+    const s = mixed(opened('1of3', ['purge.4', 'swap.3', 'mix.one'], {}, 'dark'));
+    const good = s.objectPack!.posts.filter((id) => card(s, id).type !== 'ads');
+    const next = applyPack(s, 2, []);
+    expect(new Set(good.map((id) => card(next, id).type)).size).toBe(1);
+    expect(card(next, s.objectPack!.posts.at(-1)!).type).toBe('ads');
+  });
+
+  it('copy.2 adds 2 posts like the one picked, each with a name of its own; glow.up stays on the card', () => {
+    const s = opened('1of3', ['copy.2', 'glow.up', 'level.all'], {}, 'dark');
+    const id = s.objectPack!.posts.find((p) => card(s, p).type !== 'ads')!;
+    const next = applyPack(s, 0, [id]);
+    expect(next.deck).toHaveLength(deck.length + 2);
+    expect(new Set(next.deck!.map((c) => c.id)).size).toBe(deck.length + 2);
+    expect(card(applyPack(s, 1, [id]), id).bonus).toBe(BASE.objects.bonus);
+  });
+
+  it('every object in the game can be used from a pack', () => {
+    for (const o of OBJECTS) {
+      const s = mixed(opened('1of3', [o.id, 'make.viral', 'make.duet'], { clout: 5 }));
+      const pick = maxPosts(o, BASE) ? s.objectPack!.posts.filter((p) => !applyPackWhy(s, 0, [p])).slice(0, 1) : [];
+      expect([o.id, applyPackWhy(s, 0, pick)]).toEqual([o.id, null]);
+      expect(applyPack(s, 0, pick)).not.toBe(s);
+    }
   });
 });

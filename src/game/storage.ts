@@ -50,10 +50,24 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
 
 /**
  * Friends and objects renamed: with their hashtag (19 Dec 2026: #relatable and #motivation, were onrepeat /
- * sponsored), and the ×2 friends that became +2 Mult (19 Dec 2026: `bw.seen.x2` → `bw.like.2`)
+ * sponsored), the ×2 friends that became +2 Mult (19 Dec 2026: `bw.seen.x2` → `bw.like.2`), and the friends whose
+ * number went up (25 Dec 2026: `viral.seen.10` → `viral.seen.40`)
  */
-const renamed = (id: string) =>
-  id.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');
+const RETUNED: Record<string, string> = {
+  'bw.seen.10': 'bw.seen.15', 'bw.like.2': 'bw.like.3',
+  'sparkle.seen.10': 'sparkle.seen.15', 'sparkle.like.2': 'sparkle.like.3',
+  'motivation.seen.10': 'motivation.seen.15', 'motivation.like.2': 'motivation.like.3',
+  'goldhour.seen.10': 'goldhour.seen.20', 'goldhour.like.2': 'goldhour.like.4',
+  'hyped.seen.10': 'hyped.seen.20', 'hyped.seen.15': 'hyped.seen.20', 'hyped.like.2': 'hyped.like.4', 'hyped.like.3': 'hyped.like.4',
+  'trending.seen.10': 'trending.seen.30', 'trending.seen.20': 'trending.seen.30', 'trending.like.2': 'trending.like.6', 'trending.like.4': 'trending.like.6',
+  'viral.seen.10': 'viral.seen.40', 'viral.seen.30': 'viral.seen.40', 'viral.like.2': 'viral.like.8', 'viral.like.6': 'viral.like.8',
+  'relatable.seen.10': 'relatable.seen.25', 'relatable.like.2': 'relatable.like.5',
+  'duet.seen.10': 'duet.seen.30', 'duet.seen.20': 'duet.seen.30', 'duet.like.2': 'duet.like.6', 'duet.like.4': 'duet.like.6',
+};
+const renamed = (old: string) => {
+  const id = old.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');
+  return RETUNED[id] ?? id;
+};
 
 /** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
 function withoutUnknownCards(raw: SaveData): SaveData {

@@ -17,16 +17,32 @@
  * no other post keeps) and keeps it, like at night (postArt.ts keepPic); a post that changes category gets one of
  * its new category (restickDeck). Ads have no pictures.
  *
+ * There are 3 kinds (balance `objects.packs.kinds`), all opened the same way:
+ *   objects   the objects the shop's row has too, and posts from your feed
+ *   hands     (Balatro's Celestial packs) a level for a kind of hand each; no posts
+ *   dark      (Balatro's Spectral packs) rarer: strong objects found nowhere else, most with a price
+ *
  * What's drawn is seeded by the run, the day and the offer: closing the app doesn't change it.
  */
 import type { Balance } from './balance';
 import { runBalance } from './locations';
-import { giveTo, givesText, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject } from './objects';
+import { giveTo, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject, runText } from './objects';
+import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
-import { DeckCard, NightArt, ObjectPackOffer, ObjectPackSize, OpenObjectPack, SaveData } from './types';
+import { DeckCard, NightArt, ObjectPackKind, ObjectPackOffer, ObjectPackSize, OpenObjectPack, SaveData } from './types';
 
 export const PACK_SIZES: ObjectPackSize[] = ['1of3', '1of5', '2of5'];
+export const OBJECT_PACK_KINDS: ObjectPackKind[] = ['objects', 'hands', 'dark'];
+/** What each kind is called, what its objects are for ("Use 1 of 3 objects …"), and its packet's colours */
+export const PACK_KINDS: Record<ObjectPackKind, { name: string; on: string; colors: [string, string, string] }> = {
+  objects: { name: 'Object pack', on: 'on posts from your feed', colors: ['#ffe08a', '#ff7eb3', '#9d7bff'] },
+  hands: { name: 'Algorithm pack', on: '', colors: ['#a8f0ff', '#6ab7ff', '#7b8cff'] },
+  dark: { name: 'Dark web pack', on: 'found nowhere else', colors: ['#8dffb0', '#4fbf8a', '#9a86c9'] },
+};
+export const packKind = (p: { kind?: ObjectPackKind }): ObjectPackKind => p.kind ?? 'objects';
+/** The objects a kind of pack can hold */
+export const packPool = (kind: ObjectPackKind, b: Balance): ObjectDef[] => (kind === 'objects' ? LOOSE_OBJECTS : OBJECTS.filter((o) => o.only === kind)).filter((o) => b.objects.weight[o.tier] > 0);
 
 /** A size's rules: how many objects you can use, out of how many, its price */
 export const packSize = (size: ObjectPackSize, b: Balance) => b.objects.packs.sizes[size];
@@ -34,8 +50,11 @@ export const packSize = (size: ObjectPackSize, b: Balance) => b.objects.packs.si
 /** What a pack says on its packet: "1/3", "2/5" */
 export const packLabel = (size: ObjectPackSize, b: Balance) => `${packSize(size, b).picks}/${packSize(size, b).objects}`;
 
-/** How many posts this object can change at once */
-export const maxPosts = (o: ObjectDef, b: Balance) => b.objects.maxPosts[o.gives.kind];
+/** How many posts this object can change at once (0: it takes none) */
+export const maxPosts = (o: Pick<ObjectDef, 'gives'>, b: Balance) => {
+  const k = o.gives.kind;
+  return k === 'level' || k === 'run' || k === 'pack' ? 0 : b.objects.maxPosts[k];
+};
 
 /** The most posts any object can change at once (how many you can pick before picking an object) */
 export const mostPosts = (b: Balance) => Math.max(...Object.values(b.objects.maxPosts));
@@ -54,11 +73,11 @@ export function rollObjectPackOffers(save: SaveData, sets = 0): ObjectPackOffer[
   const rng = rngFor(save.seed, 'objectPacks', save.day, sets);
   const sizes = PACK_SIZES.filter((s) => packSize(s, b).weight > 0);
   if (!sizes.length) return [];
-  return Array.from({ length: b.objects.packs.offers }, (_, i) => ({
-    id: `op${save.day}-${sets}-${i}`,
-    size: weightedPick(rng, sizes, sizes.map((s) => packSize(s, b).weight)),
-    sold: false,
-  }));
+  return Array.from({ length: b.objects.packs.offers }, (_, i) => {
+    const size = weightedPick(rng, sizes, sizes.map((s) => packSize(s, b).weight));
+    const kind = weightedPick(rng, OBJECT_PACK_KINDS, OBJECT_PACK_KINDS.map((k) => b.objects.packs.kinds[k]));
+    return { id: `op${save.day}-${sets}-${i}`, size, ...(kind !== 'objects' ? { kind } : {}), sold: false };
+  });
 }
 
 /** Why this pack can't be bought right now (null = it can) */
@@ -72,10 +91,10 @@ export function buyObjectPackWhy(save: SaveData, offerId: string): string | null
 }
 
 /** The pack's objects (different ones, tiers weighted) and the posts it draws from your feed */
-export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPackSize): OpenObjectPack {
+export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPackSize, kind: ObjectPackKind = 'objects'): OpenObjectPack {
   const b = runBalance(save);
   const rng = rngFor(save.seed, 'objectPack', save.day, offerId);
-  const pool = OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
+  const pool = packPool(kind, b);
   const objects: string[] = [];
   while (objects.length < packSize(size, b).objects && pool.length) {
     const o = weightedPick(rng, pool, pool.map((p) => b.objects.weight[p.tier]));
@@ -84,8 +103,8 @@ export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPack
   }
   const cards = (save.deck ?? []).map((c) => c.id);
   const posts: string[] = [];
-  while (posts.length < b.objects.packs.posts && cards.length) posts.push(cards.splice(Math.floor(rng() * cards.length), 1)[0]);
-  return { id: offerId, size, objects, posts, used: [], changed: [] };
+  while (kind !== 'hands' && posts.length < b.objects.packs.posts && cards.length) posts.push(cards.splice(Math.floor(rng() * cards.length), 1)[0]);
+  return { id: offerId, size, ...(kind !== 'objects' ? { kind } : {}), objects, posts, used: [], changed: [] };
 }
 
 /** BUY: pay, and the pack opens (save.objectPack) */
@@ -96,7 +115,7 @@ export function buyObjectPack(save: SaveData, offerId: string): SaveData {
     ...save,
     clout: save.clout - objectPackCost(save, o.size),
     shop: { ...save.shop!, objectPacks: save.shop!.objectPacks!.map((x) => (x.id === offerId ? { ...x, sold: true } : x)) },
-    objectPack: rollObjectPack(save, offerId, o.size),
+    objectPack: rollObjectPack(save, offerId, o.size, packKind(o)),
   };
 }
 
@@ -115,7 +134,11 @@ export function packPosts(save: SaveData): DeckCard[] {
 }
 
 /** Why this object can't change these posts of the open pack (null = it can): the post limits, the posts */
-function postsWhy(save: SaveData, o: ObjectDef, postIds: string[]): string | null {
+function postsWhy(save: SaveData, o: ObjectDef, postIds: string[], own = false): string | null {
+  if (needsNoPost(o.gives)) {
+    if (o.gives.kind === 'pack' && !packPosts(save).length) return 'No posts here';
+    return runUseWhy(save, o.gives, own);
+  }
   if (!postIds.length) return 'Pick a post';
   const max = maxPosts(o, runBalance(save));
   if (postIds.length > max) return `${objectLabel(o)} takes ${max === 1 ? '1 post' : `up to ${max}`}`;
@@ -123,7 +146,7 @@ function postsWhy(save: SaveData, o: ObjectDef, postIds: string[]): string | nul
   const picked = postIds.map((id) => cards.find((c) => c.id === id));
   if (picked.some((c) => !c) || new Set(postIds).size !== postIds.length) return 'Not in this pack';
   // a bad post can't be turned into a good one (deleting it is fine)
-  if (o.gives.kind === 'type' && picked.some((c) => c!.type === 'ads')) return 'Not on a bad post';
+  if ((o.gives.kind === 'type' || o.gives.kind === 'bonus' || o.gives.kind === 'copy') && picked.some((c) => c!.type === 'ads')) return 'Not on a bad post';
   if (o.gives.kind === 'delete' && (save.deck ?? []).length - postIds.length < 1) return 'Your feed needs a post';
   if (picked.every((c) => postHas(o.gives, c!))) return postIds.length === 1 ? 'It has that already' : 'They have that already';
   return null;
@@ -148,7 +171,7 @@ export function applyOwnedWhy(save: SaveData, index: number, postIds: string[]):
   if (!save.objectPack) return 'No open pack';
   const o = OBJECT_MAP[(save.objects ?? [])[index]];
   if (!o) return 'Pick an object';
-  return postsWhy(save, o, postIds);
+  return postsWhy(save, o, postIds, true);
 }
 
 /** The first picture of `type` in tonight's pile that no card keeps (none: the pile's first; ads: none) */
@@ -167,6 +190,15 @@ function changePosts(save: SaveData, g: ObjectGives, postIds: string[]): { deck:
   const art = planNightArt(nightSeed(save.seed, save.day));
   const before = save.deck ?? [];
   if (g.kind === 'delete') return { deck: before.filter((c) => !postIds.includes(c.id)), changed: [] };
+  if (g.kind === 'copy') {
+    const added: DeckCard[] = [];
+    for (const c of before) if (postIds.includes(c.id)) for (let k = 0; k < g.id; k++) added.push(copyCard(before, c, added));
+    return { deck: restickDeck(before, [...before, ...added], art), changed: [] };
+  }
+  if (g.kind === 'bonus') {
+    const more = runBalance(save).objects.bonus;
+    return { deck: before.map((c) => (postIds.includes(c.id) ? { ...c, bonus: (c.bonus ?? 0) + more } : c)), changed: before.filter((c) => postIds.includes(c.id)).map((c) => c.id) };
+  }
   const changes = (c: DeckCard) => postIds.includes(c.id) && !postHas(g, c);
   const after = before.map((c) => (changes(c) ? giveTo(g, c) : c));
   let deck: DeckCard[];
@@ -181,26 +213,41 @@ function changePosts(save: SaveData, g: ObjectGives, postIds: string[]): { deck:
   return { deck, changed: before.filter(changes).map((c) => c.id) };
 }
 
+/** What an object does, on these posts, your run or the whole pack (`key`: seeds its dice) */
+function doObject(save: SaveData, o: ObjectDef, postIds: string[], ...key: (string | number)[]): { save: SaveData; changed: string[] } {
+  const g = o.gives;
+  if (g.kind === 'pack') {
+    const before = save.deck ?? [];
+    const r = packUse(save, g, packPosts(save).map((c) => c.id), ...key);
+    return { save: { ...save, clout: save.clout + r.clout, deck: restickDeck(before, r.deck, planNightArt(nightSeed(save.seed, save.day))) }, changed: r.changed };
+  }
+  if (needsNoPost(g)) return { save: runUse(save, g, ...key), changed: [] };
+  const { deck, changed } = changePosts(save, g, postIds);
+  return { save: { ...save, deck }, changed };
+}
+
 /** USE one of the pack's objects: the posts change; the object is spent; the pack stays open (for its next pick) */
 export function applyPack(save: SaveData, index: number, postIds: string[]): SaveData {
   if (applyPackWhy(save, index, postIds)) return save;
   const p = save.objectPack!;
-  const { deck, changed } = changePosts(save, OBJECT_MAP[p.objects[index]].gives, postIds);
-  return { ...save, deck, objectPack: { ...p, used: [...p.used, index], changed } };
+  const r = doObject(save, OBJECT_MAP[p.objects[index]], postIds, p.id, index);
+  return { ...r.save, objectPack: { ...p, used: [...p.used, index], changed: r.changed } };
 }
 
 /** USE one of your own objects on the pack's posts: the posts change, the object leaves your bar (the pack's picks stay) */
 export function applyOwned(save: SaveData, index: number, postIds: string[]): SaveData {
   if (applyOwnedWhy(save, index, postIds)) return save;
-  const { deck, changed } = changePosts(save, OBJECT_MAP[save.objects![index]].gives, postIds);
-  return { ...removeObject({ ...save, deck }, index), objectPack: { ...save.objectPack!, changed } };
+  const o = OBJECT_MAP[save.objects![index]];
+  // (it leaves your bar first: what it brings can take its place)
+  const r = doObject(removeObject(save, index), o, postIds, save.objectPack!.id, 'own', o.id, (save.objects ?? []).length);
+  return { ...r.save, objectPack: { ...save.objectPack!, changed: r.changed } };
 }
 
 /** Done or Skip: the pack closes (what you didn't use is lost) */
 export const closeObjectPack = (save: SaveData): SaveData => (save.objectPack ? { ...save, objectPack: null } : save);
 
 /** What an object does in a pack, in token text: "The posts become [type:food] posts" */
-export function packObjectText(o: ObjectDef): string {
+export function packObjectText(o: ObjectDef, b: Balance): string {
   const g = o.gives;
   switch (g.kind) {
     case 'type':
@@ -213,5 +260,11 @@ export function packObjectText(o: ObjectDef): string {
       return `The post becomes ${givesText(g)}`;
     case 'delete':
       return 'The posts leave your feed for good';
+    case 'bonus':
+      return `The posts give +${b.objects.bonus} dopamine for the rest of the run`;
+    case 'copy':
+      return g.id === 1 ? 'A copy of the post joins your feed' : `${g.id} copies of the post join your feed`;
+    default:
+      return runText(g, b) ?? '';
   }
 }

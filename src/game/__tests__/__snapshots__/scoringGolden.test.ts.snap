@@ -1,109 +1,109 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`scoring golden snapshot boss burnout 1`] = `
-"0 pets/trending · Seen 2 Like 0 · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-1 fitness/trending · Seen 2 Like 0 ♥ · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-2 travel/common/bw #relatable · Seen 2 Like 0 ♥ · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-3 fitness/rare · Seen 2 Like 0 · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-4 pets/viral/goldhour · Seen 2 Like 0 ♥ · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-5 pets/rare/bw · Seen 2 Like 0 ♥ · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-6 food/rare · Seen 2 Like 0 · earned 0
-   seen: 😵 Sunday Burnout -3 (×0.5)
-7 fitness/viral · Seen 2 Like 0 ♥ · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-8 pets/trending/sparkle #relatable · Seen 2 Like 0 ♥ · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-9 food/rare/sparkle · Seen 2 Like 0 · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-10 food/viral #motivation · Seen 2 Like 0 ♥ · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-11 food/common · Seen 2 Like 0 ♥ · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-12 food/common/sparkle · Seen 2 Like 0 · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-13 food/viral · Seen 2 Like 0 ♥ · earned 1056
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-14 fitness/viral/sparkle · Seen 2 Like 0 ♥ · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-15 travel/viral · Seen 2 Like 0 · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-16 pets/common · Seen 2 Like 0 ♥ · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-17 fitness/common · Seen 2 Like 0 ♥ · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-18 food/viral/bw · Seen 2 Like 0 · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-19 travel/rare/bw · Seen 2 Like 0 ♥ · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-20 fitness/rare/goldhour #relatable · Seen 2 Like 0 ♥ · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-21 travel/trending · Seen 2 Like 0 · earned 1776
-   seen: 😵 Sunday Burnout -3 (×0.5)
-22 ads/common · Seen 0 Like 0 · earned 1776
-23 travel/common · Seen 2 Like 0 ♥ · earned 2060
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-24 pets/rare #motivation · Seen 2 Like 0 · earned 2060
-   seen: 😵 Sunday Burnout -3 (×0.5)
-25 travel/trending/sparkle · Seen 2 Like 0 ♥ · earned 2060
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-26 travel/common · Seen 2 Like 0 ♥ · earned 2060
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-27 fitness/viral · Seen 2 Like 0 · earned 2060
-   seen: 😵 Sunday Burnout -3 (×0.5)
-28 travel/rare #duet · Seen 2 Like 0 ♥ · earned 2060
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-29 food/trending · Seen 2 Like 0 ♥ · earned 2270
-   seen: 😵 Sunday Burnout -3 (×0.5)
-   like: 😵 Sunday Burnout -1 (×0.5)
-HAND four fitness×2+pets×1+fitness×2 · 22 × 48 = 1056 (+1056) · at 8
-   card 1♥: hand mult +5 | seen chips +2 | trending mult +2
-   card 2♥: seen chips +2 | seen chips +2
-   card 3♥: seen chips +2 | viral mult ×2 | goldhour mult ×1.5
-   card 4♥: seen chips +2 | rare chips +10
-   card 5♥: seen chips +2 | viral mult ×2
-HAND triple pets×1+food×3+fitness×1 · 12 × 60 = 720 (+720) · clout 3 · at 15
-   card 1♥: hand mult +2 | seen chips +2 | trending mult +2 | seen chips +2 | trending mult +2
-   card 2♥: seen chips +2 | viral mult ×2
-   card 3♥: seen chips +2
-   card 4♥: seen chips +2 | viral mult ×2
-   card 5♥: seen chips +2 | viral mult ×2 | sparkle mult +4
-HAND triple pets×1+fitness×3+travel×1 · 42 × 6.75 = 284 (+284) · at 24
-   card 1♥: hand mult +2 | seen chips +2
-   card 2♥: seen chips +2
-   card 3♥: seen chips +2 | rare chips +10
-   card 4♥: seen chips +2 | rare chips +10 | goldhour mult ×1.5 | seen chips +2 | rare chips +10 | goldhour mult ×1.5
-   card 5♥: seen chips +2
-HAND triple pets×1+travel×3+food×1 · 30 × 7 = 210 (+210) · at 30
-   card 1♥: hand mult +2 | seen chips +2 | rare chips +10
-   card 2♥: seen chips +2 | trending mult +2
-   card 3♥: seen chips +2
-   card 4♥: seen chips +2 | rare chips +10
-   card 5♥: seen chips +2 | trending mult +2
-END hands · earned 2270 · sleep 60 · passed false · filterClout 10 · sealBank 3"
+"0 pets/trending · Seen 3 Like 0 · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+1 fitness/trending · Seen 3 Like 0 ♥ · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+2 travel/common/bw #relatable · Seen 3 Like 0 ♥ · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+3 fitness/rare · Seen 3 Like 0 · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+4 pets/viral/goldhour · Seen 3 Like 0 ♥ · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+5 pets/rare/bw · Seen 3 Like 0 ♥ · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+6 food/rare · Seen 3 Like 0 · earned 0
+   seen: 😵 Sunday Burnout -2 (×0.6)
+7 fitness/viral · Seen 3 Like 0 ♥ · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+8 pets/trending/sparkle #relatable · Seen 3 Like 0 ♥ · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+9 food/rare/sparkle · Seen 3 Like 0 · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+10 food/viral #motivation · Seen 3 Like 0 ♥ · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+11 food/common · Seen 3 Like 0 ♥ · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+12 food/common/sparkle · Seen 3 Like 0 · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+13 food/viral · Seen 3 Like 0 ♥ · earned 1782
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+14 fitness/viral/sparkle · Seen 3 Like 0 ♥ · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+15 travel/viral · Seen 3 Like 0 · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+16 pets/common · Seen 3 Like 0 ♥ · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+17 fitness/common · Seen 3 Like 0 ♥ · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+18 food/viral/bw · Seen 3 Like 0 · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+19 travel/rare/bw · Seen 3 Like 0 ♥ · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+20 fitness/rare/goldhour #relatable · Seen 3 Like 0 ♥ · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+21 travel/trending · Seen 3 Like 0 · earned 3150
+   seen: 😵 Sunday Burnout -2 (×0.6)
+22 ads/common · Seen 0 Like 0 · earned 3150
+23 travel/common · Seen 3 Like 0 ♥ · earned 3575
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+24 pets/rare #motivation · Seen 3 Like 0 · earned 3575
+   seen: 😵 Sunday Burnout -2 (×0.6)
+25 travel/trending/sparkle · Seen 3 Like 0 ♥ · earned 3575
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+26 travel/common · Seen 3 Like 0 ♥ · earned 3575
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+27 fitness/viral · Seen 3 Like 0 · earned 3575
+   seen: 😵 Sunday Burnout -2 (×0.6)
+28 travel/rare #duet · Seen 3 Like 0 ♥ · earned 3575
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+29 food/trending · Seen 3 Like 0 ♥ · earned 3980
+   seen: 😵 Sunday Burnout -2 (×0.6)
+   like: 😵 Sunday Burnout -1 (×0.6)
+HAND four fitness×2+pets×1+fitness×2 · 33 × 54 = 1782 (+1782) · at 8
+   card 1♥: hand mult +5 | seen chips +3 | trending mult +3
+   card 2♥: seen chips +3 | seen chips +3
+   card 3♥: seen chips +3 | viral mult ×2 | goldhour mult ×1.5
+   card 4♥: seen chips +3 | rare chips +15
+   card 5♥: seen chips +3 | viral mult ×2
+HAND triple pets×1+food×3+fitness×1 · 18 × 76 = 1368 (+1368) · clout 3 · at 15
+   card 1♥: hand mult +2 | seen chips +3 | trending mult +3 | seen chips +3 | trending mult +3
+   card 2♥: seen chips +3 | viral mult ×2
+   card 3♥: seen chips +3
+   card 4♥: seen chips +3 | viral mult ×2
+   card 5♥: seen chips +3 | viral mult ×2 | sparkle mult +4
+HAND triple pets×1+fitness×3+travel×1 · 63 × 6.75 = 425 (+425) · at 24
+   card 1♥: hand mult +2 | seen chips +3
+   card 2♥: seen chips +3
+   card 3♥: seen chips +3 | rare chips +15
+   card 4♥: seen chips +3 | rare chips +15 | goldhour mult ×1.5 | seen chips +3 | rare chips +15 | goldhour mult ×1.5
+   card 5♥: seen chips +3
+HAND triple pets×1+travel×3+food×1 · 45 × 9 = 405 (+405) · at 30
+   card 1♥: hand mult +2 | seen chips +3 | rare chips +15
+   card 2♥: seen chips +3 | trending mult +3
+   card 3♥: seen chips +3
+   card 4♥: seen chips +3 | rare chips +15
+   card 5♥: seen chips +3 | trending mult +3
+END hands · earned 3980 · sleep 60 · passed false · filterClout 10 · sealBank 3"
 `;
 
 exports[`scoring golden snapshot boss fatigue 1`] = `
@@ -115,63 +115,63 @@ exports[`scoring golden snapshot boss fatigue 1`] = `
 5 travel/trending · Seen 5 Like 1 ♥ · earned 0
 6 food/rare · Seen 5 Like 1 · earned 0
 7 pets/common · Seen 5 Like 1 ♥ · earned 0
-8 food/viral · Seen 5 Like 1 ♥ · earned 700
-9 fitness/rare · Seen 5 Like 1 · earned 700
-10 pets/trending · Seen 5 Like 1 ♥ · earned 700
-11 travel/viral/goldhour · Seen 4 Like 1 ♥ · earned 700
+8 food/viral · Seen 5 Like 1 ♥ · earned 750
+9 fitness/rare · Seen 5 Like 1 · earned 750
+10 pets/trending · Seen 5 Like 1 ♥ · earned 750
+11 travel/viral/goldhour · Seen 4 Like 1 ♥ · earned 750
    seen: 🥱 Algorithm Fatigue -1 (×0.88)
-12 food/trending/goldhour · Seen 5 Like 1 · earned 700
-13 fitness/common · Seen 5 Like 1 ♥ · earned 700
-14 pets/rare · Seen 5 Like 1 ♥ · earned 700
-15 ads/common · Seen 0 Like 0 · earned 700
-16 fitness/rare/goldhour #relatable · Seen 5 Like 1 ♥ · earned 2293
-17 ads/common · Seen 0 Like 0 · earned 2293
-18 pets/common/bw · Seen 5 Like 1 · earned 2293
-19 travel/trending/sparkle · Seen 4 Like 1 ♥ · earned 2293
+12 food/trending/goldhour · Seen 5 Like 1 · earned 750
+13 fitness/common · Seen 5 Like 1 ♥ · earned 750
+14 pets/rare · Seen 5 Like 1 ♥ · earned 750
+15 ads/common · Seen 0 Like 0 · earned 750
+16 fitness/rare/goldhour #relatable · Seen 5 Like 1 ♥ · earned 3248
+17 ads/common · Seen 0 Like 0 · earned 3248
+18 pets/common/bw · Seen 5 Like 1 · earned 3248
+19 travel/trending/sparkle · Seen 4 Like 1 ♥ · earned 3248
    seen: 🥱 Algorithm Fatigue -1 (×0.85)
-20 pets/rare/bw · Seen 4 Like 1 ♥ · earned 2293
+20 pets/rare/bw · Seen 4 Like 1 ♥ · earned 3248
    seen: 🥱 Algorithm Fatigue -1 (×0.88)
-21 ads/common · Seen 0 Like 0 · earned 2293
-22 fitness/viral · Seen 4 Like 1 ♥ · earned 2563
+21 ads/common · Seen 0 Like 0 · earned 3248
+22 fitness/viral · Seen 4 Like 1 ♥ · earned 3632
    seen: 🥱 Algorithm Fatigue -1 (×0.88)
-23 pets/viral/goldhour · Seen 4 Like 1 ♥ · earned 2563
+23 pets/viral/goldhour · Seen 4 Like 1 ♥ · earned 3632
    seen: 🥱 Algorithm Fatigue -1 (×0.85)
-24 travel/common · Seen 4 Like 1 · earned 2563
+24 travel/common · Seen 4 Like 1 · earned 3632
    seen: 🥱 Algorithm Fatigue -1 (×0.82)
-25 food/viral #motivation · Seen 5 Like 1 ♥ · earned 2563
-26 travel/trending #motivation · Seen 4 Like 1 ♥ · earned 2563
+25 food/viral #motivation · Seen 5 Like 1 ♥ · earned 3632
+26 travel/trending #motivation · Seen 4 Like 1 ♥ · earned 3632
    seen: 🥱 Algorithm Fatigue -1 (×0.79)
-27 fitness/trending · Seen 4 Like 1 · earned 2563
+27 fitness/trending · Seen 4 Like 1 · earned 3632
    seen: 🥱 Algorithm Fatigue -1 (×0.85)
-28 travel/rare #duet · Seen 4 Like 1 ♥ · earned 2563
+28 travel/rare #duet · Seen 4 Like 1 ♥ · earned 3632
    seen: 🥱 Algorithm Fatigue -1 (×0.76)
-29 pets/rare #motivation · Seen 4 Like 1 ♥ · earned 3137
+29 pets/rare #motivation · Seen 4 Like 1 ♥ · earned 4397
    seen: 🥱 Algorithm Fatigue -1 (×0.82)
-HAND triple travel×3+pets×1+food×1 · 25 × 28 = 700 (+700) · at 9
+HAND triple travel×3+pets×1+food×1 · 25 × 30 = 750 (+750) · at 9
    card 1♥: hand mult +2 | seen chips +5 | viral mult ×2
    card 2♥: seen chips +5 | viral mult ×2
-   card 3♥: seen chips +5 | trending mult +2
+   card 3♥: seen chips +5 | trending mult +3
    card 4♥: seen chips +5
    card 5♥: seen chips +5 | viral mult ×2
-HAND twoPair pets×1+travel×1+fitness×1+pets×1+fitness×1 · 59 × 27 = 1593 (+1593) · at 17
-   card 1♥: hand mult +1 | seen chips +5 | trending mult +2
+HAND twoPair pets×1+travel×1+fitness×1+pets×1+fitness×1 · 74 × 33.75 = 2498 (+2498) · at 17
+   card 1♥: hand mult +1 | seen chips +5 | trending mult +3
    card 2♥: seen chips +4 | viral mult ×2 | goldhour mult ×1.5
    card 3♥: seen chips +5
-   card 4♥: seen chips +5 | rare chips +10
-   card 5♥: seen chips +5 | rare chips +10 | goldhour mult ×1.5 | seen chips +5 | rare chips +10 | goldhour mult ×1.5
-HAND triple ads×1+travel×3+fitness×1 · 27 × 10 = 270 (+270) · at 23
+   card 4♥: seen chips +5 | rare chips +15
+   card 5♥: seen chips +5 | rare chips +15 | goldhour mult ×1.5 | seen chips +5 | rare chips +15 | goldhour mult ×1.5
+HAND triple ads×1+travel×3+fitness×1 · 32 × 12 = 384 (+384) · at 23
    card 1: hand mult +2
    card 2♥: seen chips +5
-   card 3♥: seen chips +4 | trending mult +2
-   card 4♥: seen chips +4 | rare chips +10
+   card 3♥: seen chips +4 | trending mult +3
+   card 4♥: seen chips +4 | rare chips +15
    card 5♥: seen chips +4 | viral mult ×2
-HAND twoPair pets×1+food×1+travel×2+pets×1 · 41 × 14 = 574 (+574) · clout 4 · at 30
+HAND twoPair pets×1+food×1+travel×2+pets×1 · 51 × 15 = 765 (+765) · clout 4 · at 30
    card 1♥: hand mult +1 | seen chips +4 | viral mult ×2 | goldhour mult ×1.5
    card 2♥: seen chips +5 | viral mult ×2
-   card 3♥: seen chips +4 | trending mult +2
-   card 4♥: seen chips +4 | rare chips +10
-   card 5♥: seen chips +4 | rare chips +10
-END hands · earned 3137 · sleep 47 · passed false · filterClout 0 · sealBank 4"
+   card 3♥: seen chips +4 | trending mult +3
+   card 4♥: seen chips +4 | rare chips +15
+   card 5♥: seen chips +4 | rare chips +15
+END hands · earned 4397 · sleep 47 · passed false · filterClout 0 · sealBank 4"
 `;
 
 exports[`scoring golden snapshot boss lateshift 1`] = `
@@ -182,53 +182,53 @@ exports[`scoring golden snapshot boss lateshift 1`] = `
 4 travel/viral · Seen 5 Like 1 ♥ · earned 0
 5 ads/common · Seen 0 Like 0 · earned 0
 6 travel/trending/sparkle · Seen 5 Like 1 · earned 0
-7 pets/trending · Seen 5 Like 1 ♥ · earned 200
-8 fitness/trending · Seen 5 Like 1 ♥ · earned 200
-9 fitness/viral/sparkle · Seen 5 Like 1 · earned 200
-10 fitness/viral · Seen 5 Like 1 ♥ · earned 200
-11 food/common · Seen 5 Like 1 ♥ · earned 200
-12 ads/common · Seen 0 Like 0 · earned 200
-13 food/common · Seen 5 Like 1 ♥ · earned 360
-14 fitness/common/goldhour · Seen 5 Like 1 ♥ · earned 360
-15 pets/common · Seen 5 Like 1 · earned 360
-16 pets/viral/goldhour · Seen 5 Like 1 ♥ · earned 360
-17 ads/common · Seen 0 Like 0 · earned 360
-18 fitness/rare/goldhour #relatable · Seen 5 Like 1 · earned 360
-19 travel/common · Seen 5 Like 1 ♥ · earned 360
-20 travel/trending #motivation · Seen 5 Like 1 ♥ · earned 1473
-21 fitness/trending · Seen 5 Like 1 · earned 1473
-22 fitness/common #motivation · Seen 5 Like 1 ♥ · earned 1473
-23 food/rare/sparkle · Seen 5 Like 1 ♥ · earned 1473
-24 travel/rare/bw · Seen 5 Like 1 · earned 1473
-25 pets/rare/bw · Seen 5 Like 1 ♥ · earned 1473
-26 pets/viral #duet · Seen 5 Like 1 ♥ · earned 1473
-27 travel/rare #duet · Seen 5 Like 1 · earned 1473
-28 fitness/rare · Seen 5 Like 1 ♥ · earned 1803
-HAND none food×1+ads×1+travel×2+pets×1 · 20 × 10 = 200 (+200) · at 8
-   card 1♥: seen chips +5 | trending mult +2
+7 pets/trending · Seen 5 Like 1 ♥ · earned 280
+8 fitness/trending · Seen 5 Like 1 ♥ · earned 280
+9 fitness/viral/sparkle · Seen 5 Like 1 · earned 280
+10 fitness/viral · Seen 5 Like 1 ♥ · earned 280
+11 food/common · Seen 5 Like 1 ♥ · earned 280
+12 ads/common · Seen 0 Like 0 · earned 280
+13 food/common · Seen 5 Like 1 ♥ · earned 480
+14 fitness/common/goldhour · Seen 5 Like 1 ♥ · earned 480
+15 pets/common · Seen 5 Like 1 · earned 480
+16 pets/viral/goldhour · Seen 5 Like 1 ♥ · earned 480
+17 ads/common · Seen 0 Like 0 · earned 480
+18 fitness/rare/goldhour #relatable · Seen 5 Like 1 · earned 480
+19 travel/common · Seen 5 Like 1 ♥ · earned 480
+20 travel/trending #motivation · Seen 5 Like 1 ♥ · earned 1875
+21 fitness/trending · Seen 5 Like 1 · earned 1875
+22 fitness/common #motivation · Seen 5 Like 1 ♥ · earned 1875
+23 food/rare/sparkle · Seen 5 Like 1 ♥ · earned 1875
+24 travel/rare/bw · Seen 5 Like 1 · earned 1875
+25 pets/rare/bw · Seen 5 Like 1 ♥ · earned 1875
+26 pets/viral #duet · Seen 5 Like 1 ♥ · earned 1875
+27 travel/rare #duet · Seen 5 Like 1 · earned 1875
+28 fitness/rare · Seen 5 Like 1 ♥ · earned 2295
+HAND none food×1+ads×1+travel×2+pets×1 · 20 × 14 = 280 (+280) · at 8
+   card 1♥: seen chips +5 | trending mult +3
    card 2: 
    card 3♥: seen chips +5 | viral mult ×2
-   card 4♥: seen chips +5 | trending mult +2
-   card 5♥: seen chips +5 | trending mult +2
-HAND twoPair fitness×2+food×1+ads×1+food×1 · 20 × 8 = 160 (+160) · at 14
-   card 1♥: hand mult +1 | seen chips +5 | trending mult +2
+   card 4♥: seen chips +5 | trending mult +3
+   card 5♥: seen chips +5 | trending mult +3
+HAND twoPair fitness×2+food×1+ads×1+food×1 · 20 × 10 = 200 (+200) · at 14
+   card 1♥: hand mult +1 | seen chips +5 | trending mult +3
    card 2♥: seen chips +5 | viral mult ×2
    card 3♥: seen chips +5
    card 4: 
    card 5♥: seen chips +5
-HAND twoPair fitness×1+pets×1+fitness×1+travel×2 · 50 × 22.25 = 1113 (+1113) · clout 2 · at 21
+HAND twoPair fitness×1+pets×1+fitness×1+travel×2 · 60 × 23.25 = 1395 (+1395) · clout 2 · at 21
    card 1♥: hand mult +1 | seen chips +5 | goldhour mult ×1.5
    card 2♥: seen chips +5 | viral mult ×2 | goldhour mult ×1.5
-   card 3♥: seen chips +5 | rare chips +10 | goldhour mult ×1.5 | seen chips +5 | rare chips +10 | goldhour mult ×1.5
+   card 3♥: seen chips +5 | rare chips +15 | goldhour mult ×1.5 | seen chips +5 | rare chips +15 | goldhour mult ×1.5
    card 4♥: seen chips +5
-   card 5♥: seen chips +5 | trending mult +2
-HAND triple fitness×1+food×1+fitness×1+pets×1+fitness×1 · 55 × 6 = 330 (+330) · clout 3 · at 29
+   card 5♥: seen chips +5 | trending mult +3
+HAND triple fitness×1+food×1+fitness×1+pets×1+fitness×1 · 70 × 6 = 420 (+420) · clout 3 · at 29
    card 1♥: hand mult +2 | seen chips +5
-   card 2♥: seen chips +5 | rare chips +10
-   card 3♥: seen chips +5 | rare chips +10
+   card 2♥: seen chips +5 | rare chips +15
+   card 3♥: seen chips +5 | rare chips +15
    card 4♥: seen chips +5 | viral mult ×2
-   card 5♥: seen chips +5 | rare chips +10
-END hands · earned 1803 · sleep 46 · passed false · filterClout 0 · sealBank 5"
+   card 5♥: seen chips +5 | rare chips +15
+END hands · earned 2295 · sleep 46 · passed false · filterClout 0 · sealBank 5"
 `;
 
 exports[`scoring golden snapshot boss overexposed 1`] = `
@@ -239,172 +239,172 @@ exports[`scoring golden snapshot boss overexposed 1`] = `
 4 pets/trending · Seen 5 Like 1 ♥ · earned 0
 5 travel/trending · Seen 5 Like 1 ♥ · earned 0
 6 fitness/viral · Seen 5 Like 1 · earned 0
-7 fitness/rare · Seen 5 Like 1 ♥ · earned 315
-8 pets/common · Seen 5 Like 1 ♥ · earned 315
-9 pets/rare #motivation · Seen 5 Like 1 · earned 315
-10 pets/viral #duet · Seen 5 Like 1 ♥ · earned 315
-11 pets/rare · Seen 4 Like 1 ♥ · earned 315
+7 fitness/rare · Seen 5 Like 1 ♥ · earned 550
+8 pets/common · Seen 5 Like 1 ♥ · earned 550
+9 pets/rare #motivation · Seen 5 Like 1 · earned 550
+10 pets/viral #duet · Seen 5 Like 1 ♥ · earned 550
+11 pets/rare · Seen 4 Like 1 ♥ · earned 550
    seen: 📵 Overexposed -1 (×0.85)
-12 ads/common · Seen 0 Like 0 · earned 315
-13 fitness/common · Seen 5 Like 1 ♥ · earned 315
-14 fitness/trending · Seen 5 Like 1 ♥ · earned 723
-15 ads/common · Seen 0 Like 0 · earned 723
-16 food/rare/sparkle · Seen 5 Like 1 ♥ · earned 723
-17 fitness/rare · Seen 4 Like 1 ♥ · earned 723
+12 ads/common · Seen 0 Like 0 · earned 550
+13 fitness/common · Seen 5 Like 1 ♥ · earned 550
+14 fitness/trending · Seen 5 Like 1 ♥ · earned 1057
+15 ads/common · Seen 0 Like 0 · earned 1057
+16 food/rare/sparkle · Seen 5 Like 1 ♥ · earned 1057
+17 fitness/rare · Seen 4 Like 1 ♥ · earned 1057
    seen: 📵 Overexposed -1 (×0.85)
-18 travel/trending #motivation · Seen 5 Like 1 · earned 723
-19 fitness/viral · Seen 4 Like 1 ♥ · earned 723
+18 travel/trending #motivation · Seen 5 Like 1 · earned 1057
+19 fitness/viral · Seen 4 Like 1 ♥ · earned 1057
    seen: 📵 Overexposed -1 (×0.8)
-20 travel/rare · Seen 5 Like 1 ♥ · earned 819
-21 pets/common · Seen 4 Like 1 · earned 819
+20 travel/rare · Seen 5 Like 1 ♥ · earned 1183
+21 pets/common · Seen 4 Like 1 · earned 1183
    seen: 📵 Overexposed -1 (×0.8)
-22 travel/common/bw #relatable · Seen 5 Like 1 ♥ · earned 819
-23 ads/common · Seen 0 Like 0 · earned 819
-24 ads/common · Seen 0 Like 0 · earned 819
-25 pets/common/bw · Seen 4 Like 1 ♥ · earned 819
+22 travel/common/bw #relatable · Seen 5 Like 1 ♥ · earned 1183
+23 ads/common · Seen 0 Like 0 · earned 1183
+24 ads/common · Seen 0 Like 0 · earned 1183
+25 pets/common/bw · Seen 4 Like 1 ♥ · earned 1183
    seen: 📵 Overexposed -1 (×0.8)
-26 pets/rare/bw · Seen 4 Like 1 ♥ · earned 819
+26 pets/rare/bw · Seen 4 Like 1 ♥ · earned 1183
    seen: 📵 Overexposed -1 (×0.75)
-27 fitness/common/goldhour · Seen 4 Like 1 · earned 819
+27 fitness/common/goldhour · Seen 4 Like 1 · earned 1183
    seen: 📵 Overexposed -1 (×0.75)
-28 food/viral #motivation · Seen 4 Like 1 ♥ · earned 819
+28 food/viral #motivation · Seen 4 Like 1 ♥ · earned 1183
    seen: 📵 Overexposed -1 (×0.85)
-29 travel/rare/bw · Seen 4 Like 1 ♥ · earned 1555
+29 travel/rare/bw · Seen 4 Like 1 ♥ · earned 2079
    seen: 📵 Overexposed -1 (×0.85)
-HAND none food×2+pets×1+travel×1+fitness×1 · 45 × 7 = 315 (+315) · at 8
-   card 1♥: seen chips +5 | trending mult +2
-   card 2♥: seen chips +5 | rare chips +10
-   card 3♥: seen chips +5 | trending mult +2
-   card 4♥: seen chips +5 | trending mult +2
-   card 5♥: seen chips +5 | rare chips +10
-HAND full pets×3+fitness×2 · 34 × 12 = 408 (+408) · at 15
+HAND none food×2+pets×1+travel×1+fitness×1 · 55 × 10 = 550 (+550) · at 8
+   card 1♥: seen chips +5 | trending mult +3
+   card 2♥: seen chips +5 | rare chips +15
+   card 3♥: seen chips +5 | trending mult +3
+   card 4♥: seen chips +5 | trending mult +3
+   card 5♥: seen chips +5 | rare chips +15
+HAND full pets×3+fitness×2 · 39 × 13 = 507 (+507) · at 15
    card 1♥: hand mult +4 | seen chips +5
    card 2♥: seen chips +5 | viral mult ×2
-   card 3♥: seen chips +4 | rare chips +10
+   card 3♥: seen chips +4 | rare chips +15
    card 4♥: seen chips +5
-   card 5♥: seen chips +5 | trending mult +2
-HAND none ads×1+food×1+fitness×2+travel×1 · 48 × 2 = 96 (+96) · at 21
+   card 5♥: seen chips +5 | trending mult +3
+HAND none ads×1+food×1+fitness×2+travel×1 · 63 × 2 = 126 (+126) · at 21
    card 1: 
-   card 2♥: seen chips +5 | rare chips +10
-   card 3♥: seen chips +4 | rare chips +10
+   card 2♥: seen chips +5 | rare chips +15
+   card 3♥: seen chips +4 | rare chips +15
    card 4♥: seen chips +4 | viral mult ×2
-   card 5♥: seen chips +5 | rare chips +10
-HAND five food×5 · 46 × 16 = 736 (+736) · clout 5 · at 30
+   card 5♥: seen chips +5 | rare chips +15
+HAND five food×5 · 56 × 16 = 896 (+896) · clout 5 · at 30
    card 1♥: hand mult +7 | seen chips +5 | seen chips +5
    card 2♥: seen chips +4
-   card 3♥: seen chips +4 | rare chips +10
+   card 3♥: seen chips +4 | rare chips +15
    card 4♥: seen chips +4 | viral mult ×2
-   card 5♥: seen chips +4 | rare chips +10
-END hands · earned 1555 · sleep 47 · passed false · filterClout 0 · sealBank 5"
+   card 5♥: seen chips +4 | rare chips +15
+END hands · earned 2079 · sleep 47 · passed false · filterClout 0 · sealBank 5"
 `;
 
 exports[`scoring golden snapshot boss slump 1`] = `
-"0 travel/rare/bw · Seen 3 Like 0 · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
-1 pets/common · Seen 3 Like 0 ♥ · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-2 travel/trending/sparkle · Seen 3 Like 0 ♥ · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-3 food/common · Seen 3 Like 0 · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
+"0 travel/rare/bw · Seen 4 Like 0 · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
+1 pets/common · Seen 4 Like 0 ♥ · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+2 travel/trending/sparkle · Seen 4 Like 0 ♥ · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+3 food/common · Seen 4 Like 0 · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
 4 ads/common · Seen 0 Like 0 · earned 0
-5 pets/trending · Seen 3 Like 0 ♥ · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-6 pets/rare/bw · Seen 3 Like 0 · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
-7 pets/common/bw · Seen 3 Like 0 ♥ · earned 0
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-8 fitness/trending · Seen 3 Like 0 ♥ · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-9 fitness/trending/bw · Seen 3 Like 0 · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-10 fitness/viral · Seen 3 Like 0 ♥ · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-11 fitness/common #motivation · Seen 3 Like 0 ♥ · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-12 travel/trending · Seen 3 Like 0 · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-13 food/trending · Seen 3 Like 0 ♥ · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-14 fitness/rare · Seen 3 Like 0 ♥ · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-15 fitness/rare/goldhour #relatable · Seen 3 Like 0 · earned 135
-   seen: 😑 Saturday Slump -2 (×0.75)
-16 food/common · Seen 3 Like 0 ♥ · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-17 pets/rare · Seen 3 Like 0 ♥ · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-18 food/trending/goldhour · Seen 3 Like 0 · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-19 travel/rare · Seen 3 Like 0 ♥ · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-20 pets/common · Seen 3 Like 0 ♥ · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-21 travel/viral · Seen 3 Like 0 · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-22 food/common/sparkle · Seen 3 Like 0 ♥ · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-23 ads/common · Seen 0 Like 0 · earned 435
-24 fitness/rare · Seen 3 Like 0 · earned 435
-   seen: 😑 Saturday Slump -2 (×0.75)
-25 food/viral #motivation · Seen 3 Like 0 ♥ · earned 480
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-26 pets/trending/sparkle #relatable · Seen 3 Like 0 ♥ · earned 480
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-27 travel/common/bw #relatable · Seen 3 Like 0 · earned 480
-   seen: 😑 Saturday Slump -2 (×0.75)
-28 fitness/common · Seen 3 Like 0 ♥ · earned 480
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-29 food/viral/bw · Seen 3 Like 0 ♥ · earned 480
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-30 pets/rare #motivation · Seen 3 Like 0 · earned 480
-   seen: 😑 Saturday Slump -2 (×0.75)
-31 fitness/viral · Seen 3 Like 0 ♥ · earned 1200
-   seen: 😑 Saturday Slump -2 (×0.75)
-   like: 😑 Saturday Slump -1 (×0.75)
-HAND triple pets×1+travel×1+pets×2+fitness×1 · 15 × 9 = 135 (+135) · at 9
-   card 1♥: hand mult +2 | seen chips +3
-   card 2♥: seen chips +3 | trending mult +2
-   card 3♥: seen chips +3 | trending mult +2
-   card 4♥: seen chips +3
-   card 5♥: seen chips +3 | trending mult +2
-HAND full fitness×2+food×1+fitness×1+food×1 · 25 × 12 = 300 (+300) · clout 3 · at 17
-   card 1♥: hand mult +4 | seen chips +3 | viral mult ×2
-   card 2♥: seen chips +3
-   card 3♥: seen chips +3 | trending mult +2
-   card 4♥: seen chips +3 | rare chips +10
-   card 5♥: seen chips +3
-HAND none pets×1+travel×1+pets×1+food×1+fitness×1 · 45 × 1 = 45 (+45) · at 25
-   card 1♥: seen chips +3 | rare chips +10
-   card 2♥: seen chips +3 | rare chips +10
-   card 3♥: seen chips +3
-   card 4♥: seen chips +3
-   card 5♥: seen chips +3 | rare chips +10
-HAND triple food×1+pets×1+fitness×3 · 18 × 40 = 720 (+720) · at 32
-   card 1♥: hand mult +2 | seen chips +3 | viral mult ×2
-   card 2♥: seen chips +3 | trending mult +2 | seen chips +3 | trending mult +2
-   card 3♥: seen chips +3
-   card 4♥: seen chips +3 | viral mult ×2
-   card 5♥: seen chips +3 | viral mult ×2
-END hands · earned 1200 · sleep 67 · passed false · filterClout 0 · sealBank 3"
+5 pets/trending · Seen 4 Like 0 ♥ · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+6 pets/rare/bw · Seen 4 Like 0 · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
+7 pets/common/bw · Seen 4 Like 0 ♥ · earned 0
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+8 fitness/trending · Seen 4 Like 0 ♥ · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+9 fitness/trending/bw · Seen 4 Like 0 · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+10 fitness/viral · Seen 4 Like 0 ♥ · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+11 fitness/common #motivation · Seen 4 Like 0 ♥ · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+12 travel/trending · Seen 4 Like 0 · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+13 food/trending · Seen 4 Like 0 ♥ · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+14 fitness/rare · Seen 4 Like 0 ♥ · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+15 fitness/rare/goldhour #relatable · Seen 4 Like 0 · earned 240
+   seen: 😑 Saturday Slump -1 (×0.8)
+16 food/common · Seen 4 Like 0 ♥ · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+17 pets/rare · Seen 4 Like 0 ♥ · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+18 food/trending/goldhour · Seen 4 Like 0 · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+19 travel/rare · Seen 4 Like 0 ♥ · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+20 pets/common · Seen 4 Like 0 ♥ · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+21 travel/viral · Seen 4 Like 0 · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+22 food/common/sparkle · Seen 4 Like 0 ♥ · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+23 ads/common · Seen 0 Like 0 · earned 695
+24 fitness/rare · Seen 4 Like 0 · earned 695
+   seen: 😑 Saturday Slump -1 (×0.8)
+25 food/viral #motivation · Seen 4 Like 0 ♥ · earned 760
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+26 pets/trending/sparkle #relatable · Seen 4 Like 0 ♥ · earned 760
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+27 travel/common/bw #relatable · Seen 4 Like 0 · earned 760
+   seen: 😑 Saturday Slump -1 (×0.8)
+28 fitness/common · Seen 4 Like 0 ♥ · earned 760
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+29 food/viral/bw · Seen 4 Like 0 ♥ · earned 760
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+30 pets/rare #motivation · Seen 4 Like 0 · earned 760
+   seen: 😑 Saturday Slump -1 (×0.8)
+31 fitness/viral · Seen 4 Like 0 ♥ · earned 1912
+   seen: 😑 Saturday Slump -1 (×0.8)
+   like: 😑 Saturday Slump -1 (×0.8)
+HAND triple pets×1+travel×1+pets×2+fitness×1 · 20 × 12 = 240 (+240) · at 9
+   card 1♥: hand mult +2 | seen chips +4
+   card 2♥: seen chips +4 | trending mult +3
+   card 3♥: seen chips +4 | trending mult +3
+   card 4♥: seen chips +4
+   card 5♥: seen chips +4 | trending mult +3
+HAND full fitness×2+food×1+fitness×1+food×1 · 35 × 13 = 455 (+455) · clout 3 · at 17
+   card 1♥: hand mult +4 | seen chips +4 | viral mult ×2
+   card 2♥: seen chips +4
+   card 3♥: seen chips +4 | trending mult +3
+   card 4♥: seen chips +4 | rare chips +15
+   card 5♥: seen chips +4
+HAND none pets×1+travel×1+pets×1+food×1+fitness×1 · 65 × 1 = 65 (+65) · at 25
+   card 1♥: seen chips +4 | rare chips +15
+   card 2♥: seen chips +4 | rare chips +15
+   card 3♥: seen chips +4
+   card 4♥: seen chips +4
+   card 5♥: seen chips +4 | rare chips +15
+HAND triple food×1+pets×1+fitness×3 · 24 × 48 = 1152 (+1152) · at 32
+   card 1♥: hand mult +2 | seen chips +4 | viral mult ×2
+   card 2♥: seen chips +4 | trending mult +3 | seen chips +4 | trending mult +3
+   card 3♥: seen chips +4
+   card 4♥: seen chips +4 | viral mult ×2
+   card 5♥: seen chips +4 | viral mult ×2
+END hands · earned 1912 · sleep 67 · passed false · filterClout 0 · sealBank 3"
 `;
 
 exports[`scoring golden snapshot seed 1 1`] = `
@@ -415,54 +415,54 @@ exports[`scoring golden snapshot seed 1 1`] = `
 4 fitness/viral · Seen 5 Like 1 ♥ · earned 0
 5 food/trending/goldhour · Seen 5 Like 1 ♥ · earned 0
 6 ads/common · Seen 0 Like 0 · earned 0
-7 fitness/trending/bw · Seen 5 Like 1 ♥ · earned 490
-8 travel/trending/sparkle · Seen 5 Like 1 ♥ · earned 490
-9 food/viral/bw · Seen 5 Like 1 · earned 490
-10 food/common/sparkle · Seen 5 Like 1 ♥ · earned 490
-11 fitness/common · Seen 5 Like 1 ♥ · earned 490
-12 travel/viral/goldhour · Seen 5 Like 1 · earned 490
-13 pets/common · Seen 5 Like 1 ♥ · earned 740
-14 pets/rare #motivation · Seen 5 Like 1 ♥ · earned 740
-15 pets/trending/sparkle #relatable · Seen 5 Like 1 · earned 740
-16 pets/viral/goldhour · Seen 5 Like 1 ♥ · earned 740
-17 food/trending · Seen 5 Like 1 ♥ · earned 740
-18 fitness/rare · Seen 5 Like 1 · earned 740
-19 ads/common · Seen 0 Like 0 · earned 740
-20 pets/rare · Seen 5 Like 1 ♥ · earned 740
-21 travel/trending · Seen 5 Like 1 · earned 740
-22 food/viral #motivation · Seen 5 Like 1 ♥ · earned 2270
-23 pets/viral · Seen 5 Like 1 ♥ · earned 2270
-24 travel/trending #motivation · Seen 5 Like 1 · earned 2270
-25 food/rare · Seen 5 Like 1 ♥ · earned 2270
-26 travel/rare #duet · Seen 5 Like 1 ♥ · earned 2270
-27 pets/trending · Seen 5 Like 1 · earned 2270
-28 ads/common · Seen 0 Like 0 · earned 2270
-29 pets/common · Seen 5 Like 1 ♥ · earned 2350
-HAND triple travel×2+fitness×1+food×1+travel×1 · 35 × 14 = 490 (+490) · at 8
-   card 1♥: hand mult +2 | seen chips +5 | rare chips +10
+7 fitness/trending/bw · Seen 5 Like 1 ♥ · earned 660
+8 travel/trending/sparkle · Seen 5 Like 1 ♥ · earned 660
+9 food/viral/bw · Seen 5 Like 1 · earned 660
+10 food/common/sparkle · Seen 5 Like 1 ♥ · earned 660
+11 fitness/common · Seen 5 Like 1 ♥ · earned 660
+12 travel/viral/goldhour · Seen 5 Like 1 · earned 660
+13 pets/common · Seen 5 Like 1 ♥ · earned 1160
+14 pets/rare #motivation · Seen 5 Like 1 ♥ · earned 1160
+15 pets/trending/sparkle #relatable · Seen 5 Like 1 · earned 1160
+16 pets/viral/goldhour · Seen 5 Like 1 ♥ · earned 1160
+17 food/trending · Seen 5 Like 1 ♥ · earned 1160
+18 fitness/rare · Seen 5 Like 1 · earned 1160
+19 ads/common · Seen 0 Like 0 · earned 1160
+20 pets/rare · Seen 5 Like 1 ♥ · earned 1160
+21 travel/trending · Seen 5 Like 1 · earned 1160
+22 food/viral #motivation · Seen 5 Like 1 ♥ · earned 3140
+23 pets/viral · Seen 5 Like 1 ♥ · earned 3140
+24 travel/trending #motivation · Seen 5 Like 1 · earned 3140
+25 food/rare · Seen 5 Like 1 ♥ · earned 3140
+26 travel/rare #duet · Seen 5 Like 1 ♥ · earned 3140
+27 pets/trending · Seen 5 Like 1 · earned 3140
+28 ads/common · Seen 0 Like 0 · earned 3140
+29 pets/common · Seen 5 Like 1 ♥ · earned 3240
+HAND triple travel×2+fitness×1+food×1+travel×1 · 40 × 16.5 = 660 (+660) · at 8
+   card 1♥: hand mult +2 | seen chips +5 | rare chips +15
    card 2♥: seen chips +5
    card 3♥: seen chips +5 | viral mult ×2
-   card 4♥: seen chips +5 | trending mult +2 | goldhour mult ×1.5
-   card 5♥: seen chips +5 | trending mult +2
-HAND none travel×1+food×2+fitness×1+pets×1 · 25 × 10 = 250 (+250) · at 14
-   card 1♥: seen chips +5 | trending mult +2
+   card 4♥: seen chips +5 | trending mult +3 | goldhour mult ×1.5
+   card 5♥: seen chips +5 | trending mult +3
+HAND none travel×1+food×2+fitness×1+pets×1 · 25 × 20 = 500 (+500) · at 14
+   card 1♥: seen chips +5 | trending mult +3 | sparkle mult +4
    card 2♥: seen chips +5 | viral mult ×2
    card 3♥: seen chips +5 | sparkle mult +4
    card 4♥: seen chips +5
    card 5♥: seen chips +5
-HAND full pets×2+food×1+pets×1+food×1 · 45 × 34 = 1530 (+1530) · clout 5 · at 23
-   card 1♥: hand mult +4 | seen chips +5 | rare chips +10
+HAND full pets×2+food×1+pets×1+food×1 · 55 × 36 = 1980 (+1980) · clout 5 · at 23
+   card 1♥: hand mult +4 | seen chips +5 | rare chips +15
    card 2♥: seen chips +5 | viral mult ×2 | goldhour mult ×1.5
-   card 3♥: seen chips +5 | trending mult +2
-   card 4♥: seen chips +5 | rare chips +10
+   card 3♥: seen chips +5 | trending mult +3
+   card 4♥: seen chips +5 | rare chips +15
    card 5♥: seen chips +5 | viral mult ×2
-HAND none pets×1+food×1+travel×1+ads×1+pets×1 · 40 × 2 = 80 (+80) · at 30
+HAND none pets×1+food×1+travel×1+ads×1+pets×1 · 50 × 2 = 100 (+100) · at 30
    card 1♥: seen chips +5 | viral mult ×2
-   card 2♥: seen chips +5 | rare chips +10
-   card 3♥: seen chips +5 | rare chips +10
+   card 2♥: seen chips +5 | rare chips +15
+   card 3♥: seen chips +5 | rare chips +15
    card 4: 
    card 5♥: seen chips +5
-END hands · earned 2350 · sleep 47 · passed false · filterClout 0 · sealBank 5"
+END hands · earned 3240 · sleep 47 · passed false · filterClout 0 · sealBank 5"
 `;
 
 exports[`scoring golden snapshot seed 2 1`] = `
@@ -473,57 +473,57 @@ exports[`scoring golden snapshot seed 2 1`] = `
 4 fitness/common · Seen 5 Like 1 ♥ · earned 0
 5 food/trending · Seen 5 Like 1 ♥ · earned 0
 6 food/common · Seen 5 Like 1 · earned 0
-7 food/common/sparkle · Seen 5 Like 1 ♥ · earned 125
-8 pets/rare · Seen 5 Like 1 ♥ · earned 125
-9 pets/trending · Seen 5 Like 1 · earned 125
-10 pets/rare/bw · Seen 5 Like 1 ♥ · earned 125
-11 fitness/viral · Seen 5 Like 1 ♥ · earned 125
-12 food/trending/goldhour · Seen 5 Like 1 · earned 125
-13 travel/trending · Seen 5 Like 1 ♥ · earned 125
-14 fitness/rare · Seen 5 Like 1 ♥ · earned 565
-15 food/rare · Seen 5 Like 1 · earned 565
-16 fitness/trending · Seen 5 Like 1 ♥ · earned 565
-17 travel/rare #duet · Seen 5 Like 1 ♥ · earned 565
-18 food/trending #duet · Seen 5 Like 1 · earned 565
-19 ads/common · Seen 0 Like 0 · earned 565
-20 travel/common · Seen 5 Like 1 ♥ · earned 565
-21 travel/rare/bw · Seen 5 Like 1 · earned 565
-22 food/viral #motivation · Seen 5 Like 1 ♥ · earned 565
-23 pets/viral/goldhour · Seen 5 Like 1 ♥ · earned 1195
-24 pets/rare #motivation · Seen 5 Like 1 · earned 1195
-25 ads/common · Seen 0 Like 0 · earned 1195
-26 fitness/common #motivation · Seen 5 Like 1 ♥ · earned 1195
-27 travel/rare · Seen 5 Like 1 · earned 1195
-28 travel/common · Seen 5 Like 1 ♥ · earned 1195
-29 ads/common · Seen 0 Like 0 · earned 1195
-30 pets/common · Seen 5 Like 1 · earned 1195
-31 ads/common · Seen 0 Like 0 · earned 1195
-32 pets/trending/sparkle #relatable · Seen 5 Like 1 ♥ · earned 1370
-HAND triple pets×1+food×1+fitness×1+food×2 · 25 × 5 = 125 (+125) · at 8
+7 food/common/sparkle · Seen 5 Like 1 ♥ · earned 250
+8 pets/rare · Seen 5 Like 1 ♥ · earned 250
+9 pets/trending · Seen 5 Like 1 · earned 250
+10 pets/rare/bw · Seen 5 Like 1 ♥ · earned 250
+11 fitness/viral · Seen 5 Like 1 ♥ · earned 250
+12 food/trending/goldhour · Seen 5 Like 1 · earned 250
+13 travel/trending · Seen 5 Like 1 ♥ · earned 250
+14 fitness/rare · Seen 5 Like 1 ♥ · earned 880
+15 food/rare · Seen 5 Like 1 · earned 880
+16 fitness/trending · Seen 5 Like 1 ♥ · earned 880
+17 travel/rare #duet · Seen 5 Like 1 ♥ · earned 880
+18 food/trending #duet · Seen 5 Like 1 · earned 880
+19 ads/common · Seen 0 Like 0 · earned 880
+20 travel/common · Seen 5 Like 1 ♥ · earned 880
+21 travel/rare/bw · Seen 5 Like 1 · earned 880
+22 food/viral #motivation · Seen 5 Like 1 ♥ · earned 880
+23 pets/viral/goldhour · Seen 5 Like 1 ♥ · earned 1840
+24 pets/rare #motivation · Seen 5 Like 1 · earned 1840
+25 ads/common · Seen 0 Like 0 · earned 1840
+26 fitness/common #motivation · Seen 5 Like 1 ♥ · earned 1840
+27 travel/rare · Seen 5 Like 1 · earned 1840
+28 travel/common · Seen 5 Like 1 ♥ · earned 1840
+29 ads/common · Seen 0 Like 0 · earned 1840
+30 pets/common · Seen 5 Like 1 · earned 1840
+31 ads/common · Seen 0 Like 0 · earned 1840
+32 pets/trending/sparkle #relatable · Seen 5 Like 1 ♥ · earned 2120
+HAND triple pets×1+food×1+fitness×1+food×2 · 25 × 10 = 250 (+250) · at 8
    card 1♥: hand mult +2 | seen chips +5
    card 2♥: seen chips +5
    card 3♥: seen chips +5
-   card 4♥: seen chips +5 | trending mult +2
-   card 5♥: seen chips +5
-HAND triple pets×1+fitness×2+travel×1+fitness×1 · 55 × 8 = 440 (+440) · at 15
-   card 1♥: hand mult +2 | seen chips +5 | rare chips +10
-   card 2♥: seen chips +5 | rare chips +10
+   card 4♥: seen chips +5 | trending mult +3
+   card 5♥: seen chips +5 | sparkle mult +4
+HAND triple pets×1+fitness×2+travel×1+fitness×1 · 70 × 9 = 630 (+630) · at 15
+   card 1♥: hand mult +2 | seen chips +5 | rare chips +15
+   card 2♥: seen chips +5 | rare chips +15
    card 3♥: seen chips +5 | viral mult ×2
-   card 4♥: seen chips +5 | trending mult +2
-   card 5♥: seen chips +5 | rare chips +10
-HAND none fitness×1+travel×2+food×1+pets×1 · 35 × 18 = 630 (+630) · at 24
-   card 1♥: seen chips +5 | trending mult +2
-   card 2♥: seen chips +5 | rare chips +10
+   card 4♥: seen chips +5 | trending mult +3
+   card 5♥: seen chips +5 | rare chips +15
+HAND none fitness×1+travel×2+food×1+pets×1 · 40 × 24 = 960 (+960) · at 24
+   card 1♥: seen chips +5 | trending mult +3
+   card 2♥: seen chips +5 | rare chips +15
    card 3♥: seen chips +5
    card 4♥: seen chips +5 | viral mult ×2
    card 5♥: seen chips +5 | viral mult ×2 | goldhour mult ×1.5
-HAND none fitness×1+travel×2+ads×1+pets×1 · 35 × 5 = 175 (+175) · at 33
+HAND none fitness×1+travel×2+ads×1+pets×1 · 40 × 7 = 280 (+280) · at 33
    card 1♥: seen chips +5
-   card 2♥: seen chips +5 | rare chips +10
+   card 2♥: seen chips +5 | rare chips +15
    card 3♥: seen chips +5
    card 4: 
-   card 5♥: seen chips +5 | trending mult +2 | seen chips +5 | trending mult +2
-END hands · earned 1370 · sleep 67 · passed false · filterClout 0 · sealBank null"
+   card 5♥: seen chips +5 | trending mult +3 | seen chips +5 | trending mult +3
+END hands · earned 2120 · sleep 67 · passed false · filterClout 0 · sealBank null"
 `;
 
 exports[`scoring golden snapshot seed 3 1`] = `
@@ -535,53 +535,53 @@ exports[`scoring golden snapshot seed 3 1`] = `
 5 pets/common · Seen 5 Like 1 ♥ · earned 0
 6 fitness/rare · Seen 5 Like 1 · earned 0
 7 food/common/sparkle · Seen 5 Like 1 ♥ · earned 0
-8 travel/viral · Seen 5 Like 1 ♥ · earned 675
-9 fitness/viral · Seen 5 Like 1 · earned 675
-10 pets/viral #duet · Seen 5 Like 1 ♥ · earned 675
-11 travel/trending/sparkle · Seen 5 Like 1 ♥ · earned 675
-12 ads/common · Seen 0 Like 0 · earned 675
-13 travel/rare · Seen 5 Like 1 ♥ · earned 675
-14 fitness/viral · Seen 5 Like 1 ♥ · earned 915
-15 travel/rare/bw · Seen 5 Like 1 · earned 915
-16 fitness/rare · Seen 5 Like 1 ♥ · earned 915
-17 pets/common · Seen 5 Like 1 ♥ · earned 915
-18 pets/rare/bw · Seen 5 Like 1 · earned 915
-19 travel/rare #duet · Seen 5 Like 1 ♥ · earned 915
-20 ads/common · Seen 0 Like 0 · earned 915
-21 food/common · Seen 5 Like 1 · earned 915
-22 fitness/trending · Seen 5 Like 1 ♥ · earned 1050
-23 ads/common · Seen 0 Like 0 · earned 1050
-24 food/rare/sparkle · Seen 5 Like 1 · earned 1050
-25 ads/common · Seen 0 Like 0 · earned 1050
-26 pets/common/bw · Seen 5 Like 1 ♥ · earned 1050
-27 pets/rare #motivation · Seen 5 Like 1 · earned 1050
-28 pets/trending · Seen 5 Like 1 ♥ · earned 1050
-29 food/viral #motivation · Seen 5 Like 1 ♥ · earned 1050
-30 fitness/common/goldhour · Seen 5 Like 1 · earned 1050
-31 food/viral/bw · Seen 5 Like 1 ♥ · earned 1450
-HAND none food×1+fitness×1+pets×1+food×1+travel×1 · 50 × 13.5 = 675 (+675) · at 9
-   card 1♥: seen chips +5 | trending mult +2
-   card 2♥: seen chips +5 | rare chips +10 | goldhour mult ×1.5 | seen chips +5 | rare chips +10 | goldhour mult ×1.5
+8 travel/viral · Seen 5 Like 1 ♥ · earned 1080
+9 fitness/viral · Seen 5 Like 1 · earned 1080
+10 pets/viral #duet · Seen 5 Like 1 ♥ · earned 1080
+11 travel/trending/sparkle · Seen 5 Like 1 ♥ · earned 1080
+12 ads/common · Seen 0 Like 0 · earned 1080
+13 travel/rare · Seen 5 Like 1 ♥ · earned 1080
+14 fitness/viral · Seen 5 Like 1 ♥ · earned 1430
+15 travel/rare/bw · Seen 5 Like 1 · earned 1430
+16 fitness/rare · Seen 5 Like 1 ♥ · earned 1430
+17 pets/common · Seen 5 Like 1 ♥ · earned 1430
+18 pets/rare/bw · Seen 5 Like 1 · earned 1430
+19 travel/rare #duet · Seen 5 Like 1 ♥ · earned 1430
+20 ads/common · Seen 0 Like 0 · earned 1430
+21 food/common · Seen 5 Like 1 · earned 1430
+22 fitness/trending · Seen 5 Like 1 ♥ · earned 1650
+23 ads/common · Seen 0 Like 0 · earned 1650
+24 food/rare/sparkle · Seen 5 Like 1 · earned 1650
+25 ads/common · Seen 0 Like 0 · earned 1650
+26 pets/common/bw · Seen 5 Like 1 ♥ · earned 1650
+27 pets/rare #motivation · Seen 5 Like 1 · earned 1650
+28 pets/trending · Seen 5 Like 1 ♥ · earned 1650
+29 food/viral #motivation · Seen 5 Like 1 ♥ · earned 1650
+30 fitness/common/goldhour · Seen 5 Like 1 · earned 1650
+31 food/viral/bw · Seen 5 Like 1 ♥ · earned 2130
+HAND none food×1+fitness×1+pets×1+food×1+travel×1 · 60 × 18 = 1080 (+1080) · at 9
+   card 1♥: seen chips +5 | trending mult +3
+   card 2♥: seen chips +5 | rare chips +15 | goldhour mult ×1.5 | seen chips +5 | rare chips +15 | goldhour mult ×1.5
    card 3♥: seen chips +5
    card 4♥: seen chips +5
    card 5♥: seen chips +5 | viral mult ×2
-HAND none pets×1+travel×1+ads×1+travel×1+fitness×1 · 30 × 8 = 240 (+240) · at 15
+HAND none pets×1+travel×1+ads×1+travel×1+fitness×1 · 35 × 10 = 350 (+350) · at 15
    card 1♥: seen chips +5 | viral mult ×2
-   card 2♥: seen chips +5 | trending mult +2
+   card 2♥: seen chips +5 | trending mult +3
    card 3: 
-   card 4♥: seen chips +5 | rare chips +10
+   card 4♥: seen chips +5 | rare chips +15
    card 5♥: seen chips +5 | viral mult ×2
-HAND none fitness×1+pets×1+travel×1+food×1+fitness×1 · 45 × 3 = 135 (+135) · at 23
-   card 1♥: seen chips +5 | rare chips +10
+HAND none fitness×1+pets×1+travel×1+food×1+fitness×1 · 55 × 4 = 220 (+220) · at 23
+   card 1♥: seen chips +5 | rare chips +15
    card 2♥: seen chips +5
-   card 3♥: seen chips +5 | rare chips +10
+   card 3♥: seen chips +5 | rare chips +15
    card 4♥: seen chips +5
-   card 5♥: seen chips +5 | trending mult +2
-HAND triple ads×1+pets×2+food×1+pets×1 · 20 × 20 = 400 (+400) · at 32
+   card 5♥: seen chips +5 | trending mult +3
+HAND triple ads×1+pets×2+food×1+pets×1 · 20 × 24 = 480 (+480) · at 32
    card 1: hand mult +2
    card 2♥: seen chips +5
-   card 3♥: seen chips +5 | trending mult +2
+   card 3♥: seen chips +5 | trending mult +3
    card 4♥: seen chips +5 | viral mult ×2
    card 5♥: seen chips +5 | viral mult ×2
-END hands · earned 1450 · sleep 53 · passed false · filterClout 0 · sealBank null"
+END hands · earned 2130 · sleep 53 · passed false · filterClout 0 · sealBank null"
 `;

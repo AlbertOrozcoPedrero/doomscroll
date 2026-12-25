@@ -4,15 +4,17 @@ import { BASE } from '../balance';
 import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS } from '../deck';
 import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight, likeCurrent, nextPost, startNight, tick } from '../engine';
 import { ART_IDS } from '../artIds.generated';
-import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollObjectOffers, sellObjectAt } from '../friendShop';
-import { giveTo, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
+import { FRIEND_MAP, FRIENDS } from '../friends';
+import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollFriendOffers, rollObjectOffers, sellObjectAt } from '../friendShop';
+import { giveTo, isPostGives, LOOSE_OBJECTS, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
+import { runUse, runUseWhy, useResult } from '../objectUse';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
 import { NightState, SaveData, TypeId } from '../types';
 import { createNightStore } from '../../state/nightStore';
 
 describe('the roster', () => {
-  it('has one object per rarity, hashtag, filter and category, with alias ids', () => {
+  it('has one object per rarity, hashtag, filter and category, then the ones for posts, your run, hands packs and dark packs', () => {
     const gives = (kind: ObjectGives['kind']) => OBJECTS.filter((o) => o.gives.kind === kind).map((o) => ('id' in o.gives ? o.gives.id : '')).sort();
     expect(gives('rarity')).toEqual(['rare', 'trending', 'viral']);
     expect(gives('seal')).toEqual([...SEAL_IDS].sort());
@@ -21,6 +23,9 @@ describe('the roster', () => {
     expect(OBJECTS.map((o) => o.id)).toEqual([
       'make.hyped', 'make.trending', 'make.viral', 'make.relatable', 'make.motivation', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
       'make.pets', 'make.fitness', 'make.food', 'make.travel', 'make.delete',
+      'glow.up', 'copy.1', 'level.two', 'double.clout', 'find.objects', 'find.friend',
+      'level.none', 'level.twopair', 'level.triple', 'level.full', 'level.four', 'level.five',
+      'copy.2', 'purge.4', 'mix.one', 'swap.3', 'find.rare', 'level.all', 'find.legend',
     ]);
   });
 });
@@ -37,7 +42,7 @@ const usable = (id: string) => (ctx: Ctx, n: NightState) => !applyObjectWhy(ctx,
 
 describe('using an object on the post on screen', () => {
   // The honest check: a post given an effect by an object scores exactly as if its deck card had it all along
-  it.each(OBJECTS.filter((o) => o.gives.kind !== 'delete').map((o) => o.id))('%s: the post scores as if its card always had it', (id) => {
+  it.each(OBJECTS.filter((o) => isPostGives(o.gives) || o.gives.kind === 'bonus').map((o) => o.id))('%s: the post scores as if its card always had it', (id) => {
     const o = OBJECT_MAP[id];
     const save = makeSave();
     const { ctx, n } = playTo(save, 3, usable(id));
@@ -46,7 +51,7 @@ describe('using an object on the post on screen', () => {
 
     // the same night, with that card holding the effect from the start
     const card = cur(n).card!;
-    const had = makeSave({ deck: save.deck.map((c) => (c.id === card ? giveTo(o.gives, c) : c)) });
+    const had = makeSave({ deck: save.deck.map((c) => (c.id === card ? (o.gives.kind === 'bonus' ? { ...c, bonus: BASE.objects.bonus } : giveTo(o.gives, c)) : c)) });
     const { n: ref } = playTo(had, n.index, (_, m) => m.index === n.index);
     expect(cur(ref).card).toBe(card);
 
@@ -133,6 +138,55 @@ describe('the night store', () => {
     const again = store.getState().night;
     store.getState().applyObject(5);
     expect(store.getState().night).toBe(again);
+  });
+});
+
+describe('objects for your run', () => {
+  const use = (s: SaveData, id: string) => runUse(s, OBJECT_MAP[id].gives, 'test');
+
+  it('at night: the object leaves the bar and works on the run, the post stays as it was', () => {
+    const base = makeSave({ objects: ['level.two', 'double.clout'], clout: 4 });
+    const { n } = playTo(base, 1);
+    const store = createNightStore(base, {}, { night: n, phase: 'playing' });
+    expect(store.getState().applyObject(0)).toBe(true);
+    expect(Object.values(store.getState().save.handLevels!)).toEqual([1, 1]);
+    expect(store.getState().applyObject(0)).toBe(true);
+    expect(store.getState().save).toMatchObject({ objects: [], clout: 8 });
+    expect(cur(store.getState().night)).toEqual(cur(n));
+  });
+
+  it('double.clout is capped, and refused with none', () => {
+    expect(use(makeSave({ clout: 40 }), 'double.clout').clout).toBe(40 + BASE.objects.doubleMax);
+    expect(runUseWhy(makeSave({ clout: 0 }), OBJECT_MAP['double.clout'].gives)).toBe('You have no clout');
+  });
+
+  it('find.* bring a friend of their kind if there is room; find.rare takes your clout', () => {
+    const rarity = (s: SaveData) => FRIEND_MAP[s.friends.at(-1)!].rarity;
+    const s = makeSave({ clout: 9, friends: ['pets.seen.4'] });
+    expect(rarity(use(s, 'find.legend'))).toBe('legend');
+    expect(use(s, 'find.legend').clout).toBe(9);
+    expect(rarity(use(s, 'find.rare'))).toBe('rare');
+    expect(use(s, 'find.rare').clout).toBe(0);
+    const full = makeSave({ friends: FRIENDS.slice(0, BASE.friends.slots).map((f) => f.id) });
+    expect(runUseWhy(full, OBJECT_MAP['find.friend'].gives)).toBe('No room: sell a friend');
+    expect(use(full, 'find.friend')).toBe(full);
+  });
+
+  it('level.all levels every hand; what it did is said in a few words', () => {
+    const s = makeSave();
+    const next = use(s, 'level.all');
+    expect(next.handLevels).toEqual({ none: 1, twoPair: 1, triple: 1, full: 1, four: 1, five: 1 });
+    expect(useResult(s, next)).toBe('Every hand +1 level');
+    expect(useResult(s, use(s, 'level.full'))).toBe('Full +1 level');
+    expect(useResult(s, s)).toBeNull();
+  });
+
+  it("the shop's rows never offer a legend, nor what only packs hold", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const s = makeSave({ seed, day: 5 });
+      expect(rollFriendOffers(s).every((o) => FRIEND_MAP[o.friend].rarity !== 'legend')).toBe(true);
+      expect(rollObjectOffers(s).every((o) => LOOSE_OBJECTS.some((x) => x.id === o.object))).toBe(true);
+    }
   });
 });
 

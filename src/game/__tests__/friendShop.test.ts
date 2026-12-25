@@ -2,7 +2,7 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
 import { buyFriend, buyFriendWhy, friendCost, newFriendSet, newSetCost, rollFriendOffers, sellFriendAt, setShopStage, shopStage } from '../friendShop';
-import { FRIENDS } from '../friends';
+import { FRIEND_MAP, FRIENDS } from '../friends';
 import { ensureShop, reroll } from '../shop';
 import { SaveData } from '../types';
 
@@ -41,7 +41,7 @@ describe('ADD and SELL', () => {
     const s = morning({ friends: ['pets.seen.4'] });
     const o = s.shop!.friends![0];
     const cost = friendCost(s, o.friend);
-    expect(cost).toBe(BASE.friends.price[o.friend.includes('.x') ? 'uncommon' : 'common']);
+    expect(cost).toBe(BASE.friends.price[FRIEND_MAP[o.friend].rarity]);
     const next = buyFriend(s, o.id);
     expect(next.clout).toBe(50 - cost);
     expect(next.friends).toEqual(['pets.seen.4', o.friend]);
@@ -54,12 +54,12 @@ describe('ADD and SELL', () => {
     const poor = morning({ clout: 1 });
     expect(buyFriendWhy(poor, poor.shop!.friends![0].id)).toBe('Not enough clout');
     expect(buyFriend(poor, poor.shop!.friends![0].id)).toBe(poor);
-    const full = morning({ friends: ['pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4', 'bw.seen.10', 'bw.like.2'] });
+    const full = morning({ friends: ['pets.seen.4', 'fitness.seen.4', 'food.seen.4', 'travel.seen.4', 'bw.seen.15', 'bw.like.3'] });
     expect(buyFriendWhy(full, full.shop!.friends![0].id)).toBe('No room: sell a friend');
   });
 
   it('SELL takes the friend out of the bar for half its price', () => {
-    const s = morning({ friends: ['pets.seen.4', 'viral.like.2'] });
+    const s = morning({ friends: ['pets.seen.4', 'viral.like.8'] });
     const next = sellFriendAt(s, 1);
     expect(next.friends).toEqual(['pets.seen.4']);
     expect(next.clout).toBe(50 + 3);

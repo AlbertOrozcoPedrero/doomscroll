@@ -29,7 +29,7 @@ import { FONT, OutlinedText } from './AnimeText';
 export interface Counts {
   /** likes left tonight: 5 per hand, going down with each one */
   likes: number;
-  /** saves left */
+  /** saves left tonight */
   saves: number;
   /** Your ex: no saving now */
   noSave?: boolean;
@@ -446,7 +446,7 @@ function PostCardBase(p: Props) {
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
           <View ref={saveRef} onLayout={(e) => ((saveSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }), saveMoved({ button: e.nativeEvent.layout.y }))}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={`${counts.saved}/${counts.saved + counts.saves}`} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
           </View>
         )}
         {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (

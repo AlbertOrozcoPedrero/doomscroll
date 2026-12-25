@@ -1,6 +1,6 @@
 /**
  * Filters (Balatro's Enhancements): one per post, working on the hand it scores in (hands.test.ts has the maths).
- *   Black & White wild (any category) · Gold Hour ×1.5 Mult, 1 in 4 wears off · Sparkle 1 in 5 +4 Mult, 1 in 15 +10 clout
+ *   Black & White wild (any category) · Gold Hour ×1.5 Mult, 1 in 4 wears off · Sparkle 1 in 3 +4 Mult, 1 in 15 +10 clout
  */
 import { BASE } from '../balance';
 import { FILTER_IDS, FILTERS, startingDeck } from '../deck';
@@ -34,7 +34,7 @@ describe('filters', () => {
 
 describe('filter effects', () => {
   it('numbers', () => {
-    expect(fx).toEqual({ goldHourXMult: 1.5, goldHourFadeChance: 0.25, sparkleMultChance: 0.2, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10 });
+    expect(fx).toEqual({ goldHourXMult: 1.5, goldHourFadeChance: 0.25, sparkleMultChance: 1 / 3, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10 });
   });
 
   it('a filter leaves the post\'s own Seen and Like alone (it works in its hand)', () => {

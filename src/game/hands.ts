@@ -9,13 +9,15 @@
  *     Every post scores, in the kind or not. Order matters: a Viral post doubles the Rush built so far.
  *   - Hashtags: #relatable scores twice. #motivation pays
  *     clout for each post of its category in the hand, if it's part of the kind.
+ *   - After the last post, the friends that look at the hand or the night fire, left to right (friends.ts handEffect).
+ *   - A kind you levelled up (save.handLevels) starts with more: its Rush, and dopamine (balance.hand.dopamine).
  *   - A dead card (an Ad) takes a place and gives nothing.
  *   - A hand still open when the night ends is lost.
  * Pure and deterministic. Numbers: balance.hand, balance.editions, balance.filters, balance.seals.
  */
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
-import { FriendDef, friendsOn } from './friends';
+import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handFriends, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 
 export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
@@ -38,6 +40,8 @@ export interface ChainPost {
   sparkle?: boolean;
   /** wild (Black & White): it counts as any category */
   wild?: boolean;
+  /** you brought it back from your saves */
+  saved?: boolean;
   /** a dead card (an Ad): it takes a place, gives nothing and matches nothing */
   dead?: boolean;
 }
@@ -174,6 +178,21 @@ export function handOf(posts: ChainPost[]): HandShape {
   return { id: best.id, types, matched };
 }
 
+/** The balance with your hand kinds' levels in: each level adds dopamine and Rush to that kind */
+export function withHandLevels(b: Balance, levels: Partial<Record<HandId, number>> | undefined): Balance {
+  if (!levels || !Object.values(levels).some(Boolean)) return b;
+  const rush = { ...b.hand.rush };
+  const dopamine = { ...b.hand.dopamine };
+  for (const id of HAND_IDS) {
+    rush[id] += (levels[id] ?? 0) * b.hand.perLevel[id].rush;
+    dopamine[id] += (levels[id] ?? 0) * b.hand.perLevel[id].dopamine;
+  }
+  return { ...b, hand: { ...b.hand, rush, dopamine } };
+}
+
+/** How many categories a hand has (a Black & White post stands for one more) */
+export const handCats = (posts: ChainPost[]) => new Set(posts.filter((p) => !p.dead && !p.wild).map((p) => p.type)).size + posts.filter((p) => p.wild && !p.dead).length;
+
 /** Is this one of the posts that don't fit any more? (a full hand) */
 export const handFull = (b: Balance, pot: Pot | undefined) => (pot?.posts.length ?? 0) >= b.hand.size;
 
@@ -199,7 +218,7 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
   if (luck && p.sparkle) out.push(step('mult', 'add', luck.mult, part));
   const fx = f?.xMult?.(b);
   if (fx) out.push(step('mult', 'x', fx, part));
-  for (const fr of friendsOn(friends, { type: as, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, { edited: true, category: as })) {
+  for (const fr of friendsOn(friends, { type: as, filter: p.filter, rarity: p.rarity ?? 'common', seal: p.seal }, { edited: true, category: as, saved: p.saved })) {
     const v = fr.x ?? fr.add ?? 0;
     if (!v) continue;
     out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, ...(fr.label ? { gift: true } : {}), emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: fr.add }) } }));
@@ -230,9 +249,9 @@ function stepSource(s: CardStep, card: string): string {
 /**
  * Scores a hand: 0 dopamine × 1 Rush, then the kind's Rush, then card by card in the order liked, each step on the
  * dopamine or the Rush (cardSteps). `friends`: your bar (and tonight's gifts), in order. Works on a hand that isn't
- * full yet too: what it would be worth as it is.
+ * full yet too: what it would be worth as it is. `facts`: the night as it scores, for the friends that look at it.
  */
-export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = []): HandScore {
+export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = [], facts: HandFacts = NO_FACTS): HandScore {
   const posts = pot.posts;
   const shape = handOf(posts);
   // its runs: posts of one category next to each other (how the scoring draws them)
@@ -246,9 +265,27 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   let mult = 1;
   const steps: Step[] = [];
   const kindRush = b.hand.rush[shape.id] - 1;
-  const lead: CardStep[] = kindRush ? [{ to: 'mult', op: 'add', value: kindRush, delta: 0, by: { kind: 'hand', id: shape.id } }] : [];
+  const kindDopamine = b.hand.dopamine[shape.id];
+  const lead: CardStep[] = [
+    ...(kindDopamine ? [{ to: 'chips', op: 'add', value: kindDopamine, delta: 0, by: { kind: 'hand', id: shape.id } } as CardStep] : []),
+    ...(kindRush ? [{ to: 'mult', op: 'add', value: kindRush, delta: 0, by: { kind: 'hand', id: shape.id } } as CardStep] : []),
+  ];
+  const hit = (f: FriendDef, s: Pick<CardStep, 'to' | 'op' | 'value'>): CardStep => ({ ...s, delta: 0, by: { kind: 'friend', hit: { id: f.id, emoji: f.emoji, side: s.to === 'chips' ? 'seen' : 'like', delta: 0, ...(s.op === 'x' ? { x: s.value } : { add: s.value }) } } });
+  // after the last post: it scores again (the friend that does it throws its numbers), then the friends that look at the hand
+  const cats = handCats(posts);
+  const tail = (): CardStep[] => {
+    const i = posts.length - 1;
+    const last = i === b.hand.size - 1 ? cardSteps(b, posts[i], shape.types[i], friends) : [];
+    return [
+      ...againFriends(friends).flatMap((f) => last.map((s) => hit(f, s))),
+      ...handFriends(friends).flatMap((f) => {
+        const e = handEffect(f, shape.id, cats, facts);
+        return e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
+      }),
+    ];
+  };
   const cards = posts.map((p, i) =>
-    [...(i === 0 ? lead : []), ...cardSteps(b, p, shape.types[i], friends)].map((s): CardStep => {
+    [...(i === 0 ? lead : []), ...cardSteps(b, p, shape.types[i], friends), ...(i === posts.length - 1 ? tail() : [])].map((s): CardStep => {
       let delta: number;
       if (s.to === 'chips') {
         const v = s.op === 'add' ? chips + s.value : Math.round(chips * s.value);

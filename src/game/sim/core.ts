@@ -19,6 +19,7 @@ import {
   Ctx,
   finishMinigame,
   finishNight,
+  handFacts,
   applyResult,
   nextPost,
   resolveLocationEvent,
@@ -26,6 +27,7 @@ import {
   tick,
 } from '../engine';
 import { newSave } from '../economy';
+import { SUITS } from '../deck';
 import { rngFor, Rng } from '../rng';
 import { HandId, scorePot } from '../hands';
 import { bossFor, isBossNight, skipNight, skipRewardFor, totalNights, weekOf, weekdayOf } from '../run';
@@ -47,11 +49,13 @@ import {
   rerollCost,
   startPack,
 } from '../shop';
-import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriendSet, newSetCost, objectCost } from '../friendShop';
+import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriendSet, newSetCost, objectCost, sellFriendAt } from '../friendShop';
+import { FRIEND_MAP, friendSellValue } from '../friends';
 import { giftCost, openGift, openGiftWhy } from '../giftShop';
-import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost } from '../objectPack';
+import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
 import { applyObject, applyObjectWhy } from '../engine';
-import { addObject, objectForSkip, removeObject } from '../objects';
+import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, removeObject } from '../objects';
+import { runUse, runUseWhy } from '../objectUse';
 import { NightState, SaveData, UpgradeId } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
@@ -91,11 +95,17 @@ export interface SimParams {
   eventWin: number;
   /** Components the bot never uses */
   off: Component[];
+  /** The run starts with these: friends, and posts with a layer (what one thing is worth, whoever buys it) */
+  give?: { friends?: string[]; posts?: { gives: ObjectGives; n: number }[]; clout?: number };
+  /** Keep the save as it is after the shop, before these nights (RunRecord.boards) */
+  boards?: number[];
   /** Stop after this many nights (default: the whole run) */
   maxNights?: number;
 }
 
-export const DEFAULT_PARAMS: SimParams = { difficulty: 'normal', location: 'bed', secondsPerPost: 3, minigameWin: 0.6, eventWin: 0.7, off: [] };
+/** The old shop grid (boosts, vouchers, their packs, its refresh): its code is there, but players can't open it */
+export const OLD_SHOP: Component[] = ['boosts', 'vouchers', 'packs', 'refresh'];
+export const DEFAULT_PARAMS: SimParams = { difficulty: 'normal', location: 'bed', secondsPerPost: 3, minigameWin: 0.6, eventWin: 0.7, off: OLD_SHOP };
 
 // ---------- decisions (same shape as future telemetry) ----------
 export type DecisionType =
@@ -110,6 +120,7 @@ export type DecisionType =
   | 'night.play'
   | 'minigame'
   | 'shop.friend'
+  | 'shop.sell'
   | 'shop.object'
   | 'shop.objectPack'
   | 'shop.gift'
@@ -136,6 +147,10 @@ export interface ShopOption {
   kind: string;
   key: string;
   cost: number;
+  /** your bar is full: it can only be bought by selling one of yours first */
+  full?: boolean;
+  /** (the bot's answer) sell the friend at this index first */
+  sell?: number;
 }
 
 export interface CardPick {
@@ -148,10 +163,8 @@ export interface Env {
   off: Set<Component>;
   /** nights left in the run (incl. tonight) */
   nightsLeft: number;
-  /** true while a night is being played (cheap decisions: no rollouts) */
+  /** true while a night is being played  */
   inNight?: boolean;
-  /** true inside a rollout (a bot's what-if): no nested what-ifs */
-  inRollout?: boolean;
   /** per-run scratch for bots (cached values…) */
   memo: Map<string, number>;
 }
@@ -176,6 +189,8 @@ export interface Policy {
   useObject?(ctx: Ctx, n: NightState, env: Env, save: SaveData): number | null;
   /** An object pack is open (save.objectPack): use it and return the save (core closes it after) */
   objectPack?(save: SaveData, env: Env): SaveData;
+  /** The order it puts its friends in, once it has shopped */
+  arrange?(friends: string[]): string[];
 }
 
 // ---------- results ----------
@@ -221,6 +236,8 @@ export interface NightPlay {
   handsLeft: number;
   objectsUsed: number;
   friends: number;
+  /** posts with each layer that scored tonight */
+  layers: Record<string, number>;
 }
 
 export interface RunRecord {
@@ -235,7 +252,8 @@ export interface RunRecord {
   diedReason: string | null;
   nights: NightRecord[];
   decisions: Decision[];
-  final: { clout: number; levels: number };
+  boards?: SaveData[];
+  final: { clout: number; levels: number; friends: string[]; layers: Record<string, number> };
 }
 
 // ---------- helpers ----------
@@ -243,6 +261,13 @@ export const levelsOf = (s: SaveData) =>
   Object.values(s.catSeen).reduce((a, v) => a + v, 0) +
   Object.values(s.catLike).reduce((a, v) => a + v, 0) +
   Object.values(s.upgrades).reduce((a, v) => a + v, 0);
+
+/** How many posts of the deck have each layer (and how many posts of each category) */
+export function layersIn(s: Pick<SaveData, 'deck'>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const c of s.deck ?? []) for (const k of [c.type, c.rarity !== 'common' ? c.rarity : null, c.filter, c.seal]) if (k) out[k] = (out[k] ?? 0) + 1;
+  return out;
+}
 
 /** Is a pack / offer / card of this kind allowed with these components off? */
 export function kindAllowed(kind: string, off: Set<Component>): boolean {
@@ -276,10 +301,15 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
     }
   if (!off.has('refresh') && refreshesLeft(s) > 0 && rerollCost(s) <= s.clout) out.push({ id: 'refresh', type: 'refresh', kind: 'refresh', key: 'refresh', cost: rerollCost(s) });
   if (!off.has('friends'))
-    for (const f of s.shop.friends ?? []) if (!buyFriendWhy(s, f.id)) out.push({ id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend) });
+    for (const f of s.shop.friends ?? []) {
+      const o: ShopOption = { id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend) };
+      if (!buyFriendWhy(s, f.id)) out.push(o);
+      // (your bar is full: only bots that sell can take it)
+      else if (!f.sold && s.friends.length >= runBalance(s).friends.slots && s.friends.some((id) => s.clout + friendSellValue(FRIEND_MAP[id], runBalance(s)) >= o.cost)) out.push({ ...o, full: true });
+    }
   if (!off.has('objects')) {
     for (const o of s.shop.objects ?? []) if (!buyObjectWhy(s, o.id)) out.push({ id: o.id, type: 'object', kind: 'object', key: o.object, cost: objectCost(s, o.object) });
-    for (const o of s.shop.objectPacks ?? []) if (!buyObjectPackWhy(s, o.id)) out.push({ id: o.id, type: 'objectPack', kind: 'objectPack', key: o.size, cost: objectPackCost(s, o.size) });
+    for (const o of s.shop.objectPacks ?? []) if (!buyObjectPackWhy(s, o.id)) out.push({ id: o.id, type: 'objectPack', kind: 'objectPack', key: `${packKind(o)}.${o.size}`, cost: objectPackCost(s, o.size) });
   }
   if (!off.has('gift'))
     for (const g of s.shop.gift?.boxes ?? []) if (!openGiftWhy(s, g.id)) out.push({ id: g.id, type: 'gift', kind: 'gift', key: g.friend, cost: giftCost(s) });
@@ -328,13 +358,11 @@ function openGifts(ctx: Ctx, n: NightState, save: SaveData, policy: Policy, env:
  */
 export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decision[]): NightOut {
   let ctx = ctxFromSave(save);
-  // a what-if plays all its hands: it's after how much the night can give, not when it stops
-  if (env.inRollout) ctx = { ...ctx, b: { ...ctx.b, hand: { ...ctx.b.hand, endAtTarget: false } } };
   let n = startNight(save, undefined, ctx);
   let guard = 0;
   const off = env.off;
   env = { ...env, inNight: true };
-  const st: NightPlay = { hands: 0, handBrains: 0, kinds: {}, endLostBrains: 0, rush: 0, biggest: 0, skipped: 0, putBack: 0, handsLeft: 0, objectsUsed: 0, friends: ctx.friends.length };
+  const st: NightPlay = { hands: 0, handBrains: 0, kinds: {}, endLostBrains: 0, rush: 0, biggest: 0, skipped: 0, putBack: 0, handsLeft: 0, objectsUsed: 0, friends: ctx.friends.length, layers: {} };
   while (!n.ended && guard++ < 800) {
     // the location event starts on its post
     const ev = n.locEvent;
@@ -354,9 +382,14 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     for (let k = 0; k < 3 && !off.has('objects') && policy.useObject && save.objects?.length; k++) {
       const i = policy.useObject(ctx, n, env, save);
       const id = i === null ? undefined : save.objects[i];
-      if (i === null || !id || applyObjectWhy(ctx, n, id)) break;
+      if (i === null || !id || applyObjectWhy(ctx, n, id) || runUseWhy(save, OBJECT_MAP[id].gives, true)) break;
       n = applyObject(ctx, n, id);
       save = removeObject(save, i);
+      const g = OBJECT_MAP[id].gives;
+      if (g.kind === 'level' || g.kind === 'run') {
+        save = runUse(save, g, 'night', n.index, id);
+        ctx = ctxFromSave(save);
+      }
       st.objectsUsed++;
       log?.push({ t: 'object.use', day: n.day, key: id, kind: 'object' });
     }
@@ -372,26 +405,19 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     if (got) save = addObject(save, got, ctx.b);
   }
   if (!n.ended) n = { ...n, ended: 'hands' };
-  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, () => '', ctx.friends).total;
+  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, () => '', ctx.friends, handFacts(ctx, n)).total;
   for (const h of n.hands ?? []) {
     st.hands++;
     st.handBrains += h.extra;
     st.kinds[h.id] = (st.kinds[h.id] ?? 0) + 1;
     st.rush += h.mult;
     st.biggest = Math.max(st.biggest, h.extra);
+    for (const l of h.postLayers ?? []) for (const k of [l.rarity, l.filter, l.seal]) if (k) st.layers[k] = (st.layers[k] ?? 0) + 1;
   }
   st.skipped = n.skipped ?? 0;
   st.putBack = n.putBack ?? 0;
   st.handsLeft = n.handsLeft;
   return { night: n, save, play: st };
-}
-
-/** Score of tonight for a save (a paired rollout: same seed → same feed). */
-export function rolloutNight(save: SaveData, policy: Policy, env: Env): { total: number; banked: number; passed: boolean } {
-  const e: Env = { ...env, rng: rngFor('rollout', save.seed, save.day), inRollout: true };
-  const { night } = playNight(save, policy, e);
-  const r = finishNight(ctxFromSave(save), night);
-  return { total: r.total, banked: r.banked ?? 0, passed: r.passed };
 }
 
 // ---------- the morning ----------
@@ -404,7 +430,14 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
     if (!o) break;
     const before = s;
     const options = opts.map((x) => `${x.type}:${x.key}`);
-    if (o.type === 'offer') s = buyOffer(s, o.id);
+    if (o.type === 'friend' && o.sell !== undefined) {
+      const sold = s.friends[o.sell];
+      const after = buyFriend(sellFriendAt(s, o.sell), o.id);
+      if (after.friends.includes(o.key)) {
+        s = after;
+        log.push({ t: 'shop.sell', day: s.day, key: sold, kind: 'sell' });
+      }
+    } else if (o.type === 'offer') s = buyOffer(s, o.id);
     else if (o.type === 'voucher') s = buyVoucher(s, o.id);
     else if (o.type === 'refresh') s = reroll(s);
     else if (o.type === 'friend') s = buyFriend(s, o.id);
@@ -436,20 +469,36 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
     if (s === before) break; // couldn't buy: stop
     log.push({ t: `shop.${o.type}` as DecisionType, day: s.day, key: o.key, kind: o.kind, cost: o.cost, options });
   }
-  return s;
+  return policy.arrange ? { ...s, friends: policy.arrange(s.friends) } : s;
 }
 
 // ---------- the run ----------
+/** A new run with something extra: friends in the bar, a layer on some posts (spread over the categories) */
+function giveStart(save: SaveData, g: NonNullable<SimParams['give']>): SaveData {
+  let deck = save.deck ?? [];
+  const suits = SUITS.map((t) => deck.filter((c) => c.type === t).map((c) => c.id));
+  let at = 0;
+  for (const p of g.posts ?? []) {
+    const bad = deck.filter((c) => c.type === 'ads').map((c) => c.id);
+    const ids = Array.from({ length: p.n }, () => (p.gives.kind === 'delete' ? bad.shift() : suits[(save.seed + at) % 4][Math.floor(at++ / 4)]));
+    deck = p.gives.kind === 'delete' ? deck.filter((c) => !ids.includes(c.id)) : deck.map((c) => (ids.includes(c.id) ? giveTo(p.gives, c) : c));
+  }
+  return { ...save, deck, friends: [...save.friends, ...(g.friends ?? [])], clout: save.clout + (g.clout ?? 0) };
+}
+
 export function simulateRun(seed: number, policy: Policy, params: Partial<SimParams> = {}): RunRecord {
   const p: SimParams = { ...DEFAULT_PARAMS, ...params };
   const env: Env = { p, rng: rngFor('sim', seed, policy.id), off: new Set(p.off), nightsLeft: 0, memo: new Map() };
   let save: SaveData = { ...newSave(seed), difficulty: p.difficulty, location: p.location, firstNightDone: true };
+  if (p.give) save = giveStart(save, p.give);
   const total = Math.min(p.maxNights ?? Infinity, totalNights(save));
   const nights: NightRecord[] = [];
   const decisions: Decision[] = [];
   let diedOn: number | null = null;
   let diedReason: string | null = null;
+  const boards: SaveData[] = [];
   while (save.day <= total && !save.runOver && !save.runWon) {
+    if (p.boards?.includes(save.day)) boards.push(save);
     env.nightsLeft = total - save.day + 1;
     const day = save.day;
     const base = { day, week: weekOf(day), weekday: weekdayOf(day), boss: bossFor(save, day) };
@@ -500,7 +549,8 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
     diedReason,
     nights,
     decisions,
-    final: { clout: save.clout, levels: levelsOf(save) },
+    ...(p.boards ? { boards } : {}),
+    final: { clout: save.clout, levels: levelsOf(save), friends: save.friends, layers: layersIn(save) },
   };
 }
 

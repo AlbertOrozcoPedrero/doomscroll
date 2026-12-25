@@ -1,5 +1,6 @@
 import { randomHand } from '../demoHand';
 import { BASE } from '../balance';
+import { FRIENDS, isLayerFriend } from '../friends';
 import { rngFor } from '../rng';
 
 describe('random hand (the menu, to watch it cash out)', () => {
@@ -16,9 +17,11 @@ describe('random hand (the menu, to watch it cash out)', () => {
     }
   });
 
-  it('its friends are in its bar (up to the slots), and fire in the bar\'s order', () => {
+  it('its friends are in its bar (up to the slots), and fire on a post in the bar\'s order', () => {
+    // (the ones that look at the whole hand come after its last post)
+    const pool = FRIENDS.filter(isLayerFriend);
     for (let i = 0; i < 40; i++) {
-      const { hand, friends } = randomHand(rngFor(3, 'demo', String(i)));
+      const { hand, friends } = randomHand(rngFor(3, 'demo', String(i)), pool);
       expect(friends.length).toBeLessThanOrEqual(BASE.friends.slots);
       for (const steps of hand.cards) {
         const at = steps.flatMap((s) => (s.by.kind === 'friend' ? [friends.indexOf(s.by.hit.id)] : []));

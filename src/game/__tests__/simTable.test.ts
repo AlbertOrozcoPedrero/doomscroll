@@ -1,0 +1,67 @@
+/** The bots' fast copy of the hand rules (sim/table.ts) gives what the real ones give. */
+import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS, badOf } from '../deck';
+import { newSave } from '../economy';
+import { ctxFromSave, likeCurrent, nextPost, putBack, savesLeft, skipsBlocked, skipsLeft, startNight, toggleSave } from '../engine';
+import { FRIENDS } from '../friends';
+import { ChainPost, scorePot } from '../hands';
+import { mulberry32, pick } from '../rng';
+import { DeckCard, NightState, Post, Rarity, SaveData } from '../types';
+import { cardOf, DEAD, Item, playOut, Table, thumb, worth } from '../sim/table';
+
+const RARITIES: Rarity[] = ['common', 'common', 'rare', 'trending', 'viral'];
+const maybe = <T,>(r: () => number, xs: readonly T[]) => (r() < 0.4 ? pick(r, xs) : undefined);
+/** (friends of a category aren't here: a Black & White post counts as another category, which the copy leaves out) */
+const LAYER_FRIENDS = FRIENDS.filter((f) => f.target.kind !== 'type').map((f) => f.id);
+const layered = (r: () => number, c: DeckCard): DeckCard => ({ ...c, rarity: pick(r, RARITIES), filter: maybe(r, FILTER_IDS), seal: maybe(r, SEAL_IDS) });
+const saveWith = (seed: number, r: () => number): SaveData => ({ ...newSave(seed), friends: LAYER_FRIENDS.filter(() => r() < 0.3).sort(() => r() - 0.5).slice(0, 6), handLevels: { none: 1, triple: seed % 3, four: seed % 2 } });
+
+test('a hand is worth what the real scoring gives', () => {
+  const r = mulberry32(1);
+  for (let k = 0; k < 3000; k++) {
+    const ctx = ctxFromSave(saveWith(k, r));
+    const posts: ChainPost[] = Array.from({ length: 5 }, (_, i) => {
+      const c = layered(r, { id: `${i}`, type: pick(r, SUITS), rarity: 'common' });
+      return r() < 0.08
+        ? { id: `${i}`, type: 'ads', seen: 0, dead: true }
+        : { id: `${i}`, type: c.type, seen: 5, rarity: c.rarity === 'common' ? undefined : c.rarity, filter: c.filter, seal: c.seal, ...(r() < 0.3 ? { saved: true } : {}), sparkle: c.filter === 'sparkle' && r() < 0.5, wild: c.filter === 'bw' };
+    });
+    const facts = { ...ctx.run, skips: Math.floor(r() * 6), bad: Math.floor(r() * 5), last: r() < 0.3, thin: Math.floor(r() * 9), layered: Math.floor(r() * 30), clout: Math.floor(r() * 20), grown: { 'triple.grow.1': 3 } };
+    const real = scorePot(ctx.b, { posts }, 0, () => '', ctx.friends, facts);
+    const mine = worth(ctx, posts.map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))), facts);
+    expect(Math.abs(mine.total - real.total)).toBeLessThanOrEqual(1 + real.total * 0.002);
+  }
+});
+
+test('a night played by the same rule of thumb goes the same on both', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const r = mulberry32(seed);
+    // (no Clickbait: where it puts your saves is its own dice; no Sparkle: its luck too)
+    const deck = startingDeck(seed).filter((c) => badOf(c) !== 'clickbait').map((c) => (c.type === 'ads' ? c : { ...layered(r, c), filter: maybe(r, ['bw', 'goldhour'] as const) }));
+    const save = { ...saveWith(seed, r), deck };
+    const base = ctxFromSave(save);
+    const ctx = { ...base, b: { ...base.b, hand: { ...base.b.hand, endAtTarget: false } } };
+    const style = { cats: 1 + (seed % 2) };
+    let n: NightState = startNight(save, seed, ctx);
+    const feed: Item[] = [0, 1, 2].flatMap((l) => deckOrder(deck, seed, l).map((i) => badOf(deck[i]) ?? cardOf(ctx, { ...deck[i], seen: 5 })));
+    const t: Table = { feed, at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips: skipsLeft(ctx, n), rage: 0, ex: 0, hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {} };
+    playOut(ctx, t, style, r);
+    const card = (p: Post) => cardOf(ctx, { ...p, seen: p.viewReward, saved: undefined });
+    for (let g = 0; g < 400 && !n.ended; g++) {
+      const on = n.posts[n.index];
+      if (on.type === 'ads' || on.liked) {
+        n = nextPost(ctx, n);
+        continue;
+      }
+      const m = thumb(
+        { ...t, feed: [card(on)], at: 0, hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p))), saved: (n.saved ?? []).map(card), saves: savesLeft(ctx, n), skips: skipsLeft(ctx, n), rage: skipsBlocked(n) ? 1 : 0, ex: n.exLikes ?? 0 },
+        style,
+      );
+      if (m.kind === 'back') n = likeCurrent(putBack(ctx, n, m.i), ctx);
+      else if (m.kind === 'like') n = likeCurrent(n, ctx);
+      else if (m.kind === 'save') n = toggleSave(ctx, n);
+      if (!n.ended) n = nextPost(ctx, n);
+    }
+    expect(Math.abs(n.earned - t.score)).toBeLessThanOrEqual(4 + n.earned * 0.003);
+    expect(n.hands!.length).toBe(ctx.b.start.hands);
+  }
+});

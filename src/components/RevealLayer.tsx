@@ -14,6 +14,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Canvas, Fill, ImageShader, Shader, Skia, SkImage } from '@shopify/react-native-skia';
+import type { ObjectGives } from '../game/objects';
 
 export type RevealMode = 'burn' | 'wipe' | 'frame';
 const MODE: Record<RevealMode, number> = { burn: 0, wipe: 1, frame: 2 };
@@ -147,7 +148,9 @@ export function RevealLayer({ image, width, height, mode = 'burn', badge, delay 
 
 /** how each object's change is shown on a post: a category or a delete burns, a filter wipes on, a rarity draws its
  *  frame; a hashtag (null) has no reveal: its sticker pops onto the post */
-export function revealFor(kind: 'type' | 'delete' | 'filter' | 'rarity' | 'seal'): RevealMode | null {
+export function revealFor(kind: ObjectGives['kind']): RevealMode | null {
+  // (these don't change how the post looks)
+  if (kind === 'bonus' || kind === 'copy' || kind === 'level' || kind === 'run' || kind === 'pack') return null;
   return kind === 'filter' ? 'wipe' : kind === 'rarity' ? 'frame' : kind === 'seal' ? null : 'burn';
 }
 

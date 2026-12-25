@@ -6,7 +6,7 @@ import { BASE } from '../balance';
 import { OBJECT_MAP, objectForSkip } from '../objects';
 import { ChainPost, HandId, handOf, scorePot } from '../hands';
 import { FRIEND_MAP } from '../friends';
-import { applyObject, canLike, ctxFromSave, finishNight, likeCurrent, mustLike, nextPost, projectedTotal, putBack, saveWhy, skipsLeft, startNight, toggleSave } from '../engine';
+import { applyObject, canLike, ctxFromSave, finishNight, likeCurrent, mustLike, nextPost, projectedTotal, putBack, savesLeft, saveWhy, skipsLeft, startNight, toggleSave } from '../engine';
 import { badOf, BadKind } from '../deck';
 import { dispatch } from '../events';
 import { NightState, Post, TypeId } from '../types';
@@ -64,8 +64,8 @@ describe('layers', () => {
     expect(one({ rarity: 'rare' }).points).toBe(5 + b.editions.hypedChips);
     expect(one({ rarity: 'trending' }).mult).toBe(1 + b.editions.trendingMult);
     const [v, t] = [P('v', 'pets', { rarity: 'viral' }), P('t', 'pets', { rarity: 'trending' })];
-    expect(scorePot(b, { posts: [...pot('PPP'), t, v] }, 0).mult).toBe((8 + 2) * 2);
-    expect(scorePot(b, { posts: [...pot('PPP'), v, t] }, 0).mult).toBe(8 * 2 + 2);
+    expect(scorePot(b, { posts: [...pot('PPP'), t, v] }, 0).mult).toBe((8 + b.editions.trendingMult) * 2);
+    expect(scorePot(b, { posts: [...pot('PPP'), v, t] }, 0).mult).toBe(8 * 2 + b.editions.trendingMult);
   });
 
   it('filters: Gold Hour ×1.5 Rush; Sparkle +4 Rush only when its luck came up', () => {
@@ -226,13 +226,25 @@ describe('skipping', () => {
 });
 
 describe('saves', () => {
-  it('two at most; a save can be taken back; bad and liked posts can\'t be saved', () => {
+  it('two a night in all: bringing one back doesn\'t give the save back', () => {
+    const { n, ctx } = play(['pets', 'food'], 'S');
+    expect(savesLeft(ctx, n)).toBe(1);
+    const back = nextPost(ctx, likeCurrent(putBack(ctx, n, 0), ctx));
+    expect([back.saved, savesLeft(ctx, back), saveWhy(ctx, back)]).toEqual([[], 1, null]);
+    const again = nextPost(ctx, toggleSave(ctx, back));
+    expect([again.saved!.length, savesLeft(ctx, again)]).toEqual([1, 0]);
+    const last = nextPost(ctx, likeCurrent(putBack(ctx, again, 0), ctx));
+    expect([last.saved, saveWhy(ctx, last)]).toEqual([[], 'No saves left tonight']);
+  });
+
+  it('two at most; a save can be taken back while it\'s on screen; bad and liked posts can\'t be saved', () => {
     const { n, ctx } = play(['pets', 'food', 'travel'], 'SS');
     expect(n.saved!.map((p) => p.id)).toEqual(['s0', 's1']);
-    expect(saveWhy(ctx, n)).toBe('Your saves are full');
+    expect(saveWhy(ctx, n)).toBe('No saves left tonight');
     expect(toggleSave(ctx, n)).toBe(n);
     const one = play(['pets'], 'S');
-    expect(toggleSave(one.ctx, one.n).saved).toEqual([]);
+    const undone = toggleSave(one.ctx, one.n);
+    expect([undone.saved, savesLeft(one.ctx, undone)]).toEqual([[], 2]);
     for (const x of [play(['ex']), play(['pets'], 'L')]) expect(saveWhy(x.ctx, x.n)).toBe('Not on this post');
   });
 

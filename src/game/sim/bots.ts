@@ -1,216 +1,384 @@
 /**
- * Bots for the simulation lab: one per play style, for hands (hands.ts: every like puts the post in your hand, 5 make
- * a hand and score as dopamine × the hand's Rush; scrolling past a good post costs sleep, saving it doesn't).
+ * Bots for the simulation lab: one per play style, for hands (hands.ts). A bot is two choices:
  *
- *  - random     : likes half the posts, saves some, buys and uses whatever. The floor: if it wins, the game is too easy.
- *  - careful    : likes what fits a hand of two categories; no saves.
- *  - pusher     : chases one category per hand, saves the others.
- *  - streaker   : the deck around one category (category friends, category objects), and chases it.
- *  - collector  : friends and objects first, uses its objects as soon as they fit; hands of two categories.
- *  - planner    : the ceiling: plays each choice out a few times on what it can know (the next posts, what's left of the
- *                 deck) and takes the best; values everything over the nights left.
- *  - skipper    : the planner, skipping every night whose skip reward beats a night's pay (and nights that look lost).
+ *   how it plays a hand   random · casual (categories only, no saves) · saver / chaser (by rule of thumb) · expert
+ *                         (plays every choice out on what a player can know: table.ts)
+ *   what it builds        anything good (each purchase by what it's worth), or a theme: a category, a filter, a rarity
+ *                         or a hashtag, its friends and its objects
  *
- * Every smart bot buys in the morning by a paired what-if (tomorrow night with and without it), weighted by its taste.
+ * Shopping: a purchase is worth the dopamine (and clout) it adds to a usual night, over a set of made-up feeds (never
+ * tomorrow's real one), times the nights left. A friend or object of a layer is also judged with a few more posts of
+ * that layer than you have now: what it will be worth if you go on building it.
  */
-import { BadKind, badOf, dealtThisPass, SUITS } from '../deck';
-import { applyObjectWhy, canLike, Ctx, isInteractive, likeCurrent, nextPost, putBack, skipsBlocked, skipsLeft, toggleSave, upcomingPosts } from '../engine';
-import { catLevel } from '../events';
-import { buyFriend, buyObject } from '../friendShop';
-import { FRIEND_MAP } from '../friends';
-import { openGift } from '../giftShop';
-import { cardSteps, ChainPost, handOf } from '../hands';
+import { BadKind, badOf, SUITS } from '../deck';
+import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, putBack, savesLeft, skipCost, toggleSave } from '../engine';
+import { FRIEND_MAP, FriendDef, FRIENDS, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
+import { HAND_IDS, HandId } from '../hands';
+import { newSetCost } from '../friendShop';
+import { giveTo, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas } from '../objects';
+import { copyCard, packUse, runUseWhy } from '../objectUse';
 import { runBalance } from '../locations';
-import { applyPack, applyPackWhy, buyObjectPack, maxPosts, packPosts, picksLeft } from '../objectPack';
-import { OBJECT_MAP, ObjectDef } from '../objects';
-import { pick } from '../rng';
-import { skipRewardFor, weekOf } from '../run';
-import { applyChoice, buyOffer, buyVoucher, Choice, parseCategory, PACK_MAP } from '../shop';
-import { DeckCard, NightState, Post, SaveData, TypeId } from '../types';
-import { CardPick, Env, levelsOf, Policy, rolloutNight, ShopOption } from './core';
+import { applyPack, applyPackWhy, maxPosts, packPosts, packPool, packSize, picksLeft } from '../objectPack';
+import { hash, pick, rngFor, weightedPick } from '../rng';
+import { skipRewardFor } from '../run';
+import { applyChoice, buyOffer, buyVoucher, Choice, describeChoice, GOING_VIRAL, PACK_MAP } from '../shop';
+import { DeckCard, NightState, ObjectPackKind, ObjectPackSize, Post, SaveData, TypeId } from '../types';
+import { CardPick, Env, levelsOf, Policy, ShopOption } from './core';
+import { bestMove, cardOf, DEAD, likesRainbow, meanNight, Move, Table, Thumb, thumb } from './table';
 
 const cur = (n: NightState) => n.posts[n.index];
-const isGood = (p: Post | undefined) => !!p && isInteractive(p) && !p.playable;
+const isGood = (p: Post | undefined): p is Post => !!p && isInteractive(p) && !p.playable;
 
-// ---------- playing the hand ----------
-/** A post as the bots see it: what it adds to a hand (its steps, with your friends), and its category */
-interface Card {
-  type: TypeId;
-  wild: boolean;
-  dead: boolean;
-  chips: number;
-  add: number;
-  x: number;
+// ——— themes ———
+
+/** What a bot builds: a category ('main': the one it has most of), a layer, or nothing in particular */
+export type Theme = FriendTarget | { kind: 'main' };
+const sameTarget = (a: FriendTarget, b: FriendTarget) => a.kind === b.kind && a.id === b.id;
+const givesOf = (t: FriendTarget): ObjectGives => t as ObjectGives;
+
+/** The category you're building: most posts in the feed, your friends' and boosts' counting too */
+export function mainSuit(s: SaveData): TypeId {
+  const v = (t: TypeId) =>
+    (s.deck ?? []).filter((c) => c.type === t).length +
+    3 * (s.friends ?? []).filter((f) => FRIEND_MAP[f]?.target.kind === 'type' && FRIEND_MAP[f].target.id === t).length +
+    (s.catSeen[t] ?? 0) +
+    (SUITS[s.seed % SUITS.length] === t ? 0.5 : 0);
+  return [...SUITS].sort((a, z) => v(z) - v(a))[0];
 }
-const DEAD: Card = { type: 'ads', wild: false, dead: true, chips: 0, add: 0, x: 1 };
+const themeOf = (s: SaveData, t?: Theme): FriendTarget | undefined => (t?.kind === 'main' ? { kind: 'type', id: mainSuit(s) } : t);
 
-function cardOf(ctx: Ctx, p: Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal'> & { seen: number }): Card {
-  const c: Card = { type: p.type, wild: p.filter === 'bw', dead: false, chips: 0, add: 0, x: 1 };
-  for (const st of cardSteps(ctx.b, { id: 'x', ...p, ...(p.rarity === 'common' ? { rarity: undefined } : {}) }, p.type, ctx.friends)) {
-    if (st.to === 'chips') c.chips += st.value;
-    else if (st.op === 'add') c.add += st.value;
-    else c.x *= st.value;
+/** How many layers a card has, and whether they make each other better */
+const layers = (c: DeckCard) => (c.rarity !== 'common' ? 1 : 0) + (c.filter ? 1 : 0) + (c.seal ? 1 : 0);
+/** Which posts to give it to first: posts of your category, already good ones, none that would lose a layer */
+function bestCards(cards: DeckCard[], g: ObjectGives, suit: TypeId): DeckCard[] {
+  if (g.kind === 'delete') {
+    const rank: Record<BadKind, number> = { ad: 0, ragebait: 1, ex: 2, clickbait: 3 };
+    return cards.filter((c) => badOf(c)).sort((a, z) => rank[badOf(a)!] - rank[badOf(z)!]);
   }
-  return c;
+  const good = cards.filter((c) => c.type !== 'ads' && !postHas(g, c));
+  // (more dopamine, a copy: for the best posts; a ×Rush one's copy most of all)
+  if (g.kind === 'bonus' || g.kind === 'copy') return good.sort((a, z) => layers(z) - layers(a) || Number(z.type === suit) - Number(a.type === suit));
+  if (g.kind === 'type') return good.filter((c) => c.type !== g.id).sort((a, z) => layers(z) - layers(a));
+  const loses = (c: DeckCard) => (g.kind === 'rarity' ? c.rarity !== 'common' : g.kind === 'filter' ? !!c.filter : !!c.seal);
+  // Black & White is for posts of the other categories
+  const other = g.kind === 'filter' && g.id === 'bw';
+  const v = (c: DeckCard) => (loses(c) ? -10 : 0) + ((c.type === suit) !== other ? 1 : 0) + 2 * layers(c);
+  return good.filter((c) => !loses(c) || layers(c) === 0).sort((a, z) => v(z) - v(a));
 }
-const cardOfPost = (ctx: Ctx, p: Post) => cardOf(ctx, { type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward });
+const give = (deck: DeckCard[], g: ObjectGives, ids: string[], bonus = 15): DeckCard[] =>
+  g.kind === 'copy'
+    ? deck.filter((c) => ids.includes(c.id)).reduce((d, c) => Array.from({ length: g.id }).reduce((x: DeckCard[]) => [...x, copyCard(x, c)], d), deck)
+    : g.kind === 'bonus'
+      ? deck.map((c) => (ids.includes(c.id) ? { ...c, bonus: (c.bonus ?? 0) + bonus } : c))
+      : g.kind === 'delete' ? deck.filter((c) => !ids.includes(c.id)) : deck.map((c) => (ids.includes(c.id) ? giveTo(g, c) : c));
 
-/** the categories in a hand (wild and dead cards don't count) */
-const catsOf = (hand: Card[]) => new Set(hand.filter((c) => !c.dead && !c.wild).map((c) => c.type));
-/** Does it fit a hand of at most `cats` categories? */
-function fits(hand: Card[], c: Card, cats: number): boolean {
-  if (c.wild) return true;
-  const have = catsOf(hand);
-  return have.has(c.type) || have.size < cats;
-}
+// ——— what a save is worth ———
 
-/** What a hand of cards is worth */
-function worth(ctx: Ctx, hand: Card[]): number {
-  const shape = handOf(hand.map((c, i) => ({ id: `${i}`, type: c.type, seen: 0, ...(c.wild ? { wild: true } : {}), ...(c.dead ? { dead: true } : {}) })));
-  let chips = 0;
-  let mult = ctx.b.hand.rush[shape.id];
-  for (const c of hand) {
-    chips += c.chips;
-    mult = (mult + c.add) * c.x;
-  }
-  return chips * mult;
-}
+const SAMPLES = 24;
+/** How much of a friend's worth is where its layer is going, not what it does now */
+const LATER = 0.4;
+/** The rule of thumb a bot thinks ahead with: `cats` categories a hand, whichever is better for this feed */
+const styleFor = (s: SaveData, cats: number, pet: boolean): Thumb => ({ cats, ...(pet ? { pet: SUITS.indexOf(mainSuit(s)) } : {}) });
 
-type Move = { kind: 'like' | 'skip' | 'save' } | { kind: 'back'; i: number };
-
-/** The night boiled down to cards, to play it out quickly */
-interface Table {
-  feed: (Card | BadKind)[];
-  hand: Card[];
-  saved: Card[];
-  skips: number;
-  rage: number;
-  /** Your ex: posts still to like, no saving or skipping */
-  ex: number;
-  hands: number;
+interface Worth {
   score: number;
+  clout: number;
+}
+const deckKey = (d: DeckCard[]) => d.map((c) => `${c.type[0]}${c.type === 'ads' ? c.id : ''}${c.rarity[0]}${c.filter?.[0] ?? ''}${c.seal?.[0] ?? ''}${c.bonus ?? ''}`).join('');
+const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.some((f) => f.startsWith('clout.')) ? s.clout : '', s.friends.join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), s.nextNightBuffs.map((b) => b.friend).join(), deckKey(s.deck ?? [])].join('|');
+
+/** A usual night of this save (no boss): its mean dopamine and clout */
+function usual(as: SaveData, env: Env, cats = 0, samples = SAMPLES): Worth {
+  const save = { ...as, friends: arrange(as.friends) };
+  const key = `w:${cats}:${saveKey(save)}`;
+  const kept = env.memo.get(key) as unknown as Worth | undefined;
+  if (kept) return kept;
+  const ctx: Ctx = { ...ctxFromSave(save), hooks: [], boss: null };
+  const hands = ctx.b.start.hands + save.upgrades.likes * ctx.b.perLevel.likes;
+  const skips = Math.ceil(100 / skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post) - 1e-6);
+  const seed = hash('usual', save.seed, save.day);
+  const play = (c: number) => meanNight(ctx, save.deck ?? [], hands, skips, styleFor(save, c, c === 1), samples, seed);
+  let best = play(cats || 2);
+  if (!cats && likesRainbow(ctx.friends)) {
+    const all = meanNight(ctx, save.deck ?? [], hands, skips, { cats: 4, rainbow: true }, samples, seed);
+    if (all.score > best.score) best = all;
+  }
+  if (!cats) {
+    const one = play(1);
+    if (one.score > best.score) best = one;
+  }
+  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, best.bad) };
+  env.memo.set(key, w as unknown as number);
+  return w;
 }
 
-function put(ctx: Ctx, t: Table, c: Card) {
-  t.hand.push(c);
-  if (t.hand.length >= ctx.b.hand.size) {
-    t.score += worth(ctx, t.hand);
-    t.hand = [];
-    t.hands--;
-  }
+const levelled = (s: SaveData, ids: readonly HandId[], n = 1): SaveData => ({ ...s, handLevels: { ...s.handLevels, ...Object.fromEntries(ids.map((id) => [id, (s.handLevels?.[id] ?? 0) + n])) } });
+/** The bar in a good order: + before ×, and a copy to the left of the best one to copy (the last × friend, or the rarest) */
+export function arrange(friends: string[]): string[] {
+  const isCopy = (id: string) => FRIEND_MAP[id]?.target.kind === 'rule' && FRIEND_MAP[id].target.id === 'copy';
+  const rank = { common: 0, uncommon: 1, rare: 2, legend: 3 };
+  const v = (id: string) => (FRIEND_MAP[id]?.x ? 10 : 0) + (FRIEND_MAP[id] ? rank[FRIEND_MAP[id].rarity] : 0);
+  const rest = friends.filter((id) => !isCopy(id)).sort((a, z) => v(a) - v(z));
+  const copies = friends.filter(isCopy);
+  return copies.length ? [...rest.slice(0, -1), ...copies, ...rest.slice(-1)] : rest;
 }
-/** Past the bad posts, up to the next good one; false: the night is over */
-function toGood(ctx: Ctx, t: Table, rng: () => number): boolean {
-  while (t.hands > 0 && t.feed.length && typeof t.feed[0] === 'string') {
-    const bad = t.feed.shift();
-    if (bad === 'ad') put(ctx, t, DEAD);
-    else if (bad === 'ex') t.ex = ctx.b.badPosts.exLikes;
-    else if (bad === 'clickbait') {
-      for (const c of t.saved) t.feed.splice(Math.floor(rng() * ctx.b.badPosts.clickbaitSpread), 0, c);
-      t.saved = [];
-    } else t.rage = ctx.b.badPosts.rageBaitPosts;
-  }
-  return t.hands > 0 && t.feed.length > 0;
-}
-function move(ctx: Ctx, t: Table, m: Move) {
-  if (m.kind === 'back') return (t.ex = Math.max(0, t.ex - 1)), put(ctx, t, t.saved.splice(m.i, 1)[0]);
-  const c = t.feed.shift() as Card;
-  if (t.rage) t.rage--;
-  if (m.kind === 'like') (t.ex = Math.max(0, t.ex - 1)), put(ctx, t, c);
-  else if (m.kind === 'save') t.saved.push(c);
-  else t.skips--;
-}
-/** The rule of thumb: like what fits (`cats` categories a hand), use the saves that fit, save the others, then skip them */
-function thumb(t: Table, cats: number, saves: number): Move {
-  const c = t.feed[0] as Card;
-  const have = catsOf(t.hand);
-  const i = t.saved.findIndex((s) => have.has(s.type));
-  if (i >= 0) return { kind: 'back', i };
-  if (fits(t.hand, c, cats)) return { kind: 'like' };
-  if (t.ex) return { kind: 'like' };
-  if (t.saved.length < saves) return { kind: 'save' };
-  return t.skips > 0 && !t.rage ? { kind: 'skip' } : { kind: 'like' };
+const NO_ENV = { memo: new Map() } as unknown as Env;
+/** How much more a usual night gives (a share: 0.1 = +10%) with this added: a friend, or a layer on up to `n` posts */
+export function power(save: SaveData, add: { friend: string } | { level: HandId } | { gives: ObjectGives; n: number }, samples = 400): number {
+  const after =
+    'friend' in add
+      ? { ...save, friends: [...save.friends, add.friend], grown: { ...save.grown, ...(FRIEND_MAP[add.friend].grows ? { [add.friend]: 6 } : {}) } }
+      : 'level' in add
+        ? levelled(save, [add.level])
+        : { ...save, deck: give(save.deck ?? [], add.gives, bestCards(save.deck ?? [], add.gives, mainSuit(save)).slice(0, add.n).map((c) => c.id)) };
+  NO_ENV.memo.clear();
+  const base = usual(save, NO_ENV, 0, samples).score;
+  return usual(after, NO_ENV, 0, samples).score / base - 1;
 }
 
-function tableOf(ctx: Ctx, n: NightState): Table {
+/** How many nights a permanent change pays for (later ones count a bit less) */
+const horizon = (env: Env) => {
+  let h = 0;
+  for (let k = 0; k < env.nightsLeft - 1; k++) h += Math.pow(0.93, k);
+  return Math.max(1, h);
+};
+/** What one clout is worth in dopamine: a bit under what purchases have been giving */
+const cloutValue = (env: Env) => 0.5 * (env.memo.get('rate') ?? 30) * Math.min(1, env.nightsLeft / 6);
+
+function gain(before: SaveData, after: SaveData, env: Env): number {
+  const a = usual(before, env);
+  const z = usual(after, env);
+  return z.score - a.score + (z.clout - a.clout) * cloutValue(env);
+}
+
+/** The save with `n` more posts of this layer (or category): where it's going */
+function further(save: SaveData, t: FriendTarget, n: number): SaveData {
+  const g = givesOf(t);
+  return { ...save, deck: give(save.deck ?? [], g, bestCards(save.deck ?? [], g, mainSuit(save)).slice(0, n).map((c) => c.id)) };
+}
+
+/** Everything a friend adds a night: now, and further on (its layer built up) */
+function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget | undefined, out?: number): number {
+  const base = { ...save, friends: out === undefined ? save.friends : save.friends.filter((_, i) => i !== out) };
+  const withF = { ...base, friends: [...base.friends, f.id] };
+  const now = gain(save, withF, env);
+  // (one that grows: halfway through what it will have grown to, at about 2 hands a night)
+  if (f.grows) return gain(save, { ...withF, grown: { ...withF.grown, [f.id]: env.nightsLeft } }, env);
+  if (!isLayerFriend(f)) return now;
+  const mine = !!theme && sameTarget(theme, f.target);
+  // how many it can hope to get: rarer objects, and ones for fewer posts, come slower
+  const b = runBalance(save);
+  const o = OBJECTS.find((x) => isPostGives(x.gives) && sameTarget(x.gives as FriendTarget, f.target))!;
+  const pace = (b.objects.weight[o.tier] / 3) * maxPosts(o, b) * (mine ? 0.35 : 0.12);
+  const more = Math.min(10, Math.round(env.nightsLeft * pace));
+  if (!more) return now;
+  const later = gain(further(save, f.target, more), further(withF, f.target, more), env);
+  return LATER * later + (1 - LATER) * now;
+}
+/** What giving this to these posts adds a night: now, and with its friends in your bar */
+function objectGain(save: SaveData, g: ObjectGives, ids: string[], env: Env, theme: FriendTarget | undefined): number {
+  const deck = give(save.deck ?? [], g, ids, runBalance(save).objects.bonus);
+  const now = gain(save, { ...save, deck }, env);
+  if (!isPostGives(g)) return now;
+  const mine = !!theme && sameTarget(theme, g as FriendTarget);
+  const fr = FRIENDS.filter((f) => sameTarget(f.target, g as FriendTarget)).map((f) => f.id);
+  const all = [...new Set([...save.friends, ...fr])];
+  if (all.length === save.friends.length || env.nightsLeft < 4) return now;
+  const later = gain({ ...save, friends: all }, { ...save, friends: all, deck }, env);
+  return mine ? (now + later) / 2 : 0.8 * now + 0.2 * later;
+}
+/** A theme's own things count more: it buys them first */
+const taste = (theme: FriendTarget | undefined, t: FriendTarget | ObjectGives | undefined) => (!theme ? 1 : t && !isPostGives(t as ObjectGives) ? 1 : t && sameTarget(theme, t as FriendTarget) ? 2 : 0.7);
+
+// ——— the morning ———
+
+/** What an object that works on your run or a whole pack is worth, over the rest of the run (`posts`: the pack's) */
+function runGain(save: SaveData, o: ObjectDef, env: Env, posts: string[] = [], own = false): number {
+  const g = o.gives;
+  const b = runBalance(save);
+  const H = horizon(env);
+  const clout = cloutValue(env);
+  if (runUseWhy(save, g, own)) return 0;
+  if (g.kind === 'level') {
+    if (g.id === 'all') return gain(save, levelled(save, HAND_IDS), env) * H;
+    // (at random: what a level gives on average)
+    if (g.id === 'two') return (gain(save, levelled(save, HAND_IDS), env) / 3) * H;
+    // (more levels of a kind make chasing it better: a little ahead)
+    return Math.max(gain(save, levelled(save, [g.id]), env), gain(save, levelled(save, [g.id], 3), env) / 3) * H;
+  }
+  if (g.kind === 'run') {
+    if (g.id === 'clout') return Math.min(b.objects.doubleMax, save.clout) * clout;
+    if (g.id === 'objects') return Math.min(2, b.objects.slots - (save.objects?.length ?? 0) + (own ? 1 : 0)) * 3 * clout;
+    // a friend: about its price (a Rare one takes your clout)
+    if (g.id === 'friend') return 5 * clout;
+    return (g.id === 'rare' ? 12 - save.clout : 20) * clout;
+  }
+  if (g.kind !== 'pack') return 0;
+  // (its dice are its own: another roll than the real one)
+  const r = packUse(save, g, posts, 'guess');
+  return gain(save, { ...save, deck: r.deck }, env) * H + r.clout * clout;
+}
+
+/** An object bought for the bar: used on the best post you'd see that night */
+function looseObjectGain(save: SaveData, o: ObjectDef, env: Env, theme: FriendTarget | undefined): number {
+  if (o.gives.kind === 'type' && o.gives.id !== mainSuit(save)) return 0;
+  if (o.gives.kind === 'level' || o.gives.kind === 'run') return runGain(save, o, env);
+  // (a category object changes 3 posts at night)
+  const ids = bestCards(save.deck ?? [], o.gives, mainSuit(save)).slice(0, o.gives.kind === 'type' ? 3 : 1).map((c) => c.id);
+  // (the night it's used, the post is there for sure: worth about 2 usual nights)
+  return ids.length ? objectGain(save, o.gives, ids, env, theme) * (horizon(env) + 1) * taste(theme, o.gives) : 0;
+}
+
+function usePack(save: SaveData, env: Env, theme?: Theme): { save: SaveData; gain: number } {
+  let s = save;
+  let sum = 0;
+  for (let guard = 0; guard < 3 && s.objectPack && picksLeft(s) > 0; guard++) {
+    const t = themeOf(s, theme);
+    let best: { v: number; i: number; ids: string[] } | null = null;
+    s.objectPack.objects.forEach((id, i) => {
+      const o = OBJECT_MAP[id];
+      if (o.gives.kind === 'type' && o.gives.id !== mainSuit(s)) return;
+      if (maxPosts(o, runBalance(s)) === 0) {
+        const v = applyPackWhy(s, i, []) ? 0 : runGain(s, o, env, packPosts(s).map((c) => c.id));
+        if (!best || v > best.v) best = { v, i, ids: [] };
+        return;
+      }
+      const ids = bestCards(packPosts(s), o.gives, mainSuit(s)).slice(0, maxPosts(o, runBalance(s))).map((c) => c.id);
+      if (!ids.length || applyPackWhy(s, i, ids)) return;
+      const v = objectGain(s, o.gives, ids, env, t) * taste(t, o.gives) * horizon(env);
+      if (!best || v > best.v) best = { v, i, ids };
+    });
+    const b = best as { v: number; i: number; ids: string[] } | null;
+    if (!b || b.v <= 0) break;
+    sum += b.v;
+    s = applyPack(s, b.i, b.ids);
+  }
+  return { save: s, gain: sum };
+}
+
+/** What a pack is worth before opening it: a few made-up ones of its size */
+function packGain(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind, env: Env, theme?: Theme): number {
+  const b = runBalance(save);
+  let sum = 0;
+  const N = 3;
+  for (let k = 0; k < N; k++) {
+    const rng = rngFor('pack', save.seed, save.day, size, k);
+    const pool = packPool(kind, b);
+    const objects: string[] = [];
+    while (objects.length < packSize(size, b).objects && pool.length) {
+      const o = weightedPick(rng, pool, pool.map((p) => b.objects.weight[p.tier]));
+      pool.splice(pool.indexOf(o), 1);
+      objects.push(o.id);
+    }
+    const cards = (save.deck ?? []).map((c) => c.id);
+    const posts = Array.from({ length: kind === 'hands' ? 0 : Math.min(b.objects.packs.posts, cards.length) }, () => cards.splice(Math.floor(rng() * cards.length), 1)[0]);
+    sum += usePack({ ...save, objectPack: { id: 'x', size, kind, objects, posts, used: [], changed: [] } }, env, theme).gain;
+  }
+  return sum / N;
+}
+
+const free = (s: SaveData) => ({ ...s, clout: 1e9 });
+const cardGain = (save: SaveData, key: string, env: Env) => gain(save, applyChoice(save, describeChoice('category', key, save)), env);
+
+/** What this purchase is worth, in dopamine over the rest of the run (and which friend to sell for it) */
+function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme): { v: number; sell?: number; cost: number } {
+  const t = themeOf(save, theme);
+  const H = horizon(env);
+  const b = runBalance(save);
+  switch (o.type) {
+    case 'friend': {
+      const f = FRIEND_MAP[o.key];
+      if (!o.full) return { v: friendGain(save, f, env, t) * H * taste(t, f.target), cost: o.cost };
+      // a full bar: instead of the one that gives the least
+      let best = { v: 0, cost: o.cost, sell: undefined as number | undefined };
+      const worst = save.friends.map((id, i) => ({ i, keep: gain({ ...save, friends: save.friends.filter((_, k) => k !== i) }, save, env) * (t && sameTarget(t, FRIEND_MAP[id].target) ? 2 : 1) })).sort((a, z) => a.keep - z.keep)[0];
+      const back = friendSellValue(FRIEND_MAP[save.friends[worst.i]], b);
+      if (save.clout + back >= o.cost) best = { v: friendGain(save, f, env, t, worst.i) * H * taste(t, f.target), cost: Math.max(1, o.cost - back), sell: worst.i };
+      return best;
+    }
+    case 'object':
+      return { v: looseObjectGain(save, OBJECT_MAP[o.key], env, t), cost: o.cost };
+    case 'objectPack': {
+      const [kind, size] = o.key.split('.') as [ObjectPackKind, ObjectPackSize];
+      return { v: packGain(save, size, kind, env, theme), cost: o.cost };
+    }
+    case 'offer':
+      return { v: gain(save, { ...buyOffer(free(save), o.id), clout: save.clout }, env) * H * taste(t, o.kind === 'category' ? { kind: 'type', id: o.key.split(':')[0] as TypeId } : undefined), cost: o.cost };
+    case 'voucher': {
+      const v = gain(save, { ...buyVoucher(free(save), o.id), clout: save.clout }, env);
+      // (seeing one more post ahead: the bots' quick nights can't tell; a small help)
+      return { v: (o.key === 'foresee' ? 0.02 * usual(save, env).score : v) * H, cost: o.cost };
+    }
+    case 'pack': {
+      const p = PACK_MAP[o.key];
+      const keys = [...SUITS, GOING_VIRAL].map((k) => cardGain(save, k, env)).sort((a, z) => z - a);
+      // the best of `size` out of 5 cards
+      return { v: (p.size >= 5 ? keys.slice(0, p.picks).reduce((a, x) => a + x, 0) : keys[0] * 0.6 + keys[1] * 0.3 + keys[2] * 0.1) * H, cost: o.cost };
+    }
+    case 'gift': {
+      if (o.cost === 0) return { v: 1e6, cost: 0 };
+      // what's in it isn't known: a usual friend, for one night
+      const xs = FRIENDS.filter(isLayerFriend).filter((_, i) => i % 5 === save.day % 5).map((f) => gain(save, { ...save, friends: [...save.friends, f.id] }, env));
+      return { v: xs.reduce((a, x) => a + x, 0) / Math.max(1, xs.length), cost: o.cost };
+    }
+    default:
+      return { v: 0, cost: o.cost };
+  }
+}
+
+function smartShop(save: SaveData, opts: ShopOption[], env: Env, o: BotOpts): ShopOption | null {
+  const b = runBalance(save);
+  const scored = opts
+    .filter((x) => x.type !== 'refresh' && x.type !== 'newSet')
+    .map((x) => ({ x, ...optionValue(save, x, env, o.theme) }))
+    .map((s) => {
+      // interest: 1 a night for every 5 you hold (a saver minds what a purchase makes it lose)
+      const interest = (c: number) => Math.min(b.clout.interestMax, Math.floor(Math.max(0, c) / b.clout.interestPer));
+      const lost = o.saver ? (interest(save.clout) - interest(save.clout - s.cost)) * Math.min(3, env.nightsLeft - 1) : 0;
+      return { ...s, r: s.v / Math.max(1, s.cost + lost) };
+    });
+  const rate = env.memo.get('rate');
+  const worthIt = Math.max(0.1, o.saver ? 0.35 * (rate ?? 0) : 0.1 * (rate ?? 0));
+  const best = scored.filter((s) => s.v > 0 && s.r > worthIt).sort((a, z) => z.r - a.r)[0];
+  if (best) {
+    if (best.x.cost > 0) env.memo.set('rate', rate === undefined ? best.r : 0.8 * rate + 0.2 * best.r);
+    return { ...best.x, ...(best.sell !== undefined ? { sell: best.sell } : {}) };
+  }
+  // nothing worth it: look at a new set, with money for something in it
+  const sets = save.shop?.friendSets ?? 0;
+  if (opts.some((x) => x.type === 'newSet') && sets < (o.theme ? 3 : 2) && save.clout - newSetCost(save) >= (o.saver ? 12 : 6)) return opts.find((x) => x.type === 'newSet')!;
+  return null;
+}
+
+// ——— the night ———
+
+/** What the bot knows of the post on screen and its hand, for the rule of thumb */
+function look(ctx: Ctx, n: NightState, blind: boolean): Table {
+  const card = (p: Post) => cardOf(ctx, { type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward }, !!p.sparkled?.mult);
+  const skips = Math.max(0, Math.ceil((100 - n.sleepiness) / Math.max(0.01, skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post)) - 1e-6));
   return {
-    feed: [cardOfPost(ctx, cur(n))],
-    hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p))),
-    saved: (n.saved ?? []).map((p) => cardOfPost(ctx, p)),
-    skips: skipsLeft(ctx, n),
-    rage: skipsBlocked(n) ? n.rageUntil! - n.seenCount + 1 : 0,
-    ex: n.exLikes ?? 0,
-    hands: n.handsLeft,
-    score: 0,
+    feed: [card(cur(n))], at: 0,
+    hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))),
+    saved: blind ? [] : (n.saved ?? []).map(card),
+    saves: blind ? 0 : savesLeft(ctx, n), skips, rage: n.rageUntil !== undefined && n.seenCount <= n.rageUntil ? 1 : 0, ex: n.exLikes ?? 0,
+    hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {},
   };
 }
 
-/** The best move, by playing each out `tries` times on what a player can know */
-function planned(ctx: Ctx, n: NightState, env: Env, tries: number): Move {
-  const now = tableOf(ctx, n);
-  const saves = ctx.b.start.saves;
-  const moves: Move[] = [{ kind: 'like' }];
-  if (now.skips > 0 && !now.rage && !now.ex) moves.push({ kind: 'skip' });
-  if (now.saved.length < saves && !now.ex) moves.push({ kind: 'save' });
-  now.saved.forEach((_, i) => moves.push({ kind: 'back', i }));
-  if (moves.length === 1) return moves[0];
-  const seen = upcomingPosts(ctx, n).filter((p) => !p.playable).map((p) => p.bad ?? cardOfPost(ctx, p));
-  const dealt = dealtThisPass(n);
-  const cards = (n.deck ?? []).map((c) => ({ id: c.id, card: badOf(c) ?? cardOf(ctx, { type: c.type, rarity: c.rarity, filter: c.filter, seal: c.seal, seen: ctx.b.categories[c.type].view[0] + catLevel(ctx, n.runDelta, 'see', c.type) * ctx.b.categoryPerk.seenPerLevel }) }));
-  const known = new Set(upcomingPosts(ctx, n).map((p) => p.card));
-  const left = cards.filter((c) => !dealt.has(c.id) && !known.has(c.id)).map((c) => c.card);
-  const need = Math.max(1, n.target - n.earned);
-  const totals = moves.map(() => [0, 0]);
-  const mix = (xs: (Card | BadKind)[]) => {
-    const out = xs.slice();
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(env.rng() * (i + 1));
-      [out[i], out[j]] = [out[j], out[i]];
-    }
-    return out;
-  };
-  for (let k = 0; k < tries; k++) {
-    const feed = [...now.feed, ...seen, ...mix(left), ...mix(cards.map((c) => c.card))];
-    const luck = env.rng();
-    moves.forEach((m, j) =>
-      [1, 2].forEach((cats, c) => {
-        const t: Table = { ...now, feed: feed.slice(), hand: now.hand.slice(), saved: now.saved.slice() };
-        const rng = () => luck;
-        move(ctx, t, m);
-        for (let g = 0; g < 90 && toGood(ctx, t, rng); g++) move(ctx, t, thumb(t, cats, saves));
-        // reaching the target is what counts; what's over it, a little
-        totals[j][c] += Math.min(t.score, need) + (env.inRollout ? 1 : 0.1) * Math.max(0, t.score - need);
-      }),
-    );
-  }
-  const best = totals.map((x) => Math.max(...x));
-  return moves[best.indexOf(Math.max(...best))];
-}
+type Skill = { kind: 'expert'; tries: number } | { kind: 'thumb'; cats: number; saves: boolean; blind?: boolean };
 
-interface HandStyle {
-  /** categories in a hand, at most */
-  cats: number;
-  saves: boolean;
-  /** plays each move out this many times instead (planner); not inside what-ifs */
-  tries?: number;
-  /** it starts its hands with this category */
-  pet?: (save: SaveData) => TypeId;
-}
-
-/** Plays the post on screen: likes it, saves it (or puts saved ones back first), or leaves it to be skipped */
-function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, style: HandStyle): NightState {
+function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotOpts): NightState {
   let n = night;
+  const pet = o.theme?.kind === 'main' || o.theme?.kind === 'type' ? SUITS.indexOf(mainSuit(save)) : undefined;
   for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && canLike(n) && !cur(n).saved; guard++) {
-    let m: Move;
-    if (style.tries && !env.inRollout) m = planned(ctx, n, env, style.tries);
-    else {
-      const t = tableOf(ctx, n);
-      m = thumb(t, style.cats, style.saves ? ctx.b.start.saves : 0);
-      const pet = style.pet?.(save);
-      // (a hand starts with its category, while there are skips)
-      if (pet && m.kind === 'like' && !catsOf(t.hand).size && cur(n).type !== pet && t.skips > 3 && !t.rage && !t.ex) m = { kind: 'skip' };
-    }
-    if (m.kind !== 'back') return m.kind === 'like' ? likeCurrent(n, ctx) : m.kind === 'save' ? toggleSave(ctx, n) : n;
+    const skill = o.skill;
+    const m: Move =
+      skill.kind === 'expert'
+        ? bestMove(ctx, n, env.rng, skill.tries, pet, ctx.b.objects.slots - (save.objects?.length ?? 0))
+        : thumb(look(ctx, n, !skill.saves), { cats: skill.cats, blind: skill.blind, ...(pet !== undefined ? { pet } : {}) });
+    if (m.kind === 'like') return likeCurrent(n, ctx);
+    if (m.kind === 'save') return toggleSave(ctx, n);
+    if (m.kind !== 'back') return n;
     n = likeCurrent(putBack(ctx, n, m.i), ctx);
     // on to the post it had pushed down
     if (!n.ended) n = nextPost(ctx, n);
@@ -218,307 +386,112 @@ function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, style: 
   return n;
 }
 
-// ---------- objects at night ----------
-type Taste = (save: SaveData, kind: string, key: string) => number;
-
-interface ObjStyle {
-  /** use layers as soon as a good post fits, not only on the post it cashes on */
-  eager: boolean;
-  /** the category it builds towards (category objects turn posts into it) */
-  pet?: (save: SaveData) => TypeId;
-}
-
-function nightObject(ctx: Ctx, n: NightState, save: SaveData, hs: HandStyle, os: ObjStyle): number | null {
-  const objs = save.objects ?? [];
+/** An object for the post on screen, if it will go into the hand (or is a bad one to delete) */
+function nightObject(ctx: Ctx, n: NightState, save: SaveData): number | null {
   const p = cur(n);
+  const objs = save.objects ?? [];
   if (!p || !objs.length) return null;
-  const hand = tableOf(ctx, n).hand;
+  const hand = look(ctx, n, true).hand;
+  const inHand = new Set(hand.filter((c) => c.t >= 0 && !c.wild).map((c) => SUITS[c.t]));
   const good = isGood(p) && canLike(n);
-  // it would go into the hand; `off`: it doesn't match what's in it
-  const fit = good && fits(hand, cardOfPost(ctx, p), hs.cats);
-  const cats = catsOf(hand);
-  const off = good && cats.size > 0 && !cats.has(p.type) && p.filter !== 'bw';
-  const pet = os.pet?.(save);
+  const fits = good && (p.filter === 'bw' || !inHand.size || inHand.has(p.type));
+  const main = mainSuit(save);
   for (let i = 0; i < objs.length; i++) {
     const o = OBJECT_MAP[objs[i]];
     if (!o || applyObjectWhy(ctx, n, o.id)) continue;
     const g = o.gives;
-    if (!isGood(p)) {
-      // bad posts: delete the worst ones (an Ad first)
-      if (g.kind === 'delete' && (p.bad === 'ad' || p.bad === 'clickbait' || os.eager)) return i;
-      continue;
+    if (g.kind === 'level' || g.kind === 'run') {
+      if (!runUseWhy(save, g, true) && !(g.kind === 'run' && g.id === 'clout' && save.clout < 6 && n.day < 20)) return i;
+    } else if (g.kind === 'delete') {
+      if (p.bad === 'ad' || p.bad === 'ragebait' || (p.bad && objs.length >= ctx.b.objects.slots)) return i;
+    } else if (!good) continue;
+    else if (g.kind === 'bonus' || g.kind === 'copy') {
+      const k = (p.rarity !== 'common' ? 1 : 0) + (p.filter ? 1 : 0) + (p.seal ? 1 : 0);
+      const best = Math.max(0, ...(save.deck ?? []).map(layers));
+      if ((fits || g.kind === 'copy') && (k >= Math.min(best, g.kind === 'copy' ? 2 : 1) || objs.length >= ctx.b.objects.slots)) return i;
     }
-    if (g.kind === 'delete') {
-      // the streaker deletes posts of other categories
-      if (pet && p.type !== pet && os.eager) return i;
-      continue;
+    else if (g.kind === 'type') {
+      if (g.id === main || (!fits && inHand.has(g.id))) return i;
+    } else if (g.kind === 'filter' && g.id === 'bw') {
+      if (!fits && !p.filter) return i;
+    } else if (isPostGives(g) && fits && !(g.kind === 'rarity' ? p.rarity !== 'common' : g.kind === 'filter' ? p.filter : p.seal)) {
+      // a ×Rush goes late in the hand; the rest anywhere
+      const x = (g.kind === 'rarity' && g.id === 'viral') || (g.kind === 'filter' && g.id === 'goldhour');
+      if (!x || hand.length >= 2) return i;
     }
-    if (g.kind === 'type') {
-      if (off && cats.has(g.id)) return i;
-      if (pet && g.id === pet && p.type !== pet) return i;
-      continue;
-    }
-    if (g.kind === 'filter' && g.id === 'bw') {
-      if (off) return i;
-      continue;
-    }
-    // multipliers (Viral, Trending, Gold Hour, Sparkle): on a post that goes in late; +dopamine / hashtags: any that goes in
-    const mult = (g.kind === 'rarity' && g.id !== 'rare') || g.kind === 'filter';
-    if (fit && (os.eager || !mult || hand.length >= 2)) return i;
   }
   return null;
 }
 
-// ---------- object packs in the morning ----------
-/** The category most of the deck is (its biggest suit) */
-const mainSuit = (deck: DeckCard[]): TypeId =>
-  [...SUITS].sort((a, z) => deck.filter((c) => c.type === z).length - deck.filter((c) => c.type === a).length)[0];
-
-const badRank = (c: DeckCard) => ['ad', 'clickbait', 'ragebait', 'ex'].indexOf(badOf(c) ?? 'ex');
-
-/** Which of the pack's posts this object would go on (empty: not worth using) */
-function packTargets(save: SaveData, o: ObjectDef, suit: TypeId): string[] {
-  const max = maxPosts(o, runBalance(save));
-  const posts = packPosts(save);
-  const g = o.gives;
-  let pickd: DeckCard[];
-  if (g.kind === 'delete') pickd = posts.filter((c) => c.type === 'ads').sort((a, z) => badRank(a) - badRank(z));
-  else if (g.kind === 'type') pickd = g.id === suit ? posts.filter((c) => c.type !== 'ads' && c.type !== suit) : [];
-  else pickd = posts.filter((c) => c.type === suit).concat(posts.filter((c) => c.type !== 'ads' && c.type !== suit));
-  return pickd.slice(0, max).map((c) => c.id);
-}
-
-function usePack(save: SaveData, env: Env, night: Policy, plan: boolean, pet: ((s: SaveData) => TypeId) | undefined, quick: boolean): SaveData {
-  let s = save;
-  for (let guard = 0; guard < 3 && s.objectPack && picksLeft(s) > 0; guard++) {
-    const suit = pet?.(s) ?? mainSuit(s.deck ?? []);
-    const op = s.objectPack;
-    const cands = op.objects
-      .map((id, i) => ({ i, o: OBJECT_MAP[id], ids: packTargets(s, OBJECT_MAP[id], suit) }))
-      .filter((c) => c.ids.length && !applyPackWhy(s, c.i, c.ids));
-    if (!cands.length) break;
-    let best = cands[0];
-    if (quick || env.inRollout) {
-      // deleting bad posts first, then a category, then the rarest layer
-      const rank = (o: ObjectDef) => (o.gives.kind === 'delete' ? 0 : o.gives.kind === 'type' ? 1 : o.tier === 'rare' ? 2 : o.tier === 'uncommon' ? 3 : 4);
-      best = [...cands].sort((a, z) => rank(a.o) - rank(z.o))[0];
-    } else {
-      let bv = -Infinity;
-      for (const c of cands) {
-        const v = gainOf(s, applyPack(s, c.i, c.ids), night, env, plan);
-        if (v > bv) [bv, best] = [v, c];
-      }
-      if (bv <= 0) break;
-    }
-    s = applyPack(s, best.i, best.ids);
-  }
-  return s;
-}
-
-// ---------- valuing a purchase: paired what-if of tomorrow night ----------
-/** How many nights a permanent change pays for (discounted) */
-const horizon = (env: Env, plan: boolean) => {
-  if (!plan) return 1;
-  let h = 0;
-  for (let k = 0; k < Math.min(env.nightsLeft, 8); k++) h += Math.pow(0.88, k);
-  return h;
-};
-
-/** Everything about a save that changes tomorrow night */
-const stateKey = (s: SaveData) =>
-  [
-    s.day,
-    s.shop?.rerolls ?? 0,
-    s.shop?.friendSets ?? 0,
-    levelsOf(s),
-    (s.friends ?? []).join(','),
-    (s.objects ?? []).join(','),
-    (s.deck ?? []).map((c) => `${c.type[0]}${c.rarity[0]}${c.filter ?? ''}${c.seal ?? ''}`).join(''),
-    s.nextNightBuffs.map((b) => b.friend ?? b.source).join(','),
-  ].join('|');
-
-function baseline(save: SaveData, night: Policy, env: Env): number {
-  const k = `base:${stateKey(save)}`;
-  let v = env.memo.get(k);
-  if (v === undefined) env.memo.set(k, (v = rolloutNight(save, night, env).total));
-  return v;
-}
-
-function gainOf(save: SaveData, after: SaveData, night: Policy, env: Env, plan: boolean): number {
-  const d = rolloutNight({ ...after, clout: save.clout }, night, env).total - baseline(save, night, env);
-  return d * horizon(env, plan);
-}
-
-/** Quick order for cards picked mid-night (no what-ifs there) */
-function quickCardScore(save: SaveData, c: Choice, taste: Taste): number {
-  const r = { common: 1, uncommon: 2, rare: 3, legend: 4 }[c.rarity ?? 'common'] ?? 1;
-  const base = c.kind === 'category' ? 5 : c.kind === 'phone' ? 4 : 2;
-  return (base + r) * taste(save, c.kind, c.key);
-}
-
-function smartCards(save: SaveData, choices: Choice[], picks: number, env: Env, night: Policy, plan: boolean, taste: Taste): CardPick[] {
-  const scored =
-    env.inNight || env.inRollout
-      ? choices.map((c) => ({ c, v: quickCardScore(save, c, taste) }))
-      : choices.map((c) => ({ c, v: gainOf(save, applyChoice(save, c), night, env, plan) * taste(save, c.kind, c.key) + 0.01 * quickCardScore(save, c, taste) }));
-  return scored
-    .sort((a, z) => z.v - a.v)
-    .slice(0, picks)
-    .map((x) => ({ key: x.c.key }));
-}
-
-/** The save after buying `o` (money no object), for its what-if */
-function afterBuying(save: SaveData, o: ShopOption, env: Env, night: Policy, plan: boolean, pet?: (s: SaveData) => TypeId): SaveData | null {
-  const rich = { ...save, clout: 1e9 };
-  switch (o.type) {
-    case 'offer':
-      return buyOffer(rich, o.id);
-    case 'voucher':
-      return buyVoucher(rich, o.id);
-    case 'friend':
-      return buyFriend(rich, o.id);
-    case 'object':
-      return buyObject(rich, o.id);
-    case 'gift':
-      return openGift(rich, o.id);
-    case 'objectPack': {
-      const opened = buyObjectPack(rich, o.id);
-      return opened.objectPack ? { ...usePack(opened, env, night, plan, pet, true), objectPack: null } : null;
-    }
-    default:
-      return null;
-  }
-}
-
-function smartShop(save: SaveData, opts: ShopOption[], env: Env, night: Policy, plan: boolean, taste: Taste, pet?: (s: SaveData) => TypeId): ShopOption | null {
-  const values = new Map<string, number>();
-  const buyable = opts.filter((o) => o.type !== 'refresh' && o.type !== 'newSet');
-  for (const o of buyable) {
-    if (o.type === 'pack') continue;
-    const k = `opt:${stateKey(save)}:${o.id}`;
-    let v = env.memo.get(k);
-    if (v === undefined) {
-      const after = afterBuying(save, o, env, night, plan, pet);
-      // a gift is for one night only
-      v = after ? gainOf(save, after, night, env, plan && o.type !== 'gift') : 0;
-      env.memo.set(k, v);
-    }
-    values.set(o.id, v * taste(save, o.kind, o.key));
-  }
-  // card packs: picks × what a card of that kind seems worth today
-  const known = buyable.filter((o) => (o.kind === 'category' || o.kind === 'phone') && (values.get(o.id) ?? 0) > 0).map((o) => ({ kind: o.kind, v: values.get(o.id)! }));
-  const avg = (kind?: string) => {
-    const xs = known.filter((x) => !kind || x.kind === kind).map((x) => x.v);
-    return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
-  };
-  for (const o of buyable)
-    if (o.type === 'pack') {
-      const pk = PACK_MAP[o.key];
-      values.set(o.id, pk.picks * (avg(pk.kind) || avg() || o.cost * 0.4) * 1.15 * taste(save, pk.kind, o.key));
-    }
-  const best = buyable
-    .map((o) => ({ o, r: (values.get(o.id) ?? 0) / Math.max(1, o.cost) }))
-    .filter((x) => x.r > 0.05)
-    .sort((a, z) => z.r - a.r)[0];
-  if (best) return best.o;
-  // nothing worth it: a new set of friends / objects, or a refresh, once, if money is left for a buy after
-  if (!plan) return null;
-  const newSet = opts.find((o) => o.type === 'newSet');
-  if (newSet && (save.shop?.friendSets ?? 0) < 1 && save.clout - newSet.cost >= 6) return newSet;
-  const refresh = opts.find((o) => o.type === 'refresh');
-  if (refresh && (save.shop?.rerolls ?? 0) < 1 && save.clout - refresh.cost >= 8) return refresh;
-  return null;
-}
-
-function smartSkip(save: SaveData, env: Env, night: Policy): boolean {
-  const r = rolloutNight(save, night, env);
-  // a night that looks lost: skipping can't lose
-  if (!r.passed) return true;
-  const sk = skipRewardFor(save);
-  const worth = sk.kind === 'clout' ? sk.amount * 2 : sk.kind === 'category' ? 10 : 4;
-  // playing pays the night's clout and opens the shop
-  return worth > runBalance(save).clout.perNight.normal + 4;
-}
-
-// ---------- building a bot ----------
-const noTaste: Taste = () => 1;
+// ——— building a bot ———
 
 interface BotOpts {
   about: string;
-  hand: HandStyle;
-  taste?: Taste;
-  eager?: boolean;
-  pet?: (s: SaveData) => TypeId;
+  skill: Skill;
+  theme?: Theme;
+  /** minds its interest */
+  saver?: boolean;
+  /** buys nothing it has to think about: anything it can afford, at random */
+  shops?: 'random';
   skip?: boolean;
 }
 
-function makeBot(id: string, label: string, o: BotOpts): Policy {
-  const taste = o.taste ?? noTaste;
-  const os: ObjStyle = { eager: !!o.eager, pet: o.pet };
-  // what-ifs play tomorrow night the same way, without nested what-ifs
-  const fast: Policy = {
-    id: `${id}-fast`,
-    label,
-    onPost: (ctx, n, env, save) => (env.off.has('likes') ? n : playPost(ctx, n, env, save, o.hand)),
-    useObject: (ctx, n, _env, save) => nightObject(ctx, n, save, o.hand, os),
-    pickCards: (save, choices, picks, env) => smartCards(save, choices, picks, env, fast, false, taste),
-    shop: () => null,
-  };
+const randomShop = (opts: ShopOption[], env: Env, p: number) => {
+  const can = opts.filter((x) => !x.full);
+  return can.length && env.rng() < p ? pick(env.rng, can) : null;
+};
+const randomCards = (choices: Choice[], picks: number, env: Env) => {
+  const left = choices.slice();
+  const out: CardPick[] = [];
+  while (out.length < picks && left.length) out.push({ key: left.splice(Math.floor(env.rng() * left.length), 1)[0].key });
+  return out;
+};
+const randomPack = (save: SaveData, env: Env): SaveData => {
+  const op = save.objectPack!;
+  const i = Math.floor(env.rng() * op.objects.length);
+  if (maxPosts(OBJECT_MAP[op.objects[i]], runBalance(save)) === 0) return applyPack(save, i, []);
+  const p = pick(env.rng, packPosts(save));
+  return p ? applyPack(save, i, [p.id]) : save;
+};
+
+export function makeBot(id: string, label: string, o: BotOpts): Policy {
   return {
-    ...fast,
     id,
+    label,
     about: o.about,
-    pickCards: (save, choices, picks, env) => smartCards(save, choices, picks, env, fast, true, taste),
-    shop: (save, opts, env) => smartShop(save, opts, env, fast, true, taste, o.pet),
-    objectPack: (save, env) => usePack(save, env, fast, true, o.pet, false),
-    skip: o.skip ? (save, env) => !env.inRollout && smartSkip(save, env, fast) : undefined,
+    onPost: (ctx, n, env, save) => (env.off.has('likes') ? n : playPost(ctx, n, env, save, o)),
+    useObject: (ctx, n, _env, save) => nightObject(ctx, n, save),
+    pickCards: (save, choices, picks, env) =>
+      o.shops === 'random' ? randomCards(choices, picks, env) : [...choices].map((c) => ({ key: c.key, v: gain(save, applyChoice(save, c), env) })).sort((a, z) => z.v - a.v).slice(0, picks),
+    arrange: o.shops === 'random' ? undefined : arrange,
+    shop: (save, opts, env) => (o.shops === 'random' ? randomShop(opts, env, 0.7) : smartShop(save, opts, env, o)),
+    objectPack: (save, env) => (o.shops === 'random' ? randomPack(save, env) : usePack(save, env, o.theme).save),
+    skip: o.skip
+      ? (save, env) => {
+          const r = skipRewardFor(save);
+          const b = runBalance(save);
+          const target = (b.target.base + b.target.perNight * (save.day - 1)) * b.target.mult;
+          // a night that looks lost: skipping can't lose
+          return usual(save, env).score < target * 0.9 || (r.kind === 'clout' && r.amount > b.clout.perNight.normal);
+        }
+      : undefined,
   };
 }
 
-/** The category a streaker builds: the suit its deck has most of (ties: by seed) */
-const petOf = (s: SaveData): TypeId => {
-  const deck = s.deck ?? [];
-  const n = (t: TypeId) => deck.filter((c) => c.type === t).length;
-  const best = [...SUITS].sort((a, z) => n(z) - n(a))[0];
-  return n(best) > (deck.length - deck.filter((c) => c.type === 'ads').length) / SUITS.length ? best : SUITS[s.seed % SUITS.length];
-};
-const typeOfKey = (kind: string, key: string): TypeId | null => {
-  if (kind === 'category') return key === 'viral' ? null : parseCategory(key).type;
-  if (kind === 'friend' || kind === 'gift') {
-    const t = FRIEND_MAP[key]?.target;
-    return t?.kind === 'type' ? t.id : null;
-  }
-  if (kind === 'object') {
-    const g = OBJECT_MAP[key]?.gives;
-    return g?.kind === 'type' ? g.id : null;
-  }
-  return null;
-};
-const streakTaste: Taste = (s, kind, key) => {
-  const t = typeOfKey(kind, key);
-  if (t) return t === petOf(s) ? 2 : 0.4;
-  if (kind === 'object') return key === 'make.bw' || key === 'make.relatable' || key === 'make.delete' ? 1.6 : 0.8;
-  if (kind === 'friend') return /^(bw|relatable)\./.test(key) ? 1.5 : 0.8;
-  if (kind === 'objectPack') return 1.5;
-  return 1;
-};
-const collectorTaste: Taste = (_s, kind) => (kind === 'friend' || kind === 'object' || kind === 'objectPack' || kind === 'gift' ? 2 : 0.6);
-
-// ---------- the bots ----------
 /** What every bot but Random does (the dashboard lists it once, above the bots) */
 export const SMART_RULES = [
-  'Likes a post that fits its hand (the categories it already has, or a new one while it has room for one), saves one that doesn\'t if a save is free, else scrolls past it.',
-  'Puts a saved post back as soon as its category is in the hand.',
-  'Out of skips (or Rage bait): the post goes into the hand, whatever it is.',
-  "Shop: plays tomorrow night with and without each thing (same feed) and buys the best gain per clout, times the nights left for anything permanent; stops when nothing gains 0.05 per clout. If nothing is worth it: one New set, then one Refresh, if money stays for a buy.",
-  'Objects at night: Delete on an Ad or Clickbait; a category object or Black & White on a post that doesn\'t match its hand; Viral, Trending, Gold Hour and Sparkle on its 3rd post or later; Hyped and hashtags on any post that goes into its hand.',
-  "Object packs: tries each object on the pack's posts (Delete on bad posts, its category on the others, layers on its main category) and keeps the best what-if.",
+  'Shop: a purchase is worth the dopamine (and clout) it adds to a usual night, over 24 made-up feeds, times the nights left. It buys the most worth per clout while anything is worth it, then looks at up to 2 new sets. With a full bar it sells the friend that gives the least.',
+  "It never knows tomorrow's real feed, a pack's contents or what's in a gift box.",
+  "Friends and objects of a layer are also judged with more posts of that layer than it has: what they'll be worth if it goes on.",
+  'Objects at night: a layer on a post that fits its hand, a category object on a post of another category, Delete on an Ad or Rage bait.',
 ];
+
+const EXPERT: Skill = { kind: 'expert', tries: 16 };
 
 export const randomBot: Policy = {
   id: 'random',
   label: 'Random',
-  about: 'Likes each post with a 50% chance, saves 10%, puts a save back on 10% of posts. Uses one of its objects on 15% of posts, on whatever is on screen. In the shop, 70% chance each step to buy a random thing it can afford. Skips 10% of nights. None of the rules below.',
+  about: 'Likes each post with a 50% chance, saves 10%, puts a save back on 10% of posts. Uses an object on 15% of posts. In the shop, 70% chance each step to buy a random thing it can afford. Skips 10% of nights.',
   onPost(ctx, n, env) {
     if (env.off.has('likes')) return n;
     if (n.saved?.length && env.rng() < 0.1) n = putBack(ctx, n, 0);
@@ -528,58 +501,47 @@ export const randomBot: Policy = {
     return n;
   },
   useObject: (_ctx, _n, env, save) => (env.rng() < 0.15 ? Math.floor(env.rng() * (save.objects?.length ?? 0)) : null),
-  pickCards(_save, choices, picks, env) {
-    const left = choices.slice();
-    const out: CardPick[] = [];
-    while (out.length < picks && left.length) out.push({ key: left.splice(Math.floor(env.rng() * left.length), 1)[0].key });
-    return out;
-  },
-  shop: (_s, opts, env) => (env.rng() < 0.7 ? pick(env.rng, opts) : null),
-  objectPack(save, env) {
-    const op = save.objectPack!;
-    const posts = packPosts(save);
-    const i = Math.floor(env.rng() * op.objects.length);
-    const p = posts[Math.floor(env.rng() * posts.length)];
-    return p ? applyPack(save, i, [p.id]) : save;
-  },
+  pickCards: (_save, choices, picks, env) => randomCards(choices, picks, env),
+  shop: (_s, opts, env) => randomShop(opts, env, 0.7),
+  objectPack: randomPack,
   skip: (_s, env) => env.rng() < 0.1,
 };
 
+/** Playing skill, all with the same good shopping (but Random and Casual) */
 export const carefulBot = makeBot('careful', 'Careful', {
-  about: 'Hands of two categories. No saves. Never skips a night.',
-  hand: { cats: 2, saves: false },
+  about: 'A casual player: hands of two categories, no saves, looks only at categories. Shops sensibly.',
+  skill: { kind: 'thumb', cats: 2, saves: false, blind: true },
 });
-export const pusherBot = makeBot('pusher', 'One-category chaser', {
-  about: 'Hands of one category, whichever comes first; saves the others. Never skips a night.',
-  hand: { cats: 1, saves: true },
+export const casualBot = makeBot('casual', 'Careful, shops at random', {
+  about: 'Hands of two categories, no saves; buys random things.',
+  skill: { kind: 'thumb', cats: 2, saves: false, blind: true },
+  shops: 'random',
 });
-export const streakerBot = makeBot('streaker', 'Deck builder', {
-  about:
-    "Builds around one category: the one its deck has most posts of. Hands start with it, two categories at most. Shop: that category's friends, boosts and objects count double, other categories' 0.4×; Black & White, #relatable and Delete objects 1.6×, Black & White and #relatable friends 1.5×, object packs 1.5×. At night it turns posts into its category and deletes posts of other categories. Never skips.",
-  hand: { cats: 2, saves: true, pet: petOf },
-  taste: streakTaste,
-  pet: petOf,
-  eager: true,
-});
-export const collectorBot = makeBot('collector', 'Friends & objects', {
-  about: 'Hands of two categories. Shop: friends, objects, object packs and gift boxes count double, everything else 0.6×. Uses its layer objects on the first good post that fits. Never skips.',
-  hand: { cats: 2, saves: true },
-  taste: collectorTaste,
-  eager: true,
-});
+export const pairsBot = makeBot('pairs', 'Two categories + saves', { about: 'Hands of two categories by rule of thumb, with the saves.', skill: { kind: 'thumb', cats: 2, saves: true } });
+export const pusherBot = makeBot('pusher', 'One-category chaser', { about: 'Hands of one category, whichever comes first; saves the others.', skill: { kind: 'thumb', cats: 1, saves: true } });
 export const plannerBot = makeBot('planner', 'Planner', {
-  about:
-    "On each post plays every choice out 12 times on what a player can know (the next posts it sees, the cards left in the deck) and takes the one that gets closest to the target. Never skips a night.",
-  hand: { cats: 2, saves: true, tries: 12 },
+  about: 'The expert: on each post plays every choice out 16 times on what a player can know, and takes the one that reaches the target most often. Buys whatever is worth most.',
+  skill: EXPERT,
 });
-export const skipperBot = makeBot('skipper', 'Skipper', {
-  about:
-    "Plays like the Planner. Before each night that can be skipped (not Saturday or Sunday): skips if a what-if says it would lose that night, or if the skip reward is clout or a category level; plays when the reward is a buff (+1 hand or +Seen). The clout reward (4, +1 a week) always beats a night's pay (3), so it skips every weekday whose reward is clout: about half of them.",
-  hand: { cats: 2, saves: true, tries: 12 },
-  skip: true,
-});
+export const saverBot = makeBot('saver', 'Expert, saves clout', { about: 'The expert, but it minds its interest: buys only good deals and keeps clout in the bank.', skill: EXPERT, saver: true });
+export const skipperBot = makeBot('skipper', 'Skipper', { about: "The expert, skipping nights that look lost and every night whose skip pays more clout than playing.", skill: EXPERT, skip: true });
 
-export const BOTS: Policy[] = [randomBot, carefulBot, pusherBot, streakerBot, collectorBot, plannerBot, skipperBot];
+/** What to build, all played by the expert */
+const themed = (id: string, label: string, theme: Theme) => makeBot(`b.${id}`, label, { about: `The expert building ${label}: its friends and objects count double in the shop, everything else 0.7×.`, skill: EXPERT, theme });
+export const THEME_BOTS: Policy[] = [
+  themed('category', 'one category', { kind: 'main' }),
+  themed('bw', 'Black & White', { kind: 'filter', id: 'bw' }),
+  themed('goldhour', 'Gold Hour', { kind: 'filter', id: 'goldhour' }),
+  themed('sparkle', 'Sparkle', { kind: 'filter', id: 'sparkle' }),
+  themed('hyped', 'Hyped', { kind: 'rarity', id: 'rare' }),
+  themed('trending', 'Trending', { kind: 'rarity', id: 'trending' }),
+  themed('viral', 'Viral', { kind: 'rarity', id: 'viral' }),
+  themed('relatable', '#relatable', { kind: 'seal', id: 'relatable' }),
+  themed('motivation', '#motivation', { kind: 'seal', id: 'motivation' }),
+  themed('duet', '#duet', { kind: 'seal', id: 'duet' }),
+];
+/** How to play */
+export const SKILL_BOTS: Policy[] = [randomBot, casualBot, carefulBot, pairsBot, pusherBot, plannerBot, saverBot, skipperBot];
+
+export const BOTS: Policy[] = [...SKILL_BOTS, ...THEME_BOTS];
 export const BOT_MAP = Object.fromEntries(BOTS.map((b) => [b.id, b])) as Record<string, Policy>;
-
-export const weekLabel = (day: number) => `W${weekOf(day)}`;

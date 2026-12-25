@@ -5,7 +5,8 @@
  * Names: every friend has an internal alias that says what it does (`pets.seen.4`: [pets] posts +4 chips;
  * `bw.like.2`: Black & White posts +2 Mult). The alias is the friend's id and, until it gets a real account name
  * (`name`), what the UI shows as `@alias`. Aliases are `what.side.amount`: `seen` works on the hand's chips, `like`
- * on its Mult (Seen is chips, Like is Mult); a plain number adds, `x` multiplies.
+ * on its Mult (Seen is chips, Like is Mult); a plain number adds, `x` multiplies. When a number is tuned, its
+ * alias follows: rename its pictures too, and convert the old alias in storage.ts → renamed().
  *
  * Art: anime profile pictures (unnamed characters, not the post girls), by alias: components/ItemPic.tsx.
  *
@@ -14,6 +15,12 @@
  *
  * Scoring (hands.ts cardSteps): when a card scores in a hand, the friends that fit it fire after its own steps,
  * left to right, in bar order: on the hand's chips (`seen`) or its Mult (`like`). They only touch good posts in a hand.
+ *
+ * Not every friend works on posts:
+ *   hand    after the hand's last post, if the hand has something (`full.like.4`: a Full gives +4 Rush)
+ *   night   after the hand's last post, for each one of something (`skips.seen.2`: +2 dopamine per skip left).
+ *           `grown` counts how often it grew: +1 for good each time a hand of its kind scores (save.grown)
+ *   rule    it changes the night itself (one more save, clout at the end…): withRules, nightClout, withCopies
  */
 import type { Balance } from './balance';
 import { filterLabel } from './deck';
@@ -26,7 +33,37 @@ export type FriendTarget =
   | { kind: 'type'; id: TypeId }
   | { kind: 'filter'; id: FilterId }
   | { kind: 'rarity'; id: Exclude<Rarity, 'common'> }
-  | { kind: 'seal'; id: SealId };
+  | { kind: 'seal'; id: SealId }
+  /** saved: a post brought back from your saves · any: a Hyped, Trending or Viral post */
+  | { kind: 'post'; id: 'saved' | 'any' }
+  | { kind: 'hand'; id: HandHas }
+  | { kind: 'night'; id: NightCount }
+  | { kind: 'rule'; id: FriendRule };
+
+/** What a hand can have. A Full has a Two pair and a Triple in it, Four of a kind has a Triple, and so on.
+ *  rainbow: all 4 categories · last: it's your last hand tonight · noskips: no skips left · layered: enough posts of
+ *  your feed have a rarity, filter or hashtag */
+export type HandHas = 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered';
+/** skips: skips left · bad: bad posts seen tonight · thin: posts your feed has lost since the start · clout: clout you hold ·
+ *  grown: how often it grew */
+export type NightCount = 'skips' | 'bad' | 'thin' | 'clout' | 'grown';
+/** saves / skips: +that many a night · hands: +that many hands, but no saves · pay: clout when a night is passed ·
+ *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does */
+export type FriendRule = 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy';
+
+/** What the night is like as a hand scores: what `hand` and `night` friends look at */
+export interface HandFacts {
+  skips: number;
+  bad: number;
+  last: boolean;
+  /** posts gone from the feed since the run started, and posts in it with a layer */
+  thin: number;
+  layered: number;
+  clout: number;
+  /** by friend id */
+  grown: Record<string, number>;
+}
+export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, grown: {} };
 
 export interface FriendDef {
   /** the alias: what it does (`pets.seen.4`), shown as @alias until it has a name */
@@ -47,23 +84,39 @@ export interface FriendDef {
   add?: number;
   /** ×that much */
   x?: number;
+  /** (night: grown) it grows each time a hand that has this scores */
+  grows?: HandHas;
+  /** a copy: the id of the friend it's being right now (withCopies) */
+  of?: string;
 }
 
 // ——— the roster ———
 
+/** `layered` friends need this many posts with a layer in the feed */
+export const LAYERED = 12;
+
 /** The words aliases use for a target (the player's words: Hyped, not the 'rare' id) */
-const ALIAS_WORD: Record<string, string> = { rare: 'hyped' };
+const ALIAS_WORD: Record<string, string> = { rare: 'hyped', twoPair: 'twopair', any: 'rarity' };
 const aliasOf = (t: FriendTarget, side: string, add?: number, x?: number) => `${ALIAS_WORD[t.id] ?? t.id}.${side}.${x ? `x${x}` : add}`;
 
 function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, side: FriendDef['side'], effect: { add?: number; x?: number }): FriendDef {
   return { id: aliasOf(target, side, effect.add, effect.x), emoji, rarity, target, side, ...effect };
 }
 
-/** A +dopamine friend (Common) and a +2 Rush friend (Uncommon) for the same posts */
-const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string): FriendDef[] => [
-  friend(chipsEmoji, 'common', target, 'seen', { add: 10 }),
-  friend(multEmoji, 'uncommon', target, 'like', { add: 2 }),
+/**
+ * A +dopamine friend (Common) and a +Rush friend (Uncommon) for the same posts: +15 and +3, or more for posts that are
+ * harder to collect
+ */
+const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string, dopamine = 15, rush = 3): FriendDef[] => [
+  friend(chipsEmoji, 'common', target, 'seen', { add: dopamine }),
+  friend(multEmoji, 'uncommon', target, 'like', { add: rush }),
 ];
+
+const hand = (emoji: string, rarity: FriendRarity, id: HandHas, side: FriendDef['side'], effect: { add?: number; x?: number }) => friend(emoji, rarity, { kind: 'hand', id }, side, effect);
+const per = (emoji: string, rarity: FriendRarity, id: NightCount, side: FriendDef['side'], add: number) => friend(emoji, rarity, { kind: 'night', id }, side, { add });
+const rule = (emoji: string, rarity: FriendRarity, id: FriendRule, add?: number): FriendDef => ({ id: `rule.${id}${add ? `.${add}` : ''}`, emoji, rarity, target: { kind: 'rule', id }, side: 'like', ...(add ? { add } : {}) });
+/** It grows: +`add` dopamine for good each time a hand that has `grows` scores */
+const grower = (emoji: string, rarity: FriendRarity, grows: HandHas, add: number): FriendDef => ({ ...per(emoji, rarity, 'grown', 'seen', add), id: `${ALIAS_WORD[grows] ?? grows}.grow.${add}`, grows });
 
 /** Every friend in the game, in collection order */
 export const FRIENDS: FriendDef[] = [
@@ -75,16 +128,49 @@ export const FRIENDS: FriendDef[] = [
   // filters
   ...pair({ kind: 'filter', id: 'bw' }, '🎞️', '🖤'),
   ...pair({ kind: 'filter', id: 'sparkle' }, '✨', '💎'),
-  ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇'),
+  ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇', 20, 4),
   // rarities (editions)
-  ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️'),
-  ...pair({ kind: 'rarity', id: 'trending' }, '📈', '🚀'),
-  ...pair({ kind: 'rarity', id: 'viral' }, '🔥', '🌋'),
+  ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️', 20, 4),
+  ...pair({ kind: 'rarity', id: 'trending' }, '📈', '🚀', 30, 6),
+  ...pair({ kind: 'rarity', id: 'viral' }, '🔥', '🌋', 40, 8),
   // hashtags (seals)
-  ...pair({ kind: 'seal', id: 'relatable' }, '🔂', '🔁'),
+  ...pair({ kind: 'seal', id: 'relatable' }, '🔂', '🔁', 25, 5),
   ...pair({ kind: 'seal', id: 'motivation' }, '💰', '💸'),
-  ...pair({ kind: 'seal', id: 'duet' }, '👯', '🎤'),
+  ...pair({ kind: 'seal', id: 'duet' }, '👯', '🎤', 30, 6),
+  // hands
+  hand('👟', 'common', 'twoPair', 'seen', { add: 15 }),
+  hand('🧦', 'uncommon', 'twoPair', 'like', { add: 2 }),
+  hand('🎲', 'common', 'triple', 'seen', { add: 8 }),
+  hand('🍀', 'uncommon', 'triple', 'like', { add: 2 }),
+  hand('🏠', 'uncommon', 'full', 'like', { add: 3 }),
+  hand('🃏', 'rare', 'four', 'like', { x: 1.5 }),
+  hand('🖐️', 'rare', 'five', 'like', { x: 2 }),
+  hand('🌈', 'uncommon', 'rainbow', 'like', { add: 6 }),
+  hand('🌙', 'uncommon', 'last', 'like', { x: 2 }),
+  hand('🥱', 'uncommon', 'noskips', 'like', { add: 4 }),
+  hand('🖼️', 'rare', 'layered', 'like', { x: 1.5 }),
+  grower('🌱', 'uncommon', 'triple', 1),
+  grower('🪴', 'uncommon', 'twoPair', 2),
+  // the night
+  per('⏭️', 'common', 'skips', 'seen', 1),
+  per('🤡', 'common', 'bad', 'seen', 3),
+  per('🧹', 'uncommon', 'thin', 'like', 1),
+  per('🏦', 'uncommon', 'clout', 'seen', 2),
+  friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 20 }),
+  // rules
+  rule('📌', 'common', 'saves', 1),
+  rule('🏃', 'common', 'skips', 4),
+  rule('🙌', 'uncommon', 'hands', 1),
+  rule('🪙', 'uncommon', 'pay', 3),
+  rule('🧾', 'uncommon', 'badpay', 1),
+  rule('🎬', 'rare', 'again'),
+  rule('🪞', 'rare', 'copy'),
+  // legends (never in the shop's row: only from find.legend)
+  friend('💫', 'legend', { kind: 'post', id: 'any' }, 'like', { x: 2 }),
+  friend('🗝️', 'legend', { kind: 'post', id: 'saved' }, 'like', { x: 2.5 }),
 ];
+/** Works on posts of one category or layer (what a gift can hold, and an object can make more of) */
+export const isLayerFriend = (f: Pick<FriendDef, 'target'>): boolean => f.target.kind === 'type' || f.target.kind === 'filter' || f.target.kind === 'rarity' || f.target.kind === 'seal';
 
 export const FRIEND_MAP: Record<string, FriendDef> = Object.fromEntries(FRIENDS.map((f) => [f.id, f]));
 
@@ -104,14 +190,122 @@ export function targetText(t: FriendTarget): string {
       return `${RARITY_LABEL[t.id]} posts`;
     case 'seal':
       return `[tag:${t.id}] posts`;
+    case 'post':
+      return t.id === 'saved' ? 'Posts brought back from your saves' : 'Hyped, Trending and Viral posts';
+    case 'hand':
+      return HAS_TEXT[t.id];
+    case 'night':
+      return COUNT_TEXT[t.id];
+    case 'rule':
+      return '';
+  }
+}
+const HAS_TEXT: Record<HandHas, string> = {
+  twoPair: 'A hand with a Two pair',
+  triple: 'A hand with a Triple',
+  full: 'A Full',
+  four: 'A hand with Four of a kind',
+  five: 'Five of a kind',
+  rainbow: 'A hand with all 4 categories',
+  last: 'Your last hand of the night',
+  noskips: 'Hands with no skips left',
+  layered: `With ${LAYERED} posts in your feed that have a rarity, filter or hashtag`,
+};
+const COUNT_TEXT: Record<NightCount, string> = {
+  skips: 'For each skip you have left',
+  bad: 'For each bad post seen tonight',
+  thin: 'For each post your feed has lost since the start',
+  clout: 'For each clout you have',
+  grown: 'Each time it grew',
+};
+function ruleText(f: FriendDef, r: FriendRule): string {
+  switch (r) {
+    case 'saves':
+      return `+${f.add} save every night`;
+    case 'skips':
+      return `+${f.add} skips every night`;
+    case 'hands':
+      return `+${f.add} hand every night, but no saves`;
+    case 'pay':
+      return `+${f.add} 👑 clout at the end of every night`;
+    case 'badpay':
+      return `+${f.add} 👑 clout for each bad post seen, at the end of the night`;
+    case 'again':
+      return "A hand's 5th post scores twice";
+    case 'copy':
+      return 'Does what the friend to its right does';
   }
 }
 
 /** What it does, in token text: "[type:pets] posts: [see] +4" */
-export const friendText = (f: FriendDef) =>
-  `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
+export const friendText = (f: FriendDef, /** save.grown: a growing friend also says what it's at */ grown?: Record<string, number>): string =>
+  f.target.kind === 'rule'
+    ? ruleText(f, f.target.id)
+    : f.grows
+      ? `Grows +${f.add} dopamine for good each time a hand with a ${f.grows === 'twoPair' ? 'Two pair' : 'Triple'} scores${grown ? ` (now +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
+      : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
 
 // ——— scoring ———
+
+/** Does a hand have this? `kinds`: what kind it is; `cats`: how many categories are in it (a wild one: one more) */
+export function handHas(id: HandHas, kind: string, cats: number, facts: HandFacts): boolean {
+  switch (id) {
+    case 'twoPair':
+      return kind === 'twoPair' || kind === 'full';
+    case 'triple':
+      return kind === 'triple' || kind === 'full' || kind === 'four' || kind === 'five';
+    case 'four':
+      return kind === 'four' || kind === 'five';
+    case 'full':
+    case 'five':
+      return kind === id;
+    case 'rainbow':
+      return cats >= 4;
+    case 'last':
+      return facts.last;
+    case 'noskips':
+      return facts.skips <= 0;
+    case 'layered':
+      return facts.layered >= LAYERED;
+  }
+}
+
+/** What a `hand` or `night` friend gives this hand: +that much, or ×that much (null: nothing) */
+export function handEffect(f: FriendDef, kind: string, cats: number, facts: HandFacts): { op: 'add' | 'x'; value: number } | null {
+  if (f.target.kind === 'hand') return handHas(f.target.id, kind, cats, facts) ? { op: f.x ? 'x' : 'add', value: f.x ?? f.add ?? 0 } : null;
+  if (f.target.kind !== 'night') return null;
+  const n = f.target.id === 'grown' ? (facts.grown[f.of ?? f.id] ?? 0) + (f.grows && handHas(f.grows, kind, cats, facts) ? 1 : 0) : facts[f.target.id];
+  const value = Math.max(0, n) * (f.add ?? 0);
+  return value ? { op: 'add', value } : null;
+}
+
+/** The scorer's `hand` and `night` friends, in bar order */
+export const handFriends = (friends: FriendDef[]) => friends.filter((f) => f.target.kind === 'hand' || f.target.kind === 'night');
+/** How many times more a hand's last post scores, and the friends that do it */
+export const againFriends = (friends: FriendDef[]) => friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'again');
+
+/** The bar with every copy being the friend to its right (a copy with none to its right does nothing) */
+export function withCopies(friends: FriendDef[]): FriendDef[] {
+  const out = friends.slice();
+  for (let i = out.length - 2; i >= 0; i--) {
+    const t = out[i].target;
+    const right = out[i + 1];
+    if (t.kind === 'rule' && t.id === 'copy' && !(right.target.kind === 'rule' && right.target.id === 'copy')) out[i] = { ...right, id: out[i].id, emoji: out[i].emoji, rarity: out[i].rarity, of: right.of ?? right.id };
+  }
+  return out;
+}
+
+const ruleSum = (friends: FriendDef[], id: FriendRule) => friends.reduce((a, f) => a + (f.target.kind === 'rule' && f.target.id === id ? f.add ?? 0 : 0), 0);
+/** The balance with what your friends change about the night: saves, skips, hands */
+export function withRules(b: Balance, friends: FriendDef[]): Balance {
+  const saves = ruleSum(friends, 'saves');
+  const skips = ruleSum(friends, 'skips');
+  const hands = ruleSum(friends, 'hands');
+  if (!saves && !skips && !hands) return b;
+  return { ...b, start: { ...b.start, hands: b.start.hands + hands, saves: hands ? 0 : b.start.saves + saves }, sleep: { ...b.sleep, skips: b.sleep.skips + skips } };
+}
+/** Clout your friends pay when a night is passed */
+export const nightClout = (friends: FriendDef[], badSeen: number) => ruleSum(friends, 'pay') + ruleSum(friends, 'badpay') * badSeen;
 
 /** What the scorer knows about a post when it asks friends */
 export interface FriendPostInfo {
@@ -119,6 +313,8 @@ export interface FriendPostInfo {
   edited: boolean;
   /** the category it scores as (a wild card: its run's) */
   category: TypeId;
+  /** you brought it back from your saves */
+  saved?: boolean;
 }
 
 export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): boolean {
@@ -132,6 +328,11 @@ export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter
       return post.rarity === t.id;
     case 'seal':
       return post.seal === t.id;
+    case 'post':
+      return t.id === 'saved' ? !!info.saved : post.rarity !== 'common';
+    default:
+      // (it works on the hand or the night)
+      return false;
   }
 }
 
@@ -158,6 +359,17 @@ export const giftFriends = (buffs: { friend?: string; onlyType?: TypeId }[]): Fr
 /** Your friends, in bar order (ids the game no longer has are skipped) */
 export const friendsOf = (save: Pick<SaveData, 'friends'>): FriendDef[] => (save.friends ?? []).map((id) => FRIEND_MAP[id]).filter((f): f is FriendDef => !!f);
 
+/** What the run is like as a night starts, for the friends that look at it */
+export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown'>, b: Balance): Omit<HandFacts, 'skips' | 'bad' | 'last'> {
+  const deck = save.deck ?? [];
+  return {
+    thin: Math.max(0, 4 * b.deck.perSuit + b.deck.ads - deck.length),
+    layered: deck.filter((c) => c.rarity !== 'common' || c.filter || c.seal).length,
+    clout: Math.max(0, save.clout),
+    grown: save.grown ?? {},
+  };
+}
+
 export const friendPrice = (f: FriendDef, b: Balance) => b.friends.price[f.rarity];
 /** What selling it gives back: a share of its price (Balatro: half), at least 1 */
 export const friendSellValue = (f: FriendDef, b: Balance) => Math.max(1, Math.floor(friendPrice(f, b) * b.friends.sellShare));
@@ -176,10 +388,12 @@ export function addFriend<S extends Pick<SaveData, 'friends'>>(save: S, id: stri
 }
 
 /** Sells the friend at `index`: it leaves the bar and pays its sell value in clout */
-export function sellFriend<S extends Pick<SaveData, 'friends' | 'clout'>>(save: S, index: number, b: Balance): S {
+export function sellFriend<S extends Pick<SaveData, 'friends' | 'clout' | 'grown'>>(save: S, index: number, b: Balance): S {
   const f = FRIEND_MAP[save.friends[index]];
   if (!f) return save;
-  return { ...save, friends: save.friends.filter((_, i) => i !== index), clout: save.clout + friendSellValue(f, b) };
+  // (what it grew goes with it)
+  const { [f.id]: _, ...grown } = save.grown ?? {};
+  return { ...save, ...(save.grown ? { grown } : {}), friends: save.friends.filter((_, i) => i !== index), clout: save.clout + friendSellValue(f, b) };
 }
 
 /** Moves a friend in the bar (bar order is scoring order) */

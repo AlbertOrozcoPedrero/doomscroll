@@ -14,7 +14,7 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
 import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
-import { OBJECT_MAP, objectLabel, objectText } from '../game/objects';
+import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { useFriendPulse } from '../state/friendPulse';
 import { RichText } from './Chips';
 import { ItemPic } from './ItemPic';
@@ -65,6 +65,8 @@ export function ItemTip({ id, title, text, children, testID, bare }: { /** the f
 interface Props {
   /** your friends (friends.ts ids) and objects (objects.ts ids), in bar order */
   friends?: string[];
+  /** how often each growing friend grew (save.grown) */
+  grown?: Record<string, number>;
   objects?: string[];
   friendSlots?: number;
   objectSlots?: number;
@@ -86,7 +88,7 @@ interface Props {
 type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor | null } | null;
 
 export function LoadoutBar(props: Props) {
-  const { friends = [], objects = [], friendSlots = MAX_FRIENDS, objectSlots = BASE.objects.slots, onMoveFriend, onMoveObject, objectWhy, onUseObject, useLabel = 'Use on this post' } = props;
+  const { friends = [], grown = {}, objects = [], friendSlots = MAX_FRIENDS, objectSlots = BASE.objects.slots, onMoveFriend, onMoveObject, objectWhy, onUseObject, useLabel = 'Use on this post' } = props;
   const { width: W } = useWindowDimensions();
   const myFriends = friends.filter((id) => FRIEND_MAP[id]).slice(0, friendSlots);
   const myObjects = objects.filter((id) => OBJECT_MAP[id]).slice(0, objectSlots);
@@ -143,7 +145,7 @@ export function LoadoutBar(props: Props) {
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
       <Popover anchor={open && (f || o) ? open.anchor ?? fallback : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip bare id={f.id} title={friendHandle(f)} text={friendText(f)} testID={`friend-info-${f.id}`} />}
+        {f && <ItemTip bare id={f.id} title={friendHandle(f)} text={friendText(f, grown)} testID={`friend-info-${f.id}`} />}
         {o && open && (
           <ItemTip bare id={o.id} title={objectLabel(o)} text={objectText(o)} testID={`object-info-${o.id}`}>
             {onUseObject &&
@@ -159,7 +161,7 @@ export function LoadoutBar(props: Props) {
                   }}
                   testID={`use-object-${open.i}`}
                 >
-                  <Text style={styles.useText}>{useLabel}</Text>
+                  <Text style={styles.useText}>{needsNoPost(o.gives) ? 'Use' : useLabel}</Text>
                 </Pressable>
               ))}
           </ItemTip>

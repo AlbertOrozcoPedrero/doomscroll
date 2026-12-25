@@ -30,7 +30,7 @@ import { Face } from './GirlFace';
 import { ItemPic } from './ItemPic';
 import { ItemTip, LoadoutBar } from './LoadoutBar';
 import { giftGirl, giftUnread } from '../game/giftShop';
-import { buyObjectPackWhy, objectPackCost, packSize } from '../game/objectPack';
+import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize } from '../game/objectPack';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -131,19 +131,20 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
   );
 }
 
-/** An object pack on offer: a foil packet (not an object: it never goes to your bar), "1/3" and Open */
+/** A pack on offer: a foil packet in its kind's colours (not an object: it never goes to your bar), "1/3" and Open */
 function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; onOpen: (id: string) => void }) {
   const o = save.shop!.objectPacks!.find((x) => x.id === offerId)!;
   const s = packSize(o.size, runBalance(save));
   const why = buyObjectPackWhy(save, o.id);
+  const kind = PACK_KINDS[packKind(o)];
   return (
-    <LinearGradient colors={['#ffe08a', '#ff7eb3', '#9d7bff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.packCard]} testID={`object-pack-offer-${o.size}`}>
+    <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.packCard]} testID={`object-pack-offer-${o.size}`}>
       <View style={styles.packTear} />
-      <Text style={styles.packWord}>OBJECT PACK</Text>
+      <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
       <Text style={styles.packCount}>{s.picks}/{s.objects}</Text>
-      <Text style={styles.packLine}>Use {s.picks} of {s.objects} objects on posts from your feed</Text>
+      <Text style={styles.packLine}>{packKind(o) === 'hands' ? `Pick ${s.picks} of ${s.objects} kinds of hand to level up` : `Use ${s.picks} of ${s.objects} objects ${kind.on}`}</Text>
       <View style={{ flex: 1 }} />
-      <Pressable onPress={() => !why && onOpen(o.id)} style={[styles.cardBtn, styles.packBtn, !!why && { opacity: 0.45 }]} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the object pack, ${s.picks} of ${s.objects}`}>
+      <Pressable onPress={() => !why && onOpen(o.id)} style={[styles.cardBtn, styles.packBtn, !!why && { opacity: 0.45 }]} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
         <Text style={styles.packBtnText}>Open · </Text>
         <Clout size={14} />
         <Text style={styles.packBtnText}>{objectPackCost(save, o.size)}</Text>
@@ -196,6 +197,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         </View>
         <LoadoutBar
           friends={save.friends}
+          grown={save.grown}
           objects={myObjects}
           friendSlots={b.friends.slots}
           objectSlots={b.objects.slots}
@@ -326,7 +328,7 @@ const styles = StyleSheet.create({
   // an object pack: a foil packet, its own shape and colours
   packCard: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' },
   packTear: { position: 'absolute', top: 6, left: 0, right: 0, height: 4, borderTopWidth: 4, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.8)' },
-  packWord: { color: '#2a1650', fontWeight: '800', fontSize: 11, letterSpacing: 1.5, marginTop: 8 },
+  packWord: { textAlign: 'center', color: '#2a1650', fontWeight: '800', fontSize: 11, letterSpacing: 1.5, marginTop: 8 },
   packCount: { color: '#2a1650', fontWeight: '900', fontSize: 44, marginTop: 4 },
   packLine: { color: '#2a1650', fontWeight: '700', fontSize: 12, textAlign: 'center', lineHeight: 16 },
   packBtn: { flexDirection: 'row', gap: 2, backgroundColor: '#2a1650' },

@@ -8,7 +8,7 @@
  * box, weighted by rarity like the Friends stage.
  */
 import { runBalance } from './locations';
-import { FRIEND_MAP, FRIENDS } from './friends';
+import { FRIEND_MAP, FRIENDS, isLayerFriend } from './friends';
 import { roundPrice } from './balance';
 import { rngFor, weightedPick } from './rng';
 import { GiftState, SaveData, TypeId } from './types';
@@ -43,7 +43,7 @@ export function rollGift(save: SaveData): GiftState {
   const rng = rngFor(save.seed, 'gift', save.day);
   const girl = giftGirl(save);
   // her category's own friend, and every effect that isn't another category's
-  const pool = FRIENDS.filter((f) => b.friends.weight[f.rarity] > 0 && (f.target.kind !== 'type' || f.target.id === girl.category));
+  const pool = FRIENDS.filter((f) => isLayerFriend(f) && b.friends.weight[f.rarity] > 0 && (f.target.kind !== 'type' || f.target.id === girl.category));
   const boxes = [];
   while (boxes.length < b.gift.boxes && pool.length) {
     const f = weightedPick(rng, pool, pool.map((p) => b.friends.weight[p.rarity]));

@@ -30,7 +30,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, potNow, projectedTotal, skipsBlocked, skipsLeft, undecided, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, handFacts, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, undecided, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -41,6 +41,7 @@ import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
 import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
 import { OBJECT_MAP } from '../game/objects';
+import { runUseWhy } from '../game/objectUse';
 import { GradientButton } from '../components/FriendShop';
 import { cashOutCue } from '../game/voiceCues';
 
@@ -430,8 +431,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const upcoming = night.posts[night.index + 1];
   const counts = useMemo(
     // likes left: the places still open in tonight's hands (an Ad in your hand takes one too)
-    () => ({ likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: ctx.b.start.saves - (night.saved?.length ?? 0), saved: night.saved?.length ?? 0, noSave: !!night.exLikes }),
-    [night.handsLeft, night.pot, night.saved, night.exLikes, ctx],
+    () => ({ likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, noSave: !!night.exLikes }),
+    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.exLikes, ctx],
   );
   const skips = { left: skipsLeft(ctx, night), forced: night.exLikes ? { by: 'ex' as const, n: night.exLikes } : skipsBlocked(night) ? { by: 'ragebait' as const, n: Math.min(ctx.b.badPosts.rageBaitPosts, night.rageUntil! - night.seenCount + 1) } : undefined };
   // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
@@ -529,7 +530,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   }, [night.posts]);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
   // why each of your objects can't be used on the post on screen (null = it can): it replays the post, so once per change
-  const objectWhys = useMemo(() => Object.fromEntries([...new Set(save.objects ?? [])].map((id) => [id, applyObjectWhy(ctx, night, id)])), [save.objects, ctx, night]);
+  const objectWhys = useMemo(() => Object.fromEntries([...new Set(save.objects ?? [])].map((id) => [id, applyObjectWhy(ctx, night, id) ?? (OBJECT_MAP[id] ? runUseWhy(save, OBJECT_MAP[id].gives, true) : null)])), [save, ctx, night]);
+  // what your growing friends are at, tonight's growth in
+  const grown = useMemo(() => handFacts(ctx, night).grown, [ctx, night]);
   // hands at the night's end play before the summary: the outro waits for the queue
   // (a ref: the stage may call an old copy of this callback; it must see the queue as it is now)
   const handQLen = useRef(0);
@@ -656,6 +659,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             night={night}
             skips={skips}
             friends={save.friends}
+            grown={grown}
             objects={save.objects ?? []}
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={(i) => void applyObjectNow(i)}

@@ -111,6 +111,8 @@ export interface DeckCard {
    * <girl>-<n>: artIds.generated). None: a plain post, a new picture from tonight's pile every time.
    */
   pic?: string;
+  /** Extra dopamine it gives for the rest of the run (an object: glow-up) */
+  bonus?: number;
 }
 
 /**
@@ -146,6 +148,8 @@ export interface Post {
   slot?: number;
   /** It's in your saves */
   saved?: boolean;
+  /** You brought it back from your saves */
+  fromSaves?: boolean;
   /** You scrolled past it */
   skipped?: boolean;
   /** its Seen: the chips it adds to its hand (an ad's is negative: it costs right away) */
@@ -230,16 +234,21 @@ export interface PackOffer {
 }
 /** An object pack's size: use 1 of 3 objects, 1 of 5 or 2 of 5 (balance `objects.packs.sizes`) */
 export type ObjectPackSize = '1of3' | '1of5' | '2of5';
+/** objects: like the shop's row · hands: a level for a kind of hand · dark: strong, found nowhere else (objectPack.ts) */
+export type ObjectPackKind = 'objects' | 'hands' | 'dark';
 /** An object pack for sale in the "Amazin' offer" row (objectPack.ts) */
 export interface ObjectPackOffer {
   id: string;
   size: ObjectPackSize;
+  /** (none: objects) */
+  kind?: ObjectPackKind;
   sold: boolean;
 }
 /** An object pack you opened: its objects and the posts it drew, until you've used its picks or skipped */
 export interface OpenObjectPack {
   id: string;
   size: ObjectPackSize;
+  kind?: ObjectPackKind;
   /** objects.ts ids, in the order shown */
   objects: string[];
   /** the deck cards drawn from your feed (their ids), in the order shown */
@@ -344,12 +353,16 @@ export interface SaveData {
   location?: import('./locations').LocationId;
   /** Your friends (friends.ts ids, their aliases), in bar order: the order they score in */
   friends: string[];
+  /** How often each growing friend grew (friends.ts `grows`), by its id */
+  grown?: Record<string, number>;
+  /** Levels each kind of hand has gained (0 or missing: none) */
+  handLevels?: Partial<Record<import('./hands').HandId, number>>;
   /** Your objects (objects.ts ids): one use each, at night, on the post on screen. Missing on older saves = none */
   objects?: string[];
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
-  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; total: number };
+  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; friends?: number; total: number };
   lifetimeDopamine: number;
   upgrades: Upgrades;
   /** Category upgrade levels: bonus 🧠 when a post of that category is SEEN */
@@ -442,8 +455,10 @@ export interface NightState {
   filterClout?: number;
   /** The hand you're filling (hands.ts): the posts liked since the last one scored; and the hands scored so far */
   pot?: Pot;
-  /** The posts you saved for later (balance.start.saves at most) */
+  /** The posts you saved for later */
   saved?: Post[];
+  /** How many saves you've used tonight (balance.start.saves in all: bringing one back doesn't give it back) */
+  savesUsed?: number;
   /** How many posts were put back into the feed (they aren't deals of the deck) */
   putBack?: number;
   /** Posts you scrolled past */
@@ -453,6 +468,10 @@ export interface NightState {
   rageUntil?: number;
   /** Your ex: how many posts you still must like (no saving, no scrolling past) */
   exLikes?: number;
+  /** How often each growing friend grew tonight (kept when the night is banked) */
+  grown?: Record<string, number>;
+  /** Deck cards objects made tonight: they join your feed when the night ends (tonight's order stays) */
+  added?: DeckCard[];
   /** Deck cards an object deleted tonight: they leave your feed when the night ends (tonight's order stays) */
   deleted?: string[];
   /** Deck cards whose filter wore off tonight (Gold Hour): they lose it when the night ends */
@@ -505,6 +524,10 @@ export interface NightResult {
   handsLeft?: number;
   /** Clout filters gave tonight (Sparkle) */
   filterClout?: number;
+  /** Clout your friends pay for the night */
+  friendClout?: number;
+  /** How often each growing friend grew tonight */
+  grown?: Record<string, number>;
 }
 
 /** A rolled Play / Lose effect: what it does and how it reads */

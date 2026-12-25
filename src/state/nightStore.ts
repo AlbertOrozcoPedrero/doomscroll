@@ -30,6 +30,7 @@ import {
   applyObjectWhy,
 } from '../game/engine';
 import { addObject, OBJECT_MAP, objectForSkip, objectLabel, removeObject } from '../game/objects';
+import { runUse, runUseWhy, useResult } from '../game/objectUse';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
@@ -320,6 +321,17 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (s.phase !== 'playing' || s.overlay) return false;
         const id = (s.save.objects ?? [])[index];
         if (!id || applyObjectWhy(s.ctx, s.night, id)) return false;
+        const g = OBJECT_MAP[id].gives;
+        if (g.kind === 'level' || g.kind === 'run') {
+          // it works on your run, not on the post
+          if (runUseWhy(s.save, g, true)) return false;
+          const without = removeObject(s.save, index);
+          const got = useResult(without, runUse(without, g, 'night', s.night.index, id));
+          editSave((sv) => runUse(removeObject(sv, index), g, 'night', s.night.index, id));
+          if (got) fx({ type: 'float', amount: 0, text: got });
+          fx({ type: 'haptic', kind: 'success' });
+          return true;
+        }
         const r = act((n, ctx) => applyObject(ctx, n, id));
         if (!r) return false;
         editSave((sv) => removeObject(sv, index));
