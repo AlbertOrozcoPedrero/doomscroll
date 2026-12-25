@@ -10,7 +10,7 @@
  */
 import { runBalance } from './locations';
 import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, sellFriend } from './friends';
-import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellObject } from './objects';
+import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellObject, objectOdds } from './objects';
 import { roundPrice } from './balance';
 import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
@@ -37,7 +37,7 @@ export function rollObjectOffers(save: SaveData, sets = 0): ObjectOffer[] {
   const pool = LOOSE_OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
   const out: ObjectOffer[] = [];
   while (out.length < b.objects.offers && pool.length) {
-    const o = weightedPick(rng, pool, pool.map((p) => b.objects.weight[p.tier]));
+    const o = weightedPick(rng, pool, pool.map((p) => objectOdds(p, b)));
     pool.splice(pool.indexOf(o), 1);
     out.push({ id: `ob${save.day}-${sets}-${out.length}`, object: o.id, sold: false });
   }

@@ -93,7 +93,7 @@ export interface FriendDef {
 // ——— the roster ———
 
 /** `layered` friends need this many posts with a layer in the feed */
-export const LAYERED = 12;
+export const LAYERED = 10;
 
 /** The words aliases use for a target (the player's words: Hyped, not the 'rare' id) */
 const ALIAS_WORD: Record<string, string> = { rare: 'hyped', twoPair: 'twopair', any: 'rarity' };
@@ -104,10 +104,10 @@ function friend(emoji: string, rarity: FriendRarity, target: FriendTarget, side:
 }
 
 /**
- * A +dopamine friend (Common) and a +Rush friend (Uncommon) for the same posts: +15 and +3, or more for posts that are
+ * A +dopamine friend (Common) and a +Rush friend (Uncommon) for the same posts: +15 and +4, or more for posts that are
  * harder to collect
  */
-const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string, dopamine = 15, rush = 3): FriendDef[] => [
+const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string, dopamine = 15, rush = 4): FriendDef[] => [
   friend(chipsEmoji, 'common', target, 'seen', { add: dopamine }),
   friend(multEmoji, 'uncommon', target, 'like', { add: rush }),
 ];
@@ -115,8 +115,8 @@ const pair = (target: FriendTarget, chipsEmoji: string, multEmoji: string, dopam
 const hand = (emoji: string, rarity: FriendRarity, id: HandHas, side: FriendDef['side'], effect: { add?: number; x?: number }) => friend(emoji, rarity, { kind: 'hand', id }, side, effect);
 const per = (emoji: string, rarity: FriendRarity, id: NightCount, side: FriendDef['side'], add: number) => friend(emoji, rarity, { kind: 'night', id }, side, { add });
 const rule = (emoji: string, rarity: FriendRarity, id: FriendRule, add?: number): FriendDef => ({ id: `rule.${id}${add ? `.${add}` : ''}`, emoji, rarity, target: { kind: 'rule', id }, side: 'like', ...(add ? { add } : {}) });
-/** It grows: +`add` dopamine for good each time a hand that has `grows` scores */
-const grower = (emoji: string, rarity: FriendRarity, grows: HandHas, add: number): FriendDef => ({ ...per(emoji, rarity, 'grown', 'seen', add), id: `${ALIAS_WORD[grows] ?? grows}.grow.${add}`, grows });
+/** It grows: +`add` dopamine (or Rush) for good each time a hand that has `grows` scores */
+const grower = (emoji: string, rarity: FriendRarity, grows: 'triple' | 'full', add: number, side: FriendDef['side'] = 'seen'): FriendDef => ({ ...per(emoji, rarity, 'grown', side, add), id: `${grows}.grow.${side === 'like' ? 'like.' : ''}${add}`, grows });
 
 /** Every friend in the game, in collection order */
 export const FRIENDS: FriendDef[] = [
@@ -128,37 +128,37 @@ export const FRIENDS: FriendDef[] = [
   // filters
   ...pair({ kind: 'filter', id: 'bw' }, '🎞️', '🖤'),
   ...pair({ kind: 'filter', id: 'sparkle' }, '✨', '💎'),
-  ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇', 20, 4),
+  ...pair({ kind: 'filter', id: 'goldhour' }, '🌅', '🌇', 20, 6),
   // rarities (editions)
-  ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️', 20, 4),
-  ...pair({ kind: 'rarity', id: 'trending' }, '📈', '🚀', 30, 6),
-  ...pair({ kind: 'rarity', id: 'viral' }, '🔥', '🌋', 40, 8),
+  ...pair({ kind: 'rarity', id: 'rare' }, '⚡', '🌩️', 20, 6),
+  ...pair({ kind: 'rarity', id: 'trending' }, '📈', '🚀', 30, 8),
+  ...pair({ kind: 'rarity', id: 'viral' }, '🔥', '🌋', 40, 12),
   // hashtags (seals)
-  ...pair({ kind: 'seal', id: 'relatable' }, '🔂', '🔁', 25, 5),
+  ...pair({ kind: 'seal', id: 'relatable' }, '🔂', '🔁', 25, 6),
   ...pair({ kind: 'seal', id: 'motivation' }, '💰', '💸'),
-  ...pair({ kind: 'seal', id: 'duet' }, '👯', '🎤', 30, 6),
+  ...pair({ kind: 'seal', id: 'duet' }, '👯', '🎤', 30, 9),
   // hands
   hand('👟', 'common', 'twoPair', 'seen', { add: 15 }),
-  hand('🧦', 'uncommon', 'twoPair', 'like', { add: 2 }),
+  hand('🧦', 'uncommon', 'twoPair', 'like', { add: 3 }),
   hand('🎲', 'common', 'triple', 'seen', { add: 8 }),
   hand('🍀', 'uncommon', 'triple', 'like', { add: 2 }),
-  hand('🏠', 'uncommon', 'full', 'like', { add: 3 }),
+  hand('🏠', 'uncommon', 'full', 'like', { add: 4 }),
   hand('🃏', 'rare', 'four', 'like', { x: 1.5 }),
   hand('🖐️', 'rare', 'five', 'like', { x: 2 }),
-  hand('🌈', 'uncommon', 'rainbow', 'like', { add: 6 }),
+  hand('🌈', 'uncommon', 'rainbow', 'like', { add: 8 }),
   hand('🌙', 'uncommon', 'last', 'like', { x: 2 }),
-  hand('🥱', 'uncommon', 'noskips', 'like', { add: 4 }),
+  hand('🥱', 'uncommon', 'noskips', 'like', { x: 2 }),
   hand('🖼️', 'rare', 'layered', 'like', { x: 1.5 }),
-  grower('🌱', 'uncommon', 'triple', 1),
-  grower('🪴', 'uncommon', 'twoPair', 2),
+  grower('🌱', 'uncommon', 'triple', 2),
+  grower('🪴', 'rare', 'full', 1, 'like'),
   // the night
   per('⏭️', 'common', 'skips', 'seen', 1),
   per('🤡', 'common', 'bad', 'seen', 3),
   per('🧹', 'uncommon', 'thin', 'like', 1),
   per('🏦', 'uncommon', 'clout', 'seen', 2),
-  friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 20 }),
+  friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
   // rules
-  rule('📌', 'common', 'saves', 1),
+  rule('📌', 'common', 'saves', 2),
   rule('🏃', 'common', 'skips', 4),
   rule('🙌', 'uncommon', 'hands', 1),
   rule('🪙', 'uncommon', 'pay', 3),
@@ -166,7 +166,7 @@ export const FRIENDS: FriendDef[] = [
   rule('🎬', 'rare', 'again'),
   rule('🪞', 'rare', 'copy'),
   // legends (never in the shop's row: only from find.legend)
-  friend('💫', 'legend', { kind: 'post', id: 'any' }, 'like', { x: 2 }),
+  friend('💫', 'legend', { kind: 'post', id: 'any' }, 'like', { x: 1.5 }),
   friend('🗝️', 'legend', { kind: 'post', id: 'saved' }, 'like', { x: 2.5 }),
 ];
 /** Works on posts of one category or layer (what a gift can hold, and an object can make more of) */
@@ -221,7 +221,7 @@ const COUNT_TEXT: Record<NightCount, string> = {
 function ruleText(f: FriendDef, r: FriendRule): string {
   switch (r) {
     case 'saves':
-      return `+${f.add} save every night`;
+      return `+${f.add} saves every night`;
     case 'skips':
       return `+${f.add} skips every night`;
     case 'hands':
@@ -242,7 +242,7 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
   f.target.kind === 'rule'
     ? ruleText(f, f.target.id)
     : f.grows
-      ? `Grows +${f.add} dopamine for good each time a hand with a ${f.grows === 'twoPair' ? 'Two pair' : 'Triple'} scores${grown ? ` (now +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
+      ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Full' : 'hand with a Triple'} scores${grown ? ` (now +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
       : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
 
 // ——— scoring ———

@@ -1,5 +1,5 @@
 import { FriendDef, friendsOf, giftFriends, HandFacts, handHas, nightClout, runFacts, withCopies, withRules } from './friends';
-import { giveTo, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas } from './objects';
+import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas } from './objects';
 import { copyCard } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
@@ -603,7 +603,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   let deck = night.deck;
   const old = deck?.find((c) => c.id === was.card);
   if (deck && old) {
-    const card = keepPic(old, giveTo(o.gives, old), was.pic);
+    const card = keepPic(old, giveCard(o.gives, old, ctx.b), was.pic);
     deck = deck.map((c) => (c.id === old.id ? card : c));
     if (card.type !== old.type) {
       // a new category: it gets a picture of it (postArt.ts restickDeck), and it's dealt again as one of that category
@@ -645,7 +645,7 @@ function typeAhead(ctx: Ctx, night: NightState, g: Extract<ObjectGives, { kind: 
     if (!card) continue;
     left--;
     const before = n.deck!;
-    const deck = restickDeck(before, before.map((c) => (c.id === card.id ? giveTo(g, c) : c)), n.art ?? planNightArt(n.seed));
+    const deck = restickDeck(before, before.map((c) => (c.id === card.id ? giveCard(g, c, ctx.b) : c)), n.art ?? planNightArt(n.seed));
     n = { ...n, deck };
     n = { ...n, posts: n.posts.map((x, i) => (i === j ? feedPost(ctx, n, x.index, x.slot) : x)) };
   }

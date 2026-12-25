@@ -6,7 +6,11 @@
  *   npx tsx scripts/balance-lab.ts builds  --seeds=200     what to build (a category, each filter, rarity, hashtag)
  *   npx tsx scripts/balance-lab.ts friends --seeds=200     what one friend is worth: the expert starts with it
  *   npx tsx scripts/balance-lab.ts layers  --seeds=200     what a layer is worth: the expert starts with 4 posts that have it
+ *   npx tsx scripts/balance-lab.ts people | habits | plans  how real people play · shopping habits · plans around the hand and night friends
+ *   npx tsx scripts/balance-lab.ts value --seeds=28        what each friend, object and pack gives for its price
+ *   npx tsx scripts/balance-lab.ts items --name=a,b,c      (plays nothing) friends and buys over saved results: taken when seen, kept, won
  *   npx tsx scripts/balance-lab.ts power --seeds=28        how much each friend and object adds to a night (quick, precise)
+ *   npx tsx scripts/balance-lab.ts all --bots=…             any of the bots above together
  *   … --bots=planner,careful       only these
  *   … --set='{"balance":{"editions":{"hypedChips":15}},"friends":{"pets.seen.4":{"add":3}},"objects":{"make.bw":{"tier":"uncommon"}}}'
  *   … --name=try1                  saved as reports/sim/lab/<name>.json, to compare: --vs=<name>
@@ -22,7 +26,7 @@ import os from 'os';
 import path from 'path';
 import type { RunRecord, SimParams } from '../src/game/sim/core';
 
-interface Job { row: string; bot: string; seeds: number[]; params: Partial<SimParams>; power?: boolean }
+interface Job { row: string; bot: string; seeds: number[]; params: Partial<SimParams>; power?: boolean; value?: boolean }
 interface Tweaks { balance?: object; friends?: Record<string, object>; objects?: Record<string, object> }
 /** What a run boils down to */
 interface Mini { seed: number; won: boolean; survived: number; m: (number | null)[]; friends: string[]; layers: Record<string, number>; bought: string[]; shown: string[]; sold: string[]; clout: number[]; kinds: Record<string, number>; posts: number; skipped: number; putBack: number; boss: Record<string, [number, number]>; diedOn: number | null }
@@ -75,7 +79,7 @@ async function worker() {
   await tweak(JSON.parse(process.env.LAB_SET || '{}'));
   const { simulateRun } = await import('../src/game/sim/core');
   const { BOT_MAP } = await import('../src/game/sim/bots');
-  const { power } = await import('../src/game/sim/bots');
+  const { power, valueFor } = await import('../src/game/sim/bots');
   const { FRIENDS } = await import('../src/game/friends');
   const { OBJECTS } = await import('../src/game/objects');
   const { maxPosts } = await import('../src/game/objectPack');
@@ -91,7 +95,8 @@ async function worker() {
         ...OBJECTS.filter((o) => maxPosts(o, getBalance('normal')) > 0).flatMap((o) => [[o.id, power(s, { gives: o.gives, n: 1 })], ...(maxPosts(o, getBalance('normal')) > 1 ? [[`${o.id} (pack)`, power(s, { gives: o.gives, n: maxPosts(o, getBalance('normal')) })]] : [])]),
       ]),
     }));
-  process.on('message', (j: Job) => process.send!({ row: j.row, runs: j.seeds.flatMap((s): unknown[] => (j.power ? boardsOf(s, j) : [mini(simulateRun(s, BOT_MAP[j.bot], j.params))])) }));
+  const valueOf = (seed: number, j: Job) => (simulateRun(seed, BOT_MAP[j.bot], { ...j.params, boards: POWER_DAYS }).boards ?? []).map((s) => ({ day: s.day, add: Object.fromEntries(Object.entries(valueFor(s, 22 - s.day)).map(([k, v]) => [k, v / 100])) }));
+  process.on('message', (j: Job) => process.send!({ row: j.row, runs: j.seeds.flatMap((s): unknown[] => (j.value ? valueOf(s, j) : j.power ? boardsOf(s, j) : [mini(simulateRun(s, BOT_MAP[j.bot], j.params))])) }));
   process.send!('ready');
 }
 
@@ -126,7 +131,7 @@ async function main() {
   const t0 = Date.now();
   await tweak(JSON.parse(arg('set', '{}')));
   const { OLD_SHOP } = await import('../src/game/sim/core');
-  const { SKILL_BOTS, THEME_BOTS } = await import('../src/game/sim/bots');
+  const { SKILL_BOTS, THEME_BOTS, PEOPLE_BOTS, HABIT_BOTS, PLAN_BOTS } = await import('../src/game/sim/bots');
   const { FRIENDS } = await import('../src/game/friends');
   const { OBJECTS } = await import('../src/game/objects');
   const isPost = (o: (typeof OBJECTS)[number]) => ['type', 'filter', 'rarity', 'seal', 'bonus', 'copy', 'delete'].includes(o.gives.kind);
@@ -134,22 +139,41 @@ async function main() {
   const base = { difficulty: arg('difficulty', 'normal') as SimParams['difficulty'], off: [...OLD_SHOP, ...(arg('off') ? arg('off').split(',') : [])] as SimParams['off'] };
   const rows: { row: string; bot: string; params: Partial<SimParams> }[] =
     exp === 'skills' ? SKILL_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
+    : exp === 'people' || exp === 'habits' || exp === 'plans' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))
+    : exp === 'all' ? [...SKILL_BOTS, ...PEOPLE_BOTS, ...HABIT_BOTS, ...PLAN_BOTS, ...THEME_BOTS].map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'builds' ? THEME_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'friends' ? [{ row: 'nothing', bot: 'planner', params: base }, { row: '+5 clout', bot: 'planner', params: { ...base, give: { clout: 5 } } }, ...FRIENDS.map((f) => ({ row: f.id, bot: 'planner', params: { ...base, give: { friends: [f.id] } } }))]
     : exp === 'layers' ? [{ row: 'nothing', bot: 'planner', params: base }, ...OBJECTS.filter(isPost).map((o) => ({ row: o.id, bot: 'planner', params: { ...base, give: { posts: [{ gives: o.gives, n: 4 }] } } }))]
     : [];
-  if (exp === 'power') {
+  if (exp === 'items') {
+    const runs = arg('name').split(',').flatMap((f) => Object.entries(JSON.parse(fs.readFileSync(`reports/sim/lab/${f}.json`, 'utf8')).rows as Record<string, Mini[]>).filter(([k]) => k !== 'random' && k !== 'casual' && !k.startsWith('h.')).flatMap(([, rs]) => rs));
+    const t: Record<string, { seen: number; took: number; end: number; won: number; far: number; sold: number }> = {};
+    const of = (k: string) => (t[k] ??= { seen: 0, took: 0, end: 0, won: 0, far: 0, sold: 0 });
+    // (kept and won: only runs that got to the last week, so a friend isn't blamed for an early loss)
+    const late = runs.filter((r) => r.survived >= 14);
+    for (const r of runs) {
+      const bought = new Set(r.bought.map((x) => x.split(':')[1]));
+      for (const x of new Set(r.shown.map((y) => y.split(':')[1]))) { of(x).seen++; if (bought.has(x)) of(x).took++; }
+      for (const f of new Set(r.sold)) of(f).sold++;
+    }
+    for (const r of late) for (const f of r.friends) { of(f).far++; if (r.won) of(f).won++; }
+    const w = mean(late.map((r) => +r.won));
+    console.log(`${runs.length} runs (${late.length} got to the last week, ${pct(w)} of those won)\n${'item'.padEnd(22)} taken when seen | sold again | in the bar in the last week | won of those`);
+    for (const [k, x] of Object.entries(t).sort((a, z) => z[1].took / Math.max(1, z[1].seen) - a[1].took / Math.max(1, a[1].seen))) console.log(`${k.padEnd(22)} ${pct(x.took / Math.max(1, x.seen)).padStart(5)} | ${(x.took ? pct(x.sold / x.took) : '–').padStart(5)} | ${pct(x.far / Math.max(1, late.length)).padStart(5)} | ${x.far >= 8 ? pct(x.won / x.far).padStart(5) : '    –'}`);
+    return;
+  }
+  if (exp === 'power' || exp === 'value') {
     const jobs: Job[] = [];
-    for (let i = 0; i < seeds.length; i += 1) jobs.push({ row: 'power', bot: arg('bots', 'planner'), seeds: [seeds[i]], params: base, power: true });
+    for (let i = 0; i < seeds.length; i += 1) jobs.push({ row: 'power', bot: arg('bots', 'planner'), seeds: [seeds[i]], params: base, ...(exp === 'value' ? { value: true } : { power: true }) });
     const boards = (await runJobs(jobs)).get('power') as unknown as { day: number; add: Record<string, number> }[];
     const at = (d: number, k: string) => boards.filter((x) => x.day === d && k in x.add).map((x) => x.add[k]);
     const keys = [...new Set(boards.flatMap((x) => Object.keys(x.add)))];
     const cell = (d: number, k: string) => { const xs = at(d, k); return xs.length < 3 ? '     –      ' : `${(mean(xs) * 100).toFixed(1).padStart(5)} (${(quant(xs, 0.9) * 100).toFixed(0).padStart(3)})`; };
-    console.log(`${seeds.length} runs, ${((Date.now() - t0) / 1000).toFixed(0)}s. % added to a night, mean (best tenth), on the expert's boards before night ${POWER_DAYS.join(', ')}\n`);
+    console.log(`${seeds.length} runs, ${((Date.now() - t0) / 1000).toFixed(0)}s. ${exp === 'value' ? '% of a night added, per clout paid' : '% added to a night'}, mean (best tenth), on the bot's boards before night ${POWER_DAYS.join(', ')}\n`);
     for (const k of keys.sort((a, z) => mean(at(8, z)) - mean(at(8, a)))) console.log(`${k.padEnd(28)} ${POWER_DAYS.map((d) => cell(d, k)).join('   ')}`);
     return;
   }
-  if (!rows.length) return console.log('Which one? skills, builds, friends or layers');
+  if (!rows.length) return console.log('Which one? skills, people, habits, builds, plans, friends, layers, power, value or items');
   const picked = rows.filter((r) => !only || r.row === 'nothing' || only.includes(r.row));
   const jobs: Job[] = [];
   for (let i = 0; i < seeds.length; i += 5) for (const r of picked) jobs.push({ ...r, seeds: seeds.slice(i, i + 5) });
@@ -172,7 +196,7 @@ async function main() {
     console.log(`${row.padEnd(20)} ${pct(mean(rs.map((r) => +r.won))).padStart(4)}  ${mean(rs.map((r) => r.survived)).toFixed(1).padStart(5)} ${wk(0)} ${wk(1)} ${wk(2)}                        ${mean(rs.map((r) => r.posts)).toFixed(0).padStart(3)}  ${mean(rs.map((r) => r.skipped)).toFixed(1)}  ${mean(rs.map((r) => r.putBack)).toFixed(1)} | ${k}${diff}`);
   }
   // what the runs were made of: the friends they ended with, and how many posts had each layer
-  if (exp === 'skills' || exp === 'builds')
+  if (exp !== 'friends' && exp !== 'layers')
     for (const [row, rs] of out) {
       const n: Record<string, number> = {};
       for (const f of rs.flatMap((r) => r.friends)) n[f] = (n[f] ?? 0) + 1 / rs.length;

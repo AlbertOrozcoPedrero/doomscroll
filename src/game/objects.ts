@@ -25,7 +25,7 @@ import { Balance, BASE } from './balance';
 import { filterLabel, SEALS } from './deck';
 import { HAND_IDS, HAND_NAMES, HandId } from './hands';
 import { rngFor } from './rng';
-import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import { DeckCard, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
 /** A category a post can be turned into (not ads) */
 export type SuitId = Exclude<TypeId, 'ads'>;
@@ -64,6 +64,8 @@ export interface ObjectDef {
   emoji: string;
   tier: ObjectTier;
   gives: ObjectGives;
+  /** how likely it is next to others of its tier (default 1) */
+  odds?: number;
   only?: PackOnly;
 }
 /** What a post can get (it stays on it) */
@@ -95,7 +97,7 @@ export const OBJECTS: ObjectDef[] = [
   object('🏷️', 'uncommon', { kind: 'seal', id: 'motivation' }),
   object('🎧', 'uncommon', { kind: 'seal', id: 'duet' }),
   // filters
-  object('📷', 'common', { kind: 'filter', id: 'bw' }),
+  object('📷', 'uncommon', { kind: 'filter', id: 'bw' }),
   object('🪩', 'common', { kind: 'filter', id: 'sparkle' }),
   object('🔆', 'uncommon', { kind: 'filter', id: 'goldhour' }),
   // categories (Balatro's suit Tarots)
@@ -110,7 +112,7 @@ export const OBJECTS: ObjectDef[] = [
   other('copy.1', '🖨️', 'uncommon', { kind: 'copy', id: 1 }),
   // for your run
   other('level.two', '📈', 'uncommon', { kind: 'level', id: 'two' }),
-  other('double.clout', '💳', 'common', { kind: 'run', id: 'clout' }),
+  other('double.clout', '💳', 'uncommon', { kind: 'run', id: 'clout' }),
   other('find.objects', '🎁', 'common', { kind: 'run', id: 'objects' }),
   other('find.friend', '💌', 'uncommon', { kind: 'run', id: 'friend' }),
   // hands packs: one per kind of hand
@@ -121,11 +123,15 @@ export const OBJECTS: ObjectDef[] = [
   other('mix.one', '🫠', 'common', { kind: 'pack', id: 'mix' }, 'dark'),
   other('swap.3', '🃏', 'common', { kind: 'pack', id: 'swap' }, 'dark'),
   other('find.rare', '🕶️', 'common', { kind: 'run', id: 'rare' }, 'dark'),
-  other('level.all', '🌌', 'rare', { kind: 'level', id: 'all' }, 'dark'),
-  other('find.legend', '🔮', 'rare', { kind: 'run', id: 'legend' }, 'dark'),
+  // (the jackpots)
+  { ...other('level.all', '🌌', 'rare', { kind: 'level', id: 'all' }, 'dark'), odds: 0.15 },
+  { ...other('find.legend', '🔮', 'rare', { kind: 'run', id: 'legend' }, 'dark'), odds: 0.15 },
 ];
 /** The objects the shop's row, a #duet and a plain object pack can give */
 export const LOOSE_OBJECTS: ObjectDef[] = OBJECTS.filter((o) => !o.only);
+
+/** How often it turns up when objects are drawn */
+export const objectOdds = (o: ObjectDef, b: Balance) => b.objects.weight[o.tier] * (o.odds ?? 1);
 
 export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
 
@@ -188,7 +194,7 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
     case 'filter':
       return `The post on screen gets the ${givesText(o.gives)} filter`;
     case 'type':
-      return `The post on screen and the next ${b.objects.maxPosts.type - 1} good ones become ${givesText(o.gives)} posts`;
+      return `The post on screen and the next ${b.objects.maxPosts.type - 1} good ones become ${givesText(o.gives)} posts${b.objects.typeBonus ? ` and give +${b.objects.typeBonus} dopamine` : ''}`;
     case 'delete':
       return 'The post on screen leaves your feed after tonight';
     case 'bonus':
@@ -241,6 +247,10 @@ export function giveTo<T extends Effects & { tags?: Post['tags'] }>(g: ObjectGiv
       return p;
   }
 }
+
+/** A deck card with what this gives: as giveTo, and a post that changes category gives more dopamine from then on */
+export const giveCard = (g: ObjectGives, c: DeckCard, b: Balance): DeckCard =>
+  g.kind === 'type' && c.type !== g.id && b.objects.typeBonus ? { ...giveTo(g, c), bonus: (c.bonus ?? 0) + b.objects.typeBonus } : giveTo(g, c);
 
 // ——— the save ———
 

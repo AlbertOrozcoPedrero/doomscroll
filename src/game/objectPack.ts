@@ -26,7 +26,7 @@
  */
 import type { Balance } from './balance';
 import { runBalance } from './locations';
-import { giveTo, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject, runText } from './objects';
+import { giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject, runText, objectOdds } from './objects';
 import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
@@ -97,7 +97,7 @@ export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPack
   const pool = packPool(kind, b);
   const objects: string[] = [];
   while (objects.length < packSize(size, b).objects && pool.length) {
-    const o = weightedPick(rng, pool, pool.map((p) => b.objects.weight[p.tier]));
+    const o = weightedPick(rng, pool, pool.map((p) => objectOdds(p, b)));
     pool.splice(pool.indexOf(o), 1);
     objects.push(o.id);
   }
@@ -200,7 +200,7 @@ function changePosts(save: SaveData, g: ObjectGives, postIds: string[]): { deck:
     return { deck: before.map((c) => (postIds.includes(c.id) ? { ...c, bonus: (c.bonus ?? 0) + more } : c)), changed: before.filter((c) => postIds.includes(c.id)).map((c) => c.id) };
   }
   const changes = (c: DeckCard) => postIds.includes(c.id) && !postHas(g, c);
-  const after = before.map((c) => (changes(c) ? giveTo(g, c) : c));
+  const after = before.map((c) => (changes(c) ? giveCard(g, c, runBalance(save)) : c));
   let deck: DeckCard[];
   if (g.kind === 'type') deck = restickDeck(before, after, art);
   else {
@@ -251,7 +251,7 @@ export function packObjectText(o: ObjectDef, b: Balance): string {
   const g = o.gives;
   switch (g.kind) {
     case 'type':
-      return `The posts become ${givesText(g)} posts, with a new picture`;
+      return `The posts become ${givesText(g)} posts, with a new picture${b.objects.typeBonus ? `, and give +${b.objects.typeBonus} dopamine` : ''}`;
     case 'filter':
       return `The posts get the ${givesText(g)} filter`;
     case 'seal':

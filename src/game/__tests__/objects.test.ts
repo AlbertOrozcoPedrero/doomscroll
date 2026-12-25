@@ -6,7 +6,7 @@ import { applyObject, applyObjectWhy, applyResult, ctxFromSave, Ctx, finishNight
 import { ART_IDS } from '../artIds.generated';
 import { FRIEND_MAP, FRIENDS } from '../friends';
 import { buyObject, buyObjectWhy, newFriendSet, objectCost, rollFriendOffers, rollObjectOffers, sellObjectAt } from '../friendShop';
-import { giveTo, isPostGives, LOOSE_OBJECTS, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
+import { giveCard, isPostGives, LOOSE_OBJECTS, OBJECT_MAP, OBJECTS, ObjectGives, objectSellValue } from '../objects';
 import { runUse, runUseWhy, useResult } from '../objectUse';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
@@ -51,7 +51,7 @@ describe('using an object on the post on screen', () => {
 
     // the same night, with that card holding the effect from the start
     const card = cur(n).card!;
-    const had = makeSave({ deck: save.deck.map((c) => (c.id === card ? (o.gives.kind === 'bonus' ? { ...c, bonus: BASE.objects.bonus } : giveTo(o.gives, c)) : c)) });
+    const had = makeSave({ deck: save.deck.map((c) => (c.id === card ? (o.gives.kind === 'bonus' ? { ...c, bonus: BASE.objects.bonus } : giveCard(o.gives, c, BASE)) : c)) });
     const { n: ref } = playTo(had, n.index, (_, m) => m.index === n.index);
     expect(cur(ref).card).toBe(card);
 

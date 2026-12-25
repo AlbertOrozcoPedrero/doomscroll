@@ -43,13 +43,23 @@ describe('save migration', () => {
   it('friends and objects named onrepeat / sponsored get their hashtag\'s name (relatable / motivation)', () => {
     const s = { ...newSave(3), friends: ['onrepeat.seen.10', 'sponsored.seen.x2'], objects: ['make.onrepeat', 'make.sponsored', 'make.duet'] };
     const m = migrateSave(s);
-    expect(m.friends).toEqual(['relatable.seen.25', 'motivation.like.3']);
+    expect(m.friends).toEqual(['relatable.seen.25', 'motivation.like.4']);
     expect(m.objects).toEqual(['make.relatable', 'make.motivation', 'make.duet']);
   });
 
   it('friends whose number changed keep their place under the new alias, from any earlier number', () => {
     const s = { ...newSave(3), friends: ['viral.seen.10', 'viral.like.6', 'hyped.seen.15', 'bw.like.2', 'pets.seen.4'] };
-    expect(migrateSave(s).friends).toEqual(['viral.seen.40', 'viral.like.8', 'hyped.seen.20', 'bw.like.3', 'pets.seen.4']);
+    expect(migrateSave(s).friends).toEqual(['viral.seen.40', 'viral.like.12', 'hyped.seen.20', 'bw.like.4', 'pets.seen.4']);
+  });
+
+  it('…what they grew and tonight\'s gifts too; the Two pair grower is now the Full one, from 0', () => {
+    const s = { ...newSave(3), friends: ['triple.grow.1', 'twopair.grow.2'], grown: { 'triple.grow.1': 5, 'twopair.grow.2': 9 }, nextNightBuffs: [{ friend: 'viral.like.8' }] };
+    const m = migrateSave(s as never);
+    expect(m.friends).toEqual(['triple.grow.2', 'full.grow.like.1']);
+    expect(m.grown).toEqual({ 'triple.grow.2': 5 });
+    expect(m.nextNightBuffs[0].friend).toBe('viral.like.12');
+    // every name a friend ever had leads to one the game has
+    for (const id of ['twopair.like.2', 'noskips.like.4', 'saved.seen.20', 'rule.saves.1', 'rarity.like.x2', 'duet.like.4', 'goldhour.like.4']) expect(migrateSave({ ...newSave(3), friends: [id] } as never).friends).toHaveLength(1);
   });
 
   it('a save with an unknown location goes back to bed', () => {

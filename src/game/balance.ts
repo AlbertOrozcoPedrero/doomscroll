@@ -190,6 +190,8 @@ export interface Balance {
     /** glow.up: the dopamine a post gains · double.clout: at most +this · purge.4: how many posts go, for how much clout ·
      *  swap.3: how many posts join */
     bonus: number;
+    /** a post that changes category gives this much more dopamine from then on */
+    typeBonus: number;
     doubleMax: number;
     purge: { posts: number; clout: number };
     swapPosts: number;
@@ -431,7 +433,7 @@ export const BASE: Balance = {
     rush: { none: 1, twoPair: 2, triple: 3, full: 5, four: 6, five: 8 },
     dopamine: { none: 0, twoPair: 0, triple: 0, full: 0, four: 0, five: 0 },
     perLevel: {
-      none: { dopamine: 15, rush: 1 }, twoPair: { dopamine: 10, rush: 1 }, triple: { dopamine: 10, rush: 1 },
+      none: { dopamine: 25, rush: 1 }, twoPair: { dopamine: 20, rush: 1 }, triple: { dopamine: 15, rush: 1 },
       full: { dopamine: 10, rush: 1 }, four: { dopamine: 12, rush: 2 }, five: { dopamine: 15, rush: 2 },
     },
     showValue: true, endAtTarget: true,
@@ -495,7 +497,7 @@ export const BASE: Balance = {
 
 
   // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
-  target: { base: 155, perNight: 12, accel: 8.2, mult: 1 },
+  target: { base: 170, perNight: 2, accel: 11.6, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
@@ -512,9 +514,10 @@ export const BASE: Balance = {
     sellShare: 0.5,
     offers: 3,
     weight: { common: 3, uncommon: 2, rare: 1 },
-    // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 2
-    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 2, bonus: 2, copy: 1 },
+    // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 3
+    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 3, bonus: 2, copy: 1 },
     bonus: 15,
+    typeBonus: 10,
     doubleMax: 10,
     purge: { posts: 4, clout: 6 },
     swapPosts: 3,

@@ -7,7 +7,7 @@ import { SUITS, FILTER_IDS, SEAL_IDS } from './deck';
 import { addFriend, FRIEND_MAP, friendHandle, FRIENDS, FriendRarity } from './friends';
 import { HAND_IDS, HAND_NAMES } from './hands';
 import { runBalance } from './locations';
-import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel } from './objects';
+import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel, objectOdds } from './objects';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { DeckCard, SaveData } from './types';
 
@@ -57,7 +57,7 @@ export function runUse(save: SaveData, g: ObjectGives, ...key: (string | number)
   if (g.id === 'objects') {
     // (never itself: it would go round for ever)
     const pool = LOOSE_OBJECTS.filter((o) => !(o.gives.kind === 'run' && o.gives.id === 'objects'));
-    return [0, 1].reduce((s) => addObject(s, weightedPick(rng, pool, pool.map((o) => b.objects.weight[o.tier])).id, b), save);
+    return [0, 1].reduce((s) => addObject(s, weightedPick(rng, pool, pool.map((o) => objectOdds(o, b))).id, b), save);
   }
   const pool = candidates(save, g.id);
   const f = weightedPick(rng, pool, pool.map((x) => b.friends.weight[x.rarity] || 1));

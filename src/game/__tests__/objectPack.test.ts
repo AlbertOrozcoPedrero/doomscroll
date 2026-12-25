@@ -67,10 +67,10 @@ describe('the shop offers a pack', () => {
 });
 
 describe('how many posts an object takes (balance objects.maxPosts)', () => {
-  it('category 3, filter 2, delete 2, hashtag 1, rarity 1', () => {
+  it('category 3, filter 2, delete 3, hashtag 1, rarity 1', () => {
     expect(maxPosts(OBJECT_MAP['make.food'], BASE)).toBe(3);
     expect(maxPosts(OBJECT_MAP['make.sparkle'], BASE)).toBe(2);
-    expect(maxPosts(OBJECT_MAP['make.delete'], BASE)).toBe(2);
+    expect(maxPosts(OBJECT_MAP['make.delete'], BASE)).toBe(3);
     expect(maxPosts(OBJECT_MAP['make.duet'], BASE)).toBe(1);
     expect(maxPosts(OBJECT_MAP['make.viral'], BASE)).toBe(1);
   });
@@ -98,6 +98,8 @@ describe('using a pack', () => {
     const picked = packPosts(base).filter((c) => c.type !== 'food').slice(0, 3).map((c) => c.id);
     const next = applyPack(base, 0, picked);
     for (const id of picked) expect(card(next, id).type).toBe('food');
+    // and they give more dopamine from then on
+    for (const id of picked) expect(card(next, id).bonus).toBe(BASE.objects.typeBonus);
     for (const id of picked) expect(ART_IDS.food).toContain(card(next, id).pic);
     expect(new Set(picked.map((id) => card(next, id).pic)).size).toBe(3);
     expect(next.objectPack!.changed).toEqual(picked);
@@ -148,10 +150,10 @@ describe('using a pack', () => {
     expect(applyPack(s, 1, [bad.id]).deck!.some((c) => c.id === bad.id)).toBe(false);
   });
 
-  it('make.delete takes up to 2 posts out of your feed', () => {
+  it('make.delete takes up to 3 posts out of your feed', () => {
     const s = opened('1of3', ['make.delete', 'make.sparkle', 'make.viral']);
     const two = ids(s, 2);
-    expect(applyPackWhy(s, 0, ids(s, 3))).toBe('make.delete takes up to 2');
+    expect(applyPackWhy(s, 0, ids(s, 4))).toBe('make.delete takes up to 3');
     const next = applyPack(s, 0, two);
     expect(next.deck).toHaveLength(deck.length - 2);
     expect(next.deck!.some((c) => two.includes(c.id))).toBe(false);
@@ -256,6 +258,14 @@ describe('the kinds of pack', () => {
     expect(next.deck).toHaveLength(deck.length + 2);
     expect(new Set(next.deck!.map((c) => c.id)).size).toBe(deck.length + 2);
     expect(card(applyPack(s, 1, [id]), id).bonus).toBe(BASE.objects.bonus);
+  });
+
+  it('the jackpots (level.all, find.legend) are in few dark packs', () => {
+    const s = morning();
+    const packs = Array.from({ length: 400 }, (_, i) => rollObjectPack(s, `j${i}`, '1of3', 'dark').objects);
+    const share = packs.filter((p) => p.includes('level.all') || p.includes('find.legend')).length / packs.length;
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(0.12);
   });
 
   it('every object in the game can be used from a pack', () => {

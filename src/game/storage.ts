@@ -54,20 +54,30 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
  * number went up (25 Dec 2026: `viral.seen.10` → `viral.seen.40`)
  */
 const RETUNED: Record<string, string> = {
-  'bw.seen.10': 'bw.seen.15', 'bw.like.2': 'bw.like.3',
-  'sparkle.seen.10': 'sparkle.seen.15', 'sparkle.like.2': 'sparkle.like.3',
-  'motivation.seen.10': 'motivation.seen.15', 'motivation.like.2': 'motivation.like.3',
-  'goldhour.seen.10': 'goldhour.seen.20', 'goldhour.like.2': 'goldhour.like.4',
-  'hyped.seen.10': 'hyped.seen.20', 'hyped.seen.15': 'hyped.seen.20', 'hyped.like.2': 'hyped.like.4', 'hyped.like.3': 'hyped.like.4',
-  'trending.seen.10': 'trending.seen.30', 'trending.seen.20': 'trending.seen.30', 'trending.like.2': 'trending.like.6', 'trending.like.4': 'trending.like.6',
-  'viral.seen.10': 'viral.seen.40', 'viral.seen.30': 'viral.seen.40', 'viral.like.2': 'viral.like.8', 'viral.like.6': 'viral.like.8',
-  'relatable.seen.10': 'relatable.seen.25', 'relatable.like.2': 'relatable.like.5',
-  'duet.seen.10': 'duet.seen.30', 'duet.seen.20': 'duet.seen.30', 'duet.like.2': 'duet.like.6', 'duet.like.4': 'duet.like.6',
+  'bw.seen.10': 'bw.seen.15', 'bw.like.2': 'bw.like.4',
+  'sparkle.seen.10': 'sparkle.seen.15', 'sparkle.like.2': 'sparkle.like.4',
+  'motivation.seen.10': 'motivation.seen.15', 'motivation.like.2': 'motivation.like.4',
+  'goldhour.seen.10': 'goldhour.seen.20', 'goldhour.like.2': 'goldhour.like.6',
+  'hyped.seen.10': 'hyped.seen.20', 'hyped.seen.15': 'hyped.seen.20', 'hyped.like.2': 'hyped.like.6', 'hyped.like.3': 'hyped.like.6',
+  'trending.seen.10': 'trending.seen.30', 'trending.seen.20': 'trending.seen.30', 'trending.like.2': 'trending.like.8', 'trending.like.4': 'trending.like.8',
+  'viral.seen.10': 'viral.seen.40', 'viral.seen.30': 'viral.seen.40', 'viral.like.2': 'viral.like.12', 'viral.like.6': 'viral.like.12',
+  'relatable.seen.10': 'relatable.seen.25', 'relatable.like.2': 'relatable.like.6',
+  'duet.seen.10': 'duet.seen.30', 'duet.seen.20': 'duet.seen.30', 'duet.like.2': 'duet.like.9', 'duet.like.4': 'duet.like.9',
+  // (later on 25 Dec 2026)
+  'bw.like.3': 'bw.like.4', 'sparkle.like.3': 'sparkle.like.4', 'motivation.like.3': 'motivation.like.4',
+  'goldhour.like.4': 'goldhour.like.6', 'hyped.like.4': 'hyped.like.6', 'relatable.like.5': 'relatable.like.6',
+  'trending.like.6': 'trending.like.8', 'viral.like.8': 'viral.like.12', 'duet.like.6': 'duet.like.9',
+  'twopair.like.2': 'twopair.like.3', 'full.like.3': 'full.like.4', 'rainbow.like.6': 'rainbow.like.8',
+  'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'full.grow.like.1',
+  'saved.seen.20': 'saved.seen.30', 'rule.saves.1': 'rule.saves.2', 'rarity.like.x2': 'rarity.like.x1.5',
 };
 const renamed = (old: string) => {
   const id = old.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');
   return RETUNED[id] ?? id;
 };
+
+/** What growing friends grew, under their new names (the Full one started as a Two pair one that grew otherwise: from 0) */
+const grownNow = (g: SaveData['grown']) => g && Object.fromEntries(Object.entries(g).filter(([id]) => id !== 'twopair.grow.2').map(([id, n]) => [renamed(id), n]));
 
 /** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
 function withoutUnknownCards(raw: SaveData): SaveData {
@@ -81,6 +91,8 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     ...raw,
     friends: (raw.friends ?? []).map(renamed),
     objects: (raw.objects ?? []).map(renamed),
+    ...(raw.grown ? { grown: grownNow(raw.grown) } : {}),
+    ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.map((x) => (x.friend ? { ...x, friend: renamed(x.friend) } : x)) } : {}),
     objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.objects.map(renamed) },
     shop,
   };
