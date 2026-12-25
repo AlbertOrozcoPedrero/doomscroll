@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardStep, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
+import { BASE } from '../game/balance';
 import { FRIEND_MAP } from '../game/friends';
 import { SCORE_BLUE as BLUE, SCORE_RED as RED, short } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
@@ -47,6 +48,28 @@ export function stripWidths(total: number, n: number, wide: number | null, openW
   const even = nOn ? free / nOn : 0;
   const open = nOn > 1 ? Math.max(openW, even) : free;
   return Array.from({ length: n }, (_, i) => (off[i] ? offW : wide === null ? even : wide === i ? open : (free - open) / (nOn - 1)));
+}
+
+/** an off friend's width: at least, and at most when there's room */
+const OFF_MIN = 28;
+const OFF_MAX = 64;
+/**
+ * The friends' widths: every place of your bar keeps its space (`slots`: an empty one as much as one that fires), so a
+ * few friends don't stretch over the whole strip; the ones that are off widen into the empty places' space (still
+ * narrower than the ones that fire), and one opening takes from it first. A box is never wider than its picture (`square`)
+ */
+export function friendWidths(total: number, off: boolean[], wide: number | null, openW: number, square: number, slots: number): number[] {
+  const n = off.length;
+  const nOff = off.filter(Boolean).length;
+  const nOn = n - nOff;
+  const empty = Math.max(0, slots - n);
+  const room = total - GAP * (n + empty - 1);
+  const narrow = nOff ? Math.max(OFF_MIN, (room - (nOn + empty) * square) / nOff) : 0;
+  const even = nOn + empty ? Math.min(square, (room - nOff * narrow) / (nOn + empty)) : 0;
+  const offW = nOff ? Math.min(square, Math.max(narrow, Math.min(narrow + (empty * even) / nOff, OFF_MAX, nOn ? even * 0.85 : OFF_MAX))) : 0;
+  const open = Math.min(square, Math.max(openW, even));
+  const rest = nOn > 1 ? Math.min(even, (total - GAP * (n - 1) - nOff * offW - open) / (nOn - 1)) : 0;
+  return off.map((o, i) => (o ? offW : wide === null ? even : wide === i ? open : rest));
 }
 
 /** the friends of the bar that fire in this hand */
@@ -98,7 +121,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
   const xs = (ws: number[]) => ws.map((_, i) => EDGE + ws.slice(0, i).reduce((a, w) => a + w + GAP, 0));
   const inBar = (): Box[] => ids.map((_, i) => { const p = L.spot(i); return { x: p.x, y: p.y, w: p.s, h: p.s, r: p.s / 2, dark: 0 }; });
   const friendStrip = (wide: number | null): Box[] => {
-    const ws = stripWidths(L.inner, ids.length, wide, L.openFriend, off, 28);
+    const ws = friendWidths(L.inner, off, wide, L.openFriend, L.friendH, BASE.friends.slots);
     const x = xs(ws);
     // (nobody fires: the small ones sit in the middle)
     const pad = lit.size ? 0 : (L.inner - ws.reduce((a, w) => a + w + GAP, -GAP)) / 2;

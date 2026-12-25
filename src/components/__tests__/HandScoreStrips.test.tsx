@@ -2,7 +2,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { useFriendPulse } from '../../state/friendPulse';
 import { HandScoreLayer, holdScoring } from '../HandScoreLayer';
-import { firingFriends, stripWidths } from '../HandScoreStrips';
+import { firingFriends, friendWidths, stripWidths } from '../HandScoreStrips';
 import { CardStep, HandScore } from '../../game/hands';
 
 jest.useFakeTimers();
@@ -26,6 +26,32 @@ it('a strip always fills its width: one open, the others share the rest, the off
   expect(mixed[1]).toBe(28);
   expect(sum(mixed)).toBeCloseTo(372);
   expect(sum(stripWidths(372, 1, 0, 120))).toBeCloseTo(372);
+});
+
+it('the friends\' strip keeps the empty places\' space, and no box is wider than its picture', () => {
+  const on = (n: number) => Array.from({ length: n }, () => false);
+  // one friend alone: as wide as when the bar is full; it still opens as it fires
+  expect(friendWidths(372, on(1), null, 119, 158, 6)).toEqual(friendWidths(372, on(6), null, 119, 158, 6).slice(0, 1));
+  expect(friendWidths(372, on(1), 0, 119, 158, 6)).toEqual([119]);
+  // the off ones: slim in a full bar, wider with empty places, never as wide as the one that fires
+  const full = friendWidths(372, [false, true, true, true, true, true], null, 119, 158, 6);
+  const some = friendWidths(372, [false, true, true, true], null, 119, 158, 6);
+  expect(some[1]).toBeGreaterThan(full[1] * 1.5);
+  expect(some[1]).toBeLessThan(some[0]);
+  // (one opening doesn't move them)
+  expect(friendWidths(372, [false, true, true, true], 0, 119, 158, 6).slice(1)).toEqual(some.slice(1));
+  for (let n = 1; n <= 6; n++) {
+    for (let lit = 0; lit <= n; lit++) {
+      const off = Array.from({ length: n }, (_, i) => i >= lit);
+      for (const wide of [null, ...Array.from({ length: lit }, (_, i) => i)]) {
+        const ws = friendWidths(372, off, wide, 119, 158, 6);
+        expect(ws).toHaveLength(n);
+        expect(Math.max(...ws)).toBeLessThanOrEqual(158);
+        expect(Math.min(...ws)).toBeGreaterThanOrEqual(28);
+        expect(ws.reduce((x, w) => x + w, 0) + 5 * (n - 1)).toBeLessThanOrEqual(372.01);
+      }
+    }
+  }
 });
 
 it('plays the hand: the friends that fire in colour, the others off, to the total', async () => {
