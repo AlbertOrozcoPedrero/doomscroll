@@ -13,9 +13,10 @@
  *
  * Footer: back to Friends, or on to the night. After this there's no more shop.
  */
+import { FONT } from './AnimeText';
 import { Pic } from './Pic';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Dimensions, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -716,8 +717,8 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
             <Wallpaper width={area.width} height={area.height} type={girl.category}>
               {/* she stands behind the chat, whole, in front of the doodles (her silhouette hides them), faint enough
                   not to get in the way of the messages */}
-              <Image source={cut.img} tintColor={WINDOW_BG} style={[styles.girlMask, girlBox]} />
-              <Image source={cut.img} style={[styles.girl, girlBox]} accessibilityLabel={girl.name} testID={`gift-girl-${who}`} />
+              <Pic source={cut.img} fit="contain" tintColor={WINDOW_BG} style={[styles.girlMask, girlBox]} />
+              <Pic source={cut.img} fit="contain" style={[styles.girl, girlBox]} accessibilityLabel={girl.name} testID={`gift-girl-${who}`} />
             </Wallpaper>
 
             <View style={{ flex: 1 }}>
@@ -823,7 +824,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  handle: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  handle: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
   online: {
     width: 7,
     height: 7,
@@ -832,7 +833,7 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   activeRow: { flexDirection: 'row', alignItems: 'center' },
-  active: { color: C.dim, fontWeight: '600', fontSize: 11 },
+  active: { color: C.dim, fontFamily: FONT.heavy, fontSize: 11 },
 
   girl: { position: 'absolute', bottom: 0, opacity: 0.22 },
   girlMask: { position: 'absolute', bottom: 0 },
@@ -840,7 +841,7 @@ const styles = StyleSheet.create({
   seen: {
     alignSelf: 'flex-end',
     color: C.dim,
-    fontWeight: '600',
+    fontFamily: FONT.heavy,
     fontSize: 11,
     marginTop: 3,
   },
@@ -883,7 +884,7 @@ const styles = StyleSheet.create({
     gap: 4,
     ...shadow,
   },
-  hersText: { color: INK, fontWeight: '800', fontSize: 15, lineHeight: 20 },
+  hersText: { color: INK, fontFamily: FONT.black, fontSize: 15, lineHeight: 20 },
   dim: { color: '#6b6385' },
   typing: {
     flexDirection: 'row',
@@ -902,7 +903,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     ...shadow,
   },
-  mineText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  mineText: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   // the bottom of the window: your answers, then the Night button
   composer: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 12, borderTopWidth: 2, borderColor: INK, backgroundColor: '#211b38' },
   // your answers: chips at the bottom of the window
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: '#2c2645',
   },
-  answerText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  answerText: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
 
   attachWrap: { alignSelf: 'flex-start' },
   attach: {
@@ -932,9 +933,9 @@ const styles = StyleSheet.create({
   },
   boxesRow: { flexDirection: 'row', gap: 10 },
   wallet: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 4, marginTop: 2 },
-  walletText: { color: '#ffd23f', fontWeight: '800', fontSize: 13, fontVariant: ['tabular-nums'] },
-  night: { height: 52, borderRadius: 16, overflow: 'hidden' },
-  nightText: { color: '#fff', fontWeight: '900', fontSize: 18 },
+  walletText: { color: '#ffd23f', fontFamily: FONT.black, fontSize: 13, fontVariant: ['tabular-nums'] },
+  night: { alignSelf: 'stretch', marginHorizontal: 4, marginTop: 4, marginBottom: 6 },
+  nightText: { color: '#fff', fontFamily: FONT.black, fontSize: 18 },
   boxCell: { alignItems: 'center', gap: 4 },
   openedSpace: {
     width: 70,
@@ -953,7 +954,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   openedTag: { opacity: 0, height: 20 },
-  priceText: { color: INK, fontWeight: '900', fontSize: 11 },
+  priceText: { color: INK, fontFamily: FONT.black, fontSize: 11 },
   face: {
     width: 60,
     height: 60,
@@ -966,6 +967,6 @@ const styles = StyleSheet.create({
   },
 
   tip: { gap: 4, paddingVertical: 2 },
-  tipTitle: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  tipRarity: { fontWeight: '700', fontSize: 12 },
+  tipTitle: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
+  tipRarity: { fontFamily: FONT.heavy, fontSize: 12 },
 });

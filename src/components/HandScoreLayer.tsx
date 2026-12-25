@@ -11,9 +11,11 @@ import type { HandScore } from '../game/hands';
 import type { HapticKind } from '../state/nightStore';
 import { ArtOf } from './HandTracker';
 import { ClickbaitIntro } from './ClickbaitIntro';
+import { BOY_LINES } from '../game/characters';
+import { CHIBI } from './characterArt.generated';
 import { GIRL_VOICES } from '../game/girlVoices';
 import { VOICE_COOLDOWN_MS, VoiceCue } from '../game/voiceCues';
-import type { ChibiMood } from './chibis';
+import type { ChibiMood } from './characterArt.generated';
 import { StripMoment } from './HandScoreStrips';
 
 /** a cash out's colour, by how loud it is (potRank) */
@@ -60,17 +62,19 @@ let lastLineAt = -Infinity;
 /** The hand's girl says her line (`speech`: which, or none): her chibi pops up, and it's over once there was time to read it */
 export async function girlSpeaks(hand: HandScore, speech: ((h: HandScore) => VoiceCue | null) | undefined, setSpeaker: (s: Speaker | null) => void, after: (ms: number) => Promise<void>, alive: () => boolean) {
   const cue = speech?.(hand);
-  const line = cue ? GIRL_VOICES[cue.girl as keyof typeof GIRL_VOICES]?.lines[cue.slot] : undefined;
-  if (!cue || !line) return;
+  const mood: ChibiMood = cue?.slot === 'jackpot' ? 'jackpot' : 'win';
+  const line = cue && (GIRL_VOICES[cue.girl as keyof typeof GIRL_VOICES]?.lines[cue.slot].en ?? BOY_LINES[cue.girl]?.[mood]);
+  // (a boy whose chibis aren't made yet says nothing)
+  if (!cue || !line || !CHIBI[cue.girl]?.[mood]) return;
   const now = Date.now();
   if (!cue.always && now - lastLineAt < VOICE_COOLDOWN_MS) return;
   lastLineAt = now;
   // (whatever goes wrong with her, the cash out still ends)
   try {
     const v = new Animated.Value(0);
-    setSpeaker({ girl: cue.girl, mood: cue.slot === 'jackpot' ? 'jackpot' : 'win', en: line.en, v });
+    setSpeaker({ girl: cue.girl, mood, en: line, v });
     Animated.spring(v, { toValue: 1, friction: 5, tension: 140, useNativeDriver: false }).start();
-    await after(readMs(line.en));
+    await after(readMs(line));
     if (!alive()) return;
     // (a beat after she's done, then she goes)
     await after(250);

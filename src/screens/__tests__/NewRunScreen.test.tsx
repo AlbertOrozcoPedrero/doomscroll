@@ -1,23 +1,26 @@
-/** New run: a full screen to pick the difficulty (horizontal cards) and the location, over the live scene. */
+/** New run: pick who you play as from the roster of 16 pairs; Girl / Boy swaps the whole roster. */
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { NewRunScreen } from '../NewRunScreen';
 
-it('picks difficulty and location, shows them on Start, and starts with both', async () => {
+it('shows the 16 girls, Boy turns them into the 16 boys (and the one picked into their pair), and Start starts as them', async () => {
   const onStart = jest.fn();
-  await render(<NewRunScreen difficulty="normal" location="bed" onStart={onStart} onBack={() => {}} />);
-  expect(screen.getByTestId('new-run-test')).toBeTruthy(); // every difficulty, Test included
-  expect(screen.getByText('Standard rules, no twists.')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('new-run-easy'));
-  await fireEvent.press(screen.getByTestId('location-bus'));
-  expect(screen.getByText('Chill · Bus')).toBeTruthy();
+  await render(<NewRunScreen character="freya" onStart={onStart} onBack={() => {}} />);
+  expect(screen.getAllByTestId(/^character-/)).toHaveLength(16);
+  expect(screen.getByTestId('new-run-name')).toHaveTextContent('Freya');
+  await fireEvent.press(screen.getByTestId('character-hana'));
+  await fireEvent.press(screen.getByTestId('new-run-who-boy'));
+  expect(screen.getByTestId('new-run-name')).toHaveTextContent('Haru');
+  expect(screen.getAllByTestId(/^character-/)).toHaveLength(16);
+  expect(screen.queryByTestId('character-hana')).toBeNull();
+  await fireEvent.press(screen.getByTestId('character-ming'));
   await fireEvent.press(screen.getByTestId('start-run'));
-  expect(onStart).toHaveBeenCalledWith('easy', 'bus');
+  expect(onStart).toHaveBeenCalledWith('ming');
 });
 
 it('back closes it without starting', async () => {
   const onStart = jest.fn();
   const onBack = jest.fn();
-  await render(<NewRunScreen difficulty="normal" location="bed" onStart={onStart} onBack={onBack} />);
+  await render(<NewRunScreen character="finn" onStart={onStart} onBack={onBack} />);
   await fireEvent.press(screen.getByTestId('new-run-back'));
   expect(onBack).toHaveBeenCalled();
   expect(onStart).not.toHaveBeenCalled();

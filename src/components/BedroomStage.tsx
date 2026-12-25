@@ -1,6 +1,7 @@
+import { FONT } from './AnimeText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
 import { Glyph, Icon } from './Icons';
 import { BOSS_TIER_COLOR } from '../game/bosses';
@@ -10,6 +11,7 @@ import { LocationScene, PHONE_RESTS } from './scenes/LocationScene';
 import { forever, NATIVE } from './scenes/forever';
 import type { LocationId } from '../game/locations';
 import { Eyelids } from './SleepEffects';
+import { Pic } from './Pic';
 import type { EventResult } from '../state/nightStore';
 
 export type StagePhase = 'intro' | 'playing' | 'outro-asleep';
@@ -23,6 +25,8 @@ interface Props {
   /** Called when the outro animation has finished */
   onOutroDone: () => void;
   children: ReactNode;
+  /** false: no app splash while the phone comes up, its screen just lights up on what's on it (the morning's lock screen) */
+  splash?: boolean;
   /** Weather outside the window tonight */
   weather?: Weather;
   /** 'morning': you wake up (eyes open) in a sunny room and grab the phone to go to the shop */
@@ -51,7 +55,7 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, weather, time = 'night', boss, location = 'bed', peek = null, event = null, eventResult = null }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, splash = true, weather, time = 'night', boss, location = 'bed', peek = null, event = null, eventResult = null }: Props) {
   const morning = time === 'morning';
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
@@ -214,15 +218,15 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
             {children}
           </View>
           {/* Lock screen shown while the phone is being picked up */}
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: lock }]}>
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: splash ? lock : screenOn.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
             <LinearGradient colors={['#1a1030', '#0b0b12']} style={StyleSheet.absoluteFill} />
             {/* App launch splash: logo + loading bar — or, on boss nights, the boss reveal */}
-            <Animated.View style={[StyleSheet.absoluteFill, styles.splash, { opacity: screenOn }]}>
+            <Animated.View style={[StyleSheet.absoluteFill, styles.splash, { opacity: splash ? screenOn : 0 }]}>
               {boss ? (
                 <BossReveal boss={boss} width={W} progress={loading} />
               ) : (
                 <>
-                  <Image source={require('../../assets/icon.png')} style={[styles.logo, { width: W * 0.34, height: W * 0.34, borderRadius: W * 0.08 }]} />
+                  <Pic source={require('../../assets/icon.png')} style={[styles.logo, { width: W * 0.34, height: W * 0.34, borderRadius: W * 0.08 }]} />
                   <Text style={styles.splashTitle}>Doom Scroll</Text>
                   <View style={[styles.barTrack, { width: W * 0.5 }]}>
                     <Animated.View style={[styles.barFill, { width: loading.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
@@ -312,15 +316,15 @@ function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number
 const styles = StyleSheet.create({
   continue: { backgroundColor: 'rgba(10,8,22,0.78)', alignItems: 'center', justifyContent: 'center', gap: 18 },
   continueRing: { borderWidth: 4, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,61,127,0.35)' },
-  continueText: { color: '#fff', fontWeight: '900', textAlign: 'center' },
-  bossKicker: { fontSize: 14, fontWeight: '900', letterSpacing: 2, textTransform: 'uppercase' },
+  continueText: { color: '#fff', fontFamily: FONT.black, textAlign: 'center' },
+  bossKicker: { fontSize: 14, fontFamily: FONT.black, letterSpacing: 2, textTransform: 'uppercase' },
   bossCard: { backgroundColor: '#14101f', borderWidth: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  bossName: { color: '#fff', fontSize: 28, fontWeight: '900', textAlign: 'center', letterSpacing: -0.5 },
+  bossName: { color: '#fff', fontSize: 28, fontFamily: FONT.black, textAlign: 'center', letterSpacing: -0.5 },
   abs: { position: 'absolute' },
   finger: { backgroundColor: SKIN, borderWidth: 2, borderColor: SKIN_DARK },
   splash: { alignItems: 'center', justifyContent: 'center', gap: 18 },
   logo: { },
-  splashTitle: { color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: -0.5 },
+  splashTitle: { color: '#fff', fontSize: 30, fontFamily: FONT.black, letterSpacing: -0.5 },
   barTrack: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden', marginTop: 6 },
   barFill: { height: '100%', borderRadius: 3, backgroundColor: '#fff' },
   skip: { position: 'absolute', bottom: 40, alignSelf: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 13 },

@@ -1,3 +1,4 @@
+import { FONT } from './AnimeText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconText, UpgradeGlyph } from './Icons';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -431,32 +432,32 @@ const styles = StyleSheet.create({
   skipHint: { position: 'absolute', bottom: 48, alignSelf: 'center', color: 'rgba(255,255,255,0.5)', fontSize: 13 },
   backdrop: { flex: 1, backgroundColor: 'rgba(5,5,12,0.97)', justifyContent: 'center' },
   revealWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  revealHint: { position: 'absolute', bottom: '18%', color: '#fff', fontWeight: '900', fontSize: 18, letterSpacing: 0.5 },
+  revealHint: { position: 'absolute', bottom: '18%', color: '#fff', fontFamily: FONT.black, fontSize: 18, letterSpacing: 0.5 },
 
   chooseWrap: { alignItems: 'center', gap: 6 },
   header: { alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-  title: { color: colors.text, fontWeight: '900', fontSize: 22, textAlign: 'center' },
+  title: { color: colors.text, fontFamily: FONT.black, fontSize: 22, textAlign: 'center' },
   pickPill: { backgroundColor: '#ffd23f', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4 },
-  pickText: { color: '#1a1a1a', fontWeight: '900', fontSize: 13 },
+  pickText: { color: '#1a1a1a', fontFamily: FONT.black, fontSize: 13 },
 
   cardEdge: { flex: 1, borderRadius: 22, padding: 3 },
   card: { flex: 1, backgroundColor: colors.surface, borderRadius: 19, padding: 14, alignItems: 'center', overflow: 'hidden' },
   cardHead: { alignSelf: 'stretch', alignItems: 'center', gap: 2 },
-  rarity: { fontSize: 10, fontWeight: '900', letterSpacing: 2 },
+  rarity: { fontSize: 10, fontFamily: FONT.black, letterSpacing: 2 },
   cardArt: { flex: 1, minHeight: 90, alignItems: 'center', justifyContent: 'center' },
   cardText: { alignSelf: 'stretch', gap: 4 },
   stamp: { position: 'absolute', top: '38%', borderWidth: 3, borderColor: '#3ddc84', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 4, transform: [{ rotate: '-12deg' }], backgroundColor: 'rgba(0,0,0,0.55)' },
-  stampText: { color: '#3ddc84', fontWeight: '900', fontSize: 22, letterSpacing: 2 },
+  stampText: { color: '#3ddc84', fontFamily: FONT.black, fontSize: 22, letterSpacing: 2 },
 
   // full-width button right under the card
   takeBtn: { height: TAKE_H - 10, marginTop: 10, alignSelf: 'stretch', backgroundColor: colors.accent, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   takeBtnOff: { backgroundColor: colors.surface2 },
-  takeText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  takeText: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
 
   dots: { flexDirection: 'row', gap: 8, marginTop: 10 },
   footer: { alignItems: 'center', gap: 10, marginTop: 14, alignSelf: 'stretch', paddingHorizontal: 24 },
   skipBtn: { alignSelf: 'stretch', borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', borderRadius: 16, paddingVertical: 13, alignItems: 'center', backgroundColor: '#1d1c29' },
-  skipText: { color: '#fff', fontWeight: '900', fontSize: 16 },
+  skipText: { color: '#fff', fontFamily: FONT.black, fontSize: 16 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
   dotOn: { backgroundColor: '#fff', width: 20 },
 

@@ -4,7 +4,6 @@
  * (never a stale prop), and the save is written to storage by a single subscription.
  */
 import { create } from 'zustand';
-import type { LocationId } from '../game/locations';
 import { newRun } from '../game/economy';
 import { applyResult } from '../game/engine';
 import { skipNight } from '../game/run';
@@ -19,7 +18,6 @@ import {
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt, setShopStage } from '../game/friendShop';
 import { likeGift, openGift, replyGift } from '../game/giftShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
-import { Difficulty } from '../game/balance';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { MINOR_BOSS_WEEKDAY } from '../game/run';
 
@@ -31,7 +29,7 @@ export type Screen =
   /** `events`: open the Events screen on this event (coming back from a practice night) */
   | { name: 'menu'; events?: string }
   /** `morning`: play the wake-up animation (grab the phone) before the shop */
-  | { name: 'home'; morning?: boolean }
+  | { name: 'home'; morning?: boolean; result?: NightResult }
   | { name: 'week' }
   | { name: 'night'; key: number }
   | { name: 'summary'; result: NightResult; first: boolean };
@@ -60,9 +58,8 @@ export interface RunState {
   toWeek(): void;
   toHome(): void;
   playNight(): void;
-  /** Start a fresh run (optionally on another difficulty) */
-  /** Start a new run (keeps the last difficulty / location when not given) */
-  newRun(difficulty?: Difficulty, location?: LocationId): void;
+  /** Start a new run (as the last character when not given) */
+  newRun(character?: string): void;
   abandon(): void;
   skipNight(): void;
   /** "Wake up": bank the night and go to the shop (or the summary when the run is over) */
@@ -113,7 +110,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       const ev = LOCATION_EVENT_MAP[id];
       if (!real || !ev) return;
       // a Saturday (events only happen on boss nights), week 1
-      const practice: SaveData = { ...newRun({ ...real, location: ev.location }), day: PRACTICE_DAY, practiceEvent: id };
+      const practice: SaveData = { ...newRun(real), location: ev.location, day: PRACTICE_DAY, practiceEvent: id };
       set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
     },
     endPractice: () => {
@@ -155,10 +152,10 @@ export const useRunStore = create<RunState>()((set, get) => {
     toWeek: () => set({ screen: { name: 'week' } }),
     toHome: () => set({ screen: { name: 'home' } }),
     playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
-    newRun: (difficulty, location) => {
+    newRun: (character) => {
       const s = get().save;
       if (!s) return;
-      set({ save: ensureShop(newRun({ ...s, ...(difficulty ? { difficulty } : {}), ...(location ? { location } : {}) })), screen: { name: 'night', key: Date.now() } });
+      set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
     skipNight: () => edit((s) => skipNight(s)),
@@ -170,7 +167,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       const next = applyResult(cur, result);
       const ended = next.runOver || next.runWon;
       // The "Good morning" summary is skipped: straight to the shop. Game over / won still show it.
-      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home', morning: true } });
+      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home', morning: true, result } });
     },
 
     buyOffer: (id) => edit((s) => buyOffer(s, id)),

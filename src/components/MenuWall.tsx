@@ -25,8 +25,9 @@
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, GestureResponderEvent, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, GestureResponderEvent, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, ICON_COLOR } from './Icons';
+import { Pic } from './Pic';
 import WALL from '../../assets/menu/wall.json';
 
 export const SECONDS_PER_TILE = 45;
@@ -207,7 +208,7 @@ export function MenuWall({ paused = false, interactive = false }: { paused?: boo
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]} testID="menu-wall-cards" pointerEvents="none">
         <WallLayer side={grid.side} W={W} H={H} translateY={translateY}>
           {grid.out.map((t) => (
-            <Image key={t.key} source={TILE} style={{ position: 'absolute', left: t.left, top: t.top, width: tileW + 0.5, height: tileH + 0.5 }} resizeMode="stretch" fadeDuration={0} onLoad={() => onTileLoad(t.key)} onError={() => onTileLoad(t.key)} />
+            <Pic key={t.key} source={TILE} style={{ position: 'absolute', left: t.left, top: t.top, width: tileW + 0.5, height: tileH + 0.5 }} fit="fill" onLoad={() => onTileLoad(t.key)} onError={() => onTileLoad(t.key)} />
           ))}
         </WallLayer>
         <LinearGradient colors={SCRIM.colors} locations={SCRIM.locations} style={StyleSheet.absoluteFill} pointerEvents="none" testID="menu-scrim" />

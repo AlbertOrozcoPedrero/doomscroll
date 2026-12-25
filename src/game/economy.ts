@@ -2,7 +2,7 @@ import { Balance, BASE as BASE_BALANCE, roundPrice } from './balance';
 
 /** Clout (the shop's money) in texts: drawn as its icon by IconText / RichText */
 export const CLOUT = '👑';
-import { DEFAULT_LOCATION, locationOf, runBalance } from './locations';
+import { DEFAULT_LOCATION, runBalance } from './locations';
 import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
 import { newPlayerSeed } from './rng';
@@ -124,7 +124,10 @@ export function newSave(seed = newPlayerSeed()): SaveData {
   };
 }
 
-/** Start a fresh run after a game over. Keeps meta stats and difficulty. */
+/**
+ * Start a fresh run after a game over. Keeps the meta stats, who you play as and who's in your feed. Every run is on
+ * the normal difficulty and in bed for now (the other difficulties and places aren't offered); Test stays on (Settings).
+ */
 export function newRun(save: SaveData): SaveData {
-  return { ...newSave(), difficulty: save.difficulty, location: locationOf(save).id, upgradeMode: save.upgradeMode, meta: save.meta, firstNightDone: true };
+  return { ...newSave(), difficulty: save.difficulty === 'test' ? 'test' : 'normal', ...(save.character ? { character: save.character } : {}), ...(save.feed ? { feed: save.feed } : {}), upgradeMode: save.upgradeMode, meta: save.meta, firstNightDone: true };
 }

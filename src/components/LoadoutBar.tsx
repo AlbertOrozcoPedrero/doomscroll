@@ -10,6 +10,7 @@
  *   sell     where selling is allowed (the shop), drag one down off the bar: "Sell +N" shows, letting go sells it
  *   fires    when a friend fires in a hand's scoring, its avatar bounces and glows (state/friendPulse)
  */
+import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
@@ -357,13 +358,13 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   sell: { position: 'absolute', top: '100%', marginTop: 4, width: 80, alignItems: 'center', backgroundColor: '#ff2d55', borderRadius: 9, paddingVertical: 2 },
-  sellText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  sellText: { color: '#fff', fontFamily: FONT.black, fontSize: 12 },
 
   tip: { gap: 8, padding: 10, borderRadius: 14, backgroundColor: 'rgba(20,14,40,0.97)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
   tipBare: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
   tipTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tipName: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  tipName: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   use: { height: 34, borderRadius: 9, backgroundColor: '#ff3d7f', alignItems: 'center', justifyContent: 'center' },
-  useText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  why: { color: '#c9c1e6', fontWeight: '700', fontSize: 13, textAlign: 'center' },
+  useText: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
+  why: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
 });

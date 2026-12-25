@@ -1,7 +1,9 @@
 /** Main menu: the animated card wall sits behind the menu, and stays still with Reduce Motion on. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { makeSave } from '../../../test/fixtures';
+import { drawStickers, TAP_MOODS } from '../../components/MenuStickers';
+import { CHARACTER_MAP, Feed } from '../../game/characters';
 import { MenuScreen } from '../MenuScreen';
 import { MinigamesScreen } from '../MinigamesScreen';
 import { CollectionScreen } from '../CollectionScreen';
@@ -14,6 +16,55 @@ const menu = () => <MenuScreen save={makeSave({ day: 2, history: ['played'] })} 
 const flush = () => act(async () => {});
 
 afterEach(() => jest.restoreAllMocks());
+
+describe('menu stickers', () => {
+  // which chibi of a sticker shows
+  const shows = (id: string) => ['hello', 'bust', ...TAP_MOODS].filter((m) => !!screen.queryAllByTestId(`chibi-${id}-${m}`, { includeHiddenElements: false }).length && StyleSheet.flatten(screen.getByTestId(`chibi-${id}-${m}`).parent!.props.style).opacity === 1);
+  const touch = (at: { x: number; y: number }, from = at) => {
+    const t = { touchActive: true, startPageX: from.x, startPageY: from.y, startTimeStamp: 1, currentPageX: at.x, currentPageY: at.y, currentTimeStamp: 2, previousPageX: from.x, previousPageY: from.y, previousTimeStamp: 1 };
+    return { nativeEvent: { touches: [] }, touchHistory: { touchBank: [t], numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 2 }, persist: () => {} };
+  };
+
+  it('four at random of who is in your feed: girls, boys, or two of each', () => {
+    const who = (feed: Feed) => drawStickers(feed).map((id) => CHARACTER_MAP[id].who).sort();
+    for (let i = 0; i < 20; i++) {
+      expect(new Set(drawStickers('both')).size).toBe(4);
+      expect(who('girls')).toEqual(['girl', 'girl', 'girl', 'girl']);
+      expect(who('boys')).toEqual(['boy', 'boy', 'boy', 'boy']);
+      expect(who('both')).toEqual(['boy', 'boy', 'girl', 'girl']);
+    }
+    // everyone gets a turn
+    expect(new Set(Array.from({ length: 300 }, () => drawStickers('girls')).flat()).size).toBe(16);
+  });
+
+  it('dragged onto another: she cries and takes its place, and is herself again once let go; tapped: a random other sticker', async () => {
+    await render(menu());
+    await flush();
+    const [one, two, three] = screen.getAllByTestId(/^menu-sticker-/).map((el) => (el.props.testID as string).replace('menu-sticker-', ''));
+    const sticker = (id: string) => screen.getByTestId(`menu-sticker-${id}`);
+    const x = (id: string) => StyleSheet.flatten(sticker(id).props.style).transform.find((t: object) => 'translateX' in t).translateX as number;
+    const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 1500)); });
+    const [first, second, third] = [one, two, three].map(x);
+    expect(shows(one)).toEqual(['hello']);
+    await fireEvent(sticker(one), 'responderGrant', touch({ x: 50, y: 50 }));
+    await fireEvent(sticker(one), 'responderMove', touch({ x: 50 + second - first, y: 80 }, { x: 50, y: 50 }));
+    expect(shows(one)).toEqual(['bust']);
+    expect(x(two)).toBeGreaterThan(first); // she flies, she isn't there at once
+    await fireEvent(sticker(one), 'responderRelease', touch({ x: 50 + second - first, y: 80 }, { x: 50, y: 50 }));
+    expect(shows(one)).toEqual(['hello']);
+    await wait();
+    expect([x(two), x(one), x(three)].map(Math.round)).toEqual([first, second, third].map(Math.round));
+
+    for (let i = 0; i < 8; i++) {
+      const [before] = shows(three);
+      await fireEvent(sticker(three), 'responderGrant', touch({ x: 90, y: 90 }));
+      await fireEvent(sticker(three), 'responderRelease', touch({ x: 90, y: 90 }));
+      const [now] = shows(three);
+      expect(TAP_MOODS).toContain(now);
+      expect(now).not.toBe(before);
+    }
+  });
+});
 
 describe('main menu wall', () => {
   it('renders the wall behind the menu, and the menu still works', async () => {
@@ -135,7 +186,9 @@ describe('Collection screen', () => {
     await render(<CollectionScreen b={BASE} onBack={onBack} />);
     const count = () => Number(String(screen.getByTestId('col-shown').children.join('')).split(' ')[0]);
     expect(count()).toBeGreaterThan(0);
-    expect(screen.getByTestId('col-entry-likes')).toBeTruthy();
+    expect(screen.getByTestId('col-entry-viral.seen.40')).toBeTruthy(); // opens on the friends
+    await fireEvent.press(screen.getByTestId('col-tab-objects'));
+    expect(screen.getByTestId('col-entry-make.viral')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('col-tab-bosses'));
     const all = count();
     await fireEvent.press(screen.getByTestId('col-group-minor'));

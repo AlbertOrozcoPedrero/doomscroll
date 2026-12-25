@@ -1,3 +1,4 @@
+import { FONT } from './AnimeText';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from './BottomSheet';
@@ -128,19 +129,19 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, padding: 4 },
   tabBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, borderRadius: 10 },
   tabOn: { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
-  tabText: { color: colors.textDim, fontWeight: '800', fontSize: 14 },
+  tabText: { color: colors.textDim, fontFamily: FONT.black, fontSize: 14 },
   tabTextOn: { color: colors.text },
   bento: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: { borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 9, gap: 2 },
   half: { flexBasis: '47%', flexGrow: 1 },
   wide: { flexBasis: '100%' },
   tileHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tileLabel: { fontWeight: '800', fontSize: 13 },
-  tileValue: { color: colors.text, fontWeight: '900', fontSize: 20 },
+  tileLabel: { fontFamily: FONT.black, fontSize: 13 },
+  tileValue: { color: colors.text, fontFamily: FONT.black, fontSize: 20 },
   tileSub: { color: colors.textDim, fontSize: 12 },
-  sub: { color: colors.text, fontWeight: '900', fontSize: 14, marginBottom: 8 },
+  sub: { color: colors.text, fontFamily: FONT.black, fontSize: 14, marginBottom: 8 },
   menuBtn: { backgroundColor: 'rgba(229,57,53,0.14)', borderWidth: 1.5, borderColor: colors.danger, borderRadius: 16, paddingVertical: 10, alignItems: 'center', marginBottom: 12 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  menuText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
+  menuText: { color: colors.danger, fontFamily: FONT.black, fontSize: 17 },
   menuSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },
 });

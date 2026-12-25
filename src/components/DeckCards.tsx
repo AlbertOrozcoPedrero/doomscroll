@@ -1,12 +1,13 @@
 /**
  * The deck on screen: the deck view (one grid by
- * category, then Black & White posts (wild: any category), ads last, with counts that filter; the Feed tab of the night options and between nights)
+ * category, then Black & White posts (wild: any category), the four kinds of bad post last, each its own section, with counts that filter; the Feed tab of the night options and between nights)
  * (players never see the word "deck": it's "your feed" on screen).
  */
+import { FONT } from './AnimeText';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TYPE_MAP } from '../game/content';
-import { BAD_POSTS, badOf, deckBySuit, FILTERS, isWild } from '../game/deck';
+import { BAD_KINDS, BAD_POSTS, BadKind, badOf, deckBySuit, FILTERS, isWild } from '../game/deck';
 import { DeckCard, Post, SaveData, TypeId } from '../game/types';
 import { runBalance } from '../game/locations';
 import { badPic, isPlain } from '../game/postArt';
@@ -82,23 +83,24 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
 
 const GAP = 2;
 
-/** A section of Your feed: a category, or 'bw' (Black & White posts: wild, any category) */
-type Section = TypeId | 'bw';
-/** Your feed's sections: the categories (a Black & White post leaves its own), then Black & White, then ads */
+/** A section of Your feed: a category, 'bw' (Black & White posts: wild, any category), or a kind of bad post */
+type Section = TypeId | 'bw' | BadKind;
+const isBad = (t: Section): t is BadKind => (BAD_KINDS as string[]).includes(t);
+/** Your feed's sections: the categories (a Black & White post leaves its own), then Black & White, then each kind of bad post */
 export function feedSections(deck: DeckCard[]): { type: Section; cards: DeckCard[] }[] {
   const bw = (c: DeckCard) => isWild(c.filter);
   const cats = deckBySuit(deck.filter((c) => !bw(c)));
-  const ads = cats.filter((g) => g.type === 'ads');
+  const bad = BAD_KINDS.map((k) => ({ type: k, cards: deck.filter((c) => !bw(c) && badOf(c) === k) })).filter((g) => g.cards.length);
   const mono = deck.filter(bw);
-  return [...cats.filter((g) => g.type !== 'ads'), ...(mono.length ? [{ type: 'bw' as const, cards: mono }] : []), ...ads];
+  return [...cats.filter((g) => g.type !== 'ads'), ...(mono.length ? [{ type: 'bw' as const, cards: mono }] : []), ...bad];
 }
 const BW_COLOR = '#d9d9d9';
-const sectionLabel = (t: Section) => (t === 'bw' ? FILTERS.bw.name : TYPE_MAP[t].label);
-const sectionColor = (t: Section) => (t === 'bw' ? BW_COLOR : TYPE_MAP[t].colors[0][0]);
-/** a category's icon; Black & White: its ◐ */
+const sectionLabel = (t: Section) => (t === 'bw' ? FILTERS.bw.name : isBad(t) ? BAD_POSTS[t].name : TYPE_MAP[t].label);
+const sectionColor = (t: Section) => (t === 'bw' ? BW_COLOR : TYPE_MAP[isBad(t) ? 'ads' : t].colors[0][0]);
+/** a category's or a bad post's icon; Black & White: its ◐ */
 function SectionIcon({ type, size, color, strokeWidth }: { type: Section; size: number; color: string; strokeWidth: number }) {
-  if (type !== 'bw') return <TypeIcon type={type} size={size} color={color} strokeWidth={strokeWidth} />;
-  return <Text style={{ color, fontSize: size * 0.95, lineHeight: size * 1.1, fontWeight: '900' }}>{FILTERS.bw.glyph}</Text>;
+  if (type !== 'bw') return <TypeIcon type={isBad(type) ? 'ads' : type} bad={isBad(type) ? type : undefined} size={size} color={color} strokeWidth={strokeWidth} />;
+  return <Text style={{ color, fontSize: size * 0.95, lineHeight: size * 1.1, fontFamily: FONT.black }}>{FILTERS.bw.glyph}</Text>;
 }
 
 /** Your feed's icon: a profile grid (the rail button under Like, the week screen's button) */
@@ -183,12 +185,12 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
 
 const styles = StyleSheet.create({
   infoFace: { width: INFO_W, height: INFO_H, borderRadius: 10, overflow: 'hidden' },
-  infoName: { color: colors.text, fontWeight: '900', fontSize: 15 },
-  sheetTitle: { color: '#fff', fontWeight: '900', fontSize: 20, marginBottom: 2 },
+  infoName: { color: colors.text, fontFamily: FONT.black, fontSize: 15 },
+  sheetTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 20, marginBottom: 2 },
   sub: { color: colors.textDim, fontSize: 13 },
   counts: { flexDirection: 'row', gap: 6 },
   count: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: 7, borderRadius: 12, borderWidth: 2, backgroundColor: '#1c1828' },
-  countN: { color: colors.text, fontWeight: '900', fontSize: 17 },
+  countN: { color: colors.text, fontFamily: FONT.black, fontSize: 17 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   head: { alignItems: 'center', justifyContent: 'center' },
   lift: { zIndex: 5, elevation: 12 },

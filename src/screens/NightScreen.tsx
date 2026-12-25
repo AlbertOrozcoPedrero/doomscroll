@@ -1,3 +1,4 @@
+import { FONT } from '../components/AnimeText';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
@@ -125,7 +126,7 @@ function SwipeLockHint({ store, top }: { store: NightStore; top: number }) {
 }
 const lockStyles = StyleSheet.create({
   pill: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(16,14,28,0.92)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 9, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  text: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  text: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
   track: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.18)', overflow: 'hidden' },
   bar: { height: 4, borderRadius: 2, backgroundColor: '#ffd23f' },
 });
@@ -154,7 +155,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const night = useStore(store, (s) => s.night);
   // everything tonight can show was decided when it started: load its pictures now (cached ones cost nothing)
   useEffect(() => {
-    if (night.art) preloadNight(night.art, night.deck ?? []);
+    if (night.art) preloadNight(night.art, night.deck ?? [], night.feed);
   }, [night.seed]); // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = useStore(store, (s) => s.ctx);
   const phase = useStore(store, (s) => s.phase);
@@ -810,19 +811,19 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
 const styles = StyleSheet.create({
   practicePill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111', borderRadius: 12, borderWidth: 1.5, borderColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 5 },
-  practiceText: { color: colors.dopamine, fontWeight: '900', fontSize: 12, letterSpacing: 1 },
+  practiceText: { color: colors.dopamine, fontFamily: FONT.black, fontSize: 12, letterSpacing: 1 },
   /** a post on its way into the save button, or out of it: a card */
   flying: { borderRadius: 46, overflow: 'hidden' },
   root: { flex: 1, backgroundColor: '#000', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  endTitle: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 12 },
+  endTitle: { color: '#fff', fontSize: 32, fontFamily: FONT.black, marginTop: 12 },
   endQuip: { color: '#ddd', fontSize: 16, textAlign: 'center', marginTop: 16, lineHeight: 22 },
-  wakeBtn: { position: 'absolute', left: 12, right: 12, height: 54, borderRadius: 16, overflow: 'hidden' },
-  wakeText: { color: '#fff', fontWeight: '900', fontSize: 18 },
+  wakeBtn: { position: 'absolute', left: 20, right: 20 },
+  wakeText: { color: '#fff', fontFamily: FONT.black, fontSize: 18 },
   promptBox: { position: 'absolute', left: 24, right: 24, top: '30%', alignItems: 'center', gap: 10 },
   promptEmoji: { fontSize: 64 },
-  promptTitle: { color: '#fff', fontSize: 26, fontWeight: '900' },
+  promptTitle: { color: '#fff', fontSize: 26, fontFamily: FONT.black },
   watchBtn: { marginTop: 10, backgroundColor: colors.dopamine, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26 },
-  watchText: { color: '#1a1a1a', fontWeight: '900', fontSize: 15 },
+  watchText: { color: '#1a1a1a', fontFamily: FONT.black, fontSize: 15 },
   giveUp: { color: 'rgba(255,255,255,0.7)', paddingVertical: 10, textDecorationLine: 'underline' },
 });

@@ -2,6 +2,7 @@ import { FRIEND_MAP } from './friends';
 import { OBJECT_MAP } from './objects';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { newRun, newSave } from './economy';
+import { isFeed, isPlayable } from './characters';
 import { DEFAULT_LOCATION, isLocationId } from './locations';
 import { SaveData } from './types';
 import { PACK_MAP } from './shop';
@@ -27,7 +28,7 @@ export const SAVE_VERSION = 8;
 
 /**
  * Brings a stored save up to date. One from this version gets defaults for any field it lacks, and loses any pack
- * the game doesn't have. Anything older starts a new run, keeping the meta stats, difficulty and location (like
+ * the game doesn't have. Anything older starts a new run, keeping the meta stats (like
  * after a game over): v7 is from before the old friends and items were removed (15 Dec 2026), v6 from before their
  * roster was emptied (30 Nov 2026), older ones from before the cleanup of apps, shares, saves, the battery and the
  * old categories.
@@ -36,13 +37,12 @@ export function migrateSave(raw: Partial<SaveData>): SaveData {
   const base = newSave();
   if ((raw as { version?: number }).version === SAVE_VERSION) {
     const location = isLocationId(raw.location) ? raw.location : DEFAULT_LOCATION;
-    const s: SaveData = { ...base, ...raw, location, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
+    const s: SaveData = { ...base, ...raw, location, character: isPlayable(raw.character) ? raw.character : undefined, feed: isFeed(raw.feed) ? raw.feed : undefined, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
     return withoutUnknownCards(s);
   }
   return newRun({
     ...base,
     difficulty: raw.difficulty ?? base.difficulty,
-    location: isLocationId(raw.location) ? raw.location : DEFAULT_LOCATION,
     upgradeMode: raw.upgradeMode ?? base.upgradeMode,
     meta: { ...base.meta, ...raw.meta },
   });

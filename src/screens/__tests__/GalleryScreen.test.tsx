@@ -1,5 +1,6 @@
 /** Gallery (main menu): every picture in the game, by category and girl, with filters and a big view. */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
 import { GIRL_ART, POST_ART } from '../../components/postArt.generated';
 import { GIFT_GIRLS } from '../../game/giftShop';
 import { BAD_PIC_IDS } from '../../game/artIds.generated';
@@ -32,24 +33,33 @@ describe('galleryGroups: bad posts', () => {
 });
 
 describe('GalleryScreen', () => {
-  it('filters by category and by girl, and opens a picture big', async () => {
+  it('an album of covers by category; a cover opens their pictures, and a picture opens big', async () => {
+    // (Android asks the last screen that listens first)
+    const handlers: ((e: never) => boolean | null | undefined)[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, h) => {
+      handlers.push(h);
+      return { remove: () => void handlers.splice(handlers.indexOf(h), 1) };
+    });
     await render(<GalleryScreen onBack={jest.fn()} />);
-    expect(screen.getByTestId('gallery-fitness')).toBeTruthy();
-    expect(screen.getByTestId('gallery-pets')).toBeTruthy();
-
+    expect(screen.getByTestId('gallery-cover-freya')).toBeTruthy();
+    expect(screen.getByTestId('gallery-cover-finn')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('gallery-type-pets'));
-    expect(screen.queryByTestId('gallery-fitness')).toBeNull();
-    expect(screen.queryByTestId('gallery-girl-freya')).toBeNull();
+    expect(screen.queryByTestId('gallery-cover-freya')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('gallery-girl-hana'));
-    expect(screen.getByTestId('gallery-pets-hana')).toBeTruthy();
-    expect(screen.queryByTestId('gallery-pets-pip')).toBeNull();
-
+    await fireEvent.press(screen.getByTestId('gallery-cover-hana'));
+    expect(screen.getByTestId('gallery-profile-hana')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('gallery-pic-hana-0'));
-    expect(screen.getByText(`Pets · 1 of ${GIRL_ART.hana.length}`)).toBeTruthy();
+    expect(screen.getByTestId('gallery-viewer').props.accessibilityLabel).toBe('Hana, picture 1');
     await fireEvent.press(screen.getByTestId('gallery-next'));
-    expect(screen.getByText(`Pets · 2 of ${GIRL_ART.hana.length}`)).toBeTruthy();
+    expect(screen.getByTestId('gallery-viewer').props.accessibilityLabel).toBe('Hana, picture 2');
     await fireEvent.press(screen.getByTestId('gallery-close'));
     expect(screen.queryByTestId('gallery-viewer')).toBeNull();
+    // Android's back: the same, one step at a time
+    await fireEvent.press(screen.getByTestId('gallery-pic-hana-0'));
+    await act(async () => void [...handlers].reverse().some((h) => h({} as never)));
+    expect(screen.queryByTestId('gallery-viewer')).toBeNull();
+    expect(screen.getByTestId('gallery-profile-hana')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('gallery-profile-back'));
+    expect(screen.queryByTestId('gallery-profile-hana')).toBeNull();
   });
 });

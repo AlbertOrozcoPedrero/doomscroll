@@ -12,7 +12,8 @@ import { mkdirSync } from 'fs';
 import sharp from 'sharp';
 
 export const CHIBI_MOODS = ['hello', 'tease', 'win', 'excited', 'jackpot', 'bust', 'thanks', 'flirty', 'goodnight'] as const;
-const OUT = path.join(__dirname, '..', 'assets', 'girls', 'chibi');
+const BOYS = process.argv.includes('--boys'); // the boys' go to assets/boys/chibi
+const OUT = path.join(__dirname, '..', 'assets', BOYS ? 'boys' : 'girls', 'chibi');
 const SIZE = 384; // longest side of each chibi
 const WHITE = 232; // a pixel this light in every channel counts as background (if it touches the outside)
 
@@ -137,7 +138,7 @@ async function cut(file: string) {
 }
 
 (async () => {
-  const files = process.argv.slice(2);
+  const files = process.argv.slice(2).filter((a) => a !== '--boys');
   if (!files.length) { console.error('usage: chibi-cut.ts <girl>-chibi.jpg …'); process.exit(1); }
   for (const f of files) await cut(f);
 })();

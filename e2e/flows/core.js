@@ -1,4 +1,4 @@
-// The core loop, once, on a fresh install: menu → new run (Test difficulty: free shop) → the feed (like, swipe,
+// The core loop, once, on a fresh install: menu → settings (Test mode: free shop) → new run → the feed (like, swipe,
 // look around, options) → scroll until the night ends → wake up → morning → shop: drag a pack onto your bar,
 // reload (it's still open), drag its cards where they go until it closes → next night.
 const { phone, cleanEnd, sel, finger, centreOf, dragTo } = require('../lib');
@@ -8,17 +8,21 @@ module.exports = {
   async run({ browser, url, check }) {
     const p = await phone(browser, url, { easy: true }); // (it likes without choosing: the real goal is sometimes missed)
     const { page } = p;
+    // Test mode (free shop) and both in the feed, in Settings
+    await p.tap('menu-settings');
+    await p.tap('test-mode-on');
+    await p.tap('feed-both');
+    await p.tap('settings-close');
     await p.tap('menu-new-run');
     await p.waitFor('start-run');
-    check('new run: difficulties (Test included) and locations', (await p.has('new-run-test')) && (await p.has('location-bus')));
-    await p.tap('new-run-test');
-    await p.tap('location-bus');
-    check('the start button shows the picks', (await p.text('start-run')).includes('Bus'));
+    await p.tap('new-run-who-boy');
+    await p.tap('character-ming');
+    check('new run: pick who you play as', (await p.text('new-run-name')).includes('Ming'));
     await p.tap('start-run');
     await p.skipTo('like-button');
     check('the feed shows', await p.has('feed'));
 
-    // swipe sideways: look around the bus; the same way again stays; the other way goes back
+    // swipe sideways: look around the bedroom; the same way again stays; the other way goes back
     const fb = await page.locator(sel('feed')).boundingBox();
     const y = fb.y + fb.height * 0.55;
     const drag = async (from, to) => {
@@ -29,7 +33,7 @@ module.exports = {
     };
     await drag(0.8, 0.24);
     await p.waitFor('look-around');
-    check('swipe left → look around the bus', (await p.text('look-around')).includes('Bus') && (await p.has('look-menu')));
+    check('swipe left → look around the bedroom', (await p.text('look-around')).includes('Bed') && (await p.has('look-menu')));
     await drag(0.5, 0.15);
     await page.waitForTimeout(300);
     check('swiping the same way keeps you looking around', await p.has('look-around'));
@@ -84,8 +88,11 @@ module.exports = {
     check('hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
     await p.waitFor('morning-intro');
     check('morning wake-up plays', true);
-    await p.skipTo('friend-shop');
-    check('tap skips into the shop: its Friends stage first, no Night button (on only through her message)', (await p.has('to-shop')) && !(await p.has('start-night')));
+    await p.skipTo('unlock');
+    check('the lock screen says what the night paid', (await p.has('lock-total')) && (await p.has('lock-clout')));
+    await p.tap('unlock');
+    await p.waitFor('friend-shop');
+    check('unlock → the shop: its Friends stage first, no Night button (on only through her message)', (await p.has('to-shop')) && !(await p.has('start-night')));
     await p.tap('to-shop');
     await p.waitFor('gift-shop');
     // the gift (the last stage): answer her good morning, her messages arrive one by one; open the free box, then on

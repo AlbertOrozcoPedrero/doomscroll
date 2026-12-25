@@ -1,3 +1,4 @@
+import { FONT } from './AnimeText';
 import { StyleSheet, Text, View } from 'react-native';
 import { Brain, Clout, Icon, ICON_COLOR, IconText, isIconName, TypeIcon } from './Icons';
 import { TAG_MAP, TYPE_MAP } from '../game/content';
@@ -153,7 +154,7 @@ export function RichText({ text, color = '#fff', size = 13, iconTypes, center }:
               ) : w === '👑' ? (
                 <Clout key={`${i}-${j}`} size={Math.round(size * 1.25)} />
               ) : (
-                <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontWeight: '600' }, j === 0 && /^[:,.)]/.test(part) && { marginLeft: -4 }]}>
+                <IconText key={`${i}-${j}`} style={[{ color, fontSize: size, fontFamily: FONT.heavy }, j === 0 && /^[:,.)]/.test(part) && { marginLeft: -4 }]}>
                   {w}
                 </IconText>
               ),
@@ -225,26 +226,26 @@ const styles = StyleSheet.create({
   kindChip: { borderColor: 'rgba(214,214,230,0.6)', backgroundColor: 'rgba(0,0,0,0.3)' },
   multChip: { borderColor: '#ff4d4d', backgroundColor: '#e53935' },
   rarityChip: { width: CHIP_H, height: CHIP_H, borderRadius: CHIP_H / 2, alignItems: 'center', justifyContent: 'center' },
-  rarityChipText: { color: '#0d0b14', fontWeight: '900', fontSize: 11 },
+  rarityChipText: { color: '#0d0b14', fontFamily: FONT.black, fontSize: 11 },
   // a value chip: text + the brain icon inside
   valueChip: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   typeChip: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(0,0,0,0.35)' },
   // icon-only chips (Seen / Like, categories): all the same box, icon centred
   iconChip: { paddingHorizontal: 0, paddingVertical: 0, width: CHIP_H + 2, alignItems: 'center', justifyContent: 'center' },
-  text: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  text: { color: '#fff', fontFamily: FONT.black, fontSize: 13 },
   // every small chip (text or icon) is exactly CHIP_H tall, content centred, so a row of them lines up
   small: { paddingHorizontal: 5, paddingVertical: 0, height: CHIP_H, justifyContent: 'center', borderRadius: 6, borderWidth: 1.2 },
   smallText: { fontSize: 12, lineHeight: 15 },
   large: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, borderWidth: 2 },
-  largeText: { fontSize: 15, fontWeight: '900' },
-  tries: { color: 'rgba(255,255,255,0.6)', fontWeight: '800' },
+  largeText: { fontSize: 15, fontFamily: FONT.black },
+  tries: { color: 'rgba(255,255,255,0.6)', fontFamily: FONT.black },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 5, rowGap: 3, flexShrink: 1 },
-  line: { fontSize: 13, fontWeight: '600' },
-  title: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  line: { fontSize: 13, fontFamily: FONT.heavy },
+  title: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   detail: { color: '#fff', fontSize: 13, marginTop: 2 },
-  from: { color: 'rgba(255,255,255,0.55)', fontWeight: '700' },
-  arrow: { color: 'rgba(255,255,255,0.55)', fontWeight: '900' },
-  to: { fontWeight: '900' },
+  from: { color: 'rgba(255,255,255,0.55)', fontFamily: FONT.heavy },
+  arrow: { color: 'rgba(255,255,255,0.55)', fontFamily: FONT.black },
+  to: { fontFamily: FONT.black },
 });
 
 /** 👀 Seen / ❤️ Like, boxed like categories and tags: which of the post's two values an effect changes. */

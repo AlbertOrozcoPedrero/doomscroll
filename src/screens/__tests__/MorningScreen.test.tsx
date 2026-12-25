@@ -34,6 +34,22 @@ describe('morning', () => {
   });
 });
 
+describe('lock screen', () => {
+  it('after a night: what it paid, as notifications; unlock it for the shop', async () => {
+    const save = { ...useRunStore.getState().save!, character: 'finn', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7 } };
+    const result = { day: 1, reason: 'asleep', passed: true, total: 1200, target: 800, hands: [{ id: 'triple', total: 640 }, { id: 'none', total: 90 }] };
+    await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
+    await fireEvent.press(screen.getByTestId('stage-skip'));
+    expect(screen.getByTestId('lock-total')).toHaveTextContent(/1.2k.*Target 800 reached/);
+    expect(screen.getByTestId('lock-clout')).toHaveTextContent(/\+7 clout.*Night \+4 · Hands left \+2 · Interest \+1/);
+    expect(screen.getByTestId('lock-hands')).toHaveTextContent(/2 hands.*Best: Triple, 640/);
+    expect(screen.getByTestId('chibi-finn-win')).toBeTruthy();
+    expect(screen.queryByTestId('friend-shop')).toBeNull();
+    await fireEvent.press(screen.getByTestId('unlock'));
+    expect(screen.getByTestId('friend-shop')).toBeTruthy();
+  });
+});
+
 describe('game over screen', () => {
   it('only shows the verdict and two buttons', async () => {
     const { SummaryScreen } = require('../SummaryScreen');

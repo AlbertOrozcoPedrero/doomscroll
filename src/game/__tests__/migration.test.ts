@@ -1,6 +1,6 @@
 /**
  * Save migration: a save from this version keeps everything (missing fields get defaults);
- * anything older starts a new run, keeping the meta stats, difficulty and location.
+ * anything older starts a new run, keeping the meta stats.
  */
 import { newSave } from '../economy';
 import { migrateSave, SAVE_VERSION } from '../storage';
@@ -15,13 +15,13 @@ describe('save migration', () => {
     expect(m.stats).toEqual(newSave().stats);
   });
 
-  it('an older save starts a new run, keeping meta, difficulty and location', () => {
+  it('an older save starts a new run, keeping meta (on normal, in bed)', () => {
     const old = { ...newSave(5), version: 5, clout: 99, day: 9, difficulty: 'hard', location: 'bus', meta: { ...newSave().meta, bestDay: 7 }, apps: ['snappy'], batteryPct: 40 };
     const m = migrateSave(old as never);
     expect(m.version).toBe(SAVE_VERSION);
     expect(m.day).toBe(1);
-    expect(m.difficulty).toBe('hard');
-    expect(m.location).toBe('bus');
+    expect(m.difficulty).toBe('normal');
+    expect(m.location).toBe('bed');
     expect(m.meta.bestDay).toBe(7);
     expect((m as unknown as Record<string, unknown>).apps).toBeUndefined();
     expect((m as unknown as Record<string, unknown>).batteryPct).toBeUndefined();

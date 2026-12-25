@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { S } from './Sticker';
 import { PopoverLayer } from './Popover';
 
 interface Props {
@@ -140,7 +140,7 @@ export function BottomSheet({ visible, onClose, onClosed, children, header, foot
 
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20, ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: S.box, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 3, borderColor: '#fff', paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 20, ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   grabArea: { alignItems: 'center', paddingTop: 14, paddingBottom: 18, alignSelf: 'stretch' },
-  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: colors.border },
+  handle: { width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
 });

@@ -13,13 +13,13 @@ describe('locations', () => {
     for (const l of LOCATIONS) expect(runBalance({ difficulty: 'normal', location: l.id })).toBe(getBalance('normal'));
   });
 
-  it('new saves start in bed, old saves get the bed, and a new run keeps the location', () => {
+  it('new saves start in bed, old saves get the bed, and every new run is in bed for now', () => {
     expect(newSave(1).location).toBe('bed');
     const old = { ...newSave(1) } as Partial<ReturnType<typeof newSave>>;
     delete old.location;
     expect(migrateSave(old as never).location).toBe(DEFAULT_LOCATION);
     expect(migrateSave({ ...newSave(1), location: 'moon' } as never).location).toBe('bed');
-    expect(newRun({ ...newSave(1), location: 'bus' }).location).toBe('bus');
+    expect(newRun({ ...newSave(1), location: 'bus' }).location).toBe('bed');
     expect(locationOf({}).id).toBe('bed');
   });
 

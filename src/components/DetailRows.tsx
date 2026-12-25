@@ -2,6 +2,7 @@
  * What a thing is, as a row (for detail popovers): its art on the left, its name, what it does.
  * Upgrades show their card (mini).
  */
+import { FONT } from './AnimeText';
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GameCard } from './GameCard';
@@ -61,8 +62,8 @@ export function DragHintLine({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  name: { color: colors.text, fontWeight: '900', fontSize: 15, flexShrink: 1 },
-  sub: { color: '#ffd23f', fontWeight: '800', fontSize: 12 },
+  name: { color: colors.text, fontFamily: FONT.black, fontSize: 15, flexShrink: 1 },
+  sub: { color: '#ffd23f', fontFamily: FONT.black, fontSize: 12 },
   hint: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: 8 },
-  hintText: { color: colors.textDim, fontWeight: '700', fontSize: 12, textAlign: 'center' },
+  hintText: { color: colors.textDim, fontFamily: FONT.heavy, fontSize: 12, textAlign: 'center' },
 });

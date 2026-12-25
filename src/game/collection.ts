@@ -1,5 +1,5 @@
 /**
- * The Collection: every friend, upgrade, boss and post layer (rarity, filter, hashtag) in the game, as one flat list of entries
+ * The Collection: every friend, object, upgrade, boss and post layer (rarity, filter, hashtag) in the game, as one flat list of entries
  * the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
@@ -13,9 +13,10 @@ import { FRIENDS, friendHandle, friendText } from './friends';
 import { TYPE_MAP, TYPES } from './content';
 import { FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 import { offeredUpgrades, levelLabel, upgradeMaxLevel } from './economy';
+import { objectLabel, OBJECTS, objectText } from './objects';
 import { TypeId } from './types';
 
-export type CollectionTab = 'friends' | 'upgrades' | 'bosses' | 'layers';
+export type CollectionTab = 'friends' | 'objects' | 'upgrades' | 'bosses' | 'layers';
 export type ValueTag = 'see' | 'like';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -30,8 +31,8 @@ export interface CollectionEntry {
   group: string;
   types: TypeId[];
   values: ValueTag[];
-  /** what to draw: an upgrade / boss emoji (drawn as icons), a category, or a friend's avatar (a colour emoji for now) */
-  look: { kind: 'emoji' | 'type' | 'upgrade' | 'friend' | 'layer'; id: string };
+  /** what to draw: an upgrade / boss emoji (drawn as icons), a category, or a friend's / an object's picture (its alias) */
+  look: { kind: 'emoji' | 'type' | 'upgrade' | 'friend' | 'object' | 'layer'; id: string };
 }
 
 export interface GroupDef {
@@ -50,6 +51,15 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'night', label: 'Night friends' },
     { id: 'post', label: 'Post friends' },
     { id: 'rule', label: 'Rule friends' },
+  ],
+  objects: [
+    { id: 'rarity', label: 'Rarities' },
+    { id: 'seal', label: 'Hashtags' },
+    { id: 'filter', label: 'Filters' },
+    { id: 'type', label: 'Categories' },
+    { id: 'feed', label: 'Your feed' },
+    { id: 'hands', label: 'Algorithm pack' },
+    { id: 'dark', label: 'Dark web pack' },
   ],
   upgrades: [
     { id: 'account', label: 'Account' },
@@ -81,7 +91,13 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   const out: CollectionEntry[] = [];
   for (const f of FRIENDS) {
     const description = friendText(f);
-    out.push({ id: f.id, tab: 'friends', name: friendHandle(f), description, rarity: f.rarity, group: f.target.kind, types: f.target.kind === 'type' ? [f.target.id] : [], values: valuesIn(description), look: { kind: 'friend', id: f.emoji } });
+    out.push({ id: f.id, tab: 'friends', name: friendHandle(f), description, rarity: f.rarity, group: f.target.kind, types: f.target.kind === 'type' ? [f.target.id] : [], values: valuesIn(description), look: { kind: 'friend', id: f.id } });
+  }
+  for (const o of OBJECTS) {
+    const description = objectText(o, b);
+    const k = o.gives.kind;
+    const group = o.only ?? (k === 'rarity' || k === 'seal' || k === 'filter' || k === 'type' ? k : 'feed');
+    out.push({ id: o.id, tab: 'objects', name: objectLabel(o), description, rarity: o.tier, group, types: o.gives.kind === 'type' ? [o.gives.id] : [], values: valuesIn(description), look: { kind: 'object', id: o.id } });
   }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);

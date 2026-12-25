@@ -20,7 +20,7 @@
  * Adding pictures changes which picture a slot shows, never the posts' values (the sim and tests don't see it).
  */
 import { ART_IDS, BAD_PIC_IDS } from './artIds.generated';
-import { GIFT_GIRLS } from './giftShop';
+import { CHARACTER_MAP } from './characters';
 import { GIRL_CAPTIONS } from './girlCaptions';
 import { BAD_POSTS, BadKind, badOf } from './deck';
 import { rngFor } from './rng';
@@ -121,11 +121,11 @@ export function picOwner(pic: string): { girl: string; n: number } | null {
   return m ? { girl: m[1], n: Number(m[2]) } : null;
 }
 
-/** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet) */
+/** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet). A boy's: his account, no caption yet */
 export function picPost(pic: string): { girl: string; name: string; user: string; caption?: string } | null {
   const o = picOwner(pic);
-  const g = o && GIFT_GIRLS.find((x) => x.id === o.girl);
-  if (!o || !g) return null;
+  const g = o && CHARACTER_MAP[o.girl];
+  if (!o || !g?.handle) return null;
   return { girl: g.id, name: g.name, user: `@${g.handle}`, caption: GIRL_CAPTIONS[g.id]?.[o.n - 1] };
 }
 

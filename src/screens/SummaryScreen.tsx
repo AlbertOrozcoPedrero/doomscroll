@@ -1,7 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { runBalance } from '../game/locations';
 import { CLOUT_COLOR, ICON_COLOR, IconLabel, IconName, IconText } from '../components/Icons';
 import { RichText } from '../components/Chips';
+import { FONT, OutlinedText } from '../components/AnimeText';
+import { Chibi } from '../components/Character';
+import { Backdrop, S, sticker, StickerButton } from '../components/Sticker';
+import { characterOf } from '../game/characters';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
 import { NightResult, SaveData } from '../game/types';
@@ -9,6 +13,8 @@ import { colors, fmt } from '../theme';
 import { combosOn } from '../game/balance';
 import { HAND_NAMES, handRuns, multText } from '../game/hands';
 import { HandChips } from '../components/HandChips';
+
+const OVER = ['#5b6475', '#262b3a', '#14121f'] as const;
 
 interface Props {
   result: NightResult;
@@ -38,24 +44,19 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   // what hands added on top of their posts' own 🧠
   const handSum = (result.hands ?? []).reduce((a, h) => a + h.extra, 0);
 
-  // Game over: just the verdict and the two ways out, centred on one screen.
+  // Game over: the verdict, who you play as in tears, and the two ways out.
   if (over) {
     return (
       <View style={[styles.root, styles.overWrap, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} testID="game-over">
+        <Backdrop colors={OVER} />
         <View style={styles.overCenter}>
-          <IconText style={styles.overIcon}>💀</IconText>
-          <Text style={styles.overTitle}>Game over</Text>
-          <Text style={styles.overSub} testID="summary-total">
-            Night {result.day} · {how}
-          </Text>
+          <OutlinedText style={styles.overTitle} stroke={4}>Game over</OutlinedText>
+          <OutlinedText style={styles.overSub} testID="summary-total">{`Night ${result.day} · ${how}`}</OutlinedText>
+          <Chibi id={characterOf(save).id} mood="bust" height={280} style={{ marginTop: 28 }} />
         </View>
         <View style={styles.overButtons}>
-          <Pressable style={styles.btn} onPress={onNewRun} testID="new-run">
-            <Text style={styles.btnText}>New run</Text>
-          </Pressable>
-          <Pressable style={[styles.btn, styles.btnGhost]} onPress={onMenu} testID="summary-menu">
-            <Text style={[styles.btnText, { color: colors.text }]}>Main menu</Text>
-          </Pressable>
+          <StickerButton label="New run" onPress={onNewRun} testID="new-run" />
+          <StickerButton kind="dark" label="Main menu" onPress={onMenu} testID="summary-menu" />
         </View>
       </View>
     );
@@ -63,9 +64,10 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
   return (
     <View style={styles.root}>
-    <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140 }]}>
+    <Backdrop />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140 }]}>
       <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
-      <Text style={styles.title}>{won ? `You survived ${runBalance(save).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</Text>
+      <OutlinedText style={styles.title}>{won ? `You survived ${runBalance(save).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</OutlinedText>
       <Text style={styles.subtitle}>
         Night {result.day} · {how}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
@@ -128,7 +130,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
           <Text style={styles.best}>
             {result.bestPost.emoji} “{result.bestPost.caption}”
           </Text>
-          <IconText style={[styles.best, { color: colors.dopamine, fontWeight: '800' }]}>{fmt(result.bestPost.amount)} 🧠</IconText>
+          <IconText style={[styles.best, { color: colors.dopamine, fontFamily: FONT.black }]}>{fmt(result.bestPost.amount)} 🧠</IconText>
         </View>
       )}
 
@@ -152,17 +154,11 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {/* Buttons float in a bar at the bottom, always visible */}
       <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
         {won ? (
-          <Pressable style={[styles.btn, { flex: 1 }]} onPress={onNewRun} testID="new-run">
-            <Text style={styles.btnText}>New run</Text>
-          </Pressable>
+          <StickerButton label="New run" onPress={onNewRun} style={{ flex: 1 }} testID="new-run" />
         ) : (
-          <Pressable style={[styles.btn, { flex: 1 }]} onPress={onContinue} testID="summary-continue">
-            <Text style={styles.btnText}>{isFirstNight ? 'Open the shop' : 'Continue'}</Text>
-          </Pressable>
+          <StickerButton label={isFirstNight ? 'Open the shop' : 'Continue'} onPress={onContinue} style={{ flex: 1 }} testID="summary-continue" />
         )}
-        <Pressable style={[styles.btn, styles.btnGhost, { flex: 1 }]} onPress={onMenu} testID="summary-menu">
-          <Text style={[styles.btnText, { color: colors.text }]}>Main menu</Text>
-        </Pressable>
+        <StickerButton kind="dark" label="Main menu" onPress={onMenu} style={{ flex: 1 }} testID="summary-menu" />
       </View>
     </View>
   );
@@ -170,32 +166,28 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
 const styles = StyleSheet.create({
   handRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  handName: { color: colors.text, fontWeight: '800', fontSize: 14, width: 92 },
-  handMath: { color: colors.dopamine, fontWeight: '700', fontSize: 13, marginLeft: 'auto' },
-  root: { flex: 1, backgroundColor: colors.bg },
+  handName: { color: colors.text, fontFamily: FONT.black, fontSize: 14, width: 92 },
+  handMath: { color: colors.dopamine, fontFamily: FONT.heavy, fontSize: 13, marginLeft: 'auto' },
+  root: { flex: 1, backgroundColor: S.night[2] },
   content: { paddingHorizontal: 20 },
   sun: { fontSize: 64, textAlign: 'center' },
-  title: { color: colors.text, fontSize: 32, fontWeight: '900', textAlign: 'center' },
+  title: { color: colors.text, fontSize: 32, lineHeight: 42, textAlign: 'center' },
   subtitle: { color: colors.textDim, textAlign: 'center', marginTop: 4, marginBottom: 20 },
   targetCard: { borderWidth: 2, borderRadius: 16, padding: 12, marginBottom: 14, alignItems: 'center' },
-  targetText: { color: colors.text, fontWeight: '800', textAlign: 'center' },
-  bigCard: { backgroundColor: colors.surface, borderRadius: 20, padding: 20, alignItems: 'center', marginBottom: 14 },
-  bigLabel: { color: colors.textDim, fontWeight: '600' },
-  bigValue: { fontSize: 44, fontWeight: '900', marginTop: 4 },
-  card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 14, gap: 8 },
-  cardTitle: { color: colors.text, fontWeight: '800', fontSize: 16, marginBottom: 4 },
+  targetText: { color: colors.text, fontFamily: FONT.black, textAlign: 'center' },
+  bigCard: { ...sticker, backgroundColor: S.box, borderRadius: 20, padding: 20, alignItems: 'center', marginBottom: 18 },
+  bigLabel: { color: colors.textDim, fontFamily: FONT.heavy },
+  bigValue: { fontSize: 44, fontFamily: FONT.black, marginTop: 4 },
+  card: { ...sticker, backgroundColor: S.box, borderRadius: 18, padding: 16, marginBottom: 18, gap: 8 },
+  cardTitle: { color: colors.text, fontFamily: FONT.black, fontSize: 16, marginBottom: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   rowLabel: { color: colors.textDim, flexShrink: 1 },
-  rowValue: { color: colors.text, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rowValue: { color: colors.text, fontFamily: FONT.heavy, fontVariant: ['tabular-nums'] },
   best: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  btn: { backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 16, alignItems: 'center' },
-  btnGhost: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, backgroundColor: 'rgba(11,10,18,0.94)', borderTopWidth: 1, borderTopColor: colors.border },
-  overWrap: { paddingHorizontal: 28, justifyContent: 'center' },
-  overCenter: { alignItems: 'center', gap: 6 },
-  overIcon: { fontSize: 88, textAlign: 'center' },
-  overTitle: { color: colors.text, fontSize: 40, fontWeight: '900', textAlign: 'center', marginTop: 8 },
-  overSub: { color: colors.textDim, fontSize: 16, textAlign: 'center' },
-  overButtons: { gap: 12, marginTop: 48 },
-  btnText: { color: '#fff', fontWeight: '900', fontSize: 18 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 12, backgroundColor: S.night[2] },
+  overWrap: { paddingHorizontal: 20 },
+  overCenter: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  overTitle: { color: '#ff5b6e', fontSize: 52, lineHeight: 66, textAlign: 'center' },
+  overSub: { color: '#fff', fontSize: 17, lineHeight: 24, textAlign: 'center' },
+  overButtons: { gap: 16 },
 });

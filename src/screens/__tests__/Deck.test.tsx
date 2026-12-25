@@ -34,7 +34,7 @@ describe('Your feed sheet at night', () => {
     await show(save, store);
     expect(screen.queryByTestId('night-feed-view-summary')).toBeNull();
     expect(screen.queryByTestId('night-feed-view-legend')).toBeNull();
-    for (const t of ['pets', 'fitness', 'food', 'travel', 'ads']) expect(screen.getByTestId(`night-feed-view-${t}`)).toBeTruthy();
+    for (const t of ['pets', 'fitness', 'food', 'travel', 'ad']) expect(screen.getByTestId(`night-feed-view-${t}`)).toBeTruthy();
   });
 
   it('the options sheet has no Feed tab: Tonight opens first', async () => {
@@ -244,13 +244,16 @@ describe('the info button under Your feed', () => {
 });
 
 describe('Black & White posts (no category)', () => {
-  it('Your feed: they leave their category for their own section, after the categories and before ads', () => {
+  it('Your feed: they leave their category for their own section, after the categories and before the bad posts', () => {
     const deck = [...startingDeck(1), { id: 'ad-x', type: 'ads' as const, rarity: 'common' as const }];
     const sections = feedSections(edit(deck, ['fitness-2', 'pets-1'], { filter: 'bw' })).map((g) => g.type);
-    expect(sections.slice(-2)).toEqual(['bw', 'ads']);
+    expect(sections.slice(-5)).toEqual(['bw', 'ad', 'ex', 'clickbait', 'ragebait']);
     const bw = feedSections(edit(deck, ['fitness-2', 'pets-1'], { filter: 'bw' })).find((g) => g.type === 'bw')!;
     expect(bw.cards.map((c) => c.id).sort()).toEqual(['fitness-2', 'pets-1']);
     expect(feedSections(deck).some((g) => g.type === 'bw')).toBe(false);
+    // each kind of bad post is its own section
+    const bad = [0, 1, 2, 3, 4].map((i) => ({ id: `ads-${i}`, type: 'ads' as const, rarity: 'common' as const }));
+    expect(feedSections([...startingDeck(1).filter((c) => c.type !== 'ads'), ...bad]).slice(-4).map((g) => [g.type, g.cards.length])).toEqual([['ad', 2], ['ex', 1], ['clickbait', 1], ['ragebait', 1]]);
   });
 
   it('the post shows its filter but no category under the account name', async () => {

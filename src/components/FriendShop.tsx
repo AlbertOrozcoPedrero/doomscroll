@@ -24,7 +24,9 @@ import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost } from '
 import { OBJECT_MAP, objectLabel, objectSellValue, objectText } from '../game/objects';
 import { SaveData, ShopStage } from '../game/types';
 import { RARITY, short } from '../theme';
+import { FONT, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
+import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
 import { Face } from './GirlFace';
 import { ItemPic } from './ItemPic';
@@ -55,18 +57,16 @@ export const C = {
 export const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
 
 const CARD_W = 148;
-const CARD_H = 226;
+const CARD_H = 232;
 /** the face: as big as the card allows now that what it does is in the tooltip */
 const AVATAR = 116;
 
-/** A gradient pill button (Follow, Night, Gift) */
+/** The main button, with its own content (Night, Wake up) */
 export function GradientButton({ children, onPress, style, disabled, testID, label }: { children: React.ReactNode; onPress: () => void; style?: object; disabled?: boolean; testID?: string; label?: string }) {
   return (
-    <Pressable onPress={() => !disabled && onPress()} testID={testID} accessibilityLabel={label} style={[style, disabled && { opacity: 0.45 }]}>
-      <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.gradientFill}>
-        {children}
-      </LinearGradient>
-    </Pressable>
+    <StickerButton onPress={onPress} testID={testID} accessibilityLabel={label} style={style} disabled={disabled}>
+      {children}
+    </StickerButton>
   );
 }
 
@@ -92,11 +92,11 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
       </View>
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
-      <GradientButton onPress={() => onAdd(o.id)} disabled={!!why} style={styles.cardBtnWrap} testID={`add-${o.friend}`} label={`Follow ${friendHandle(f)}`}>
-        <Text style={styles.cardBtnText}>{why === 'No room: sell a friend' ? 'Full' : 'Follow'} · </Text>
-        <Clout size={14} />
+      <StickerButton size="xs" onPress={() => onAdd(o.id)} disabled={!!why} style={styles.cardBtn} testID={`add-${o.friend}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
+        <Text style={styles.cardBtnText}>{why === 'No room: sell a friend' ? 'Full' : 'Follow'}</Text>
+        <Clout size={15} />
         <Text style={styles.cardBtnText}>{friendCost(save, o.friend)}</Text>
-      </GradientButton>
+      </StickerButton>
     </Pressable>
   );
 }
@@ -122,11 +122,11 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
       </View>
       <Text style={styles.objName} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
-      <Pressable onPress={() => !why && onBuy(o.id)} style={[styles.cardBtn, styles.buyBtn, !!why && { opacity: 0.45 }]} testID={`buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
-        <Text style={styles.objBtnText}>{why === 'No room: sell an object' ? 'Full' : 'Buy'} · </Text>
-        <Clout size={14} />
+      <StickerButton kind="gold" size="xs" onPress={() => onBuy(o.id)} disabled={!!why} style={styles.cardBtn} testID={`buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
+        <Text style={styles.objBtnText}>{why === 'No room: sell an object' ? 'Full' : 'Buy'}</Text>
+        <Clout size={15} />
         <Text style={styles.objBtnText}>{cost}</Text>
-      </Pressable>
+      </StickerButton>
     </Pressable>
   );
 }
@@ -144,11 +144,11 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
       <Text style={styles.packCount}>{s.picks}/{s.objects}</Text>
       <Text style={styles.packLine}>{packKind(o) === 'hands' ? `Pick ${s.picks} of ${s.objects} kinds of hand to level up` : `Use ${s.picks} of ${s.objects} objects ${kind.on}`}</Text>
       <View style={{ flex: 1 }} />
-      <Pressable onPress={() => !why && onOpen(o.id)} style={[styles.cardBtn, styles.packBtn, !!why && { opacity: 0.45 }]} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
-        <Text style={styles.packBtnText}>Open · </Text>
-        <Clout size={14} />
-        <Text style={styles.packBtnText}>{objectPackCost(save, o.size)}</Text>
-      </Pressable>
+      <StickerButton kind="dark" size="xs" onPress={() => onOpen(o.id)} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
+        <Text style={styles.cardBtnText}>Open</Text>
+        <Clout size={15} />
+        <Text style={styles.cardBtnText}>{objectPackCost(save, o.size)}</Text>
+      </StickerButton>
     </LinearGradient>
   );
 }
@@ -188,7 +188,8 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const unread = giftUnread(save);
 
   return (
-    <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.45, 1]} style={{ flex: 1 }} testID="friend-shop">
+    <View style={{ flex: 1 }} testID="friend-shop">
+      <Backdrop />
       {/* your bar, as on every screen (LoadoutBar), at the top: tap one for what it does, drag to sort, drag down to sell */}
       <View style={[styles.barWrap, { paddingTop: insets.top + 12 }]} testID="friend-shop-bar">
         <View style={styles.barLabels}>
@@ -212,7 +213,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
         {/* the friends on offer */}
-        <Text style={styles.section}>Suggested for you</Text>
+        <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Suggested for you</OutlinedText>
         {offers.length === 0 ? (
           // (an empty row keeps its cards' height: the screen doesn't jump)
           <View style={styles.empty} testID="friend-cards-empty">
@@ -234,7 +235,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         {save.friends.length >= b.friends.slots && <Text style={styles.hint}>Following 6: drag a face down off the bar to unfollow</Text>}
 
         {/* the objects on offer */}
-        <Text style={styles.section}>Amazin' offer</Text>
+        <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Amazin' offer</OutlinedText>
         {objectOffers.length + packOffers.length === 0 ? (
           // (an empty row keeps its cards' height: the screen doesn't jump)
           <View style={styles.empty} testID="object-cards-empty">
@@ -268,14 +269,14 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             <Clout size={18} />
             <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
           </View>
-          <Pressable style={[styles.footBtn, styles.refresh, !canNewSet && { opacity: 0.45 }]} onPress={() => canNewSet && onNewSet()} testID="new-set" accessibilityLabel="Refresh">
-            <Text style={styles.footText}>↻ Refresh · </Text>
+          <StickerButton kind="dark" size="s" onPress={onNewSet} disabled={!canNewSet} style={{ flex: 1 }} testID="new-set" accessibilityLabel="Refresh">
+            <Text style={styles.footText}>↻ Refresh</Text>
             <Clout size={15} />
             <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
-          </Pressable>
+          </StickerButton>
         </View>
         {/* on to the gift: a message from her (the girl of the day), unread until you answer */}
-        <GradientButton onPress={onNext} style={styles.footBtnWrap} testID="to-shop" label={`New message from ${girl.name}`}>
+        <StickerButton onPress={onNext} testID="to-shop" accessibilityLabel={`New message from ${girl.name}`}>
           <View style={styles.msgFace}>
             <Face who={girl.id} size={30} />
             {unread > 0 && (
@@ -285,9 +286,9 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             )}
           </View>
           <Text style={styles.footText} numberOfLines={1}>{unread > 0 ? 'New message' : girl.name} ›</Text>
-        </GradientButton>
+        </StickerButton>
       </View>
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -295,53 +296,47 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 },
   tab: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 2, borderColor: 'transparent' },
   tabOn: { backgroundColor: '#ff3d7f', borderColor: '#fff' },
-  tabText: { color: '#cfc6ef', fontWeight: '800', fontSize: 13 },
+  tabText: { color: '#cfc6ef', fontFamily: FONT.black, fontSize: 13 },
   tabTextOn: { color: '#fff' },
 
-  gradientFill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, flex: 1 },
 
-  clout: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderRadius: 12, paddingHorizontal: 14, height: 44 },
-  cloutText: { color: C.gold, fontWeight: '700', fontSize: 18, fontVariant: ['tabular-nums'] },
+  clout: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: S.box, borderRadius: 15, paddingHorizontal: 14 },
+  cloutText: { color: C.gold, fontFamily: FONT.heavy, fontSize: 18, fontVariant: ['tabular-nums'] },
 
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 22, zIndex: 10 },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 },
-  label: { color: C.dim, fontWeight: '600', fontSize: 12 },
+  label: { color: C.dim, fontFamily: FONT.heavy, fontSize: 12 },
 
-  section: { color: C.text, fontWeight: '700', fontSize: 17, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 },
+  section: { alignSelf: 'flex-start', paddingHorizontal: 18, paddingTop: 10, paddingBottom: 6 },
+  sectionText: { color: C.text, fontSize: 19, lineHeight: 26 },
   empty: { height: CARD_H, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   none: { color: C.dim, fontSize: 14, textAlign: 'center' },
-  row: { paddingHorizontal: 16, gap: 10 },
-  card: { width: CARD_W, height: CARD_H, backgroundColor: C.card, borderRadius: 14, alignItems: 'center', paddingHorizontal: 10, paddingTop: 14, paddingBottom: 10 },
+  // (room for the cards' ring and shadow, which a scroll view cuts off)
+  row: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 9, gap: 15 },
+  card: { width: CARD_W, height: CARD_H, ...sticker, backgroundColor: S.dark, borderRadius: 19, alignItems: 'center', paddingHorizontal: 10, paddingTop: 14, paddingBottom: 10 },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c2645', marginBottom: 8 },
-  handle: { color: C.text, fontWeight: '700', fontSize: 13, marginBottom: 2 },
-  cardBtnWrap: { alignSelf: 'stretch', height: 34, borderRadius: 9, overflow: 'hidden' },
-  cardBtn: { alignSelf: 'stretch', height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  cardBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  hint: { color: C.gold, fontWeight: '600', fontSize: 13, paddingHorizontal: 16, paddingTop: 10 },
+  handle: { color: C.text, fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
+  cardBtn: { alignSelf: 'stretch', marginBottom: 2 },
+  cardBtnText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 14 },
+  hint: { color: C.gold, fontFamily: FONT.heavy, fontSize: 13, paddingHorizontal: 16, paddingTop: 10 },
 
   // the objects row: a light shop look (the game's colours, no stars or delivery)
-  objCard: { backgroundColor: '#f6f2fc' },
+  objCard: { backgroundColor: '#fff' },
   objPic: { width: AVATAR, height: AVATAR - 16, borderRadius: 12, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', marginBottom: 8 },
-  objName: { color: '#1c1828', fontWeight: '700', fontSize: 13, marginBottom: 2 },
-  buyBtn: { flexDirection: 'row', gap: 2, backgroundColor: C.gold },
-  objBtnText: { color: '#1c1828', fontWeight: '800', fontSize: 14 },
+  objName: { color: '#1c1828', fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
+  objBtnText: { color: '#1c1828', fontFamily: FONT.black, fontSize: 14 },
   // an object pack: a foil packet, its own shape and colours
-  packCard: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', overflow: 'hidden' },
+  packCard: { overflow: 'hidden' },
   packTear: { position: 'absolute', top: 6, left: 0, right: 0, height: 4, borderTopWidth: 4, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.8)' },
-  packWord: { textAlign: 'center', color: '#2a1650', fontWeight: '800', fontSize: 11, letterSpacing: 1.5, marginTop: 8 },
-  packCount: { color: '#2a1650', fontWeight: '900', fontSize: 44, marginTop: 4 },
-  packLine: { color: '#2a1650', fontWeight: '700', fontSize: 12, textAlign: 'center', lineHeight: 16 },
-  packBtn: { flexDirection: 'row', gap: 2, backgroundColor: '#2a1650' },
-  packBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  packWord: { textAlign: 'center', color: '#2a1650', fontFamily: FONT.black, fontSize: 11, letterSpacing: 1.5, marginTop: 8 },
+  packCount: { color: '#2a1650', fontFamily: FONT.black, fontSize: 44, marginTop: 4 },
+  packLine: { color: '#2a1650', fontFamily: FONT.heavy, fontSize: 12, textAlign: 'center', lineHeight: 16 },
 
   // your clout and Refresh, then on to the gift full width at the very bottom (as Week view's start button)
-  foot: { gap: 10, paddingHorizontal: 16, paddingTop: 10 },
-  footRow: { flexDirection: 'row', gap: 10 },
-  footBtn: { flex: 1, height: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  footBtnWrap: { height: 54, borderRadius: 16, overflow: 'hidden' },
-  refresh: { backgroundColor: C.card },
-  footText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  foot: { gap: 15, paddingHorizontal: 18, paddingTop: 8 },
+  footRow: { flexDirection: 'row', gap: 14 },
+  footText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
   msgFace: { marginRight: 8, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ff2d55', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  badgeText: { color: '#fff', fontWeight: '900', fontSize: 10 },
+  badgeText: { color: '#fff', fontFamily: FONT.black, fontSize: 10 },
 });

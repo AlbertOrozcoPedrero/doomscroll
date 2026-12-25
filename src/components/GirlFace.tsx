@@ -1,5 +1,6 @@
 /** The gift girls' cut-outs (assets/girls, scripts/girl-cutouts.ts) and their faces cropped from them. */
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
+import { Pic } from './Pic';
 import { GiftGirl } from '../game/giftShop';
 
 /** each girl's cut-out (width / height) and where her face is on it (centre x, y and its width, in file px) */
@@ -23,14 +24,14 @@ export const GIRL_CUT: Record<GiftGirl, { img: number; aspect: number; face: [nu
 };
 export const CUT_W = 280;
 
-/** Her face, cropped from her cut-out, in a circle */
-export function Face({ who, size }: { who: GiftGirl; size: number }) {
+/** Her face, cropped from her cut-out, in a circle (`bare`: no circle and nothing behind her) */
+export function Face({ who, size, bare }: { who: GiftGirl; size: number; bare?: boolean }) {
   const g = GIRL_CUT[who];
   const [cx, cy, fw] = g.face;
   const k = (size / fw) * 0.9;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#2c2645' }}>
-      <Image source={g.img} style={{ position: 'absolute', width: CUT_W * k, height: (CUT_W / g.aspect) * k, left: size / 2 - cx * k, top: size / 2 - cy * k }} />
+    <View style={{ width: size, height: size, overflow: 'hidden', ...(bare ? {} : { borderRadius: size / 2, backgroundColor: '#2c2645' }) }}>
+      <Pic source={g.img} style={{ position: 'absolute', width: CUT_W * k, height: (CUT_W / g.aspect) * k, left: size / 2 - cx * k, top: size / 2 - cy * k }} />
     </View>
   );
 }

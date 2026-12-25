@@ -351,6 +351,10 @@ export interface SaveData {
   difficulty: Difficulty;
   /** Where this run happens (bed, bathroom, bus…); missing on old saves = bed. See locations.ts */
   location?: import('./locations').LocationId;
+  /** Who you play as (characters.ts ids); missing on old saves = Freya */
+  character?: string;
+  /** Whose posts your feed shows (Settings); missing = the girls' */
+  feed?: import('./characters').Feed;
   /** Your friends (friends.ts ids, their aliases), in bar order: the order they score in */
   friends: string[];
   /** How often each growing friend grew (friends.ts `grows`), by its id */
@@ -408,6 +412,8 @@ export interface NightState {
   earned: number;
   /** posts[index] is on screen; posts[index + 1] is the pre-generated next one */
   posts: Post[];
+  /** Whose posts tonight's feed shows (SaveData.feed) */
+  feed?: import('./characters').Feed;
   /** Tonight's pictures, decided at the start (postArt.ts planNightArt): which girl's picture each post shows */
   art?: NightArt;
   index: number;

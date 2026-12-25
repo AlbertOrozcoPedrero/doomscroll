@@ -1,3 +1,4 @@
+import { FONT } from '../components/AnimeText';
 import { useState } from 'react';
 import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,7 +25,6 @@ import { moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
 
-// Settings (difficulty, stats, privacy, abandon run) moved to components/SettingsPanel for the future main screen.
 
 interface Props {
   save: SaveData;
@@ -267,13 +267,13 @@ const styles = StyleSheet.create({
   zoneAt: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', zIndex: 30 },
   root: { flex: 1, backgroundColor: '#2b1857' },
   top: { paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(12,8,28,0.62)' },
-  balance: { color: colors.dopamine, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  balanceLabel: { color: colors.textDim, fontWeight: '800', fontSize: 12, marginTop: -2 },
-  handle: { color: colors.text, fontWeight: '900', fontSize: 16 },
+  balance: { color: colors.dopamine, fontSize: 30, fontFamily: FONT.black, fontVariant: ['tabular-nums'] },
+  balanceLabel: { color: colors.textDim, fontFamily: FONT.black, fontSize: 12, marginTop: -2 },
+  handle: { color: colors.text, fontFamily: FONT.black, fontSize: 16 },
   goBtn: { backgroundColor: colors.accent, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center' },
-  goText: { color: '#fff', fontWeight: '900', fontSize: 17 },
+  goText: { color: '#fff', fontFamily: FONT.black, fontSize: 17 },
   goSub: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 },
-  goSubText: { color: 'rgba(255,255,255,0.85)', fontWeight: '800', fontSize: 11 },
+  goSubText: { color: 'rgba(255,255,255,0.85)', fontFamily: FONT.black, fontSize: 11 },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 },
   avatarRing: { width: 62, height: 62, borderRadius: 31, borderWidth: 2.5, borderColor: '#ff4d9a', alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },

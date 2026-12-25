@@ -22,6 +22,7 @@
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
  * the rarity's frame, the filter on the picture and the hashtag's sticker.
  */
+import { FONT } from './AnimeText';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
@@ -43,6 +44,7 @@ import { RichText } from './Chips';
 import { C, GRADIENT } from './FriendShop';
 import { ItemPic } from './ItemPic';
 import { PICS } from './postArt.generated';
+import { girlPic } from '../game/characters';
 import { PostFace } from './PostFace';
 import { hashtag } from './PostLook';
 
@@ -74,7 +76,7 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
   onPress: () => void;
 }) {
   const t = TYPE_MAP[card.type];
-  const label = `${card.pic && PICS[card.pic] !== undefined ? '' : card.type === 'ads' ? 'An ' : 'A plain '}${t.label} post${card.rarity !== 'common' ? `, ${card.rarity}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
+  const label = `${card.pic && PICS[girlPic(card.pic)] !== undefined ? '' : card.type === 'ads' ? 'An ' : 'A plain '}${t.label} post${card.rarity !== 'common' ? `, ${card.rarity}` : ''}${card.seal ? `, ${hashtag(card.seal)}` : ''}${card.filter ? `, ${FILTERS[card.filter].name}` : ''}`;
   return (
     <Pressable
       onPress={onPress}
@@ -415,30 +417,30 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: PAD, gap: 14 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   packet: { width: 44, height: 58, borderRadius: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
-  packetWord: { color: '#2a1650', fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
-  packetCount: { color: '#2a1650', fontSize: 15, fontWeight: '900' },
-  title: { color: '#fff', fontSize: 21, fontWeight: '800' },
-  sub: { color: '#c9c1e6', fontSize: 13, fontWeight: '600' },
+  packetWord: { color: '#2a1650', fontSize: 9, fontFamily: FONT.black, letterSpacing: 0.5 },
+  packetCount: { color: '#2a1650', fontSize: 15, fontFamily: FONT.black },
+  title: { color: '#fff', fontSize: 21, fontFamily: FONT.black },
+  sub: { color: '#c9c1e6', fontSize: 13, fontFamily: FONT.heavy },
   skip: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  skipText: { color: '#c9c1e6', fontWeight: '700', fontSize: 14 },
+  skipText: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 14 },
 
   objRow: { flexDirection: 'row', gap: GAP, alignItems: 'center', zIndex: 2 },
   obj: { borderRadius: 14, borderWidth: 2, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
   objPic: { borderRadius: 12, borderWidth: 3, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   objPicBig: { width: 56, height: 56 },
   objPicSmall: { width: 40, height: 40 },
-  objName: { color: '#fff', fontWeight: '800', fontSize: 12, textAlign: 'center' },
-  objLimit: { fontWeight: '800', fontSize: 12 },
-  tipTitle: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  tipLimit: { color: C.gold, fontWeight: '800', fontSize: 12 },
+  objName: { color: '#fff', fontFamily: FONT.black, fontSize: 12, textAlign: 'center' },
+  objLimit: { fontFamily: FONT.black, fontSize: 12 },
+  tipTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
+  tipLimit: { color: C.gold, fontFamily: FONT.black, fontSize: 12 },
 
   levels: { gap: 6 },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: C.card, paddingHorizontal: 14 },
   levelUp: { borderColor: PINK },
-  levelName: { flex: 1, color: '#fff', fontWeight: '800', fontSize: 15 },
-  levelNo: { color: C.gold, fontWeight: '800', fontSize: 13, marginRight: 6 },
-  levelNum: { minWidth: 46, borderRadius: 8, paddingVertical: 4, color: '#fff', fontWeight: '900', fontSize: 14, textAlign: 'center', overflow: 'hidden' },
-  section: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  levelName: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 15 },
+  levelNo: { color: C.gold, fontFamily: FONT.black, fontSize: 13, marginRight: 6 },
+  levelNum: { minWidth: 46, borderRadius: 8, paddingVertical: 4, color: '#fff', fontFamily: FONT.black, fontSize: 14, textAlign: 'center', overflow: 'hidden' },
+  section: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   post: { height: POST_H, borderRadius: 12 },
   postDim: { opacity: 0.45, transform: [{ scale: 0.9 }] },
@@ -447,5 +449,5 @@ const styles = StyleSheet.create({
 
   useWrap: { height: 54, borderRadius: 14, overflow: 'hidden' },
   useFill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  useText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  useText: { color: '#fff', fontSize: 16, fontFamily: FONT.black },
 });

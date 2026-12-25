@@ -81,10 +81,10 @@ function Game() {
       <StatusBar style="light" />
       <PopoverLayer style={styles.root}>
         {screen.name === 'menu' && (
-          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(d, l) => run().newRun(d, l)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
+          <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
         )}
         {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
-        {screen.name === 'home' && screen.morning && <MorningScreen save={save} onStart={() => run().toWeek()} />}
+        {screen.name === 'home' && screen.morning && <MorningScreen save={save} result={screen.result} onStart={() => run().toWeek()} />}
         {screen.name === 'week' && <WeekScreen save={save} onPlay={() => run().playNight()} onSkip={() => run().skipNight()} onExit={() => run().toMenu()} />}
         {screen.name === 'night' && <NightScreen key={screen.key} save={save} onFinish={(r) => run().bankNight(r)} onExit={() => run().toMenu()} onPracticeAgain={() => save.practiceEvent && run().practiceEvent(save.practiceEvent)} onBackToEvents={() => run().backToEvents()} />}
         {screen.name === 'summary' && (

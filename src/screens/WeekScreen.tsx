@@ -1,3 +1,4 @@
+import { FONT } from '../components/AnimeText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pic, preloadNextNight } from '../components/Pic';
 import { ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -6,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { FEED_ICON, FeedSheet } from '../components/DeckCards';
 import { RichText } from '../components/Chips';
+import { S, sticker } from '../components/Sticker';
 import { C, GradientButton } from '../components/FriendShop';
 import { Brain, Clout, Icon, IconText } from '../components/Icons';
 import { Anchor, measureOrNull, Popover, ViewRef } from '../components/Popover';
@@ -129,8 +131,8 @@ function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; on
               <View style={[styles.bar, { backgroundColor: bar }]} />
             )}
             <View style={[styles.dayBox, isToday && styles.todayBox]} testID={isToday ? `week-today-${d}` : undefined}>
-              <Text style={[styles.barDay, tier && { color: BOSS_TEXT[tier] }, (isToday || seen) && { fontWeight: '800', color: '#fff' }]}>{label}</Text>
-              <Text style={[styles.barNum, { color: numColor }, (isToday || seen) && { fontWeight: '800' }, rec === 'skipped' && styles.struck]}>
+              <Text style={[styles.barDay, tier && { color: BOSS_TEXT[tier] }, (isToday || seen) && { fontFamily: FONT.black, color: '#fff' }]}>{label}</Text>
+              <Text style={[styles.barNum, { color: numColor }, (isToday || seen) && { fontFamily: FONT.black }, rec === 'skipped' && styles.struck]}>
                 {short(nightTarget(save, d))}
                 {rec === 'played' ? ' ✓' : ''}
               </Text>
@@ -314,50 +316,50 @@ const styles = StyleSheet.create({
   bar: { alignSelf: 'stretch', height: 3, borderRadius: 2 },
   dayBox: { alignSelf: 'stretch', alignItems: 'center', gap: 2, paddingVertical: 3, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent' },
   todayBox: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(255,255,255,0.08)' },
-  barDay: { color: '#e6e0f5', fontWeight: '600', fontSize: 11 },
-  barNum: { fontWeight: '700', fontSize: 12, fontVariant: ['tabular-nums'] },
+  barDay: { color: '#e6e0f5', fontFamily: FONT.heavy, fontSize: 11 },
+  barNum: { fontFamily: FONT.heavy, fontSize: 12, fontVariant: ['tabular-nums'] },
   struck: { textDecorationLine: 'line-through' },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ring: { width: 36, height: 36, borderRadius: 18, padding: 2 },
   ringFace: { flex: 1, borderRadius: 16, borderWidth: 2, borderColor: C.bg, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  title: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
   sub: { color: '#e6e0f5', fontSize: 12 },
   clout: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(15,11,25,0.6)', borderRadius: 18, paddingHorizontal: 11, paddingVertical: 6 },
-  cloutText: { color: C.gold, fontWeight: '700', fontSize: 16, fontVariant: ['tabular-nums'] },
+  cloutText: { color: C.gold, fontFamily: FONT.heavy, fontSize: 16, fontVariant: ['tabular-nums'] },
 
   body: { flex: 1, justifyContent: 'flex-end' },
   bottom: { paddingHorizontal: 12, paddingTop: 140, paddingBottom: 14, gap: 14 },
   tonight: { alignItems: 'center', gap: 2, paddingHorizontal: 8 },
   targetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  target: { color: C.gold, fontWeight: '800', fontSize: 60, letterSpacing: -2, fontVariant: ['tabular-nums'] },
+  target: { color: C.gold, fontFamily: FONT.black, fontSize: 60, letterSpacing: -2, fontVariant: ['tabular-nums'] },
   buffs: { alignItems: 'flex-start', gap: 6 },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,210,63,0.14)', borderWidth: 1, borderColor: 'rgba(255,210,63,0.4)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
   bonusIcon: { fontSize: 13 },
 
-  grid: { gap: 8 },
-  bosses: { flexDirection: 'row', gap: 8 },
+  grid: { gap: 14, paddingHorizontal: 4, paddingBottom: 4 },
+  bosses: { flexDirection: 'row', gap: 14 },
   // the bosses, Skip and Your feed: four buttons of one size, two by two
-  cell: { flex: 1, height: 52, minHeight: 52, maxHeight: 52, overflow: 'hidden', borderRadius: 12, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: C.card, paddingHorizontal: 8 },
+  cell: { flex: 1, height: 56, minHeight: 56, maxHeight: 56, overflow: 'hidden', ...sticker, borderRadius: 16, backgroundColor: S.dark, paddingHorizontal: 8 },
   boss: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bossRing: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   bossIcon: { fontSize: 14 },
-  bossName: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 13 },
-  bossLabel: { fontWeight: '700', fontSize: 12 },
+  bossName: { flex: 1, color: '#fff', fontFamily: FONT.heavy, fontSize: 13 },
+  bossLabel: { fontFamily: FONT.heavy, fontSize: 12 },
   tip: { gap: 4, paddingVertical: 2 },
-  tipTitle: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  tipTitle: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
   pay: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  payText: { color: C.gold, fontWeight: '700', fontSize: 12 },
+  payText: { color: C.gold, fontFamily: FONT.heavy, fontSize: 12 },
   memory: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   dim: { color: C.dim, fontSize: 12 },
 
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', gap: 14 },
   action: { alignItems: 'center', justifyContent: 'center', gap: 1 },
-  actionText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  actionText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 14 },
   actionSub: { color: C.dim, fontSize: 11 },
 
   footer: { paddingHorizontal: 12, paddingTop: 8, backgroundColor: C.bg },
-  play: { height: 54, borderRadius: 14, overflow: 'hidden' },
-  playText: { color: '#fff', fontWeight: '800', fontSize: 17, marginLeft: 6 },
+  play: { marginHorizontal: 4, marginBottom: 6 },
+  playText: { color: '#fff', fontFamily: FONT.black, fontSize: 17, marginLeft: 6 },
   feedBtn: { flexDirection: 'row', gap: 8 },
 });

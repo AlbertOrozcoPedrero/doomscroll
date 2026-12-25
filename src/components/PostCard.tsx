@@ -5,8 +5,7 @@ import { getBalance } from '../game/balance';
 import { Children, memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, GestureResponderEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PICS } from './postArt.generated';
-import { Face, GIRL_CUT } from './GirlFace';
-import type { GiftGirl } from '../game/giftShop';
+import { CharacterFace, hasFace } from './Character';
 import { FEED_ICON } from './DeckCards';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
@@ -478,7 +477,7 @@ function PostCardBase(p: Props) {
         <View style={styles.channelRow}>
           {/* her post: her face (a post with no girl's picture keeps its channel's emoji) */}
           <View style={styles.avatar} testID={post.girl ? `post-avatar-${post.girl}` : undefined}>
-            {post.girl && post.girl in GIRL_CUT ? <Face who={post.girl as GiftGirl} size={31} /> : <Text style={styles.avatarText}>{post.avatar}</Text>}
+            {post.girl && hasFace(post.girl) ? <CharacterFace id={post.girl} size={31} /> : <Text style={styles.avatarText}>{post.avatar}</Text>}
           </View>
           <Text style={styles.handle} numberOfLines={1}>
             {interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored'}

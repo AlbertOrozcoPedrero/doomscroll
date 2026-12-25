@@ -20,11 +20,15 @@ import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
-import { colors } from '../theme';
+import { RARITY } from '../theme';
+import { FONT } from '../components/AnimeText';
+import { ItemPic } from '../components/ItemPic';
+import { Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 
 const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
+  { id: 'objects', label: 'Objects' },
   { id: 'upgrades', label: 'Upgrades' },
   { id: 'bosses', label: 'Bosses' },
   { id: 'layers', label: 'Layers' },
@@ -34,13 +38,15 @@ const SORTS: { id: SortBy; label: string }[] = [
   { id: 'rarity', label: 'Rarity' },
   { id: 'name', label: 'A–Z' },
 ];
+/** an entry's picture */
+const LOOK = 48;
 const VALUES: ValueTag[] = ['see', 'like'];
 
 export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void }) {
   useHardwareBack(onBack);
   const insets = useSafeAreaInsets();
   const all = useMemo(() => collectionEntries(b), [b]);
-  const [tab, setTab] = useState<CollectionTab>('upgrades');
+  const [tab, setTab] = useState<CollectionTab>('friends');
   const [group, setGroup] = useState<string | null>(null);
   const [types, setTypes] = useState<TypeId[]>([]);
   const [values, setValues] = useState<ValueTag[]>([]);
@@ -66,22 +72,14 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   const filtering = group !== null || types.length > 0 || values.length > 0;
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.root]} testID="collection-screen">
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn} testID="collection-back">
-          <Icon name="back" size={22} color="#fff" shadow={false} />
-        </Pressable>
-        <Text style={styles.title}>Collection</Text>
-      </View>
+    <View style={StyleSheet.absoluteFill} testID="collection-screen">
+      <Backdrop />
+      <ScreenHeader title="Collection" onBack={onBack} backTestID="collection-back" />
 
       {/* tabs */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.rowWrap}>
         {TABS.map((t) => (
-          <Pressable key={t.id} onPress={() => switchTab(t.id)} style={[styles.tab, tab === t.id && styles.tabOn]} testID={`col-tab-${t.id}`}>
-            <Text style={[styles.tabText, tab === t.id && styles.tabTextOn]}>
-              {t.label} <Text style={styles.count}>{all.filter((e) => e.tab === t.id).length}</Text>
-            </Text>
-          </Pressable>
+          <StickerChip key={t.id} label={t.label} count={all.filter((e) => e.tab === t.id).length} on={tab === t.id} onPress={() => switchTab(t.id)} testID={`col-tab-${t.id}`} />
         ))}
       </ScrollView>
 
@@ -170,7 +168,13 @@ function EntryLook({ e }: { e: CollectionEntry }) {
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
   if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
-  if (e.look.kind === 'friend') return box(<Text style={{ fontSize: 22 }}>{e.look.id}</Text>);
+  if (e.look.kind === 'friend' || e.look.kind === 'object') {
+    return (
+      <View style={{ width: LOOK, height: LOOK, alignItems: 'center', justifyContent: 'center' }}>
+        <ItemPic id={e.look.id} size={LOOK} radius={e.look.kind === 'friend' ? LOOK / 2 : 11} />
+      </View>
+    );
+  }
   // a layer: its mark, as on a post (the rarity's icon, the filter's glyph, the hashtag's #)
   if (e.look.kind === 'layer') {
     const [layer, id] = e.look.id.split(':') as ['rarity' | 'filter' | 'seal', string];
@@ -181,7 +185,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
 
 function EntryRow({ e }: { e: CollectionEntry }) {
   return (
-    <View style={styles.entry} testID={`col-entry-${e.id}`}>
+    <View style={[styles.entry, { borderLeftColor: e.rarity ? RARITY[e.rarity].color : '#fff' }]} testID={`col-entry-${e.id}`}>
       <EntryLook e={e} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={styles.nameRow}>
@@ -200,37 +204,30 @@ function EntryRow({ e }: { e: CollectionEntry }) {
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 6 },
-  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.text, fontWeight: '900', fontSize: 26 },
   rowWrap: { flexGrow: 0, flexShrink: 0 },
-  row: { gap: 6, paddingHorizontal: 16, paddingVertical: 5, alignItems: 'center' },
-  tab: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 11, backgroundColor: colors.surface },
-  tabOn: { backgroundColor: colors.accent2 },
-  tabText: { color: colors.textDim, fontWeight: '800', fontSize: 13 },
+  row: { gap: 9, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center' },
   tabTextOn: { color: '#fff' },
-  count: { color: 'rgba(255,255,255,0.45)', fontWeight: '800', fontSize: 12 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.15)' },
-  chipOn: { borderColor: colors.accent, backgroundColor: 'rgba(255,59,120,0.18)' },
-  chipText: { color: '#d8d3ee', fontWeight: '800', fontSize: 12 },
+  count: { color: 'rgba(255,255,255,0.6)', fontFamily: FONT.heavy, fontSize: 12 },
+  chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  chipOn: { borderColor: '#fff', backgroundColor: S.pink },
+  chipText: { color: S.soft, fontFamily: FONT.heavy, fontSize: 12, lineHeight: 17 },
   chipTextOn: { color: '#fff' },
-  iconToggle: { padding: 3, borderRadius: 9, borderWidth: 1.5, borderColor: 'transparent', opacity: 0.6 },
-  toggleOn: { borderColor: colors.accent, opacity: 1, backgroundColor: 'rgba(255,59,120,0.18)' },
-  sep: { width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.15)', marginHorizontal: 2 },
+  iconToggle: { padding: 3, borderRadius: 9, borderWidth: 2, borderColor: 'transparent', opacity: 0.6 },
+  toggleOn: { borderColor: '#fff', opacity: 1, backgroundColor: S.pink },
+  sep: { width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.3)', marginHorizontal: 2 },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, flexShrink: 0 },
-  shown: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
-  clear: { color: colors.accent, fontSize: 12, fontWeight: '800', marginLeft: 6 },
-  sortBtn: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: 9, backgroundColor: colors.surface },
-  sortOn: { backgroundColor: colors.accent2 },
-  sortText: { color: colors.textDim, fontWeight: '800', fontSize: 12 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
-  sectionTitle: { color: '#e4e0f6', fontWeight: '900', fontSize: 13, letterSpacing: 1.2, textTransform: 'uppercase' },
-  entry: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderRadius: 14, padding: 10 },
-  lookBox: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
+  shown: { color: S.soft, fontSize: 12, fontFamily: FONT.heavy },
+  clear: { color: '#fff', fontSize: 12, fontFamily: FONT.black, marginLeft: 6, textDecorationLine: 'underline' },
+  sortBtn: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10, borderWidth: 2, borderColor: 'transparent' },
+  sortOn: { backgroundColor: S.pink, borderColor: '#fff' },
+  sortText: { color: S.soft, fontFamily: FONT.heavy, fontSize: 12, lineHeight: 17 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  sectionTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 15, lineHeight: 21 },
+  entry: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: S.box, borderRadius: 17, borderLeftWidth: 9, padding: 9, marginHorizontal: 3, marginBottom: 6 },
+  lookBox: { width: LOOK, height: LOOK, borderRadius: 11, backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  name: { color: colors.text, fontWeight: '900', fontSize: 15 },
+  name: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   rarity: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rarityText: { color: colors.textDim, fontSize: 11, fontWeight: '800' },
-  empty: { color: colors.textDim, textAlign: 'center', marginTop: 30 },
+  rarityText: { color: S.soft, fontSize: 11, fontFamily: FONT.heavy },
+  empty: { color: S.soft, fontFamily: FONT.heavy, textAlign: 'center', marginTop: 30 },
 });

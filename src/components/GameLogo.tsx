@@ -3,8 +3,9 @@
  * screensaver…). TODO: the logo is getting redesigned; swap it here (e.g. for an image) and every place
  * that shows it follows.
  */
-import { StyleSheet, Text, TextStyle, View } from 'react-native';
+import { StyleSheet, TextStyle, View } from 'react-native';
 import { colors } from '../theme';
+import { OutlinedText } from './AnimeText';
 import { Icon } from './Icons';
 
 interface Props {
@@ -21,9 +22,14 @@ export function GameLogo({ size, layout = 'inline', textStyle }: Props) {
   return (
     <View style={[styles.wrap, stacked ? styles.stacked : styles.inline, { gap: stacked ? size * 0.15 : size * 0.2 }]} testID="game-logo">
       <Icon name="phone" size={stacked ? size * 1.4 : size * 1.1} color="#fff" strokeWidth={stacked ? 1.6 : 2.2} />
-      <Text style={[styles.word, { fontSize: size, letterSpacing: -size * 0.02 }, textStyle]}>
-        Doom<Text style={{ color: colors.accent }}>Scroll</Text>
-      </Text>
+      {/* (two texts: the outline is drawn in the text's own copies) */}
+      <View style={{ flexDirection: 'row' }}>
+        {(['Doom', 'Scroll'] as const).map((t) => (
+          <OutlinedText key={t} stroke={size * 0.085} style={[{ color: t === 'Doom' ? colors.text : colors.accent, fontSize: size, lineHeight: size * 1.3 }, textStyle]}>
+            {t}
+          </OutlinedText>
+        ))}
+      </View>
     </View>
   );
 }
@@ -32,5 +38,4 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
   stacked: { flexDirection: 'column' },
   inline: { flexDirection: 'row' },
-  word: { color: colors.text, fontWeight: '900' },
 });

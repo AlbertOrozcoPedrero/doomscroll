@@ -6,6 +6,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
 import { TYPE_MAP } from '../game/content';
+import { feedPic } from '../game/characters';
+import { useRunStore } from '../state/runStore';
 import type { BadKind } from '../game/deck';
 import { DeckCard } from '../game/types';
 import { FILTER_LOOK, FilterLook, filterColors, GoldHalo } from './FilterLook';
@@ -30,7 +32,9 @@ export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize
   popSeal?: number;
   testID?: string;
 }) {
-  const art = card.pic ? PICS[card.pic] : undefined;
+  // whose posts your feed shows (Settings): the girl's picture or her pair's boy's
+  const feed = useRunStore((s) => s.save?.feed);
+  const art = card.pic ? PICS[feedPic(card.pic, feed)] : undefined;
   return (
     <>
       {art !== undefined ? (

@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Icon, IconText } from '../components/Icons';
+import { IconText } from '../components/Icons';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
 import { nightTarget, targetFor } from '../game/engine';
 import { runBalance } from '../game/locations';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { preloadRoster } from '../components/Pic';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { HandScoreLayer, holdScoring, Lit } from '../components/HandScoreLayer';
 import { LoadoutBar } from '../components/LoadoutBar';
 import { PICS } from '../components/postArt.generated';
@@ -21,10 +22,12 @@ import { MenuWall } from '../components/MenuWall';
 import { CollectionScreen } from './CollectionScreen';
 import { GalleryScreen } from './GalleryScreen';
 import { NewRunScreen } from './NewRunScreen';
-import { LocationId, locationOf } from '../game/locations';
-import { BottomSheet } from '../components/BottomSheet';
-import { SettingsPanel } from '../components/SettingsPanel';
-import { Difficulty, DIFFICULTIES, getBalance } from '../game/balance';
+import { characterOf, feedPic } from '../game/characters';
+import { SettingsScreen } from './SettingsScreen';
+import { FONT } from '../components/AnimeText';
+import { MenuStickers } from '../components/MenuStickers';
+import { StickerButton } from '../components/Sticker';
+import { getBalance } from '../game/balance';
 import { totalNights, weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
@@ -34,7 +37,8 @@ interface Props {
   /** A run is in progress (you've played or skipped at least one night) */
   canContinue: boolean;
   onContinue: () => void;
-  onNewRun: (difficulty: Difficulty, location: LocationId) => void;
+  /** Start a new run as this character */
+  onNewRun: (character: string) => void;
   /** End the current run without starting a new night */
   onAbandon: () => void;
   /** Practice a location event (a throwaway night where it happens right away) */
@@ -49,7 +53,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   const [settings, setSettings] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
-  const [pickDifficulty, setPickDifficulty] = useState(false);
+  const [picking, setPicking] = useState(false);
   // every upgrade and boss, with filters
   const [collection, setCollection] = useState(false);
   // every picture in the game, by category and girl
@@ -60,9 +64,14 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   // its bar's strip: the cash out leaves it lit, as at night
   const [demoLit, setDemoLit] = useState<Lit | undefined>(undefined);
   const { width: W } = useWindowDimensions();
+  // a sticker is in your hand (drawn over the buttons)
+  const [holding, setHolding] = useState(false);
 
-  // New run → (confirm if a run is in progress) → choose the difficulty → play
-  const newRun = () => (canContinue ? setConfirm(true) : setPickDifficulty(true));
+  // (so the character select never shows an empty tile)
+  useEffect(() => void preloadRoster(), []);
+
+  // New run → (confirm if a run is in progress) → choose who you play as → play
+  const newRun = () => (canContinue ? setConfirm(true) : setPicking(true));
 
   return (
     <LinearGradient
@@ -73,91 +82,52 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)}
       onTouchCancel={() => holdScoring(false)}
     >
-      <MenuWall paused={pickDifficulty || events || collection || gallery} />
-      <View style={styles.logoWrap}>
-        <GameLogo size={46} layout="stacked" textStyle={styles.logo} />
+      <MenuWall paused={picking || events || collection || gallery || settings} />
+      <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
+        <GameLogo size={46} layout="stacked" />
         <Text style={styles.tagline}>scroll · like · stay awake</Text>
+        <MenuStickers feed={save.feed ?? 'girls'} onHold={setHolding} />
       </View>
 
       <View style={styles.buttons}>
-        {canContinue && (
-          <Pressable style={[styles.btn, styles.primary]} onPress={onContinue} testID="menu-continue">
-            <Text style={styles.btnText}>Continue</Text>
-            <IconText style={styles.btnSub}>
-              Week {weekOf(save.day)} · Night {save.day} of {totalNights(save)} · 👑 {short(save.clout)}
-            </IconText>
-          </Pressable>
-        )}
-        <Pressable style={[styles.btn, canContinue ? styles.secondary : styles.primary]} onPress={newRun} testID="menu-new-run">
-          <Text style={styles.btnText}>New run</Text>
-          <Text style={styles.btnSub}>{DIFFICULTIES[save.difficulty].label} · {locationOf(save).name}</Text>
-        </Pressable>
+        {canContinue && <StickerButton label="Continue" sub={`Week ${weekOf(save.day)} · Night ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
+        <StickerButton kind={canContinue ? 'light' : 'main'} label="New run" onPress={newRun} testID="menu-new-run" />
         <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setCollection(true)} testID="menu-collection">
-            <Icon name="grid" size={22} />
-            <Text style={styles.btnTextSm}>Collection</Text>
-          </Pressable>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setGallery(true)} testID="menu-gallery">
-            <Icon name="camera" size={22} />
-            <Text style={styles.btnTextSm}>Gallery</Text>
-          </Pressable>
+          <StickerButton kind="dark" size="s" icon="grid" label="Collection" onPress={() => setCollection(true)} style={{ flex: 1 }} testID="menu-collection" />
+          <StickerButton kind="dark" size="s" icon="camera" label="Gallery" onPress={() => setGallery(true)} style={{ flex: 1 }} testID="menu-gallery" />
         </View>
         <View style={styles.pair}>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => {
+          <StickerButton
+            kind="dark" size="s" icon="sparkle" label="Random hand" style={{ flex: 1 }} testID="menu-random-hand"
+            onPress={() => {
               holdScoring(false);
               // (friends with a picture only: the strips show it)
-              setDemo(randomHand(Math.random, FRIENDS.filter((f) => FRIEND_ART[f.id])));
-            }} testID="menu-random-hand">
-            <Icon name="sparkle" size={22} />
-            <Text style={styles.btnTextSm}>Random hand</Text>
-          </Pressable>
-          <Pressable style={[styles.btn, styles.secondary, styles.btnRow, { flex: 1 }]} onPress={() => setSettings(true)} testID="menu-settings">
-            <Icon name="gear" size={22} />
-            <Text style={styles.btnTextSm}>Settings</Text>
-          </Pressable>
+              const d = randomHand(Math.random, FRIENDS.filter((f) => FRIEND_ART[f.id]));
+              setDemo({ ...d, pics: Object.fromEntries(Object.entries(d.pics).map(([k, p]) => [k, feedPic(p, save.feed)])) });
+            }}
+          />
+          <StickerButton kind="dark" size="s" icon="gear" label="Settings" onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
         </View>
         {/* hidden for now (the screens are still here): Minigames (MinigamesScreen) and Events (EventsScreen; a practice night comes back to it) */}
+        <IconText style={styles.best}>
+          Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
+        </IconText>
       </View>
 
-      <IconText style={styles.best}>
-        Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
-      </IconText>
-
-      <BottomSheet visible={settings} onClose={() => setSettings(false)} testID="settings">
-          <View>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Settings</Text>
-              <Pressable onPress={() => setSettings(false)} hitSlop={10} testID="settings-close">
-                <IconText style={styles.close}>✕</IconText>
-              </Pressable>
-            </View>
-            <View style={{ paddingBottom: 12 }}>
-              <SettingsPanel save={save} />
-              {canContinue && (
-                <Pressable style={styles.abandon} onPress={() => setAbandonAsk(true)} testID="abandon-run">
-                  <IconText style={styles.abandonText}>🏳️ Abandon run</IconText>
-                  <Text style={styles.abandonSub}>
-                    Week {weekOf(save.day)} · Night {save.day}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            <ConfirmModal
-              visible={abandonAsk}
-              title="Abandon this run?"
-              message="Your clout and upgrades are lost. Best stats are kept."
-              confirmLabel="Abandon"
-              destructive
-              onCancel={() => setAbandonAsk(false)}
-              onConfirm={() => {
-                setAbandonAsk(false);
-                setSettings(false);
-                onAbandon();
-              }}
-            />
-          </View>
-      </BottomSheet>
-
+      {settings && <SettingsScreen save={save} canAbandon={canContinue} onAbandon={() => setAbandonAsk(true)} onBack={() => setSettings(false)} />}
+      <ConfirmModal
+        visible={abandonAsk}
+        title="Abandon this run?"
+        message="Your clout and upgrades are lost. Best stats are kept."
+        confirmLabel="Abandon"
+        destructive
+        onCancel={() => setAbandonAsk(false)}
+        onConfirm={() => {
+          setAbandonAsk(false);
+          setSettings(false);
+          onAbandon();
+        }}
+      />
 
       <ConfirmModal
         visible={confirm}
@@ -168,7 +138,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
         onCancel={() => setConfirm(false)}
         onConfirm={() => {
           setConfirm(false);
-          setPickDifficulty(true);
+          setPicking(true);
         }}
       />
 
@@ -187,15 +157,14 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
 
-      {/* New run: difficulty + location, full screen (not a drawer) */}
-      {pickDifficulty && (
+      {/* New run: who you play as */}
+      {picking && (
         <NewRunScreen
-          difficulty={save.difficulty}
-          location={locationOf(save).id}
-          onBack={() => setPickDifficulty(false)}
-          onStart={(d, l) => {
-            setPickDifficulty(false);
-            onNewRun(d, l);
+          character={characterOf(save).id}
+          onBack={() => setPicking(false)}
+          onStart={(c) => {
+            setPicking(false);
+            onNewRun(c);
           }}
         />
       )}
@@ -233,24 +202,10 @@ const readable = { textShadowColor: 'rgba(10,6,30,0.75)', textShadowOffset: { wi
 
 const styles = StyleSheet.create({
   demoBar: { position: 'absolute', left: 16, right: 16 },
-  root: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
-  logoWrap: { alignItems: 'center', marginTop: 40, gap: 6 },
-  logo: { color: colors.text, fontSize: 46, fontWeight: '900', letterSpacing: -1, ...readable },
-  tagline: { color: '#cfc8ee', fontWeight: '700', letterSpacing: 2, fontSize: 13, ...readable },
-  buttons: { gap: 12 },
-  btn: { borderRadius: 20, paddingVertical: 16, alignItems: 'center', gap: 2 },
-  primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.surface2 },
-  btnText: { color: '#fff', fontWeight: '900', fontSize: 19 },
-  btnRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  pair: { flexDirection: 'row', gap: 12 },
-  btnTextSm: { color: '#fff', fontWeight: '900', fontSize: 17 },
-  btnSub: { color: 'rgba(255,255,255,0.8)', fontWeight: '700', fontSize: 12 },
-  best: { color: '#cfc8ee', textAlign: 'center', fontSize: 12, ...readable },
-  sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sheetTitle: { color: colors.text, fontWeight: '900', fontSize: 22 },
-  close: { color: colors.textDim, fontSize: 22, fontWeight: '900' },
-  abandon: { marginTop: 22, borderRadius: 16, borderWidth: 2, borderColor: colors.danger, backgroundColor: 'rgba(229,57,53,0.12)', paddingVertical: 14, alignItems: 'center' },
-  abandonText: { color: colors.danger, fontWeight: '900', fontSize: 17 },
-  abandonSub: { color: colors.textDim, fontSize: 12, marginTop: 2 },
+  root: { flex: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
+  logoWrap: { alignItems: 'center', marginTop: 8, gap: 4 },
+  tagline: { color: '#fff', fontFamily: FONT.heavy, letterSpacing: 2, fontSize: 13, ...readable },
+  buttons: { gap: 15 },
+  pair: { flexDirection: 'row', gap: 13 },
+  best: { color: '#fff', fontFamily: FONT.heavy, textAlign: 'center', fontSize: 12, ...readable },
 });

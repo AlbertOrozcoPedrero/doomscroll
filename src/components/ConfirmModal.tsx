@@ -1,7 +1,8 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
 import { ReactNode } from 'react';
+import { FONT, OutlinedText } from './AnimeText';
 import { IconText } from './Icons';
+import { S, sticker, StickerButton } from './Sticker';
 
 interface Props {
   visible: boolean;
@@ -22,16 +23,14 @@ export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabe
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={styles.bg} onPress={onCancel}>
         <Pressable style={styles.box} onPress={() => {}} testID="confirm-modal">
-          <Text style={styles.title}>{title}</Text>
+          <OutlinedText style={styles.title}>{title}</OutlinedText>
           {message ? <Text style={styles.msg}>{message}</Text> : null}
           {children}
           <View style={styles.row}>
-            <Pressable style={[styles.btn, styles.cancel]} onPress={onCancel} testID="confirm-cancel">
-              <Text style={styles.btnText}>{cancelLabel}</Text>
-            </Pressable>
-            <Pressable style={[styles.btn, { backgroundColor: destructive ? colors.danger : colors.accent }]} onPress={onConfirm} testID="confirm-ok">
+            <StickerButton kind="dark" size="s" label={cancelLabel} onPress={onCancel} style={{ flex: 1 }} testID="confirm-cancel" />
+            <StickerButton kind={destructive ? 'red' : 'main'} size="s" onPress={onConfirm} style={{ flex: 1 }} testID="confirm-ok" accessibilityLabel={confirmLabel}>
               <IconText style={styles.btnText}>{confirmLabel}</IconText>
-            </Pressable>
+            </StickerButton>
           </View>
         </Pressable>
       </Pressable>
@@ -40,12 +39,10 @@ export function ConfirmModal({ visible, title, message, confirmLabel, cancelLabe
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 28 },
-  box: { backgroundColor: colors.surface, borderRadius: 22, padding: 20, gap: 10 },
-  title: { color: colors.text, fontWeight: '900', fontSize: 19, textAlign: 'center' },
-  msg: { color: colors.textDim, fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  row: { flexDirection: 'row', gap: 10, marginTop: 6 },
-  btn: { flex: 1, borderRadius: 14, paddingVertical: 12, alignItems: 'center' },
-  cancel: { backgroundColor: colors.surface2 },
-  btnText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  bg: { flex: 1, backgroundColor: 'rgba(10,6,24,0.75)', justifyContent: 'center', padding: 28 },
+  box: { ...sticker, backgroundColor: S.box, borderRadius: 24, padding: 20, gap: 10 },
+  title: { color: '#fff', fontSize: 21, lineHeight: 29, textAlign: 'center' },
+  msg: { color: S.soft, fontFamily: FONT.heavy, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  row: { flexDirection: 'row', gap: 14, marginTop: 8 },
+  btnText: { color: '#fff', fontFamily: FONT.black, fontSize: 15, textAlign: 'center' },
 });
