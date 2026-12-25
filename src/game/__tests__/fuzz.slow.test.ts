@@ -1,4 +1,5 @@
 import { fuzzRun } from '../testing/fuzz';
+import { ABILITIES } from '../abilities';
 import { Difficulty } from '../balance';
 
 // Whole runs with random choices and chaos event listeners: no exceptions, every invariant holds.
@@ -15,6 +16,11 @@ describe('fuzz: full runs keep every invariant', () => {
     expect(r.nights).toBeGreaterThan(0);
     expect(r.events).toBeGreaterThan(0);
     expect(r.actions).toBeGreaterThan(0);
+  });
+
+  it.each(Object.keys(ABILITIES))('as %s, with her ability', (character) => {
+    const r = fuzzRun({ seed: 21, character, chaos: true, loaded: true, maxNights: 8, maxSteps: 120 });
+    expect(r.nights).toBeGreaterThan(0);
   });
 
   it('is deterministic (same seed, same run)', () => {

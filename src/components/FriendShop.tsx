@@ -232,7 +232,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             ))}
           </ScrollView>
         )}
-        {save.friends.length >= b.friends.slots && <Text style={styles.hint}>Following 6: drag a face down off the bar to unfollow</Text>}
+        {save.friends.length >= b.friends.slots && <Text style={styles.hint}>Following {b.friends.slots}: drag a face down off the bar to unfollow</Text>}
 
         {/* the objects on offer */}
         <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Amazin' offer</OutlinedText>

@@ -5,7 +5,8 @@ export const CLOUT = '👑';
 import { DEFAULT_LOCATION, runBalance } from './locations';
 import { TYPE_IDS } from './content';
 import { bossOrderFor } from './bosses';
-import { newPlayerSeed } from './rng';
+import { newPlayerSeed, rngFor } from './rng';
+import { abilityOf } from './abilities';
 import { startingDeck } from './deck';
 import { pinDeckArt } from './postArt';
 import { SaveData, TypeId, UpgradeId } from './types';
@@ -124,10 +125,23 @@ export function newSave(seed = newPlayerSeed()): SaveData {
   };
 }
 
+/** A run on its first morning, as this character: what they start with (abilities.ts) */
+export function startAs(save: SaveData, character: string | undefined): SaveData {
+  const a = abilityOf(character);
+  const s = { ...save, ...(character ? { character } : {}) };
+  if (!a) return s;
+  const b = runBalance(s);
+  const plain = runBalance({ ...s, character: undefined });
+  const own = { ...s, clout: s.clout + b.clout.start - plain.clout.start, deck: startingDeck(s.seed, b) };
+  const started = a.start?.(own, b, rngFor(s.seed, 'ability')) ?? own;
+  return { ...started, deck: pinDeckArt(started.deck ?? [], s.seed) };
+}
+
 /**
  * Start a fresh run after a game over. Keeps the meta stats, who you play as and who's in your feed. Every run is on
  * the normal difficulty and in bed for now (the other difficulties and places aren't offered); Test stays on (Settings).
  */
 export function newRun(save: SaveData): SaveData {
-  return { ...newSave(), difficulty: save.difficulty === 'test' ? 'test' : 'normal', ...(save.character ? { character: save.character } : {}), ...(save.feed ? { feed: save.feed } : {}), upgradeMode: save.upgradeMode, meta: save.meta, firstNightDone: true };
+  const s = { ...newSave(), difficulty: save.difficulty === 'test' ? 'test' : 'normal' } as SaveData;
+  return { ...startAs(s, save.character), ...(save.feed ? { feed: save.feed } : {}), upgradeMode: save.upgradeMode, meta: save.meta, firstNightDone: true };
 }

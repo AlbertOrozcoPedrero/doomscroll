@@ -662,6 +662,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friends={save.friends}
             grown={grown}
             objects={save.objects ?? []}
+            friendSlots={ctx.b.friends.slots}
+            objectSlots={ctx.b.objects.slots}
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={(i) => void applyObjectNow(i)}
             clout={save.clout}

@@ -3,7 +3,7 @@
  * morning and at night. Their dice are seeded by `key` (which pack or post they're used on), so closing the app doesn't
  * change what comes out.
  */
-import { SUITS, FILTER_IDS, SEAL_IDS } from './deck';
+import { randomLayer, SUITS } from './deck';
 import { addFriend, FRIEND_MAP, friendHandle, FRIENDS, FriendRarity } from './friends';
 import { HAND_IDS, HAND_NAMES } from './hands';
 import { runBalance } from './locations';
@@ -22,13 +22,14 @@ export function copyCard(deck: DeckCard[], card: DeckCard, taken: DeckCard[] = [
 /** A random new post with one layer */
 function layeredCard(deck: DeckCard[], rng: Rng, taken: DeckCard[]): DeckCard {
   const plain = copyCard(deck, { id: '', type: pick(rng, SUITS), rarity: 'common' }, taken);
-  const roll = rng();
-  if (roll < 1 / 3) return { ...plain, rarity: weightedPick(rng, ['rare', 'trending', 'viral'] as const, [3, 2, 1]) };
-  return roll < 2 / 3 ? { ...plain, filter: pick(rng, FILTER_IDS) } : { ...plain, seal: pick(rng, SEAL_IDS) };
+  return randomLayer(plain, rng);
 }
 
 const rarityOf: Partial<Record<string, FriendRarity[]>> = { friend: ['common', 'uncommon', 'rare'], rare: ['rare'], legend: ['legend'] };
 const candidates = (save: SaveData, id: string) => FRIENDS.filter((f) => rarityOf[id]?.includes(f.rarity) && !save.friends.includes(f.id));
+
+/** A Rare friend you don't have (none left: undefined) */
+export const findRare = (save: SaveData, rng: Rng) => (candidates(save, 'rare').length ? pick(rng, candidates(save, 'rare')) : undefined);
 
 /** Why an object that works on your run can't be used now (null = it can) */
 export function runUseWhy(save: SaveData, g: ObjectGives, /** it's one of your own: its place gets free */ own = false): string | null {

@@ -18,7 +18,7 @@ export interface Balance {
    */
   clout: { start: number; perNight: { normal: number; minor: number; major: number }; perUnusedHand: number; interestPer: number; interestMax: number };
   /** The deck (deck.ts): perSuit posts of each of the 4 suits + ads at the start of a run. */
-  deck: { perSuit: number; ads: number };
+  deck: { perSuit: number; ads: number; /** only these categories (missing: all 4) */ suits?: import('./types').TypeId[] };
   /**
    * Filters (Balatro's Enhancements, deck.ts → FILTERS). Each works on the hand its post scores in.
    *   Black & White             wild: counts as any category (no number)
@@ -46,7 +46,7 @@ export interface Balance {
    * the target is reached (off: it always goes on until your hands run out).
    */
   /** rush / dopamine: what a hand of that kind starts with · perLevel: what each level of it adds (hands.ts withHandLevels) */
-  hand: { size: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean };
+  hand: { size: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean; /** dopamine and Rush are evened out (both become their average) before they multiply (Balatro's Plasma) */ even?: boolean };
   badPosts: { rageBaitPosts: number; /** Your ex: how many posts you must like */ exLikes: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   /** hands: hands per night · saves: how many posts you can save in a night (bringing one back doesn't give the save back) */
@@ -79,6 +79,8 @@ export interface Balance {
    *  skip any more, scrolling on likes the post. */
   sleep: {
     skips: number;
+    /** the night's first ones cost nothing (missing: none) */
+    freeSkips?: number;
     idlePerSec: number;
     /** Late Coffee upgrade: −x sleep gain per level */
     coffeePerLevel: number;
@@ -162,6 +164,10 @@ export interface Balance {
   /** Friends (friends.ts): how many fit in the bar, what they cost, what selling one gives back */
   friends: {
     slots: number;
+    /** new sets that cost nothing each morning (missing: none) */
+    freeSets?: number;
+    /** beating a boss brings a Rare friend */
+    bossFind?: boolean;
     price: { common: number; uncommon: number; rare: number; legend: number };
     /** selling pays this share of the price (rounded down, at least 1) */
     sellShare: number;
@@ -201,6 +207,8 @@ export interface Balance {
       posts: number;
       /** how often each kind of pack shows up */
       kinds: Record<import('./types').ObjectPackKind, number>;
+      /** a kind that's always one of the offers */
+      always?: import('./types').ObjectPackKind;
       sizes: Record<import('./types').ObjectPackSize, { picks: number; objects: number; price: number; weight: number }>;
     };
   };

@@ -121,7 +121,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
   const xs = (ws: number[]) => ws.map((_, i) => EDGE + ws.slice(0, i).reduce((a, w) => a + w + GAP, 0));
   const inBar = (): Box[] => ids.map((_, i) => { const p = L.spot(i); return { x: p.x, y: p.y, w: p.s, h: p.s, r: p.s / 2, dark: 0 }; });
   const friendStrip = (wide: number | null): Box[] => {
-    const ws = friendWidths(L.inner, off, wide, L.openFriend, L.friendH, BASE.friends.slots);
+    const ws = friendWidths(L.inner, off, wide, L.openFriend, L.friendH, Math.max(BASE.friends.slots, ids.length));
     const x = xs(ws);
     // (nobody fires: the small ones sit in the middle)
     const pad = lit.size ? 0 : (L.inner - ws.reduce((a, w) => a + w + GAP, -GAP)) / 2;
@@ -289,6 +289,16 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
       await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);
       await wait(T.gap * 0.4);
       if (!alive) return;
+      // (evened out first: both halves become their average)
+      if (hand.even !== undefined) {
+        onHaptic('light');
+        setChips(hand.even);
+        setMult(hand.even);
+        bump(v.bumpC);
+        bump(v.bumpM);
+        await wait(T.look);
+        if (!alive) return;
+      }
       await play([anim(v.crash, 1, T.crash, Easing.in(Easing.cubic))]);
       if (!alive) return;
       onHaptic('heavy');

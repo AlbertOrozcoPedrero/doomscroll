@@ -26,7 +26,7 @@ import {
   startNight,
   tick,
 } from '../engine';
-import { newSave } from '../economy';
+import { newSave, startAs } from '../economy';
 import { SUITS } from '../deck';
 import { rngFor, Rng } from '../rng';
 import { HandId, scorePot } from '../hands';
@@ -88,6 +88,8 @@ export const COMPONENT_LABEL: Record<Component, string> = {
 export interface SimParams {
   difficulty: Difficulty;
   location: LocationId;
+  /** Who plays (abilities.ts); missing: nobody, no ability */
+  character?: string;
   /** Seconds a player spends per post (matters where sleepiness grows with time) */
   secondsPerPost: number;
   /** Chance to win a playable ad / a location event */
@@ -489,7 +491,7 @@ function giveStart(save: SaveData, g: NonNullable<SimParams['give']>): SaveData 
 export function simulateRun(seed: number, policy: Policy, params: Partial<SimParams> = {}): RunRecord {
   const p: SimParams = { ...DEFAULT_PARAMS, ...params };
   const env: Env = { p, rng: rngFor('sim', seed, policy.id), off: new Set(p.off), nightsLeft: 0, memo: new Map() };
-  let save: SaveData = { ...newSave(seed), difficulty: p.difficulty, location: p.location, firstNightDone: true };
+  let save: SaveData = startAs({ ...newSave(seed), difficulty: p.difficulty, location: p.location, firstNightDone: true }, p.character);
   if (p.give) save = giveStart(save, p.give);
   const total = Math.min(p.maxNights ?? Infinity, totalNights(save));
   const nights: NightRecord[] = [];

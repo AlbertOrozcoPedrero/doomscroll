@@ -75,7 +75,8 @@ export function rollObjectPackOffers(save: SaveData, sets = 0): ObjectPackOffer[
   if (!sizes.length) return [];
   return Array.from({ length: b.objects.packs.offers }, (_, i) => {
     const size = weightedPick(rng, sizes, sizes.map((s) => packSize(s, b).weight));
-    const kind = weightedPick(rng, OBJECT_PACK_KINDS, OBJECT_PACK_KINDS.map((k) => b.objects.packs.kinds[k]));
+    const rolled = weightedPick(rng, OBJECT_PACK_KINDS, OBJECT_PACK_KINDS.map((k) => b.objects.packs.kinds[k]));
+    const kind = i === 0 ? b.objects.packs.always ?? rolled : rolled;
     return { id: `op${save.day}-${sets}-${i}`, size, ...(kind !== 'objects' ? { kind } : {}), sold: false };
   });
 }

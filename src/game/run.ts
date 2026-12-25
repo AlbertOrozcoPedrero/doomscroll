@@ -18,7 +18,7 @@ export const NIGHTS_PER_WEEK = WEEKDAYS.length;
 export const BOSS_WEEKDAY = NIGHTS_PER_WEEK - 1;
 export const MINOR_BOSS_WEEKDAY = NIGHTS_PER_WEEK - 2;
 
-export const totalNights = (save: Pick<SaveData, 'difficulty' | 'location'>) => runBalance(save).run.weeks * NIGHTS_PER_WEEK;
+export const totalNights = (save: Pick<SaveData, 'difficulty' | 'location' | 'character'>) => runBalance(save).run.weeks * NIGHTS_PER_WEEK;
 export const weekOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_WEEK) + 1;
 export const weekdayOf = (day: number) => (day - 1) % NIGHTS_PER_WEEK; // 0 = Monday … 6 = Sunday
 export const isBossNight = (day: number) => weekdayOf(day) >= MINOR_BOSS_WEEKDAY;

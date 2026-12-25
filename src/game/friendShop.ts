@@ -92,7 +92,8 @@ export const sellFriendAt = (save: SaveData, index: number): SaveData => sellFri
 export function newSetCost(save: SaveData): number {
   const b = runBalance(save);
   if (b.shop.free) return 0;
-  return roundPrice(b.friends.newSetBase + b.friends.newSetStep * (save.shop?.friendSets ?? 0), b);
+  const paid = (save.shop?.friendSets ?? 0) - (b.friends.freeSets ?? 0);
+  return paid < 0 ? 0 : roundPrice(b.friends.newSetBase + b.friends.newSetStep * paid, b);
 }
 
 /** "New set": pay, and the offers are rolled again (friends you have now are left out) */

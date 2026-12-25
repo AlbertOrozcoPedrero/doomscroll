@@ -2,10 +2,12 @@
  * The morning after a night you passed: your phone's lock screen, with what the night paid as its notifications, and who
  * you play as cheering. Unlock: on to the shop.
  */
-import { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { characterOf } from '../game/characters';
+import { FRIEND_MAP, friendHandle } from '../game/friends';
 import { giftGirl, giftUnread } from '../game/giftShop';
 import { HAND_NAMES } from '../game/hands';
 import { NightResult, SaveData } from '../game/types';
@@ -14,19 +16,36 @@ import { FONT, INK, OutlinedText } from './AnimeText';
 import { Chibi } from './Character';
 import { Face } from './GirlFace';
 import { IconText } from './Icons';
+import { ItemPic } from './ItemPic';
 import { Backdrop, S, StickerButton } from './Sticker';
 
 const DAWN = ['#ffb36b', '#ff7d9c', '#7c4fd0'] as const;
 
-function Note({ title, text, hot, icon, testID }: { title: string; text: string; hot?: boolean; icon?: ReactNode; testID?: string }) {
+/** When the first notification comes in, and how long after it each next one (ms) */
+const FIRST = 350;
+const EACH = 480;
+
+/** A notification: it drops in from above when its turn comes (`at`), with a little bounce. Its place is kept, so the others don't move. */
+function Note({ at, title, text, hot, icon, testID }: { at: number; title: string; text: string; hot?: boolean; icon?: ReactNode; testID?: string }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.sequence([Animated.delay(FIRST + at * EACH), Animated.spring(v, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true })]);
+    a.start();
+    const t = setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}), FIRST + at * EACH);
+    return () => {
+      a.stop();
+      clearTimeout(t);
+    };
+  }, [v, at]);
+  const drop = { opacity: v.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-46, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] };
   return (
-    <View style={[styles.note, hot && { backgroundColor: S.gold }]} testID={testID}>
+    <Animated.View style={[styles.note, hot && { backgroundColor: S.gold }, drop]} testID={testID}>
       {icon}
       <View style={{ flex: 1 }}>
         <IconText style={[styles.noteTitle, hot && { fontSize: 32, lineHeight: 42 }]}>{title}</IconText>
         <IconText style={[styles.noteText, hot && { color: INK }]}>{text}</IconText>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -46,6 +65,14 @@ export function LockScreen({ save, result, onUnlock }: { save: SaveData; result:
   const hands = result.hands ?? [];
   const best = hands.reduce<(typeof hands)[number] | null>((a, h) => (!a || h.total > a.total ? h : a), null);
   const girl = giftGirl(save);
+  const found = pay?.found;
+  const notes = [
+    { hot: true, title: `${fmt(result.total)} 🧠`, text: `Target ${short(result.target)} reached`, testID: 'lock-total' },
+    pay && { title: `👑 +${pay.total} clout`, text: lines.join(' · '), testID: 'lock-clout' },
+    best && { title: `${hands.length} ${hands.length === 1 ? 'hand' : 'hands'}`, text: `Best: ${HAND_NAMES[best.id]}, ${short(best.total)} 🧠`, testID: 'lock-hands' },
+    found && { title: friendHandle(FRIEND_MAP[found.friend]), text: found.clout ? `Dug up, but you had no room: +${found.clout} 👑` : 'Dug up a Rare friend: now in your bar', icon: <ItemPic id={found.friend} size={38} />, testID: 'lock-found' },
+    giftUnread(save) > 0 && { title: girl.handle, text: 'New message', icon: <Face who={girl.id} size={38} />, testID: 'lock-message' },
+  ].filter((x) => !!x);
   return (
     <View style={StyleSheet.absoluteFill} testID="lock-screen">
       <Backdrop colors={DAWN} />
@@ -54,10 +81,9 @@ export function LockScreen({ save, result, onUnlock }: { save: SaveData; result:
         <OutlinedText style={styles.hello}>Good morning</OutlinedText>
       </View>
       <View style={styles.notes}>
-        <Note hot title={`${fmt(result.total)} 🧠`} text={`Target ${short(result.target)} reached`} testID="lock-total" />
-        {pay && <Note title={`👑 +${pay.total} clout`} text={lines.join(' · ')} testID="lock-clout" />}
-        {best && <Note title={`${hands.length} ${hands.length === 1 ? 'hand' : 'hands'}`} text={`Best: ${HAND_NAMES[best.id]}, ${short(best.total)} 🧠`} testID="lock-hands" />}
-        {giftUnread(save) > 0 && <Note title={girl.handle} text="New message" icon={<Face who={girl.id} size={38} />} testID="lock-message" />}
+        {notes.map((x, i) => (
+          <Note key={x.testID} at={i} {...x} />
+        ))}
       </View>
       <View style={{ flex: 1 }} />
       <Chibi id={characterOf(save).id} mood="win" height={170} style={styles.chibi} />

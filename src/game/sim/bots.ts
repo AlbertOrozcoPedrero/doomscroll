@@ -12,7 +12,7 @@
  */
 import { BadKind, badOf, SUITS } from '../deck';
 import { BASE } from '../balance';
-import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, putBack, savesLeft, skipCost, toggleSave } from '../engine';
+import { applyObjectWhy, canLike, Ctx, ctxFromSave, freeSkips, isInteractive, likeCurrent, nextPost, putBack, savesLeft, skipCost, toggleSave } from '../engine';
 import { FRIEND_MAP, FriendDef, FRIENDS, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
 import { HAND_IDS, HandId } from '../hands';
 import { newSetCost } from '../friendShop';
@@ -99,7 +99,7 @@ function usual(as: SaveData, env: Env, cats = 0, samples = SAMPLES): Worth {
   if (kept) return kept;
   const ctx: Ctx = { ...ctxFromSave(save), hooks: [], boss: null };
   const hands = ctx.b.start.hands + save.upgrades.likes * ctx.b.perLevel.likes;
-  const skips = Math.ceil(100 / skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post) - 1e-6);
+  const skips = (ctx.b.sleep.freeSkips ?? 0) + Math.ceil(100 / skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post) - 1e-6);
   const seed = hash('usual', save.seed, save.day);
   const play = (c: number) => meanNight(ctx, save.deck ?? [], hands, skips, styleFor(save, c, c === 1), samples, seed);
   let best = play(cats || 2);
@@ -359,7 +359,7 @@ function smartShop(save: SaveData, opts: ShopOption[], env: Env, o: BotOpts): Sh
   // nothing worth it: look at a new set, with money for something in it
   const sets = save.shop?.friendSets ?? 0;
   if (o.buys && !opts.some((x) => x.type === 'newSet' && o.buys!(x))) return null;
-  if (opts.some((x) => x.type === 'newSet') && sets < (o.theme ? 3 : 2) && save.clout - newSetCost(save) >= (o.saver ? 12 : 6)) return opts.find((x) => x.type === 'newSet')!;
+  if (opts.some((x) => x.type === 'newSet') && sets < (o.theme ? 3 : 2) && (newSetCost(save) === 0 || save.clout - newSetCost(save) >= (o.saver ? 12 : 6))) return opts.find((x) => x.type === 'newSet')!;
   return null;
 }
 
@@ -421,7 +421,7 @@ export function valueFor(save: SaveData, nightsLeft: number): Record<string, num
 /** What the bot knows of the post on screen and its hand, for the rule of thumb */
 function look(ctx: Ctx, n: NightState, blind: boolean): Table {
   const card = (p: Post) => cardOf(ctx, { type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward }, !!p.sparkled?.mult);
-  const skips = Math.max(0, Math.ceil((100 - n.sleepiness) / Math.max(0.01, skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post)) - 1e-6));
+  const skips = freeSkips(ctx, n) + Math.max(0, Math.ceil((100 - n.sleepiness) / Math.max(0.01, skipCost(ctx, { type: 'pets', sleepDelta: 0 } as Post)) - 1e-6));
   return {
     feed: [card(cur(n))], at: 0,
     hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))),

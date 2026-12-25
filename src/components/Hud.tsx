@@ -36,6 +36,9 @@ interface Props {
   onMoveFriend?: (from: number, to: number) => void;
   /** your objects (objects.ts ids), in the bar after your friends; tapping one offers to use it on the post on screen */
   objects?: string[];
+  /** how many fit in the bar (missing: the usual) */
+  friendSlots?: number;
+  objectSlots?: number;
   /** why an object can't be used on the post on screen (null = it can) */
   objectWhy?: (id: string) => string | null;
   onUseObject?: (index: number) => void;
@@ -65,7 +68,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 
-export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, objects, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -135,7 +138,7 @@ export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, ob
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
           does (an object: Use on this post); drag one to move it */}
       <View style={styles.loadout} pointerEvents="box-none" ref={loadoutRef} collapsable={false}>
-        <LoadoutBar friends={friends} grown={grown} objects={objects} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
+        <LoadoutBar friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
       </View>
 
     </View>

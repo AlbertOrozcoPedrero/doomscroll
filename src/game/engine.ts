@@ -1,6 +1,6 @@
-import { FriendDef, friendsOf, giftFriends, HandFacts, handHas, nightClout, runFacts, withCopies, withRules } from './friends';
+import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, handHas, nightClout, runFacts, withCopies, withRules } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas } from './objects';
-import { copyCard } from './objectUse';
+import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
 import { bossFor, bossTier, totalNights, weekOf } from './run';
@@ -89,7 +89,7 @@ export function targetFor(b: Balance, day: number): number {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Tonight's target for a save */
-export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location'>, day: number) => targetFor(runBalance(save), day);
+export const nightTarget = (save: Pick<SaveData, 'difficulty' | 'location' | 'character'>, day: number) => targetFor(runBalance(save), day);
 
 /** What the feed needs from tonight to pick a category */
 export type FeedState = Partial<Pick<NightState, 'buffs' | 'runDelta'>>;
@@ -394,6 +394,9 @@ export function skipCost(ctx: Ctx, post: Post): number {
   return Math.max(0, 100 / ctx.b.sleep.skips + post.sleepDelta + sleepFlat(ctx.hooks, post)) * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
 }
 
+/** Skips left tonight that cost no sleep */
+export const freeSkips = (ctx: Pick<Ctx, 'b'>, night: Pick<NightState, 'skipped'>) => Math.max(0, (ctx.b.sleep.freeSkips ?? 0) - (night.skipped ?? 0));
+
 /** The night's sleep bar is full (a rounding hair under 100 counts) */
 export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
 /** Rage bait: no skipping right now */
@@ -404,7 +407,7 @@ export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 's
 export function skipsLeft(ctx: Ctx, night: NightState): number {
   const post = night.posts[night.index];
   const cost = (post && skipCost(ctx, post)) || skipCost(ctx, { type: 'pets', sleepDelta: TYPE_MAP.pets.sleep } as Post);
-  return tooSleepy(night) ? 0 : cost > 0 ? Math.ceil((100 - night.sleepiness) / cost - 1e-6) : 99;
+  return tooSleepy(night) ? 0 : cost > 0 ? freeSkips(ctx, night) + Math.ceil((100 - night.sleepiness) / cost - 1e-6) : 99;
 }
 
 /** Applies the "seen" effects of posts[i] and pre-generates posts[i + 1]. */
@@ -808,7 +811,7 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
     else {
       const posts = n.posts.slice();
       posts[n.index] = { ...post, skipped: true };
-      n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
+      n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + (freeSkips(ctx, n) > 0 ? 0 : skipCost(ctx, post)), 0, 100) };
     }
     if (n.ended) return n;
   }
@@ -1039,10 +1042,18 @@ function deckAfter(night: Pick<NightState, 'deleted' | 'faded' | 'added' | 'art'
     });
 }
 
+/** A boss beaten, with a character that finds friends: a Rare one joins you (no room: you get what it sells for) */
+function bossFind(save: SaveData, r: NightResult, b: Balance): { friend: string; clout: number } | null {
+  if (!b.friends.bossFind || !r.passed || !bossTier(r.day) || r.day >= totalNights(save)) return null;
+  const f = findRare(save, rngFor(save.seed, 'boss-find', r.day));
+  return f ? { friend: f.id, clout: save.friends.length < b.friends.slots ? 0 : friendSellValue(f, b) } : null;
+}
+
 export function applyResult(save: SaveData, r: NightResult): SaveData {
   const b = runBalance(save);
   const s = save.stats;
   const gained = Math.max(0, r.total);
+  const found = bossFind(save, r, b);
   return {
     ...save,
     day: save.day + 1,
@@ -1060,8 +1071,9 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     })(),
     shop: null,
     // clout: tonight's pay (only if you passed), interest on what you held, #motivation likes
-    clout: Math.max(0, save.clout + nightPayout(save.clout, r, b).total),
-    lastPayout: nightPayout(save.clout, r, b),
+    clout: Math.max(0, save.clout + nightPayout(save.clout, r, b).total) + (found?.clout ?? 0),
+    lastPayout: { ...nightPayout(save.clout, r, b), ...(found ? { found } : {}) },
+    ...(found && !found.clout ? { friends: [...save.friends, found.friend] } : {}),
     lifetimeDopamine: save.lifetimeDopamine + gained,
     meta: {
       runs: save.meta.runs + (r.passed ? 0 : 1),

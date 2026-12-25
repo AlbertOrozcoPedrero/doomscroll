@@ -2,14 +2,14 @@
  * The characters, in pairs: a girl and a boy (scripts/boys-prompt.md). Two things use them:
  *
  *   who you play   (`save.character`) picked on New run: 16 pairs, the girl or the boy of each: only a look, both play
- *                  the same. (An advantage and a handicap per pair: not decided yet.)
+ *                  the same. What a pair can do: abilities.ts.
  *   who you see    (`save.feed`, in Settings) whose posts your feed shows: the girls', the boys' or both. Your deck always
  *                  keeps the girls' picture ids (postArt.ts); `feedPic` swaps one for the same picture number of her pair's
  *                  boy when it's shown, so changing the setting works at once and never changes a run. The boys have no
  *                  feed pictures yet: a picture that isn't in the game shows as its category's colours and icon.
  */
 import { BAD_KINDS, BAD_POSTS } from './deck';
-import { GIFT_GIRLS } from './giftShop';
+import { GIFT_GIRLS } from './girls';
 import { hash } from './rng';
 import type { SaveData, TypeId } from './types';
 

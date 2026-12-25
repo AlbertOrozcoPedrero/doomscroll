@@ -1,5 +1,6 @@
 /** Wake-up animation → shop, and the game over screen. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { makeSave } from '../../../test/fixtures';
 import { ensureShop } from '../../game/shop';
 import { useRunStore } from '../../state/runStore';
@@ -47,6 +48,36 @@ describe('lock screen', () => {
     expect(screen.queryByTestId('friend-shop')).toBeNull();
     await fireEvent.press(screen.getByTestId('unlock'));
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
+  });
+});
+
+describe('its notifications', () => {
+  const result = { day: 7, reason: 'target', passed: true, total: 1200, target: 800, hands: [{ id: 'triple', total: 640 }] };
+  const open = async (lastPayout: object) => {
+    const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7, ...lastPayout } };
+    await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
+    await fireEvent.press(screen.getByTestId('stage-skip'));
+  };
+
+  it('come in one after another, each with a tap you feel', async () => {
+    const felt = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
+    await open({});
+    felt.mockClear();
+    const came: number[] = [];
+    for (const ms of [300, 100, 480, 480, 480]) {
+      await act(async () => { jest.advanceTimersByTime(ms); });
+      came.push(felt.mock.calls.length);
+    }
+    // the total, the clout, the hands (and her message, if she has one)
+    expect(came.slice(0, 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('say which friend a boss brought (or what it sold for)', async () => {
+    await open({ found: { friend: 'five.like.x2', clout: 0 } });
+    expect(screen.getByTestId('lock-found')).toHaveTextContent(/now in your bar/);
+    await screen.unmount();
+    await open({ found: { friend: 'five.like.x2', clout: 4 } });
+    expect(screen.getByTestId('lock-found')).toHaveTextContent(/no room: \+4/);
   });
 });
 

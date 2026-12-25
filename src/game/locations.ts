@@ -12,6 +12,7 @@
  *
  * Mutations are listed on the New run screen (and their text can use the usual chips: [type:x] [see] …).
  */
+import { abilityOf } from './abilities';
 import type { Hooks } from './hooks';
 import { Balance, getBalance } from './balance';
 import type { SaveData } from './types';
@@ -107,15 +108,16 @@ export const mutateBalance = (b: Balance, mutations: Mutation[]): Balance => mut
 
 const cache = new Map<string, Balance>();
 /**
- * The balance for this run: difficulty preset + the location's mutations. Use this (not getBalance) for
+ * The balance for this run: difficulty preset + the location's mutations + what your character can do (abilities.ts). Use this (not getBalance) for
  * anything that depends on the run, so location rules reach every system.
  */
-export function runBalance(save: Pick<SaveData, 'difficulty' | 'location'>): Balance {
+export function runBalance(save: Pick<SaveData, 'difficulty' | 'location' | 'character'>): Balance {
   const loc = locationOf(save);
-  if (!loc.mutations.length) return getBalance(save.difficulty);
-  const key = `${save.difficulty}:${loc.id}`;
+  const ability = abilityOf(save.character)?.balance;
+  if (!loc.mutations.length && !ability) return getBalance(save.difficulty);
+  const key = `${save.difficulty}:${loc.id}:${ability ? save.character : ''}`;
   let b = cache.get(key);
-  if (!b) cache.set(key, (b = mutateBalance(getBalance(save.difficulty), loc.mutations)));
+  if (!b) cache.set(key, (b = (ability ?? ((x: Balance) => x))(mutateBalance(getBalance(save.difficulty), loc.mutations))));
   return b;
 }
 

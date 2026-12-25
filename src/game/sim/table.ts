@@ -9,7 +9,7 @@ import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '..
 import { Ctx, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, handFriends, handHas, HandFacts, NO_FACTS } from '../friends';
-import { cardSteps, ChainPost, HandId } from '../hands';
+import { cardSteps, ChainPost, HandId, handTotal } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
 import { DeckCard, NightState, Post, TypeId } from '../types';
@@ -124,7 +124,7 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS): { to
     if (f.side === 'seen') chips = e.op === 'x' ? chips * e.value : chips + e.value;
     else mult = e.op === 'x' ? mult * e.value : mult + e.value;
   }
-  return { total: chips * mult, clout, id, cats };
+  return { total: handTotal(ctx.b, chips, mult), clout, id, cats };
 }
 
 export type Move = { kind: 'like' | 'skip' | 'save' } | { kind: 'back'; i: number };

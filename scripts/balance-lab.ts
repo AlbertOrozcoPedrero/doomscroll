@@ -10,6 +10,7 @@
  *   npx tsx scripts/balance-lab.ts value --seeds=28        what each friend, object and pack gives for its price
  *   npx tsx scripts/balance-lab.ts items --name=a,b,c      (plays nothing) friends and buys over saved results: taken when seen, kept, won
  *   npx tsx scripts/balance-lab.ts power --seeds=28        how much each friend and object adds to a night (quick, precise)
+ *   npx tsx scripts/balance-lab.ts characters --bots=… --who=none,freya   each pair's ability against none (default: all, p.sharp)
  *   npx tsx scripts/balance-lab.ts all --bots=…             any of the bots above together
  *   … --bots=planner,careful       only these
  *   … --set='{"balance":{"editions":{"hypedChips":15}},"friends":{"pets.seen.4":{"add":3}},"objects":{"make.bw":{"tier":"uncommon"}}}'
@@ -131,6 +132,7 @@ async function main() {
   const t0 = Date.now();
   await tweak(JSON.parse(arg('set', '{}')));
   const { OLD_SHOP } = await import('../src/game/sim/core');
+  const { ABILITIES } = await import('../src/game/abilities');
   const { SKILL_BOTS, THEME_BOTS, PEOPLE_BOTS, HABIT_BOTS, PLAN_BOTS } = await import('../src/game/sim/bots');
   const { FRIENDS } = await import('../src/game/friends');
   const { OBJECTS } = await import('../src/game/objects');
@@ -141,6 +143,7 @@ async function main() {
     exp === 'skills' ? SKILL_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'people' || exp === 'habits' || exp === 'plans' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'all' ? [...SKILL_BOTS, ...PEOPLE_BOTS, ...HABIT_BOTS, ...PLAN_BOTS, ...THEME_BOTS].map((b) => ({ row: b.id, bot: b.id, params: base }))
+    : exp === 'characters' ? arg('bots', 'p.sharp').split(',').flatMap((bot) => arg('who', ['none', ...Object.keys(ABILITIES)].join()).split(',').map((c) => ({ row: `${bot}/${c}`, bot, params: { ...base, ...(c === 'none' ? {} : { character: c }) } })))
     : exp === 'builds' ? THEME_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'friends' ? [{ row: 'nothing', bot: 'planner', params: base }, { row: '+5 clout', bot: 'planner', params: { ...base, give: { clout: 5 } } }, ...FRIENDS.map((f) => ({ row: f.id, bot: 'planner', params: { ...base, give: { friends: [f.id] } } }))]
     : exp === 'layers' ? [{ row: 'nothing', bot: 'planner', params: base }, ...OBJECTS.filter(isPost).map((o) => ({ row: o.id, bot: 'planner', params: { ...base, give: { posts: [{ gives: o.gives, n: 4 }] } } }))]
@@ -173,8 +176,8 @@ async function main() {
     for (const k of keys.sort((a, z) => mean(at(8, z)) - mean(at(8, a)))) console.log(`${k.padEnd(28)} ${POWER_DAYS.map((d) => cell(d, k)).join('   ')}`);
     return;
   }
-  if (!rows.length) return console.log('Which one? skills, people, habits, builds, plans, friends, layers, power, value or items');
-  const picked = rows.filter((r) => !only || r.row === 'nothing' || only.includes(r.row));
+  if (!rows.length) return console.log('Which one? skills, people, habits, builds, plans, characters, friends, layers, power, value or items');
+  const picked = rows.filter((r) => !only || r.row === 'nothing' || only.includes(r.bot));
   const jobs: Job[] = [];
   for (let i = 0; i < seeds.length; i += 5) for (const r of picked) jobs.push({ ...r, seeds: seeds.slice(i, i + 5) });
   const out = await runJobs(jobs);

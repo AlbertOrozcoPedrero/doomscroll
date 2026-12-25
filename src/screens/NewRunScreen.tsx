@@ -1,14 +1,17 @@
 /**
  * New run: who you play as. The one picked, big on their category's colour, over the roster: all 16 pairs at once, by
- * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both play the same.
+ * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
+ * ability (abilities.ts), said under the roster.
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INK, OutlinedText } from '../components/AnimeText';
+import { RichText } from '../components/Chips';
 import { CharacterPortrait, CharacterTile } from '../components/Character';
 import { BackButton, S, Segment, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
+import { abilityOf } from '../game/abilities';
 import { CHARACTER_MAP, PLAYABLE } from '../game/characters';
 
 const COLS = 8;
@@ -56,6 +59,9 @@ export function NewRunScreen({ character, onStart, onBack }: { character: string
             );
           })}
         </View>
+        <View style={styles.ability} testID="new-run-ability">
+          <RichText text={abilityOf(id)!.text} size={16} />
+        </View>
         <StickerButton label="Start run" onPress={() => onStart(id)} testID="start-run" />
       </View>
     </View>
@@ -69,5 +75,7 @@ const styles = StyleSheet.create({
   panel: { ...sticker, borderBottomWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, backgroundColor: S.box, paddingHorizontal: 16, paddingTop: 18, gap: 18 },
   roster: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, justifyContent: 'center' },
   cell: { borderRadius: 11, overflow: 'hidden', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 0px 0px 1.5px ${INK}` },
+  // (four lines' room, so the screen doesn't jump from one to another)
+  ability: { minHeight: 104, justifyContent: 'center' },
   on: { boxShadow: `0px 0px 0px 3px ${S.pink}`, transform: [{ scale: 1.14 }], zIndex: 2 },
 });

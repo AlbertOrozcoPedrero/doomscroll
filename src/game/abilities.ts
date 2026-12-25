@@ -1,0 +1,105 @@
+/**
+ * What each pair of characters can do (Balatro's decks): the girl and the boy of a pair share it. Picked with the
+ * character on New run, it lasts the whole run.
+ *
+ *   balance  changes the run's numbers (locations.ts runBalance: every system reads them there)
+ *   start    changes the save a run starts with (economy.ts startAs)
+ *
+ * A run without a character (an old save, the lab's plain runs) has none.
+ */
+import { Balance } from './balance';
+import { CHARACTER_MAP, isPlayable } from './characters';
+import { randomLayer, SUITS } from './deck';
+import { FRIENDS } from './friends';
+import type { GiftGirl } from './girls';
+import { HAND_IDS } from './hands';
+import { LOOSE_OBJECTS, objectOdds, OBJECTS } from './objects';
+import { pick, Rng, weightedPick } from './rng';
+import type { DeckCard, SaveData } from './types';
+
+export interface Ability {
+  /** what the player reads, in token text */
+  text: string;
+  balance?: (b: Balance) => Balance;
+  start?: (save: SaveData, b: Balance, rng: Rng) => SaveData;
+}
+
+/** `n` different good posts of the deck, changed */
+function some(deck: DeckCard[], n: number, rng: Rng, change: (c: DeckCard) => DeckCard): DeckCard[] {
+  const pool = deck.filter((c) => c.type !== 'ads').map((c) => c.id);
+  const ids = new Set(Array.from({ length: Math.min(n, pool.length) }, () => pool.splice(Math.floor(rng() * pool.length), 1)[0]));
+  return deck.map((c) => (ids.has(c.id) ? change(c) : c));
+}
+
+const LULU_LAYERS = 5;
+const AMA_LAYERS = 3;
+
+/** What some abilities cost: every night's target times this (tweak it here: the text and the rule both follow) */
+export const TARGETS = { freya: 1.35, rin: 1.3, nia: 3, hana: 1.2, marisol: 1.45, lena: 1.2 };
+type Costly = keyof typeof TARGETS;
+const target = (b: Balance, who: Costly) => ({ ...b.target, mult: b.target.mult * TARGETS[who] });
+const higher = (who: Costly) => `but targets are ${Math.round((TARGETS[who] - 1) * 100)}% higher`;
+
+/** By the pair's girl */
+export const ABILITIES: Record<GiftGirl, Ability> = {
+  // ——— fitness ———
+  freya: {
+    text: `+5 likes every night, ${higher('freya')}`,
+    balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 }, target: target(b, 'freya') }),
+  },
+  kaede: { text: 'Your first 10 skips each night cost no sleep', balance: (b) => ({ ...b, sleep: { ...b.sleep, freeSkips: 10 } }) },
+  rin: { text: `Your feed starts with no bad posts, ${higher('rin')}`, balance: (b) => ({ ...b, deck: { ...b.deck, ads: 0 }, target: target(b, 'rin') }) },
+  nia: {
+    text: `Dopamine and Rush are evened out before they multiply, but targets are ×${TARGETS.nia}`,
+    balance: (b) => ({ ...b, hand: { ...b.hand, even: true }, target: target(b, 'nia') }),
+  },
+  // ——— pets ———
+  hana: {
+    text: `No hand, Two pair and Triple start at level 2, every shop has an Algorithm pack, 1 object slot fewer, ${higher('hana')}`,
+    balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots - 1, packs: { ...b.objects.packs, always: 'hands' } }, target: target(b, 'hana') }),
+    // (the three lowest)
+    start: (s) => ({ ...s, handLevels: Object.fromEntries(HAND_IDS.slice(0, 3).map((id) => [id, 1])) }),
+  },
+  yara: {
+    text: 'Start with 2 random objects, and 1 more object slot',
+    balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots + 1 } }),
+    start: (s, b, rng) => ({ ...s, objects: [0, 1].map(() => weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b))).id) }),
+  },
+  pip: { text: 'See 3 more posts ahead, and 1 more save every night', balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
+  sol: {
+    text: '1 more friend slot, but 3 skips fewer every night',
+    balance: (b) => ({ ...b, friends: { ...b.friends, slots: b.friends.slots + 1 }, sleep: { ...b.sleep, skips: b.sleep.skips - 3 } }),
+  },
+  // ——— food ———
+  mei: {
+    text: 'Start with a random Rare friend, and the first new set of friends each morning is free',
+    balance: (b) => ({ ...b, friends: { ...b.friends, freeSets: 1 } }),
+    start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'rare')).id] }),
+  },
+  bianca: { text: 'Start with 10 more 👑 clout', balance: (b) => ({ ...b, clout: { ...b.clout, start: b.clout.start + 10 } }) },
+  lulu: {
+    text: `${LULU_LAYERS} posts in your feed start with a random rarity, filter or hashtag`,
+    start: (s, _b, rng) => ({ ...s, deck: some(s.deck ?? [], LULU_LAYERS, rng, (c) => randomLayer(c, rng)) }),
+  },
+  ama: {
+    text: `Every post starts with a random category, and ${AMA_LAYERS} with a random rarity, filter or hashtag`,
+    start: (s, _b, rng) => ({ ...s, deck: some((s.deck ?? []).map((c) => (c.type === 'ads' ? c : { ...c, type: pick(rng, SUITS) })), AMA_LAYERS, rng, (c) => randomLayer(c, rng)) }),
+  },
+  // ——— travel ———
+  marisol: { text: `Your feed only has [type:travel] and [type:fitness] posts, ${higher('marisol')}`, balance: (b) => ({ ...b, deck: { ...b.deck, suits: ['travel', 'fitness'], perSuit: 24 }, target: target(b, 'marisol') }) },
+  lena: { text: `A small feed: 40 good posts and 4 bad ones, ${higher('lena')}`, balance: (b) => ({ ...b, deck: { ...b.deck, perSuit: 10, ads: 4 }, target: target(b, 'lena') }) },
+  juno: {
+    text: 'A Dark web pack in every shop, and you start with 2 Dark web objects',
+    balance: (b) => ({ ...b, objects: { ...b.objects, packs: { ...b.objects.packs, always: 'dark' } } }),
+    // (one you can use at night: not the ones for a whole pack, nor a jackpot)
+    start: (s) => ({ ...s, objects: OBJECTS.filter((o) => o.only === 'dark' && o.gives.kind !== 'pack' && !o.odds).map((o) => o.id).slice(0, 2) }),
+  },
+  priya: { text: 'Beating a boss digs up a free Rare friend', balance: (b) => ({ ...b, friends: { ...b.friends, bossFind: true } }) },
+};
+
+/** The ability of a character (none: not one you can play) */
+export function abilityOf(id: string | undefined): Ability | undefined {
+  if (!isPlayable(id)) return undefined;
+  const c = CHARACTER_MAP[id];
+  return ABILITIES[(c.who === 'girl' ? c.id : c.pair) as GiftGirl];
+}

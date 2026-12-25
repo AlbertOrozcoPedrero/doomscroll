@@ -9,7 +9,7 @@ import { Hooks } from '../hooks';
 import { runBalance } from '../locations';
 import { Difficulty } from '../balance';
 import { TYPES } from '../content';
-import { buyUpgrade, newSave } from '../economy';
+import { buyUpgrade, newSave, startAs } from '../economy';
 import {
   applyResult,
   Ctx,
@@ -43,6 +43,8 @@ import { UPGRADES, upgradeMaxLevel } from '../economy';
 export interface FuzzOpts {
   seed: number;
   difficulty?: Difficulty;
+  /** who plays: their pair's ability (abilities.ts) */
+  character?: string;
   /** Add synthetic listeners that fire random actions on every event */
   chaos?: boolean;
   /** Start with random upgrades / levels */
@@ -257,7 +259,7 @@ function morning(save: SaveData, r: Rng): SaveData {
 
 export function fuzzRun(o: FuzzOpts): FuzzResult {
   const r = rngFor('fuzz', o.seed);
-  let save: SaveData = { ...newSave(o.seed), difficulty: o.difficulty ?? 'normal', firstNightDone: true };
+  let save: SaveData = { ...startAs(newSave(o.seed), o.character), difficulty: o.difficulty ?? 'normal', firstNightDone: true };
   if (o.loaded) save = loadUp(save, r);
   const stats = { steps: 0, events: 0, actions: 0 };
   const maxNights = o.maxNights ?? totalNights(save);

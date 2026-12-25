@@ -366,7 +366,7 @@ export interface SaveData {
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
-  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; friends?: number; total: number };
+  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; friends?: number; total: number; /** a boss's friend (engine.ts bossFind); clout: there was no room, it paid this */ found?: { friend: string; clout: number } };
   lifetimeDopamine: number;
   upgrades: Upgrades;
   /** Category upgrade levels: bonus 🧠 when a post of that category is SEEN */

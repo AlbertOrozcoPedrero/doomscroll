@@ -109,6 +109,8 @@ export interface HandScore {
   points: number;
   /** the Rush after every card */
   mult: number;
+  /** evened out: what both become before they multiply */
+  even?: number;
   /** what the pot is worth: dopamine × Rush, rounded */
   total: number;
   /** what it adds to the night: the total, all of it */
@@ -128,6 +130,10 @@ export const potRank = (h: Pick<HandScore, 'mult'>) => (h.mult >= 12 ? 4 : h.mul
 
 /** A Rush as shown: whole, or to one decimal (×1.5) */
 export const multText = (m: number) => (Number.isInteger(m) ? `${m}` : `${Math.round(m * 10) / 10}`);
+
+/** What a hand is worth. Evened out (balance.hand.even): both are their average first, rounded down */
+export const evenOut = (chips: number, mult: number) => Math.floor((chips + mult) / 2);
+export const handTotal = (b: Balance, chips: number, mult: number) => (b.hand.even ? evenOut(chips, mult) ** 2 : chips * mult);
 
 const r2 = (m: number) => Math.round(m * 100) / 100;
 
@@ -300,7 +306,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
       return { ...s, delta, ...(s.by.kind === 'friend' ? { by: { kind: 'friend', hit: { ...s.by.hit, delta } } } : {}) };
     }),
   );
-  const total = Math.round(chips * mult);
+  const total = Math.round(handTotal(b, chips, mult));
   // #motivation: clout if it's part of the kind, per post of its category in the hand
   const clout = posts.reduce((a, p, i) => {
     const per = p.seal && !p.dead ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
@@ -318,6 +324,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     cards,
     points: chips,
     mult,
+    ...(b.hand.even ? { even: evenOut(chips, mult) } : {}),
     total,
     extra: total,
     ...(clout ? { clout } : {}),

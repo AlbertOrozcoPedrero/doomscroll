@@ -12,7 +12,7 @@
  *   - Filters (Balatro's Enhancements, see FILTERS): one per post at most.
  */
 import { Balance, BASE } from './balance';
-import { rngFor } from './rng';
+import { pick, Rng, rngFor, weightedPick } from './rng';
 import { DeckCard, FilterId, NightState, Rarity, SealId, TypeId } from './types';
 
 /** The deck's suits, in display order */
@@ -114,10 +114,17 @@ export const isWild = (f: FilterId | undefined) => !!(f && FILTERS[f].wild);
  */
 export const postIs = (p: { type: TypeId; filter?: FilterId }, t: TypeId): boolean => isWild(p.filter) || p.type === t;
 
+/** This post with one random layer: a rarity (Hyped the most, Viral the least), a filter or a hashtag */
+export function randomLayer(c: DeckCard, rng: Rng): DeckCard {
+  const roll = rng();
+  if (roll < 1 / 3) return { ...c, rarity: weightedPick(rng, ['rare', 'trending', 'viral'] as const, [3, 2, 1]) };
+  return roll < 2 / 3 ? { ...c, filter: pick(rng, FILTER_IDS) } : { ...c, seal: pick(rng, SEAL_IDS) };
+}
+
 /** A run's starting deck: perSuit common posts of each suit (no seals), then the ads. Same for every seed. */
 export function startingDeck(_seed: number, b: Balance = BASE): DeckCard[] {
   const out: DeckCard[] = [];
-  for (const type of SUITS) {
+  for (const type of b.deck.suits ?? SUITS) {
     for (let i = 0; i < b.deck.perSuit; i++) {
       const id = `${type}-${i}`;
       out.push({ id, type, rarity: 'common' });

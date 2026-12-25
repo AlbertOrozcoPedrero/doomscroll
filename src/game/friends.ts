@@ -365,7 +365,7 @@ export const friendsOf = (save: Pick<SaveData, 'friends'>): FriendDef[] => (save
 export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown'>, b: Balance): Omit<HandFacts, 'skips' | 'bad' | 'last'> {
   const deck = save.deck ?? [];
   return {
-    thin: Math.max(0, 4 * b.deck.perSuit + b.deck.ads - deck.length),
+    thin: Math.max(0, (b.deck.suits?.length ?? 4) * b.deck.perSuit + b.deck.ads - deck.length),
     layered: deck.filter((c) => c.rarity !== 'common' || c.filter || c.seal).length,
     clout: Math.max(0, save.clout),
     grown: save.grown ?? {},
