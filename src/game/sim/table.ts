@@ -8,7 +8,7 @@
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
 import { Ctx, friendsNow, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
-import { againFriends, FriendDef, handEffect, handFriends, handHas, HandFacts, NO_FACTS } from '../friends';
+import { againFriends, FriendDef, handEffect, buzzEffect, handHas, isHandFriend, HandFacts, NO_FACTS } from '../friends';
 import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
@@ -51,7 +51,7 @@ function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: handFriends(fr), again: againFriends(fr).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
+    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
     specials.set(fr, s);
   }
   return s;
@@ -135,10 +135,16 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
     }
   }
   for (const f of sp.hand) {
-    const e = handEffect(f, id, cats, facts);
-    if (!e) continue;
+    const own = f.buzz ? buzzEffect(f.buzz, ctx.b) : undefined;
+    if (own?.op === 'add') own.to === 'chips' ? (chips += own.value) : (mult += own.value);
+    const e = isHandFriend(f) ? handEffect(f, id, cats, facts) : null;
+    if (!e) {
+      if (own?.op === 'x') mult *= own.value;
+      continue;
+    }
     if (f.side === 'seen') chips = e.op === 'x' ? chips * e.value : chips + e.value;
     else mult = e.op === 'x' ? mult * e.value : mult + e.value;
+    if (own?.op === 'x') mult *= own.value;
   }
   return { total: handTotal(ctx.b, chips, mult * bossFactor(ctx.b, id, done)), clout, id, cats };
 }

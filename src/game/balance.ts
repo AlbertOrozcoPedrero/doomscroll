@@ -200,6 +200,8 @@ export interface Balance {
     /** Refresh ("New set"): two new suggestions cost base, then +step more each time (per morning) */
     newSetBase: number;
     newSetStep: number;
+    /** a friend can come Hyped (+dopamine), Trending (+Rush) or Viral (×Rush), every hand: how often one on offer does, and what it adds to its price */
+    buzz: { hyped: number; trending: number; viral: number; odds: Record<import('./types').Buzz, number>; price: Record<import('./types').Buzz, number> };
   };
 
   /** "Suggested for you" (Balatro's two card slots): how many cards, and how often each is a friend or an object */
@@ -480,6 +482,8 @@ export const BASE: Balance = {
     // legends (0) only come out of find.legend, never in the shop's row
     // Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
     weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0 }, newSetBase: 2, newSetStep: 1,
+    // (Balatro: a joker in 27 has an edition: +50, +10 or ×1.5, for $2, $3, $5)
+    buzz: { hyped: 25, trending: 5, viral: 1.5, odds: { rare: 0.05, trending: 0.03, viral: 0.02 }, price: { rare: 2, trending: 3, viral: 5 } },
   },
 
   // Balatro: 2 slots, a Joker 20 times in 28, a Tarot or a Planet the other 8

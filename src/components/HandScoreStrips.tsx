@@ -23,7 +23,7 @@ import { FRIEND_ART } from './friendArt.generated';
 import { suitColor } from './HandChips';
 import { Brain, TypeIcon } from './Icons';
 import { Pic } from './Pic';
-import { FilterLayer, FRAME, LayerIcons } from './PostLook';
+import { FilterLayer, FRAME, LayerIcons, RarityIcon } from './PostLook';
 import { LinearGradient } from 'expo-linear-gradient';
 import { girlSpeaks, holdFactor, MomentProps, Point, RANK_COLOR, Speaker, useScoringSpeed, useSlowHold } from './HandScoreLayer';
 import { SpeakerLook } from './HandScoreSpeaker';
@@ -90,7 +90,7 @@ export function StripMoment(p: Props) {
   return ready ? <Strips {...p} /> : null;
 }
 
-function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H, under = 0, rush, pace, artOf, onHaptic, onLand, onDone }: Props) {
+function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W, screenH: H, under = 0, rush, pace, artOf, onHaptic, onLand, onDone }: Props) {
   const speed = useScoringSpeed((rush ? 1.7 : 1) * pace);
   const hold = useSlowHold();
   const at = useFriendPulse((s) => s.at);
@@ -382,6 +382,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
                   </Animated.View>
                 )}
                 <Animated.View style={[StyleSheet.absoluteFill, s.shade, { opacity: friendP[i].dark }]} />
+                {buzz[id] && <RarityIcon rarity={buzz[id]} size={24} style={s.buzz} testID={`hand-score-buzz-${id}`} />}
               </Animated.View>
             </Animated.View>
           );
@@ -500,6 +501,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
 
 const s = StyleSheet.create({
   mid: { alignItems: 'center', justifyContent: 'center' },
+  buzz: { position: 'absolute', right: 4, bottom: 4 },
   across: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   place: { position: 'absolute' },
   panel: { flex: 1, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', backgroundColor: '#222', boxShadow: '0px 4px 8px 1px rgba(0,0,0,0.5)' },

@@ -19,7 +19,7 @@
  */
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
-import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handFriends, NO_FACTS } from './friends';
+import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, isHandFriend, buzzEffect, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 
 export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
@@ -316,9 +316,11 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     const last = i >= 0 && posts.length === b.hand.size ? cardSteps(b, posts[i], shape.types[i], friends, true) : [];
     return [
       ...againFriends(friends).flatMap((f) => last.map((s) => hit(f, s))),
-      ...handFriends(friends).flatMap((f) => {
-        const e = handEffect(f, shape.id, cats, facts);
-        return e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
+      ...friends.flatMap((f) => {
+        const own = f.buzz ? hit(f, buzzEffect(f.buzz, b)) : undefined;
+        const e = isHandFriend(f) ? handEffect(f, shape.id, cats, facts) : null;
+        const does = e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
+        return own?.op === 'add' ? [own, ...does] : own ? [...does, own] : does;
       }),
     ];
   };

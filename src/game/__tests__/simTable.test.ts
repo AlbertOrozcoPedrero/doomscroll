@@ -13,7 +13,12 @@ const maybe = <T,>(r: () => number, xs: readonly T[]) => (r() < 0.4 ? pick(r, xs
 /** (friends of a category aren't here: a Black & White post counts as another category, which the copy leaves out) */
 const LAYER_FRIENDS = FRIENDS.filter((f) => f.target.kind !== 'type').map((f) => f.id);
 const layered = (r: () => number, c: DeckCard): DeckCard => ({ ...c, rarity: pick(r, RARITIES), filter: maybe(r, FILTER_IDS), seal: maybe(r, SEAL_IDS) });
-const saveWith = (seed: number, r: () => number): SaveData => ({ ...newSave(seed), friends: LAYER_FRIENDS.filter(() => r() < 0.3).sort(() => r() - 0.5).slice(0, 6), handLevels: { none: 1, triple: seed % 3, four: seed % 2 } });
+const BUZZ = ['rare', 'trending', 'viral'] as const;
+const saveWith = (seed: number, r: () => number): SaveData => {
+  const friends = LAYER_FRIENDS.filter(() => r() < 0.3).sort(() => r() - 0.5).slice(0, 6);
+  // (every other run: its first friends are Hyped, Trending and Viral)
+  return { ...newSave(seed), friends, buzz: seed % 2 ? Object.fromEntries(friends.slice(0, 3).map((f, i) => [f, BUZZ[(seed + i) % 3]])) : undefined, handLevels: { none: 1, triple: seed % 3, four: seed % 2 } };
+};
 
 test('a hand is worth what the real scoring gives', () => {
   const r = mulberry32(1);

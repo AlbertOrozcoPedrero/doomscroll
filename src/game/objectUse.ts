@@ -77,7 +77,7 @@ export function runUse(save: SaveData, g: ObjectGives, ...key: (string | number)
   if (g.id === 'slot') return { ...save, extraSlots: 1 };
   if (g.id === 'up') {
     const { [save.friends[save.friends.length - 1]]: _, ...grown } = save.grown ?? {};
-    return { ...save, grown, friends: [...save.friends.slice(0, -1), pick(rng, upFriends(save)).id] };
+    return addFriend({ ...save, grown, friends: save.friends.slice(0, -1) }, pick(rng, upFriends(save)).id, b);
   }
   if (g.id === 'objects') {
     // (never itself: it would go round for ever)

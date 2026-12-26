@@ -13,7 +13,7 @@
 import { BadKind, badOf, SUITS } from '../deck';
 import { BASE } from '../balance';
 import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, moveOn, nightTarget, putBack, savesLeft, skipCost, toggleSave } from '../engine';
-import { FRIEND_MAP, FriendDef, FRIENDS, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
+import { FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
 import { HAND_IDS, HandId } from '../hands';
 import { newSetCost } from '../friendShop';
 import { giveCard, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas, objectOdds } from '../objects';
@@ -94,7 +94,7 @@ interface Worth {
   clout: number;
 }
 const deckKey = (d: DeckCard[]) => d.map((c) => `${c.type[0]}${c.type === 'ads' ? c.id : ''}${c.rarity[0]}${c.filter?.[0] ?? ''}${c.seal?.[0] ?? ''}${c.bonus ?? ''}`).join('');
-const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') ? JSON.stringify(s.made ?? {}) : '', s.friends.some((f) => f.startsWith('used.')) ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout')) ? s.clout : '', s.friends.join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), s.nextNightBuffs.map((b) => b.friend).join(), deckKey(s.deck ?? [])].join('|');
+const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') ? JSON.stringify(s.made ?? {}) : '', s.friends.some((f) => f.startsWith('used.')) ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout')) ? s.clout : '', s.friends.map((f) => f + (s.buzz?.[f] ?? '')).join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), s.nextNightBuffs.map((b) => b.friend).join(), deckKey(s.deck ?? [])].join('|');
 
 /** The next boss night, for a bot that gets ready for it (it is on the week screen) */
 const bossAhead = (save: SaveData, env: Env) => (env.memo.get('ready') ? [0, 1, 2, 3, 4].map((k) => save.day + k).find((d) => bossFor(save, d)) : undefined);
@@ -187,7 +187,7 @@ function further(save: SaveData, t: FriendTarget, n: number): SaveData {
 /** Everything a friend adds a night: now, and further on (its layer built up) */
 function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget | undefined, out?: number): number {
   const base = { ...save, friends: out === undefined ? save.friends : save.friends.filter((_, i) => i !== out) };
-  const withF = { ...base, friends: [...base.friends, f.id] };
+  const withF = withBuzz({ ...base, friends: [...base.friends, f.id] }, f.id, f.buzz);
   const now = gain(save, withF, env);
   // (every 4th hand: what it gives over the four; one that melts: halfway, for the nights it lasts; one that may leave: for the nights it stays)
   if (f.every) return [0, 1, 2, 3].reduce((a, n) => a + gain(save, { ...withF, grown: { ...withF.grown, [f.id]: n } }, env), 0) / 4;
@@ -355,13 +355,13 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
   const b = runBalance(save);
   switch (o.type) {
     case 'friend': {
-      const f = FRIEND_MAP[o.key];
+      const f: FriendDef = { ...FRIEND_MAP[o.key], buzz: o.buzz };
       if (!o.full) return { v: friendGain(save, f, env, t) * H * taste(t, f.target) * fond(theme, f.id), cost: o.cost };
       // a full bar: instead of the one that gives the least
       let best = { v: 0, cost: o.cost, sell: undefined as number | undefined };
       const worst = save.friends.map((id, i) => ({ i, keep: gain({ ...save, friends: save.friends.filter((_, k) => k !== i) }, save, env) * (t && sameTarget(t, FRIEND_MAP[id].target) ? 2 : 1) * fond(theme, id) })).filter((x) => !keep.includes(save.friends[x.i])).sort((a, z) => a.keep - z.keep)[0];
       if (!worst) return best;
-      const back = friendSellValue(FRIEND_MAP[save.friends[worst.i]], b, save.grown);
+      const back = friendSellValue(friendIn(save, save.friends[worst.i])!, b, save.grown);
       if (save.clout + back >= o.cost) best = { v: friendGain(save, f, env, t, worst.i) * H * taste(t, f.target) * fond(theme, f.id), cost: Math.max(1, o.cost - back), sell: worst.i };
       return best;
     }

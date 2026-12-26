@@ -8,6 +8,8 @@ import { OBJECT_MAP } from '../game/objects';
 import { RARITY } from '../theme';
 import { FRIEND_ART, OBJECT_ART } from './friendArt.generated';
 import { Pic } from './Pic';
+import { RarityIcon } from './PostLook';
+import type { Buzz } from '../game/types';
 
 export function ItemPic({ id, size, height = size, radius = FRIEND_MAP[id] ? size / 2 : 0 }: { id: string; size: number; height?: number; radius?: number }) {
   const art = FRIEND_ART[id]?.on ?? OBJECT_ART[id];
@@ -18,12 +20,13 @@ export function ItemPic({ id, size, height = size, radius = FRIEND_MAP[id] ? siz
 /** how big it is in the store: as big as its card allows (what it does is in the tooltip) */
 export const STORE_PIC = 102;
 /** Its picture as in the store: big, its border its rarity (a friend: round) */
-export function StorePic({ id, style }: { id: string; style?: StyleProp<ViewStyle> }) {
+export function StorePic({ id, buzz, style }: { id: string; /** a friend that's Hyped, Trending or Viral */ buzz?: Buzz; style?: StyleProp<ViewStyle> }) {
   const f = FRIEND_MAP[id];
   if (f)
     return (
       <View style={[styles.friend, { borderColor: RARITY[f.rarity].color }, style]}>
         <ItemPic id={id} size={STORE_PIC - 6} />
+        {buzz && <RarityIcon rarity={buzz} size={30} style={styles.buzz} testID={`buzz-${id}`} />}
       </View>
     );
   return (
@@ -35,5 +38,6 @@ export function StorePic({ id, style }: { id: string; style?: StyleProp<ViewStyl
 
 const styles = StyleSheet.create({
   friend: { width: STORE_PIC, height: STORE_PIC, borderRadius: STORE_PIC / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c2645' },
+  buzz: { position: 'absolute', right: -3, bottom: -3 },
   object: { width: STORE_PIC, height: STORE_PIC, borderRadius: 12, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' },
 });

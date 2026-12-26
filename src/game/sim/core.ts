@@ -51,13 +51,13 @@ import {
   startPack,
 } from '../shop';
 import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriendSet, newSetCost, objectCost, sellFriendAt } from '../friendShop';
-import { FRIEND_MAP, friendSellValue } from '../friends';
+import { friendIn, friendSellValue } from '../friends';
 import { giftCost, openGift, openGiftWhy } from '../giftShop';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
 import { applyObject, applyObjectWhy } from '../engine';
 import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
 import { runUse, runUseWhy } from '../objectUse';
-import { NightState, SaveData, UpgradeId } from '../types';
+import { Buzz, NightState, SaveData, UpgradeId } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
 export const COMPONENTS = [
@@ -152,6 +152,8 @@ export interface ShopOption {
   kind: string;
   key: string;
   cost: number;
+  /** a friend that comes Hyped, Trending or Viral */
+  buzz?: Buzz;
   /** your bar is full: it can only be bought by selling one of yours first */
   full?: boolean;
   /** (the bot's answer) sell the friend at this index first */
@@ -307,10 +309,10 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
   if (!off.has('refresh') && refreshesLeft(s) > 0 && rerollCost(s) <= s.clout) out.push({ id: 'refresh', type: 'refresh', kind: 'refresh', key: 'refresh', cost: rerollCost(s) });
   if (!off.has('friends'))
     for (const f of s.shop.friends ?? []) {
-      const o: ShopOption = { id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend) };
+      const o: ShopOption = { id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend, f.buzz), ...(f.buzz ? { buzz: f.buzz } : {}) };
       if (!buyFriendWhy(s, f.id)) out.push(o);
       // (your bar is full: only bots that sell can take it)
-      else if (!f.sold && s.friends.length >= runBalance(s).friends.slots && s.friends.some((id) => s.clout + friendSellValue(FRIEND_MAP[id], runBalance(s), s.grown) >= o.cost)) out.push({ ...o, full: true });
+      else if (!f.sold && s.friends.length >= runBalance(s).friends.slots && s.friends.some((id) => s.clout + friendSellValue(friendIn(s, id)!, runBalance(s), s.grown) >= o.cost)) out.push({ ...o, full: true });
     }
   if (!off.has('objects')) {
     for (const o of s.shop.objects ?? []) if (!buyObjectWhy(s, o.id)) out.push({ id: o.id, type: 'object', kind: 'object', key: o.object, cost: objectCost(s, o.object) });

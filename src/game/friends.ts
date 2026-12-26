@@ -16,6 +16,10 @@
  * Scoring (hands.ts cardSteps): when a card scores in a hand, the friends that fit it fire after its own steps,
  * left to right, in bar order: on the hand's chips (`seen`) or its Mult (`like`). They only touch good posts in a hand.
  *
+ * Hyped, Trending, Viral (`buzz`, Balatro's joker editions): a friend can come with one, in the shop. It gives its bonus
+ * to every hand, after the last post, in bar order: what adds before what the friend itself does there, what multiplies
+ * after it. A copy keeps its own.
+ *
  * Not every friend works on posts:
  *   hand    after the hand's last post, if the hand has something (`full.like.4`: a Full gives +4 Rush)
  *   night   after the hand's last post, for each one of something (`skips.seen.2`: +2 dopamine per skip left).
@@ -26,7 +30,8 @@
  */
 import { Balance, BASE } from './balance';
 import { filterLabel } from './deck';
-import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
+import type { Rng } from './rng';
+import { Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -113,6 +118,8 @@ export interface FriendDef {
   melts?: number;
   /** it may unfollow you after a night (balance friends.leaveChance) */
   leaves?: boolean;
+  /** it's Hyped, Trending or Viral itself */
+  buzz?: Buzz;
   /** a copy: the id of the friend it's being right now (withCopies) */
   of?: string;
 }
@@ -383,8 +390,8 @@ export function handEffect(f: FriendDef, kind: string, cats: number, facts: Hand
   return value ? { op: 'add', value } : null;
 }
 
-/** The scorer's `hand` and `night` friends, in bar order */
-export const handFriends = (friends: FriendDef[]) => friends.filter((f) => f.target.kind === 'hand' || f.target.kind === 'night');
+/** One of the scorer's `hand` and `night` friends */
+export const isHandFriend = (f: FriendDef) => f.target.kind === 'hand' || f.target.kind === 'night';
 /** How many times more a hand's last post scores, and the friends that do it */
 export const againFriends = (friends: FriendDef[]) => friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'again');
 
@@ -394,7 +401,7 @@ export function withCopies(friends: FriendDef[]): FriendDef[] {
   for (let i = out.length - 2; i >= 0; i--) {
     const t = out[i].target;
     const right = out[i + 1];
-    if (t.kind === 'rule' && t.id === 'copy' && !(right.target.kind === 'rule' && right.target.id === 'copy')) out[i] = { ...right, id: out[i].id, emoji: out[i].emoji, rarity: out[i].rarity, of: right.of ?? right.id };
+    if (t.kind === 'rule' && t.id === 'copy' && !(right.target.kind === 'rule' && right.target.id === 'copy')) out[i] = { ...right, id: out[i].id, emoji: out[i].emoji, rarity: out[i].rarity, buzz: out[i].buzz, of: right.of ?? right.id };
   }
   return out;
 }
@@ -467,7 +474,27 @@ export const giftFriends = (buffs: { friend?: string; onlyType?: TypeId }[]): Fr
   });
 
 /** Your friends, in bar order (ids the game no longer has are skipped) */
-export const friendsOf = (save: Pick<SaveData, 'friends'>): FriendDef[] => (save.friends ?? []).map((id) => FRIEND_MAP[id]).filter((f): f is FriendDef => !!f);
+export const friendsOf = (save: Pick<SaveData, 'friends' | 'buzz'>): FriendDef[] => (save.friends ?? []).map((id) => friendIn(save, id)).filter((f): f is FriendDef => !!f);
+/** A friend of yours, with its own Hyped, Trending or Viral if it has one */
+export const friendIn = (save: Pick<SaveData, 'buzz'>, id: string): FriendDef | undefined => (FRIEND_MAP[id] && save.buzz?.[id] ? { ...FRIEND_MAP[id], buzz: save.buzz[id] } : FRIEND_MAP[id]);
+
+/** What its Hyped, Trending or Viral gives every hand */
+export function buzzEffect(buzz: Buzz, b: Balance): { to: 'chips' | 'mult'; op: 'add' | 'x'; value: number } {
+  const g = b.friends.buzz;
+  return buzz === 'rare' ? { to: 'chips', op: 'add', value: g.hyped } : buzz === 'trending' ? { to: 'mult', op: 'add', value: g.trending } : { to: 'mult', op: 'x', value: g.viral };
+}
+/** The same in token text: "[icon:flame] Viral: every hand ×1.5 Rush" */
+export function buzzText(buzz: Buzz, b: Balance = BASE): string {
+  const e = buzzEffect(buzz, b);
+  return `${RARITY_LABEL[buzz]}: every hand ${e.op === 'x' ? '×' : '+'}${e.value} ${e.to === 'chips' ? 'dopamine' : 'Rush'}`;
+}
+/** Does a friend on offer come with one, and which (`more`: how many times likelier) */
+export function rollBuzz(b: Balance, rng: Rng, more = 1): Buzz | undefined {
+  const odds = b.friends.buzz.odds;
+  let at = rng() / more;
+  for (const id of ['viral', 'trending', 'rare'] as const) if ((at -= odds[id]) < 0) return id;
+  return undefined;
+}
 
 /** What the run is like as a night starts, for the friends that look at it */
 export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'friends' | 'handLevels' | 'used' | 'made'>, b: Balance): Omit<HandFacts, 'skips' | 'bad' | 'last' | 'tonight'> {
@@ -489,7 +516,7 @@ export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'frie
   };
 }
 
-export const friendPrice = (f: FriendDef, b: Balance) => b.friends.price[f.rarity];
+export const friendPrice = (f: FriendDef, b: Balance) => b.friends.price[f.rarity] + (f.buzz ? b.friends.buzz.price[f.buzz] : 0);
 /** What selling it gives back: a share of its price (Balatro: half), at least 1; `grown` (save.grown): an egg's nights add to it */
 export const friendSellValue = (f: FriendDef, b: Balance, grown?: Record<string, number>) =>
   Math.max(1, Math.floor(friendPrice(f, b) * b.friends.sellShare)) + (f.target.kind === 'rule' && f.target.id === 'egg' ? (f.add ?? 0) * (grown?.[f.id] ?? 0) : 0);
@@ -503,13 +530,19 @@ export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Bal
 }
 
 /** Adds a friend at the end of the bar (unchanged if it can't join) */
-export function addFriend<S extends Pick<SaveData, 'friends'>>(save: S, id: string, b: Balance): S {
-  return addFriendWhy(save, id, b) ? save : { ...save, friends: [...save.friends, id] };
+export function addFriend<S extends Pick<SaveData, 'friends' | 'buzz'>>(save: S, id: string, b: Balance, buzz?: Buzz): S {
+  return addFriendWhy(save, id, b) ? save : withBuzz({ ...save, friends: [...save.friends, id] }, id, buzz);
+}
+/** The friend that just joined is this (none: what one of the same name had before it left is forgotten) */
+export function withBuzz<S extends Pick<SaveData, 'buzz'>>(save: S, id: string, buzz?: Buzz): S {
+  if (save.buzz?.[id] === buzz) return save;
+  const { [id]: _, ...rest } = save.buzz ?? {};
+  return { ...save, buzz: buzz ? { ...rest, [id]: buzz } : rest };
 }
 
 /** Sells the friend at `index`: it leaves the bar and pays its sell value in clout */
-export function sellFriend<S extends Pick<SaveData, 'friends' | 'clout' | 'grown'>>(save: S, index: number, b: Balance): S {
-  const f = FRIEND_MAP[save.friends[index]];
+export function sellFriend<S extends Pick<SaveData, 'friends' | 'clout' | 'grown' | 'buzz'>>(save: S, index: number, b: Balance): S {
+  const f = friendIn(save, save.friends[index]);
   if (!f) return save;
   // (what it grew goes with it)
   const { [f.id]: _, ...grown } = save.grown ?? {};

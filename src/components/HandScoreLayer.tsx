@@ -8,6 +8,7 @@
 import { useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { HandScore } from '../game/hands';
+import type { Buzz } from '../game/types';
 import type { HapticKind } from '../state/nightStore';
 import { ArtOf } from './HandTracker';
 import { ClickbaitIntro } from './ClickbaitIntro';
@@ -85,7 +86,7 @@ export async function girlSpeaks(hand: HandScore, speech: ((h: HandScore) => Voi
 /** a strip of the screen (y, in the layer) left out of Clickbait's dim: your bar */
 export type Lit = { top: number; bottom: number };
 
-export type MomentProps = { /** your bar's friends, in order */ friends?: string[]; hand: HandScore; to: Point; lit?: Lit; origin?: Point; speech?: (h: HandScore) => VoiceCue | null; screenW: number; /** what Skip takes at the bottom of the screen */ under?: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void };
+export type MomentProps = { /** your bar's friends, in order */ friends?: string[]; /** the ones that are Hyped, Trending or Viral */ buzz?: Record<string, Buzz>; hand: HandScore; to: Point; lit?: Lit; origin?: Point; speech?: (h: HandScore) => VoiceCue | null; screenW: number; /** what Skip takes at the bottom of the screen */ under?: number; rush: boolean; pace: number; artOf: ArtOf; onHaptic: (k: HapticKind) => void; onLand: () => void; onDone: () => void };
 
 /** A cash out: Clickbait's shuffle and burn first (if it's one), then the moment */
 function HandMoment(p: MomentProps) {
@@ -102,7 +103,7 @@ const SKIP_ROOM = 64;
  * Plays the queued hands one after another. `to`: the dopamine counter (window coords). onLand(hand): its
  * total reached the counter.
  */
-export function HandScoreLayer({ friends, queue, to, lit, speech, screenW, bottom = 0, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { friends?: string[]; queue: HandScore[]; to: Point; lit?: Lit; speech?: (h: HandScore) => VoiceCue | null; screenW: number; /** the phone's own bar at the bottom */ bottom?: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
+export function HandScoreLayer({ friends, buzz, queue, to, lit, speech, screenW, bottom = 0, pace = 1, artOf = () => undefined, onHaptic, onLand, onNext }: { friends?: string[]; buzz?: Record<string, Buzz>; queue: HandScore[]; to: Point; lit?: Lit; speech?: (h: HandScore) => VoiceCue | null; screenW: number; /** the phone's own bar at the bottom */ bottom?: number; pace?: number; artOf?: ArtOf; onHaptic: (k: HapticKind) => void; onLand: (h: HandScore) => void; onNext: () => void }) {
   const head = queue[0];
   const key = useRef(0);
   const last = useRef<HandScore | null>(null);
@@ -116,7 +117,7 @@ export function HandScoreLayer({ friends, queue, to, lit, speech, screenW, botto
   if (!head) return null;
   return (
     <View ref={rootRef} style={StyleSheet.absoluteFill} pointerEvents="box-none" testID="hand-score-layer" onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setOrigin((o) => (o && o.x === x && o.y === y ? o : { x, y })))}>
-      <HandMoment key={key.current} friends={friends} hand={head} to={to} lit={lit} origin={origin} speech={speech} screenW={screenW} under={bottom + SKIP_ROOM} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
+      <HandMoment key={key.current} friends={friends} buzz={buzz} hand={head} to={to} lit={lit} origin={origin} speech={speech} screenW={screenW} under={bottom + SKIP_ROOM} rush={queue.length > 1} pace={pace} artOf={artOf} onHaptic={onHaptic} onLand={() => onLand(head)} onDone={onNext} />
       <StickerButton
         kind="light"
         size="s"

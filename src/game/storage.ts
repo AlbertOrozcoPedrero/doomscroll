@@ -95,6 +95,7 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     friends: (raw.friends ?? []).map(renamed),
     objects: (raw.objects ?? []).map(renamed),
     ...(raw.grown ? { grown: grownNow(raw.grown) } : {}),
+    ...(raw.buzz ? { buzz: Object.fromEntries(Object.entries(raw.buzz).map(([id, x]) => [renamed(id), x])) } : {}),
     ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.map((x) => (x.friend ? { ...x, friend: renamed(x.friend) } : x)) } : {}),
     objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.objects.map(renamed) },
     shop,

@@ -18,9 +18,9 @@ import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
-import { FRIEND_MAP, friendHandle, friendSellValue } from '../game/friends';
+import { FRIEND_MAP, friendHandle, friendIn, friendSellValue } from '../game/friends';
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
-import { friendTextNow, morningFacts, withObjectNow } from '../game/currently';
+import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
@@ -99,13 +99,13 @@ function FriendCard({ save, offerId, gone, onAdd, onTip }: { save: SaveData; off
       accessibilityLabel={`${friendHandle(f)}, ${RARITY[f.rarity].label}`}
       accessibilityHint="Shows what this friend does"
     >
-      <StorePic id={f.id} style={[styles.pic, gone && { opacity: 0 }]} />
+      <StorePic id={f.id} buzz={o.buzz} style={[styles.pic, gone && { opacity: 0 }]} />
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
       <StickerButton size="xs" onPress={() => from(ref, (at) => onAdd(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${o.friend}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
         <Text style={styles.cardBtnText}>{why === 'No room: sell a friend' ? 'Full' : 'Follow'}</Text>
         <Clout size={15} />
-        <Text style={styles.cardBtnText}>{friendCost(save, o.friend)}</Text>
+        <Text style={styles.cardBtnText}>{friendCost(save, o.friend, o.buzz)}</Text>
       </StickerButton>
     </Pressable>
   );
@@ -264,7 +264,7 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
         objectSlots={b.objects.slots}
         onSellFriend={onSell}
         onSellObject={onSellObject}
-        friendSellValue={(id) => friendSellValue(FRIEND_MAP[id], b, save.grown)}
+        friendSellValue={(id) => friendSellValue(friendIn(save, id)!, b, save.grown)}
         objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], b)}
         {...bar}
       />
@@ -300,7 +300,8 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const tipObject = objTip ? OBJECT_MAP[save.shop?.objects?.find((o) => o.id === objTip.id && !o.sold)?.object ?? ''] : null;
   // a card you tapped: what that friend does, in a tooltip pointing at it
   const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
-  const tipFriend = tip ? FRIEND_MAP[save.shop?.friends?.find((o) => o.id === tip.id && !o.sold)?.friend ?? ''] : null;
+  const tipOffer = tip ? save.shop?.friends?.find((o) => o.id === tip.id && !o.sold && FRIEND_MAP[o.friend]) : undefined;
+  const tipFriend = tipOffer ? { ...FRIEND_MAP[tipOffer.friend], buzz: tipOffer.buzz } : null;
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
   // what you just bought flies from its card into its place in your bar (the voucher: it tears), once it's really yours
@@ -446,7 +447,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </View>
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="friend-tip">
-        {tipFriend && <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendTextNow(tipFriend, morningFacts(save), { offer: true, last: save.lastObject })} />}
+        {tipFriend && <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} lines={friendLines(tipFriend, friendTextNow(tipFriend, morningFacts(save), { offer: true, last: save.lastObject }))} />}
       </Popover>
 
       <Popover anchor={tipObject ? objTip!.anchor : null} onClose={() => setObjTip(null)} prefer="below" testID="object-tip">

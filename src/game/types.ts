@@ -31,6 +31,8 @@ export type PostKind = 'text' | 'photo' | 'video';
  * Trending (Holographic) +Mult, Viral (Polychrome) ×Mult. A post has one; better ones replace it (common < rare < trending < viral).
  */
 export type Rarity = 'common' | 'rare' | 'trending' | 'viral';
+/** A friend's own Hyped, Trending or Viral (friends.ts) */
+export type Buzz = Exclude<Rarity, 'common'>;
 /** How a night ends: target: you reached it · hands: your last hand scored · asleep: (old; the fuzz) you fell asleep */
 export type NightEnd = 'asleep' | 'hands' | 'target';
 
@@ -263,6 +265,8 @@ export interface FriendOffer {
   id: string;
   /** friends.ts id */
   friend: string;
+  /** it comes Hyped, Trending or Viral */
+  buzz?: Buzz;
   sold: boolean;
 }
 /** An object for sale in the shop's suggestions (objects.ts) */
@@ -366,6 +370,8 @@ export interface SaveData {
   lastObject?: string;
   /** How often each kind of hand was made this run */
   made?: Partial<Record<import('./hands').HandId, number>>;
+  /** Your friends that are Hyped, Trending or Viral, by id (set as one joins: friends.ts addFriend) */
+  buzz?: Record<string, Buzz>;
   /** Friend slots gained with slot.friend */
   extraSlots?: number;
   /** Levels each kind of hand has gained (0 or missing: none) */

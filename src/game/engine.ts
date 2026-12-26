@@ -1,4 +1,4 @@
-import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, hasRule, grownAt, handHas, nightClout, runFacts, withCopies, withRules } from './friends';
+import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, hasRule, grownAt, handHas, nightClout, runFacts, withBuzz, withCopies, withRules } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
@@ -1139,7 +1139,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
     // clout: tonight's pay (only if you passed), interest on what you held, #motivation likes
     clout: Math.max(0, save.clout + nightPayout(save.clout, r, b).total) + (found?.clout ?? 0),
     lastPayout: { ...nightPayout(save.clout, r, b), ...(found ? { found } : {}) },
-    ...(found && !found.clout ? { friends: [...save.friends, found.friend] } : {}),
+    ...(found && !found.clout ? { friends: [...save.friends, found.friend], buzz: withBuzz(save, found.friend).buzz } : {}),
     lifetimeDopamine: save.lifetimeDopamine + gained,
     meta: {
       runs: save.meta.runs + (r.passed ? 0 : 1),

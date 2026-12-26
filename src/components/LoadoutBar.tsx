@@ -19,9 +19,10 @@ import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
-import { friendTextNow, morningFacts, withObjectNow } from '../game/currently';
-import { FRIEND_MAP, friendHandle, friendText, grownAt, HandFacts } from '../game/friends';
-import { SaveData } from '../game/types';
+import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
+import { FRIEND_MAP, friendHandle, friendIn, friendText, grownAt, HandFacts } from '../game/friends';
+import { Buzz, SaveData } from '../game/types';
+import { RarityIcon } from './PostLook';
 import { objectTexts, packObjectText } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
@@ -137,7 +138,7 @@ export function LoadoutBar(props: Props) {
   }, [open, openId]);
   const toggle = (kind: 'friend' | 'object', i: number, anchor: Anchor) => setOpen((o) => (o?.kind === kind && o.i === i ? null : { kind, i, anchor }));
 
-  const f = open?.kind === 'friend' && openId ? FRIEND_MAP[openId] : null;
+  const f = open?.kind === 'friend' && openId ? friendIn(props.save ?? {}, openId) ?? null : null;
   const o = open?.kind === 'object' && openId ? OBJECT_MAP[openId] : null;
   const save = props.save;
   const facts = f ? (props.facts?.() ?? (save && morningFacts(save))) : undefined;
@@ -231,6 +232,7 @@ export function LoadoutBar(props: Props) {
           size={size}
           gap={gap}
           grown={grown}
+          buzz={save?.buzz}
           openIndex={open?.kind === 'friend' ? open.i : null}
           dim={friendDim}
           onTap={(i, a) => toggle('friend', i, a)}
@@ -253,7 +255,7 @@ export function LoadoutBar(props: Props) {
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
       <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip id={f.id} title={friendHandle(f)} text={facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown)} note={RARITY[f.rarity].label} noteColor={RARITY[f.rarity].color} testID={`friend-info-${f.id}`} />}
+        {f && <ItemTip id={f.id} title={friendHandle(f)} lines={friendLines(f, facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown))} note={RARITY[f.rarity].label} noteColor={RARITY[f.rarity].color} testID={`friend-info-${f.id}`} />}
         {o && open && (
           <ItemTip id={o.id} title={objectLabel(o)} lines={(props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)).map((l) => (save ? { ...l, text: withObjectNow(o, save, l.text) } : l))} testID={`object-info-${o.id}`}>
             {onUseObject &&
@@ -279,13 +281,15 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, size, gap, grown, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
+function Group({ kind, ids, slots, size, gap, grown, buzz, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
   size: number;
   gap: number;
   grown?: Record<string, number>;
+  /** the friends that are Hyped, Trending or Viral */
+  buzz?: Record<string, Buzz>;
   openIndex: number | null;
   dim?: (id: string, i: number) => boolean;
   onTap: (i: number, anchor: Anchor) => void;
@@ -326,6 +330,7 @@ function Group({ kind, ids, slots, size, gap, grown, openIndex, dim, onTap, onMo
             testID={round ? `friend-${id}` : `object-${i}`}
             glowID={round ? `friend-glow-${i}` : undefined}
             pulseId={round ? id : undefined}
+            buzz={round ? buzz?.[id] : undefined}
             place={`${kind}-${i}`}
             grew={round && FRIEND_MAP[id].grows && !FRIEND_MAP[id].every ? grownAt(FRIEND_MAP[id], grown?.[id] ?? 0) : undefined}
             grewColor={round && FRIEND_MAP[id].side === 'like' ? SCORE_RED : SCORE_BLUE}
@@ -368,6 +373,7 @@ function Item(p: {
   testID: string;
   glowID?: string;
   pulseId?: string;
+  buzz?: Buzz;
   /** its place in the bar (state/fx.ts: something flying into it, or out of it) */
   place: string;
   /** a growing friend: what it's at */
@@ -503,6 +509,7 @@ function Item(p: {
       <Animated.View pointerEvents="none" style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
         {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
         {p.pic}
+        {p.buzz && <RarityIcon rarity={p.buzz} size={17} style={styles.buzz} testID={`buzz-${p.id}`} />}
       </Animated.View>
       {held.pic}
       {p.grew !== undefined && (
@@ -541,6 +548,8 @@ const styles = StyleSheet.create({
   grewPill: { borderRadius: 9, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 6 },
   grewText: { color: '#fff', fontFamily: FONT.black, fontSize: 14, lineHeight: 19 },
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
+  // (over its border: the corner of the round picture)
+  buzz: { position: 'absolute', right: -FRIEND_BORDER - 2, bottom: -FRIEND_BORDER - 2 },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   zones: { position: 'absolute', left: 0, right: 0, height: ZONE_H, flexDirection: 'row', gap: 12 },
 

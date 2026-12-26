@@ -8,12 +8,12 @@
  * packs stay. Everything is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
 import { runBalance } from './locations';
-import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, sellFriend } from './friends';
+import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, rollBuzz, sellFriend } from './friends';
 import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellObject, objectOdds } from './objects';
 import { roundPrice } from './balance';
 import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
-import { FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
+import { Buzz, FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
 
 /** The slot an offer is in (its id ends with it) */
 const slotOf = (id: string) => Number(id.slice(id.lastIndexOf('-') + 1));
@@ -31,7 +31,8 @@ export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffe
     if (kind === 'friend') {
       const f = weightedPick(rng, friendPool, friendPool.map((p) => b.friends.weight[p.rarity]));
       friendPool.splice(friendPool.indexOf(f), 1);
-      friends.push({ id: `fr${save.day}-${sets}-${slot}`, friend: f.id, sold: false });
+      const buzz = rollBuzz(b, rngFor(save.seed, 'buzz', save.day, sets, slot));
+      friends.push({ id: `fr${save.day}-${sets}-${slot}`, friend: f.id, ...(buzz ? { buzz } : {}), sold: false });
     } else {
       const o = weightedPick(rng, objectPool, objectPool.map((p) => objectOdds(p, b)));
       objectPool.splice(objectPool.indexOf(o), 1);
@@ -70,10 +71,10 @@ export function setShopStage(save: SaveData, stage: ShopStage): SaveData {
 }
 
 /** What a friend costs in the shop (0 on the Test difficulty) */
-export function friendCost(save: SaveData, friendId: string): number {
+export function friendCost(save: SaveData, friendId: string, buzz?: Buzz): number {
   const b = runBalance(save);
   const f = FRIEND_MAP[friendId];
-  return !f || b.shop.free ? 0 : friendPrice(f, b);
+  return !f || b.shop.free ? 0 : friendPrice({ ...f, buzz }, b);
 }
 
 /** Why this offer can't be added right now (null = it can) */
@@ -83,14 +84,14 @@ export function buyFriendWhy(save: SaveData, offerId: string): string | null {
   if (o.sold) return 'Added';
   const why = addFriendWhy(save, o.friend, runBalance(save));
   if (why) return why;
-  return save.clout < friendCost(save, o.friend) ? 'Not enough clout' : null;
+  return save.clout < friendCost(save, o.friend, o.buzz) ? 'Not enough clout' : null;
 }
 
 /** ADD: the friend joins the end of your bar and the offer is marked as added */
 export function buyFriend(save: SaveData, offerId: string): SaveData {
   if (buyFriendWhy(save, offerId)) return save;
   const o = save.shop!.friends!.find((x) => x.id === offerId)!;
-  const next = addFriend({ ...save, clout: save.clout - friendCost(save, o.friend) }, o.friend, runBalance(save));
+  const next = addFriend({ ...save, clout: save.clout - friendCost(save, o.friend, o.buzz) }, o.friend, runBalance(save), o.buzz);
   return { ...next, shop: { ...next.shop!, friends: next.shop!.friends!.map((x) => (x.id === offerId ? { ...x, sold: true } : x)) } };
 }
 

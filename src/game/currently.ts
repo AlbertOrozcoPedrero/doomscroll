@@ -3,7 +3,7 @@
  * shop (before you buy it too), in your bar and in a pack. The Collection isn't about a run: it shows the plain texts.
  */
 import { ctxFromSave } from './engine';
-import { FRIEND_MAP, FriendDef, friendText, handEffect, HandFacts, LAYERED, NO_FACTS } from './friends';
+import { buzzText, FRIEND_MAP, FriendDef, friendText, handEffect, HandFacts, LAYERED, NO_FACTS } from './friends';
 import { HAND_IDS, HAND_NAMES } from './hands';
 import { runBalance } from './locations';
 import { OBJECT_MAP, ObjectDef, objectLabel } from './objects';
@@ -45,6 +45,9 @@ export function friendTextNow(f: FriendDef, facts: HandFacts, { night = false, o
   const now = f.target.kind === 'rule' && String(f.target.id) === 'encore' ? lastUsed(last) : friendNow(f, seen, night);
   return `${friendText(f, seen.grown)}${now ? ` (currently ${now})` : ''}`;
 }
+
+/** A friend's tooltip: what it does, and what its Hyped, Trending or Viral gives (none: just the text) */
+export const friendLines = (f: FriendDef, text: string): { text: string }[] => [{ text }, ...(f.buzz ? [{ text: buzzText(f.buzz) }] : [])];
 
 const lastUsed = (id?: string) => (id && OBJECT_MAP[id] ? objectLabel(OBJECT_MAP[id]) : 'none');
 
