@@ -7,7 +7,7 @@ import { ReactNode, useRef } from 'react';
 import { GestureResponderEvent, Platform, StyleProp, View, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { DragPayload, useDrag } from '../state/drag';
-import { Anchor, measureOrNull } from './Popover';
+import { Anchor, tapAnchor } from './Popover';
 
 /** how long you hold before it's picked up */
 export const HOLD_MS = 200;
@@ -18,7 +18,7 @@ export function DragSource({
   payload, onTap, onHeld, disabled, immediate = false, style, testID, accessibilityLabel, children,
 }: {
   payload: () => DragPayload;
-  onTap?: (anchor: Anchor | null) => void;
+  onTap?: (anchor: Anchor) => void;
   onHeld?: (held: boolean) => void;
   disabled?: boolean;
   /** not in a scrolling list: a move picks it up right away (no hold needed) */
@@ -30,7 +30,7 @@ export function DragSource({
 }) {
   const st = useRef({ timer: null as ReturnType<typeof setTimeout> | null, active: false, moved: false, x: 0, y: 0, x0: 0, y0: 0 });
   const view = useRef<React.ComponentRef<typeof View>>(null);
-  const tap = () => measureOrNull(view, (a) => cb.current.onTap?.(a));
+  const tap = () => tapAnchor(view, (a) => cb.current.onTap?.(a));
   const cb = useRef({ payload, onTap, onHeld, immediate });
   cb.current = { payload, onTap, onHeld, immediate };
   const clear = () => {

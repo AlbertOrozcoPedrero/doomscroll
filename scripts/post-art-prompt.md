@@ -521,7 +521,7 @@ FRIEND CARD: triple.like.2 · @lucky.fern · teal · a lucky girl in a green bea
 FRIEND CARD: full.like.4 · @house.party · orange · a party host in a doorway, a full house glowing behind them
 FRIEND CARD: four.like.x1.5 · @ace.high · deep red · a card shark in a visor fanning out four cards (shapes only)
 FRIEND CARD: five.like.x2 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
-FRIEND CARD: rainbow.like.8 · @every.vibe · rainbow · a lifestyle blogger with four-colour hair, one colour per category
+FRIEND CARD: rainbow.like.5 · @every.vibe · rainbow · a lifestyle blogger with four-colour hair, one colour per category
 FRIEND CARD: last.like.x2 · @one.more · midnight blue · a sleepless scroller under a duvet, moon in the window, eyes wide open
 FRIEND CARD: noskips.like.x2 · @no.skips · grey violet · a bored teen yawning, chin in hand, thumb resting on the phone
 FRIEND CARD: layered.like.x1.5 · @the.curator · ivory and gold · a gallery owner in round glasses in front of a wall of framed photos

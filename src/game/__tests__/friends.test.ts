@@ -17,7 +17,7 @@ describe('the roster', () => {
       'bw.seen.15', 'bw.like.4', 'sparkle.seen.15', 'sparkle.like.4', 'goldhour.seen.20', 'goldhour.like.6',
       'hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12',
       'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
-      'twopair.seen.15', 'twopair.like.3', 'triple.seen.8', 'triple.like.2', 'full.like.4', 'four.like.x1.5', 'five.like.x2', 'rainbow.like.8',
+      'twopair.seen.15', 'twopair.like.3', 'triple.seen.8', 'triple.like.2', 'full.like.4', 'four.like.x1.5', 'five.like.x2', 'rainbow.like.5',
       'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'triple.grow.2', 'full.grow.like.1',
       'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'layered.seen.2', 'saved.seen.30',
       'rule.saves.2', 'rule.skips.4', 'rule.hands.1', 'rule.pay.3', 'rule.badpay.1', 'rule.again', 'rule.copy',
@@ -102,7 +102,7 @@ describe('scoring', () => {
     expect(hands.some((h) => h.types.includes('pets'))).toBe(true);
     hands.forEach((h, i) => {
       const hits = h.cards.flat().filter((st) => st.by.kind === 'friend');
-      const pets = h.types.flatMap((t, r) => Array(h.runSizes[r]).fill(t)).filter((t) => t === 'pets').length;
+      const pets = h.types.flatMap((t, r) => Array(h.runSizes[r]).fill(t)).filter((t, k) => t === 'pets' && h.scored[k]).length;
       expect(hits.length).toBeGreaterThanOrEqual(pets);
       expect(h.total).toBeGreaterThanOrEqual(without.hands![i].total);
       if (pets) expect(h.total).toBeGreaterThan(without.hands![i].total);
@@ -168,13 +168,20 @@ describe('friends that look at the hand, the night and the rules', () => {
   const PAIRS = posts('pets', 'pets', 'food', 'food', 'travel');
   const score = (p: ChainPost[], ids: string[], facts: Partial<HandFacts> = {}) => scorePot(BASE, { posts: p }, 0, undefined, withCopies(ids.map((id) => FRIEND_MAP[id])), { ...NO_FACTS, ...facts });
 
-  it('a hand friend works on its hand only; its numbers come after the last post', () => {
+  it('a hand friend works on its hand only; its numbers come after the last post that scores', () => {
     const plain = score(TRIPLE, []);
     const h = score(TRIPLE, ['triple.seen.8']);
     expect(h.points).toBe(plain.points + 8);
-    expect(h.cards.at(-1)!.at(-1)!.by).toMatchObject({ kind: 'friend', hit: { id: 'triple.seen.8' } });
+    expect(h.cards.flat().at(-1)!.by).toMatchObject({ kind: 'friend', hit: { id: 'triple.seen.8' } });
     expect(score(PAIRS, ['triple.seen.8']).points).toBe(score(PAIRS, []).points);
     expect(score(PAIRS, ['twopair.like.3']).mult).toBe(score(PAIRS, []).mult + 3);
+  });
+
+  it('the rainbow friend wants 3 or more categories', () => {
+    const by = (p: ChainPost[]) => score(p, ['rainbow.like.5']).mult - score(p, []).mult;
+    expect(by(PAIRS)).toBe(5);
+    expect(by(TRIPLE)).toBe(5);
+    expect(by(posts('pets', 'pets', 'pets', 'food', 'food'))).toBe(0);
   });
 
   it('bar order counts: + before × beats × before +', () => {

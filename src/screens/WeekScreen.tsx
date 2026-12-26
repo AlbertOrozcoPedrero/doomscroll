@@ -10,7 +10,8 @@ import { RichText } from '../components/Chips';
 import { S, sticker } from '../components/Sticker';
 import { C, GradientButton } from '../components/FriendShop';
 import { Brain, Clout, Icon, IconText } from '../components/Icons';
-import { Anchor, measureOrNull, Popover, ViewRef } from '../components/Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from '../components/Popover';
+import { BossTip } from '../components/Tip';
 import { GIRL_ART } from '../components/postArt.generated';
 import { LOCATION_ICON } from '../components/scenes/LocationScene';
 import { nightTarget } from '../game/engine';
@@ -59,7 +60,7 @@ function BossChip({ id, tonight, onTip }: { id: BossId; tonight: boolean; onTip:
     <Pressable
       ref={ref}
       style={[styles.cell, styles.boss, tonight && { borderColor: color }]}
-      onPress={() => measureOrNull(ref, (a) => onTip(id, a ?? { x: 12, y: 500, w: 180, h: 44 }))}
+      onPress={() => tapAnchor(ref, (a) => onTip(id, a))}
       testID={`boss-${boss.tier}`}
       accessibilityLabel={`${boss.name}: what it does`}
     >
@@ -70,19 +71,6 @@ function BossChip({ id, tonight, onTip }: { id: BossId; tonight: boolean; onTip:
         {boss.name}
       </Text>
     </Pressable>
-  );
-}
-
-/** What a weekend boss does, in its tooltip (the memory bosses also show your week so far) */
-function BossTip({ save, id, label, tonight }: { save: SaveData; id: BossId; label: string; tonight: boolean }) {
-  const boss = BOSS_MAP[id];
-  return (
-    <View style={styles.tip}>
-      <Text style={styles.tipTitle}>{boss.name}</Text>
-      <Text style={[styles.bossLabel, { color: BOSS_TEXT[boss.tier] }]}>{tonight ? `Tonight · ${label}` : label} · can’t be skipped</Text>
-      <RichText text={boss.description} size={13} />
-      {boss.memory && <WeekMemory save={save} liked={boss.memory === 'liked'} />}
-    </View>
   );
 }
 
@@ -292,12 +280,10 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
 
       <Popover anchor={bossTip?.anchor ?? null} onClose={() => setBossTip(null)} prefer="above" testID="boss-tip">
         {bossTip && (
-          <BossTip
-            save={save}
-            id={bossTip.id}
-            label={bossTip.id === saturdayBoss ? 'Saturday' : 'Sunday boss'}
-            tonight={bossTip.id === saturdayBoss ? day === satDay : day === sunDay}
-          />
+          // (the memory bosses also show your week so far)
+          <BossTip id={bossTip.id} note={`${day === (bossTip.id === saturdayBoss ? satDay : sunDay) ? 'Tonight · ' : ''}${bossTip.id === saturdayBoss ? 'Saturday' : 'Sunday boss'} · can’t be skipped`}>
+            {BOSS_MAP[bossTip.id].memory && <WeekMemory save={save} liked={BOSS_MAP[bossTip.id].memory === 'liked'} />}
+          </BossTip>
         )}
       </Popover>
       <FeedSheet visible={deckOpen} onClose={() => setDeckOpen(false)} deck={save.deck ?? []} save={save} testID="week-deck" />
@@ -345,9 +331,6 @@ const styles = StyleSheet.create({
   bossRing: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   bossIcon: { fontSize: 14 },
   bossName: { flex: 1, color: '#fff', fontFamily: FONT.heavy, fontSize: 13 },
-  bossLabel: { fontFamily: FONT.heavy, fontSize: 12 },
-  tip: { gap: 4, paddingVertical: 2 },
-  tipTitle: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
   pay: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   payText: { color: C.gold, fontFamily: FONT.heavy, fontSize: 12 },
   memory: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },

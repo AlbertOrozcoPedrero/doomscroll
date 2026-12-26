@@ -21,12 +21,12 @@ const score = (seq: string) => scorePot(b, { posts: pot(seq) }, 0);
 
 describe('kinds of hand', () => {
   it.each([
-    ['PPFFT', 'twoPair', 25, 2],
-    ['PPPFT', 'triple', 25, 3],
+    ['PPFFT', 'twoPair', 20, 2],
+    ['PPPFT', 'triple', 15, 3],
     ['PPPFF', 'full', 25, 5],
-    ['PPPPF', 'four', 25, 6],
+    ['PPPPF', 'four', 20, 6],
     ['PPPPP', 'five', 25, 8],
-    ['PPFTG', 'none', 25, 1],
+    ['PPFTG', 'none', 0, 1],
   ] as [string, HandId, number, number][])('%s is %s: %d dopamine × %d Rush', (seq, id, points, mult) => {
     expect(score(seq)).toMatchObject({ id, points, mult, total: points * mult });
   });
@@ -59,31 +59,42 @@ describe('layers', () => {
     expect([h.types, h.runSizes]).toEqual([['pets', 'food'], [3, 2]]);
   });
 
+  it('only the posts that make the kind score: no dopamine, layers or friends from the others', () => {
+    const odd = P('odd', 'food', { rarity: 'viral', seal: 'motivation', filter: 'goldhour' });
+    const h = scorePot(b, { posts: [...pot('PPP'), odd, P('last', 'pets')] }, 0, undefined, [FRIEND_MAP['food.seen.4']]);
+    expect(h).toMatchObject({ id: 'four', points: 20, mult: 6, scored: [true, true, true, false, true] });
+    expect(h.cards[3]).toEqual([]);
+    expect(h.clout).toBeUndefined();
+    expect(score('PPFTG').scored).toEqual(Array(5).fill(false));
+    // a Black & White post scores as what it stands for
+    expect(score('PPWFT')).toMatchObject({ id: 'triple', points: 15, scored: [true, true, true, false, false] });
+  });
+
   it('rarities: Hyped +dopamine, Trending +Rush, Viral ×Rush on the Rush built so far (so later is better)', () => {
-    const one = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o)] }, 0);
-    expect(one({ rarity: 'rare' }).points).toBe(5 + b.editions.hypedChips);
-    expect(one({ rarity: 'trending' }).mult).toBe(1 + b.editions.trendingMult);
+    const one = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o), ...pot('PP')] }, 0);
+    expect(one({ rarity: 'rare' }).points).toBe(15 + b.editions.hypedChips);
+    expect(one({ rarity: 'trending' }).mult).toBe(3 + b.editions.trendingMult);
     const [v, t] = [P('v', 'pets', { rarity: 'viral' }), P('t', 'pets', { rarity: 'trending' })];
     expect(scorePot(b, { posts: [...pot('PPP'), t, v] }, 0).mult).toBe((8 + b.editions.trendingMult) * 2);
     expect(scorePot(b, { posts: [...pot('PPP'), v, t] }, 0).mult).toBe(8 * 2 + b.editions.trendingMult);
   });
 
   it('filters: Gold Hour ×1.5 Rush; Sparkle +4 Rush only when its luck came up', () => {
-    const mult = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o)] }, 0).mult;
-    expect(mult({ filter: 'goldhour' })).toBe(b.filters.goldHourXMult);
-    expect(mult({ filter: 'sparkle' })).toBe(1);
-    expect(mult({ filter: 'sparkle', sparkle: true })).toBe(1 + b.filters.sparkleMult);
+    const mult = (o: Partial<ChainPost>) => scorePot(b, { posts: [P('a', 'pets', o), ...pot('PP')] }, 0).mult;
+    expect(mult({ filter: 'goldhour' })).toBe(3 * b.filters.goldHourXMult);
+    expect(mult({ filter: 'sparkle' })).toBe(3);
+    expect(mult({ filter: 'sparkle', sparkle: true })).toBe(3 + b.filters.sparkleMult);
   });
 
   it('friends fire after the card\'s own steps', () => {
-    const h = scorePot(b, { posts: pot('P') }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
-    expect(h.points).toBe(9);
-    expect(h.cards[0].map((s) => s.by.kind)).toEqual(['seen', 'friend']);
+    const h = scorePot(b, { posts: pot('PPP') }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
+    expect(h.points).toBe(27);
+    expect(h.cards[1].map((s) => s.by.kind)).toEqual(['seen', 'friend']);
   });
 
   it('#relatable scores twice: its dopamine, its layers and its friends', () => {
-    const h = scorePot(b, { posts: [P('a', 'pets', { seal: 'relatable', rarity: 'trending' })] }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
-    expect(h).toMatchObject({ points: 2 * (5 + 4), mult: 1 + 2 * b.editions.trendingMult });
+    const h = scorePot(b, { posts: [P('a', 'pets', { seal: 'relatable', rarity: 'trending' }), ...pot('PP')] }, 0, undefined, [FRIEND_MAP['pets.seen.4']]);
+    expect(h).toMatchObject({ points: 4 * (5 + 4), mult: 3 + 2 * b.editions.trendingMult });
   });
 
   it('#motivation pays clout per post of its category in the hand, if they match', () => {

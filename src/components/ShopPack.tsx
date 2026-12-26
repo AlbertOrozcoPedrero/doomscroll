@@ -17,7 +17,7 @@ import { HOLD_MS } from './DragSource';
 import { GameCard } from './GameCard';
 import { Crumble } from './Crumble';
 import { ChoiceRow, DragHintLine } from './DetailRows';
-import { Anchor, measureOrNull, Popover } from './Popover';
+import { Anchor, Popover, tapAnchor } from './Popover';
 
 const ND = Platform.OS !== 'web';
 const haptic = (f: () => Promise<void>) => {
@@ -80,7 +80,7 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
         if (dragging) {
           dragging = false;
           useDrag.getState().end();
-        } else measureOrNull(view, (a) => cb.current.onTap(a));
+        } else tapAnchor(view, (a) => cb.current.onTap(a));
       },
       onPanResponderTerminate: () => {
         stopHold();
@@ -122,7 +122,7 @@ function PackCard({ c, w, x, index, count, held, fx, onTap, onMove }: { c: Choic
       testID={`shop-card-${c.key}`}
       accessibilityRole="button"
       accessibilityLabel={c.title}
-      onAccessibilityTap={() => measureOrNull(view, (a) => cb.current.onTap(a))}
+      onAccessibilityTap={() => tapAnchor(view, (a) => cb.current.onTap(a))}
     >
       <GameCard c={c} w={w} />
       {fx.consuming && <Animated.View pointerEvents="none" style={[styles.usedRing, { opacity: fx.pulse.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] }), transform: [{ scale: fx.pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.3] }) }] }]} />}
@@ -285,7 +285,7 @@ export function ShopPack({
         </View>
       </View>
 
-      <Popover anchor={detail ? detail.anchor ?? { x: 150, y: 260, w: 80, h: 80 } : null} onClose={() => setDetail(null)} testID="pack-detail">
+      <Popover anchor={detail ? detail.anchor : null} onClose={() => setDetail(null)} testID="pack-detail">
         {detailCard && (
           <>
             <ChoiceRow kind={detailCard.kind} keyId={detailCard.key} save={save} testID={`detail-card-${detailCard.key}`} />

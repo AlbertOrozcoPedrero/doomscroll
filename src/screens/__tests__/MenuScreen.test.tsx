@@ -194,9 +194,9 @@ describe('Collection screen', () => {
     expect(count()).toBeLessThan(all);
     await fireEvent.press(screen.getByTestId('col-clear'));
     expect(count()).toBe(all);
-    expect(screen.getByTestId('col-entry-burnout')).toBeTruthy();
+    expect(screen.getByTestId('col-entry-shadowban')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('col-section-major'));
-    expect(screen.queryByTestId('col-entry-burnout')).toBeNull();
+    expect(screen.queryByTestId('col-entry-shadowban')).toBeNull();
     await fireEvent.press(screen.getByTestId('collection-back'));
     expect(onBack).toHaveBeenCalled();
   });

@@ -273,7 +273,7 @@ export function addObject<S extends Pick<SaveData, 'objects'>>(save: S, id: stri
 
 /** The random object scrolling past this post gives (#duet), or null: it wasn't skipped, gives none, or your bar is full */
 export function objectForSkip(save: Pick<SaveData, 'objects'>, post: Pick<Post, 'id' | 'seal' | 'skipped'> | undefined, nightSeed: number, b: Balance): string | null {
-  if (!post?.skipped || !post.seal || !SEALS[post.seal].skipObject) return null;
+  if (!post?.skipped || !post.seal || !SEALS[post.seal].skipObject || b.tonight?.noLayers) return null;
   const { id } = LOOSE_OBJECTS[Math.floor(rngFor(nightSeed, 'skip-object', post.id)() * LOOSE_OBJECTS.length)];
   return addObjectWhy(save, id, b) ? null : id;
 }

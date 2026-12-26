@@ -9,6 +9,7 @@
 import { startingDeck, FILTER_IDS, SEAL_IDS } from '../deck';
 import { ctxFromSave, finishNight, isInteractive, likeCurrent, nextPost, startNight } from '../engine';
 import { newSave } from '../economy';
+import { BOSSES } from '../bosses';
 import { bossFor } from '../run';
 import { BossId, DeckCard, NightState, Post, SaveData } from '../types';
 
@@ -81,7 +82,7 @@ describe('scoring golden snapshot', () => {
       expect(play(saveFor(seed, 2)).join('\n')).toMatchSnapshot();
     });
 
-  for (const id of ['burnout', 'fatigue', 'overexposed', 'lateshift', 'slump'] as BossId[])
+  for (const { id } of BOSSES)
     it(`boss ${id}`, () => {
       expect(play(bossSave(id)).join('\n')).toMatchSnapshot();
     });

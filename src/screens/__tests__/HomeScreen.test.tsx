@@ -189,13 +189,11 @@ describe('shop stage 1: Friends', () => {
     expect(screen.queryByTestId(`friend-offer-${o.friend}`)).toBeNull();
   });
 
-  it('the voucher: tap it for what it does; buy it and the next one is there, then none this week', async () => {
+  it('the voucher says what it does; buy it and the next one is there, then none this week', async () => {
     useRunStore.setState({ save: { ...save(), clout: 99 } });
     await render(<App />);
     const [first, second] = save().vouchers!.offers.map((o) => o.key);
-    await fireEvent.press(screen.getByTestId(`voucher-offer-${first}`));
-    await settle(100);
-    expect(screen.getByTestId('voucher-tip')).toHaveTextContent(/Lvl 1/);
+    expect(screen.getByTestId('voucher-text')).toHaveTextContent(/\d/);
     await fireEvent.press(screen.getByTestId(`buy-voucher-${first}`));
     expect(save().upgrades[first as 'likes']).toBe(1);
     expect(screen.queryByTestId(`voucher-offer-${first}`)).toBeNull();

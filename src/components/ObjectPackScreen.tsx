@@ -37,10 +37,10 @@ import { useResult } from '../game/objectUse';
 import { HAND_IDS, HAND_NAMES, HandId, withHandLevels } from '../game/hands';
 import { LoadoutBar } from './LoadoutBar';
 import { RevealLayer, RevealMode, revealFor } from './RevealLayer';
-import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
+import { ItemTip } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
 import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
-import { RichText } from './Chips';
 import { C, GRADIENT } from './FriendShop';
 import { ItemPic } from './ItemPic';
 import { PICS } from './postArt.generated';
@@ -210,8 +210,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     // (it takes no posts)
     if (picked !== i && maxPosts(objs[i], b) === 0) setSel([]);
     setTip(null);
-    // (not measured: under the middle of the row)
-    if (picked !== i) measureOrNull(cardRef(i), (a) => setTip(a ?? { x: W / 2 - 20, y: 160, w: 40, h: cardH }));
+    if (picked !== i) tapAnchor(cardRef(i), setTip);
   };
   const pickPost = (id: string) => {
     if (busy || done || (o && max === 0)) return;
@@ -367,11 +366,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
       <Popover anchor={o && tip && !done ? tip : null} onClose={() => setTip(null)} prefer="below" testID="pack-tip">
         {o && (
-          <>
-            <Text style={styles.tipTitle}>{objectLabel(o)}</Text>
-            <RichText text={packObjectText(o, b)} color="#fff" size={13} iconTypes />
-            {max > 0 && <Text style={styles.tipLimit}>{max === 1 ? 'On 1 post' : `On up to ${max} posts`}</Text>}
-          </>
+          <ItemTip id={o.id} title={objectLabel(o)} text={packObjectText(o, b)} note={max > 0 ? (max === 1 ? 'On 1 post' : `On up to ${max} posts`) : undefined} />
         )}
       </Popover>
 
@@ -431,8 +426,6 @@ const styles = StyleSheet.create({
   objPicSmall: { width: 40, height: 40 },
   objName: { color: '#fff', fontFamily: FONT.black, fontSize: 12, textAlign: 'center' },
   objLimit: { fontFamily: FONT.black, fontSize: 12 },
-  tipTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
-  tipLimit: { color: C.gold, fontFamily: FONT.black, fontSize: 12 },
 
   levels: { gap: 6 },
   level: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: C.card, paddingHorizontal: 14 },

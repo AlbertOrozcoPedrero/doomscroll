@@ -67,6 +67,10 @@ export function badOf(card: Pick<DeckCard, 'id' | 'type'>): BadKind | undefined 
   const n = Number(/\d+/.exec(card.id)?.[0] ?? 0);
   return BAD_KINDS[n % BAD_KINDS.length];
 }
+/** The bad posts a boss puts in your feed for one night, one of each kind in turn (their numbers start here) */
+const TONIGHT = 100;
+export const tonightBad = (b: { tonight?: { moreBad?: number } }): DeckCard[] => Array.from({ length: b.tonight?.moreBad ?? 0 }, (_, i) => ({ id: `ads-${TONIGHT + i}`, type: 'ads', rarity: 'common' }));
+export const isTonightBad = (c: Pick<DeckCard, 'id' | 'type'>) => c.type === 'ads' && Number(/\d+/.exec(c.id)?.[0] ?? 0) >= TONIGHT;
 /**
  * Filters (Balatro's Enhancements): one per post. Each filter says what it does here, on the hand its post
  * scores in; the engine reads these fields and never checks a filter by id. Numbers in balance.filters.

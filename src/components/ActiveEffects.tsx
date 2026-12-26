@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
+import { BOSS_COLOR, BossTip } from './Tip';
+import { stickerSm } from './Sticker';
+import { FONT } from './AnimeText';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
 import { Icon, IconText } from './Icons';
-import { BOSS_MAP } from '../game/bosses';
+import { BOSS_MAP, bossText } from '../game/bosses';
 import { describeBuff } from '../game/run';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
-import { colors } from '../theme';
 
 /** One active effect: who it's from, the full rule, and a short form for the banner. */
 export interface ActiveEffect {
@@ -24,7 +26,7 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
   const tonight: ActiveEffect[] = [];
   if (night.boss) {
     const b = BOSS_MAP[night.boss];
-    tonight.push({ source: `${b.icon} ${b.name} · ${b.tier === 'minor' ? 'Saturday boss' : 'boss'}`, text: b.description, short: `${b.icon} ${b.name}` });
+    tonight.push({ source: `${b.icon} ${b.name} · ${b.tier === 'minor' ? 'Saturday boss' : 'boss'}`, text: bossText(b.id, night.banned), short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
   // levels earned tonight (events): already active, kept for the rest of the run
@@ -44,21 +46,18 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
 
 /** the banner's one line of chips */
 const BANNER_COLOR = 'rgb(98,72,214)';
-const BOSS_COLOR = 'rgb(190,48,45)';
-const MINOR_BOSS_COLOR = 'rgb(196,110,24)';
 
 const styles = StyleSheet.create({
   // (room above and to the right for a count badge, which sits over the button's corner: the post's effects area clips)
   buttons: { alignItems: 'flex-start', gap: 14, paddingTop: 8, paddingRight: 10 },
   bossFace: { fontSize: 17 },
-  button: { alignSelf: 'flex-start', width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
+  button: { alignSelf: 'flex-start', width: 34, height: 34, borderRadius: 17, ...stickerSm },
   buttonInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   count: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   countText: { color: '#111', fontWeight: '900', fontSize: 11 },
   itemText: { flexDirection: 'row', gap: 6, paddingLeft: 12 },
   dot: { color: 'rgba(255,255,255,0.8)', fontSize: 13, lineHeight: 18 },
-  section: { color: 'rgba(255,255,255,0.75)', fontWeight: '900', fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
-  itemSource: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  section: { color: 'rgba(255,255,255,0.75)', fontFamily: FONT.black, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
 });
 
 /**
@@ -74,12 +73,8 @@ export function ActiveTile({ night }: { night: NightState }) {
   return (
     <View style={styles.buttons}>
       {boss && (
-        <RoundTip color={boss.tier === 'minor' ? MINOR_BOSS_COLOR : BOSS_COLOR} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<IconText style={styles.bossFace}>{boss.icon}</IconText>}>
-          <Text style={styles.section}>{boss.tier === 'minor' ? 'Saturday boss' : 'Boss'}</Text>
-          <IconText style={styles.itemSource}>
-            {boss.icon} {boss.name}
-          </IconText>
-          <RichText text={boss.description} size={13} />
+        <RoundTip color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<IconText style={styles.bossFace}>{boss.icon}</IconText>}>
+          <BossTip id={boss.id} banned={night.banned} note={boss.tier === 'minor' ? 'Saturday boss' : 'Boss'} />
         </RoundTip>
       )}
       {(effects.length > 0 || run.length > 0) && (
@@ -112,7 +107,7 @@ function Effects({ items, prefix }: { items: ActiveEffect[]; prefix: string }) {
         <View key={i} style={[styles.itemText, { paddingLeft: 0 }]} testID={`active-${prefix}-${i}`}>
           <Text style={styles.dot}>•</Text>
           <View style={{ flexShrink: 1 }}>
-            <RichText text={e.text} size={13} />
+            <RichText text={e.text} size={14} />
           </View>
         </View>
       ))}
@@ -123,7 +118,6 @@ function Effects({ items, prefix }: { items: ActiveEffect[]; prefix: string }) {
 /** A small round button (an icon, maybe a count) that opens its tooltip under it */
 function RoundTip({ color, face, count, label, testID, tipTestID, children }: { color: string; face: React.ReactNode; count?: number; label: string; testID: string; tipTestID: string; children: React.ReactNode }) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
-  const size = useRef({ w: 0, h: 0 });
   const ref = useRef<ViewRef>(null);
   return (
     <>
@@ -131,8 +125,7 @@ function RoundTip({ color, face, count, label, testID, tipTestID, children }: { 
         ref={(el) => {
           ref.current = el;
         }}
-        onPress={(e) => (anchor ? setAnchor(null) : anchorFor(e, ref, size.current, setAnchor))}
-        onLayout={(e) => (size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        onPress={() => (anchor ? setAnchor(null) : tapAnchor(ref, setAnchor))}
         style={[styles.button, { backgroundColor: color }]}
         testID={testID}
         accessibilityLabel={label}
@@ -147,7 +140,7 @@ function RoundTip({ color, face, count, label, testID, tipTestID, children }: { 
           )}
         </View>
       </Pressable>
-      <Popover anchor={anchor} onClose={() => setAnchor(null)} color={color} testID={tipTestID}>
+      <Popover anchor={anchor} onClose={() => setAnchor(null)} testID={tipTestID}>
         <View style={{ gap: 6 }}>{children}</View>
       </Popover>
     </>

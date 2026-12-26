@@ -34,7 +34,7 @@ it('saved: its filter on the picture, its frame and its icons', async () => {
 });
 
 it('scoring: its filter on the picture, its frame and its icons', async () => {
-  const hand = { id: 'none', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2], postLayers: [LAYERS, {}], liked: [true, true], chips: 0, baseMult: 1, cards: [[], []], points: 0, mult: 1, total: 0, extra: 0, steps: [], at: 2 } as HandScore;
+  const hand = { id: 'none', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2], postLayers: [LAYERS, {}], liked: [true, true], scored: [true, true], chips: 0, baseMult: 1, cards: [[], []], points: 0, mult: 1, total: 0, extra: 0, steps: [], at: 2 } as HandScore;
   await render(<HandScoreLayer queue={[hand]} to={{ x: 0, y: 0 }} screenW={400} artOf={() => 1} onHaptic={jest.fn()} onLand={jest.fn()} onNext={jest.fn()} />);
   await act(async () => void jest.advanceTimersByTime(120));
   const first = within(screen.getByTestId('hand-score-card-0'));

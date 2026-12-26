@@ -4,7 +4,7 @@
  *   1. the friends' avatars grow out of your bar into tall panels: the ones this hand sets off big and in colour, the
  *      rest small and black and white; the posts come up from below
  *   2. the hand's name stamps over the score and settles on its corner, its Rush in
- *   3. post by post: its panel opens wide (the others squeeze) and its numbers go up into the score; a friend that
+ *   3. post by post (the ones that aren't part of the hand stay small and dark: they don't score): its panel opens wide (the others squeeze) and its numbers go up into the score; a friend that
  *      fires opens wide too, its number drops down into it
  *   4. the two halves crash into the total; the hand's girl says her line; it flies to the counter, the posts drop away
  *      and the friends go back into the bar
@@ -127,10 +127,13 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
     const pad = lit.size ? 0 : (L.inner - ws.reduce((a, w) => a + w + GAP, -GAP)) / 2;
     return ws.map((w, i) => ({ x: x[i] + pad, y: L.top, w, h: off[i] ? L.friendH * 0.6 : L.friendH + (wide === i ? 28 * L.k : 0), r: off[i] ? 9 : 12, dark: off[i] ? 0.4 : wide === null || wide === i ? 0 : 0.3 }));
   };
+  // (a post that isn't part of the hand; with no hand at all, they all stay as they are, dark)
+  const unscored = hand.scored.map((x) => !x);
+  const someOut = unscored.some(Boolean) && !unscored.every(Boolean);
   const cardStrip = (wide: number | null, y = L.cardTop): Box[] => {
-    const ws = stripWidths(L.inner, n, wide, L.openCard);
+    const ws = someOut ? stripWidths(L.inner, n, wide, L.openCard, unscored, L.inner * 0.11) : stripWidths(L.inner, n, wide, L.openCard);
     const x = xs(ws);
-    return ws.map((w, i) => ({ x: x[i], y, w, h: L.cardH, r: 12, dark: wide === null || wide === i ? 0 : 0.42 }));
+    return ws.map((w, i) => ({ x: x[i], y, w, h: L.cardH, r: 12, dark: unscored[i] ? 0.62 : wide === null || wide === i ? 0 : 0.42 }));
   };
   const blueAt = { x: W / 2 - L.half / 2 + 1, y: L.scoreY };
   const redAt = { x: W / 2 + L.half / 2 - 1, y: L.scoreY };
@@ -256,11 +259,11 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
       // 3. post by post
       for (let k = 0; k < n; k++) {
         const own = (hand.cards[k] ?? []).filter((st) => st.by.kind !== 'hand');
-        if (!own.length) continue; // (a dead card: nothing to play)
+        if (!own.length) continue; // (not part of the hand, or a dead card: nothing to play)
         if (!alive) return;
         onHaptic('light');
-        await Promise.all([openFriend(null), play(move(cardP, cardStrip(k), T.open))]);
-        const boxes = cardStrip(k);
+        await Promise.all([openFriend(null), play(move(cardP, cardStrip(unscored[k] ? null : k), T.open))]);
+        const boxes = cardStrip(unscored[k] ? null : k);
         for (const st of own) {
           if (!alive) return;
           const by = st.by;
@@ -284,6 +287,14 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
         }
       }
       if (!alive) return;
+      // what tonight's boss does to it: it falls on the Rush from above
+      if (hand.boss) {
+        await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);
+        if (!alive) return;
+        onHaptic('heavy');
+        await send(hand.boss, { x: W / 2, y: L.scoreY - L.scoreH }, -20 * L.k);
+        if (!alive) return;
+      }
       // 4. the halves crash into the total (at its own pace again)
       quick = 1;
       await Promise.all([openFriend(null), play(move(cardP, cardStrip(null), T.open))]);

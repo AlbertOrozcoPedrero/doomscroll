@@ -14,7 +14,7 @@ import { ads } from '../ads/AdService';
 import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
-import { BOSS_MAP } from '../game/bosses';
+import { BOSS_MAP, bossText } from '../game/bosses';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
@@ -31,7 +31,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, handFacts, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, undecided, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, undecided, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -642,7 +642,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     // (a finger held anywhere on the screen slows the scoring moment down; the touch still goes where it was going)
     <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={() => holdScoring(true)} onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)} onTouchCancel={() => holdScoring(false)} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? BOSS_MAP[night.boss] : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? { ...BOSS_MAP[night.boss], description: bossText(night.boss, night.banned) } : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}
@@ -664,6 +664,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             objects={save.objects ?? []}
             friendSlots={ctx.b.friends.slots}
             objectSlots={ctx.b.objects.slots}
+            friendsOff={friendsOff(ctx, night)}
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={(i) => void applyObjectNow(i)}
             clout={save.clout}

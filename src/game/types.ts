@@ -77,8 +77,8 @@ export interface NightBuff {
 }
 
 /** Sunday (major) bosses, then Saturday (minor, easier) bosses */
-export type MajorBossId = 'burnout' | 'fatigue' | 'overexposed';
-export type MinorBossId = 'lateshift' | 'slump';
+export type MajorBossId = 'shadowban' | 'nofilter' | 'ghosted' | 'repost' | 'flopera' | 'earlynight';
+export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort';
 export type BossId = MajorBossId | MinorBossId;
 export type BossTier = 'minor' | 'major';
 export type DayRecord = 'played' | 'skipped';
@@ -438,6 +438,8 @@ export interface NightState {
   elapsed: number;
   buffs: NightBuff[];
   boss: BossId | null;
+  /** The category tonight's boss has banned (it scores nothing) */
+  banned?: TypeId;
   typeLiked: Partial<Record<TypeId, number>>;
   /** Run changes earned tonight (category / feed levels): already active, saved when the night is banked */
   runDelta: RunDelta;

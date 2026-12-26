@@ -104,7 +104,7 @@ function usual(as: SaveData, env: Env, cats = 0, samples = SAMPLES): Worth {
   const play = (c: number) => meanNight(ctx, save.deck ?? [], hands, skips, styleFor(save, c, c === 1), samples, seed);
   let best = play(cats || 2);
   if (!cats && likesRainbow(ctx.friends)) {
-    const all = meanNight(ctx, save.deck ?? [], hands, skips, { cats: 4, rainbow: true }, samples, seed);
+    const all = meanNight(ctx, save.deck ?? [], hands, skips, { cats: 3 }, samples, seed);
     if (all.score > best.score) best = all;
   }
   if (!cats) {
@@ -625,7 +625,7 @@ const LAYERS = ['layered.', 'rarity.', 'hyped.', 'trending.', 'viral.', 'bw.', '
 export const PLAN_BOTS: Policy[] = [
   plan('pairs', 'Two pairs and Fulls', ['twopair.', 'full.', 'level.twopair', 'level.full']),
   plan('many', 'Triples to Fives', ['triple.', 'four.', 'five.', 'level.triple', 'level.four', 'level.five', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
-  plan('rainbow', 'all 4 categories', ['rainbow.', 'level.none', 'level.twopair']),
+  plan('rainbow', '3 or more categories', ['rainbow.', 'level.twopair', 'level.triple']),
   plan('thin', 'a small feed', ['thin.', 'make.delete', 'purge.', 'swap.']),
   plan('saves', 'saved posts', ['saved.', 'rule.saves', 'glow.', 'copy.']),
   plan('bank', 'clout', ['clout.', 'rule.pay', 'rule.badpay', 'double.', 'make.motivation', 'motivation.'], { saver: true }),

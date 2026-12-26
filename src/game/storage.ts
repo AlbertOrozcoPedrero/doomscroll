@@ -67,7 +67,7 @@ const RETUNED: Record<string, string> = {
   'bw.like.3': 'bw.like.4', 'sparkle.like.3': 'sparkle.like.4', 'motivation.like.3': 'motivation.like.4',
   'goldhour.like.4': 'goldhour.like.6', 'hyped.like.4': 'hyped.like.6', 'relatable.like.5': 'relatable.like.6',
   'trending.like.6': 'trending.like.8', 'viral.like.8': 'viral.like.12', 'duet.like.6': 'duet.like.9',
-  'twopair.like.2': 'twopair.like.3', 'full.like.3': 'full.like.4', 'rainbow.like.6': 'rainbow.like.8',
+  'twopair.like.2': 'twopair.like.3', 'full.like.3': 'full.like.4', 'rainbow.like.6': 'rainbow.like.5', 'rainbow.like.8': 'rainbow.like.5',
   'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'full.grow.like.1',
   'saved.seen.20': 'saved.seen.30', 'rule.saves.1': 'rule.saves.2', 'rarity.like.x2': 'rarity.like.x1.5',
   'clout.seen.2': 'clout.seen.3',

@@ -46,6 +46,8 @@ interface Props {
   clout?: number;
   night: NightState;
   /** posts you can still scroll past; `forced`: Rage bait (posts you can't skip) or Your ex (posts you must like), and how many */
+  /** a boss has switched off this many friends, from the end of the bar */
+  friendsOff?: number;
   skips?: { left: number; forced?: { by: 'ragebait' | 'ex'; n: number } };
   topInset: number;
   /** the HUD's real height (status bar, sleep bar, title): posts start below it */
@@ -68,7 +70,7 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 
-export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -138,7 +140,7 @@ export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, ob
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
           does (an object: Use on this post); drag one to move it */}
       <View style={styles.loadout} pointerEvents="box-none" ref={loadoutRef} collapsable={false}>
-        <LoadoutBar friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
+        <LoadoutBar friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
       </View>
 
     </View>

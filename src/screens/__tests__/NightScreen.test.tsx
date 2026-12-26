@@ -50,12 +50,12 @@ describe('NightScreen interactions', () => {
 
   it('bento: a boss night has its own round button, with the boss in its tooltip', async () => {
     const save = makeSave();
-    const store = makeNightStore(save, { buffs: [], boss: 'burnout' });
+    const store = makeNightStore(save, { buffs: [], boss: 'repost' });
     await show(save, store);
     expect(screen.queryByTestId('active-tile')).toBeNull(); // nothing else on
     await fireEvent.press(rail('boss-tile'));
     await settle();
-    expect(screen.getByTestId('boss-effects')).toHaveTextContent(/Sunday Burnout/);
+    expect(screen.getByTestId('boss-effects')).toHaveTextContent(/Repost Police/);
   });
 
   it('ads: no like button, and no "can\'t be liked" line', async () => {

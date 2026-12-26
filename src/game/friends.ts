@@ -41,7 +41,7 @@ export type FriendTarget =
   | { kind: 'rule'; id: FriendRule };
 
 /** What a hand can have. A Full has a Two pair and a Triple in it, Four of a kind has a Triple, and so on.
- *  rainbow: all 4 categories · last: it's your last hand tonight · noskips: no skips left · layered: enough posts of
+ *  rainbow: 3 or more categories (all 4 can't score: only the posts that make the kind do) · last: it's your last hand tonight · noskips: no skips left · layered: enough posts of
  *  your feed have a rarity, filter or hashtag */
 export type HandHas = 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered';
 /** skips: skips left · bad: bad posts seen tonight · thin: posts your feed has lost since the start · clout: clout you hold ·
@@ -145,7 +145,7 @@ export const FRIENDS: FriendDef[] = [
   hand('🏠', 'uncommon', 'full', 'like', { add: 4 }),
   hand('🃏', 'rare', 'four', 'like', { x: 1.5 }),
   hand('🖐️', 'rare', 'five', 'like', { x: 2 }),
-  hand('🌈', 'uncommon', 'rainbow', 'like', { add: 8 }),
+  hand('🌈', 'uncommon', 'rainbow', 'like', { add: 5 }),
   hand('🌙', 'uncommon', 'last', 'like', { x: 2 }),
   hand('🥱', 'uncommon', 'noskips', 'like', { x: 2 }),
   hand('🖼️', 'rare', 'layered', 'like', { x: 1.5 }),
@@ -207,7 +207,7 @@ const HAS_TEXT: Record<HandHas, string> = {
   full: 'A Full',
   four: 'A hand with Four of a kind',
   five: 'Five of a kind',
-  rainbow: 'A hand with all 4 categories',
+  rainbow: 'A hand with 3 or more categories',
   last: 'Your last hand of the night',
   noskips: 'Hands with no skips left',
   layered: `With ${LAYERED} posts in your feed that have a rarity, filter or hashtag`,
@@ -262,7 +262,7 @@ export function handHas(id: HandHas, kind: string, cats: number, facts: HandFact
     case 'five':
       return kind === id;
     case 'rainbow':
-      return cats >= 4;
+      return cats >= 3;
     case 'last':
       return facts.last;
     case 'noskips':

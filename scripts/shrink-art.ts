@@ -7,10 +7,10 @@
  *
  * Post pictures (assets/posts/<category>/*.jpg|png|webp) become 864 px wide WebP (quality 80): on a phone they look
  * the same as the 1024 px originals (checked side by side on 2026-12-19) at about half the size.
- * The PNGs (assets/girls, assets/menu, assets/shop) stay PNGs, re-saved with a colour palette: same names, same
+ * The PNGs (assets/girls, assets/shop) stay PNGs, re-saved with a colour palette: same names, same
  * transparency, about a third of the size.
  *
- * Run it after adding pictures (post-art.ts, girl-cutouts.ts, menu-tiles.ts, shop-bg.ts). It knows which files it made
+ * Run it after adding pictures (post-art.ts, girl-cutouts.ts, shop-bg.ts). It knows which files it made
  * (assets-originals/shrunk.json): any other file is taken as a new original, backed up, then shrunk.
  * To undo one: copy it back from assets-originals/ (for a post, delete the .webp too) and run post-art.ts --index.
  */
@@ -28,7 +28,7 @@ const MANIFEST = path.join(BACKUP, 'shrunk.json');
 /** a post picture's width in the app: 864 px is ~2.2× a 393-point phone, sharp enough for the art */
 export const POST_WIDTH = 864;
 export const POST_QUALITY = 80;
-const PNG_DIRS = ['girls', 'menu', 'shop'];
+const PNG_DIRS = ['girls', 'shop'];
 const IMG = /\.(jpe?g|png|webp)$/i;
 
 const md5 = (file: string) => crypto.createHash('md5').update(fs.readFileSync(file)).digest('hex');

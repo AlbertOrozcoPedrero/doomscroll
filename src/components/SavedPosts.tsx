@@ -8,6 +8,9 @@ import { PostFace } from './PostFace';
 
 const W = 84;
 const H = 105;
+const GAP = 16;
+/** how wide its popover is, with `n` posts (their room, and the box's own edge) */
+export const savedWidth = (n: number) => n * W + (n - 1) * GAP + 12 + 32;
 
 export function SavedPosts({ posts, onPutBack }: { posts: Post[]; onPutBack: (index: number) => void }) {
   return (
@@ -24,6 +27,6 @@ export function SavedPosts({ posts, onPutBack }: { posts: Post[]; onPutBack: (in
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16, padding: 6 },
+  row: { flexDirection: 'row', justifyContent: 'flex-end', gap: GAP, padding: 6 },
   post: { width: W, height: H, borderRadius: 12, overflow: 'hidden', backgroundColor: '#222' },
 });

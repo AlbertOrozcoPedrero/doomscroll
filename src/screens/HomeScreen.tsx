@@ -233,7 +233,7 @@ export function HomeScreen({ save, onStart }: Props) {
       </DropZone>
 
       {/* a tile's details: a popover pointing at it (the shop buys by drag and drop: a hint says how) */}
-      <Popover anchor={detail ? detail.anchor ?? { x: 160, y: 260, w: 70, h: 70 } : null} onClose={() => setDetail(null)} testID="shop-detail">
+      <Popover anchor={detail ? detail.anchor : null} onClose={() => setDetail(null)} testID="shop-detail">
         {(() => {
           if (!detail) return null;
           if (detail.kind === 'pack') {

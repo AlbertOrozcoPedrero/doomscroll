@@ -13,7 +13,7 @@
 import { LocationId, runBalance } from '../locations';
 import { Difficulty } from '../balance';
 import { upgradeCost } from '../economy';
-import {
+import { friendsNow,
   canPlay,
   ctxFromSave,
   Ctx,
@@ -408,7 +408,7 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     if (got) save = addObject(save, got, ctx.b);
   }
   if (!n.ended) n = { ...n, ended: 'hands' };
-  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, () => '', ctx.friends, handFacts(ctx, n)).total;
+  if (n.pot?.posts.length) st.endLostBrains = scorePot(ctx.b, n.pot, n.seenCount, () => '', friendsNow(ctx, n), handFacts(ctx, n), (n.hands ?? []).map((h) => h.id)).total;
   for (const h of n.hands ?? []) {
     st.hands++;
     st.handBrains += h.extra;

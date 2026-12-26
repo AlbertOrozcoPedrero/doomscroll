@@ -1,161 +1,157 @@
 /**
- * Builds the main-menu wall tile (assets/menu/wall-1x.png and wall-2x.png).
+ * Builds the main menu's wall (assets/menu/wall.webp, and wall.json: where each card is).
  *
  *   npx tsx scripts/menu-tiles.ts
  *
- * The tile is drawn from the game's own pieces (no new art): category gradients and icons (content.ts /
- * iconPaths.ts), the action icons and the brain, and the theme colours. Cards are minimal versions of what the game shows:
- *   - post:   the post screen (category gradient + big category icon, effects box with Seen / Like rows,
- *             right rail, channel row, category chip); a few are rare / viral (gold / pink edge)
- *   - brain:  rarely, just the brain icon
- * 3 columns, each with its own vertical phase, and every column wraps (period = tile height), so the
- * tile repeats seamlessly in both directions. Seeded: same output every run.
+ * Made of the game's own art, as stickers (Sticker.tsx: white border, dark ring, hard shadow) on the screens' violet with
+ * manga dots:
+ *   - post:    a girl's post, with her face, her account and the heart / share / save buttons. Every girl is on it.
+ *   - friend:  a friend's picture, round
+ *   - object:  an object's product picture, square
+ * 3 columns of 7 posts and 3 others, each column wraps (they're all as tall as the tile), so it repeats in both
+ * directions. Seeded: same output every run. New art: run it again.
  */
 import fs from 'fs';
 import path from 'path';
-import { chromium } from 'playwright';
-import { TYPES } from '../src/game/content';
-import { mulberry32, hash, pick } from '../src/game/rng';
-import { colors } from '../src/theme';
-import { BRAIN, BRAIN_FOLDS, IconName, PATHS, TYPE_PATHS } from '../src/components/iconPaths';
-import type { TypeId } from '../src/game/types';
+import sharp from 'sharp';
+import { GIFT_GIRLS } from '../src/game/girls';
+import { hash, mulberry32 } from '../src/game/rng';
+import { IconName, PATHS } from '../src/components/iconPaths';
 
-// ---- geometry (1x points; the tile is shown at the screen width) ----
-export const TILE_W = 390;
+const ROOT = path.join(__dirname, '..');
+const INK = '#1a1426'; // AnimeText INK
+const PINK = '#ff3d7f'; // Sticker S.pink
+
+// ---- geometry (points; the tile is shown at the screen's width) ----
+const TILE_W = 390;
 const COLS = 3;
-const PITCH_X = TILE_W / COLS; // 130
-const GAP = 8;
-const CARD_W = PITCH_X - GAP; // 122
-const CARD_H = Math.round((CARD_W * 16) / 9); // 217
-const PITCH_Y = CARD_H + GAP; // 225
-const ROWS = 8; // cards per column per tile: 24 different cards before anything repeats
-export const TILE_H = PITCH_Y * ROWS; // 1800
-const PHASE = [0, 0.42, 0.77]; // each column starts at a different height (fraction of a card)
-const R = 12; // card corner radius
+const PITCH = TILE_W / COLS;
+const CARD_W = 112;
+const POST_H = 168; // the posts' pictures are 2:3
+const GAP = 20;
+const POSTS = 7;
+const OTHERS = 3;
+const TILE_H = POSTS * (POST_H + GAP) + OTHERS * (CARD_W + GAP);
+/** each column starts somewhere else */
+const PHASE = [0, 0.36, 0.71];
+const SCALE = 2;
 
-const rng = mulberry32(hash('menu-wall', 3));
-const ICON_HEART = '#ff3b5c';
-const ICON_EYE = '#8ab4ff';
-
-const icon = (d: string, x: number, y: number, size: number, stroke: string, sw = 2, opacity = 1, fill = 'none') =>
-  `<path d="${d}" transform="translate(${x} ${y}) scale(${size / 24})" stroke="${stroke}" stroke-width="${sw}" fill="${fill}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"/>`;
-const ui = (n: IconName, x: number, y: number, size: number, stroke = '#fff', opacity = 1, fill = 'none') => icon(PATHS[n], x, y, size, stroke, 2, opacity, fill);
-const brain = (x: number, y: number, size: number, opacity = 1) =>
-  `<g opacity="${opacity}">${icon(BRAIN, x, y, size, '#9e2f5a', 1.6, 1, '#ff9ec0')}${icon(BRAIN_FOLDS, x, y, size, '#9e2f5a', 1.7)}</g>`;
-const bar = (x: number, y: number, w: number, h: number, fill: string, opacity = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}" opacity="${opacity}"/>`;
-const chip = (x: number, y: number, type: TypeId | 'all') =>
-  `<rect x="${x}" y="${y}" width="22" height="17" rx="5" fill="rgba(0,0,0,0.35)" stroke="rgba(255,255,255,0.85)" stroke-width="1.2"/>` +
-  (type === 'all' ? ui('star', x + 5, y + 2.5, 12) : icon(TYPE_PATHS[type], x + 5, y + 2.5, 12, '#fff', 2.2));
-
-let uid = 0;
-function postCard(x: number, y: number, type: TypeId, special: 'rare' | 'viral' | null) {
-  const t = TYPES.find((tt) => tt.id === type)!;
-  const [c0, c1] = pick(rng, t.colors);
-  const id = `p${uid++}`;
-  const edge = special === 'rare' ? colors.gold : special === 'viral' ? '#ff4dd2' : null;
-  const like = 8 + Math.floor(rng() * 24);
-  const seen = 14 + Math.floor(rng() * 22);
-  return `<g transform="translate(${x} ${y})">
-    <defs>
-      <linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset="1" stop-color="${c1}"/></linearGradient>
-      <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.6"/></linearGradient>
-      <clipPath id="${id}c"><rect width="${CARD_W}" height="${CARD_H}" rx="${R}"/></clipPath>
-    </defs>
-    <g clip-path="url(#${id}c)">
-      <rect width="${CARD_W}" height="${CARD_H}" fill="url(#${id}g)"/>
-      <rect width="${CARD_W}" height="${CARD_H}" fill="${colors.bg}" opacity="0.32"/>
-      <rect width="${CARD_W}" height="60" fill="url(#${id}t)"/>
-      <rect y="${CARD_H - 80}" width="${CARD_W}" height="80" fill="url(#${id}b)"/>
-      ${icon(TYPE_PATHS[type], CARD_W / 2 - 28, 86, 56, '#fff', 1.8, 0.85)}
-      <rect x="9" y="11" width="78" height="36" rx="9" fill="rgba(14,12,24,0.42)" stroke="rgba(255,255,255,0.08)"/>
-      ${ui('eye', 14, 15.5, 11, ICON_EYE)}${bar(29, 19, seen, 4, '#fff', 0.85)}${brain(31 + seen, 15, 11)}
-      ${ui('heart', 14, 31, 11, ICON_HEART)}${bar(29, 34.5, like, 4, '#fff', 0.85)}${brain(31 + like, 30.5, 11)}
-      ${ui('heart', CARD_W - 20, 132, 13, '#fff', 0.95)}${ui('share', CARD_W - 20, 152, 13, '#fff', 0.95)}${ui('bookmark', CARD_W - 20, 172, 13, '#fff', 0.95)}
-      ${chip(9, 160, type)}
-      <circle cx="17" cy="191" r="7.5" fill="rgba(0,0,0,0.35)" stroke="rgba(255,255,255,0.7)" stroke-width="1.2"/>
-      ${bar(29, 188.5, 34 + Math.floor(rng() * 22), 5, '#fff', 0.85)}
-      ${bar(9, 204, 50 + Math.floor(rng() * 30), 4, '#fff', 0.45)}
-      ${edge ? `<rect x="1" y="1" width="${CARD_W - 2}" height="${CARD_H - 2}" rx="${R - 1}" fill="none" stroke="${edge}" stroke-width="7" opacity="0.28"/><rect x="0.75" y="0.75" width="${CARD_W - 1.5}" height="${CARD_H - 1.5}" rx="${R - 0.75}" fill="none" stroke="${edge}" stroke-width="1.5"/>` : ''}
-    </g>
-  </g>`;
-}
-
-function brainCard(x: number, y: number) {
-  const id = `b${uid++}`;
-  return `<g transform="translate(${x} ${y})">
-    <defs><radialGradient id="${id}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ff9ec0" stop-opacity="0.22"/><stop offset="1" stop-color="#ff9ec0" stop-opacity="0"/></radialGradient></defs>
-    <rect width="${CARD_W}" height="${CARD_H}" rx="${R}" fill="${colors.surface}" stroke="${colors.border}"/>
-    <circle cx="${CARD_W / 2}" cy="${CARD_H / 2}" r="58" fill="url(#${id})"/>
-    ${brain(CARD_W / 2 - 30, CARD_H / 2 - 30, 60)}
-  </g>`;
-}
-
-// ---- pick the 24 cards: mostly posts, 2 brains. Columns wrap, so "next to" is cyclic:
-// no two brains touching and no category twice in a row (top and bottom of a column included).
-type Slot = { kind: 'post'; type: TypeId; special: 'rare' | 'viral' | null } | { kind: 'brain' };
-const postTypes = TYPES.map((t) => t.id).filter((t) => t !== 'ads');
-const BRAINS_PER_COL = [0, 1, 1];
-const near = (a: number, b: number) => Math.abs(a - b) <= 1 || Math.abs(a - b) === ROWS - 1;
-const columns: Slot[][] = [];
-for (let c = 0; c < COLS; c++) {
-  const col: (Slot | null)[] = Array(ROWS).fill(null);
-  const taken: number[] = [];
-  const place = (n: number, make: () => Slot) => {
-    for (let i = 0; i < n; i++) {
-      let k = Math.floor(rng() * ROWS);
-      while (taken.some((t) => near(t, k))) k = Math.floor(rng() * ROWS);
-      taken.push(k);
-      col[k] = make();
-    }
-  };
-  place(BRAINS_PER_COL[c], () => ({ kind: 'brain' }));
-  for (let k = 0; k < ROWS; k++) {
-    if (col[k]) continue;
-    const around = [col[(k + ROWS - 1) % ROWS], col[(k + 1) % ROWS]].map((x) => (x?.kind === 'post' ? x.type : null));
-    let type = pick(rng, postTypes);
-    while (around.includes(type)) type = pick(rng, postTypes);
-    const sp = rng();
-    col[k] = { kind: 'post', type, special: sp < 0.07 ? 'rare' : sp < 0.1 ? 'viral' : null };
+const rng = mulberry32(hash('menu-wall', 7));
+const shuffle = <T,>(a: readonly T[]) => {
+  const out = [...a];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
   }
-  columns.push(col as Slot[]);
-}
+  return out;
+};
+const png64 = async (img: sharp.Sharp) => `data:image/png;base64,${(await img.png().toBuffer()).toString('base64')}`;
+/** a picture, cut to w × h points */
+const data = (file: string, w: number, h: number) => png64(sharp(path.join(ROOT, file)).resize(w * SCALE, h * SCALE, { fit: 'cover' }));
 
-let body = '';
-/** Where each card sits in the tile (1x), so the menu can tell which card a tap landed on. */
-const cards: { x: number; y: number; w: number; h: number; kind: Slot['kind'] }[] = [];
-columns.forEach((col, c) => {
-  const x = c * PITCH_X + GAP / 2;
-  const phase = PHASE[c] * PITCH_Y;
-  // draw one extra card above so the column wraps: card k and k + ROWS are the same card
-  for (let k = -1; k < ROWS; k++) {
-    const y = phase + k * PITCH_Y + GAP / 2;
-    if (y + CARD_H <= 0 || y >= TILE_H) continue;
-    const s = col[(k + ROWS) % ROWS];
-    cards.push({ x, y: Math.round(y * 10) / 10, w: CARD_W, h: CARD_H, kind: s.kind });
-    body += s.kind === 'post' ? postCard(x, y, s.type, s.special) : brainCard(x, y);
-  }
+type Girl = (typeof GIFT_GIRLS)[number];
+type Slot = { kind: 'post'; girl: Girl; pic: string } | { kind: 'friend' | 'object'; pic: string };
+
+// ---- the cards ----
+/** a girl's pictures, in a random order */
+const pics = Object.fromEntries(
+  GIFT_GIRLS.map((g) => [g.id, shuffle(fs.readdirSync(path.join(ROOT, 'assets/posts', g.category)).filter((f) => new RegExp(`^${g.id}-\\d+\\.webp$`).test(f)))]),
+);
+const panels = (dir: string) => shuffle(fs.readdirSync(path.join(ROOT, 'assets', dir)).filter((f) => f.endsWith('.webp') && !f.endsWith('.off.webp')).map((f) => `assets/${dir}/${f}`));
+const friends = panels('friend-panels');
+const objects = panels('object-panels');
+
+/** Where the others are in a column: never next to each other (the column wraps) */
+const PLACES = [[1, 4, 8], [2, 5, 9], [0, 3, 6]];
+/** (round the column: nobody next to somebody of her category, or herself) */
+const fits = (col: Girl[]) => col.every((g, i) => g.category !== col[(i + 1) % col.length].category);
+let deal: Girl[][];
+do {
+  // every girl once, some twice (never in the same column)
+  const all = [...shuffle(GIFT_GIRLS), ...shuffle(GIFT_GIRLS).slice(0, COLS * POSTS - GIFT_GIRLS.length)];
+  deal = Array.from({ length: COLS }, (_, c) => all.slice(c * POSTS, (c + 1) * POSTS));
+} while (!deal.every((col) => fits(col) && new Set(col.map((g) => g.id)).size === POSTS));
+
+const columns: Slot[][] = deal.map((girls, c) => {
+  const left = [...girls];
+  return Array.from({ length: POSTS + OTHERS }, (_, k): Slot => {
+    const at = PLACES[c].indexOf(k);
+    if (at >= 0) return (at + c) % 2 ? { kind: 'object', pic: objects.pop()! } : { kind: 'friend', pic: friends.pop()! };
+    const girl = left.shift()!;
+    return { kind: 'post', girl, pic: `assets/posts/${girl.category}/${pics[girl.id].pop()}` };
+  });
 });
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_W}" height="${TILE_H}" viewBox="0 0 ${TILE_W} ${TILE_H}">
-  <rect width="${TILE_W}" height="${TILE_H}" fill="${colors.bg}"/>${body}</svg>`;
+// ---- drawing ----
+/** her face, cropped from her cut-out as in the game (GirlFace.tsx, which a script can't import) */
+const FACES = fs.readFileSync(path.join(ROOT, 'src/components/GirlFace.tsx'), 'utf8');
+const FACE = 18;
+async function face(id: string) {
+  const [cx, cy, w] = FACES.match(new RegExp(`${id}: \\{.*face: \\[(\\d+), (\\d+), (\\d+)\\]`))!.slice(1).map(Number);
+  const r = Math.round(w / 0.9 / 2);
+  // (room round it, for a face at the edge of its picture)
+  const cut = await sharp(path.join(ROOT, `assets/girls/${id}.png`)).extend({ top: r, bottom: r, left: r, right: r, background: '#2c2645' }).png().toBuffer();
+  return png64(sharp(cut).extract({ left: cx, top: cy, width: r * 2, height: r * 2 }).flatten({ background: '#2c2645' }).resize(FACE * SCALE));
+}
+/** a line of text in the game's font, as a picture (`h` points tall, with its width) */
+async function words(text: string, size: number) {
+  const { data: buf, info } = await sharp({
+    text: { text: `<span foreground="white">${text}</span>`, font: `Rounded Mplus 1c ExtraBold ${size}`, fontfile: path.join(ROOT, 'node_modules/@expo-google-fonts/m-plus-rounded-1c/800ExtraBold/MPLUSRounded1c_800ExtraBold.ttf'), rgba: true, dpi: 72 * SCALE },
+  }).png().toBuffer({ resolveWithObject: true });
+  return { src: `data:image/png;base64,${buf.toString('base64')}`, w: info.width / SCALE, h: info.height / SCALE };
+}
+
+const icon = (n: IconName, x: number, y: number, on = false) =>
+  `<g transform="translate(${x} ${y}) scale(${15 / 24})" stroke-linecap="round" stroke-linejoin="round"><path d="${PATHS[n]}" fill="none" stroke="${INK}" stroke-width="6"/><path d="${PATHS[n]}" fill="${on ? PINK : 'none'}" stroke="#fff" stroke-width="2.4"/></g>`;
+
+let uid = 0;
+/** a card: the ring and its hard shadow, the white border, the picture */
+async function draw(s: Slot, x: number, y: number, h: number, liked: boolean) {
+  const id = `c${uid++}`;
+  const w = CARD_W;
+  const r = s.kind === 'friend' ? w / 2 : 17;
+  const box = (out: number, dy: number, fill: string) => `<rect x="${-out}" y="${dy - out}" width="${w + 2 * out}" height="${h + 2 * out}" rx="${r + out}" fill="${fill}"/>`;
+  let over = '';
+  if (s.kind === 'post') {
+    const at = await words(`@${s.girl.handle}`, 8.5);
+    over = `<rect y="${h * 0.6}" width="${w}" height="${h * 0.4}" fill="url(#shade)"/>
+      ${icon('heart', w - 23, 80, liked)}${icon('share', w - 23, 101)}${icon('bookmark', w - 23, 122)}
+      <circle cx="17" cy="${h - 17}" r="${FACE / 2 + 1.5}" fill="#fff"/><clipPath id="${id}f"><circle cx="17" cy="${h - 17}" r="${FACE / 2}"/></clipPath>
+      <image href="${await face(s.girl.id)}" x="8" y="${h - 26}" width="${FACE}" height="${FACE}" clip-path="url(#${id}f)"/>
+      <image href="${at.src}" x="31" y="${h - 17 - at.h / 2}" width="${at.w}" height="${at.h}"/>`;
+  }
+  return `<g transform="translate(${x} ${y})">${box(1, 5, INK)}${box(2.5, 0, INK)}${box(0, 0, '#fff')}
+    <clipPath id="${id}"><rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="${r - 3}"/></clipPath>
+    <g clip-path="url(#${id})"><image href="${await data(s.pic, w, h)}" width="${w}" height="${h}"/>${over}</g></g>`;
+}
 
 async function main() {
-  const out = path.join(__dirname, '..', 'assets', 'menu');
-  fs.mkdirSync(out, { recursive: true });
-  const html = `<!doctype html><html><body style="margin:0;background:${colors.bg}">${svg}</body></html>`;
-  const browser = await chromium.launch();
-  for (const scale of [1, 2]) {
-    const page = await browser.newPage({ viewport: { width: TILE_W, height: TILE_H }, deviceScaleFactor: scale });
-    await page.setContent(html);
-    await page.waitForTimeout(300);
-    const file = path.join(out, `wall-${scale}x.png`);
-    await page.locator('svg').screenshot({ path: file, omitBackground: false });
-    console.log(file, fs.statSync(file).size, 'bytes');
-    await page.close();
+  const cards: { x: number; y: number; w: number; h: number; kind: Slot['kind'] }[] = [];
+  let body = '';
+  for (const [c, col] of columns.entries()) {
+    const x = c * PITCH + (PITCH - CARD_W) / 2;
+    let y = PHASE[c] * TILE_H + GAP / 2 - TILE_H;
+    // (twice round, so what goes over an edge is there on the other side too)
+    for (let k = 0; k < col.length * 2; k++) {
+      const s = col[k % col.length];
+      const h = s.kind === 'post' ? POST_H : CARD_W;
+      if (y + h + GAP > 0 && y - GAP < TILE_H) {
+        cards.push({ x, y: Math.round(y * 10) / 10, w: CARD_W, h, kind: s.kind });
+        body += await draw(s, x, y, h, (k % col.length) % 3 === c);
+      }
+      y += h + GAP;
+    }
   }
-  await browser.close();
-  // keep the tile size in one place for the component
+  const dot = TILE_H / Math.round(TILE_H / 10);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_W * SCALE}" height="${TILE_H * SCALE}" viewBox="0 0 ${TILE_W} ${TILE_H}">
+    <defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${INK}" stop-opacity="0"/><stop offset="1" stop-color="${INK}" stop-opacity="0.8"/></linearGradient>
+    <pattern id="dots" width="10" height="${dot}" patternUnits="userSpaceOnUse"><circle cx="5" cy="${dot / 2}" r="1.8" fill="#fff" fill-opacity="0.13"/></pattern></defs>
+    <rect width="${TILE_W}" height="${TILE_H}" fill="#38207c"/><rect width="${TILE_W}" height="${TILE_H}" fill="url(#dots)"/>${body}</svg>`;
+  const out = path.join(ROOT, 'assets', 'menu');
+  const file = path.join(out, 'wall.webp');
+  await sharp(Buffer.from(svg), { unlimited: true }).webp({ quality: 80 }).toFile(file);
+  // the tile's size and its cards, for the component
   fs.writeFileSync(path.join(out, 'wall.json'), JSON.stringify({ width: TILE_W, height: TILE_H, cards }) + '\n');
+  console.log(file, fs.statSync(file).size, 'bytes', `${TILE_W} × ${TILE_H}, ${cards.length} cards`);
 }
 main();

@@ -1,6 +1,6 @@
 /**
  * The morning after a night you passed: your phone's lock screen, with the target you reached and what the night paid in clout (the
- * night, the hands left, the interest) as its notifications, and who you play as cheering. Unlock: on to the shop.
+ * night, the hands left, the interest) coming in one by one as its notifications, and who you play as cheering. Unlock: on to the shop.
  */
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -18,23 +18,24 @@ import { Backdrop, S, StickerButton } from './Sticker';
 
 const DAWN = ['#ffb36b', '#ff7d9c', '#7c4fd0'] as const;
 
-/** When the first notification comes in, and how long after it each next one (ms) */
-const FIRST = 350;
-const EACH = 480;
+/** When the first notification comes in once the phone is up, and how long after it each next one (ms) */
+const FIRST = 600;
+const EACH = 950;
 
-/** A notification: it drops in from above when its turn comes (`at`), with a little bounce. Its place is kept, so the others don't move. */
-function Note({ at, title, text, hot, icon, testID }: { at: number; title: string; text: string; hot?: boolean; icon?: ReactNode; testID?: string }) {
+/** A notification: when its turn comes (`at`) it pops in under the ones already there. Its place is kept, so nothing else moves. */
+function Note({ at, up, title, text, hot, icon, testID }: { at: number; up: boolean; title: string; text: string; hot?: boolean; icon?: ReactNode; testID?: string }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const a = Animated.sequence([Animated.delay(FIRST + at * EACH), Animated.spring(v, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true })]);
+    if (!up) return;
+    const a = Animated.sequence([Animated.delay(FIRST + at * EACH), Animated.spring(v, { toValue: 1, friction: 7, tension: 80, useNativeDriver: true })]);
     a.start();
     const t = setTimeout(() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}), FIRST + at * EACH);
     return () => {
       a.stop();
       clearTimeout(t);
     };
-  }, [v, at]);
-  const drop = { opacity: v.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-46, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] };
+  }, [v, at, up]);
+  const drop = { opacity: v.interpolate({ inputRange: [0, 0.35], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-34, 0] }) }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] };
   return (
     <Animated.View style={[styles.note, hot && { backgroundColor: S.gold }, drop]} testID={testID}>
       {icon}
@@ -46,12 +47,14 @@ function Note({ at, title, text, hot, icon, testID }: { at: number; title: strin
   );
 }
 
-export function LockScreen({ save, result, onUnlock }: { save: SaveData; result: NightResult; onUnlock: () => void }) {
+/** `up`: the phone is up in front of you (it's still being picked up: the notifications wait) */
+export function LockScreen({ save, result, up, onUnlock }: { save: SaveData; result: NightResult; up: boolean; onUnlock: () => void }) {
   const insets = useSafeAreaInsets();
   const pay = save.lastPayout;
   // what else paid goes with the night's own pay, so the three always add up to what you got
   const extras = pay ? [pay.seals > 0 && `#motivation +${pay.seals}`, !!pay.filters && `Filters +${pay.filters}`, !!pay.friends && `Friends +${pay.friends}`].filter(Boolean) : [];
   const found = pay?.found;
+  // in the order they come in, top to bottom
   const notes = [
     { hot: true, title: `${fmt(result.total)} 🧠`, text: `Target ${short(result.target)} reached`, testID: 'lock-total' },
     pay && { title: `+${pay.total - pay.likes - pay.interest} 👑`, text: [result.boss ? 'Boss night' : 'Night', ...extras].join(' · '), testID: 'lock-night' },
@@ -67,9 +70,7 @@ export function LockScreen({ save, result, onUnlock }: { save: SaveData; result:
         <OutlinedText style={styles.hello}>Good morning</OutlinedText>
       </View>
       <View style={styles.notes}>
-        {notes.map((x, i) => (
-          <Note key={x.testID} at={i} {...x} />
-        ))}
+        {notes.map((x, i) => <Note key={x.testID} at={i} up={up} {...x} />)}
       </View>
       <View style={{ flex: 1 }} />
       <Chibi id={characterOf(save).id} mood="win" height={170} style={styles.chibi} />

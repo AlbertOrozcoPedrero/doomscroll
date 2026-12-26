@@ -6,10 +6,10 @@
  * are left in the feed (in an order it makes up). __tests__/simTable.test.ts checks its scores against the real ones.
  */
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
-import { Ctx, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../engine';
+import { Ctx, friendsNow, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, handFriends, handHas, HandFacts, NO_FACTS } from '../friends';
-import { cardSteps, ChainPost, HandId, handTotal } from '../hands';
+import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
 import { DeckCard, NightState, Post, TypeId } from '../types';
@@ -59,16 +59,17 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false): Card {
   let c = 0;
   let mx = 1;
   let mb = 0;
-  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky }, p.type, ctx.friends)) {
+  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: isWild(p.filter) && !ctx.b.tonight?.noLayers }, p.type, ctx.friends)) {
     if (st.to === 'chips') c += st.value;
     else if (st.op === 'add') mb += st.value;
     else (mx *= st.value), (mb *= st.value);
   }
-  const wild = isWild(p.filter);
+  const off = ctx.b.tonight?.noLayers;
+  const wild = isWild(p.filter) && !off;
   // (a usual hand: ~40 dopamine × 6)
   const plus = (c - p.seen) / 40 + mb / 6 + (mx - 1) + (wild ? 0.25 : 0);
   const back = !p.saved && special(ctx).saved ? cardOf(ctx, { ...p, saved: true }, lucky) : undefined;
-  return { ...(back ? { back } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && SEALS[p.seal].skipObject), plus };
+  return { ...(back ? { back } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
 }
 
 /** The kind of a hand: how many of each category, and how many wild posts */
@@ -98,22 +99,27 @@ function shapeOf(hand: Card[]): { id: HandId; cats: number } {
 }
 
 /** What a hand scores, and the clout it pays */
-export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS): { total: number; clout: number; id: HandId; cats: number } {
+export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done: HandId[] = []): { total: number; clout: number; id: HandId; cats: number } {
   const { id, cats } = shapeOf(hand);
   let chips = ctx.b.hand.dopamine[id];
   let mult = ctx.b.hand.rush[id];
   let clout = 0;
+  // only the posts that make the kind score: its category (the first liked, if several are as many), or its pairs
+  const most = Math.max(...counts);
+  const main = id === 'five' || id === 'four' || id === 'triple' ? hand.find((c) => !c.wild && c.t >= 0 && counts[c.t] === most)?.t : undefined;
+  let last: Card | undefined;
   for (const c of hand) {
+    if (id === 'none' || c.t < 0 || !(c.wild || id === 'full' || (main !== undefined ? c.t === main : counts[c.t] >= 2))) continue;
+    last = c;
     chips += c.c;
     mult = mult * c.mx + c.mb;
-    if (c.clout && id !== 'none') {
+    if (c.clout) {
       const same = c.wild ? hand.length : hand.filter((x) => x.wild || x.t === c.t).length;
       if (same >= 2) clout += c.clout * same;
     }
   }
   const sp = special(ctx);
-  const last = hand.length === ctx.b.hand.size ? hand[hand.length - 1] : undefined;
-  if (last)
+  if (last && hand.length === ctx.b.hand.size)
     for (let k = 0; k < sp.again; k++) {
       chips += last.c;
       mult = mult * last.mx + last.mb;
@@ -124,7 +130,7 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS): { to
     if (f.side === 'seen') chips = e.op === 'x' ? chips * e.value : chips + e.value;
     else mult = e.op === 'x' ? mult * e.value : mult + e.value;
   }
-  return { total: handTotal(ctx.b, chips, mult), clout, id, cats };
+  return { total: handTotal(ctx.b, chips, mult * bossFactor(ctx.b, id, done)), clout, id, cats };
 }
 
 export type Move = { kind: 'like' | 'skip' | 'save' } | { kind: 'back'; i: number };
@@ -142,6 +148,8 @@ export interface Table {
   rage: number;
   ex: number;
   hands: number;
+  /** the kinds of hand made tonight (missing: none) */
+  done?: HandId[];
   score: number;
   clout: number;
   objects: number;
@@ -155,7 +163,8 @@ const put = (ctx: Ctx, t: Table, c: Card) => {
   if (t.hand.length < ctx.b.hand.size) return;
   const sp = special(ctx);
   const facts = sp.hand.length ? { ...ctx.run, skips: t.skips, bad: t.bad, last: t.hands <= 1, grown: t.grown } : NO_FACTS;
-  const w = worth(ctx, t.hand, facts);
+  const w = worth(ctx, t.hand, facts, t.done);
+  t.done = [...(t.done ?? []), w.id];
   for (const f of sp.grows) if (handHas(f.grows!, w.id, w.cats, facts)) t.grown = { ...t.grown, [f.id]: (t.grown[f.id] ?? 0) + 1 };
   t.score += w.total;
   t.clout += w.clout;
@@ -207,8 +216,6 @@ export interface Thumb {
   cats: number;
   /** it starts its hands with this category, while it has skips */
   pet?: number;
-  /** it goes for all 4 categories in a hand */
-  rainbow?: boolean;
   /** it doesn't know its posts' layers and friends: only categories */
   blind?: boolean;
 }
@@ -224,17 +231,15 @@ export function thumb(t: Table, s: Thumb): Move {
   counts.fill(0);
   let cats = 0;
   for (const h of t.hand) if (h.t >= 0 && !h.wild && counts[h.t]++ === 0) cats++;
-  // (a rainbow: every category once, and one more post)
-  const room = s.rainbow && t.hand.length - cats < 1;
   for (let i = 0; i < t.saved.length; i++) {
     const x = t.saved[i];
-    const fits = s.rainbow ? room || x.wild || counts[x.t] === 0 : cats > 0 && (x.wild || (x.t >= 0 && counts[x.t] > 0));
+    const fits = cats > 0 && (x.wild || (x.t >= 0 && counts[x.t] > 0));
     // (a ×Rush post scores best late in the hand)
     if (fits && (s.blind || x.mx <= 1 || t.hand.length >= 3)) return { kind: 'back', i };
   }
   if (t.ex) return { kind: 'like' };
   const free = t.skips > 0 && !t.rage;
-  const fits = s.rainbow ? room || c.wild || counts[c.t] === 0 : c.wild || counts[c.t] > 0 || cats < s.cats;
+  const fits = c.wild || counts[c.t] > 0 || cats < s.cats;
   if (fits) {
     if (s.pet !== undefined && !c.wild && cats === 0 && c.t !== s.pet && c.plus < GREAT && t.skips > 3 && !t.rage) return { kind: 'skip' };
     return { kind: 'like' };
@@ -295,6 +300,7 @@ const reach = (ctx: Ctx, hands: number, skips: number) => hands * ctx.b.hand.siz
 
 /** The best move now, by playing each choice out `tries` times. What counts: reaching the target; then hands and clout left. */
 export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?: number, objectRoom = 0): Move {
+  ctx = { ...ctx, friends: friendsNow(ctx, n) };
   const b = ctx.b;
   const on = n.posts[n.index];
   const raw = (p: Post): Raw => ({ type: p.type, rarity: p.rarity, filter: p.filter, seal: p.seal, seen: p.viewReward });
@@ -308,6 +314,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     rage: skipsBlocked(n) ? n.rageUntil! - n.seenCount + 1 : 0,
     ex: n.exLikes ?? 0,
     hands: n.handsLeft,
+    done: (n.hands ?? []).map((h) => h.id),
     score: 0,
     clout: 0,
     objects: 0,
@@ -330,7 +337,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
   const need = b.hand.endAtTarget ? Math.max(1, n.target - n.earned) : Infinity;
   const goal = Math.max(1, n.target - n.earned);
   const styles: Thumb[] = [1, 2].map((cats) => ({ cats, ...(pet !== undefined ? { pet } : {}) }));
-  if (likesRainbow(ctx.friends)) styles.push({ cats: 4, rainbow: true });
+  if (likesRainbow(ctx.friends)) styles.push({ cats: 3 });
   const most = reach(ctx, now.hands, now.skips);
   const totals = moves.map(() => styles.map(() => 0));
   for (let k = 0; k < tries; k++) {

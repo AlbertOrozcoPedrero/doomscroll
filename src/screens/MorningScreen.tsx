@@ -29,7 +29,7 @@ export function MorningScreen({ save, result, onStart, onAwake }: { save: SaveDa
         }}
         onOutroDone={() => {}}
       >
-        {locked ? <LockScreen save={save} result={result!} onUnlock={() => setLocked(false)} /> : <HomeScreen save={save} onStart={onStart} />}
+        {locked ? <LockScreen save={save} result={result!} up={phase === 'playing'} onUnlock={() => setLocked(false)} /> : <HomeScreen save={save} onStart={onStart} />}
       </BedroomStage>
     </View>
   );

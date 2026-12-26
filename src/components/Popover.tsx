@@ -1,69 +1,66 @@
 /**
- * Popovers: anchored to something on screen, drawn on top by a PopoverLayer (no Modal, nothing blocking).
- * Any touch outside one closes it without being spent on that (so tapping something else that has a popover
+ * Tooltips, one look and one way everywhere: a sticker box with a tail pointing at the thing you tapped, drawn on top by a
+ * PopoverLayer (no Modal, nothing blocking). What goes in it: Tip.tsx.
+ * Any touch outside one closes it without being spent on that (so tapping something else that has a tooltip
  * closes the old one and opens its own). One at a time: opening one closes the one that was open.
  */
 import { createContext, ReactNode, RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import Svg, { Polygon } from 'react-native-svg';
 import { createStore, StoreApi, useStore } from 'zustand';
 import { useDrag } from '../state/drag';
+import { INK } from './AnimeText';
+import { S, sticker } from './Sticker';
 
 export type Anchor = { x: number; y: number; w: number; h: number };
-
-type PressLike = { nativeEvent: { pageX: number; pageY: number; locationX: number; locationY: number } };
-/**
- * Where the pressed thing is on screen, from the press itself: the finger's page position minus where in the
- * thing it touched. (Measuring the view is wrong on iOS when a native-driven animation has moved it, like the
- * feed's scroll or the phone sliding in.) `size`: the thing's width / height (from its onLayout).
- */
-export function anchorFromPress(e: PressLike, size: { w: number; h: number }): Anchor {
-  const n = e.nativeEvent;
-  return { x: n.pageX - (n.locationX ?? 0), y: n.pageY - (n.locationY ?? 0), w: size.w, h: size.h };
-}
-
-/**
- * The pressed thing's place: from the press where it says where in the thing it landed (iOS / Android),
- * otherwise measured (web: there measuring is right, and presses don't carry locationX / locationY).
- */
-export function anchorFor(e: PressLike, ref: RefObject<ViewRef | null>, size: { w: number; h: number }, cb: (a: Anchor) => void) {
-  const n = e.nativeEvent;
-  if (typeof n.locationX === 'number' && typeof n.locationY === 'number' && Platform.OS !== 'web') cb(anchorFromPress(e, size));
-  else measureAnchor(ref, cb);
-}
-
-/** Where `ref` is on screen (for anchoring a popover to it). Avoid inside native-animated views: see anchorFromPress */
 export type ViewRef = React.ComponentRef<typeof View>;
-export function measureAnchor(ref: RefObject<ViewRef | null>, cb: (a: Anchor) => void) {
-  ref.current?.measureInWindow((x: number, y: number, w: number, h: number) => cb({ x, y, w, h }));
+
+/** the last touch that went down (every layer sees every touch first) */
+let touch: { x: number; y: number; at: number } | null = null;
+/** a touch older than this isn't the one that opened a tooltip (a long press still is) */
+const TOUCH_MS = 2500;
+/** how far outside the thing a touch on it can land (its hit slop) */
+const SLOP = 16;
+
+/**
+ * Where a tooltip points: the thing's place on screen, checked against the finger. Measuring can be wrong (a phone doesn't
+ * see where a native animation has moved a view: the feed's scroll, the phone sliding in) or not answer in time; the
+ * finger is always on the thing, so then its place is taken from the finger. Exported for its test.
+ */
+export function checkAnchor(m: Anchor | null, finger: { x: number; y: number } | null): Anchor | null {
+  if (!finger) return m;
+  if (!m) return { x: finger.x - 12, y: finger.y - 12, w: 24, h: 24 };
+  const on = finger.x >= m.x - SLOP && finger.x <= m.x + m.w + SLOP && finger.y >= m.y - SLOP && finger.y <= m.y + m.h + SLOP;
+  return on ? m : { x: finger.x - m.w / 2, y: finger.y - m.h / 2, w: m.w, h: m.h };
 }
 
-/** Where `ref` is (for a popover pointing at it); null if measuring doesn't answer quickly (the popover goes to a default spot) */
-export function measureOrNull(ref: RefObject<ViewRef | null>, cb: (a: Anchor | null) => void) {
-  if (!ref.current) return cb(null);
+/** Where `ref`, which you just tapped, is: what every tooltip points at. Null only if there's no telling (it's then in the middle, with no tail) */
+export function tapAnchor(ref: RefObject<ViewRef | null>, cb: (a: Anchor) => void) {
+  const finger = touch && Date.now() - touch.at < TOUCH_MS ? touch : null;
   let done = false;
-  const t = setTimeout(() => {
-    if (!done) (done = true), cb(null);
-  }, 60);
-  ref.current.measureInWindow((x: number, y: number, w: number, h: number) => {
+  const answer = (m: Anchor | null) => {
     if (done) return;
     done = true;
     clearTimeout(t);
-    cb({ x, y, w, h });
-  });
+    cb(checkAnchor(m, finger) ?? NOWHERE);
+  };
+  const t = setTimeout(() => answer(null), 60);
+  if (!ref.current) return answer(null);
+  ref.current.measureInWindow((x: number, y: number, w: number, h: number) => answer(w > 0 && h > 0 ? { x, y, w, h } : null));
 }
+
+/** no telling where the thing is */
+const NOWHERE: Anchor = { x: -1, y: -1, w: 0, h: 0 };
 
 type Prefer = 'below' | 'above';
 type Props = {
   anchor: Anchor | null;
   onClose: () => void;
-  color?: string;
-  border?: string;
-  /** hangs right off the anchor, same width, no gap (a dropdown), instead of a full-width card next to it */
-  attached?: boolean;
-  /** attached + keeps its side / bottom border (for boxes with a border) */
-  framed?: boolean;
-  /** which side of the anchor it goes when there's room (below by default; above keeps it clear of the thumb) */
+  /** which side of the thing it goes when it fits on both (below by default; above keeps it clear of the thumb) */
   prefer?: Prefer;
+  /** narrower than the others: for pictures only (your saved posts) */
+  width?: number;
   children: ReactNode;
   testID?: string;
 };
@@ -72,7 +69,7 @@ type Props = {
 // between them and the screen. A touch anywhere else closes the open one AND still does its thing (opens the
 // next popover, starts a drag, scrolls…): no tap is spent just closing it.
 type Shown = Omit<Props, 'onClose' | 'anchor'> & { anchor: Anchor; id: number; close: () => void };
-type LayerState = { cur: Shown | null; rect: Anchor | null; origin: { x: number; y: number } };
+type LayerState = { cur: Shown | null; rect: Anchor | null; origin: { x: number; y: number }; size: { w: number; h: number } | null };
 type Layer = StoreApi<LayerState>;
 const LayerCtx = createContext<Layer | null>(null);
 let nextKey = 1;
@@ -82,7 +79,7 @@ const inRect = (r: Anchor | null, x: number, y: number) => !!r && x >= r.x && x 
 /** Holds the popovers of everything inside it. One at the app's root; one inside every Modal that has popovers */
 export function PopoverLayer({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const store = useRef<Layer>(null);
-  if (!store.current) store.current = createStore<LayerState>(() => ({ cur: null, rect: null, origin: { x: 0, y: 0 } }));
+  if (!store.current) store.current = createStore<LayerState>(() => ({ cur: null, rect: null, origin: { x: 0, y: 0 }, size: null }));
   const layer = store.current;
   const ref = useRef<ViewRef>(null);
   /** where the current touch went down */
@@ -97,13 +94,18 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
       <View
         ref={ref}
         style={[{ flex: 1 }, style]}
-        onLayout={() => ref.current?.measureInWindow?.((x: number, y: number) => layer.setState({ origin: { x, y } }))}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          layer.setState({ size: { w, h } });
+          ref.current?.measureInWindow?.((x: number, y: number) => layer.setState({ origin: { x, y } }));
+        }}
         // sees every touch first (and never takes it): one outside the popover and what it points at closes it.
         // (A touch on what it points at is left to that thing: tapping it again usually closes it.)
         onStartShouldSetResponderCapture={(e) => {
           const { cur, rect } = layer.getState();
           const { pageX: x, pageY: y } = e.nativeEvent;
           down.current = { x, y };
+          touch = { x, y, at: Date.now() };
           if (cur && !inRect(rect, x, y) && !inRect(cur.anchor, x, y)) cur.close();
           return false;
         }}
@@ -134,7 +136,11 @@ function PopoverView({ layer }: { layer: Layer }) {
   // the last one stays drawn while it fades out
   const [shown, setShown] = useState<Shown | null>(cur);
   const fade = useRef(new Animated.Value(0)).current;
-  const { height: H, width: W } = useWindowDimensions();
+  // (the layer's own size: on some phones the window is said to be shorter than the screen)
+  const win = useWindowDimensions();
+  const size = useStore(layer, (s) => s.size);
+  const W = size?.w || win.width;
+  const H = size?.h || win.height;
   useEffect(() => {
     if (cur) {
       setShown(cur);
@@ -163,8 +169,10 @@ function PopoverView({ layer }: { layer: Layer }) {
     >
       {p && a && (
       <Card
+        // (a new one is measured afresh)
+        key={`${p.id}-${p.anchor.x}-${p.anchor.y}`}
         {...p}
-        anchor={a}
+        anchor={p.anchor === NOWHERE ? NOWHERE : a}
         H={H}
         W={W}
         live={!!cur}
@@ -175,36 +183,80 @@ function PopoverView({ layer }: { layer: Layer }) {
   );
 }
 
-function Card({ anchor, color = 'rgba(16,14,28,0.97)', border = 'rgba(255,255,255,0.25)', attached = false, framed = false, prefer = 'below', children, testID, H, W, live, onLayout }: Omit<Shown, 'id' | 'close'> & { H: number; W: number; live: boolean; onLayout?: (r: { x: number; y: number; width: number; height: number }) => void }) {
-  const roomBelow = anchor.y + anchor.h + 220 < H;
-  const roomAbove = anchor.y > 150;
-  const below = prefer === 'above' ? !roomAbove : roomBelow;
-  // a little arrow points at where it came from (not for dropdowns hanging off their anchor)
-  const arrowX = Math.max(12, Math.min(W - 12 - 24 - 14, anchor.x + anchor.w / 2 - 12 - 7));
+/** the box: this wide everywhere (narrower on a small phone), this far from the screen's sides */
+const WIDTH = 320;
+const EDGE = 8;
+/** the tail: how far it comes out of the box, and the room between the box and the thing */
+const TAIL = 16;
+const GAP = TAIL + 3;
+/** (above the thing, the box's hard shadow is in between too) */
+const SHADOW = 4;
+
+/** Where the box goes: on its preferred side if it fits there, else the other one, else the roomier one (then it scrolls). Exported for its test. */
+export function placeTip({ anchor: a, h, W, H, top = 0, bottom = 0, prefer = 'below', width = WIDTH }: { anchor: Anchor; h: number; W: number; H: number; top?: number; bottom?: number; prefer?: Prefer; width?: number }) {
+  const w = Math.min(width, W - EDGE * 2);
+  const mid = a.x + a.w / 2;
+  const left = Math.max(EDGE, Math.min(W - EDGE - w, mid - w / 2));
+  // (the tail stays off the round corners)
+  const tail = Math.max(21, Math.min(w - 21, mid - left));
+  const room = { below: H - bottom - EDGE - (a.y + a.h + GAP), above: a.y - GAP - SHADOW - top - EDGE };
+  const other = prefer === 'below' ? 'above' : 'below';
+  const side: Prefer = h <= room[prefer] ? prefer : h <= room[other] ? other : room.below >= room.above ? 'below' : 'above';
+  const max = Math.max(80, room[side]);
+  return { side, w, left, tail, max, y: side === 'below' ? a.y + a.h + GAP : a.y - GAP - SHADOW - Math.min(h, max) };
+}
+
+/** The tail, in two parts: its dark edge behind the box, and its white edge and inside over the box's own border */
+function Tail({ x, side, part }: { x: number; side: Prefer; part: 'back' | 'front' }) {
+  const h = 26;
+  const w = 48;
+  // a triangle `tip` px out of the box, with its foot `foot` px inside it
+  const tri = (tip: number, foot: number) => {
+    const half = (tip + foot) * 0.9;
+    return `${w / 2 - half},${h - 4 + foot} ${w / 2},${h - 4 - tip} ${w / 2 + half},${h - 4 + foot}`;
+  };
+  const extra = side === 'above' ? SHADOW : 0;
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', left: x - w / 2, width: w, height: h }, side === 'below' ? { top: 4 - h } : { bottom: 4 - h, transform: [{ rotate: '180deg' }] }]} testID={part === 'front' ? 'tip-tail' : undefined}>
+      <Svg width={w} height={h}>
+        {part === 'back' ? <Polygon points={tri(TAIL + extra, 0)} fill={INK} /> : <Polygon points={tri(TAIL - 4 + extra, 0.5)} fill="#fff" />}
+        {part === 'front' && <Polygon points={tri(TAIL - 8.5 + extra, 3.5)} fill={S.box} />}
+      </Svg>
+    </View>
+  );
+}
+
+function Card({ anchor, prefer = 'below', width, children, testID, H, W, live, onLayout }: Omit<Shown, 'id' | 'close'> & { H: number; W: number; live: boolean; onLayout?: (r: { x: number; y: number; width: number; height: number }) => void }) {
+  const insets = useContext(SafeAreaInsetsContext);
+  // its height decides the side: it's laid out unseen first
+  const [h, setH] = useState<number | null>(null);
+  const nowhere = anchor === NOWHERE;
+  const at = placeTip({ anchor: nowhere ? { x: W / 2, y: H / 3, w: 0, h: 0 } : anchor, h: h ?? 0, W, H, top: insets?.top, bottom: insets?.bottom, prefer, width });
+  const { y, left, w } = at;
+  useLayoutEffect(() => {
+    if (h !== null) onLayout?.({ x: left, y, width: w, height: h });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [left, y, w, h]);
   return (
     <View
-      style={[
-        styles.pop,
-        { backgroundColor: color, borderColor: border },
-        attached
-          ? [styles.attached, framed && styles.framed, { top: anchor.y + anchor.h, left: anchor.x, width: anchor.w, right: undefined }]
-          : below ? { top: anchor.y + anchor.h + 6 } : { bottom: H - anchor.y + 6 },
-      ]}
+      style={{ position: 'absolute', top: y, left, width: w, opacity: h === null ? 0 : 1 }}
       pointerEvents={live ? 'auto' : 'none'}
-      onLayout={(e) => onLayout?.(e.nativeEvent.layout)}
+      onLayout={(e) => setH(e.nativeEvent.layout.height)}
       testID={live ? testID : undefined}
     >
-      {!attached && <View style={[styles.arrow, { left: arrowX, backgroundColor: color, borderColor: border }, below ? styles.arrowUp : styles.arrowDown]} pointerEvents="none" />}
-      <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: 8 }}>
-        {children}
-      </ScrollView>
+      {!nowhere && <Tail x={at.tail} side={at.side} part="back" />}
+      <View style={styles.box}>
+        <ScrollView style={{ maxHeight: at.max - 30 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false}>
+          {children}
+        </ScrollView>
+      </View>
+      {!nowhere && <Tail x={at.tail} side={at.side} part="front" />}
     </View>
   );
 }
 
 /**
- * A popover anchored to something on screen: right under it (above it when it's near the bottom), full width with
- * a small margin, pointing at it. Drawn by the nearest PopoverLayer; touching anything else closes it.
+ * A tooltip pointing at something on screen (its place: tapAnchor): right under it, or above it, wherever it fits. Drawn by the nearest PopoverLayer; touching anything else closes it.
  * (With no layer, e.g. a component rendered on its own in a test, it opens in a Modal: tap anywhere to close.)
  */
 export function Popover(props: Props) {
@@ -254,11 +306,5 @@ export function Popover(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  // a dropdown off its anchor: square top corners, a thin line where they meet
-  framed: { borderWidth: 1.5, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)' },
-  attached: { borderTopLeftRadius: 0, borderTopRightRadius: 0, borderWidth: 0, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.35)' },
-  arrow: { position: 'absolute', width: 14, height: 14, transform: [{ rotate: '45deg' }] },
-  arrowUp: { top: -8, borderLeftWidth: 1.5, borderTopWidth: 1.5 },
-  arrowDown: { bottom: -8, borderRightWidth: 1.5, borderBottomWidth: 1.5 },
-  pop: { position: 'absolute', left: 12, right: 12, borderRadius: 14, borderWidth: 1.5, padding: 12, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  box: { ...sticker, borderRadius: 18, backgroundColor: S.box, paddingHorizontal: 13, paddingVertical: 12 },
 });

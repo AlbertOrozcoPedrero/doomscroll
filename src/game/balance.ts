@@ -2,6 +2,7 @@
  * Every tunable number in the game lives here.
  * Difficulty presets are partial overrides that get deep-merged onto BASE.
  */
+import type { TypeId } from './types';
 import type { HandId } from './hands';
 
 /** One possible Play / Lose effect of a playable ad */
@@ -9,6 +10,24 @@ export type PlayableEffect =
   | { kind: 'dopamine'; targetPct: number }
   | { kind: 'sleep'; amount: number }
   | { kind: 'likes'; amount: number };
+
+/** What a boss changes in how hands score */
+export interface BossRules {
+  /** posts of this category score nothing (a Black & White one still does: it's any category) */
+  banned?: TypeId;
+  /** rarities, filters and hashtags do nothing */
+  noLayers?: boolean;
+  /** this many of your friends, from the end of your bar, are off for the first hand; one more after each hand */
+  friendsOff?: number;
+  /** the first hand × this */
+  firstHand?: number;
+  /** a kind of hand already made tonight × this */
+  repeat?: number;
+  /** hands below a Full × this */
+  belowFull?: number;
+  /** this many more bad posts in tonight's feed */
+  moreBad?: number;
+}
 
 export interface Balance {
   /**
@@ -113,21 +132,25 @@ export interface Balance {
     buffLikes: number;
   };
 
-  /** Weekend bosses (Saturday minor, Sunday major) */
+  /** Weekend bosses (Saturday minor, Sunday major): bosses.ts */
   bosses: {
-    /** Sunday Burnout: every 🧠 gain × this (rounded down) */
-    burnoutMult: number;
-    /** Algorithm Fatigue: −x per post of that category seen this week, down to floor */
-    fatiguePerSeen: number;
-    fatigueFloor: number;
-    /** Overexposed: −x per post of that category liked this week, down to floor */
-    overexposedPerLike: number;
-    overexposedFloor: number;
-    /** Saturday (minor) bosses */
-    lateShiftSleep: number;
-    slumpMult: number;
+    /** Cold Start: the first hand × this */
+    firstHand: number;
+    /** Ad Break: this many more bad posts */
+    moreBad: number;
+    /** Sore Thumb: skips × this (rounded up) */
+    skips: number;
+    /** Low Effort: hands below a Full × this */
+    lowEffort: number;
+    /** Ghosted: this many friends are off for the first hand already (one more after each hand) */
+    ghosted: number;
+    /** Repost Police: a kind of hand you already made tonight × this */
+    repost: number;
+    /** Early Night: this many hands fewer */
+    fewerHands: number;
   };
-
+  /** Tonight's boss's rules for how hands score (never in BASE: a boss puts them in for its night) */
+  tonight?: BossRules;
   /**
    * Packs: base price and how often each kind shows up (weight 0 = hidden), and the three tiers:
    * basic (no prefix), trending (more cards), viral (keep 2).
@@ -417,7 +440,7 @@ export const BASE: Balance = {
     buffLikes: 1,
   },
 
-  bosses: { burnoutMult: 0.6, fatiguePerSeen: 0.03, fatigueFloor: 0.5, overexposedPerLike: 0.05, overexposedFloor: 0.5, lateShiftSleep: 1, slumpMult: 0.8 },
+  bosses: { firstHand: 0.5, moreBad: 4, skips: 0.5, lowEffort: 0.5, ghosted: 1, repost: 0.25, fewerHands: 1 },
 
   packs: {
     kinds: {
@@ -444,7 +467,7 @@ export const BASE: Balance = {
 
 
   // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
-  target: { base: 140, perNight: 0, accel: 12.6, mult: 1 },
+  target: { base: 110, perNight: 0, accel: 8.5, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {

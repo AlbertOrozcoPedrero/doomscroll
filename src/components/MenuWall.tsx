@@ -1,19 +1,19 @@
 /**
- * Main-menu background: an endless, slightly tilted wall of post / friend cards drifting upward,
- * under a violet gradient scrim so the logo and buttons stay readable.
+ * Main-menu background: an endless, slightly tilted wall of stickers (the girls' posts, friends, objects) drifting
+ * upward, under a violet gradient scrim so the logo and buttons stay readable.
  *
  * Tweak here:
  *   SECONDS_PER_TILE  speed: seconds for the wall to move one tile height (bigger = slower)
  *   TILT_DEG          tilt of the wall (negative = counter-clockwise)
  *   SCRIM             the gradient over the wall: colours top → bottom and where they sit (0 = top, 1 = bottom)
- *   TILE              which tile image is shown (1x or 2x, see below)
+ *   TILE              the wall's picture
  *   FADE_MS           how long the wall fades in (it waits until every tile image has loaded)
  *
- * The tile (assets/menu/wall-*.png) is made by `npx tsx scripts/menu-tiles.ts` from the game's own icons,
- * category gradients and friends. It repeats seamlessly in both directions.
+ * The tile (assets/menu/wall.webp) is made by `npx tsx scripts/menu-tiles.ts` from the game's own pictures. It repeats
+ * seamlessly in both directions.
  *
  * `interactive` (off on the menu; kept for an ads minigame idea): tap a post card on the wall and a heart pops
- * on it and rides up with it (friend / brain cards don't react).
+ * on it and rides up with it (friends and objects don't react).
  * The tap is mapped back to the card with math (tilt, scroll position from the clock, card rects in
  * assets/menu/wall.json), so nothing is read from the animation per frame.
  *
@@ -33,12 +33,11 @@ import WALL from '../../assets/menu/wall.json';
 export const SECONDS_PER_TILE = 45;
 export const TILT_DEG = 20;
 export const SCRIM = {
-  // violet #3A22A8: ~60% behind the logo, lighter in the middle (the buttons are solid), ~90% at the bottom
-  colors: ['rgba(58,34,168,0.62)', 'rgba(58,34,168,0.62)', 'rgba(58,34,168,0.40)', 'rgba(58,34,168,0.90)'] as const,
+  // the screens' violet: enough behind the logo and the stickers to read them, thick under the buttons
+  colors: ['rgba(48,24,112,0.56)', 'rgba(48,24,112,0.52)', 'rgba(36,19,82,0.42)', 'rgba(19,11,42,0.86)'] as const,
   locations: [0, 0.36, 0.52, 0.86] as const,
 };
-// 2x tile: the 1x one is upscaled 3× on 3x iPhones and its icon strokes and bars look soft (see docs).
-const TILE = require('../../assets/menu/wall-2x.png');
+const TILE = require('../../assets/menu/wall.webp');
 const TILE_ASPECT = WALL.height / WALL.width;
 
 // Where the wall was (0..1 of a tile), kept across unmounts so the menu resumes where it left off.

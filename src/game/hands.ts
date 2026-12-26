@@ -6,9 +6,11 @@
  *   - It scores dopamine × Rush: Rush starts at the kind's (balance.hand.rush), then its posts score one by one, in
  *     the order you liked them: a post's dopamine (its Seen), its rarity (Hyped +dopamine, Trending +Rush, Viral ×Rush),
  *     its filter (Sparkle's luck +Rush, Gold Hour ×Rush), then your friends that fit it, left to right.
- *     Every post scores, in the kind or not. Order matters: a Viral post doubles the Rush built so far.
+ *     Only the posts that make the kind score (Albert, 2026-12-26): the 5th post of a Four of a kind, or any post of a
+ *     "No hand", gives nothing and no friend fires on it. Order matters: a Viral post doubles the Rush built so far.
  *   - Hashtags: #relatable scores twice. #motivation pays
  *     clout for each post of its category in the hand, if it's part of the kind.
+ *   - A boss can change this for its night (balance.tonight): a category that scores nothing, no layers, a hand × something.
  *   - After the last post, the friends that look at the hand or the night fire, left to right (friends.ts handEffect).
  *   - A kind you levelled up (save.handLevels) starts with more: its Rush, and dopamine (balance.hand.dopamine).
  *   - A dead card (an Ad) takes a place and gives nothing.
@@ -74,7 +76,7 @@ export interface FriendHit {
 }
 
 /** What made a step of a card's scoring */
-export type StepBy = { kind: 'seen' } | { kind: 'hand'; id: HandId } | { kind: 'layer'; part: LayerPart } | { kind: 'friend'; hit: FriendHit };
+export type StepBy = { kind: 'seen' } | { kind: 'hand'; id: HandId } | { kind: 'layer'; part: LayerPart } | { kind: 'friend'; hit: FriendHit } | { kind: 'boss' };
 
 /** One step of a card's scoring: it changes the pot's dopamine ('chips') or its Rush ('mult') */
 export interface CardStep {
@@ -100,11 +102,15 @@ export interface HandScore {
   postLayers?: { rarity?: Rarity; filter?: FilterId; seal?: SealId }[];
   /** which posts were liked (not an Ad's dead card) */
   liked: boolean[];
+  /** which posts scored (they make its kind) */
+  scored: boolean[];
   /** the hand's own dopamine and Rush, before its cards (0 × 1: the kind's Rush is the first card's first step) */
   chips: number;
   baseMult: number;
   /** per card, in order: its scoring steps */
   cards: CardStep[][];
+  /** what tonight's boss does to it, after its cards: its Rush × something */
+  boss?: CardStep;
   /** the dopamine after every card */
   points: number;
   /** the Rush after every card */
@@ -208,7 +214,8 @@ export const handFull = (b: Balance, pot: Pot | undefined) => (pot?.posts.length
  * post does it all twice; a dead card does nothing. `as`: the category it counts as.
  */
 export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends: FriendDef[] = []): CardStep[] {
-  if (p.dead) return [];
+  if (p.dead || (b.tonight?.banned === p.type && !p.wild)) return [];
+  if (b.tonight?.noLayers) p = { ...p, rarity: undefined, filter: undefined, seal: undefined };
   const seen = Math.max(0, p.seen);
   const step = (to: CardStep['to'], op: CardStep['op'], value: number, by: StepBy): CardStep => ({ to, op, value, delta: 0, by });
   const out: CardStep[] = [];
@@ -248,16 +255,30 @@ function stepSource(s: CardStep, card: string): string {
             : by.part.layer === 'filter'
               ? FILTERS[by.part.id as FilterId]?.name ?? by.part.id
               : `[tag:${by.part.id}]`
+          : by.kind === 'boss'
+            ? 'Boss'
           : `${by.hit.emoji} ${by.hit.gift ? 'gift' : `@${by.hit.id}`}`;
   return `${card} ${what}`;
+}
+
+/** What tonight's boss makes of a hand of this kind: its Rush × this (1: nothing). `done`: the kinds you made tonight before it */
+export function bossFactor(b: Balance, id: HandId, done: HandId[]): number {
+  const r = b.tonight;
+  if (!r) return 1;
+  let x = 1;
+  if (r.firstHand !== undefined && !done.length) x *= r.firstHand;
+  if (r.repeat !== undefined && done.includes(id)) x *= r.repeat;
+  if (r.belowFull !== undefined && HAND_IDS.indexOf(id) < HAND_IDS.indexOf('full')) x *= r.belowFull;
+  return x;
 }
 
 /**
  * Scores a hand: 0 dopamine × 1 Rush, then the kind's Rush, then card by card in the order liked, each step on the
  * dopamine or the Rush (cardSteps). `friends`: your bar (and tonight's gifts), in order. Works on a hand that isn't
  * full yet too: what it would be worth as it is. `facts`: the night as it scores, for the friends that look at it.
+ * `done`: the kinds you made tonight before it, for the bosses that mind.
  */
-export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = [], facts: HandFacts = NO_FACTS): HandScore {
+export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) => string = () => '', friends: FriendDef[] = [], facts: HandFacts = NO_FACTS, done: HandId[] = []): HandScore {
   const posts = pot.posts;
   const shape = handOf(posts);
   // its runs: posts of one category next to each other (how the scoring draws them)
@@ -277,11 +298,13 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     ...(kindRush ? [{ to: 'mult', op: 'add', value: kindRush, delta: 0, by: { kind: 'hand', id: shape.id } } as CardStep] : []),
   ];
   const hit = (f: FriendDef, s: Pick<CardStep, 'to' | 'op' | 'value'>): CardStep => ({ ...s, delta: 0, by: { kind: 'friend', hit: { id: f.id, emoji: f.emoji, side: s.to === 'chips' ? 'seen' : 'like', delta: 0, ...(s.op === 'x' ? { x: s.value } : { add: s.value }) } } });
-  // after the last post: it scores again (the friend that does it throws its numbers), then the friends that look at the hand
+  // after the last post that scores: it scores again (the friend that does it throws its numbers), then the friends that look at the hand
   const cats = handCats(posts);
+  const lastOne = shape.matched.lastIndexOf(true);
+  const tailAt = lastOne >= 0 ? lastOne : posts.length - 1;
   const tail = (): CardStep[] => {
-    const i = posts.length - 1;
-    const last = i === b.hand.size - 1 ? cardSteps(b, posts[i], shape.types[i], friends) : [];
+    const i = lastOne;
+    const last = i >= 0 && posts.length === b.hand.size ? cardSteps(b, posts[i], shape.types[i], friends) : [];
     return [
       ...againFriends(friends).flatMap((f) => last.map((s) => hit(f, s))),
       ...handFriends(friends).flatMap((f) => {
@@ -291,7 +314,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     ];
   };
   const cards = posts.map((p, i) =>
-    [...(i === 0 ? lead : []), ...cardSteps(b, p, shape.types[i], friends), ...(i === posts.length - 1 ? tail() : [])].map((s): CardStep => {
+    [...(i === 0 ? lead : []), ...(shape.matched[i] ? cardSteps(b, p, shape.types[i], friends) : []), ...(i === tailAt ? tail() : [])].map((s): CardStep => {
       let delta: number;
       if (s.to === 'chips') {
         const v = s.op === 'add' ? chips + s.value : Math.round(chips * s.value);
@@ -306,10 +329,18 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
       return { ...s, delta, ...(s.by.kind === 'friend' ? { by: { kind: 'friend', hit: { ...s.by.hit, delta } } } : {}) };
     }),
   );
+  const factor = bossFactor(b, shape.id, done);
+  let boss: CardStep | undefined;
+  if (factor !== 1) {
+    const v = r2(mult * factor);
+    boss = { to: 'mult', op: 'x', value: factor, delta: r2(v - mult), by: { kind: 'boss' } };
+    steps.push({ source: 'Boss', delta: boss.delta, mult: factor });
+    mult = v;
+  }
   const total = Math.round(handTotal(b, chips, mult));
   // #motivation: clout if it's part of the kind, per post of its category in the hand
   const clout = posts.reduce((a, p, i) => {
-    const per = p.seal && !p.dead ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
+    const per = p.seal && !p.dead && !b.tonight?.noLayers && !(b.tonight?.banned === p.type && !p.wild) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
     return a + (per && shape.matched[i] ? per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length : 0);
   }, 0);
   return {
@@ -319,9 +350,11 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     runSizes: runs.map((g) => g.size),
     postLayers: posts.map((p) => ({ ...(p.rarity && p.rarity !== 'common' ? { rarity: p.rarity } : {}), ...(p.filter ? { filter: p.filter } : {}), ...(p.seal ? { seal: p.seal } : {}) })),
     liked: posts.map((p) => !p.dead),
+    scored: shape.matched,
     chips: 0,
     baseMult: 1,
     cards,
+    ...(boss ? { boss } : {}),
     points: chips,
     mult,
     ...(b.hand.even ? { even: evenOut(chips, mult) } : {}),

@@ -1,0 +1,73 @@
+/**
+ * What's inside a tooltip, the same everywhere (its box, and where it points: Popover.tsx): a picture, a name, maybe a
+ * short note in a colour, and what it does. `children`: anything under that (a button, more lines).
+ */
+import { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { BOSS_MAP, bossText } from '../game/bosses';
+import { BossId, TypeId } from '../game/types';
+import { FRIEND_MAP } from '../game/friends';
+import { FONT } from './AnimeText';
+import { RichText } from './Chips';
+import { IconText } from './Icons';
+import { ItemPic } from './ItemPic';
+import { S } from './Sticker';
+
+/** a tooltip's picture: a friend round, an object square */
+export const TIP_PIC = 50;
+
+export function Tip({ pic, title, note, noteColor = S.gold, text, children, testID }: { pic?: ReactNode; title?: string; note?: string; noteColor?: string; text?: string; children?: ReactNode; testID?: string }) {
+  return (
+    <View style={st.tip} testID={testID}>
+      {(!!pic || !!title || !!text) && (
+        <View style={st.top}>
+          {pic}
+          <View style={st.words}>
+            {!!title && <Text style={st.title} numberOfLines={2}>{title}</Text>}
+            {!!note && <Text style={[st.note, { color: noteColor }]}>{note}</Text>}
+            {!!text && <RichText text={text} size={14} iconTypes />}
+          </View>
+        </View>
+      )}
+      {children}
+    </View>
+  );
+}
+
+/** A friend or an object (`id`: its alias, for its picture) */
+export function ItemTip({ id, ...tip }: { id: string; title: string; text: string; note?: string; noteColor?: string; children?: ReactNode; testID?: string }) {
+  return <Tip {...tip} pic={<ItemPic id={id} size={TIP_PIC} radius={FRIEND_MAP[id] ? TIP_PIC / 2 : 11} />} />;
+}
+
+export const BOSS_COLOR = { minor: '#c46e18', major: '#be302d' } as const;
+const BOSS_NOTE = { minor: '#ffb066', major: '#ff8f8f' } as const;
+
+/** A weekend boss: what it does */
+export function BossTip({ id, note, banned, children }: { id: BossId; note: string; /** the category it has banned tonight */ banned?: TypeId; children?: ReactNode }) {
+  const boss = BOSS_MAP[id];
+  return (
+    <Tip
+      pic={
+        <View style={[st.boss, { backgroundColor: BOSS_COLOR[boss.tier] }]}>
+          <IconText style={st.bossIcon}>{boss.icon}</IconText>
+        </View>
+      }
+      title={boss.name}
+      note={note}
+      noteColor={BOSS_NOTE[boss.tier]}
+      text={bossText(id, banned)}
+    >
+      {children}
+    </Tip>
+  );
+}
+
+const st = StyleSheet.create({
+  tip: { gap: 10 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  words: { flex: 1, gap: 2 },
+  title: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
+  note: { fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16 },
+  boss: { width: TIP_PIC, height: TIP_PIC, borderRadius: TIP_PIC / 2, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  bossIcon: { fontSize: 24 },
+});

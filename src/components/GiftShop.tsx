@@ -26,7 +26,8 @@ import { GiftBox, SaveData, TypeId } from '../game/types';
 import { RARITY, short } from '../theme';
 import { RichText } from './Chips';
 import { C, GRADIENT, GradientButton } from './FriendShop';
-import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
+import { ItemTip } from './Tip';
 import { ItemPic } from './ItemPic';
 import { GIRL_ART } from './postArt.generated';
 import { Face, GIRL_CUT } from './GirlFace';
@@ -463,7 +464,7 @@ function OpenedBox({ box, onTip }: { box: GiftBox; onTip: (a: Anchor) => void })
     <Pressable
       ref={ref}
       style={styles.boxCell}
-      onPress={() => measureOrNull(ref, (a) => onTip(a ?? { x: 120, y: 400, w: 70, h: 86 }))}
+      onPress={() => tapAnchor(ref, onTip)}
       testID={`gift-open-${box.id}`}
       accessibilityLabel={`${friendHandle(f)}, tonight only`}
     >
@@ -769,11 +770,7 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="gift-tip">
         {tipFriend && (
-          <View style={styles.tip}>
-            <Text style={styles.tipTitle}>{friendHandle(tipFriend)} · tonight only</Text>
-            <RichText text={friendText(tipFriend)} color="#fff" size={14} iconTypes />
-            <Text style={[styles.tipRarity, { color: RARITY[tipFriend.rarity].color }]}>{RARITY[tipFriend.rarity].label}</Text>
-          </View>
+          <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendText(tipFriend)} note={`${RARITY[tipFriend.rarity].label} · tonight only`} noteColor={RARITY[tipFriend.rarity].color} />
         )}
       </Popover>
     </LinearGradient>
@@ -966,7 +963,4 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
 
-  tip: { gap: 4, paddingVertical: 2 },
-  tipTitle: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
-  tipRarity: { fontFamily: FONT.heavy, fontSize: 12 },
 });

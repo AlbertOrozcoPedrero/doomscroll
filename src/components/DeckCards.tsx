@@ -13,12 +13,13 @@ import { runBalance } from '../game/locations';
 import { badPic, isPlain } from '../game/postArt';
 import { nightSeed } from '../game/rng';
 import { FaceCard, PostFace } from './PostFace';
-import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { postValues } from '../game/shop';
 import { colors } from '../theme';
 import { IconName, TypeIcon } from './Icons';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
+import { S } from './Sticker';
 
 /**
  * Your feed: the counts on top (tap one: only that category; again: all), then one grid. Each category starts with
@@ -27,7 +28,7 @@ import { RichText } from './Chips';
  * pass, greyed out.
  */
 export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save: SaveData; seen?: Set<string>; testID?: string }) {
-  const [open, setOpen] = useState<{ card: DeckCard; anchor: Anchor | null } | null>(null);
+  const [open, setOpen] = useState<{ card: DeckCard; anchor: Anchor } | null>(null);
   const [only, setOnly] = useState<Section | null>(null);
   // (starts at the sheet's width, the screen less its 16 + 16 padding: no jump once it's measured)
   const { width: W } = useWindowDimensions();
@@ -74,7 +75,7 @@ export function DeckView({ deck, save, seen, testID }: { deck: DeckCard[]; save:
           )),
         ])}
       </View>
-      <Popover anchor={open ? open.anchor ?? { x: 160, y: 300, w: 36, h: 47 } : null} onClose={() => setOpen(null)} testID={testID ? `${testID}-info` : undefined}>
+      <Popover anchor={open ? open.anchor : null} onClose={() => setOpen(null)} testID={testID ? `${testID}-info` : undefined}>
         {open && <PostInfo save={save} card={open.card} />}
       </Popover>
     </View>
@@ -123,7 +124,7 @@ function faceOf(save: SaveData, card: DeckCard): FaceCard {
 }
 
 /** A post in the grid: its kept picture (with its filter, edition ring, seal) or its category tile (plain: faded) */
-function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard; face: FaceCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor | null) => void; testID?: string }) {
+function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard; face: FaceCard; size: number; dim?: boolean; on: boolean; onTap: (a: Anchor) => void; testID?: string }) {
   const ref = useRef<ViewRef>(null);
   const t = TYPE_MAP[card.type];
   const h = Math.round(size * 1.25);
@@ -135,7 +136,7 @@ function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard
   const scale = grow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
   return (
     // (its tooltip opens next to it)
-    <Pressable ref={ref} collapsable={false} onPress={() => measureOrNull(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : `${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
+    <Pressable ref={ref} collapsable={false} onPress={() => tapAnchor(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : `${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
       <Animated.View style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
       <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }} testID={testID}>
         <PostFace card={face} width={size} height={h} testID={testID} />
@@ -168,16 +169,16 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
           <Text style={styles.infoName}>{face.bad ? BAD_POSTS[face.bad].name : `${TYPE_MAP[card.type].label} post`}</Text>
         </View>
         {face.bad ? (
-          <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={13} />
+          <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={14} />
         ) : (
           <View testID={`post-info-values-${card.id}`}>
-            <RichText text={post ? `[see] ${post.baseView} 🧠` : `[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={13} />
+            <RichText text={post ? `[see] ${post.baseView} 🧠` : `[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={14} />
           </View>
         )}
         {v.extras.map((t) => (
-          <RichText key={t} text={t} size={12} color={colors.textDim} />
+          <RichText key={t} text={t} size={13} color={S.soft} />
         ))}
-        {!!lucky.length && <RichText text={`Lucky: ${lucky.join(', ')}`} size={12} color={colors.textDim} />}
+        {!!lucky.length && <RichText text={`Lucky: ${lucky.join(', ')}`} size={13} color={S.soft} />}
       </View>
     </View>
   );
@@ -185,7 +186,7 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
 
 const styles = StyleSheet.create({
   infoFace: { width: INFO_W, height: INFO_H, borderRadius: 10, overflow: 'hidden' },
-  infoName: { color: colors.text, fontFamily: FONT.black, fontSize: 15 },
+  infoName: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   sheetTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 20, marginBottom: 2 },
   sub: { color: colors.textDim, fontSize: 13 },
   counts: { flexDirection: 'row', gap: 6 },

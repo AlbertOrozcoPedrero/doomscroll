@@ -19,7 +19,8 @@ import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post } from '../game/types';
-import { Anchor, anchorFor, Popover, ViewRef } from './Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
+import { savedWidth } from './SavedPosts';
 import { colors, fmt } from '../theme';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
@@ -200,7 +201,6 @@ function PostCardBase(p: Props) {
 
   // the save button held: your saved posts, in a popover over it
   const saveRef = useRef<ViewRef>(null);
-  const saveSize = useRef({ w: RAIL_W, h: 48 });
   const saveY = useRef<{ rail?: number; button?: number }>({});
   const saveMoved = (y: { rail?: number; button?: number }) => {
     const { rail, button } = Object.assign(saveY.current, y);
@@ -211,7 +211,6 @@ function PostCardBase(p: Props) {
   const closeSaves = () => setSavesAt(null);
   // the info button: this post's info, in a popover over it
   const infoRef = useRef<ViewRef>(null);
-  const infoSize = useRef({ w: RAIL_W, h: 30 });
   const [infoAt, setInfoAt] = useState<Anchor | null>(null);
 
   // like: once
@@ -444,8 +443,8 @@ function PostCardBase(p: Props) {
         )}
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
-          <View ref={saveRef} onLayout={(e) => ((saveSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }), saveMoved({ button: e.nativeEvent.layout.y }))}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? (e) => anchorFor(e, saveRef, saveSize.current, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
+          <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
           </View>
         )}
         {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
@@ -457,14 +456,14 @@ function PostCardBase(p: Props) {
           </>
         ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
         {!promo && p.info && (
-          <View ref={infoRef} collapsable={false} onLayout={(e) => (infoSize.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-            <RailButton icon="info" disabled={false} onPress={(e) => anchorFor(e, infoRef, infoSize.current, setInfoAt)} label="About this post" testID="info-button" />
+          <View ref={infoRef} collapsable={false}>
+            <RailButton icon="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
           </View>
         )}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
       </View>
 
-      <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" testID="saved-popover">
+      <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" width={savedWidth(Math.max(1, counts.saved))} testID="saved-popover">
         {p.saved?.(closeSaves)}
       </Popover>
 

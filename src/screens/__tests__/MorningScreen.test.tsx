@@ -61,17 +61,29 @@ describe('its notifications', () => {
     await fireEvent.press(screen.getByTestId('stage-skip'));
   };
 
+  it('wait until the phone is up', async () => {
+    const felt = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
+    const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7 } };
+    await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
+    felt.mockClear();
+    await act(async () => { jest.advanceTimersByTime(1500); });
+    expect(screen.getByTestId('morning-intro')).toBeTruthy();
+    expect(felt).not.toHaveBeenCalled();
+  });
+
   it('come in one after another, each with a tap you feel', async () => {
     const felt = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
     await open({});
     felt.mockClear();
     const came: number[] = [];
-    for (const ms of [300, 100, 480, 480, 480]) {
+    for (const ms of [500, 150, 950, 950, 950]) {
       await act(async () => { jest.advanceTimersByTime(ms); });
       came.push(felt.mock.calls.length);
     }
     // the target, then the night's pay, the hands left and the interest
     expect(came).toEqual([0, 1, 2, 3, 4]);
+    // the first on top, each next one under it
+    expect(screen.getAllByTestId(/^lock-(total|night|left|interest)$/).map((n) => n.props.testID)).toEqual(['lock-total', 'lock-night', 'lock-left', 'lock-interest']);
   });
 
   it('always add up to what you got: what else paid goes with the night', async () => {

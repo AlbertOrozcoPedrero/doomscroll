@@ -12,14 +12,15 @@
  */
 import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
 import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { useFriendPulse } from '../state/friendPulse';
-import { RichText } from './Chips';
 import { ItemPic } from './ItemPic';
-import { Anchor, measureOrNull, Popover, ViewRef } from './Popover';
+import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
+import { StickerButton } from './Sticker';
+import { ItemTip } from './Tip';
 
 export const MAX_FRIENDS = BASE.friends.slots;
 /** the biggest a slot gets (narrow screens get smaller ones, so the whole bar fits on one line) */
@@ -46,23 +47,6 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
 /** Is a drag that ended `dy` below where it started a sell? */
 export const isSellDrop = (dy: number) => dy > SELL_DY;
 
-/** The tooltip for a friend or an object, everywhere: its picture, its name, what it does (and any actions) */
-export function ItemTip({ id, title, text, children, testID, bare }: { /** the friend's or object's alias: its picture */ id: string; title: string; text: string; children?: ReactNode; testID?: string; bare?: boolean }) {
-  return (
-    // (`bare`: inside a Popover, which draws its own box)
-    <View style={[styles.tip, bare && styles.tipBare]} testID={testID}>
-      <View style={styles.tipTop}>
-        <ItemPic id={id} size={44} radius={FRIEND_MAP[id] ? 22 : 9} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={styles.tipName} numberOfLines={1}>{title}</Text>
-          <RichText text={text} color="#fff" size={13} iconTypes />
-        </View>
-      </View>
-      {children}
-    </View>
-  );
-}
-
 interface Props {
   /** your friends (friends.ts ids) and objects (objects.ts ids), in bar order */
   friends?: string[];
@@ -71,6 +55,8 @@ interface Props {
   objects?: string[];
   friendSlots?: number;
   objectSlots?: number;
+  /** at night: this many friends, from the end, are off (a boss) */
+  friendsOff?: number;
   /** one was dragged from one slot to another (save the new order) */
   onMoveFriend?: (from: number, to: number) => void;
   onMoveObject?: (from: number, to: number) => void;
@@ -86,7 +72,7 @@ interface Props {
   objectSellValue?: (id: string) => number;
 }
 
-type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor | null } | null;
+type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor } | null;
 
 export function LoadoutBar(props: Props) {
   const { friends = [], grown = {}, objects = [], friendSlots = MAX_FRIENDS, objectSlots = BASE.objects.slots, onMoveFriend, onMoveObject, objectWhy, onUseObject, useLabel = 'Use on this post' } = props;
@@ -108,9 +94,7 @@ export function LoadoutBar(props: Props) {
   useEffect(() => {
     if (open && !openId) setOpen(null);
   }, [open, openId]);
-  const toggle = (kind: 'friend' | 'object', i: number, anchor: Anchor | null) => setOpen((o) => (o?.kind === kind && o.i === i ? null : { kind, i, anchor }));
-  // (not measured: under the middle of the bar)
-  const fallback: Anchor = { x: W / 2 - size / 2, y: 60, w: size, h: size };
+  const toggle = (kind: 'friend' | 'object', i: number, anchor: Anchor) => setOpen((o) => (o?.kind === kind && o.i === i ? null : { kind, i, anchor }));
 
   const f = open?.kind === 'friend' && openId ? FRIEND_MAP[openId] : null;
   const o = open?.kind === 'object' && openId ? OBJECT_MAP[openId] : null;
@@ -125,6 +109,7 @@ export function LoadoutBar(props: Props) {
           slots={friendSlots}
           size={size}
           openIndex={open?.kind === 'friend' ? open.i : null}
+          dim={props.friendsOff ? (_id, i) => i >= myFriends.length - props.friendsOff! : undefined}
           onTap={(i, a) => toggle('friend', i, a)}
           onMove={onMoveFriend}
           onSell={props.onSellFriend}
@@ -145,25 +130,24 @@ export function LoadoutBar(props: Props) {
         />
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
-      <Popover anchor={open && (f || o) ? open.anchor ?? fallback : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip bare id={f.id} title={friendHandle(f)} text={friendText(f, grown)} testID={`friend-info-${f.id}`} />}
+      <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
+        {f && <ItemTip id={f.id} title={friendHandle(f)} text={friendText(f, grown)} testID={`friend-info-${f.id}`} />}
         {o && open && (
-          <ItemTip bare id={o.id} title={objectLabel(o)} text={objectText(o)} testID={`object-info-${o.id}`}>
+          <ItemTip id={o.id} title={objectLabel(o)} text={objectText(o)} testID={`object-info-${o.id}`}>
             {onUseObject &&
               (blocked ? (
                 <Text style={styles.why} testID="object-why">{blocked}</Text>
               ) : (
-                <Pressable
-                  style={styles.use}
+                <StickerButton
+                  size="s"
+                  label={needsNoPost(o.gives) ? 'Use' : useLabel}
                   onPress={() => {
                     const i = open.i;
                     setOpen(null);
                     onUseObject(i);
                   }}
                   testID={`use-object-${open.i}`}
-                >
-                  <Text style={styles.useText}>{needsNoPost(o.gives) ? 'Use' : useLabel}</Text>
-                </Pressable>
+                />
               ))}
           </ItemTip>
         )}
@@ -180,7 +164,7 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, onSell, 
   size: number;
   openIndex: number | null;
   dim?: (id: string, i: number) => boolean;
-  onTap: (i: number, anchor: Anchor | null) => void;
+  onTap: (i: number, anchor: Anchor) => void;
   onMove?: (from: number, to: number) => void;
   onSell?: (i: number) => void;
   sellValue?: (id: string) => number;
@@ -249,7 +233,7 @@ function Item(p: {
   lifted: boolean;
   sellLabel: string | null;
   /** where it is (for its tooltip to point at) */
-  onTap: (anchor: Anchor | null) => void;
+  onTap: (anchor: Anchor) => void;
   onDrag: (dx: number, dy: number) => void;
   onDrop: (dx: number, dy: number) => void;
 }) {
@@ -269,7 +253,7 @@ function Item(p: {
     Animated.spring(slide, { toValue: { x: p.offset, y: 0 }, speed: 22, bounciness: 6, useNativeDriver: true }).start();
   }, [p.index, p.offset, p.shift.x, p.shift.y, p.lifted, p.step, slide]);
   const ref = useRef<ViewRef>(null);
-  const tap = () => measureOrNull(ref, (a) => cb.current.onTap(a));
+  const tap = () => tapAnchor(ref, (a) => cb.current.onTap(a));
   const moving = useRef(false);
   const pan = useRef(
     PanResponder.create({
@@ -360,11 +344,5 @@ const styles = StyleSheet.create({
   sell: { position: 'absolute', top: '100%', marginTop: 4, width: 80, alignItems: 'center', backgroundColor: '#ff2d55', borderRadius: 9, paddingVertical: 2 },
   sellText: { color: '#fff', fontFamily: FONT.black, fontSize: 12 },
 
-  tip: { gap: 8, padding: 10, borderRadius: 14, backgroundColor: 'rgba(20,14,40,0.97)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.25)' },
-  tipBare: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' },
-  tipTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tipName: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
-  use: { height: 34, borderRadius: 9, backgroundColor: '#ff3d7f', alignItems: 'center', justifyContent: 'center' },
-  useText: { color: '#fff', fontFamily: FONT.black, fontSize: 14 },
   why: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
 });

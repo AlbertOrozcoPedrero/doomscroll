@@ -69,7 +69,7 @@ describe('the hand strip', () => {
     await likeAll(store, ['pets', 'food', 'pets']);
     expect(cards()).toEqual(['hand-card-p1', 'hand-card-p2', 'hand-card-p3']);
     expect(screen.queryByTestId('hand-name')).toBeNull();
-    expect(screen.getByTestId('hand-total')).toHaveTextContent('12');
+    expect(screen.getByTestId('hand-total')).toHaveTextContent('0');
     await likeAll(store, ['food']);
     expect(screen.getByTestId('hand-name')).toHaveTextContent('Two pair');
     expect(screen.getByTestId('hand-total')).toHaveTextContent('16 × 2 = 32');
@@ -105,7 +105,11 @@ describe('the hand strip', () => {
 
 describe('saves and skips on screen', () => {
   const save = () => fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
-  const hold = () => fireEvent(screen.getAllByTestId('save-button').at(-1)!, 'longPress', { nativeEvent: { pageX: 360, pageY: 700, locationX: 10, locationY: 10 } });
+  const hold = async () => {
+    await fireEvent(screen.getAllByTestId('save-button').at(-1)!, 'longPress', { nativeEvent: { pageX: 360, pageY: 700, locationX: 10, locationY: 10 } });
+    // (the button is measured first; jest can't measure)
+    await act(async () => void jest.advanceTimersByTime(100));
+  };
   const onScreen = (store: NightStore) => store.getState().night.posts[store.getState().night.index].id;
 
   it('tap saves: the post flies into the button, the next one is on screen, and it costs no skip', async () => {

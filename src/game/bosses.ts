@@ -1,18 +1,23 @@
 /**
- * Weekend bosses. Saturday has a minor (easier) boss, Sunday the real one. Each run draws one of
- * each per week (no repeats), in a random (seeded) order.
+ * Weekend bosses: each one bends a rule of the hands for a night (redone 2026-12-26). Saturday has a minor (easier) boss,
+ * Sunday the real one. Each run draws one of each per week (no repeats), in a random (seeded) order.
  */
-import { Balance, BASE } from './balance';
+import { Balance, BASE, BossRules } from './balance';
+import { SUITS } from './deck';
 import type { Hooks } from './hooks';
 import { rngFor } from './rng';
 import { BossId, BossTier, SaveData, TypeId } from './types';
 
 /**
  * What a boss does to a night, worked out once when the night starts (engine.ctxFromSave). The engine never
- * checks which boss it is: it runs the boss's hooks after the location's.
+ * checks which boss it is: it plays by the balance the boss leaves (`balance.tonight`: its rules for scoring hands).
  */
 export interface BossEffect {
-  /** Hooks (seen / like transforms, sleepFlat…), run after the location's */
+  /** Tonight's balance, after your friends' rules and your hands' levels */
+  balance?: (b: Balance) => Balance;
+  /** Your hands' levels don't count */
+  noLevels?: boolean;
+  /** Hooks, run after the location's */
   hooks?: Hooks;
 }
 
@@ -30,38 +35,51 @@ export interface BossDef {
 
 // Numbers live in balance.ts → bosses (descriptions are built from them).
 const X = BASE.bosses;
-const pct = (v: number) => `${Math.round(v * 100)}%`;
+const part = (v: number) => (v === 0.5 ? 'half' : v === 0.25 ? 'a quarter' : `×${v}`);
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** Seen and Like × m, rounded down (positive values only): Burnout, Slump */
-const cut = (label: string, m: number): Hooks => {
-  const f = (v: number) => (v > 0 ? Math.floor(v * m) : v);
-  return { label, seen: f, like: f };
-};
-/** Seen and Like × a factor from the post (positive values only, never below the minimum gain): Fatigue, Overexposed */
-const scaled = (label: string, b: Balance, factor: (type: TypeId, s: Parameters<NonNullable<Hooks['seen']>>[2]) => number): Hooks => {
-  const f: NonNullable<Hooks['seen']> = (v, p, s) => (v > 0 ? Math.max(b.rewards.minPositive, Math.round(v * factor(p.type, s))) : v);
-  return { label, seen: f, like: f };
-};
+/** A boss that only changes how hands score */
+const rules = (tonight: BossRules): BossEffect => ({ balance: (b) => ({ ...b, tonight }) });
+
+/** The category you liked most this week (none yet: the one your feed has most of) */
+export function topLiked(save: Pick<SaveData, 'weekLiked' | 'deck'>): TypeId {
+  const n = (t: TypeId) => (save.weekLiked?.[t] ?? 0) * 1000 + (save.deck ?? []).filter((c) => c.type === t).length;
+  return [...SUITS].sort((a, z) => n(z) - n(a))[0];
+}
 
 export const BOSSES: BossDef[] = [
   // Sunday
-  { id: 'burnout', tier: 'major', name: 'Sunday Burnout', icon: '😵', description: `Every post: [both] [mult:${X.burnoutMult}] (rounded down)`,
-    effect: (b) => ({ hooks: cut('😵 Sunday Burnout', b.bosses.burnoutMult) }) },
-  { id: 'fatigue', tier: 'major', name: 'Algorithm Fatigue', icon: '🥱', memory: 'seen', description: `[both] −${pct(X.fatiguePerSeen)} per post of that category you saw this week (min ${pct(X.fatigueFloor)})`,
-    // this week's posts of that category, tonight's included (before this one)
-    effect: (b, save) => ({ hooks: scaled('🥱 Algorithm Fatigue', b, (t, s) => Math.max(b.bosses.fatigueFloor, 1 - b.bosses.fatiguePerSeen * ((save.weekSeen?.[t] ?? 0) + (s.night?.typeSeen[t] ?? 0)))) }) },
-  { id: 'overexposed', tier: 'major', name: 'Overexposed', icon: '📵', memory: 'liked', description: `[both] −${pct(X.overexposedPerLike)} per post of that category you liked this week (min ${pct(X.overexposedFloor)})`,
-    effect: (b, save) => ({ hooks: scaled('📵 Overexposed', b, (t, s) => Math.max(b.bosses.overexposedFloor, 1 - b.bosses.overexposedPerLike * ((save.weekLiked?.[t] ?? 0) + (s.night?.typeLiked[t] ?? 0)))) }) },
+  { id: 'shadowban', tier: 'major', name: 'Shadowban', icon: '🔇', memory: 'liked', description: 'The category you liked most this week scores nothing',
+    effect: (_b, save) => rules({ banned: topLiked(save) }) },
+  { id: 'nofilter', tier: 'major', name: 'No Filter', icon: '📸', description: 'Rarities, filters and hashtags do nothing',
+    effect: () => rules({ noLayers: true }) },
+  { id: 'ghosted', tier: 'major', name: 'Ghosted', icon: '💀', description: X.ghosted === 1 ? 'Your last friend is off, and one more after each hand' : `Your last ${X.ghosted} friends are off, and one more after each hand`,
+    effect: (b) => rules({ friendsOff: b.bosses.ghosted }) },
+  { id: 'repost', tier: 'major', name: 'Repost Police', icon: '🔁', description: `A kind of hand you already made tonight scores ${part(X.repost)}`,
+    effect: (b) => rules({ repeat: b.bosses.repost }) },
+  { id: 'flopera', tier: 'major', name: 'Flop Era', icon: '🪫', description: "Your hands' levels don't count",
+    effect: () => ({ noLevels: true }) },
+  { id: 'earlynight', tier: 'major', name: 'Early Night', icon: '🌙', description: `${plural(X.fewerHands, 'hand')} fewer`,
+    effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
   // Saturday
-  { id: 'lateshift', tier: 'minor', name: 'Late Shift', icon: '🥱', description: `Every skip: +${X.lateShiftSleep}% sleepiness`,
-    effect: (b) => ({ hooks: { label: '🥱 Late Shift', sleepFlat: () => b.bosses.lateShiftSleep } }) },
-  { id: 'slump', tier: 'minor', name: 'Saturday Slump', icon: '😑', description: `Every post: [both] [mult:${X.slumpMult}] (rounded down)`,
-    effect: (b) => ({ hooks: cut('😑 Saturday Slump', b.bosses.slumpMult) }) },
+  { id: 'badsignal', tier: 'minor', name: 'Bad Signal', icon: '📵', description: "No saves, and you can't see the next posts",
+    effect: () => ({ balance: (t) => ({ ...t, start: { ...t.start, saves: 0 }, foresee: { ...t.foresee, max: 0 } }) }) },
+  { id: 'coldstart', tier: 'minor', name: 'Cold Start', icon: '💤', description: `Your first hand scores ${part(X.firstHand)}`,
+    effect: (b) => rules({ firstHand: b.bosses.firstHand }) },
+  { id: 'adbreak', tier: 'minor', name: 'Ad Break', icon: '📺', description: `${plural(X.moreBad, 'more bad post')} in your feed`,
+    effect: (b) => rules({ moreBad: b.bosses.moreBad }) },
+  { id: 'sorethumb', tier: 'minor', name: 'Sore Thumb', icon: '⏭', description: X.skips === 0.5 ? 'Half the skips' : `Skips ×${X.skips}`,
+    effect: (b) => ({ balance: (t) => ({ ...t, sleep: { ...t.sleep, skips: Math.ceil(t.sleep.skips * b.bosses.skips) } }) }) },
+  { id: 'loweffort', tier: 'minor', name: 'Low Effort', icon: '😑', description: `Hands below a Full score ${part(X.lowEffort)}`,
+    effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },
 ];
 /** Tonight's boss effect (none without a boss) */
 export const bossEffect = (id: BossId | null, b: Balance, save: SaveData): BossEffect => (id ? BOSS_MAP[id].effect(b, save) : {});
 
 export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Record<BossId, BossDef>;
+
+/** What tonight's boss does, with the category it has banned */
+export const bossText = (id: BossId, banned?: TypeId) => `${BOSS_MAP[id].description}${banned ? `: [type:${banned}]` : ''}`;
 
 /** Random boss order for a run (each boss of that tier once, one per week). */
 export function bossOrderFor(seed: number, weeks = BASE.run.weeks, tier: BossTier = 'major'): BossId[] {

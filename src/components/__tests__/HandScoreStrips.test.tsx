@@ -11,7 +11,7 @@ const seen = (v: number): CardStep => ({ to: 'chips', op: 'add', value: v, delta
 const pets4: CardStep = { to: 'chips', op: 'add', value: 4, delta: 4, by: { kind: 'friend', hit: { id: 'pets.seen.4', emoji: '🐶', side: 'seen', delta: 4, add: 4 } } };
 const pair: CardStep = { to: 'mult', op: 'add', value: 1, delta: 1, by: { kind: 'hand', id: 'twoPair' } };
 const hand: HandScore = {
-  id: 'twoPair', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2], liked: [true, true],
+  id: 'twoPair', types: ['pets'], postIds: ['p1', 'p2'], runSizes: [2], liked: [true, true], scored: [true, true],
   chips: 0, baseMult: 1, cards: [[pair, seen(6), pets4], [seen(7)]],
   points: 17, mult: 2, total: 34, extra: 34, steps: [], at: 2,
 };
