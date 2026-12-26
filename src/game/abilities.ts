@@ -35,7 +35,7 @@ const LULU_LAYERS = 3;
 const AMA_LAYERS = 3;
 
 /** What some abilities cost: every night's target times this (tweak it here: the text and the rule both follow) */
-export const TARGETS = { freya: 1.35, rin: 1.4, nia: 3, hana: 1.1, marisol: 1.45, lena: 1.2 };
+export const TARGETS = { freya: 1.35, rin: 1.4, nia: 2.5, hana: 1.1, marisol: 1.45, lena: 1.2 };
 /** What each post Kaede & Kenji skip tonight gives every hand after it */
 export const KAEDE_SKIP = 2;
 type Costly = keyof typeof TARGETS;

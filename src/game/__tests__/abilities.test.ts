@@ -72,7 +72,7 @@ describe('fitness', () => {
     expect(good(as('rin'))).toHaveLength(48);
   });
 
-  it('nia & niko: dopamine and Rush become their average; targets ×3', () => {
+  it('nia & niko: dopamine and Rush become their average; targets ×2.5', () => {
     const s = as('nia');
     const posts = [1, 2, 3, 4, 5].map((i) => ({ id: `${i}`, type: 'pets' as const, seen: 20 }));
     // 100 dopamine × 8 Rush → 54 × 54
