@@ -1,7 +1,7 @@
 import { FONT } from '../components/AnimeText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pic, preloadNextNight } from '../components/Pic';
-import { ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -31,6 +31,10 @@ interface Props {
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const RING = ['#ffb36b', '#ff3d7f', '#a855f7'] as const;
 const PLAYED = '#3ddc84';
+const ANIMATE = process.env.NODE_ENV !== 'test';
+/** the bars' row: the space beside it, and between two */
+const TOP_PAD = 12;
+const BAR_GAP = 4;
 const TOP_FADE = ['rgba(15,11,25,0.95)', 'rgba(15,11,25,0.82)', 'rgba(15,11,25,0.45)', 'rgba(15,11,25,0)'] as const;
 const BOTTOM_FADE = ['rgba(15,11,25,0)', 'rgba(15,11,25,0.85)', C.bg] as const;
 /** lighter boss colours, for text on the dark background */
@@ -96,8 +100,44 @@ function selfieFor(save: SaveData, d: number): ImageSourcePropType | undefined {
 /** The week as seven story bars: each day's target under its bar, today in a rounded box, a white arrow over the day you're looking at. Tap one to see that day. */
 function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; onPick: (d: number) => void }) {
   const weekStart = weekStartDay(weekOf(save.day));
+  const { width: W } = useWindowDimensions();
+  /** the middle of a day's bar */
+  const xOf = (d: number) => ((W - 2 * TOP_PAD + BAR_GAP) / 7) * (d - weekStart + 0.5) - BAR_GAP / 2;
+  // last night, just played: it's stamped DONE, then the arrow hops on to tonight
+  const last = save.day - 1;
+  const stamped = last >= weekStart && save.history[last - 1] === 'played';
+  const stamp = useRef(new Animated.Value(ANIMATE ? 0 : 1)).current;
+  const arrow = useRef(new Animated.Value(xOf(ANIMATE && stamped ? last : viewed))).current;
+  const hop = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    const wait = first.current && stamped ? 820 : 0;
+    const stay = first.current && !stamped;
+    first.current = false;
+    if (!ANIMATE || stay) return arrow.setValue(xOf(viewed));
+    hop.setValue(0);
+    const go = Animated.sequence([
+      Animated.delay(wait),
+      Animated.parallel([
+        Animated.timing(arrow, { toValue: xOf(viewed), duration: 340, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(hop, { toValue: 1, duration: 340, easing: Easing.linear, useNativeDriver: true }),
+      ]),
+    ]);
+    go.start();
+    return () => go.stop();
+  }, [viewed, W]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!ANIMATE || !stamped) return;
+    // (the screen wipe is still going off)
+    Animated.sequence([Animated.delay(480), Animated.timing(stamp, { toValue: 1, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true })]).start();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <View style={styles.bars} testID="week-days">
+      <Animated.View pointerEvents="none" style={[styles.arrow, { transform: [{ translateX: arrow }, { translateY: hop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -11, 0] }) }] }]}>
+        <Svg width={14} height={9} viewBox="0 0 14 9" testID={`week-arrow-${viewed}`}>
+          <Path d="M0 0h14L7 9z" fill="#fff" />
+        </Svg>
+      </Animated.View>
       {WEEKDAYS.map((label, i) => {
         const d = weekStart + i;
         const rec = save.history[d - 1];
@@ -108,11 +148,6 @@ function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; on
         const numColor = isToday || seen ? '#fff' : rec === 'played' ? PLAYED : rec === 'skipped' ? C.dim : tier ? BOSS_TEXT[tier] : '#e6e0f5';
         return (
           <Pressable key={label} style={styles.barCol} onPress={() => onPick(d)} testID={`day-${d}`} accessibilityLabel={`See ${DAY_NAMES[i]}`}>
-            {seen && (
-              <Svg width={14} height={9} viewBox="0 0 14 9" style={styles.arrow} testID={`week-arrow-${d}`}>
-                <Path d="M0 0h14L7 9z" fill="#fff" />
-              </Svg>
-            )}
             {isToday && !tier ? (
               <LinearGradient colors={['#ff3d7f', '#a855f7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.bar} />
             ) : (
@@ -125,6 +160,11 @@ function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; on
                 {rec === 'played' ? ' ✓' : ''}
               </Text>
             </View>
+            {stamped && d === last && (
+              <Animated.View pointerEvents="none" style={[styles.done, { opacity: stamp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ rotate: '-14deg' }, { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [3.4, 1] }) }] }]} testID="week-done">
+                <Text style={styles.doneText}>DONE</Text>
+              </Animated.View>
+            )}
           </Pressable>
         );
       })}
@@ -294,11 +334,13 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   selfie: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, paddingHorizontal: 12, paddingBottom: 72, gap: 12 },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, paddingHorizontal: TOP_PAD, paddingBottom: 72, gap: 12 },
 
-  bars: { flexDirection: 'row', gap: 4, paddingTop: 12 },
+  done: { position: 'absolute', bottom: 3, borderWidth: 2, borderColor: '#ff3d7f', borderRadius: 5, paddingHorizontal: 3, backgroundColor: 'rgba(15,11,25,0.82)' },
+  doneText: { color: '#ff3d7f', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 0.5 },
+  bars: { flexDirection: 'row', gap: BAR_GAP, paddingTop: 12 },
   barCol: { flex: 1, alignItems: 'center', gap: 4 },
-  arrow: { position: 'absolute', top: -13 },
+  arrow: { position: 'absolute', top: -1, left: -7 },
   bar: { alignSelf: 'stretch', height: 3, borderRadius: 2 },
   dayBox: { alignSelf: 'stretch', alignItems: 'center', gap: 2, paddingVertical: 3, borderRadius: 8, borderWidth: 1.5, borderColor: 'transparent' },
   todayBox: { borderColor: 'rgba(255,255,255,0.85)', backgroundColor: 'rgba(255,255,255,0.08)' },

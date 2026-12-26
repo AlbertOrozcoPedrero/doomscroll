@@ -277,10 +277,24 @@ describe('saves', () => {
     expect([next.posts[next.index].id, next.seenCount]).toEqual(['s1', n.seenCount]);
   });
 
-  it('after a post you had already decided on, it comes next and that one stays behind', () => {
-    const { n, ctx } = play(['pets', 'food'], 'SL');
+  it.each([['liked', 'food', 'SL'], ['bad', 'ragebait', 'S']] as const)('a %s post on screen comes after it too, and does nothing again', (_, kind, keys) => {
+    const { n, ctx } = play(['pets', kind], keys);
     const back = putBack(ctx, n, 0);
-    expect([back.index, back.posts[back.index].id, back.posts[back.index - 1].id]).toEqual([n.index + 1, 's0', 's1']);
+    expect([back.index, back.posts[back.index].id, back.posts[back.index + 1].id]).toEqual([n.index, 's0', 's1']);
+    const next = nextPost(ctx, likeCurrent(back, ctx));
+    expect([next.posts[next.index].id, next.seenCount, next.rageUntil, next.pot?.posts.length]).toEqual(['s1', n.seenCount, n.rageUntil, (n.pot?.posts.length ?? 0) + 1]);
+    expect(nextPost(ctx, next).skipped).toBe(next.skipped);
+  });
+
+  it('one you\'ve just saved stays behind: it\'s in your saves, it doesn\'t come twice', () => {
+    const { n, ctx } = play(['pets', 'food'], 'S');
+    const both = toggleSave(ctx, n);
+    expect(both.saved!.map((p) => p.id)).toEqual(['s0', 's1']);
+    const back = putBack(ctx, both, 0);
+    expect([back.posts[back.index].id, back.saved!.map((p) => p.id)]).toEqual(['s0', ['s1']]);
+    expect(back.posts.slice(back.index).some((p) => p.id === 's1')).toBe(false);
+    const again = putBack(ctx, nextPost(ctx, likeCurrent(back, ctx)), 0);
+    expect(again.posts.slice(again.index).filter((p) => p.id === 's1')).toHaveLength(1);
   });
 
   it('the feed deals the same posts after a put back, one place later', () => {
@@ -298,8 +312,7 @@ describe('saves', () => {
     // (what was on screen, then on as without the save)
     const plain = [n.posts[n.index].id, ...deal({ ...n, saved: [] }, 70)];
     const back = putBack(ctx, n, 0);
-    if (back.index === n.index) expect(deal(back, 71)).toEqual(plain);
-    else expect(deal(back, 70)).toEqual(plain.slice(1));
+    expect(deal(back, 71)).toEqual(plain);
     expect(back.posts.every((p, i) => p.index === i)).toBe(true);
   });
 

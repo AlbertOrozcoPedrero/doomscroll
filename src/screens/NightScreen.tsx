@@ -26,12 +26,13 @@ import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
+import { playFx, useFx } from '../state/fx';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, undecided, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -147,6 +148,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const onFx = useRef<(e: Fx) => void>(() => {});
   onFx.current = (e) => {
     if (e.type === 'float') pushFloat(e.amount, e.label, e.text);
+    // (a #duet's object: out of the post into your bar)
+    else if (e.type === 'object') playFx({ kind: 'get', id: e.id, from: { x: W / 2, y: H * 0.5, size: 120 }, to: { kind: 'object', i: e.i } });
+    else if (e.type === 'levels') playFx({ kind: 'levels', before: e.before, after: e.after });
     else haptic(HAPTIC[e.kind]);
   };
 
@@ -218,10 +222,14 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const backFly = useRef<ReturnType<typeof flightOf> | null>(null);
   /** where the save button's icon is on a post (PostCard keeps it) */
   const saveAt = useRef({ x: W - 32, y: H - 150 });
+  /** and the feed button's */
+  const feedAt = useRef({ x: W - 32, y: H - 90 });
   const busy = useRef(false);
+  const [tries, setTries] = useState(0);
   // a hand scoring holds the feed still (no swiping on, no looking away) until its moment has landed
   const scoring = useRef(false);
-  const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !isPagerScrollLocked();
+  // (nor while an object flies to be used on this post)
+  const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !useFx.getState().using && !isPagerScrollLocked();
 
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
@@ -232,6 +240,10 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         busy.current = false;
         return;
       }
+      // (made to like it: you can't skip it now)
+      const { night: n } = A();
+      const p = n.posts[n.index];
+      if ((n.exLikes || skipsBlocked(n)) && isInteractive(p) && !p.liked) setTries((t) => t + 1);
       if (!A().swipe()) {
         // nothing to move to: slide back
         busy.current = false;
@@ -471,7 +483,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     endFlight();
   };
   // a saved post back into the feed: it grows out of the save button. The post on screen goes down, where it comes next
-  // (one you had already decided on goes up: it's behind you)
   const putBack = (i: number) => {
     const post = A().night.saved?.[i];
     if (!post || !canSwipe()) return;
@@ -484,9 +495,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   useEffect(() => {
     if (!flight) return;
     if (flight.kind === 'save') return fly(slotFor(flight.slot), 1, base(), endFlight);
-    const goesDown = undecided(A().night.posts[A().night.index]);
     let t: ReturnType<typeof setTimeout> | undefined;
-    fly(backFly.current!, 0, base() + (goesDown ? H : -H), () => {
+    fly(backFly.current!, 0, base() + H, () => {
       const at = (A().night.saved ?? []).findIndex((x) => x.id === flight.post.id);
       if (at >= 0) A().putBack(at);
       scroll.setValue(base());
@@ -496,6 +506,15 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight]);
+  // Clickbait lands: your saved posts shoot out of the save button into the feed button
+  const savedWas = useRef(night.saved);
+  useEffect(() => {
+    const was = savedWas.current;
+    savedWas.current = night.saved;
+    if (!was?.length || night.saved?.length || night.posts[night.index]?.bad !== 'clickbait') return;
+    const spot = (p: { x: number; y: number }) => ({ x: p.x + rootAt.x, y: p.y + rootAt.y, size: 30 });
+    playFx({ kind: 'posts', posts: was, from: spot(saveAt.current), to: spot(feedAt.current) });
+  }, [night.saved]); // eslint-disable-line react-hooks/exhaustive-deps
   // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
@@ -562,6 +581,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const sleeping = phase === 'outro-asleep' || phase === 'end';
   const unqueued = handsSeen.current === null ? 0 : Math.max(0, (night.hands?.length ?? 0) - handsSeen.current);
   const handsPending = handQ.length + unqueued;
+  // (a friend that grows shows it once its hand has played)
+  const grownShown = useRef(grown);
+  if (!handsPending) grownShown.current = grown;
   const [outroGo, setOutroGo] = useState(false);
   useEffect(() => {
     if (!sleeping) setOutroGo(false);
@@ -572,19 +594,28 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
 
   // ---- an object used on the post on screen: its old look goes away over its new one, as in the object packs
   // (RevealLayer: a category burns, a filter wipes on, a rarity draws its frame; a hashtag pops on by itself, in
-  // PostCard; a delete changes nothing on screen tonight) ----
+  // PostCard; a deleted post burns to nothing over the next one) ----
   const postFace = useRef<ViewRef>(null);
   const [reveal, setReveal] = useState<{ image: SkImage; mode: RevealMode; key: number } | null>(null);
   const revealKey = useRef(0);
   // a reveal belongs to its post: moving on ends it
   useEffect(() => setReveal(null), [night.index]);
-  const applyObjectNow = async (i: number) => {
+  // deleted: the post burns away over the next one, already there
+  const [burnt, setBurnt] = useState<{ image: SkImage; key: number } | null>(null);
+  const applyObjectNow = async (i: number): Promise<boolean> => {
     const o = OBJECT_MAP[(save.objects ?? [])[i]];
-    const mode = o && o.gives.kind !== 'delete' ? revealFor(o.gives.kind) : null;
+    const mode = o ? revealFor(o.gives.kind) : null;
     const image = REVEAL && mode && !objectWhys[o.id] ? await snapshot(postFace) : null;
     // the snapshot goes on top first (it looks the same as now), then the change happens under it
-    if (image && mode) setReveal({ image, mode, key: ++revealKey.current });
-    if (!A().applyObject(i)) setReveal(null);
+    const key = ++revealKey.current;
+    const gone = o?.gives.kind === 'delete';
+    if (image && gone) setBurnt({ image, key });
+    else if (image && mode) setReveal({ image, mode, key });
+    const ok = A().applyObject(i);
+    if (!ok) (setReveal(null), setBurnt(null));
+    // (the next post is on screen: the feed is there at once)
+    else if (gone) scroll.setValue(base());
+    return ok;
   };
 
   const hand = () => <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} last={lastHand} />;
@@ -616,6 +647,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             onLike={postActions.like}
             onSave={postActions.save}
             saveAt={saveAt}
+            feedAt={feedAt}
             saved={role === 'current' && night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
             handSlot={role === 'current' ? hand : undefined}
             onOptions={postActions.options}
@@ -652,6 +684,11 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
               <PostCard post={flight.post} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} onSave={postActions.save} handSlot={hand} onOptions={postActions.options} onFeed={postActions.feed} info={noInfo} feedCount={feedCount} />
             </Animated.View>
           )}
+          {burnt && (
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <RevealLayer key={burnt.key} image={burnt.image} mode="burn" width={W} height={H} duration={900} onDone={() => setBurnt((b) => (b?.key === burnt.key ? null : b))} />
+            </View>
+          )}
           {/* Your eyes, not the phone: only while the phone is your whole view */}
           {phase === 'playing' && !night.ended && (
             <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
@@ -659,14 +696,15 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <Hud
             night={night}
             skips={skips}
+            tries={tries}
             friends={save.friends}
-            grown={grown}
+            grown={grownShown.current}
             objects={save.objects ?? []}
             friendSlots={ctx.b.friends.slots}
             objectSlots={ctx.b.objects.slots}
             friendsOff={friendsOff(ctx, night)}
             objectWhy={(id) => objectWhys[id] ?? null}
-            onUseObject={(i) => void applyObjectNow(i)}
+            onUseObject={applyObjectNow}
             objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], ctx.b)}
             clout={save.clout}
             topInset={insets.top}

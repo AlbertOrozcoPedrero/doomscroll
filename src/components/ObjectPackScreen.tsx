@@ -36,14 +36,17 @@ import { runBalance } from '../game/locations';
 import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { useResult } from '../game/objectUse';
-import { HAND_IDS, HAND_NAMES, HandId, withHandLevels } from '../game/hands';
+import { HAND_IDS } from '../game/hands';
 import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { ItemTip } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
-import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
+import { RARITY } from '../theme';
+import { playFx, rectOf, Spot, useFx } from '../state/fx';
+import { PACK_OPEN_MS } from './FxLayer';
+import { HandLevel, HandLevelList } from './HandLevels';
 import { C, GRADIENT, ShopBar } from './FriendShop';
-import { ItemPic } from './ItemPic';
+import { ItemPic, STORE_PIC } from './ItemPic';
 import { ZONE_H, zoneStyles } from './LoadoutBar';
 import { PackObject } from './PackObject';
 import { PICS } from './postArt.generated';
@@ -115,20 +118,36 @@ function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, re
   );
 }
 
-/** Your kinds of hand: the level of each, and what it starts with (an Algorithm pack: in the posts' place). `up`: the one picked */
-function HandLevels({ save, up }: { save: SaveData; up: HandId | null }) {
-  const b = withHandLevels(runBalance(save), save.handLevels);
+/** A post's copy: out from behind it to one `side`, and down into your feed */
+function Copy({ card, width, height, side, k, onDone }: { card: DeckCard; width: number; height: number; side: 1 | -1; k: number; onDone?: () => void }) {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.sequence([
+      Animated.delay(k * 140),
+      Animated.timing(t, { toValue: 1, duration: 380, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
+      Animated.delay(650),
+      Animated.timing(t, { toValue: 2, duration: 420, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+    ]);
+    a.start(({ finished }) => finished && onDone?.());
+    return () => a.stop();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const out = side * (width * 0.62 + k * 14);
   return (
-    <View style={styles.levels} testID="hand-levels">
-      {[...HAND_IDS].reverse().map((id) => (
-        <View key={id} style={[styles.level, up === id && styles.levelUp]} testID={`hand-level-${id}`}>
-          <Text style={styles.levelName}>{HAND_NAMES[id]}</Text>
-          <Text style={styles.levelNo}>Lvl {(save.handLevels?.[id] ?? 0) + 1}</Text>
-          <Text style={[styles.levelNum, { backgroundColor: SCORE_BLUE }]}>{b.hand.dopamine[id]}</Text>
-          <Text style={[styles.levelNum, { backgroundColor: SCORE_RED }]}>×{b.hand.rush[id]}</Text>
-        </View>
-      ))}
-    </View>
+    <Animated.View
+      pointerEvents="none"
+      testID="pack-copy"
+      style={{
+        position: 'absolute', width, height, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: '#fff',
+        opacity: t.interpolate({ inputRange: [0, 0.1, 1.6, 2], outputRange: [0, 1, 1, 0] }),
+        transform: [
+          { translateX: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, out, out] }) },
+          { translateY: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, -10 + k * 26, 420] }) },
+          { rotate: t.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', `${side * (7 + k * 5)}deg`, `${side * 24}deg`] }) },
+        ],
+      }}
+    >
+      <PostFace card={card} width={width - 4} height={height - 4} radius={10} stroke={6} iconSize={22} />
+    </Animated.View>
   );
 }
 
@@ -192,6 +211,17 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     was.current = null;
   }, [save]);
 
+  // a copied post: its copies slide out from behind it, then go down into your feed
+  const copying = useRef<{ from: string; had: Set<string> } | null>(null);
+  const [copies, setCopies] = useState<{ from: string; cards: DeckCard[] } | null>(null);
+  useEffect(() => {
+    const c = copying.current;
+    const cards = c && (save.deck ?? []).filter((x) => !c.had.has(x.id));
+    if (!c || !cards?.length) return;
+    copying.current = null;
+    setCopies({ from: c.from, cards });
+  }, [save]);
+
   // sizes: 3 objects in a row, or 5 smaller ones
   // a used object leaves the row (its index in the pack stays its id)
   const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i) && i !== using);
@@ -210,10 +240,12 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   useEffect(() => {
     if (!ANIMATE) return;
     const go = (v: Animated.Value, ms: number) => Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.back(1.1)), useNativeDriver: true });
-    Animated.parallel([
+    // (the packet burns first)
+    const wait = useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
+    Animated.sequence([Animated.delay(wait), Animated.parallel([
       Animated.stagger(90, objIn.map((v) => go(v, 420))),
       Animated.sequence([Animated.delay(250), Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460)))]),
-    ]).start();
+    ])]).start();
   }, [objIn, postIn]);
   const fromRight = (v: Animated.Value) => ({ opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] });
   const fromBottom = (v: Animated.Value | undefined) =>
@@ -230,9 +262,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     setTip(null);
     setOverUse(isOverUse(dy));
   };
-  const dropObject = (dy: number | null) => {
+  const dropObject = (dy: number | null, dx = 0) => {
     setOverUse(false);
-    if (dy !== null && isOverUse(dy)) use();
+    if (dy !== null && isOverUse(dy)) use({ dx, dy });
   };
   const pickObject = (i: number) => {
     if (busy || done || pack.used.includes(i)) return;
@@ -259,6 +291,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     const finish = () => setAnim(null);
     setResult(null);
     if (needsNoPost(x.gives)) was.current = x.gives.kind === 'run' && ownIndex !== undefined ? { ...save, objects: (save.objects ?? []).filter((_, i) => i !== ownIndex) } : save;
+    if (ANIMATE && x.gives.kind === 'copy') copying.current = { from: ids[0], had: new Set((save.deck ?? []).map((c) => c.id)) };
     // (nothing to see on the posts)
     if (!ANIMATE || needsNoPost(x.gives) || x.gives.kind === 'copy' || x.gives.kind === 'bonus') {
       apply();
@@ -296,21 +329,30 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       setAnim(null);
     }
   };
-  const use = () => {
-    if (busy || done || why || picked === null || !o) return;
-    setUsing(picked);
-    revealed.current = 0;
+  /** it flies to the centre first (`d`: dropped that far from its place), and works when it shakes */
+  const use = (d?: { dx: number; dy: number }) => {
+    if (busy || done || why || picked === null || !o || using !== null) return;
     const k = picked;
     const ids = sel;
-    void play(ids, o, () => {
-      onUse(k, ids);
-      setUsing(null);
+    const from = rectOf(cardRef(k)).then((r): Spot | null => r && { x: r.x + r.w / 2 + (d?.dx ?? 0), y: r.y + r.h / 2 + (d?.dy ?? 0), size: d ? STORE_PIC : big ? 56 : 40 });
+    setTip(null);
+    const act = () => {
+      revealed.current = 0;
+      void play(ids, o, () => {
+        onUse(k, ids);
+        setUsing(null);
+      });
+    };
+    if (!useFx.getState().on) return act();
+    void from.then((at) => {
+      setUsing(k);
+      playFx({ kind: 'use', id: o.id, from: at, act });
     });
   };
   /** one of your own objects (from your bar's tooltip), on the posts picked: the pack's picks stay */
   const useOwned = (i: number) => {
     const x = OBJECT_MAP[(save.objects ?? [])[i]];
-    if (busy || !x || applyOwnedWhy(save, i, sel)) return;
+    if (busy || !x || applyOwnedWhy(save, i, sel)) return false;
     revealed.current = 0;
     const ids = sel;
     void play(ids, x, () => onUseOwned(i, ids), i);
@@ -402,7 +444,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           </LinearGradient>
         </Pressable>
       ) : (
-        <Pressable onPress={use} disabled={!!why} style={[zoneStyles.zone, zoneStyles.use, styles.useZone, overUse && !why && zoneStyles.useOver]} testID="pack-use" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!why }}>
+        <Pressable onPress={() => use()} disabled={!!why} style={[zoneStyles.zone, zoneStyles.use, styles.useZone, overUse && !why && zoneStyles.useOver]} testID="pack-use" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!why }}>
           <Text style={zoneStyles.zoneText} numberOfLines={1}>{label}</Text>
         </Pressable>
       )}
@@ -415,10 +457,17 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
       {/* the posts drawn from your feed */}
       <Text style={styles.section}>{hands ? 'Your hands' : 'From your feed'}</Text>
-      {hands && <HandLevels save={save} up={o?.gives.kind === 'level' && o.gives.id !== 'two' && o.gives.id !== 'all' ? o.gives.id : null} />}
+      {hands && (
+        <HandLevelList>
+          {[...HAND_IDS].reverse().map((id) => (
+            <HandLevel key={id} save={save} id={id} up={o?.gives.kind === 'level' && o.gives.id === id} />
+          ))}
+        </HandLevelList>
+      )}
       <View style={styles.grid}>
-        {grid.map((c) => (
-          <Animated.View key={c.id} style={fromBottom(postIn.get(c.id))}>
+        {grid.map((c, at) => (
+          <Animated.View key={c.id} style={[fromBottom(postIn.get(c.id)), copies?.from === c.id && { zIndex: 3 }]}>
+          {copies?.from === c.id && copies.cards.map((x, k) => <Copy key={x.id} card={x} width={postW} height={postH} side={at % 3 === 2 || (at % 3 === 1 && k === 1) ? -1 : 1} k={k} onDone={k === copies.cards.length - 1 ? () => setCopies(null) : undefined} />)}
           <PackPost
             card={c}
             width={postW}
@@ -460,12 +509,6 @@ const styles = StyleSheet.create({
   objName: { color: '#fff', fontFamily: FONT.black, fontSize: 12, textAlign: 'center' },
   objLimit: { fontFamily: FONT.black, fontSize: 12 },
 
-  levels: { gap: 6 },
-  level: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, borderRadius: 12, borderWidth: 2, borderColor: 'transparent', backgroundColor: C.card, paddingHorizontal: 14 },
-  levelUp: { borderColor: PINK },
-  levelName: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 15 },
-  levelNo: { color: C.gold, fontFamily: FONT.black, fontSize: 13, marginRight: 6 },
-  levelNum: { minWidth: 46, borderRadius: 8, paddingVertical: 4, color: '#fff', fontFamily: FONT.black, fontSize: 14, textAlign: 'center', overflow: 'hidden' },
   section: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   post: { borderRadius: 12 },

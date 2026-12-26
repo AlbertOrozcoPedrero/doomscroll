@@ -25,6 +25,8 @@ import { shopStage } from '../game/friendShop';
 import { moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
+import { packKind, packSize } from '../game/objectPack';
+import { playFx } from '../state/fx';
 
 
 interface Props {
@@ -110,7 +112,13 @@ export function HomeScreen({ save, onStart }: Props) {
         onNewSet={() => run().newFriendSet()}
         onBuyObject={(id) => run().buyObject(id)}
         onSellObject={(i) => run().sellObject(i)}
-        onBuyPack={(id) => run().buyObjectPack(id)}
+        onBuyPack={(id, at) => {
+          run().buyObjectPack(id);
+          const p = useRunStore.getState().save?.objectPack;
+          if (!p) return;
+          const s = packSize(p.size, runBalance(save));
+          playFx({ kind: 'pack', pack: packKind(p), count: `${s.picks}/${s.objects}`, from: at });
+        }}
         onBuyVoucher={(id) => run().buyVoucher(id)}
         onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
         onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}

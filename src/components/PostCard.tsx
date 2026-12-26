@@ -48,6 +48,8 @@ interface Props {
   onSave?: () => void;
   /** where the save button's icon is on the card (kept here): saved posts fly into it and out of it */
   saveAt?: React.RefObject<{ x: number; y: number }>;
+  /** and where the feed button's is */
+  feedAt?: React.RefObject<{ x: number; y: number }>;
   /** Your saved posts, in a popover when the save button is held (none saved: undefined). `close` closes it */
   saved?: (close: () => void) => React.ReactNode;
   /** Bento layout: the 'what's active' button under the Seen box (only on the post on screen) */
@@ -201,9 +203,10 @@ function PostCardBase(p: Props) {
 
   // the save button held: your saved posts, in a popover over it
   const saveRef = useRef<ViewRef>(null);
-  const saveY = useRef<{ rail?: number; button?: number }>({});
-  const saveMoved = (y: { rail?: number; button?: number }) => {
-    const { rail, button } = Object.assign(saveY.current, y);
+  const saveY = useRef<{ rail?: number; button?: number; feed?: number }>({});
+  const saveMoved = (y: { rail?: number; button?: number; feed?: number }) => {
+    const { rail, button, feed } = Object.assign(saveY.current, y);
+    if (p.feedAt && rail !== undefined && feed !== undefined) p.feedAt.current = { x: width - 8 - RAIL_W / 2, y: rail + feed + 15 };
     // (15: half the icon)
     if (p.saveAt && rail !== undefined && button !== undefined) p.saveAt.current = { x: width - 8 - RAIL_W / 2, y: rail + button + 15 };
   };
@@ -447,14 +450,14 @@ function PostCardBase(p: Props) {
             <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
           </View>
         )}
-        {p.onFeed && <RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
+        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
           // posts left, a thin slash, the total a bit smaller
           <>
             {p.feedCount.left}
             <Text style={styles.feedSlash}>/</Text>
             <Text style={styles.feedTotal}>{p.feedCount.total}</Text>
           </>
-        ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" />}
+        ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
         {!promo && p.info && (
           <View ref={infoRef} collapsable={false}>
             <RailButton icon="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />

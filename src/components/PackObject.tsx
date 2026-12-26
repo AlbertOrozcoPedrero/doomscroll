@@ -19,7 +19,7 @@ export function PackObject({ id, width, height, picSize, enabled, onHold, onDrop
   /** in your hand, this far down from its place */
   onHold: (dy: number) => void;
   /** let go there (null: the finger was taken away from it) */
-  onDrop: (dy: number | null) => void;
+  onDrop: (dy: number | null, dx?: number) => void;
   testID?: string;
   children: ReactNode;
 }) {
@@ -35,11 +35,11 @@ export function PackObject({ id, width, height, picSize, enabled, onHold, onDrop
   const pan = useRef(
     (() => {
       let holding = false;
-      const drop = (dy: number | null) => {
+      const drop = (dy: number | null, dx = 0) => {
         if (!holding) return;
         holding = false;
         setLifted(false);
-        cb.current.onDrop(dy);
+        cb.current.onDrop(dy, dx);
       };
       return PanResponder.create({
         // (the card inside gets the touch first, so a tap is its; once it moves, it's a drag, and nothing else gets to steal the finger)
@@ -54,7 +54,7 @@ export function PackObject({ id, width, height, picSize, enabled, onHold, onDrop
           at.setValue({ x: g.dx, y: g.dy });
           cb.current.onHold(g.dy);
         },
-        onPanResponderRelease: (_e, g) => drop(g.dy),
+        onPanResponderRelease: (_e, g) => drop(g.dy, g.dx),
         onPanResponderTerminate: () => drop(null),
       });
     })(),

@@ -175,7 +175,7 @@ describe('saves and skips on screen', () => {
     expect(screen.getByTestId('saved-0')).toBeTruthy();
   });
 
-  it('a post you had already liked stays behind the one you bring back', async () => {
+  it('a post you had already liked comes after the one you bring back too', async () => {
     const save_ = makeSave();
     const store = fresh(save_);
     await show(save_, store);
@@ -191,7 +191,7 @@ describe('saves and skips on screen', () => {
     await tick(800);
     const n = store.getState().night;
     expect(onScreen(store)).toBe('p1');
-    expect(n.posts[n.index - 1].id).toBe('on');
+    expect(n.posts[n.index + 1].id).toBe('on');
   });
 
   it('under the heart: the likes left tonight, one less with each like', async () => {

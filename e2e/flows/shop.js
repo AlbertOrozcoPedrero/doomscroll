@@ -43,12 +43,14 @@ module.exports = {
     await p.waitFor('friend-shop');
     await page.waitForTimeout(600);
     await shot(p, '00-friends');
-    // (both suggestions can be objects: refresh until a friend shows)
+    // (both suggestions can be objects: refresh until a friend shows; the new ones slide in first)
     const findAdd = () => page.evaluate(() => document.querySelector('[data-testid^="add-"]')?.getAttribute('data-testid'));
-    for (let i = 0; i < 4 && !(await findAdd()); i++) { await p.tap('new-set'); await page.waitForTimeout(200); }
+    for (let i = 0; i < 4 && !(await findAdd()); i++) { await p.tap('new-set'); await page.waitForTimeout(1200); }
     const firstAdd = await findAdd();
     const before = (await stored(p)).friends.length;
     await p.tap(firstAdd);
+    // (the save is written just after)
+    await page.waitForTimeout(200);
     check('Friends: ADD puts the friend in your bar', (await stored(p)).friends.length === before + 1);
     check('Friends: straight on to the night, no message', /Night/.test(await p.text('to-shop')) && !(await p.has('gift-badge')));
     // the old grid (packs, boosts) isn't reachable in the game any more; its code is still tested from here,

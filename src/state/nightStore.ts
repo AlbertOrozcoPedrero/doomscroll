@@ -29,7 +29,7 @@ import {
   applyObject,
   applyObjectWhy,
 } from '../game/engine';
-import { addObject, OBJECT_MAP, objectForSkip, objectLabel, removeObject } from '../game/objects';
+import { addObject, OBJECT_MAP, objectForSkip, removeObject } from '../game/objects';
 import { runUse, runUseWhy, useResult } from '../game/objectUse';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
@@ -42,7 +42,13 @@ export type NightOverlay = null | 'options' | 'feed' | 'exitAsk' | 'ad' | 'look'
 
 export type HapticKind = 'select' | 'light' | 'medium' | 'heavy' | 'success' | 'warning' | 'error';
 /** float: "+N 🧠" (with an icon label), or `text` instead of the number ("+3 👑") */
-export type Fx = { type: 'float'; amount: number; label?: string; text?: string } | { type: 'haptic'; kind: HapticKind };
+export type Fx =
+  | { type: 'float'; amount: number; label?: string; text?: string }
+  /** an object joined your bar, at this place */
+  | { type: 'object'; id: string; i: number }
+  /** hands levelled up */
+  | { type: 'levels'; before: SaveData; after: SaveData }
+  | { type: 'haptic'; kind: HapticKind };
 
 export interface NightDeps {
   fx?: (e: Fx) => void;
@@ -274,8 +280,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         // scrolled past a #duet: a random object
         const got = objectForSkip(get().save, r[1].posts[before.index], r[1].seed, get().ctx.b);
         if (got) {
+          const i = (get().save.objects ?? []).length;
           editSave((sv) => addObject(sv, got, get().ctx.b));
-          fx({ type: 'float', amount: 0, text: `${OBJECT_MAP[got].emoji} ${objectLabel(OBJECT_MAP[got])}` });
+          fx({ type: 'object', id: got, i });
         }
         const pb = get().ctx.b.playables;
         const fast = arrivedAt > 0 && t - arrivedAt < pb.fastSwipeMs;
@@ -326,8 +333,10 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           // it works on your run, not on the post
           if (runUseWhy(s.save, g, true)) return false;
           const without = removeObject(s.save, index);
-          const got = useResult(without, runUse(without, g, 'night', s.night.index, id));
+          const after = runUse(without, g, 'night', s.night.index, id);
+          const got = g.kind === 'level' ? null : useResult(without, after);
           editSave((sv) => runUse(removeObject(sv, index), g, 'night', s.night.index, id));
+          if (g.kind === 'level') fx({ type: 'levels', before: without, after });
           if (got) fx({ type: 'float', amount: 0, text: got });
           fx({ type: 'haptic', kind: 'success' });
           return true;
@@ -338,6 +347,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         // what the post's Seen changed by (it only floats when a Seen pays right away: a negative one)
         if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
         fx({ type: 'haptic', kind: 'success' });
+        // (deleted: the next post is on screen now)
+        if (r[1].index !== r[0].index) get().maybeStartEvent();
         return true;
       },
       open: (o) => {

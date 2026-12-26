@@ -5,6 +5,7 @@ import { RichText } from '../components/Chips';
 import { FONT, OutlinedText } from '../components/AnimeText';
 import { Chibi } from '../components/Character';
 import { Backdrop, S, sticker, StickerButton } from '../components/Sticker';
+import { Confetti, DropIn, Shaken, Slam, useVerdict } from '../components/Verdict';
 import { characterOf } from '../game/characters';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOSS_MAP } from '../game/bosses';
@@ -38,6 +39,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   const over = !result.passed;
   const won = save.runWon && result.passed;
   const insets = useSafeAreaInsets();
+  const v = useVerdict();
   const how = result.reason === 'asleep' ? 'you fell asleep' : result.reason === 'target' ? 'target reached' : 'out of hands';
   const ends = result.endBonus ?? [];
   const endSum = ends.reduce((a, e) => a + e.amount, 0);
@@ -49,11 +51,11 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
     return (
       <View style={[styles.root, styles.overWrap, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} testID="game-over">
         <Backdrop colors={OVER} />
-        <View style={styles.overCenter}>
-          <OutlinedText style={styles.overTitle} stroke={4}>Game over</OutlinedText>
+        <Shaken v={v} style={styles.overCenter}>
+          <Slam v={v}><OutlinedText style={styles.overTitle} stroke={4}>Game over</OutlinedText></Slam>
           <OutlinedText style={styles.overSub} testID="summary-total">{`Night ${result.day} · ${how}`}</OutlinedText>
-          <Chibi id={characterOf(save).id} mood="bust" height={280} style={{ marginTop: 28 }} />
-        </View>
+          <DropIn v={v}><Chibi id={characterOf(save).id} mood="bust" height={280} style={{ marginTop: 28 }} /></DropIn>
+        </Shaken>
         <View style={styles.overButtons}>
           <StickerButton label="New run" onPress={onNewRun} testID="new-run" />
           <StickerButton kind="dark" label="Main menu" onPress={onMenu} testID="summary-menu" />
@@ -65,9 +67,19 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
   return (
     <View style={styles.root}>
     <Backdrop />
+    <Shaken v={v} style={{ flex: 1 }}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 140 }]}>
-      <IconText style={styles.sun}>{won ? '🏆' : over ? '💀' : '☀️'}</IconText>
-      <OutlinedText style={styles.title}>{won ? `You survived ${runBalance(save).run.weeks} weeks!` : over ? 'Game over' : 'Good morning'}</OutlinedText>
+      {won ? (
+        <>
+          <DropIn v={v}><Chibi id={characterOf(save).id} mood="jackpot" height={210} style={{ alignSelf: 'center', marginBottom: 8 }} /></DropIn>
+          <Slam v={v}><OutlinedText style={styles.title}>{`You survived ${runBalance(save).run.weeks} weeks!`}</OutlinedText></Slam>
+        </>
+      ) : (
+        <>
+          <IconText style={styles.sun}>☀️</IconText>
+          <OutlinedText style={styles.title}>Good morning</OutlinedText>
+        </>
+      )}
       <Text style={styles.subtitle}>
         Night {result.day} · {how}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
@@ -151,6 +163,8 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       )}
 
     </ScrollView>
+    </Shaken>
+    {won && <Confetti />}
       {/* Buttons float in a bar at the bottom, always visible */}
       <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
         {won ? (

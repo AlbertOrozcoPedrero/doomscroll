@@ -3,13 +3,13 @@ import { makeSave } from '../../../test/fixtures';
 import { ART_IDS } from '../artIds.generated';
 import { BASE } from '../balance';
 import { startingDeck } from '../deck';
-import { applyObject, applyObjectWhy, ctxFromSave, finishNight, nextPost, startNight } from '../engine';
+import { applyObject, applyObjectWhy, Ctx, ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../engine';
 import { newFriendSet } from '../friendShop';
 import { applyOwned, applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, packPosts, picksLeft, rollObjectPack } from '../objectPack';
 import { OBJECT_MAP, OBJECTS } from '../objects';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
-import { DeckCard, ObjectPackKind, ObjectPackSize, SaveData } from '../types';
+import { DeckCard, NightState, ObjectPackKind, ObjectPackSize, SaveData } from '../types';
 
 const deck = startingDeck(7);
 const morning = (o: Partial<SaveData> = {}) => ensureShop(makeSave({ day: 3, clout: 50, deck, ...o }));
@@ -188,8 +188,8 @@ describe('using a pack', () => {
   });
 });
 
-describe('make.delete at night: only the post on screen, gone after tonight', () => {
-  it('marks the post on screen; the feed loses it when the night ends', () => {
+describe('make.delete at night: only the post on screen, gone at once', () => {
+  it('on to the next post, for free; the feed loses it when the night ends', () => {
     const save = makeSave({ deck, objects: ['make.delete'] });
     const ctx = ctxFromSave(save);
     let n = startNight(save, 42, ctx);
@@ -198,10 +198,10 @@ describe('make.delete at night: only the post on screen, gone after tonight', ()
     expect(applyObjectWhy(ctx, n, 'make.delete')).toBeNull();
     const after = applyObject(ctx, n, 'make.delete');
     expect(after.deleted).toEqual([post.card]);
-    // nothing else changes tonight: the score and the posts are as they were
+    expect([after.index, after.seenCount, after.sleepiness, after.skipped]).toEqual([n.index + 1, n.seenCount + 1, n.sleepiness, n.skipped]);
+    expect(after.posts[after.index].id).toBe(n.posts[n.index + 1].id);
+    expect(after.posts[after.index + 1]).toBeDefined();
     expect(after.earned).toBe(n.earned);
-    expect(after.posts).toBe(n.posts);
-    expect(applyObjectWhy(ctx, after, 'make.delete')).toBe('Deleted already');
     const r = finishNight(ctx, { ...after, ended: 'asleep' });
     expect(r.deck).toHaveLength(deck.length - 1);
     expect(r.deck!.some((c) => c.id === post.card)).toBe(false);
@@ -279,5 +279,57 @@ describe('the kinds of pack', () => {
       expect([o.id, applyPackWhy(s, 0, pick)]).toEqual([o.id, null]);
       expect(applyPack(s, 0, pick)).not.toBe(s);
     }
+  });
+});
+
+describe('a copy at night: the very next post, and in your feed for good', () => {
+  const start = (objects: string[]) => {
+    const save = makeSave({ deck, objects });
+    const ctx = ctxFromSave(save);
+    const good = (n: NightState) => n.posts[n.index].type !== 'ads';
+    let n = nextPost(ctx, { ...startNight(save, 42, ctx), sleepiness: 0 });
+    while (!good(n)) n = nextPost(ctx, { ...n, sleepiness: 0 });
+    return { ctx, n };
+  };
+  const on = (n: NightState) => n.posts[n.index];
+  const walk = (ctx: Ctx, n: NightState, k: number) => Array.from({ length: k }, () => on((n = nextPost(ctx, { ...n, sleepiness: 0, rageUntil: undefined, exLikes: 0 }))).card);
+
+  it.each([['copy.1', 1], ['copy.2', 2]] as const)('%s: %d of the same category, with their own cards and pictures; then the feed goes on as it was', (id, k) => {
+    const { ctx, n } = start([id]);
+    const after = applyObject(ctx, n, id);
+    expect(on(after)).toEqual(on(n));
+    const copies = after.posts.slice(n.index + 1, n.index + 1 + k);
+    expect(copies.map((p) => [p.type, !!p.seen, !!p.liked])).toEqual(Array(k).fill([on(n).type, false, false]));
+    expect(new Set([on(n), ...copies].map((p) => p.pic)).size).toBe(k + 1);
+    expect(new Set(after.posts.map((p) => p.id)).size).toBe(after.posts.length);
+    expect(after.posts.every((p, i) => p.index === i)).toBe(true);
+    expect(walk(ctx, after, 60)).toEqual([...copies.map((p) => p.card), ...walk(ctx, n, 60 - k)]);
+    const liked = likeCurrent(nextPost(ctx, likeCurrent(after, ctx)), ctx);
+    expect(liked.pot!.posts).toHaveLength((n.pot?.posts.length ?? 0) + 2);
+    const r = finishNight(ctx, { ...liked, ended: 'asleep' });
+    expect(r.deck!.filter((c) => copies.some((p) => p.card === c.id))).toHaveLength(k);
+  });
+
+  it('objects work on a copy too, and it keeps what they gave', () => {
+    const { ctx, n } = start(['copy.1']);
+    let c = nextPost(ctx, applyObject(ctx, n, 'copy.1'));
+    const id = on(c).card!;
+    const feed = c.posts.length;
+    c = applyObject(ctx, applyObject(ctx, c, 'make.viral'), 'glow.up');
+    expect([on(c).card, on(c).rarity, on(c).viewReward]).toEqual([id, 'viral', on(n).viewReward + ctx.b.objects.bonus]);
+    const type = on(c).type === 'food' ? 'pets' : 'food';
+    c = applyObject(ctx, c, `make.${type}`);
+    expect([on(c).card, on(c).type]).toEqual([id, type]);
+    expect(c.posts.length).toBeGreaterThanOrEqual(feed);
+    expect(c.deck).toHaveLength(deck.length);
+    const twice = applyObject(ctx, c, 'copy.1');
+    expect(twice.posts[twice.index + 1]).toMatchObject({ type, rarity: 'viral' });
+    const kept = finishNight(ctx, { ...twice, ended: 'asleep' }).deck!;
+    expect(kept.find((x) => x.id === id)).toMatchObject({ type, rarity: 'viral', bonus: ctx.b.objects.bonus + ctx.b.objects.typeBonus });
+    expect(kept).toHaveLength(deck.length + 2);
+    // deleted: gone, and never in your feed
+    const gone = applyObject(ctx, c, 'make.delete');
+    expect(gone.index).toBe(c.index + 1);
+    expect(finishNight(ctx, { ...gone, ended: 'asleep' }).deck).toHaveLength(deck.length);
   });
 });

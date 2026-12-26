@@ -11,7 +11,7 @@
  * Names: like friends, each object has an internal alias that says what it does (`make.viral`: the post becomes
  * Viral). The alias is its id and, until it gets a real product name (`name`), what the UI shows.
  *
- * `make.delete` takes the post out of your feed (its deck card): at night after tonight, in a pack at once.
+ * `make.delete` takes the post out of your feed (its deck card): at once, and at night the next post comes without using a skip.
  *
  * Not every object gives a post something: some work on your run (a level for a kind of hand, clout, a friend: `run`),
  * some on a whole pack (`pack`). objectUse.ts is what they do. `only`: found in that kind of pack, never in the shop's row
@@ -43,7 +43,7 @@ export type ObjectGives =
   | { kind: 'delete' }
   /** the post gives more dopamine for the rest of the run (balance objects.bonus) */
   | { kind: 'bonus' }
-  /** copies of the post join your feed (at night: after tonight) */
+  /** copies of the post join your feed (at night: they come next too) */
   | { kind: 'copy'; id: 1 | 2 }
   /** a level for a kind of hand (two: 2 random kinds · all: every kind) */
   | { kind: 'level'; id: HandId | 'two' | 'all' }
@@ -196,11 +196,11 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
     case 'type':
       return `The post on screen and the next ${b.objects.maxPosts.type - 1} good ones become ${givesText(o.gives)} posts${b.objects.typeBonus ? ` and give +${b.objects.typeBonus} dopamine` : ''}`;
     case 'delete':
-      return 'The post on screen leaves your feed after tonight';
+      return 'The post on screen leaves your feed for good, without using a skip';
     case 'bonus':
       return `The post on screen gives +${b.objects.bonus} dopamine for the rest of the run`;
     case 'copy':
-      return o.gives.id === 1 ? 'A copy of the post on screen joins your feed after tonight' : `${o.gives.id} copies of the post on screen join your feed after tonight`;
+      return o.gives.id === 1 ? 'A copy of the post on screen comes next, and stays in your feed' : `${o.gives.id} copies of the post on screen come next, and stay in your feed`;
     default:
       return runText(o.gives, b) ?? '';
   }

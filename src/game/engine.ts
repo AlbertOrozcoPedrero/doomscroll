@@ -11,7 +11,7 @@ import { LOCATION_EVENT_MAP, rollLocationEvent } from './locationEvents';
 import { channelsOfType, KINDS, makeCaption, tagsForType, TYPE_MAP, TYPES } from './content';
 import { sleepMultiplier } from './economy';
 import { Action, applyActions, describeAction, applyRunDelta, catLevel, dispatch } from './events';
-import { BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, postIs, SEALS, isTonightBad, tonightBad } from './deck';
+import { ADDED_SLOT, BAD_COLORS, BAD_POSTS, BadKind, badOf, deckCardAt, deckPosition, filterLabel, FILTERS, isWild, postIs, SEALS, isTonightBad, tonightBad } from './deck';
 import { rollGiftPack } from './shop';
 import { ChainPost, handCats, handFull, HandId, HandScore, potAdd, scorePot, withHandLevels } from './hands';
 import { retriggerOps, runStages, ScoreOp, streakOps } from './scoring';
@@ -558,13 +558,12 @@ export function applyObjectWhy(_ctx: Ctx, night: NightState, objectId: string): 
   if (!isInteractive(post) && o.gives.kind !== 'delete') return o.gives.kind === 'type' ? 'Not on a bad post' : 'Not on this post';
   if (postHas(o.gives, post)) return 'It has that already';
   if (o.gives.kind === 'delete') {
-    // (it leaves after tonight: no score changes)
     if (!post.card || !night.deck) return 'Not on this post';
     if (night.deleted?.includes(post.card)) return 'Deleted already';
     if (night.deck.length - (night.deleted?.length ?? 0) <= 1) return 'Your feed needs a post';
     return null;
   }
-  // (the copy joins after tonight; the post itself stays as it is)
+  // (the copy comes next; the post itself stays as it is)
   if (o.gives.kind === 'copy') return post.card && night.deck ? null : 'Not on this post';
   if (o.gives.kind === 'bonus' && !post.card) return 'Not on this post';
   // a new category: the post is dealt again from its deck card (a night without a deck has none)
@@ -580,33 +579,45 @@ const setPost = (n: NightState, post: Post): NightState => ({
   ...(n.saved ? { saved: n.saved.map((p) => (p.id === post.id ? post : p)) } : {}),
 });
 
+/** Tonight's cards: the deck, then the ones objects made; and the night with them changed (the same ones, in the same order) */
+const cardsOf = (n: NightState): DeckCard[] | undefined => n.deck && [...n.deck, ...(n.added ?? [])];
+const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
+  cards && n.deck ? { ...n, deck: cards.slice(0, n.deck.length), ...(n.added ? { added: cards.slice(n.deck.length) } : {}) } : n;
+
 /**
  * Use an object on the post on screen: it gets the object's rarity, hashtag, filter or category (its deck card too,
  * so it keeps it), and what it gives is worked out again. The caller takes the object out of your bar. Unchanged if it
- * can't be used. If this is its first layer, the post keeps the picture it's showing for the rest of the run.
+ * can't be used. Delete goes on to the next post, for free; a copy is put in right after this one. If this is its first layer, the post keeps the picture it's showing for the rest of the run.
  */
 export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
   const o = OBJECT_MAP[objectId];
   if (o.gives.kind === 'delete') {
     const post = night.posts[night.index];
-    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${post.emoji} leaves your feed after tonight`, at: night.seenCount };
-    return { ...night, deleted: [...(night.deleted ?? []), post.card!], eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
+    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${post.emoji} left your feed`, at: night.seenCount };
+    // (a saved one is no longer saved)
+    const saved = night.saved?.some((p) => p.id === post.id) ? { saved: night.saved.filter((p) => p.id !== post.id) } : {};
+    return seePost(ctx, { ...night, ...saved, deleted: [...(night.deleted ?? []), post.card!], eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) }, night.index + 1);
   }
   const was = night.posts[night.index];
   if (needsNoPost(o.gives)) return night;
   if (o.gives.kind === 'copy') {
-    const card = night.deck!.find((c) => c.id === was.card);
+    const cards = cardsOf(night)!;
+    const card = cards.find((c) => c.id === was.card);
     if (!card) return night;
-    const added = [...(night.added ?? [])];
-    for (let k = 0; k < o.gives.id; k++) added.push(copyCard(night.deck!, card, added));
-    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${o.gives.id === 1 ? 'a copy' : `${o.gives.id} copies`} of ${was.emoji} ${o.gives.id === 1 ? 'joins' : 'join'} your feed after tonight`, at: night.seenCount };
-    return { ...night, added, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
+    const before = night.added?.length ?? 0;
+    const more: DeckCard[] = [];
+    for (let k = 0; k < o.gives.id; k++) more.push(copyCard(cards, card, more));
+    // (each gets a picture of its own)
+    let n: NightState = { ...night, added: restickDeck(cards, [...cards, ...more], night.art ?? planNightArt(night.seed)).slice(night.deck!.length) };
+    more.forEach((_, k) => (n = insertPost(ctx, n, feedPost(ctx, n, n.index + 1 + k, ADDED_SLOT + before + k), n.index + 1 + k)));
+    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${o.gives.id === 1 ? 'a copy' : `${o.gives.id} copies`} of ${was.emoji} ${o.gives.id === 1 ? 'comes' : 'come'} next`, at: night.seenCount };
+    return { ...n, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
-  if (o.gives.kind === 'bonus') night = { ...night, deck: night.deck?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)) };
+  if (o.gives.kind === 'bonus') night = withCards(night, cardsOf(night)?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)));
   if (o.gives.kind === 'type') night = typeAhead(ctx, night, o.gives);
   let raw: Post = giveTo(o.gives, was);
-  let deck = night.deck;
+  let deck = cardsOf(night);
   const old = deck?.find((c) => c.id === was.card);
   if (deck && old) {
     const card = keepPic(old, giveCard(o.gives, old, ctx.b), was.pic && girlPic(was.pic));
@@ -614,21 +625,20 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     if (card.type !== old.type) {
       // a new category: it gets a picture of it (postArt.ts restickDeck), and it's dealt again as one of that category
       // (her account, her caption)
-      deck = restickDeck(night.deck!, deck, night.art ?? planNightArt(night.seed));
-      raw = { ...feedPost(ctx, { ...night, deck }, was.index, was.slot), rarity: raw.rarity };
+      deck = restickDeck(cardsOf(night)!, deck, night.art ?? planNightArt(night.seed));
+      raw = { ...feedPost(ctx, withCards(night, deck), was.index, was.slot), rarity: raw.rarity };
     } else if (card.pic !== undefined && was.pic === undefined) raw = withPic(raw, card.pic);
   }
   // what it gives, from its own values (before tonight's effects), as if it had just been seen
   const seenOf = { ...night.typeSeen, [was.type]: Math.max(0, (night.typeSeen[was.type] ?? 0) - 1) };
-  const { viewReward, likeReward, viewSteps, likeSteps } = feedPost(ctx, { ...night, deck }, was.index, was.slot);
+  const { viewReward, likeReward, viewSteps, likeSteps } = feedPost(ctx, withCards(night, deck), was.index, was.slot);
   const fresh: Post = { ...raw, viewReward, likeReward, viewSteps, likeSteps };
   delete fresh.sparkled;
   const v = valuePost(ctx, { ...night, typeSeen: seenOf, activeCombos: [] }, fresh);
   const luck = (v.seen.sparkled?.clout ?? 0) - (was.sparkled?.clout ?? 0);
   const next = setPost(
     {
-      ...night,
-      ...(deck ? { deck } : {}),
+      ...withCards(night, deck),
       typeSeen: { ...seenOf, [v.seen.type]: (seenOf[v.seen.type] ?? 0) + 1 },
       ...(luck ? { filterClout: (night.filterClout ?? 0) + luck } : {}),
     },
@@ -647,12 +657,12 @@ function typeAhead(ctx: Ctx, night: NightState, g: Extract<ObjectGives, { kind: 
     // (made now: the feed is the same whenever it's made)
     while (n.posts.length <= j) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
     const p = n.posts[j];
-    const card = p.seen || p.type === 'ads' ? undefined : n.deck?.find((c) => c.id === p.card);
+    const card = p.seen || p.type === 'ads' ? undefined : cardsOf(n)?.find((c) => c.id === p.card);
     if (!card) continue;
     left--;
-    const before = n.deck!;
+    const before = cardsOf(n)!;
     const deck = restickDeck(before, before.map((c) => (c.id === card.id ? giveCard(g, c, ctx.b) : c)), n.art ?? planNightArt(n.seed));
-    n = { ...n, deck };
+    n = withCards(n, deck);
     n = { ...n, posts: n.posts.map((x, i) => (i === j ? feedPost(ctx, n, x.index, x.slot) : x)) };
   }
   return n;
@@ -861,8 +871,8 @@ const unsave = (n: NightState, post: Post): NightState => {
 };
 
 /**
- * Put a saved post back into the feed: it's on screen now, and the post you were looking at comes right after it (one
- * you had already decided on stays behind).
+ * Put a saved post back into the feed: it's on screen now, and the post you were looking at comes right after it (liked or
+ * bad ones too: they don't count twice; not one you've just saved).
  */
 export function putBack(ctx: Ctx, night: NightState, i: number): NightState {
   const p = night.saved?.[i];
@@ -870,7 +880,8 @@ export function putBack(ctx: Ctx, night: NightState, i: number): NightState {
   const on = current(night);
   if (on.id === p.id) return unsave(night, on);
   const n = { ...night, saved: night.saved!.filter((_, k) => k !== i) };
-  const at = undecided(on) ? n.index : n.index + 1;
+  // (one you've just saved stays behind: it's in your saves, it would come twice)
+  const at = n.saved!.some((x) => x.id === on.id) ? n.index + 1 : n.index;
   return withNext(ctx, { ...insertPost(ctx, n, { ...p, fromSaves: true }, at), index: at });
 }
 

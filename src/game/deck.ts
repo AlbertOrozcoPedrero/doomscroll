@@ -165,8 +165,12 @@ export function deckPosition(n: Partial<Pick<NightState, 'playableSlots'>>, j: n
   return k;
 }
 
+/** Slots from here on are cards objects made tonight (NightState.added, by index): no deal of the deck */
+export const ADDED_SLOT = 100000;
+
 /** The card dealt on feed slot `j` tonight (null: no deck, or the slot is an interruption) */
-export function deckCardAt(n: Pick<NightState, 'seed'> & Partial<Pick<NightState, 'playableSlots' | 'deck'>>, j: number): DeckCard | null {
+export function deckCardAt(n: Pick<NightState, 'seed'> & Partial<Pick<NightState, 'playableSlots' | 'deck' | 'added'>>, j: number): DeckCard | null {
+  if (j >= ADDED_SLOT) return n.added?.[j - ADDED_SLOT] ?? null;
   const deck = n.deck;
   if (!deck?.length || isInterruption(n, j)) return null;
   const k = deckPosition(n, j);
@@ -182,7 +186,7 @@ export function dealtThisPass(n: Pick<NightState, 'seed' | 'index'> & Partial<Pi
   const deck = n.deck;
   if (!deck?.length) return new Set();
   // the furthest slot dealt and seen (posts put back into the feed move the others along: Post.slot says where each came from)
-  const far = (n.posts ?? []).reduce((a, p) => (p.seen && p.slot !== undefined ? Math.max(a, p.slot) : a), -1);
+  const far = (n.posts ?? []).reduce((a, p) => (p.seen && p.slot !== undefined && p.slot < ADDED_SLOT ? Math.max(a, p.slot) : a), -1);
   const dealt = deckPosition(n, (far >= 0 ? far : n.index) + 1);
   if (dealt <= 0) return new Set();
   const loop = Math.floor((dealt - 1) / deck.length);

@@ -8,13 +8,13 @@
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a gold ticket: an
  *    account upgrade and what it does; buy it and the week's second one takes its place), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
- *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay) in one row, then on to the night, full width (with balance
+ *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, then on to the night, full width (with balance
  *    `gift.on`: a new message from the girl of the day, on to the Gift, her chat, and from there to the night)
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
  */
-import { ComponentProps, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
@@ -23,15 +23,17 @@ import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggest
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
 import { OBJECT_MAP, objectLabel, objectSellValue, objectText } from '../game/objects';
-import { SaveData, ShopStage } from '../game/types';
-import { RARITY, short } from '../theme';
+import { ObjectPackKind, SaveData, ShopStage } from '../game/types';
+import { playFx, Rect, Spot, useCloutPlace, useFx } from '../state/fx';
+import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout, UpgradeGlyph } from './Icons';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { ItemTip } from './Tip';
 import { Face } from './GirlFace';
-import { StorePic } from './ItemPic';
+import { CloutCount } from './CountUp';
+import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { giftGirl, giftUnread } from '../game/giftShop';
 import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText } from '../game/objectPack';
@@ -58,8 +60,8 @@ export const C = {
 };
 export const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
 
-const CARD_W = 148;
-const CARD_H = 186;
+export const CARD_W = 148;
+export const CARD_H = 186;
 /** the space over and under a row of cards */
 const ROW_TOP = 4;
 const ROW_BOTTOM = 9;
@@ -73,8 +75,14 @@ export function GradientButton({ children, onPress, style, disabled, testID, lab
   );
 }
 
+const ANIMATE = process.env.NODE_ENV !== 'test';
+/** Does `go` with where a card is on screen (for what flies out of it; no animations: at once) */
+const from = (ref: React.RefObject<ViewRef | null>, go: (at: Rect | null) => void) => (useFx.getState().on ? tapAnchor(ref, (a) => go(a.w > 0 ? a : null)) : go(null));
+/** the picture on a suggestion's card */
+const picSpot = (r: Rect | null): Spot | null => r && { x: r.x + r.w / 2, y: r.y + 13 + STORE_PIC / 2, size: STORE_PIC };
+
 /** A suggestion: the face (its border is the rarity), the @name, Follow at the bottom. Tap it: what it does (a tooltip). */
-function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: string; onAdd: (id: string) => void; onTip: (a: Anchor) => void }) {
+function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: string; onAdd: (id: string, at: Rect | null) => void; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
   const o = save.shop!.friends!.find((x) => x.id === offerId)!;
   const f = FRIEND_MAP[o.friend];
@@ -91,7 +99,7 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
       <StorePic id={f.id} style={styles.pic} />
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton size="xs" onPress={() => onAdd(o.id)} disabled={!!why} style={styles.cardBtn} testID={`add-${o.friend}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
+      <StickerButton size="xs" onPress={() => from(ref, (at) => onAdd(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`add-${o.friend}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
         <Text style={styles.cardBtnText}>{why === 'No room: sell a friend' ? 'Full' : 'Follow'}</Text>
         <Clout size={15} />
         <Text style={styles.cardBtnText}>{friendCost(save, o.friend)}</Text>
@@ -101,7 +109,7 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
 }
 
 /** An object on offer, in a light shop look: the picture (border: its tier), its name and Buy. Tap it: what it does. */
-function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: string; onBuy: (id: string) => void; onTip: (a: Anchor) => void }) {
+function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: string; onBuy: (id: string, at: Rect | null) => void; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
   const o = save.shop!.objects!.find((x) => x.id === offerId)!;
   const obj = OBJECT_MAP[o.object];
@@ -119,7 +127,7 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
       <StorePic id={obj.id} style={styles.pic} />
       <Text style={styles.objName} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton kind="gold" size="xs" onPress={() => onBuy(o.id)} disabled={!!why} style={styles.cardBtn} testID={`buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
+      <StickerButton kind="gold" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
         <Text style={styles.objBtnText}>{why === 'No room: sell an object' ? 'Full' : 'Buy'}</Text>
         <Clout size={15} />
         <Text style={styles.objBtnText}>{cost}</Text>
@@ -128,8 +136,33 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
   );
 }
 
-/** The voucher on offer: a gold ticket the size of a card: what it does, and Buy on its stub */
-function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string) => void }) {
+/** A voucher: a gold ticket the size of a card: what it does, and its stub (`children`: the button on it) */
+export function VoucherFace({ id, text, children }: { id: string; text: string; children?: React.ReactNode }) {
+  const u = UPGRADES.find((x) => x.id === id)!;
+  return (
+    <View style={[styles.card, styles.voucher]}>
+      <Text style={styles.voucherWord}>VOUCHER</Text>
+      <View style={styles.voucherPic}>
+        <UpgradeGlyph emoji={u.emoji} size={25} />
+      </View>
+      <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
+      <Text style={styles.voucherText} testID="voucher-text">{text}</Text>
+      <View style={{ flex: 1 }} />
+      {/* its stub: a dashed line between two notches */}
+      <View style={styles.stub}>
+        <View style={styles.stubLine} />
+        <View style={[styles.notch, { left: -11 }]} />
+        <View style={[styles.notch, { right: -11 }]} />
+        {children ?? <View style={styles.stubBlank} />}
+      </View>
+    </View>
+  );
+}
+export const voucherText = (save: SaveData, id: string) => UPGRADES.find((x) => x.id === id)!.describe(save.upgrades[UPGRADES.find((x) => x.id === id)!.id] + 1, runBalance(save));
+
+/** The voucher on offer, with Buy on its stub */
+function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at: Rect | null) => void }) {
+  const ref = useRef<ViewRef>(null);
   const o = currentVoucher(save);
   if (!o)
     return (
@@ -140,48 +173,50 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string) =>
   const cost = offerCost(save, o);
   const u = UPGRADES.find((x) => x.id === o.key)!;
   return (
-    <View style={[styles.card, styles.voucher]} testID={`voucher-offer-${o.key}`}>
-      <Text style={styles.voucherWord}>VOUCHER</Text>
-      <View style={styles.voucherPic}>
-        <UpgradeGlyph emoji={u.emoji} size={25} />
-      </View>
-      <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
-      <Text style={styles.voucherText} testID="voucher-text">{u.describe(save.upgrades[u.id] + 1, runBalance(save))}</Text>
-      <View style={{ flex: 1 }} />
-      {/* its stub: a dashed line between two notches */}
-      <View style={styles.stub}>
-        <View style={styles.stubLine} />
-        <View style={[styles.notch, { left: -11 }]} />
-        <View style={[styles.notch, { right: -11 }]} />
-        <StickerButton kind="dark" size="xs" onPress={() => onBuy(o.id)} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={`Buy ${u.name}`}>
+    <View ref={ref} collapsable={false} testID={`voucher-offer-${o.key}`}>
+      <VoucherFace id={o.key} text={voucherText(save, o.key)}>
+        <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={cost === null || save.clout < cost} style={styles.cardBtn} testID={`buy-voucher-${o.key}`} accessibilityLabel={`Buy ${u.name}`}>
           <Text style={styles.cardBtnText}>Buy</Text>
           <Clout size={15} />
           <Text style={styles.cardBtnText}>{cost ?? ''}</Text>
         </StickerButton>
-      </View>
+      </VoucherFace>
     </View>
   );
 }
 
-/** A pack on offer: a foil packet in its kind's colours (not an object: it never goes to your bar), "1/3" and Open */
-function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; onOpen: (id: string) => void }) {
+/** A pack: a foil packet in its kind's colours (not an object: it never goes to your bar), "1/3" (`children`: its button) */
+export function PackFace({ kind: k, count, children }: { kind: ObjectPackKind; count: string; children?: React.ReactNode }) {
+  const kind = PACK_KINDS[k];
+  return (
+    <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.packCard]}>
+      <View style={styles.packTear} />
+      <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
+      <Text style={styles.packCount}>{count}</Text>
+      <Text style={styles.packLine}>{packText(k, count.replace('/', ' of '))}</Text>
+      <View style={{ flex: 1 }} />
+      {children}
+    </LinearGradient>
+  );
+}
+
+/** A pack on offer, with Open */
+function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; onOpen: (id: string, at: Rect | null) => void }) {
+  const ref = useRef<ViewRef>(null);
   const o = save.shop!.objectPacks!.find((x) => x.id === offerId)!;
   const s = packSize(o.size, runBalance(save));
   const why = buyObjectPackWhy(save, o.id);
   const kind = PACK_KINDS[packKind(o)];
   return (
-    <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.packCard]} testID={`object-pack-offer-${o.size}`}>
-      <View style={styles.packTear} />
-      <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
-      <Text style={styles.packCount}>{s.picks}/{s.objects}</Text>
-      <Text style={styles.packLine}>{packText(packKind(o), `${s.picks} of ${s.objects}`)}</Text>
-      <View style={{ flex: 1 }} />
-      <StickerButton kind="dark" size="xs" onPress={() => onOpen(o.id)} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
+    <View ref={ref} collapsable={false} testID={`object-pack-offer-${o.size}`}>
+      <PackFace kind={packKind(o)} count={`${s.picks}/${s.objects}`}>
+      <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
         <Text style={styles.cardBtnText}>Open</Text>
         <Clout size={15} />
         <Text style={styles.cardBtnText}>{objectPackCost(save, o.size)}</Text>
       </StickerButton>
-    </LinearGradient>
+      </PackFace>
+    </View>
   );
 }
 
@@ -221,7 +256,8 @@ interface Props {
   onSellObject?: (index: number) => void;
   onMoveFriend?: (from: number, to: number) => void;
   onMoveObject?: (from: number, to: number) => void;
-  onBuyPack?: (offerId: string) => void;
+  /** `at`: where its packet is on screen */
+  onBuyPack?: (offerId: string, at: Rect | null) => void;
   onBuyVoucher?: (offerId: string) => void;
   onNext: () => void;
 }
@@ -240,6 +276,72 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const tipFriend = tip ? FRIEND_MAP[save.shop?.friends?.find((o) => o.id === tip.id && !o.sold)?.friend ?? ''] : null;
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
+  // what you just bought flies from its card into its place in your bar (the voucher: it tears), once it's really yours
+  const bought = useRef<{ kind: 'friend' | 'object'; at: Rect | null } | { kind: 'voucher'; id: string; text: string; at: Rect | null } | null>(null);
+  const had = useRef(save);
+  useLayoutEffect(() => {
+    const was = had.current;
+    had.current = save;
+    const b = bought.current;
+    bought.current = null;
+    if (!b || was === save) return;
+    if (b.kind === 'voucher') {
+      if (UPGRADES.some((u) => save.upgrades[u.id] > was.upgrades[u.id])) playFx({ kind: 'voucher', id: b.id, text: b.text, from: b.at });
+      return;
+    }
+    const [now, before] = b.kind === 'friend' ? [save.friends, was.friends] : [save.objects ?? [], was.objects ?? []];
+    if (now.length > before.length) playFx({ kind: 'get', id: now[now.length - 1], from: picSpot(b.at), to: { kind: b.kind, i: now.length - 1 } });
+  }, [save]);
+  // the suggestions slide in from the left when the shop opens; a refresh slides the old ones out and the new ones in
+  const { width: W } = useWindowDimensions();
+  const slide = useRef(new Animated.Value(ANIMATE ? -1 : 0)).current;
+  const comeIn = () => Animated.spring(slide, { toValue: 0, speed: 13, bounciness: 7, useNativeDriver: true }).start();
+  useEffect(() => {
+    if (!ANIMATE) return;
+    const t = setTimeout(comeIn, useFx.getState().wiping ? 200 : 0);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const refreshing = useRef(false);
+  const refresh = () => {
+    if (refreshing.current) return;
+    if (!ANIMATE) return onNewSet();
+    refreshing.current = true;
+    setTip(null);
+    setObjTip(null);
+    Animated.timing(slide, { toValue: 1, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      refreshing.current = false;
+      latest.current.onNewSet();
+      slide.setValue(-1);
+      comeIn();
+    });
+  };
+  // pull down to refresh: for the button's price, shown as you pull; only past the mark
+  const latest = useRef({ refresh, canNewSet, onNewSet });
+  latest.current = { refresh, canNewSet, onNewSet };
+  const scrolled = useRef(0);
+  const pull = useRef(new Animated.Value(0)).current;
+  const [past, setPast] = useState(false);
+  const pan = useMemo(() => {
+    const back = () => {
+      setPast(false);
+      Animated.spring(pull, { toValue: 0, speed: 20, bounciness: 4, useNativeDriver: false }).start();
+    };
+    const at = (dy: number) => PULL_MAX * (1 - Math.exp(-Math.max(0, dy) / 130));
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => scrolled.current <= 0 && g.dy > 12 && g.dy > Math.abs(g.dx) * 1.8,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => {
+        pull.setValue(at(g.dy));
+        setPast(latest.current.canNewSet && at(g.dy) >= PULL_MARK);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (latest.current.canNewSet && at(g.dy) >= PULL_MARK) latest.current.refresh();
+        back();
+      },
+      onPanResponderTerminate: back,
+    });
+  }, [pull]);
+  const cloutRef = useCloutPlace();
   const girl = giftGirl(save);
   const unread = giftUnread(save);
 
@@ -248,7 +350,15 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       <Backdrop />
       <ShopBar save={save} onSell={onSell} onSellObject={onSellObject} onMoveFriend={onMoveFriend} onMoveObject={onMoveObject} />
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
+      <View style={styles.pullArea} {...pan.panHandlers} testID="shop-pull">
+      {/* what a pull does, and for how much */}
+      <Animated.View pointerEvents="none" style={[styles.pull, past && { backgroundColor: S.pink }, !canNewSet && { opacity: 0.45 }, { transform: [{ translateY: pull.interpolate({ inputRange: [0, PULL_MAX], outputRange: [-46, PULL_MAX - 46] }) }] }]} testID="pull-refresh">
+        <Text style={styles.footText}>↻</Text>
+        <Clout size={15} />
+        <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
+      </Animated.View>
+      <Animated.View style={{ flex: 1, transform: [{ translateY: pull }] }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" scrollEventThrottle={16} onScroll={(e) => (scrolled.current = e.nativeEvent.contentOffset.y)}>
         {/* two cards, each a friend or an object */}
         <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Suggested for you</OutlinedText>
         {offers.length === 0 ? (
@@ -257,26 +367,34 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             <Text style={styles.none}>Sold out.</Text>
           </View>
         ) : (
+          <Animated.View style={{ transform: [{ translateX: slide.interpolate({ inputRange: [-1, 1], outputRange: [-W, W] }) }] }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="friend-cards">
             {offers.map((x) =>
               x.kind === 'friend' ? (
-                <FriendCard key={x.o.id} save={save} offerId={x.o.id} onAdd={onAdd} onTip={(anchor) => setTip((t) => (t?.id === x.o.id ? null : { id: x.o.id, anchor }))} />
+                <FriendCard key={x.o.id} save={save} offerId={x.o.id} onAdd={(id, at) => ((bought.current = { kind: 'friend', at }), onAdd(id))} onTip={(anchor) => setTip((t) => (t?.id === x.o.id ? null : { id: x.o.id, anchor }))} />
               ) : (
-                <ObjectCard key={x.o.id} save={save} offerId={x.o.id} onBuy={onBuyObject} onTip={(anchor) => setObjTip((t) => (t?.id === x.o.id ? null : { id: x.o.id, anchor }))} />
+                <ObjectCard key={x.o.id} save={save} offerId={x.o.id} onBuy={(id, at) => ((bought.current = { kind: 'object', at }), onBuyObject(id))} onTip={(anchor) => setObjTip((t) => (t?.id === x.o.id ? null : { id: x.o.id, anchor }))} />
               ),
             )}
           </ScrollView>
+          </Animated.View>
         )}
 
         {/* the week's voucher and two packs, in one row */}
         <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Amazin' offer</OutlinedText>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="offer-cards">
-          <VoucherTicket save={save} onBuy={onBuyVoucher} />
+          <VoucherTicket save={save} onBuy={(id, at) => {
+            const key = currentVoucher(save)!.key;
+            bought.current = { kind: 'voucher', id: key, text: voucherText(save, key), at };
+            onBuyVoucher(id);
+          }} />
           {packOffers.map((o) => (
             <PackCard key={o.id} save={save} offerId={o.id} onOpen={onBuyPack} />
           ))}
         </ScrollView>
       </ScrollView>
+      </Animated.View>
+      </View>
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="friend-tip">
         {tipFriend && <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendText(tipFriend)} />}
@@ -289,11 +407,11 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
         {/* your clout, next to Refresh (what it spends) */}
         <View style={styles.footRow}>
-          <View style={styles.clout}>
+          <View style={styles.clout} ref={cloutRef} collapsable={false}>
             <Clout size={18} />
-            <Text style={styles.cloutText} testID="balance">{short(save.clout)}</Text>
+            <CloutCount value={save.clout} color={C.gold} style={styles.cloutText} testID="balance" />
           </View>
-          <StickerButton kind="dark" size="s" onPress={onNewSet} disabled={!canNewSet} style={{ flex: 1 }} testID="new-set" accessibilityLabel="Refresh">
+          <StickerButton kind="dark" size="s" onPress={refresh} disabled={!canNewSet} style={{ flex: 1 }} testID="new-set" accessibilityLabel="Refresh">
             <Text style={styles.footText}>↻ Refresh</Text>
             <Clout size={15} />
             <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
@@ -320,7 +438,15 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   );
 }
 
+/** how far the shop can be pulled down, and from where letting go refreshes it */
+const PULL_MAX = 110;
+const PULL_MARK = 62;
+
 const styles = StyleSheet.create({
+  // (web: a finger pulls it, it doesn't pick the text)
+  pullArea: { flex: 1, overflow: 'hidden', userSelect: 'none' },
+  pull: { ...sticker, position: 'absolute', top: 0, alignSelf: 'center', height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 19, backgroundColor: S.dark },
+  stubBlank: { height: 36 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 },
   tab: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 2, borderColor: 'transparent' },
   tabOn: { backgroundColor: '#ff3d7f', borderColor: '#fff' },

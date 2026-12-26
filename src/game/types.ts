@@ -478,9 +478,10 @@ export interface NightState {
   exLikes?: number;
   /** How often each growing friend grew tonight (kept when the night is banked) */
   grown?: Record<string, number>;
-  /** Deck cards objects made tonight: they join your feed when the night ends (tonight's order stays) */
+  /** Deck cards objects made tonight: they come right after the post they were made from (deck.ts ADDED_SLOT), and join your
+   * feed when the night ends (tonight's order stays) */
   added?: DeckCard[];
-  /** Deck cards an object deleted tonight: they leave your feed when the night ends (tonight's order stays) */
+  /** Deck cards an object deleted tonight: gone from the screen at once, from your feed when the night ends (tonight's order stays) */
   deleted?: string[];
   /** Deck cards whose filter wore off tonight (Gold Hour): they lose it when the night ends */
   faded?: string[];

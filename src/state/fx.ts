@@ -1,0 +1,124 @@
+/**
+ * The animations that go across a screen (an object flying to the centre and burning, crowns flying to your clout, what you
+ * bought flying into your bar…): any component asks for one with `playFx`, and FxLayer, over every screen, draws it.
+ *
+ * With no layer on screen (tests) nothing is drawn: `playFx` does what the animation was going to do, at once.
+ */
+import { RefObject, useEffect, useRef } from 'react';
+import type { View } from 'react-native';
+import { create } from 'zustand';
+import type { ObjectPackKind, Post, SaveData } from '../game/types';
+
+export type Rect = { x: number; y: number; w: number; h: number };
+/** The middle of a picture and how big it is, on screen */
+export type Spot = { x: number; y: number; size: number };
+export type BarKind = 'friend' | 'object';
+type Later<T> = T | null | Promise<T | null>;
+
+export type FxEvent =
+  /** An object used: it flies to the centre and shakes; on the shake it does its thing (`act`; false: it couldn't, and it goes back), then it burns.
+   *  The screen takes no touches until then. `bar`: its place in your bar (empty meanwhile) */
+  | { kind: 'use'; id: string; from: Later<Spot>; act: () => unknown; bar?: number }
+  /** Sold: it bursts into `n` crowns, which fly to your clout */
+  | { kind: 'sell'; id: string; from: Spot; n: number }
+  /** New in your bar: its picture flies into its place there, which bounces */
+  | { kind: 'get'; id: string; from: Later<Spot>; to: { kind: BarKind; i: number } }
+  /** A pack opened: the packet flies to the centre and burns, with what's in it behind */
+  | { kind: 'pack'; pack: ObjectPackKind; count: string; from: Later<Rect> }
+  /** A voucher bought: its stub tears off and falls, the ticket flies away */
+  | { kind: 'voucher'; id: string; text: string; from: Later<Rect> }
+  /** Clickbait: your saved posts shoot out of the save button into the feed button */
+  | { kind: 'posts'; posts: Post[]; from: Spot; to: Spot }
+  /** Hands levelled up at night: a row each, counting up */
+  | { kind: 'levels'; before: SaveData; after: SaveData };
+export type Playing = FxEvent & { key: number };
+
+interface FxState {
+  /** a layer is there to draw them */
+  on: boolean;
+  list: Playing[];
+  /** an object is on its way to be used: no touches */
+  using: boolean;
+  /** places in your bar whose item the layer is drawing ('object-1') */
+  away: Record<string, boolean>;
+  /** how many times something landed in each place of your bar (it bounces) */
+  landed: Record<string, number>;
+  /** the stripes between two screens are on: what a screen opens with waits for them */
+  wiping: boolean;
+  /** crowns on their way to your clout: it counts them when they get there */
+  crowns: number;
+}
+export const useFx = create<FxState>()(() => ({ on: false, list: [], using: false, away: {}, landed: {}, wiping: false, crowns: 0 }));
+
+let nextKey = 1;
+const placeKey = (kind: BarKind, i: number) => `${kind}-${i}`;
+
+export function playFx(e: FxEvent) {
+  const s = useFx.getState();
+  if (!s.on) {
+    if (e.kind === 'use') e.act();
+    return;
+  }
+  // (one at a time: a second tap before the first one flew)
+  if (e.kind === 'use' && s.using) return;
+  useFx.setState({
+    list: [...s.list, { ...e, key: nextKey++ }],
+    ...(e.kind === 'use' ? { using: true } : {}),
+    ...(e.kind === 'sell' ? { crowns: s.crowns + 1 } : {}),
+    ...(e.kind === 'get' ? { away: { ...s.away, [placeKey(e.to.kind, e.to.i)]: true } } : {}),
+  });
+}
+export const endFx = (key: number) => useFx.setState((s) => ({ list: s.list.filter((e) => e.key !== key) }));
+export const setAway = (kind: BarKind, i: number, on: boolean) =>
+  useFx.setState((s) => {
+    const { [placeKey(kind, i)]: _, ...rest } = s.away;
+    return { away: on ? { ...rest, [placeKey(kind, i)]: true } : rest };
+  });
+export const land = (kind: BarKind, i: number) => {
+  setAway(kind, i, false);
+  useFx.setState((s) => ({ landed: { ...s.landed, [placeKey(kind, i)]: (s.landed[placeKey(kind, i)] ?? 0) + 1 } }));
+};
+export const crownsIn = () => useFx.setState((s) => ({ crowns: Math.max(0, s.crowns - 1) }));
+
+// ---- where things are ----
+type ViewOf = React.ComponentRef<typeof View>;
+/** Where a view is on screen (null: no telling) */
+export const rectOf = (ref: RefObject<ViewOf | null>): Promise<Rect | null> =>
+  new Promise((done) => {
+    const t = setTimeout(() => done(null), 80);
+    if (!ref.current?.measureInWindow) return done(null);
+    ref.current.measureInWindow((x: number, y: number, w: number, h: number) => {
+      clearTimeout(t);
+      done(w > 0 && h > 0 ? { x, y, w, h } : null);
+    });
+  });
+
+let clout: RefObject<ViewOf | null> | null = null;
+/** Your clout, on the screen that shows it (crowns fly to it) */
+export function useCloutPlace() {
+  const ref = useRef<ViewOf>(null);
+  useEffect(() => {
+    clout = ref;
+    return () => {
+      if (clout === ref) clout = null;
+    };
+  }, []);
+  return ref;
+}
+export const cloutRect = () => (clout ? rectOf(clout) : Promise.resolve(null));
+
+type BarSpot = (kind: BarKind, i: number) => Promise<Spot | null>;
+let bar: BarSpot | null = null;
+/** Your bar, on the screen that shows it: says where each of its places is */
+export function useBarPlace(spot: BarSpot) {
+  const now = useRef(spot);
+  now.current = spot;
+  useEffect(() => {
+    const mine: BarSpot = (k, i) => now.current(k, i);
+    bar = mine;
+    return () => {
+      if (bar === mine) bar = null;
+    };
+  }, []);
+}
+export const barSpot: BarSpot = (kind, i) => (bar ? bar(kind, i) : Promise.resolve(null));

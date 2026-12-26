@@ -11,6 +11,8 @@
  *   drop     dragging one shows what you can do with it in drop zones under the bar, a little see-through until the
  *            item is over them: "Sell" and what it pays, and for an object where it can be used (at night, or in a pack with posts of
  *            your feed) "Use", each half of the line (it doesn't light up when it can't be used now)
+ *            Sold, it bursts into its crowns; used, it flies to the centre first (state/fx.ts)
+ *   grows    a growing friend that grew bounces with its new number
  *   fires    when a friend fires in a hand's scoring, its avatar bounces and glows (state/friendPulse)
  */
 import { FONT } from './AnimeText';
@@ -19,11 +21,12 @@ import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, 
 import { BASE } from '../game/balance';
 import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
-import { SCORE_BLUE } from '../theme';
+import { SCORE_BLUE, SCORE_RED } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
+import { BarKind, playFx, rectOf, Spot, useBarPlace, useFx } from '../state/fx';
 import { Clout } from './Icons';
 import { useHeldPic } from './HeldPic';
-import { ItemPic } from './ItemPic';
+import { ItemPic, STORE_PIC } from './ItemPic';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { sticker, StickerButton } from './Sticker';
 import { ItemTip } from './Tip';
@@ -75,7 +78,8 @@ interface Props {
   /** at night: why this object can't be used on the post on screen (null = it can), and using it. In a pack: on
    * the posts picked (`useLabel`: what its button says) */
   objectWhy?: (id: string, index: number) => string | null;
-  onUseObject?: (index: number) => void;
+  /** (false: it couldn't be used after all) */
+  onUseObject?: (index: number) => unknown;
   useLabel?: string;
   /** dragging an object shows "Use" too (default: wherever it can be used) */
   dragUse?: boolean;
@@ -117,6 +121,27 @@ export function LoadoutBar(props: Props) {
   const f = open?.kind === 'friend' && openId ? FRIEND_MAP[openId] : null;
   const o = open?.kind === 'object' && openId ? OBJECT_MAP[openId] : null;
   const useWhy = (i: number) => (objectWhy ? objectWhy(myObjects[i], i) : null);
+  // where its places are on screen (one dragged `d` from its place: where it is now, as big as it is in your hand)
+  const row = useRef<ViewRef>(null);
+  const placeX = (kind: BarKind, i: number) => (kind === 'friend' ? i * (size + GAP) : (friendSlots + i) * (size + GAP) + GAP + 1) + size / 2;
+  const spotOf = async (kind: BarKind, i: number, d?: { dx: number; dy: number }): Promise<Spot | null> => {
+    const r = await rectOf(row);
+    if (!r) return null;
+    const at = { x: r.x + (r.w - (n * (size + GAP) + 1)) / 2 + placeX(kind, i), y: r.y + r.h / 2, size };
+    return d ? { x: at.x + d.dx, y: at.y + d.dy, size: STORE_PIC } : at;
+  };
+  useBarPlace(spotOf);
+  const useIt = (i: number, d?: { dx: number; dy: number }) => playFx({ kind: 'use', id: myObjects[i], from: spotOf('object', i, d), act: () => onUseObject?.(i), bar: i });
+  const sellIt = (kind: BarKind, i: number, d: { dx: number; dy: number }) => {
+    const id = (kind === 'friend' ? myFriends : myObjects)[i];
+    const pays = (kind === 'friend' ? props.friendSellValue : props.objectSellValue)?.(id) ?? 0;
+    const sell = () => (kind === 'friend' ? props.onSellFriend?.(i) : props.onSellObject?.(i));
+    if (!useFx.getState().on || !pays) return sell();
+    void spotOf(kind, i, d).then((from) => {
+      if (from) playFx({ kind: 'sell', id, from, n: pays });
+      sell();
+    });
+  };
   /** what a dragged one can be dropped on, left to right */
   const zonesOf = (kind: 'friend' | 'object'): Zone[] =>
     kind === 'friend' ? (props.onSellFriend ? ['sell'] : []) : [...(props.onSellObject ? ['sell' as const] : []), ...(onUseObject && (props.dragUse ?? true) ? ['use' as const] : [])];
@@ -124,16 +149,16 @@ export function LoadoutBar(props: Props) {
   const zoneAt = (kind: 'friend' | 'object', i: number, dx: number, dy: number): Zone | null => {
     const zones = zonesOf(kind);
     if (!zones.length || !isZoneDrop(dy)) return null;
-    const x = (kind === 'friend' ? i * (size + GAP) : (friendSlots + i) * (size + GAP) + GAP + 1) + size / 2 + dx;
+    const x = placeX(kind, i) + dx;
     return zones[x < (n * (size + GAP) + 1) / 2 ? 0 : zones.length - 1];
   };
   /** what a group needs for dragging its items onto the zones */
   const drops = (kind: 'friend' | 'object') => ({
     droppable: zonesOf(kind).length > 0,
     zoneAt: (i: number, dx: number, dy: number) => zoneAt(kind, i, dx, dy),
-    onZone: (i: number, z: Zone) => {
-      if (z === 'use') return useWhy(i) ? undefined : onUseObject?.(i);
-      return kind === 'friend' ? props.onSellFriend?.(i) : props.onSellObject?.(i);
+    onZone: (i: number, z: Zone, d: { dx: number; dy: number }) => {
+      if (z === 'use') return useWhy(i) ? undefined : useIt(i, d);
+      return sellIt(kind, i, d);
     },
     onHeld: (i: number | null, over: Zone | null) => {
       if (i !== null) setOpen(null);
@@ -163,12 +188,13 @@ export function LoadoutBar(props: Props) {
           )}
         </View>
       )}
-      <View style={styles.row} pointerEvents="box-none" testID="loadout-bar">
+      <View ref={row} collapsable={false} style={styles.row} pointerEvents="box-none" testID="loadout-bar">
         <Group
           kind="friend"
           ids={myFriends}
           slots={friendSlots}
           size={size}
+          grown={grown}
           openIndex={open?.kind === 'friend' ? open.i : null}
           dim={props.friendsOff ? (_id, i) => i >= myFriends.length - props.friendsOff! : undefined}
           onTap={(i, a) => toggle('friend', i, a)}
@@ -203,7 +229,7 @@ export function LoadoutBar(props: Props) {
                   onPress={() => {
                     const i = open.i;
                     setOpen(null);
-                    onUseObject(i);
+                    useIt(i);
                   }}
                   testID={`use-object-${open.i}`}
                 />
@@ -216,11 +242,12 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
+function Group({ kind, ids, slots, size, grown, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
   size: number;
+  grown?: Record<string, number>;
   openIndex: number | null;
   dim?: (id: string, i: number) => boolean;
   onTap: (i: number, anchor: Anchor) => void;
@@ -228,7 +255,7 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
   /** it can be dropped on something (sell, use): which one is under it, what that does, and the one being held */
   droppable: boolean;
   zoneAt: (i: number, dx: number, dy: number) => Zone | null;
-  onZone: (i: number, zone: Zone) => void;
+  onZone: (i: number, zone: Zone, d: { dx: number; dy: number }) => void;
   onHeld: (i: number | null, over: Zone | null) => void;
 }) {
   const keys = ids.map((id, i) => `${id}-${ids.slice(0, i).filter((x) => x === id).length}`);
@@ -261,6 +288,9 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
             testID={round ? `friend-${id}` : `object-${i}`}
             glowID={round ? `friend-glow-${i}` : undefined}
             pulseId={round ? id : undefined}
+            place={`${kind}-${i}`}
+            grew={round && FRIEND_MAP[id].grows ? (grown?.[id] ?? 0) * (FRIEND_MAP[id].add ?? 0) : undefined}
+            grewColor={round && FRIEND_MAP[id].side === 'like' ? SCORE_RED : SCORE_BLUE}
             label={round ? friendHandle(FRIEND_MAP[id]) : objectLabel(OBJECT_MAP[id])}
             style={[styles.slot, slotStyle, styles.filled, openIndex === i && styles.open, dim?.(id, i) && styles.dim]}
             // (inside its border)
@@ -281,7 +311,7 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
               setHeld(null);
               onHeld(null, null);
               const zone = zoneAt(i, dx, dy);
-              if (zone) return onZone(i, zone);
+              if (zone) return onZone(i, zone, { dx, dy: Math.max(0, dy) });
               const to = dragTarget(i, dx, ids.length, step);
               if (to !== i) onMove?.(i, to);
             }}
@@ -300,6 +330,11 @@ function Item(p: {
   testID: string;
   glowID?: string;
   pulseId?: string;
+  /** its place in the bar (state/fx.ts: something flying into it, or out of it) */
+  place: string;
+  /** a growing friend: what it's at */
+  grew?: number;
+  grewColor?: string;
   label: string;
   style: object;
   pic: ReactNode;
@@ -374,6 +409,17 @@ function Item(p: {
     if (asked) placeMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
+  // (being used, or still on its way here: the fx layer draws it)
+  const away = useFx((s) => !!s.away[p.place]);
+  // (something landed in its place: not the count of a place it moves to)
+  const landings = useFx((s) => s.landed[p.place] ?? 0);
+  const [landed, setLanded] = useState(0);
+  const at0 = useRef({ place: p.place, n: landings });
+  useEffect(() => {
+    const was = at0.current;
+    at0.current = { place: p.place, n: landings };
+    if (was.place === p.place && landings > was.n) setLanded((n) => n + 1);
+  }, [landings, p.place]);
   const pop = useRef(new Animated.Value(0)).current;
   const first = useRef(true);
   useEffect(() => {
@@ -384,7 +430,19 @@ function Item(p: {
     placeMe();
     pop.setValue(0);
     Animated.timing(pop, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [fired, pop]);
+  }, [fired, landed, pop]);
+  // it grew: its new number pops out of it
+  const grow = useRef(new Animated.Value(0)).current;
+  const grewWas = useRef(p.grew);
+  useEffect(() => {
+    const was = grewWas.current;
+    grewWas.current = p.grew;
+    if (p.grew === undefined || was === undefined || p.grew <= was) return;
+    pop.setValue(0);
+    Animated.timing(pop, { toValue: 1, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    grow.setValue(0);
+    Animated.timing(grow, { toValue: 1, duration: 1300, useNativeDriver: true }).start();
+  }, [p.grew, pop, grow]);
   const scale = pop.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.35, 1] });
   const ring = pop.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] });
 
@@ -400,7 +458,7 @@ function Item(p: {
       accessibilityHint="Tap for what it does; drag to move it"
       testID={p.testID}
       onLayout={placeMe}
-      style={{ zIndex: p.lifted || held.out ? 2 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
+      style={{ zIndex: p.lifted || held.out ? 2 : 1, opacity: away ? 0 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
     >
       {/* (its bounce runs natively: on a view of its own) */}
       <Animated.View style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
@@ -408,6 +466,11 @@ function Item(p: {
         {p.pic}
       </Animated.View>
       {held.pic}
+      {p.grew !== undefined && (
+        <Animated.View pointerEvents="none" style={[styles.grew, { backgroundColor: p.grewColor, top: p.size - 4, opacity: grow.interpolate({ inputRange: [0, 0.08, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ scale: grow.interpolate({ inputRange: [0, 0.12, 0.22, 1], outputRange: [0.3, 1.3, 1, 1] }) }] }]}>
+          <Text style={styles.grewText} testID={`grew-${p.id}`}>+{p.grew}</Text>
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
@@ -430,6 +493,8 @@ const styles = StyleSheet.create({
   open: { borderColor: '#ffcc33' },
   dim: { opacity: 0.55 },
   hidden: { opacity: 0 },
+  grew: { position: 'absolute', alignSelf: 'center', borderRadius: 9, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 6 },
+  grewText: { color: '#fff', fontFamily: FONT.black, fontSize: 14, lineHeight: 19 },
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   zones: { position: 'absolute', left: 0, right: 0, height: ZONE_H, flexDirection: 'row', gap: 12 },

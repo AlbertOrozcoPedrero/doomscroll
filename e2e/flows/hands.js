@@ -1,5 +1,5 @@
 // Hands: likes fill a hand of 5, a skip doesn't; the 5th like scores it as the manga strips (HandScoreStrips), stepped
-// through on a paused clock, and its total lands in the counter. The "hands" save: only pets and food, a friend who
+// through on a paused clock, and its total lands in the counter. The "hands" save: only pets, a friend who
 // fires on pets and one who never does here. SHOTS=dir saves a 2× screenshot of each stage.
 const path = require('path');
 const { phone, sel, cleanEnd } = require('../lib');

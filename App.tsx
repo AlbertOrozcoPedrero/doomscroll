@@ -9,6 +9,8 @@ import { LocationScene } from './src/components/scenes/LocationScene';
 import { isLocationId } from './src/game/locations';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdHost } from './src/ads/AdHost';
+import { FxLayer } from './src/components/FxLayer';
+import { ScreenWipe } from './src/components/ScreenWipe';
 import { PopoverLayer } from './src/components/Popover';
 import { loadSave, writeSave } from './src/game/storage';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -80,6 +82,9 @@ function Game() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <PopoverLayer style={styles.root}>
+        <ScreenWipe at={screen}>
+        {(screen) => (
+        <>
         {screen.name === 'menu' && (
           <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
         )}
@@ -97,7 +102,11 @@ function Game() {
             onNewRun={() => run().newRun()}
           />
         )}
+        </>
+        )}
+        </ScreenWipe>
       </PopoverLayer>
+      <FxLayer />
       <AdHost />
     </SafeAreaProvider>
   );

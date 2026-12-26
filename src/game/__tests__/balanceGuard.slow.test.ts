@@ -29,7 +29,7 @@ describe('balance guard rails (bots)', () => {
   });
 
   test('difficulties are ordered: Chill > Normal > Doomscroller (nights survived, careful)', () => {
-    const surv = (difficulty: Difficulty) => mean(runMany('careful', seedsFrom(200, 24), { difficulty }).map((r) => r.survived));
+    const surv = (difficulty: Difficulty) => mean(runMany('careful', seedsFrom(200, 48), { difficulty }).map((r) => r.survived));
     const [easy, normal, hard] = [surv('easy'), surv('normal'), surv('hard')];
     expect(easy).toBeGreaterThan(normal);
     expect(normal).toBeGreaterThan(hard);
