@@ -84,7 +84,7 @@ export function ActiveTile({ night }: { night: NightState }) {
           tipTestID="active-effects"
           label={`${effects.length + run.length} effects on tonight`}
           count={effects.length + run.length}
-          face={<Icon name="sparkle" size={18} color="#fff" shadow={false} />}
+          face={<Icon name="moonPlus" size={18} color="#fff" shadow={false} />}
         >
           {effects.length > 0 && <Effects items={effects} prefix="tonight" />}
           {run.length > 0 && (
