@@ -1,6 +1,7 @@
 /** Main menu: the animated card wall sits behind the menu, and stays still with Reduce Motion on. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { makeSave } from '../../../test/fixtures';
 import { drawStickers, TAP_MOODS } from '../../components/MenuStickers';
 import { CHARACTER_MAP, Feed } from '../../game/characters';
@@ -49,9 +50,16 @@ describe('menu stickers', () => {
     await fireEvent(sticker(one), 'responderMove', touch({ x: 50 + second - first, y: 80 }, { x: 50, y: 50 }));
     expect(shows(one)).toEqual(['bust']);
     expect(x(two)).toBeGreaterThan(first); // she flies, she isn't there at once
+    // she struggles: the phone vibrates tug after tug, until she's let go
+    const tugs = () => jest.mocked(Haptics.impactAsync).mock.calls.length;
+    const start = tugs();
+    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+    expect(tugs()).toBeGreaterThan(start);
     await fireEvent(sticker(one), 'responderRelease', touch({ x: 50 + second - first, y: 80 }, { x: 50, y: 50 }));
     expect(shows(one)).toEqual(['hello']);
+    const end = tugs();
     await wait();
+    expect(tugs()).toBe(end);
     expect([x(two), x(one), x(three)].map(Math.round)).toEqual([first, second, third].map(Math.round));
 
     for (let i = 0; i < 8; i++) {

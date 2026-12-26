@@ -1,9 +1,10 @@
 /**
  * The main menu's stickers: four at random of who's in your feed (Settings), others each time the menu opens, in a row. Drag one to reorder them: it cries
- * in your hand, the others fly out of its way, and let go, it flies to its place. Tap one: another of its stickers.
+ * and struggles in your hand (it shakes in fits, the phone vibrating with every tug), the others fly out of its way, and let go, it flies to its place. Tap one: another of its stickers.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Animated, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Feed, PLAYABLE } from '../game/characters';
 import { Chibi } from './Character';
 import { CHIBI, ChibiMood } from './characterArt.generated';
@@ -23,6 +24,40 @@ const ALL: ChibiMood[] = ['hello', HELD, ...TAP_MOODS];
 const TAP = 6;
 /** the ones at the ends stand a bit higher */
 const LIFT = 12;
+
+/** One fit of struggling: how far each tug goes (1: all the way to one side), one after another; then it catches its breath */
+export const TUGS = [1, -0.9, 0.8, -1, 0.7, -0.5];
+const TUG_MS = 62;
+const BREATH_MS = 210;
+/** a tug all the way: this far sideways, up and turned */
+const TUG = { x: 7, y: -4, turn: 9 };
+
+/** It tries to get free while `on`: -1 … 1, the side it's pulling to. The phone vibrates with each tug, harder with the strong ones */
+function useStruggle(on: boolean) {
+  const pull = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!on) return;
+    let next: ReturnType<typeof setTimeout>;
+    let side = 1;
+    const tug = (k: number) => {
+      const to = (TUGS[k] ?? 0) * side;
+      Animated.timing(pull, { toValue: to, duration: TUG_MS, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+      if (to && Platform.OS !== 'web') Haptics.impactAsync(Math.abs(to) >= 0.9 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      if (k < TUGS.length) next = setTimeout(() => tug(k + 1), TUG_MS);
+      else {
+        // (the next fit starts to the other side, and never quite on time)
+        side = -side;
+        next = setTimeout(() => tug(0), BREATH_MS * (0.6 + Math.random() * 0.8));
+      }
+    };
+    tug(0);
+    return () => {
+      clearTimeout(next);
+      Animated.timing(pull, { toValue: 0, duration: TUG_MS, useNativeDriver: true }).start();
+    };
+  }, [on, pull]);
+  return pull;
+}
 
 /** `onHold`: one is in your hand or flying back (draw this over the buttons) */
 export function MenuStickers({ feed, onHold }: { feed: Feed; onHold: (held: boolean) => void }) {
@@ -115,12 +150,15 @@ function Sticker({ id, height, to, onTop, onHold, onOver }: { id: string; height
   })()).current;
 
   const shown = held ? HELD : mood;
+  const pull = useStruggle(held);
   return (
     <Animated.View {...pan.panHandlers} style={[styles.sticker, { zIndex: onTop ? 1 : 0, transform: at.getTranslateTransform() }]} testID={`menu-sticker-${id}`}>
+      <Animated.View style={{ transform: [{ translateX: Animated.multiply(pull, TUG.x) }, { translateY: pull.interpolate({ inputRange: [-1, 0, 1], outputRange: [TUG.y, 0, TUG.y] }) }, { rotate: pull.interpolate({ inputRange: [-1, 1], outputRange: [`${-TUG.turn}deg`, `${TUG.turn}deg`] }) }] }} testID={`sticker-pull-${id}`}>
       {/* (all of them are drawn from the start, so a change never flickers) */}
       {ALL.map((m) => (
         <Chibi key={m} id={id} mood={m} height={height} style={[m !== 'hello' && StyleSheet.absoluteFill, { opacity: m === shown ? 1 : 0 }]} />
       ))}
+      </Animated.View>
     </Animated.View>
   );
 }
