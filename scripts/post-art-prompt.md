@@ -512,7 +512,7 @@ FRIEND CARD: duet.seen.30 · @twinsies · #duet blue · twin sisters doing the s
 FRIEND CARD: duet.like.9 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
 ```
 
-Hands, the night, rules and legends (2026-12-25; not drawn yet, the game shows their emoji until then):
+Hands, the night, rules and legends (2026-12-25; drawn 2026-12-26):
 ```
 FRIEND CARD: twopair.seen.15 · @sole.mates · sky blue · a sneaker collector hugging two matching pairs of trainers
 FRIEND CARD: twopair.like.3 · @odd.socks · sky blue · a grinning student holding up two pairs of loud socks
@@ -598,7 +598,7 @@ OBJECT CARD: make.travel · Jetset Case · TRAVEL blue · a blue hard-shell suit
 OBJECT CARD: make.delete · Unpost Shredder · neutral grey with a red accent · a small desk paper shredder chewing up a photo, strips coming out the bottom
 ```
 
-For posts and your run, then hands packs, then dark web packs (2026-12-25; not drawn yet, the game shows their emoji until then):
+For posts and your run, then hands packs, then dark web packs (2026-12-25; drawn 2026-12-26):
 ```
 OBJECT CARD: glow.up · Glow Stick · hot pink · a lipstick glowing like a neon tube
 OBJECT CARD: copy.1 · Repost Printer · pale blue · a tiny photo printer spitting out the same picture twice

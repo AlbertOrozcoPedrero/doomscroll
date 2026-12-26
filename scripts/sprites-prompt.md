@@ -69,4 +69,4 @@ For another character: change the id, the name and HER LOOK. A pink character (h
 
 **In the games since 2026-12-26:** ren, rin, kaede, nia, gym (Never Skip a Beat), silas (Bath Time), bianca, bruno and the café's lamp (Order Up!), priya, pranav, lena, lars, juno, jude, mateo, tourists and the airport's trolley, sign and plane (Final Boarding).
 
-**Still missing:** marisol (her chibi stands in): the first try came back as her own character sheet, so her new message leaves that sheet out.
+All drawn (marisol's second try on 2026-12-26: a message without her character sheet attached).

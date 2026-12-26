@@ -242,7 +242,7 @@ Each line: number, shot and scene, caption.
 ### Ming
 1. Unusual light: Ming behind a smoking street grill at night, pink neon, a fan of glowing red skewers in his fist, a bored stare. | hot, hotter, call your mother
 2. Detail shot: one skewer dripping chilli oil, sharp in front; Ming's slow smirk blurred through the smoke. | first bite is free. the milk isn't
-3. Candid: a big tough biker cries over a skewer, Ming holds up a hand and scores him, deadpan. | 6 out of 10. he said please
+3. Candid: a big tough biker cries over a skewer, Ming holds up a hand and scores him, deadpan. | 4 out of 10. he said please
 4. Caught from the side: Ming crouches in a pink-lit alley feeding grilled fish to seven stray cats, blushing at the camera. | you saw nothing.
 5. Low angle: Ming on his motorbike at a red light, a whole roast duck strapped in the sidecar with a helmet on. | safety first
 6. Top-down: a table of raspberry-red grilled seafood, tattooed hands fanning the coals beside it. | dinner for one. leave me alone
@@ -469,7 +469,7 @@ Each line: number, shot and scene, caption.
 
 ### Eliot (your ex)
 1. Three-quarter view: Eliot plays the guitar on a small stage in one grey spotlight, looking softly just past the viewer. | this one's called "finally happy"
-2. Seen through a rainy café window: Eliot laughs with someone we only see from behind, two cups, your scarf around his neck. | she gets my jokes
+2. Seen through a rainy café window: Eliot laughs with someone we only see from behind, two cups, your scarf around his neck. | finally, someone who gets my jokes
 3. Side profile on a misty bridge: Eliot looks at the river, his coat moving in the wind, unfairly beautiful. | i've grown so much since march
 4. POV: Eliot hands the viewer a cardboard box with a sad plant and one sock on top, a gentle half-smile. | found some of your things. no rush
 5. Top-down: Eliot asleep in white and grey sheets with a small new dog where you used to lie. | he's called Second Chance
