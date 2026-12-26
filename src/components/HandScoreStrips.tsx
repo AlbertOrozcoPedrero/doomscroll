@@ -90,7 +90,7 @@ export function StripMoment(p: Props) {
   return ready ? <Strips {...p} /> : null;
 }
 
-function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H, rush, pace, artOf, onHaptic, onLand, onDone }: Props) {
+function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H, under = 0, rush, pace, artOf, onHaptic, onLand, onDone }: Props) {
   const speed = useScoringSpeed((rush ? 1.7 : 1) * pace);
   const hold = useSlowHold();
   const at = useFriendPulse((s) => s.at);
@@ -111,7 +111,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
     const top = ids.length ? Math.min(...ids.map((_, i) => spot(i).y)) : 60;
     const friendH = Math.round(158 * k);
     const cardH = Math.round(246 * k);
-    const cardTop = H - Math.round(44 * k) - cardH;
+    const cardTop = H - Math.max(under, Math.round(44 * k)) - cardH;
     const scoreH = Math.round(86 * k);
     const scoreY = (top + friendH + cardTop) / 2; // (its middle)
     const half = Math.min(166, inner / 2 - 14);

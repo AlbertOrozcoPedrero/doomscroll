@@ -1,5 +1,5 @@
 /** The manga strips look: friends over posts; the ones a hand sets off in colour, the rest black and white. */
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useFriendPulse } from '../../state/friendPulse';
 import { HandScoreLayer, holdScoring } from '../HandScoreLayer';
 import { firingFriends, friendWidths, stripWidths } from '../HandScoreStrips';
@@ -133,4 +133,18 @@ it('a layer pushes the Rush; before the total flies, the hand\'s girl says her l
   await until(() => onLand.mock.calls.length > 0);
   expect(onLand).toHaveBeenCalledTimes(1);
   expect(screen.queryByTestId('hand-score-speaker')).toBeNull();
+});
+
+it('Skip ends the hand that plays: its total lands once, and nothing of it goes on', async () => {
+  const onLand = jest.fn();
+  const onNext = jest.fn();
+  const view = await render(<HandScoreLayer queue={[hand]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={onLand} onNext={onNext} />);
+  await act(async () => jest.advanceTimersByTime(100));
+  await fireEvent.press(screen.getByTestId('hand-score-skip'));
+  expect(onLand).toHaveBeenCalledWith(hand);
+  expect(onNext).toHaveBeenCalledTimes(1);
+  await view.rerender(<HandScoreLayer queue={[]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={onLand} onNext={onNext} />);
+  for (let i = 0; i < 40; i++) await act(async () => jest.advanceTimersByTime(250));
+  expect(onLand).toHaveBeenCalledTimes(1);
+  expect(onNext).toHaveBeenCalledTimes(1);
 });

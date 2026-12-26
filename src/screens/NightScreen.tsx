@@ -749,6 +749,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         to={handTo}
         lit={handLit}
         screenW={W}
+        bottom={insets.bottom}
         artOf={artOf}
         onHaptic={(k) => haptic(HAPTIC[k])}
         // before its total flies in, its girl cheers: her chibi, her line (from half tonight's target; all of it: her jackpot one)

@@ -99,6 +99,19 @@ module.exports = {
     await page.clock.resume();
     await next();
     check('the feed scrolls again', (await post()) !== before);
+
+    // a second hand: Skip lands its total at once
+    const earned = n(await line('hud-earned'));
+    for (let i = 0; i < 5; i++) {
+      await like();
+      if (i < 4) await page.waitForTimeout(1200);
+    }
+    await page.waitForSelector(sel('hand-score-skip'));
+    await page.waitForTimeout(250);
+    await shot(p, 'skip');
+    await p.tap('hand-score-skip');
+    await page.waitForTimeout(150);
+    check('Skip ends the moment: its total has landed', !(await p.has('hand-score-layer')) && n(await line('hud-earned')) > earned);
     cleanEnd(p, check);
     await p.ctx.close();
   },
