@@ -7,6 +7,7 @@
  *   npx tsx scripts/balance-lab.ts friends --seeds=200     what one friend is worth: the expert starts with it
  *   npx tsx scripts/balance-lab.ts layers  --seeds=200     what a layer is worth: the expert starts with 4 posts that have it
  *   npx tsx scripts/balance-lab.ts people | habits | plans  how real people play · shopping habits · plans around the hand and night friends
+ *   npx tsx scripts/balance-lab.ts break  --seeds=200      players who try to break the game: hoarding clout, hunting one combo
  *   npx tsx scripts/balance-lab.ts value --seeds=28        what each friend, object and pack gives for its price
  *   npx tsx scripts/balance-lab.ts items --name=a,b,c      (plays nothing) friends and buys over saved results: taken when seen, kept, won
  *   npx tsx scripts/balance-lab.ts power --seeds=28        how much each friend and object adds to a night (quick, precise)
@@ -30,8 +31,38 @@ import type { RunRecord, SimParams } from '../src/game/sim/core';
 interface Job { row: string; bot: string; seeds: number[]; params: Partial<SimParams>; power?: boolean; value?: boolean }
 interface Tweaks { balance?: object; friends?: Record<string, object>; objects?: Record<string, object> }
 /** What a run boils down to */
-interface Mini { seed: number; won: boolean; survived: number; m: (number | null)[]; friends: string[]; layers: Record<string, number>; bought: string[]; shown: string[]; sold: string[]; clout: number[]; kinds: Record<string, number>; posts: number; skipped: number; putBack: number; boss: Record<string, [number, number]>; diedOn: number | null }
+interface Mini {
+  /** what it bought, sold and used, and when: [day, buy | sell | use | pick, kind:key, clout] · every pack's objects, day by day */
+  /** its best hand each night, × the night's target */
+  top: number[];
+  log: [number, string, string, number][]; packs: string[][];
+  seed: number; won: boolean; survived: number; m: (number | null)[]; friends: string[]; layers: Record<string, number>; bought: string[]; shown: string[]; sold: string[]; clout: number[]; kinds: Record<string, number>; posts: number; skipped: number; putBack: number; boss: Record<string, [number, number]>; diedOn: number | null }
 
+/** Combos to start a run with: how far does each go? */
+const COMBOS: Record<string, NonNullable<SimParams['give']>> = {
+  'fullgrow': { friends: ['full.grow.like.1'] },
+  'fullgrow+copy': { friends: ['rule.copy', 'full.grow.like.1'] },
+  'fullgrow+clout+copy': { friends: ['rule.copy', 'full.grow.like.1', 'clout.seen.3'] },
+  'two growers': { friends: ['full.grow.like.1', 'triple.grow.2'] },
+  'clout+pay+pay': { friends: ['clout.seen.3', 'rule.pay.3', 'rule.fullpay.3'] },
+  'times x4': { friends: ['every.4.like.x2', 'repeat.like.x1.5', 'last.like.x2', 'noskips.like.x2'] },
+  'uncommons': { friends: ['uncommon.like.x1.1', 'friends.seen.3', 'made.seen.3', 'levels.seen.3'] },
+  'saved+saves': { friends: ['saved.like.x2.5', 'rule.saves.2'] },
+  'saved+saves+copy': { friends: ['rule.copy', 'saved.like.x2.5', 'rule.saves.2'] },
+  'rarity legend + 2 gods': { friends: ['rarity.like.x1.5'], gods: 2 },
+  'clout5': { friends: ['clout5.like.1'] },
+  'clout5+pay': { friends: ['clout5.like.1', 'rule.pay.3'] },
+  'fifth': { friends: ['fifth.like.x2'] },
+  'fifth+again': { friends: ['fifth.like.x2', 'rule.again'] },
+  'used': { friends: ['used.like.x0.1'] },
+  'used+object': { friends: ['used.like.x0.1', 'rule.object'] },
+  'encore': { friends: ['rule.encore'] },
+  'clone': { friends: ['rule.clone'] },
+  'clean+thin': { friends: ['rule.clean', 'thin.like.1'] },
+  'clone+joined': { friends: ['rule.clone', 'joined.like.2'] },
+  '1 god': { gods: 1 }, '2 gods': { gods: 2 }, '4 gods': { gods: 4 }, '6 gods': { gods: 6 },
+  '+30 clout': { clout: 30 }, '+60 clout': { clout: 60 },
+};
 const POWER_DAYS = [3, 8, 15];
 const args = process.argv.slice(2);
 const arg = (k: string, d = '') => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -72,6 +103,12 @@ function mini(r: RunRecord): Mini {
     m: r.nights.map((n) => (n.skipped ? null : Math.round(n.margin * 100) / 100)),
     friends: r.final.friends, layers: r.final.layers, bought: buys.map((d) => `${d.kind}:${d.key}`), sold: r.decisions.filter((d) => d.t === 'shop.sell').map((d) => d.key),
     shown: [...new Set(r.decisions.flatMap((d) => (d.t.startsWith('shop.') ? (d.options ?? []).filter((o) => /^(friend|object):/.test(o)).map((o) => `${d.day}|${o}`) : [])))].map((x) => x.split('|')[1]),
+    top: r.nights.map((n) => (n.target ? Math.round(((n.play?.biggest ?? 0) / n.target) * 100) / 100 : 0)),
+    log: r.decisions.flatMap((d): Mini['log'] => {
+      const t = d.t === 'shop.sell' ? 'sell' : d.t === 'object.use' ? 'use' : d.t === 'objectPack.pick' ? 'pick' : /^shop\.(friend|object|objectPack|voucher|newSet)$/.test(d.t) ? 'buy' : '';
+      return t ? [[d.day, t, `${t === 'buy' ? d.t.slice(5) : t === 'sell' ? 'friend' : 'object'}:${d.key}`, d.cost ?? 0]] : [];
+    }),
+    packs: r.decisions.filter((d, i, xs) => d.t === 'objectPack.pick' && xs[i - 1]?.options !== d.options).map((d) => d.options ?? []),
     clout: r.nights.map((n) => n.bank), kinds, posts: sum((_) => 0) + played.reduce((a, n) => a + n.posts, 0) / Math.max(1, played.length), skipped: sum((p) => p.skipped), putBack: sum((p) => p.putBack), boss,
   };
 }
@@ -133,7 +170,7 @@ async function main() {
   await tweak(JSON.parse(arg('set', '{}')));
   const { OLD_SHOP } = await import('../src/game/sim/core');
   const { ABILITIES } = await import('../src/game/abilities');
-  const { SKILL_BOTS, THEME_BOTS, PEOPLE_BOTS, HABIT_BOTS, PLAN_BOTS } = await import('../src/game/sim/bots');
+  const { SKILL_BOTS, THEME_BOTS, PEOPLE_BOTS, HABIT_BOTS, PLAN_BOTS, BREAK_BOTS } = await import('../src/game/sim/bots');
   const { FRIENDS } = await import('../src/game/friends');
   const { OBJECTS } = await import('../src/game/objects');
   const isPost = (o: (typeof OBJECTS)[number]) => ['type', 'filter', 'rarity', 'seal', 'bonus', 'copy', 'delete'].includes(o.gives.kind);
@@ -141,9 +178,10 @@ async function main() {
   const base = { difficulty: arg('difficulty', 'normal') as SimParams['difficulty'], off: [...OLD_SHOP, ...(arg('off') ? arg('off').split(',') : [])] as SimParams['off'] };
   const rows: { row: string; bot: string; params: Partial<SimParams> }[] =
     exp === 'skills' ? SKILL_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
-    : exp === 'people' || exp === 'habits' || exp === 'plans' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))
-    : exp === 'all' ? [...SKILL_BOTS, ...PEOPLE_BOTS, ...HABIT_BOTS, ...PLAN_BOTS, ...THEME_BOTS].map((b) => ({ row: b.id, bot: b.id, params: base }))
+    : exp === 'people' || exp === 'habits' || exp === 'plans' || exp === 'break' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS, break: BREAK_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))
+    : exp === 'all' ? [...SKILL_BOTS, ...PEOPLE_BOTS, ...HABIT_BOTS, ...PLAN_BOTS, ...THEME_BOTS, ...BREAK_BOTS].map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'characters' ? arg('bots', 'p.sharp').split(',').flatMap((bot) => arg('who', ['none', ...Object.keys(ABILITIES)].join()).split(',').map((c) => ({ row: `${bot}/${c}`, bot, params: { ...base, ...(c === 'none' ? {} : { character: c }) } })))
+    : exp === 'combos' ? [{ row: 'nothing', bot: 'x.keep', params: base }, ...Object.entries(COMBOS).map(([row, give]) => ({ row, bot: 'x.keep', params: { ...base, give } }))]
     : exp === 'builds' ? THEME_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'friends' ? [{ row: 'nothing', bot: 'planner', params: base }, { row: '+5 clout', bot: 'planner', params: { ...base, give: { clout: 5 } } }, ...FRIENDS.map((f) => ({ row: f.id, bot: 'planner', params: { ...base, give: { friends: [f.id] } } }))]
     : exp === 'layers' ? [{ row: 'nothing', bot: 'planner', params: base }, ...OBJECTS.filter(isPost).map((o) => ({ row: o.id, bot: 'planner', params: { ...base, give: { posts: [{ gives: o.gives, n: 4 }] } } }))]
@@ -169,6 +207,8 @@ async function main() {
     const jobs: Job[] = [];
     for (let i = 0; i < seeds.length; i += 1) jobs.push({ row: 'power', bot: arg('bots', 'planner'), seeds: [seeds[i]], params: base, ...(exp === 'value' ? { value: true } : { power: true }) });
     const boards = (await runJobs(jobs)).get('power') as unknown as { day: number; add: Record<string, number> }[];
+    fs.mkdirSync('reports/sim/lab', { recursive: true });
+    fs.writeFileSync(`reports/sim/lab/${arg('name', exp)}.json`, JSON.stringify({ when: new Date().toISOString(), boards }));
     const at = (d: number, k: string) => boards.filter((x) => x.day === d && k in x.add).map((x) => x.add[k]);
     const keys = [...new Set(boards.flatMap((x) => Object.keys(x.add)))];
     const cell = (d: number, k: string) => { const xs = at(d, k); return xs.length < 3 ? '     –      ' : `${(mean(xs) * 100).toFixed(1).padStart(5)} (${(quant(xs, 0.9) * 100).toFixed(0).padStart(3)})`; };

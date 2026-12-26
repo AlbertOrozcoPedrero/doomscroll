@@ -65,7 +65,7 @@ export interface Balance {
    * the target is reached (off: it always goes on until your hands run out).
    */
   /** rush / dopamine: what a hand of that kind starts with · perLevel: what each level of it adds (hands.ts withHandLevels) */
-  hand: { size: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean; /** dopamine and Rush are evened out (both become their average) before they multiply (Balatro's Plasma) */ even?: boolean };
+  hand: { size: number; /** dopamine a hand gets for each good post skipped tonight (Kaede & Kenji) */ perSkipped?: number; rush: Record<HandId, number>; dopamine: Record<HandId, number>; perLevel: Record<HandId, { dopamine: number; rush: number }>; showValue: boolean; endAtTarget: boolean; /** dopamine and Rush are evened out (both become their average) before they multiply (Balatro's Plasma) */ even?: boolean };
   badPosts: { rageBaitPosts: number; /** Your ex: how many posts you must like */ exLikes: number; /** Clickbait puts each saved post back somewhere in the next this many posts */ clickbaitSpread: number };
   /** foresee: how many upcoming posts are revealed under the post (0 = none; the Reveal upgrade adds to it) */
   /** hands: hands per night · saves: how many posts you can save in a night (bringing one back doesn't give the save back) */
@@ -98,8 +98,6 @@ export interface Balance {
    *  skip any more, scrolling on likes the post. */
   sleep: {
     skips: number;
-    /** the night's first ones cost nothing (missing: none) */
-    freeSkips?: number;
     idlePerSec: number;
     /** Late Coffee upgrade: −x sleep gain per level */
     coffeePerLevel: number;
@@ -492,7 +490,8 @@ export const BASE: Balance = {
     slots: 2,
     price: { common: 3, uncommon: 4, rare: 6 },
     sellShare: 0.5,
-    weight: { common: 3, uncommon: 2, rare: 1 },
+    // (Rare ones as often as Uncommon since Dec 26: they make the big hands, and a run hardly ever saw enough of them)
+    weight: { common: 3, uncommon: 2, rare: 2 },
     // a category object changes up to 3 posts, a filter 2, a hashtag, a rarity or a random one 1; delete takes out 1 (at night
     // it can only be the post on screen: never one you haven't seen)
     maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 1, bonus: 2, copy: 1, layer: 1 },

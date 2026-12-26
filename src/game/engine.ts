@@ -398,8 +398,6 @@ export function skipCost(ctx: Ctx, post: Post): number {
   return Math.max(0, 100 / ctx.b.sleep.skips + post.sleepDelta + sleepFlat(ctx.hooks, post)) * sleepMultiplier(ctx.upgrades.coffee, ctx.b) * product(ctx.hooks, 'sleepMult');
 }
 
-/** Skips left tonight that cost no sleep */
-export const freeSkips = (ctx: Pick<Ctx, 'b'>, night: Pick<NightState, 'skipped'>) => Math.max(0, (ctx.b.sleep.freeSkips ?? 0) - (night.skipped ?? 0));
 
 /** The night's sleep bar is full (a rounding hair under 100 counts) */
 export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
@@ -411,7 +409,7 @@ export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 's
 export function skipsLeft(ctx: Ctx, night: NightState): number {
   const post = night.posts[night.index];
   const cost = (post && skipCost(ctx, post)) || skipCost(ctx, { type: 'pets', sleepDelta: TYPE_MAP.pets.sleep } as Post);
-  return tooSleepy(night) ? 0 : cost > 0 ? freeSkips(ctx, night) + Math.ceil((100 - night.sleepiness) / cost - 1e-6) : 99;
+  return tooSleepy(night) ? 0 : cost > 0 ? Math.ceil((100 - night.sleepiness) / cost - 1e-6) : 99;
 }
 
 /** Applies the "seen" effects of posts[i] and pre-generates posts[i + 1]. */
@@ -684,6 +682,7 @@ function giveAhead(ctx: Ctx, night: NightState, g: ObjectGives): NightState {
 export const handFacts = (ctx: Ctx, night: NightState): HandFacts => ({
   ...ctx.run,
   skips: skipsLeft(ctx, night),
+  skipped: night.skipped ?? 0,
   bad: night.typeSeen.ads ?? 0,
   last: night.handsLeft <= 1,
   made: addCounts(ctx.run.made, countKinds(night)),
@@ -758,6 +757,12 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   const grew = friends.filter((f) => f.grows && !f.of && !f.label && handHas(f.grows, h.id, handCats(pot.posts), facts));
   if (grew.length) night = { ...night, grown: addCounts(night.grown ?? {}, Object.fromEntries(grew.map((f) => [f.id, 1]))) };
   let n: NightState = { ...night, pot: undefined, handsLeft: Math.max(0, night.handsLeft - 1), earned: night.earned + h.extra, hands: [...(night.hands ?? []), h] };
+  // (tonight's first hand: rule.clone copies its 5th post)
+  if (!night.hands?.length) {
+    const id = pot.posts[ctx.b.hand.size - 1]?.id;
+    const card = night.posts.find((p) => p.id === id && isInteractive(p))?.card;
+    if (card) n.fifth = card;
+  }
   // clout its cards pay as it scores (#motivation; paid with the night's clout)
   if (h.clout) {
     n.sealBank = (n.sealBank ?? 0) + h.clout;
@@ -859,7 +864,10 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
     else {
       const posts = n.posts.slice();
       posts[n.index] = { ...post, skipped: true };
-      n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + (freeSkips(ctx, n) > 0 ? 0 : skipCost(ctx, post)), 0, 100) };
+      // (rule.clean: tonight's first skips leave your feed, one per friend that does it)
+      const cleans = ctx.friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length;
+      if ((n.skipped ?? 0) < cleans && post.card && n.deck && !n.deleted?.includes(post.card) && n.deck.length - (n.deleted?.length ?? 0) > 1) n = { ...n, deleted: [...(n.deleted ?? []), post.card] };
+      n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
     }
     if (n.ended) return n;
   }
@@ -1076,6 +1084,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
     ...(night.filterClout ? { filterClout: night.filterClout } : {}),
     ...(friendClout ? { friendClout } : {}),
     ...(night.grown ? { grown: night.grown } : {}),
+    ...(night.fifth ? { fifth: night.fifth } : {}),
   };
 }
 
@@ -1168,6 +1177,16 @@ function friendsMorning(r: NightResult, save: SaveData, b: Balance): SaveData {
       const { id } = weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b)));
       s = addObject(s, id, b);
       news.push({ friend: f.id, object: id });
+    }
+    if (t.kind === 'rule' && t.id === 'encore' && s.lastObject && (s.objects ?? []).length < b.objects.slots) {
+      s = addObject(s, s.lastObject, b);
+      news.push({ friend: f.id, object: s.objects![s.objects!.length - 1] });
+    }
+    // (as the night left it: with what an object gave it, without a filter that wore off)
+    const fifth = t.kind === 'rule' && t.id === 'clone' ? s.deck.find((c) => c.id === r.fifth) : undefined;
+    if (fifth) {
+      s = { ...s, deck: [...s.deck, copyCard(s.deck, fifth)] };
+      news.push({ friend: f.id, post: fifth.type });
     }
     // (a copy has nothing of its own to grow or lose)
     if (f.of) continue;

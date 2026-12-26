@@ -71,6 +71,8 @@ const RETUNED: Record<string, string> = {
   'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'full.grow.like.1',
   'saved.seen.20': 'saved.seen.30', 'rule.saves.1': 'rule.saves.2', 'rarity.like.x2': 'rarity.like.x1.5',
   'clout.seen.2': 'clout.seen.3',
+  // (26 Dec 2026)
+  'five.like.x2': 'five.like.x3', 'rule.skips.4': 'rule.skips.6',
 };
 const renamed = (old: string) => {
   const id = old.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');

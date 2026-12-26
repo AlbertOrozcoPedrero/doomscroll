@@ -36,6 +36,8 @@ const AMA_LAYERS = 3;
 
 /** What some abilities cost: every night's target times this (tweak it here: the text and the rule both follow) */
 export const TARGETS = { freya: 1.35, rin: 1.6, nia: 3, hana: 1.2, marisol: 1.45, lena: 1.2 };
+/** What each post Kaede & Kenji skip tonight gives every hand after it */
+export const KAEDE_SKIP = 2;
 type Costly = keyof typeof TARGETS;
 const target = (b: Balance, who: Costly) => ({ ...b.target, mult: b.target.mult * TARGETS[who] });
 const higher = (who: Costly) => `but targets are ${Math.round((TARGETS[who] - 1) * 100)}% higher`;
@@ -47,7 +49,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
     text: `+5 likes every night, ${higher('freya')}`,
     balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 }, target: target(b, 'freya') }),
   },
-  kaede: { text: 'Your first 10 skips each night cost no sleep', balance: (b) => ({ ...b, sleep: { ...b.sleep, freeSkips: 10 } }) },
+  kaede: { text: `Every post you skip gives your hands +${KAEDE_SKIP} dopamine for the rest of the night`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
   rin: { text: `Your feed starts with no bad posts, ${higher('rin')}`, balance: (b) => ({ ...b, deck: { ...b.deck, ads: 0 }, target: target(b, 'rin') }) },
   nia: {
     text: `Dopamine and Rush are evened out before they multiply, but targets are ×${TARGETS.nia}`,

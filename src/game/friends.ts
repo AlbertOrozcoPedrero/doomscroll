@@ -36,8 +36,8 @@ export type FriendTarget =
   | { kind: 'filter'; id: FilterId }
   | { kind: 'rarity'; id: Exclude<Rarity, 'common'> }
   | { kind: 'seal'; id: SealId }
-  /** saved: a post brought back from your saves · any: a Hyped, Trending or Viral post */
-  | { kind: 'post'; id: 'saved' | 'any' }
+  /** saved: a post brought back from your saves · any: a Hyped, Trending or Viral post · fifth: the last post that scores of a hand that's full */
+  | { kind: 'post'; id: 'saved' | 'any' | 'fifth' }
   | { kind: 'hand'; id: HandHas }
   | { kind: 'night'; id: NightCount }
   | { kind: 'rule'; id: FriendRule };
@@ -49,23 +49,28 @@ export type FriendTarget =
 export type HandHas = 'any' | 'first' | 'repeat' | 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered';
 /** skips: skips left · bad: bad posts seen tonight · thin: posts your feed has lost since the start · clout: clout you hold ·
  *  grown: how often it grew · friends / uncommon: friends you follow, Uncommon ones · used: objects used this run ·
- *  joined: posts your feed has gained · levels: levels your hands have gained · made: times you made this kind this run (this one too) */
-export type NightCount = 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' | 'made' | 'skips' | 'bad' | 'thin' | 'clout' | 'layered' | 'grown';
+ *  clout5: every 5 clout you hold · joined: posts your feed has gained · levels: levels your hands have gained · made: times you made this kind this run (this one too) */
+export type NightCount = 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' | 'made' | 'skips' | 'bad' | 'thin' | 'clout' | 'clout5' | 'layered' | 'grown';
 /** saves / skips: +that many a night · hands: +that many hands, but no saves · pay: clout when a night is passed ·
  *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does ·
  *  egg: sells for more each night · object: a random object every morning · levelup: a hand that scored may gain a level ·
- *  fullpay: clout for each Full · growpay: clout a night, more per boss beaten · noboss: bosses do nothing */
-export type FriendRule = 'egg' | 'object' | 'levelup' | 'fullpay' | 'growpay' | 'noboss' | 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy';
+ *  fullpay: clout for each Full · growpay: clout a night, more per boss beaten · noboss: bosses do nothing ·
+ *  encore: another copy of the last object you used, every morning · clone: your first hand's 5th post gets a copy in your feed ·
+ *  clean: the first good post you skip each night leaves your feed */
+export type FriendRule = 'egg' | 'object' | 'levelup' | 'fullpay' | 'growpay' | 'noboss' | 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy' | 'encore' | 'clone' | 'clean';
 
 /** What the night is like as a hand scores: what `hand` and `night` friends look at */
 export interface HandFacts {
   skips: number;
+  /** good posts skipped tonight */
+  skipped?: number;
   bad: number;
   last: boolean;
   /** posts gone from the feed since the run started, and posts in it with a layer */
   thin: number;
   layered: number;
   clout: number;
+  clout5: number;
   friends: number;
   uncommon: number;
   used: number;
@@ -77,7 +82,7 @@ export interface HandFacts {
   /** by friend id */
   grown: Record<string, number>;
 }
-export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, friends: 0, uncommon: 0, used: 0, joined: 0, levels: 0, made: {}, tonight: [], grown: {} };
+export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, clout5: 0, friends: 0, uncommon: 0, used: 0, joined: 0, levels: 0, made: {}, tonight: [], grown: {} };
 
 export interface FriendDef {
   /** the alias: what it does (`pets.seen.4`), shown as @alias until it has a name */
@@ -98,6 +103,8 @@ export interface FriendDef {
   add?: number;
   /** ×that much */
   x?: number;
+  /** ×1, and that much more each time (instead of x: ×that much each time) */
+  xStep?: number;
   /** (night: grown) it grows each time a hand that has this scores */
   grows?: HandHas;
   /** only every this many hands (it counts them in `grown`) */
@@ -167,7 +174,7 @@ export const FRIENDS: FriendDef[] = [
   hand('🍀', 'uncommon', 'triple', 'like', { add: 2 }),
   hand('🏠', 'uncommon', 'full', 'like', { add: 4 }),
   hand('🃏', 'rare', 'four', 'like', { x: 1.5 }),
-  hand('🖐️', 'rare', 'five', 'like', { x: 2 }),
+  hand('🖐️', 'rare', 'five', 'like', { x: 3 }),
   hand('🌈', 'uncommon', 'rainbow', 'like', { add: 5 }),
   hand('🌙', 'uncommon', 'last', 'like', { x: 2 }),
   hand('🥱', 'uncommon', 'noskips', 'like', { x: 2 }),
@@ -184,6 +191,7 @@ export const FRIENDS: FriendDef[] = [
   per('🤡', 'common', 'bad', 'seen', 3),
   per('🧹', 'uncommon', 'thin', 'like', 1),
   per('🏦', 'uncommon', 'clout', 'seen', 3),
+  per('💵', 'uncommon', 'clout5', 'like', 1),
   per('🎀', 'uncommon', 'layered', 'seen', 2),
   per('📦', 'uncommon', 'used', 'seen', 1),
   per('🤝', 'common', 'friends', 'seen', 3),
@@ -191,10 +199,12 @@ export const FRIENDS: FriendDef[] = [
   per('🪜', 'uncommon', 'levels', 'seen', 3),
   per('🏆', 'uncommon', 'made', 'seen', 3),
   friend('💚', 'rare', { kind: 'night', id: 'uncommon' }, 'like', { x: 1.1 }),
+  { id: 'used.like.x0.1', emoji: '🔧', rarity: 'rare', target: { kind: 'night', id: 'used' }, side: 'like', xStep: 0.1 },
   friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
+  friend('📸', 'rare', { kind: 'post', id: 'fifth' }, 'like', { x: 2 }),
   // rules
   rule('📌', 'common', 'saves', 2),
-  rule('🏃', 'common', 'skips', 4),
+  rule('🏃', 'common', 'skips', 6),
   rule('🙌', 'uncommon', 'hands', 1),
   rule('🪙', 'uncommon', 'pay', 3),
   rule('🧾', 'uncommon', 'badpay', 1),
@@ -203,12 +213,15 @@ export const FRIENDS: FriendDef[] = [
   rule('🐖', 'uncommon', 'growpay', 1),
   rule('🛍️', 'uncommon', 'object'),
   rule('🛰️', 'uncommon', 'levelup'),
+  rule('✂️', 'uncommon', 'clean'),
   rule('🎬', 'rare', 'again'),
   rule('🪞', 'rare', 'copy'),
   // legends (never in the shop's row: only from find.legend)
   friend('💫', 'legend', { kind: 'post', id: 'any' }, 'like', { x: 1.5 }),
   friend('🗝️', 'legend', { kind: 'post', id: 'saved' }, 'like', { x: 2.5 }),
   rule('🛡️', 'legend', 'noboss'),
+  rule('🎩', 'legend', 'encore'),
+  rule('🧪', 'legend', 'clone'),
 ];
 /** Works on posts of one category or layer (what a gift can hold, and an object can make more of) */
 export const isLayerFriend = (f: Pick<FriendDef, 'target'>): boolean => f.target.kind === 'type' || f.target.kind === 'filter' || f.target.kind === 'rarity' || f.target.kind === 'seal';
@@ -232,7 +245,7 @@ export function targetText(t: FriendTarget): string {
     case 'seal':
       return `[tag:${t.id}] posts`;
     case 'post':
-      return t.id === 'saved' ? 'Posts brought back from your saves' : 'Hyped, Trending and Viral posts';
+      return t.id === 'fifth' ? "A hand's 5th post" : t.id === 'saved' ? 'Posts brought back from your saves' : 'Hyped, Trending and Viral posts';
     case 'hand':
       return HAS_TEXT[t.id];
     case 'night':
@@ -260,6 +273,7 @@ const COUNT_TEXT: Record<NightCount, string> = {
   bad: 'For each bad post seen tonight',
   thin: 'For each post your feed has lost since the start',
   clout: 'For each clout you have',
+  clout5: 'For every 5 clout you have',
   layered: 'For each post in your feed that has a rarity, filter or hashtag',
   grown: 'Each time it grew',
   friends: 'For each friend you follow',
@@ -298,6 +312,12 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
       return "A hand's 5th post scores twice";
     case 'copy':
       return 'Does what the friend to its right does';
+    case 'clean':
+      return 'The first good post you skip each night leaves your feed for good';
+    case 'encore':
+      return 'Another copy of the last object you used every morning, if you have room';
+    case 'clone':
+      return "Your first hand's 5th post gets a copy in your feed for good, every night";
   }
 }
 
@@ -313,7 +333,7 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
       ? `Every hand: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after a night`
     : f.grows
       ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Full' : 'hand with a Triple'} scores${grown ? ` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
-      : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
+      : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.xStep ? `×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
 
 /** What a friend that grows (or melts) is at after `n` times */
 export const grownAt = (f: FriendDef, n: number) => (f.melts ? Math.max(0, (f.add ?? 0) - f.melts * n) : n * (f.add ?? 0));
@@ -357,6 +377,7 @@ export function handEffect(f: FriendDef, kind: string, cats: number, facts: Hand
   if (f.target.kind === 'hand') return handHas(f.target.id, kind, cats, facts) ? { op: f.x ? 'x' : 'add', value: f.x ?? f.add ?? 0 } : null;
   if (f.target.kind !== 'night') return null;
   const n = f.target.id === 'grown' ? grew + (f.grows && handHas(f.grows, kind, cats, facts) ? 1 : 0) : f.target.id === 'made' ? (kind === 'none' ? 0 : (facts.made[kind] ?? 0) + 1) : facts[f.target.id];
+  if (f.xStep) return n > 0 ? { op: 'x', value: Math.round((1 + n * f.xStep) * 100) / 100 } : null;
   if (f.x) return n > 0 ? { op: 'x', value: Math.round(f.x ** n * 100) / 100 } : null;
   const value = Math.max(0, n) * (f.add ?? 0);
   return value ? { op: 'add', value } : null;
@@ -402,6 +423,8 @@ export interface FriendPostInfo {
   category: TypeId;
   /** you brought it back from your saves */
   saved?: boolean;
+  /** it's the last post that scores of a full hand */
+  fifth?: boolean;
 }
 
 export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter' | 'rarity' | 'seal'>, info: FriendPostInfo): boolean {
@@ -416,7 +439,7 @@ export function friendMatches(t: FriendTarget, post: Pick<Post, 'type' | 'filter
     case 'seal':
       return post.seal === t.id;
     case 'post':
-      return t.id === 'saved' ? !!info.saved : post.rarity !== 'common';
+      return t.id === 'fifth' ? !!info.fifth : t.id === 'saved' ? !!info.saved : post.rarity !== 'common';
     default:
       // (it works on the hand or the night)
       return false;
@@ -461,6 +484,7 @@ export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'frie
     made: save.made ?? {},
     layered: deck.filter((c) => c.rarity !== 'common' || c.filter || c.seal).length,
     clout: Math.max(0, save.clout),
+    clout5: Math.floor(Math.max(0, save.clout) / 5),
     grown: save.grown ?? {},
   };
 }

@@ -99,7 +99,7 @@ export interface SimParams {
   /** Components the bot never uses */
   off: Component[];
   /** The run starts with these: friends, and posts with a layer (what one thing is worth, whoever buys it) */
-  give?: { friends?: string[]; posts?: { gives: ObjectGives; n: number }[]; clout?: number };
+  give?: { friends?: string[]; posts?: { gives: ObjectGives; n: number }[]; clout?: number; /** this many posts of one category that are Viral, Gold Hour and #relatable at once */ gods?: number };
   /** Keep the save as it is after the shop, before these nights (RunRecord.boards) */
   boards?: number[];
   /** Stop after this many nights (default: the whole run) */
@@ -129,7 +129,9 @@ export type DecisionType =
   | 'shop.gift'
   | 'shop.newSet'
   | 'object.use'
-  | 'objectPack.use';
+  | 'objectPack.use'
+  /** an object used out of an open pack (options: all it had) */
+  | 'objectPack.pick';
 export interface Decision {
   t: DecisionType;
   day: number;
@@ -193,7 +195,7 @@ export interface Policy {
   /** An object pack is open (save.objectPack): use it and return the save (core closes it after) */
   objectPack?(save: SaveData, env: Env): SaveData;
   /** The order it puts its friends in, once it has shopped */
-  arrange?(friends: string[]): string[];
+  arrange?(friends: string[], save?: SaveData): string[];
 }
 
 // ---------- results ----------
@@ -452,7 +454,9 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
       s = buyObjectPack(s, o.id);
       if (s.objectPack) {
         const deckBefore = s.deck;
+        const pack = s.objectPack;
         s = policy.objectPack ? policy.objectPack(s, env) : s;
+        for (const i of s.objectPack?.used ?? []) log.push({ t: 'objectPack.pick', day: s.day, key: pack.objects[i], kind: o.key, options: pack.objects });
         if (s.deck !== deckBefore) log.push({ t: 'objectPack.use', day: s.day, key: o.key, kind: 'objectPack' });
         s = closeObjectPack(s);
       }
@@ -473,7 +477,7 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
     if (s === before) break; // couldn't buy: stop
     log.push({ t: `shop.${o.type}` as DecisionType, day: s.day, key: o.key, kind: o.kind, cost: o.cost, options });
   }
-  return policy.arrange ? { ...s, friends: policy.arrange(s.friends) } : s;
+  return policy.arrange ? { ...s, friends: policy.arrange(s.friends, s) } : s;
 }
 
 // ---------- the run ----------
@@ -487,6 +491,9 @@ function giveStart(save: SaveData, g: NonNullable<SimParams['give']>): SaveData 
     const ids = Array.from({ length: p.n }, () => (p.gives.kind === 'delete' ? bad.shift() : suits[(save.seed + at) % 4][Math.floor(at++ / 4)]));
     deck = p.gives.kind === 'delete' ? deck.filter((c) => !ids.includes(c.id)) : deck.map((c) => (ids.includes(c.id) ? giveTo(p.gives, c) : c));
   }
+  const one = SUITS[save.seed % 4];
+  let gods = g.gods ?? 0;
+  if (gods) deck = deck.map((c) => (c.type === one && gods-- > 0 ? { ...c, rarity: 'viral', filter: 'goldhour', seal: 'relatable' } : c));
   return { ...save, deck, friends: [...save.friends, ...(g.friends ?? [])], clout: save.clout + (g.clout ?? 0) };
 }
 

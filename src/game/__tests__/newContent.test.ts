@@ -1,12 +1,12 @@
 /** The friends and objects of 2026-12-26: counting ones, ones that melt or leave, ones that act in the morning; copy.last, slot.friend… */
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
-import { applyResult, ctxFromSave, nightGives, startNight } from '../engine';
-import { FRIEND_MAP, friendSellValue, friendText, handEffect, HandFacts, nightClout, NO_FACTS, runFacts } from '../friends';
+import { applyResult, ctxFromSave, likeCurrent, nextPost, nightGives, startNight } from '../engine';
+import { FRIEND_MAP, friendSellValue, friendText, handEffect, HandFacts, nightClout, NO_FACTS, runFacts, withCopies } from '../friends';
 import { runBalance } from '../locations';
 import { countUse, OBJECT_MAP, resolveGives, useUp } from '../objects';
 import { friendsWorth, mostMade, runUse, runUseWhy } from '../objectUse';
-import type { HandId } from '../hands';
+import { type ChainPost, type HandId, scorePot } from '../hands';
 import type { NightResult, SaveData } from '../types';
 
 const eff = (id: string, facts: Partial<HandFacts>, kind: HandId = 'triple') => handEffect(FRIEND_MAP[id], kind, 2, { ...NO_FACTS, ...facts });
@@ -47,6 +47,81 @@ describe('friends that look at the hand and the run', () => {
     const left = Array.from({ length: 600 }, (_, i) => night(makeSave({ seed: i, friends: ['risk.like.3'] }))).filter((s) => !s.friends.length).length;
     expect(left / 600).toBeGreaterThan(0.11);
     expect(left / 600).toBeLessThan(0.23);
+  });
+});
+
+describe('the friends that make big hands', () => {
+  const five = (o: Partial<ChainPost> = {}): ChainPost[] => Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, type: 'pets', seen: 5, liked: true, ...(i === 4 ? o : {}) }));
+  const rush = (ids: string[], posts = five()) => scorePot(BASE, { posts }, 0, () => '', withCopies(ids.map((id) => FRIEND_MAP[id]))).mult;
+
+  it("×2 on the 5th post: again when it scores again, copied by a copy, not on a hand that isn't full", () => {
+    const plain = rush([]);
+    expect(rush(['fifth.like.x2'])).toBe(plain * 2);
+    expect(rush(['fifth.like.x2', 'rule.again'])).toBe(plain * 4);
+    expect(rush(['fifth.like.x2'], five({ seal: 'relatable' }))).toBe(plain * 4);
+    expect(rush(['rule.copy', 'fifth.like.x2'])).toBe(plain * 4);
+    expect(rush(['fifth.like.x2'], five().slice(0, 4))).toBe(rush([], five().slice(0, 4)));
+  });
+
+  it('+1 Rush for every 5 clout, and a × that grows with every object used', () => {
+    const s = makeSave({ friends: ['clout5.like.1', 'used.like.x0.1'], clout: 23, used: 12 });
+    const facts = runFacts(s, runBalance(s));
+    expect(eff('clout5.like.1', facts)).toEqual({ op: 'add', value: 4 });
+    expect(eff('clout5.like.1', { clout5: 0 })).toBeNull();
+    expect(eff('used.like.x0.1', facts)).toEqual({ op: 'x', value: 2.2 });
+    expect(eff('used.like.x0.1', { used: 0 })).toBeNull();
+    expect(friendText(FRIEND_MAP['used.like.x0.1'])).toBe('For each object used this run: ×0.1 more Rush');
+    expect(friendText(FRIEND_MAP['clout5.like.1'])).toBe('For every 5 clout you have: +1 Rush');
+  });
+
+  it('brings another copy of the last object used, when there is room', () => {
+    const s = night(makeSave({ friends: ['rule.encore'], objects: [], lastObject: 'make.viral' }));
+    expect(s.objects).toEqual(['make.viral']);
+    expect(s.lastPayout?.news).toEqual([{ friend: 'rule.encore', object: 'make.viral' }]);
+    expect(night(makeSave({ friends: ['rule.encore'], objects: [] })).objects).toEqual([]);
+    expect(night(makeSave({ friends: ['rule.encore'], objects: ['copy.1', 'copy.1'], lastObject: 'make.viral' })).objects).toHaveLength(2);
+  });
+
+  it("copies the first hand's 5th post into the feed, with its layers", () => {
+    const base = makeSave({ friends: ['rule.clone'] });
+    const deck = base.deck.map((c, i) => (i === 0 ? { ...c, rarity: 'viral' as const } : c));
+    const after = night({ ...base, deck }, ['full'], { fifth: deck[0].id });
+    expect(after.deck).toHaveLength(deck.length + 1);
+    expect(after.deck.filter((c) => c.rarity === 'viral')).toHaveLength(2);
+    expect(new Set(after.deck.map((c) => c.id)).size).toBe(after.deck.length);
+    expect(after.lastPayout?.news).toEqual([{ friend: 'rule.clone', post: deck[0].type }]);
+    expect(night({ ...base, deck }, ['full']).deck).toHaveLength(deck.length);
+  });
+
+  it('the first good post skipped each night leaves the feed for good', () => {
+    const gone = (friends: string[], skips = 5) => {
+      const save = makeSave({ friends });
+      const ctx = ctxFromSave(save);
+      let n = startNight(save);
+      while (!n.ended && (n.skipped ?? 0) < skips) n = nextPost(ctx, n);
+      return { n, first: n.posts.filter((p) => p.skipped).map((p) => p.card) };
+    };
+    expect(gone([]).n.deleted).toBeUndefined();
+    const one = gone(['rule.clean']);
+    expect(one.n.deleted).toEqual([one.first[0]]);
+    const two = gone(['rule.copy', 'rule.clean']);
+    expect(two.n.deleted).toEqual(two.first.slice(0, 2));
+  });
+
+  it('the night remembers the 5th post of its first hand only', () => {
+    const ctx = ctxFromSave(makeSave());
+    let n = startNight(makeSave());
+    const liked: string[] = [];
+    for (let i = 0; i < 60 && !n.ended && (n.hands?.length ?? 0) < 2; i++) {
+      const p = n.posts[n.index];
+      const before = n.likedCount;
+      n = likeCurrent(n, ctx);
+      if (n.likedCount > before) liked.push(p.card!);
+      if (!n.ended) n = nextPost(ctx, n);
+    }
+    expect(n.hands!.length).toBeGreaterThan(0);
+    // (an Ad takes a place in a hand: then it isn't the 5th liked)
+    if (n.fifth) expect(liked.slice(0, 5)).toContain(n.fifth);
   });
 });
 

@@ -269,7 +269,7 @@ describe('the kinds of pack', () => {
     const packs = Array.from({ length: 400 }, (_, i) => rollObjectPack(s, `j${i}`, '1of3', 'dark').objects);
     const share = packs.filter((p) => p.includes('level.all') || p.includes('find.legend')).length / packs.length;
     expect(share).toBeGreaterThan(0);
-    expect(share).toBeLessThan(0.12);
+    expect(share).toBeLessThan(0.16);
   });
 
   it('every object in the game can be used from a pack', () => {

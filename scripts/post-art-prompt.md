@@ -520,7 +520,7 @@ FRIEND CARD: triple.seen.8 · @three.dice · teal · a street magician with thre
 FRIEND CARD: triple.like.2 · @lucky.fern · teal · a lucky girl in a green beanie with a three-leaf clover between her teeth
 FRIEND CARD: full.like.4 · @house.party · orange · a party host in a doorway, a full house glowing behind them
 FRIEND CARD: four.like.x1.5 · @ace.high · deep red · a card shark in a visor fanning out four cards (shapes only)
-FRIEND CARD: five.like.x2 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
+FRIEND CARD: five.like.x3 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
 FRIEND CARD: rainbow.like.5 · @every.vibe · rainbow · a lifestyle blogger with four-colour hair, one colour per category
 FRIEND CARD: last.like.x2 · @one.more · midnight blue · a sleepless scroller under a duvet, moon in the window, eyes wide open
 FRIEND CARD: noskips.like.x2 · @no.skips · grey violet · a bored teen yawning, chin in hand, thumb resting on the phone
@@ -534,7 +534,7 @@ FRIEND CARD: clout.seen.3 · @old.money · violet and gold · a smug heir in a v
 FRIEND CARD: layered.seen.2 · @all.dressed.up · pastel mix, one ribbon per layer · a stylist wrapped in ribbons, stickers and glitter, pinning one more bow on a phone
 FRIEND CARD: saved.seen.30 · @save.for.later · warm red · a librarian with bookmarks sticking out of everything, even their hair
 FRIEND CARD: rule.saves.2 · @pinned.pam · warm red · a scrapbooker with pushpins in her mouth and a corkboard behind
-FRIEND CARD: rule.skips.4 · @keep.running · silver blue · a parkour runner leaping toward the viewer
+FRIEND CARD: rule.skips.6 · @keep.running · silver blue · a parkour runner leaping toward the viewer
 FRIEND CARD: rule.hands.1 · @hands.up · bright pink · a raver with both hands in the air, lasers behind
 FRIEND CARD: rule.pay.3 · @side.hustle · violet and gold · a cheerful market seller flipping a gold coin
 FRIEND CARD: rule.badpay.1 · @ad.revenue · sour yellow · a slick ad man in a loud suit, a long receipt round his neck
@@ -559,6 +559,16 @@ FRIEND CARD: rule.growpay.1 · @piggy.bank · pink and gold · a banker in a pin
 FRIEND CARD: rule.object · @haul.queen · hot pink · a shopper with bags up both arms, one held out to the camera
 FRIEND CARD: rule.levelup · @signal.boost · midnight blue, silver · an astronaut holding up a small satellite dish
 FRIEND CARD: rule.noboss · @the.bodyguard · legend gold, black · a huge calm bodyguard with an open hand out, camera flashes behind
+```
+
+The friends that make big hands, and rule.clean (2026-12-26; to draw):
+```
+FRIEND CARD: clout5.like.1 · @trust.fund · emerald and gold · an heiress in pearls fanning herself with a fan of plain gold cards
+FRIEND CARD: used.like.x0.1 · @the.tinkerer · copper and teal · an inventor in goggles with a tool belt, a machine growing behind them
+FRIEND CARD: fifth.like.x2 · @last.shot · black and hot red · a paparazzo leaning in, camera flash going off
+FRIEND CARD: rule.clean · @spring.cleaning · fresh mint · a hairdresser snapping big scissors, snippets flying
+FRIEND CARD: rule.encore · @one.more.time · legend gold, deep purple · a stage magician pulling the same rabbit out of a hat again
+FRIEND CARD: rule.clone · @lab.twin · legend gold, neon green · a scientist holding up a flask, an identical one of them behind
 ```
 
 ### Objects: master prompt

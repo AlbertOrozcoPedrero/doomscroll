@@ -338,7 +338,7 @@ export interface PostSpec {
   card?: string;
 }
 
-export type FriendNews = { friend: string; left?: true; object?: string; level?: import('./hands').HandId };
+export type FriendNews = { friend: string; left?: true; object?: string; /** the category of the post it copied */ post?: TypeId; level?: import('./hands').HandId };
 
 export interface SaveData {
   /** 8: friends and items removed (clean start); 7: the friends / items roster emptied; 6: the cleanup (no apps, shares,
@@ -494,6 +494,8 @@ export interface NightState {
   deleted?: string[];
   /** Deck cards whose filter wore off tonight (Gold Hour): they lose it when the night ends */
   faded?: string[];
+  /** The deck card of your first hand's 5th post */
+  fifth?: string;
 }
 
 /** Permanent changes earned during a night (from event actions). */
@@ -512,6 +514,8 @@ export interface EventLogEntry {
 }
 
 export interface NightResult {
+  /** the deck card of your first hand's 5th post (rule.clone copies it) */
+  fifth?: string;
   day: number;
   reason: NightEnd;
   /** sleepiness when the night ended */

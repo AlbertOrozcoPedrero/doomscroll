@@ -1,10 +1,10 @@
 /** What each pair can do (abilities.ts): every ability does what its text says, for the girl and the boy alike. */
-import { ABILITIES, abilityOf, TARGETS } from '../abilities';
+import { ABILITIES, abilityOf, KAEDE_SKIP, TARGETS } from '../abilities';
 import { BASE } from '../balance';
 import { CHARACTER_MAP, PLAYABLE } from '../characters';
 import { newRun, newSave, startAs } from '../economy';
-import { applyResult, ctxFromSave, foreseeCount, nextPost, nightTarget, skipsLeft, startNight } from '../engine';
-import { FRIEND_MAP } from '../friends';
+import { applyResult, ctxFromSave, foreseeCount, handFacts, nextPost, nightTarget, skipsLeft, startNight } from '../engine';
+import { FRIEND_MAP, NO_FACTS } from '../friends';
 import { newFriendSet, newSetCost } from '../friendShop';
 import { scorePot } from '../hands';
 import { runBalance } from '../locations';
@@ -52,19 +52,18 @@ describe('fitness', () => {
     expect(targets('finn')).toBeCloseTo(TARGETS.freya, 2);
   });
 
-  it('kaede & kenji: the first 10 skips cost no sleep, then as ever', () => {
+  it('kaede & kenji: every good post skipped gives the hands after it dopamine', () => {
     const s = as('kaede');
     const ctx = ctxFromSave(s);
+    expect(ctx.b.hand.perSkipped).toBe(KAEDE_SKIP);
+    const five = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, type: 'pets' as const, seen: 5, liked: true }));
+    const at = (b: typeof BASE, skipped: number) => scorePot(b, { posts: five }, 0, () => '', [], { ...NO_FACTS, skipped }).points;
+    expect(at(ctx.b, 6) - at(ctx.b, 0)).toBe(6 * KAEDE_SKIP);
+    expect(at(BASE, 6)).toBe(at(BASE, 0));
     let n = startNight(s);
-    expect(skipsLeft(ctx, n)).toBe(BASE.sleep.skips + 10);
-    const costs: number[] = [];
-    for (let k = 0; k < 50 && !n.ended; k++) {
-      const next = nextPost(ctx, n);
-      if ((next.skipped ?? 0) > (n.skipped ?? 0)) costs.push(next.sleepiness - n.sleepiness);
-      n = next;
-    }
-    expect(costs.length).toBeGreaterThan(11);
-    costs.forEach((c, i) => expect(c).toBeCloseTo(i < 10 ? 0 : 100 / BASE.sleep.skips));
+    for (let k = 0; k < 12 && !n.ended; k++) n = nextPost(ctx, n);
+    expect(n.skipped).toBeGreaterThan(0);
+    expect(handFacts(ctx, n).skipped).toBe(n.skipped);
   });
 
   it('rin & ren: no bad posts; targets 30% higher', () => {

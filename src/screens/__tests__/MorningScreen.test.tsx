@@ -93,10 +93,10 @@ describe('its notifications', () => {
   });
 
   it('say which friend a boss brought (or what it sold for)', async () => {
-    await open({ found: { friend: 'five.like.x2', clout: 0 } });
+    await open({ found: { friend: 'five.like.x3', clout: 0 } });
     expect(screen.getByTestId('lock-found')).toHaveTextContent(/now in your bar/);
     await screen.unmount();
-    await open({ found: { friend: 'five.like.x2', clout: 4 } });
+    await open({ found: { friend: 'five.like.x3', clout: 4 } });
     expect(screen.getByTestId('lock-found')).toHaveTextContent(/no room: \+4/);
   });
 

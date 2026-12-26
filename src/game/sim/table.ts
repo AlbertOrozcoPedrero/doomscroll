@@ -30,6 +30,8 @@ export interface Card {
   plus: number;
   /** what it is brought back from your saves, if a friend minds */
   back?: Card;
+  /** what it is as the last post that scores of a full hand, if a friend minds */
+  fifth?: Card;
 }
 export type Item = Card | BadKind;
 export const DEAD: Card = { t: -1, wild: false, c: 0, mx: 1, mb: 0, clout: 0, duet: false, plus: 0 };
@@ -42,24 +44,25 @@ interface Special {
   again: number;
   grows: FriendDef[];
   saved: boolean;
+  fifth: boolean;
 }
 const specials = new WeakMap<FriendDef[], Special>();
 function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: handFriends(fr), again: againFriends(fr).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved') };
+    s = { hand: handFriends(fr), again: againFriends(fr).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
     specials.set(fr, s);
   }
   return s;
 }
 
 /** `lucky`: Sparkle's luck came up */
-export function cardOf(ctx: Ctx, p: Raw, lucky = false): Card {
+export function cardOf(ctx: Ctx, p: Raw, lucky = false, last = false): Card {
   let c = 0;
   let mx = 1;
   let mb = 0;
-  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: isWild(p.filter) && !ctx.b.tonight?.noLayers }, p.type, ctx.friends)) {
+  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: isWild(p.filter) && !ctx.b.tonight?.noLayers }, p.type, ctx.friends, last)) {
     if (st.to === 'chips') c += st.value;
     else if (st.op === 'add') mb += st.value;
     else (mx *= st.value), (mb *= st.value);
@@ -69,7 +72,8 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false): Card {
   // (a usual hand: ~40 dopamine × 6)
   const plus = (c - p.seen) / 40 + mb / 6 + (mx - 1) + (wild ? 0.25 : 0);
   const back = !p.saved && special(ctx).saved ? cardOf(ctx, { ...p, saved: true }, lucky) : undefined;
-  return { ...(back ? { back } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
+  const fifth = !last && special(ctx).fifth ? cardOf(ctx, p, lucky, true) : undefined;
+  return { ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
 }
 
 /** The kind of a hand: how many of each category, and how many wild posts */
@@ -101,16 +105,18 @@ function shapeOf(hand: Card[]): { id: HandId; cats: number } {
 /** What a hand scores, and the clout it pays */
 export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done: HandId[] = []): { total: number; clout: number; id: HandId; cats: number } {
   const { id, cats } = shapeOf(hand);
-  let chips = ctx.b.hand.dopamine[id];
+  let chips = ctx.b.hand.dopamine[id] + (ctx.b.hand.perSkipped ?? 0) * (facts.skipped ?? 0);
   let mult = ctx.b.hand.rush[id];
   let clout = 0;
   // only the posts that make the kind score: its category (the first liked, if several are as many), or its pairs
   const most = Math.max(...counts);
   const main = id === 'five' || id === 'four' || id === 'triple' ? hand.find((c) => !c.wild && c.t >= 0 && counts[c.t] === most)?.t : undefined;
   let last: Card | undefined;
+  let before = [0, 1];
   for (const c of hand) {
     if (id === 'none' || c.t < 0 || !(c.wild || id === 'full' || (main !== undefined ? c.t === main : counts[c.t] >= 2))) continue;
     last = c;
+    before = [chips, mult];
     chips += c.c;
     mult = mult * c.mx + c.mb;
     if (c.clout) {
@@ -119,11 +125,15 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
     }
   }
   const sp = special(ctx);
-  if (last && hand.length === ctx.b.hand.size)
+  if (last && hand.length === ctx.b.hand.size) {
+    const x = last.fifth ?? last;
+    // (it scored as a plain one above: again, as the last one)
+    if (last.fifth) (chips = before[0] + x.c), (mult = before[1] * x.mx + x.mb);
     for (let k = 0; k < sp.again; k++) {
-      chips += last.c;
-      mult = mult * last.mx + last.mb;
+      chips += x.c;
+      mult = mult * x.mx + x.mb;
     }
+  }
   for (const f of sp.hand) {
     const e = handEffect(f, id, cats, facts);
     if (!e) continue;
@@ -144,6 +154,8 @@ export interface Table {
   /** saves left tonight */
   saves: number;
   skips: number;
+  /** good posts skipped tonight */
+  skipped: number;
   /** Rage bait / Your ex: posts left without skipping / that must be liked */
   rage: number;
   ex: number;
@@ -169,7 +181,7 @@ const put = (ctx: Ctx, t: Table, c: Card) => {
   t.hand.push(c);
   if (t.hand.length < ctx.b.hand.size) return;
   const sp = special(ctx);
-  const facts = sp.hand.length ? { ...ctx.run, skips: t.skips, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
+  const facts = sp.hand.length || ctx.b.hand.perSkipped ? { ...ctx.run, skips: t.skips, skipped: t.skipped, bad: t.bad, last: t.hands <= 1, grown: t.grown, made: madeBy(ctx.run.made, t.done), tonight: t.done ?? [] } : NO_FACTS;
   const w = worth(ctx, t.hand, facts, t.done);
   t.done = [...(t.done ?? []), w.id];
   for (const f of sp.grows) if (handHas(f.grows!, w.id, w.cats, facts)) t.grown = { ...t.grown, [f.id]: (t.grown[f.id] ?? 0) + 1 };
@@ -214,6 +226,7 @@ export function makeMove(ctx: Ctx, t: Table, m: Move) {
   }
   else {
     t.skips--;
+    t.skipped++;
     if (c.duet) t.objects++;
   }
 }
@@ -318,6 +331,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     saved: (n.saved ?? []).map((p) => cardOf(ctx, raw(p), !!p.sparkled?.mult)),
     saves: savesLeft(ctx, n),
     skips: skipsLeft(ctx, n),
+    skipped: n.skipped ?? 0,
     rage: skipsBlocked(n) ? n.rageUntil! - n.seenCount + 1 : 0,
     ex: n.exLikes ?? 0,
     hands: n.handsLeft,
@@ -360,7 +374,10 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
         totals[j][s] += t.score >= goal ? 1 + 0.015 * (t.hands * b.clout.perUnusedHand + t.clout + 3 * got) : (0.5 * t.score) / goal;
       }
   }
-  const best = totals.map((x) => Math.max(...x));
+  // (rule.clone: the 5th post of the first hand is copied for good, so it had better be a good one)
+  const clone = ctx.friends.some((f) => f.target.kind === 'rule' && f.target.id === 'clone') && !now.done!.length && now.hand.length === b.hand.size - 1;
+  const cloned = (m: Move) => (!clone || m.kind === 'skip' || m.kind === 'save' ? 0 : 0.1 * Math.min(4, m.kind === 'back' ? now.saved[m.i].plus : (now.feed[0] as Card).plus));
+  const best = totals.map((x, j) => Math.max(...x) + tries * cloned(moves[j]));
   return moves[best.indexOf(Math.max(...best))];
 }
 
@@ -376,7 +393,7 @@ export function meanNight(ctx: Ctx, deck: DeckCard[], hands: number, skips: numb
   let fulls = 0;
   for (let k = 0; k < samples; k++) {
     const rng = mulberry32(seed + k * 7919);
-    const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, rage: 0, ex: 0, hands, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
+    const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, skipped: 0, rage: 0, ex: 0, hands, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
     playOut(ctx, t, style, rng);
     score += t.score;
     clout += t.clout + t.at * sparkle;
