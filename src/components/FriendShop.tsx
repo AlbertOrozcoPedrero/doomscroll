@@ -14,7 +14,8 @@
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
  */
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
@@ -362,15 +363,24 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       comeIn();
     });
   };
-  // pull down to refresh: for the button's price, shown as you pull; only past the mark
+  // pull down to refresh: for the button's price, shown as you pull; only past the mark. The phone vibrates as the button
+  // turns red, and again when you let go there or go back up
   const latest = useRef({ refresh, canNewSet, onNewSet });
   latest.current = { refresh, canNewSet, onNewSet };
   const scrolled = useRef(0);
   const pull = useRef(new Animated.Value(0)).current;
   const [past, setPast] = useState(false);
   const pan = useMemo(() => {
+    let red = false;
+    const turn = (on: boolean) => {
+      red = on;
+      setPast(on);
+    };
+    const buzz = (how: Haptics.ImpactFeedbackStyle) => {
+      if (Platform.OS !== 'web') Haptics.impactAsync(how).catch(() => {});
+    };
     const back = () => {
-      setPast(false);
+      turn(false);
       Animated.spring(pull, { toValue: 0, speed: 20, bounciness: 4, useNativeDriver: false }).start();
     };
     const at = (dy: number) => PULL_MAX * (1 - Math.exp(-Math.max(0, dy) / 130));
@@ -379,10 +389,16 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => {
         pull.setValue(at(g.dy));
-        setPast(latest.current.canNewSet && at(g.dy) >= PULL_MARK);
+        const now = latest.current.canNewSet && at(g.dy) >= PULL_MARK;
+        if (now === red) return;
+        buzz(now ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
+        turn(now);
       },
       onPanResponderRelease: (_, g) => {
-        if (latest.current.canNewSet && at(g.dy) >= PULL_MARK) latest.current.refresh();
+        if (latest.current.canNewSet && at(g.dy) >= PULL_MARK) {
+          buzz(Haptics.ImpactFeedbackStyle.Medium);
+          latest.current.refresh();
+        }
         back();
       },
       onPanResponderTerminate: back,
