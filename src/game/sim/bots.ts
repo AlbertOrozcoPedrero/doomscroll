@@ -15,11 +15,11 @@ import { BASE } from '../balance';
 import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, moveOn, nightTarget, putBack, savesLeft, skipCost, toggleSave } from '../engine';
 import { FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
 import { HAND_IDS, HandId } from '../hands';
-import { newSetCost } from '../friendShop';
+import { newSetCost, sellFriendAt } from '../friendShop';
 import { giveCard, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas, objectOdds } from '../objects';
 import { copyCard, friendsWorth, mostMade, packUse, runUseWhy } from '../objectUse';
 import { runBalance } from '../locations';
-import { applyPack, applyPackWhy, maxPosts, OBJECT_PACK_KINDS, objectPackCost, PACK_SIZES, packPosts, packPool, packSize, picksLeft } from '../objectPack';
+import { applyPack, applyPackWhy, maxPosts, OBJECT_PACK_KINDS, objectPackCost, PACK_SIZES, packPosts, packPool, packSize, picksLeft, rollObjectPack } from '../objectPack';
 import { hash, pick, rngFor, weightedPick } from '../rng';
 import { bossFor, skipRewardFor } from '../run';
 import { applyChoice, buyOffer, buyVoucher, Choice, describeChoice, GOING_VIRAL, PACK_MAP } from '../shop';
@@ -297,7 +297,27 @@ function looseObjectGain(save: SaveData, o: ObjectDef, env: Env, theme: FriendTa
   return ids.length ? objectGain(save, o.gives, ids, env, theme) * (horizon(env) + 1) * taste(theme, o.gives) : 0;
 }
 
+/** An open friend pack: follow the ones worth the most (a full bar: instead of the one that gives the least) */
+function followPack(save: SaveData, env: Env, theme?: Theme): { save: SaveData; gain: number } {
+  let s = save;
+  let sum = 0;
+  while (s.objectPack && picksLeft(s) > 0) {
+    const full = s.friends.length >= runBalance(s).friends.slots;
+    const best = s.objectPack.objects
+      .map((key, i) => ({ i, ...(s.objectPack!.used.includes(i) || s.friends.includes(key) ? { v: 0, sell: undefined } : optionValue(s, { id: key, type: 'friend', kind: 'friend', key, cost: 0, full, buzz: s.objectPack!.buzz?.[key] }, env, theme)) }))
+      .sort((a, z) => z.v - a.v)[0];
+    if (!best || best.v <= 0) break;
+    if (best.sell !== undefined) s = sellFriendAt(s, best.sell);
+    const next = applyPack(s, best.i, []);
+    if (next === s) break;
+    sum += best.v;
+    s = next;
+  }
+  return { save: s, gain: sum };
+}
+
 function usePack(save: SaveData, env: Env, theme?: Theme): { save: SaveData; gain: number } {
+  if (save.objectPack?.kind === 'friends') return followPack(save, env, theme);
   let s = save;
   let sum = 0;
   for (let guard = 0; guard < 3 && s.objectPack && picksLeft(s) > 0; guard++) {
@@ -331,6 +351,10 @@ function packGain(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind, en
   const N = 3;
   for (let k = 0; k < N; k++) {
     const rng = rngFor('pack', save.seed, save.day, size, k);
+    if (kind === 'friends') {
+      sum += followPack({ ...save, objectPack: rollObjectPack({ ...save, seed: save.seed + 7919 * (k + 1) }, 'guess', size, kind) }, env, theme).gain;
+      continue;
+    }
     const pool = packPool(kind, b);
     const objects: string[] = [];
     while (objects.length < packSize(size, b).objects && pool.length) {
@@ -453,6 +477,13 @@ function readerShop(save: SaveData, opts: ShopOption[], env: Env): ShopOption | 
 function readerPack(save: SaveData, env: Env): SaveData {
   let s = save;
   for (let guard = 0; guard < 3 && s.objectPack && picksLeft(s) > 0; guard++) {
+    if (s.objectPack.kind === 'friends') {
+      // (the rarest one it can take)
+      const f = s.objectPack.objects.map((id, i) => ({ i, v: applyPackWhy(s, i, []) ? -1 : ({ common: 0, uncommon: 0.5, rare: 1.2, legend: 3 }[FRIEND_MAP[id].rarity] + (s.objectPack!.buzz?.[id] ? 0.8 : 0) + env.rng() * 0.6) })).sort((a, z) => z.v - a.v)[0];
+      if (!f || f.v < 0) break;
+      s = applyPack(s, f.i, []);
+      continue;
+    }
     const can = s.objectPack.objects.flatMap((id, i) => {
       const o = OBJECT_MAP[id];
       const ids = maxPosts(o, runBalance(s)) ? bestCards(packPosts(s), o.gives, mainSuit(s)).slice(0, maxPosts(o, runBalance(s))).map((c) => c.id) : [];
@@ -611,6 +642,7 @@ const randomCards = (choices: Choice[], picks: number, env: Env) => {
 const randomPack = (save: SaveData, env: Env): SaveData => {
   const op = save.objectPack!;
   const i = Math.floor(env.rng() * op.objects.length);
+  if (op.kind === 'friends') return applyPack(save, i, []);
   if (maxPosts(OBJECT_MAP[op.objects[i]], runBalance(save)) === 0) return applyPack(save, i, []);
   const p = pick(env.rng, packPosts(save));
   return p ? applyPack(save, i, [p.id]) : save;

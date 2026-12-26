@@ -17,7 +17,7 @@
  * too (drag onto Sell). An Algorithm pack has no posts: dragging shows only Sell.
  *
  * Some objects take no posts (a level, clout, a friend, or the whole pack): they can be used right away, and the line
- * under the title says what came of it. An Algorithm pack has no posts: your kinds of hand and their levels are there instead.
+ * under the title says what came of it. (A Friend pack has a screen of its own: FriendPackScreen.) An Algorithm pack has no posts: your kinds of hand and their levels are there instead.
  *
  * Opening: the objects slide in from the right one after another, then the posts fly up from the bottom in order.
  *
@@ -152,6 +152,28 @@ function Copy({ card, width, height, side, k, onDone }: { card: DeckCard; width:
   );
 }
 
+/** An open pack's packet (how many you can still pick), its name, what's next (`children`; `gold`: something just happened) and Skip */
+export function PackHead({ save, gold, onClose, children }: { save: SaveData; gold?: boolean; onClose: () => void; children: string }) {
+  const pack = save.objectPack!;
+  const kind = PACK_KINDS[packKind(pack)];
+  const left = picksLeft(save);
+  return (
+    <View style={styles.head}>
+      <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packet}>
+        <Text style={styles.packetWord}>PACK</Text>
+        <Text style={styles.packetCount} testID="pack-count">{left}/{packSize(pack.size, runBalance(save)).objects}</Text>
+      </LinearGradient>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>{kind.name}</Text>
+        <Text style={[styles.sub, gold && { color: C.gold }]} testID="pack-sub">{children}</Text>
+      </View>
+      <Pressable onPress={onClose} style={styles.skip} testID="pack-skip" accessibilityLabel={left <= 0 ? 'Close the pack' : 'Skip the pack'}>
+        <Text style={styles.skipText}>Skip</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 interface Props {
   save: SaveData;
   onUse: (index: number, postIds: string[]) => void;
@@ -201,7 +223,6 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const o = picked === null ? null : objs[picked];
   const max = o ? maxPosts(o, b) : mostPosts(b);
   const why = picked === null ? 'Pick an object' : applyPackWhy(save, picked, sel);
-  const kind = PACK_KINDS[packKind(pack)];
   const hands = packKind(pack) === 'hands';
   // what the last object without posts did ("Full +1 level")
   const [result, setResult] = useState<string | null>(null);
@@ -387,21 +408,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         />
       </View>
       {/* the packet: how many objects you can still use */}
-      <View style={styles.head}>
-        <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packet}>
-          <Text style={styles.packetWord}>PACK</Text>
-          <Text style={styles.packetCount} testID="pack-count">{left}/{size.objects}</Text>
-        </LinearGradient>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{kind.name}</Text>
-          <Text style={[styles.sub, (!!result || (!done && pack.used.length > 0)) && { color: C.gold }]} testID="pack-sub">
-            {result ?? (done ? 'All used' : pack.used.length ? `${left} more to use` : hands ? `Level up ${size.picks} of these` : `Use ${size.picks} of these objects`)}
-          </Text>
-        </View>
-        <Pressable onPress={onClose} style={styles.skip} testID="pack-skip" accessibilityLabel={done ? 'Close the pack' : 'Skip the pack'}>
-          <Text style={styles.skipText}>Skip</Text>
-        </Pressable>
-      </View>
+      <PackHead save={save} gold={!!result || (!done && pack.used.length > 0)} onClose={onClose}>
+        {result ?? (done ? 'All used' : pack.used.length ? `${left} more to use` : hands ? `Level up ${size.picks} of these` : `Use ${size.picks} of these objects`)}
+      </PackHead>
 
       {/* the objects */}
       <View style={[styles.objRow, { height: cardH + 6 }]}>

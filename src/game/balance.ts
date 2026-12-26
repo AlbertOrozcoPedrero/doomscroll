@@ -509,7 +509,7 @@ export const BASE: Balance = {
     packs: {
       offers: 2,
       posts: 6,
-      kinds: { objects: 4, hands: 3, dark: 0.7 },
+      kinds: { objects: 4, hands: 3, dark: 0.7, friends: 1.5 },
       sizes: {
         '1of3': { picks: 1, objects: 3, price: 4, weight: 3 },
         '1of5': { picks: 1, objects: 5, price: 6, weight: 2 },

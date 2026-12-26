@@ -30,7 +30,7 @@
  */
 import { Balance, BASE } from './balance';
 import { filterLabel } from './deck';
-import type { Rng } from './rng';
+import { Rng, weightedPick } from './rng';
 import { Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
 export type FriendRarity = 'common' | 'uncommon' | 'rare' | 'legend';
@@ -528,6 +528,15 @@ export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Bal
   if (save.friends.length >= b.friends.slots) return 'No room: sell a friend';
   return null;
 }
+
+/** Friends to offer: `n` different ones out of these (they leave the list), weighted by rarity */
+export function drawFriends(pool: FriendDef[], n: number, b: Balance, rng: Rng): FriendDef[] {
+  const out: FriendDef[] = [];
+  while (out.length < n && pool.length) out.push(pool.splice(pool.indexOf(weightedPick(rng, pool, pool.map((p) => b.friends.weight[p.rarity]))), 1)[0]);
+  return out;
+}
+/** The friends the shop can offer: not the ones you have */
+export const friendPool = (save: Pick<SaveData, 'friends'>, b: Balance): FriendDef[] => FRIENDS.filter((f) => !save.friends.includes(f.id) && b.friends.weight[f.rarity] > 0);
 
 /** Adds a friend at the end of the bar (unchanged if it can't join) */
 export function addFriend<S extends Pick<SaveData, 'friends' | 'buzz'>>(save: S, id: string, b: Balance, buzz?: Buzz): S {

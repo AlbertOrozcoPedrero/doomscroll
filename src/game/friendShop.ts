@@ -8,7 +8,7 @@
  * packs stay. Everything is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
 import { runBalance } from './locations';
-import { addFriend, addFriendWhy, FRIEND_MAP, friendPrice, FRIENDS, rollBuzz, sellFriend } from './friends';
+import { addFriend, addFriendWhy, drawFriends, FRIEND_MAP, friendPool, friendPrice, rollBuzz, sellFriend } from './friends';
 import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellObject, objectOdds } from './objects';
 import { roundPrice } from './balance';
 import { rollObjectPackOffers } from './objectPack';
@@ -22,15 +22,14 @@ const slotOf = (id: string) => Number(id.slice(id.lastIndexOf('-') + 1));
 export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffer[]; objects: ObjectOffer[] } {
   const b = runBalance(save);
   const rng = rngFor(save.seed, 'suggest', save.day, sets);
-  const friendPool = FRIENDS.filter((f) => !save.friends.includes(f.id) && b.friends.weight[f.rarity] > 0);
+  const pool = friendPool(save, b);
   const objectPool = LOOSE_OBJECTS.filter((o) => b.objects.weight[o.tier] > 0);
   const friends: FriendOffer[] = [];
   const objects: ObjectOffer[] = [];
-  for (let slot = 0; slot < b.suggest.slots && friendPool.length + objectPool.length; slot++) {
-    const kind = weightedPick(rng, ['friend', 'object'] as const, [friendPool.length ? b.suggest.friend : 0, objectPool.length ? b.suggest.object : 0]);
+  for (let slot = 0; slot < b.suggest.slots && pool.length + objectPool.length; slot++) {
+    const kind = weightedPick(rng, ['friend', 'object'] as const, [pool.length ? b.suggest.friend : 0, objectPool.length ? b.suggest.object : 0]);
     if (kind === 'friend') {
-      const f = weightedPick(rng, friendPool, friendPool.map((p) => b.friends.weight[p.rarity]));
-      friendPool.splice(friendPool.indexOf(f), 1);
+      const [f] = drawFriends(pool, 1, b, rng);
       const buzz = rollBuzz(b, rngFor(save.seed, 'buzz', save.day, sets, slot));
       friends.push({ id: `fr${save.day}-${sets}-${slot}`, friend: f.id, ...(buzz ? { buzz } : {}), sold: false });
     } else {

@@ -106,7 +106,7 @@ function mini(r: RunRecord): Mini {
     top: r.nights.map((n) => (n.target ? Math.round(((n.play?.biggest ?? 0) / n.target) * 100) / 100 : 0)),
     log: r.decisions.flatMap((d): Mini['log'] => {
       const t = d.t === 'shop.sell' ? 'sell' : d.t === 'object.use' ? 'use' : d.t === 'objectPack.pick' ? 'pick' : /^shop\.(friend|object|objectPack|voucher|newSet)$/.test(d.t) ? 'buy' : '';
-      return t ? [[d.day, t, `${t === 'buy' ? d.t.slice(5) : t === 'sell' ? 'friend' : 'object'}:${d.key}`, d.cost ?? 0]] : [];
+      return t ? [[d.day, t, `${t === 'buy' ? d.t.slice(5) : t === 'sell' || (t === 'pick' && d.kind?.startsWith('friends.')) ? 'friend' : 'object'}:${d.key}`, d.cost ?? 0]] : [];
     }),
     packs: r.decisions.filter((d, i, xs) => d.t === 'objectPack.pick' && xs[i - 1]?.options !== d.options).map((d) => d.options ?? []),
     clout: r.nights.map((n) => n.bank), kinds, posts: sum((_) => 0) + played.reduce((a, n) => a + n.posts, 0) / Math.max(1, played.length), skipped: sum((p) => p.skipped), putBack: sum((p) => p.putBack), boss,

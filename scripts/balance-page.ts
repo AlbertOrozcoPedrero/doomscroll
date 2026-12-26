@@ -19,7 +19,7 @@ import { BOSSES } from '../src/game/bosses';
 import { bossFor } from '../src/game/run';
 import { newSave } from '../src/game/economy';
 import { CHARACTER_MAP } from '../src/game/characters';
-import { friendPrice, FRIENDS, friendText } from '../src/game/friends';
+import { FRIEND_MAP, friendPrice, FRIENDS, friendText } from '../src/game/friends';
 import { HAND_IDS, HAND_NAMES } from '../src/game/hands';
 import { OBJECTS, objectText } from '../src/game/objects';
 import { BOT_MAP, BREAK_BOTS, HABIT_BOTS, PEOPLE_BOTS, PLAN_BOTS, SKILL_BOTS, THEME_BOTS } from '../src/game/sim/bots';
@@ -129,7 +129,7 @@ const itemsOf = (bot: string | null) => {
       }
       for (const k of seen) { of(k).seen++; if (bought.has(k)) of(k).took++; }
       for (const k of sold) if (first.has(k)) of(k).sold++;
-      for (const p of r.packs) for (const o of p) of(`object:${o}`).offered++;
+      for (const p of r.packs) for (const o of p) of(`${o in FRIEND_MAP ? 'friend' : 'object'}:${o}`).offered++;
       for (const [k, d] of first) {
         const x = of(k); x.runs++; x.days += d; x.T.add(r.won, row.exp[d]); x.W[week(d)].add(r.won, row.exp[d]);
         const kind = k.split(':')[0]; if (kind === 'friend' || kind === 'object') any[kind][week(d)].add(r.won, row.exp[d]);

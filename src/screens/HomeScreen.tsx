@@ -24,6 +24,7 @@ import { FriendShop, StageTabs } from '../components/FriendShop';
 import { shopStage } from '../game/friendShop';
 import { moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
+import { FriendPackScreen } from '../components/FriendPackScreen';
 import { ObjectPackScreen } from '../components/ObjectPackScreen';
 import { packKind, packSize } from '../game/objectPack';
 import { playFx } from '../state/fx';
@@ -88,8 +89,9 @@ export function HomeScreen({ save, onStart }: Props) {
 
   // an object pack you opened: over the shop until you're done or skip it
   if (save.objectPack) {
+    const PackScreen = packKind(save.objectPack) === 'friends' ? FriendPackScreen : ObjectPackScreen;
     return (
-      <ObjectPackScreen
+      <PackScreen
         key={save.objectPack.id}
         save={save}
         onUse={(i, ids) => run().applyPackObject(i, ids)}

@@ -236,8 +236,8 @@ export interface PackOffer {
 }
 /** An object pack's size: use 1 of 3 objects, 1 of 5 or 2 of 5 (balance `objects.packs.sizes`) */
 export type ObjectPackSize = '1of3' | '1of5' | '2of5';
-/** objects: like the shop's row · hands: a level for a kind of hand · dark: strong, found nowhere else (objectPack.ts) */
-export type ObjectPackKind = 'objects' | 'hands' | 'dark';
+/** objects: like the shop's row · hands: a level for a kind of hand · dark: strong, found nowhere else · friends: friends to follow (objectPack.ts) */
+export type ObjectPackKind = 'objects' | 'hands' | 'dark' | 'friends';
 /** An object pack for sale in the "Amazin' offer" row (objectPack.ts) */
 export interface ObjectPackOffer {
   id: string;
@@ -251,8 +251,10 @@ export interface OpenObjectPack {
   id: string;
   size: ObjectPackSize;
   kind?: ObjectPackKind;
-  /** objects.ts ids, in the order shown */
+  /** objects.ts ids, in the order shown (a friend pack: friends.ts ids) */
   objects: string[];
+  /** a friend pack: the friends that come Hyped, Trending or Viral */
+  buzz?: Record<string, Buzz>;
   /** the deck cards drawn from your feed (their ids), in the order shown */
   posts: string[];
   /** the objects used so far (indices in `objects`) */

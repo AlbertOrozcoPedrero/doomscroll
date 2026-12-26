@@ -18,13 +18,13 @@ import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
-import { FRIEND_MAP, friendHandle, friendIn, friendSellValue } from '../game/friends';
+import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue } from '../game/friends';
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
-import { ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
+import { Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
 import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useCloutPlace, useFx } from '../state/fx';
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
@@ -82,33 +82,36 @@ const ANIMATE = process.env.NODE_ENV !== 'test';
 /** Does `go` with where a card is on screen (for what flies out of it; no animations: at once) */
 const from = (ref: React.RefObject<ViewRef | null>, go: (at: Rect | null) => void) => (useFx.getState().on ? tapAnchor(ref, (a) => go(a.w > 0 ? a : null)) : go(null));
 /** the picture on a suggestion's card */
-const picSpot = (r: Rect | null): Spot | null => r && { x: r.x + r.w / 2, y: r.y + 13 + STORE_PIC / 2, size: STORE_PIC };
+export const picSpot = (r: Rect | null): Spot | null => r && { x: r.x + r.w / 2, y: r.y + 13 + STORE_PIC / 2, size: STORE_PIC };
 
-/** A suggestion: the face (its border is the rarity), the @name, Follow at the bottom. Tap it: what it does (a tooltip). `gone`: bought, its face has left it */
-function FriendCard({ save, offerId, gone, onAdd, onTip }: { save: SaveData; offerId: string; gone?: boolean; onAdd: (id: string, at: Rect | null) => void; onTip: (a: Anchor) => void }) {
+/** A friend's card: the face (its border is the rarity), the @name, Follow at the bottom. Tap it: what it does (a tooltip). `gone`: followed, its face has left it */
+export function FriendTicket({ friend: f, buzz, cost, why, gone, onAdd, onTip }: { friend: FriendDef; buzz?: Buzz; /** (none: it's yours for the pack's price) */ cost?: number; why: string | null; gone?: boolean; onAdd: (at: Rect | null) => void; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
-  const o = save.shop!.friends!.find((x) => x.id === offerId)!;
-  const f = FRIEND_MAP[o.friend];
-  const why = buyFriendWhy(save, o.id);
   return (
     <Pressable
       ref={ref}
       style={styles.card}
       onPress={() => tapAnchor(ref, onTip)}
-      testID={gone ? undefined : `friend-offer-${o.friend}`}
+      testID={gone ? undefined : `friend-offer-${f.id}`}
       accessibilityLabel={`${friendHandle(f)}, ${RARITY[f.rarity].label}`}
       accessibilityHint="Shows what this friend does"
     >
-      <StorePic id={f.id} buzz={o.buzz} style={[styles.pic, gone && { opacity: 0 }]} />
+      <StorePic id={f.id} buzz={buzz} style={[styles.pic, gone && { opacity: 0 }]} />
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
-      <StickerButton size="xs" onPress={() => from(ref, (at) => onAdd(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${o.friend}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
+      <StickerButton size="xs" onPress={() => from(ref, onAdd)} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `add-${f.id}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
         <Text style={styles.cardBtnText}>{why === 'No room: sell a friend' ? 'Full' : 'Follow'}</Text>
-        <Clout size={15} />
-        <Text style={styles.cardBtnText}>{friendCost(save, o.friend, o.buzz)}</Text>
+        {cost !== undefined && <Clout size={15} />}
+        {cost !== undefined && <Text style={styles.cardBtnText}>{cost}</Text>}
       </StickerButton>
     </Pressable>
   );
+}
+
+/** A friend suggested in the shop */
+function FriendCard({ save, offerId, gone, onAdd, onTip }: { save: SaveData; offerId: string; gone?: boolean; onAdd: (id: string, at: Rect | null) => void; onTip: (a: Anchor) => void }) {
+  const o = save.shop!.friends!.find((x) => x.id === offerId)!;
+  return <FriendTicket friend={FRIEND_MAP[o.friend]} buzz={o.buzz} cost={friendCost(save, o.friend, o.buzz)} why={buyFriendWhy(save, o.id)} gone={gone} onAdd={(at) => onAdd(o.id, at)} onTip={onTip} />;
 }
 
 /** An object on offer, in a light shop look: the picture (border: its tier), its name and Buy. Tap it: what it does. */
@@ -140,7 +143,7 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
 }
 
 /** A card you just bought: it burns where it is as its picture flies off, then the other one slides over */
-function Burnt({ onGone, children }: { onGone: () => void; children: React.ReactNode }) {
+export function Burnt({ onGone, children }: { onGone: () => void; children: React.ReactNode }) {
   const [burning, setBurning] = useState(false);
   const shut = useRef(new Animated.Value(0)).current;
   useEffect(() => {
