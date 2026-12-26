@@ -699,6 +699,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             tries={tries}
             friends={save.friends}
             grown={grownShown.current}
+            save={save}
+            facts={() => handFacts(ctx, night)}
             objects={save.objects ?? []}
             friendSlots={ctx.b.friends.slots}
             objectSlots={ctx.b.objects.slots}

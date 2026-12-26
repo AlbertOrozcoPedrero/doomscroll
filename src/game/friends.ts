@@ -273,7 +273,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
   const n = grown?.[f.id] ?? 0;
   switch (r) {
     case 'egg':
-      return `Sells for ${f.add} 👑 more after every night${grown ? ` (now +${n * f.add!})` : ''}`;
+      return `Sells for ${f.add} 👑 more after every night${grown ? ` (currently +${n * f.add!})` : ''}`;
     case 'object':
       return 'A random object every morning, if you have room';
     case 'levelup':
@@ -281,7 +281,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'fullpay':
       return `+${f.add} 👑 clout for each Full, at the end of the night`;
     case 'growpay':
-      return `+${f.add} 👑 clout at the end of every night, and +${f.add} more for each boss beaten${grown ? ` (now +${(n + 1) * f.add!})` : ''}`;
+      return `+${f.add} 👑 clout at the end of every night, and +${f.add} more for each boss beaten${grown ? ` (currently +${(n + 1) * f.add!})` : ''}`;
     case 'noboss':
       return "Bosses can't do anything to you";
     case 'saves':
@@ -306,13 +306,13 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
   f.target.kind === 'rule'
     ? ruleText(f, f.target.id, grown)
     : f.every
-      ? `Every ${f.every}th hand: ×${f.x} Rush${grown ? ` (${(grown[f.id] ?? 0) % f.every} of ${f.every})` : ''}`
+      ? `Every ${f.every}th hand: ×${f.x} Rush${grown ? ` (currently ${(grown[f.id] ?? 0) % f.every} of ${f.every})` : ''}`
     : f.melts
-      ? `Every hand: +${f.add} dopamine, ${f.melts} less after each one${grown ? ` (now +${grownAt(f, grown[f.id] ?? 0)})` : ''}. At 0 it unfollows you`
+      ? `Every hand: +${f.add} dopamine, ${f.melts} less after each one${grown ? ` (currently +${grownAt(f, grown[f.id] ?? 0)})` : ''}. At 0 it unfollows you`
     : f.leaves
       ? `Every hand: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after a night`
     : f.grows
-      ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Full' : 'hand with a Triple'} scores${grown ? ` (now +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
+      ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Full' : 'hand with a Triple'} scores${grown ? ` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
       : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
 
 /** What a friend that grows (or melts) is at after `n` times */

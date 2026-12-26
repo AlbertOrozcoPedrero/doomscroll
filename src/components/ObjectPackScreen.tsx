@@ -35,6 +35,7 @@ import { FILTERS } from '../game/deck';
 import { runBalance } from '../game/locations';
 import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind, packObjectText, packPosts, packSize, picksLeft } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
+import { withObjectNow } from '../game/currently';
 import { useResult } from '../game/objectUse';
 import { HAND_IDS } from '../game/hands';
 import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
@@ -452,7 +453,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
       <Popover anchor={o && tip && !done ? tip : null} onClose={() => setTip(null)} prefer="below" testID="pack-tip">
         {o && (
-          <ItemTip id={o.id} title={objectLabel(o)} text={packObjectText(o, b)} />
+          <ItemTip id={o.id} title={objectLabel(o)} text={withObjectNow(o, save, packObjectText(o, b))} />
         )}
       </Popover>
 

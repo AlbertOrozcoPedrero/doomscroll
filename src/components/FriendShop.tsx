@@ -18,8 +18,9 @@ import { Animated, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
-import { FRIEND_MAP, friendHandle, friendSellValue, friendText } from '../game/friends';
+import { FRIEND_MAP, friendHandle, friendSellValue } from '../game/friends';
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
+import { friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
@@ -255,6 +256,7 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
       <LoadoutBar
         friends={save.friends}
         grown={save.grown}
+        save={save}
         objects={objects}
         friendSlots={b.friends.slots}
         objectSlots={b.objects.slots}
@@ -440,11 +442,11 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </View>
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="friend-tip">
-        {tipFriend && <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendText(tipFriend)} />}
+        {tipFriend && <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendTextNow(tipFriend, morningFacts(save), { offer: true, last: save.lastObject })} />}
       </Popover>
 
       <Popover anchor={tipObject ? objTip!.anchor : null} onClose={() => setObjTip(null)} prefer="below" testID="object-tip">
-        {tipObject && <ItemTip id={tipObject.id} title={objectLabel(tipObject)} lines={objectTexts(tipObject, runBalance(save))} />}
+        {tipObject && <ItemTip id={tipObject.id} title={objectLabel(tipObject)} lines={objectTexts(tipObject, runBalance(save)).map((l) => ({ ...l, text: withObjectNow(tipObject, save, l.text) }))} />}
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>

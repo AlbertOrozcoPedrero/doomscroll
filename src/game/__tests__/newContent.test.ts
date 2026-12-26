@@ -37,7 +37,7 @@ describe('friends that look at the hand and the run', () => {
     const id = 'melt.seen.40';
     expect(eff(id, { grown: { [id]: 3 } })).toEqual({ op: 'add', value: 28 });
     expect(eff(id, { grown: { [id]: 10 } })).toBeNull();
-    expect(friendText(FRIEND_MAP[id], { [id]: 3 })).toContain('now +28');
+    expect(friendText(FRIEND_MAP[id], { [id]: 3 })).toContain('currently +28');
     const after = night(makeSave({ friends: [id], grown: { [id]: 9 } }), ['triple'], { grown: { [id]: 10 } } as Partial<NightResult>);
     expect(after.friends).toEqual([]);
     expect(after.lastPayout?.news).toEqual([{ friend: id, left: true }]);

@@ -19,7 +19,9 @@ import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
-import { FRIEND_MAP, friendHandle, friendText, grownAt } from '../game/friends';
+import { friendTextNow, morningFacts, withObjectNow } from '../game/currently';
+import { FRIEND_MAP, friendHandle, friendText, grownAt, HandFacts } from '../game/friends';
+import { SaveData } from '../game/types';
 import { objectTexts, packObjectText } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { SCORE_BLUE, SCORE_RED } from '../theme';
@@ -69,6 +71,9 @@ interface Props {
   /** how often each growing friend grew (save.grown) */
   grown?: Record<string, number>;
   objects?: string[];
+  /** your run, for what they're worth right now ("currently +6"); at night also `facts`, how the night is going */
+  save?: SaveData;
+  facts?: () => HandFacts;
   friendSlots?: number;
   objectSlots?: number;
   /** at night: this many friends, from the end, are off (a boss) */
@@ -123,6 +128,8 @@ export function LoadoutBar(props: Props) {
 
   const f = open?.kind === 'friend' && openId ? FRIEND_MAP[openId] : null;
   const o = open?.kind === 'object' && openId ? OBJECT_MAP[openId] : null;
+  const save = props.save;
+  const facts = f ? (props.facts?.() ?? (save && morningFacts(save))) : undefined;
   const useWhy = (i: number) => (objectWhy ? objectWhy(myObjects[i], i) : null);
   // where its places are on screen (one dragged `d` from its place: where it is now, as big as it is in your hand)
   const row = useRef<ViewRef>(null);
@@ -233,9 +240,9 @@ export function LoadoutBar(props: Props) {
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
       <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip id={f.id} title={friendHandle(f)} text={friendText(f, grown)} testID={`friend-info-${f.id}`} />}
+        {f && <ItemTip id={f.id} title={friendHandle(f)} text={facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown)} testID={`friend-info-${f.id}`} />}
         {o && open && (
-          <ItemTip id={o.id} title={objectLabel(o)} lines={props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)} testID={`object-info-${o.id}`}>
+          <ItemTip id={o.id} title={objectLabel(o)} lines={(props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)).map((l) => (save ? { ...l, text: withObjectNow(o, save, l.text) } : l))} testID={`object-info-${o.id}`}>
             {onUseObject &&
               (blocked ? (
                 <Text style={styles.why} testID="object-why">{blocked}</Text>
