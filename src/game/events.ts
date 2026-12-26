@@ -13,7 +13,7 @@
  *  - Values are computed when a post is SEEN, so feed/value actions affect later posts, never the one on screen.
  *  - Run changes (category / feed levels) go to `night.runDelta`: active right away, saved when the night is banked.
  */
-import type { Balance } from './balance';
+import { BASE, type Balance } from './balance';
 import { HandId } from './hands';
 import { TYPE_MAP } from './content';
 import { PACK_NAMES } from './packNames';
@@ -114,7 +114,7 @@ export function describeAction(a: Action): string {
     case 'sleep':
       return `${signed(a.amount)}% sleepiness`;
     case 'charges':
-      return `${signed(a.amount)} hand${Math.abs(a.amount) === 1 ? '' : 's'} tonight`;
+      return `${signed(a.amount * BASE.hand.size)} likes tonight`;
     case 'combo':
       if (a.untilHit) return `Next ${a.add ? '[see]' : '[both]'} [type:${a.type}] post: ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
       return `If next is [type:${a.type}]${a.window === 1 ? '' : ` (×${a.window})`}: ${a.add ? `[see] [+${a.add}]` : `[both] [mult:${a.mult ?? 1}]`}`;

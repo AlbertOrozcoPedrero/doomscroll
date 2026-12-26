@@ -500,12 +500,12 @@ function PostCardBase(p: Props) {
             ))}
           </View>
         )}
-        {/* Seen: a small chip, the icon and the dopamine the post gives, under the category (a like only cashes the pot out: no chip) */}
+        {/* Seen: a small chip, the icon and the dopamine the post gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), under the category (a like only cashes the pot out: no chip) */}
         {/* (a post that gives no dopamine, a bad one: no chip) */}
         {/* its filter's name next to it */}
-        {!promo && ((!SHOW_BENTO && post.baseView !== 0) || post.filter) && (
+        {!promo && ((!SHOW_BENTO && post.viewReward !== 0) || post.filter) && (
           <View style={styles.chipRow} testID="post-stats">
-            {!SHOW_BENTO && post.baseView !== 0 && <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.baseView} done={post.seen} testID="chip-seen" />}
+            {!SHOW_BENTO && post.viewReward !== 0 && <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.viewReward} done={post.seen} testID="chip-seen" />}
             {post.filter && <FilterChip filter={post.filter} />}
           </View>
         )}

@@ -191,7 +191,7 @@ export const FRIENDS: FriendDef[] = [
   per('🤡', 'common', 'bad', 'seen', 3),
   per('🧹', 'uncommon', 'thin', 'like', 1),
   per('🏦', 'uncommon', 'clout', 'seen', 3),
-  per('💵', 'uncommon', 'clout5', 'like', 1),
+  per('💵', 'uncommon', 'clout5', 'like', 2),
   per('🎀', 'uncommon', 'layered', 'seen', 2),
   per('📦', 'uncommon', 'used', 'seen', 1),
   per('🤝', 'common', 'friends', 'seen', 3),
@@ -303,7 +303,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'skips':
       return `+${f.add} skips every night`;
     case 'hands':
-      return `+${f.add} hand every night, but no saves`;
+      return `+${f.add! * BASE.hand.size} likes every night, but no saves`;
     case 'pay':
       return `+${f.add} 👑 clout at the end of every night`;
     case 'badpay':

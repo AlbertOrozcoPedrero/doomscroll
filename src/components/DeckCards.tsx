@@ -172,7 +172,7 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
           <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={14} />
         ) : (
           <View testID={`post-info-values-${card.id}`}>
-            <RichText text={post ? `[see] ${post.baseView} 🧠` : `[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={14} />
+            <RichText text={post ? `[see] ${post.viewReward} 🧠` : `[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={14} />
           </View>
         )}
         {v.extras.map((t) => (

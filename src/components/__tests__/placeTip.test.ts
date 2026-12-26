@@ -1,5 +1,5 @@
 /** Where a tooltip goes: it points at what you tapped, and it's always whole on screen. */
-import { checkAnchor, placeTip } from '../Popover';
+import { checkAnchor, placeTip, realPlace } from '../Popover';
 
 const screen = { W: 393, H: 852, top: 40, bottom: 20 };
 const at = (x: number, y: number, w = 40, h = 40) => ({ x, y, w, h });
@@ -40,4 +40,15 @@ it('trusts the finger when the measured place is wrong or missing', () => {
   expect(checkAnchor(at(100, 1152), { x: 120, y: 320 })).toEqual(real);
   expect(checkAnchor(null, { x: 120, y: 320 })).toEqual({ x: 108, y: 308, w: 24, h: 24 });
   expect(checkAnchor(null, null)).toBeNull();
+});
+
+it('points at the thing itself, wherever on it you tap, when a phone measures it where it was before an animation', () => {
+  // a 40x40 button really at 300,200, measured a whole screen lower; its icon is 10 in from its corner
+  const measured = { x: 300, y: 1000, w: 40, h: 40 };
+  for (const at of [{ x: 0, y: 0 }, { x: 12, y: 3 }, { x: 20, y: 20 }]) {
+    const finger = { x: 310 + at.x, y: 210 + at.y };
+    expect(realPlace(measured, finger, { x: 310, y: 1010 }, at)).toEqual({ x: 300, y: 200, w: 40, h: 40 });
+  }
+  // measured right: it stays where it is
+  expect(realPlace({ x: 300, y: 200, w: 40, h: 40 }, { x: 315, y: 220 }, { x: 310, y: 210 }, { x: 5, y: 10 })).toEqual({ x: 300, y: 200, w: 40, h: 40 });
 });

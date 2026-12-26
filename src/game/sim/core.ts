@@ -21,7 +21,7 @@ import { friendsNow,
   finishNight,
   handFacts,
   applyResult,
-  nextPost,
+  moveOn,
   resolveLocationEvent,
   startNight,
   tick,
@@ -406,7 +406,7 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     n = tick(ctx, n, env.p.secondsPerPost);
     if (n.ended) break;
     const from = n.index;
-    n = nextPost(ctx, n);
+    n = moveOn(ctx, n);
     const got = objectForSkip(save, n.posts[from], n.seed, ctx.b);
     if (got) save = addObject(save, got, ctx.b);
   }

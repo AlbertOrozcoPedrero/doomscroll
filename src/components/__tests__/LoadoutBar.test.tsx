@@ -1,7 +1,8 @@
 /** Your bar (shop and night): friends then objects in one line; tap for what it does, drag to sort, drag down to sell. */
 import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { dragTarget, isZoneDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
+import { barFit, dragTarget, isZoneDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
+import { RARITY } from '../../theme';
 import { useFriendPulse } from '../../state/friendPulse';
 import { dragBy as drag, hold, letGo } from '../../../test/gestures';
 
@@ -20,13 +21,15 @@ it('friends, then objects, in one line: then each group\'s dashed empty slots', 
   expect(screen.getAllByTestId(/^object-slot-\d$/)).toHaveLength(1);
 });
 
-it('tap one: its name and what it does (no rarity); tap again, or wait, to close', async () => {
+it('tap one: its name and what it does, with its rarity; tap again, or wait, to close', async () => {
   await render(<LoadoutBar friends={['pets.seen.4', 'viral.like.12']} objects={['make.viral']} />);
   await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
   await measured();
   expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/@pets\.seen\.4/);
   expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/\+4/);
-  expect(screen.getByTestId('friend-info-pets.seen.4')).not.toHaveTextContent(/Common|Uncommon|Rare|Unfollow/);
+  // its rarity: in the tooltip and as its border
+  expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/Common/);
+  expect(screen.getByTestId('friend-info-pets.seen.4')).not.toHaveTextContent(/Unfollow/);
   // another one: its tooltip instead (an object too)
   await fireEvent(screen.getByTestId('object-0'), 'accessibilityTap');
   await measured();
@@ -41,6 +44,24 @@ it('tap one: its name and what it does (no rarity); tap again, or wait, to close
   await measured();
   await act(async () => void jest.advanceTimersByTime(6100));
   expect(screen.queryByTestId('friend-info-viral.like.12')).toBeNull();
+});
+
+it('more places sit closer: every one keeps its size, and they still fit', () => {
+  for (const W of [320, 360, 390, 430]) {
+    const usual = barFit(W, 8);
+    for (const n of [7, 9, 10, 11]) {
+      const at = barFit(W, n);
+      expect(at.size).toBe(usual.size);
+      expect(n * (at.size + at.gap) + 1).toBeLessThanOrEqual(W - 32 + 0.001);
+      if (n > 8) expect(at.gap).toBeLessThan(usual.gap);
+    }
+  }
+});
+
+it('a friend\'s border is its rarity\'s colour', async () => {
+  await render(<LoadoutBar friends={['pets.seen.4', 'clout5.like.2', 'used.like.x0.1', 'rule.encore']} />);
+  const border = (id: string) => StyleSheet.flatten(screen.getByTestId(`friend-${id}`).children.map((c) => (typeof c === 'string' ? {} : c.props.style))).borderColor;
+  expect(['pets.seen.4', 'clout5.like.2', 'used.like.x0.1', 'rule.encore'].map(border)).toEqual([RARITY.common.color, RARITY.uncommon.color, RARITY.rare.color, RARITY.legend.color]);
 });
 
 it('at night an object\'s tooltip has Use (it hands its index back), or why it can\'t be used', async () => {

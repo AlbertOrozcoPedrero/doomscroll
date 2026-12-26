@@ -23,7 +23,7 @@ export interface UpgradeDef {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'likes', name: 'Extra Hand', emoji: '❤️', describe: (l, b) => `${b.start.hands + l * b.perLevel.likes} hands per night` },
+  { id: 'likes', name: 'Extra Likes', emoji: '❤️', describe: (l, b) => `${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per night` },
   {
     id: 'coffee',
     name: 'Late Coffee',
@@ -32,9 +32,9 @@ export const UPGRADES: UpgradeDef[] = [
   },
   {
     id: 'foresee',
-    name: 'Reveal',
+    name: 'Foresee',
     emoji: '🗼',
-    describe: (l, b) => (b.start.foresee + l === 0 ? 'No upcoming posts revealed' : `Reveal the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')}`),
+    describe: (l, b) => (b.start.foresee + l === 0 ? 'No posts foreseen' : `Foresee the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')}`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
 ];

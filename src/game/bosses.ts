@@ -59,7 +59,7 @@ export const BOSSES: BossDef[] = [
     effect: (b) => rules({ repeat: b.bosses.repost }) },
   { id: 'flopera', tier: 'major', name: 'Flop Era', icon: '🪫', description: "Your hands' levels don't count",
     effect: () => ({ noLevels: true }) },
-  { id: 'earlynight', tier: 'major', name: 'Early Night', icon: '🌙', description: `${plural(X.fewerHands, 'hand')} fewer`,
+  { id: 'earlynight', tier: 'major', name: 'Early Night', icon: '🌙', description: `${X.fewerHands * BASE.hand.size} likes fewer`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
   // Saturday
   { id: 'badsignal', tier: 'minor', name: 'Bad Signal', icon: '📵', description: "No saves, and you can't see the next posts",

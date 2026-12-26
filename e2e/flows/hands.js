@@ -41,7 +41,8 @@ module.exports = {
       await like();
       await page.waitForTimeout(500);
       cards.push(await count('hand-card-^'));
-      await next();
+      // (a like scrolls on by itself)
+      await page.waitForTimeout(700);
     }
     check('each like puts its post in the hand', cards.join() === '1,2,3,4');
     check('the hand so far has its name and its worth', (await p.has('hand-name')) && /^\d+ × \d+(\.\d+)? = \d+$/.test(await line('hand-total')));

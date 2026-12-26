@@ -2,6 +2,7 @@
  * Run structure: 3 weeks × 7 nights. Saturdays (minor boss) and Sundays (boss) are boss nights. Non-boss nights can be skipped
  * for a reward (that also skips that night's shop).
  */
+import { BASE } from './balance';
 import { friendText, giftDef } from './friends';
 import { runBalance } from './locations';
 import { SUITS } from './deck';
@@ -65,7 +66,7 @@ export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
 export function describeBuff(b: NightBuff): string {
   const parts: string[] = [];
   if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
-  if (b.likes) parts.push(`+${b.likes} hand${b.likes === 1 ? '' : 's'}`);
+  if (b.likes) parts.push(`+${b.likes * BASE.hand.size} likes`);
   const gift = b.friend ? giftDef(b.friend, b.onlyType) : null;
   if (gift) parts.push(friendText(gift));
   return parts.join(', ');

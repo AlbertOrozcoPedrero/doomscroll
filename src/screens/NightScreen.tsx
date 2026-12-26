@@ -32,7 +32,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, nightGives, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, feedStuck, friendsOff, handFacts, nightGives, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -80,6 +80,8 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 const noInfo = () => null;
 /** a post flying into the save button, or out of it: how long, and how wide it is there */
 const FLY_MS = 420;
+/** how long a post you liked stays before the feed scrolls on */
+const LIKED_MS = 450;
 const FLY_W = 26;
 /**
  * `save`: the post that was at `slot` shrinks into the save button while the next one scrolls in. `back`: a saved post
@@ -231,8 +233,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // (nor while an object flies to be used on this post)
   const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !useFx.getState().using && !isPagerScrollLocked();
 
+  /** the finger is moving the feed */
+  const dragging = useRef(false);
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
+    // Rage bait or Your ex: the feed doesn't move, its lock shakes (the engine won't move on either)
+    if (feedStuck(A().night)) return setTries((t) => t + 1);
     busy.current = true;
     const target = base() - H;
     Animated.timing(scroll, { toValue: target, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
@@ -240,10 +246,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         busy.current = false;
         return;
       }
-      // (made to like it: you can't skip it now)
-      const { night: n } = A();
-      const p = n.posts[n.index];
-      if ((n.exLikes || skipsBlocked(n)) && isInteractive(p) && !p.liked) setTries((t) => t + 1);
       if (!A().swipe()) {
         // nothing to move to: slide back
         busy.current = false;
@@ -297,9 +299,12 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           return h;
         },
         onPanResponderMove: (_, g) => {
-          if (!sideways.current) scroll.setValue(base() + Math.min(0, g.dy));
+          if (sideways.current || feedStuck(A().night)) return;
+          dragging.current = true;
+          scroll.setValue(base() + Math.min(0, g.dy));
         },
         onPanResponderRelease: (_, g) => {
+          dragging.current = false;
           if (sideways.current) {
             sideways.current = false;
             if (Math.abs(g.dx) > W * 0.18 || Math.abs(g.vx) > 0.5) A().look(g.dx < 0 ? 'left' : 'right');
@@ -309,7 +314,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           else Animated.spring(scroll, { toValue: base(), useNativeDriver: true, friction: 7 }).start();
         },
         onPanResponderTerminate: () => {
-          sideways.current = false;
+          sideways.current = dragging.current = false;
           Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start();
         },
       }),
@@ -422,13 +427,31 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // (iOS can't present a second modal while one is still dismissing).
   const afterOptionsClosed = useRef<(() => void) | null>(null);
 
+  // a like scrolls on by itself: once its heart has shown, and once the hand it filled has scored
+  const [liked, setLiked] = useState<number | null>(null);
+  useEffect(() => {
+    if (liked === null) return;
+    if (night.ended || night.index !== liked) return setLiked(null);
+    if (phase !== 'playing' || overlay || handQ.length) return;
+    let t = setTimeout(function go() {
+      // (it waits for a finger on the feed or something flying; the next post ends it)
+      if (!dragging.current) goNext();
+      t = setTimeout(go, 300);
+    }, LIKED_MS);
+    return () => clearTimeout(t);
+  }, [liked, night.index, night.ended, phase, overlay, handQ.length, goNext]);
+
   const current = night.posts[night.index];
   // what's on tonight (boss, gifts…): a small button in the post's bento
   const activeTile = useMemo(() => <ActiveTile night={night} />, [night]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
     () => ({
-      like: () => A().like(),
+      like: () => {
+        const { index } = A().night;
+        A().like();
+        if (A().night.posts[index].liked) setLiked(index);
+      },
       save: () => saveNow.current(),
       options: () => A().open('options'),
       feed: () => A().open('feed'),
@@ -728,7 +751,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         screenW={W}
         artOf={artOf}
         onHaptic={(k) => haptic(HAPTIC[k])}
-        // before its total flies in, its girl cheers: her chibi, her line (her jackpot one if it's half tonight's target)
+        // before its total flies in, its girl cheers: her chibi, her line (from half tonight's target; all of it: her jackpot one)
         speech={(h) => {
           const n = A().night;
           return cashOutCue(h.postIds, h.total, n.target, n.posts);

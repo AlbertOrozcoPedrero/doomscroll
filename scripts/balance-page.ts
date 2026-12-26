@@ -192,7 +192,7 @@ function breaking(dir: string) {
 }
 
 /** Friends whose number (and so whose name) changed between tests: old → new */
-const RENAMED: Record<string, string> = { 'five.like.x2': 'five.like.x3', 'rule.skips.4': 'rule.skips.6' };
+const RENAMED: Record<string, string> = { 'five.like.x2': 'five.like.x3', 'rule.skips.4': 'rule.skips.6', 'clout5.like.1': 'clout5.like.2' };
 const runs = fs.readdirSync(root).filter((d) => d.startsWith('run-') && fs.existsSync(path.join(root, d, 'about.json'))).sort().map((d) => {
   const dir = path.join(root, d);
   const kept = path.join(dir, 'data.json');

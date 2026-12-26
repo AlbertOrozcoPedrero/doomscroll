@@ -5,7 +5,7 @@
  * closes the old one and opens its own). One at a time: opening one closes the one that was open.
  */
 import { createContext, ReactNode, RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
+import { Animated, BackHandler, Easing, GestureResponderEvent, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 import { createStore, StoreApi, useStore } from 'zustand';
@@ -16,8 +16,11 @@ import { S, sticker } from './Sticker';
 export type Anchor = { x: number; y: number; w: number; h: number };
 export type ViewRef = React.ComponentRef<typeof View>;
 
-/** the last touch that went down (every layer sees every touch first) */
-let touch: { x: number; y: number; at: number } | null = null;
+type Point = { x: number; y: number };
+type Measured = { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+/** the last touch that went down (every layer sees every touch first), where measuring would put it. `on` (phones): the view
+ *  right under the finger, and where on it the finger is */
+let touch: (Point & { at: number; on?: { view: Measured; at: Point } }) | null = null;
 /** a touch older than this isn't the one that opened a tooltip (a long press still is) */
 const TOUCH_MS = 2500;
 /** how far outside the thing a touch on it can land (its hit slop) */
@@ -26,13 +29,21 @@ const SLOP = 16;
 /**
  * Where a tooltip points: the thing's place on screen, checked against the finger. Measuring can be wrong (a phone doesn't
  * see where a native animation has moved a view: the feed's scroll, the phone sliding in) or not answer in time; the
- * finger is always on the thing, so then its place is taken from the finger. Exported for its test.
+ * finger is always on the thing, so then its place is taken from the finger. The last resort: realPlace gets it right first. Exported for its test.
  */
 export function checkAnchor(m: Anchor | null, finger: { x: number; y: number } | null): Anchor | null {
   if (!finger) return m;
   if (!m) return { x: finger.x - 12, y: finger.y - 12, w: 24, h: 24 };
   const on = finger.x >= m.x - SLOP && finger.x <= m.x + m.w + SLOP && finger.y >= m.y - SLOP && finger.y <= m.y + m.h + SLOP;
   return on ? m : { x: finger.x - m.w / 2, y: finger.y - m.h / 2, w: m.w, h: m.h };
+}
+
+/**
+ * Where the thing really is. A phone measures views where they'd be without a running animation; the view right under the
+ * finger (`under`: as measured, `at`: where on it the finger is) is off by just as much, and the finger says by how much. Exported for its test.
+ */
+export function realPlace(m: Anchor, finger: Point, under: Point, at: Point): Anchor {
+  return { ...m, x: m.x + finger.x - (under.x + at.x), y: m.y + finger.y - (under.y + at.y) };
 }
 
 /** Where `ref`, which you just tapped, is: what every tooltip points at. Null only if there's no telling (it's then in the middle, with no tail) */
@@ -47,7 +58,13 @@ export function tapAnchor(ref: RefObject<ViewRef | null>, cb: (a: Anchor) => voi
   };
   const t = setTimeout(() => answer(null), 60);
   if (!ref.current) return answer(null);
-  ref.current.measureInWindow((x: number, y: number, w: number, h: number) => answer(w > 0 && h > 0 ? { x, y, w, h } : null));
+  ref.current.measureInWindow((x: number, y: number, w: number, h: number) => {
+    if (!(w > 0 && h > 0)) return answer(null);
+    const m = { x, y, w, h };
+    const on = finger?.on;
+    if (!finger || !on) return answer(m);
+    on.view.measureInWindow!((ux: number, uy: number) => answer(Number.isFinite(ux) && Number.isFinite(uy) ? realPlace(m, finger, { x: ux, y: uy }, on.at) : m));
+  });
 }
 
 /** no telling where the thing is */
@@ -82,6 +99,9 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
   if (!store.current) store.current = createStore<LayerState>(() => ({ cur: null, rect: null, origin: { x: 0, y: 0 }, size: null }));
   const layer = store.current;
   const ref = useRef<ViewRef>(null);
+  /** from where touches say they are to where measuring says things are (Android: measuring can leave the status bar out) */
+  const shift = useRef<Point>({ x: 0, y: 0 });
+  const place = (e: GestureResponderEvent): Point => ({ x: e.nativeEvent.pageX + shift.current.x, y: e.nativeEvent.pageY + shift.current.y });
   /** where the current touch went down */
   const down = useRef<{ x: number; y: number } | null>(null);
   const drag = useDrag((s) => !!s.drag);
@@ -97,15 +117,22 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
         onLayout={(e) => {
           const { width: w, height: h } = e.nativeEvent.layout;
           layer.setState({ size: { w, h } });
-          ref.current?.measureInWindow?.((x: number, y: number) => layer.setState({ origin: { x, y } }));
+          ref.current?.measureInWindow?.((x: number, y: number) => {
+            layer.setState({ origin: { x, y } });
+            if (Platform.OS !== 'web') ref.current?.measure?.((_x, _y, _w, _h, px, py) => Number.isFinite(px) && Number.isFinite(py) && (shift.current = { x: x - px, y: y - py }));
+          });
         }}
         // sees every touch first (and never takes it): one outside the popover and what it points at closes it.
         // (A touch on what it points at is left to that thing: tapping it again usually closes it.)
         onStartShouldSetResponderCapture={(e) => {
           const { cur, rect } = layer.getState();
-          const { pageX: x, pageY: y } = e.nativeEvent;
+          const { x, y } = place(e);
           down.current = { x, y };
-          touch = { x, y, at: Date.now() };
+          const view = e.target as unknown as Measured | null;
+          const { locationX, locationY } = e.nativeEvent;
+          // (the web measures things where they're drawn: nothing to correct)
+          const known = Platform.OS !== 'web' && typeof view?.measureInWindow === 'function' && Number.isFinite(locationX) && Number.isFinite(locationY);
+          touch = { x, y, at: Date.now(), ...(known ? { on: { view: view!, at: { x: locationX, y: locationY } } } : {}) };
           if (cur && !inRect(rect, x, y) && !inRect(cur.anchor, x, y)) cur.close();
           return false;
         }}
@@ -113,7 +140,8 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
         onMoveShouldSetResponderCapture={(e) => {
           const { cur } = layer.getState();
           const d = down.current;
-          if (cur && d && Math.hypot(e.nativeEvent.pageX - d.x, e.nativeEvent.pageY - d.y) > 10) {
+          const now = place(e);
+          if (cur && d && Math.hypot(now.x - d.x, now.y - d.y) > 10) {
             const { rect } = layer.getState();
             if (!inRect(rect, d.x, d.y)) cur.close();
           }

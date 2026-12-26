@@ -1,7 +1,8 @@
 /** The friends and objects of 2026-12-26: counting ones, ones that melt or leave, ones that act in the morning; copy.last, slot.friend… */
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
-import { applyResult, ctxFromSave, likeCurrent, nextPost, nightGives, startNight } from '../engine';
+import { postValues } from '../shop';
+import { applyResult, canLike, ctxFromSave, likeCurrent, nextPost, nightGives, startNight } from '../engine';
 import { FRIEND_MAP, friendSellValue, friendText, handEffect, HandFacts, nightClout, NO_FACTS, runFacts, withCopies } from '../friends';
 import { runBalance } from '../locations';
 import { countUse, OBJECT_MAP, resolveGives, useUp } from '../objects';
@@ -64,14 +65,14 @@ describe('the friends that make big hands', () => {
   });
 
   it('+1 Rush for every 5 clout, and a × that grows with every object used', () => {
-    const s = makeSave({ friends: ['clout5.like.1', 'used.like.x0.1'], clout: 23, used: 12 });
+    const s = makeSave({ friends: ['clout5.like.2', 'used.like.x0.1'], clout: 23, used: 12 });
     const facts = runFacts(s, runBalance(s));
-    expect(eff('clout5.like.1', facts)).toEqual({ op: 'add', value: 4 });
-    expect(eff('clout5.like.1', { clout5: 0 })).toBeNull();
+    expect(eff('clout5.like.2', facts)).toEqual({ op: 'add', value: 8 });
+    expect(eff('clout5.like.2', { clout5: 0 })).toBeNull();
     expect(eff('used.like.x0.1', facts)).toEqual({ op: 'x', value: 2.2 });
     expect(eff('used.like.x0.1', { used: 0 })).toBeNull();
     expect(friendText(FRIEND_MAP['used.like.x0.1'])).toBe('For each object used this run: ×0.1 more Rush');
-    expect(friendText(FRIEND_MAP['clout5.like.1'])).toBe('For every 5 clout you have: +1 Rush');
+    expect(friendText(FRIEND_MAP['clout5.like.2'])).toBe('For every 5 clout you have: +2 Rush');
   });
 
   it('brings another copy of the last object used, when there is room', () => {
@@ -193,5 +194,21 @@ describe('the new objects', () => {
     const s = makeSave();
     const n = startNight(s, 5, ctxFromSave(s));
     expect(nightGives(n, 'layer.random')).toEqual(nightGives(n, 'layer.random'));
+  });
+});
+
+describe('the number on a post', () => {
+  it('is the dopamine it puts in its hand: category levels and glow-ups are in it', () => {
+    const plain = makeSave({});
+    const save = { ...makeSave({}), deck: plain.deck!.map((c) => (c.type === 'ads' ? c : { ...c, bonus: 10 })) };
+    const ctx = ctxFromSave(save);
+    let n = startNight(save);
+    while (!canLike(n)) n = nextPost(ctx, n);
+    const on = n.posts[n.index];
+    expect(on.viewReward).toBeGreaterThanOrEqual(on.baseView + 10);
+    expect(likeCurrent(n, ctx).pot!.posts[0].seen).toBe(on.viewReward);
+    // your feed's list says it too
+    const card = save.deck.find((c) => c.id === on.card)!;
+    expect(postValues(save, card).seen[0]).toBe(postValues(save, { ...card, bonus: 0 }).seen[0] + 10);
   });
 });

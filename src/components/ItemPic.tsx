@@ -28,12 +28,12 @@ export function StorePic({ id, style }: { id: string; style?: StyleProp<ViewStyl
     );
   return (
     <View style={[styles.object, { borderColor: RARITY[OBJECT_MAP[id].tier].color }, style]}>
-      <ItemPic id={id} size={STORE_PIC - 6} height={STORE_PIC - 22} radius={9} />
+      <ItemPic id={id} size={STORE_PIC - 6} radius={9} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   friend: { width: STORE_PIC, height: STORE_PIC, borderRadius: STORE_PIC / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c2645' },
-  object: { width: STORE_PIC, height: STORE_PIC - 16, borderRadius: 12, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' },
+  object: { width: STORE_PIC, height: STORE_PIC, borderRadius: 12, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff' },
 });

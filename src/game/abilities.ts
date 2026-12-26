@@ -35,7 +35,7 @@ const LULU_LAYERS = 3;
 const AMA_LAYERS = 3;
 
 /** What some abilities cost: every night's target times this (tweak it here: the text and the rule both follow) */
-export const TARGETS = { freya: 1.35, rin: 1.6, nia: 3, hana: 1.2, marisol: 1.45, lena: 1.2 };
+export const TARGETS = { freya: 1.35, rin: 1.4, nia: 3, hana: 1.1, marisol: 1.45, lena: 1.2 };
 /** What each post Kaede & Kenji skip tonight gives every hand after it */
 export const KAEDE_SKIP = 2;
 type Costly = keyof typeof TARGETS;
@@ -67,10 +67,11 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots + 1 } }),
     start: (s, b, rng) => ({ ...s, objects: [0, 1].map(() => weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b))).id) }),
   },
-  pip: { text: 'See 3 more posts ahead, and 1 more save every night', balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
+  pip: { text: 'Foresee 3 more posts, and 1 more save every night', balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
   sol: {
-    text: '1 more friend slot, but 3 skips fewer every night',
+    text: 'Start with a random Uncommon friend, and 1 more friend slot, but 3 skips fewer every night',
     balance: (b) => ({ ...b, friends: { ...b.friends, slots: b.friends.slots + 1 }, sleep: { ...b.sleep, skips: b.sleep.skips - 3 } }),
+    start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'uncommon')).id] }),
   },
   // ——— food ———
   mei: {

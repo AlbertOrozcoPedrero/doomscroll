@@ -403,8 +403,15 @@ export function skipCost(ctx: Ctx, post: Post): number {
 export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
 /** Rage bait: no skipping right now */
 export const skipsBlocked = (night: Pick<NightState, 'rageUntil' | 'seenCount'>) => night.rageUntil !== undefined && night.seenCount <= night.rageUntil;
-/** You can't scroll past a post now: scrolling on likes it (too sleepy, Rage bait or Your ex) */
+/** You can't skip a post now (too sleepy, Rage bait or Your ex) */
 export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 'seenCount' | 'exLikes'>) => tooSleepy(night) || skipsBlocked(night) || !!night.exLikes;
+/** Rage bait or Your ex holds the feed on this post: no scrolling on until you like it (or, with Rage bait, save it) */
+export const feedStuck = (night: NightState) => (skipsBlocked(night) || !!night.exLikes) && undecided(current(night)) && canLike(night);
+/** On to the next post whatever it takes: one that holds the feed is liked first (the lab's players) */
+export const moveOn = (ctx: Ctx, night: NightState): NightState => {
+  const n = feedStuck(night) ? likeCurrent(night, ctx) : night;
+  return n.ended ? n : nextPost(ctx, n);
+};
 /** How many good posts you can still scroll past tonight (by what skipping the post on screen costs) */
 export function skipsLeft(ctx: Ctx, night: NightState): number {
   const post = night.posts[night.index];
@@ -852,11 +859,11 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
 }
 
 /**
- * Swipe: on to the next post. Scrolling past a good post you didn't like or save is a skip: it makes you sleepier. If you
- * can't skip (mustLike), the post is liked as you scroll on. Only ever one step forward.
+ * Swipe: on to the next post. Scrolling past a good post you didn't like or save is a skip: it makes you sleepier. If you're
+ * too sleepy to skip, the post is liked as you scroll on. Rage bait and Your ex don't let you scroll on at all. Only ever one step forward.
  */
 export function nextPost(ctx: Ctx, night: NightState): NightState {
-  if (night.ended) return night;
+  if (night.ended || feedStuck(night)) return night;
   const post = current(night);
   let n = night;
   if (undecided(post)) {

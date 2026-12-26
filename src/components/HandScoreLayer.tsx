@@ -14,7 +14,7 @@ import { ClickbaitIntro } from './ClickbaitIntro';
 import { BOY_LINES } from '../game/characters';
 import { CHIBI } from './characterArt.generated';
 import { GIRL_VOICES } from '../game/girlVoices';
-import { VOICE_COOLDOWN_MS, VoiceCue } from '../game/voiceCues';
+import { type VoiceCue } from '../game/voiceCues';
 import type { ChibiMood } from './characterArt.generated';
 import { StripMoment } from './HandScoreStrips';
 
@@ -57,7 +57,6 @@ export type Speaker = { girl: string; mood: ChibiMood; en: string; v: Animated.V
 
 /** how long her line shows: enough to read it */
 const readMs = (en: string) => Math.min(4500, 1400 + en.length * 45);
-let lastLineAt = -Infinity;
 
 /** The hand's girl says her line (`speech`: which, or none): her chibi pops up, and it's over once there was time to read it */
 export async function girlSpeaks(hand: HandScore, speech: ((h: HandScore) => VoiceCue | null) | undefined, setSpeaker: (s: Speaker | null) => void, after: (ms: number) => Promise<void>, alive: () => boolean) {
@@ -66,9 +65,6 @@ export async function girlSpeaks(hand: HandScore, speech: ((h: HandScore) => Voi
   const line = cue && (GIRL_VOICES[cue.girl as keyof typeof GIRL_VOICES]?.lines[cue.slot].en ?? BOY_LINES[cue.girl]?.[mood]);
   // (a boy whose chibis aren't made yet says nothing)
   if (!cue || !line || !CHIBI[cue.girl]?.[mood]) return;
-  const now = Date.now();
-  if (!cue.always && now - lastLineAt < VOICE_COOLDOWN_MS) return;
-  lastLineAt = now;
   // (whatever goes wrong with her, the cash out still ends)
   try {
     const v = new Animated.Value(0);

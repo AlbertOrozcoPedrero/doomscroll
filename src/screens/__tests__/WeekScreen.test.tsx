@@ -55,6 +55,15 @@ describe('week screen: tonight\'s effects', () => {
   });
 });
 
+describe('week screen: the days behind you', () => {
+  it('every one is stamped: DONE if you beat it (a boss too), SKIP if you skipped it', async () => {
+    await show(makeSave({ day: 7, history: ['played', 'skipped', 'played', 'skipped', 'played', 'played'] }));
+    [1, 3, 5, 6].forEach((d) => expect(screen.getByTestId(`week-stamp-${d}`)).toHaveTextContent('DONE'));
+    [2, 4].forEach((d) => expect(screen.getByTestId(`week-stamp-${d}`)).toHaveTextContent('SKIP'));
+    expect(screen.queryByTestId('week-stamp-7')).toBeNull();
+  });
+});
+
 describe('week screen: seeing another day', () => {
   it('opens on tonight, with her selfie; the arrow (what you see) and the box (today) both on today', async () => {
     await show();

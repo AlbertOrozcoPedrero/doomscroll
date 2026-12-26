@@ -20,5 +20,5 @@ export function LiftShadow({ w, h, r, x = 0, y = 0, dx = 12, dy = 22, blur = 18,
 
 /** Under a picture as in the store (ItemPic's StorePic, in a box of `size`): a friend's is round */
 export function StoreShadow({ id, size, up }: { id: string; size: number; up?: Up }) {
-  return FRIEND_MAP[id] ? <LiftShadow w={size} h={size} r={size / 2} up={up} /> : <LiftShadow w={size} h={size - 16} y={8} r={12} up={up} />;
+  return FRIEND_MAP[id] ? <LiftShadow w={size} h={size} r={size / 2} up={up} /> : <LiftShadow w={size} h={size} r={12} up={up} />;
 }

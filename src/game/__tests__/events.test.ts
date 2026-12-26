@@ -1,6 +1,6 @@
 import { getBalance } from '../balance';
 import { newSave } from '../economy';
-import { applyResult, ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../engine';
+import { applyResult, ctxFromSave, finishNight, likeCurrent, moveOn, nextPost, startNight } from '../engine';
 import { Action, applyAction, dispatch, EventHandlers } from '../events';
 import { TYPE_MAP } from '../content';
 
@@ -124,7 +124,7 @@ describe('upcoming posts', () => {
       expect(preview).toHaveLength(18);
       const seen: string[] = [];
       for (let i = 0; i < 18 && !n.ended; i++) {
-        n = nextPost(ctx, { ...n, sleepiness: 0 });
+        n = moveOn(ctx, { ...n, sleepiness: 0 });
         seen.push(`${n.posts[n.index].type}:${n.posts[n.index].id}`);
       }
       expect(seen).toEqual(preview.slice(0, seen.length).map((p: { type: string; id: string }) => `${p.type}:${p.id}`));

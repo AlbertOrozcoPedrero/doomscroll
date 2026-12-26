@@ -21,8 +21,8 @@ describe('reveal', () => {
     expect(foreseeCount(ctxFromSave(withUp(3)))).toBe(6);
     const u = UPGRADES.find((x) => x.id === 'foresee')!;
     expect(u.maxLevel?.(B)).toBe(B.foresee.maxLevel);
-    expect(u.describe(2, B)).toBe('Reveal the next 5 posts');
-    expect(u.name).toBe('Reveal');
+    expect(u.describe(2, B)).toBe('Foresee the next 5 posts');
+    expect(u.name).toBe('Foresee');
   });
 
   it('the strip shows that many posts, capped at the strip size', () => {

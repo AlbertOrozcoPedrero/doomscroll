@@ -36,7 +36,7 @@ export function Tip({ pic, title, note, noteColor = S.gold, text, lines, childre
     <View style={st.tip} testID={testID}>
       {(!!pic || !!title || !!text || !!lines) && (
         <View style={st.top}>
-          {pic}
+          {!!pic && <View style={st.pic}>{pic}</View>}
           <View style={st.words}>
             {!!title && <Text style={st.title} numberOfLines={2}>{title}</Text>}
             {!!note && <Text style={[st.note, { color: noteColor }]}>{note}</Text>}
@@ -80,7 +80,9 @@ export function BossTip({ id, note, banned, children }: { id: BossId; note: stri
 
 const st = StyleSheet.create({
   tip: { gap: 10 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  // it starts where the title does, however long the text (4: the room over the letters in the title's line)
+  pic: { marginTop: 4 },
   words: { flex: 1, gap: 2 },
   title: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   lines: { gap: 6 },

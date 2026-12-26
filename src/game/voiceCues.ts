@@ -1,20 +1,15 @@
 /**
  * When the girls speak in the night, and who (decided with the user, 2026-12-20):
- *  - a hand scores: the girl with the most posts in it says her `win` line, or `jackpot` when that one cash out is
- *    worth at least half tonight's target; a jackpot always speaks, a plain win only if no girl spoke for a while.
+ *  - a hand scores: worth at least half tonight's target by itself, the girl with the most posts in it says her `win`
+ *    line; worth the whole target, her `jackpot` one. Less than half: nobody says anything (2026-12-26).
  * Nothing is heard: the game has no sound for now (removed 2026-12-23; the clips and their player are in git history).
  */
 import type { VoiceSlot } from './girlVoices';
 import type { Post } from './types';
 
-/** a plain win stays quiet if a girl spoke less than this long ago */
-export const VOICE_COOLDOWN_MS = 20_000;
-
 export interface VoiceCue {
   girl: string;
   slot: VoiceSlot;
-  /** speaks even inside the cooldown */
-  always: boolean;
 }
 
 /** The girl with the most posts among these (ties: the one whose post came last); null if none is a girl's post */
@@ -36,10 +31,9 @@ export function potSpeaker(postIds: string[], posts: Pick<Post, 'id' | 'girl'>[]
   return best;
 }
 
-/** A cash out worth `total`: her jackpot line if it's at least half tonight's target */
+/** A cash out worth `total`: her win line from half tonight's target, her jackpot line from all of it, nothing under that */
 export function cashOutCue(postIds: string[], total: number, target: number, posts: Pick<Post, 'id' | 'girl'>[]): VoiceCue | null {
   const girl = potSpeaker(postIds, posts);
-  if (!girl) return null;
-  const jackpot = target > 0 && total >= target / 2;
-  return { girl, slot: jackpot ? 'jackpot' : 'win', always: jackpot };
+  if (!girl || target <= 0 || total < target / 2) return null;
+  return { girl, slot: total >= target ? 'jackpot' : 'win' };
 }

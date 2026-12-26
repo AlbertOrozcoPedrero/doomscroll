@@ -97,23 +97,25 @@ function selfieFor(save: SaveData, d: number): ImageSourcePropType | undefined {
   return pics[giftSelfie({ seed: save.seed, day: d }, pics.length)];
 }
 
+/** What's stamped on a day behind you */
+const STAMP = { played: { text: 'DONE', color: '#ff3d7f' }, skipped: { text: 'SKIP', color: '#4fd1ff' } } as const;
+
 /** The week as seven story bars: each day's target under its bar, today in a rounded box, a white arrow over the day you're looking at. Tap one to see that day. */
 function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; onPick: (d: number) => void }) {
   const weekStart = weekStartDay(weekOf(save.day));
   const { width: W } = useWindowDimensions();
   /** the middle of a day's bar */
   const xOf = (d: number) => ((W - 2 * TOP_PAD + BAR_GAP) / 7) * (d - weekStart + 0.5) - BAR_GAP / 2;
-  // last night, just played: it's stamped DONE (not a boss: it just turns green), then the arrow hops on to tonight
+  // every day behind you is stamped: DONE, or SKIP. Last night's stamp comes down as you get here, then the arrow hops on to tonight
   const last = save.day - 1;
-  const played = last >= weekStart && save.history[last - 1] === 'played';
-  const stamped = played && !bossTier(last);
+  const stamped = last >= weekStart && !!save.history[last - 1];
   const stamp = useRef(new Animated.Value(ANIMATE ? 0 : 1)).current;
-  const arrow = useRef(new Animated.Value(xOf(ANIMATE && played ? last : viewed))).current;
+  const arrow = useRef(new Animated.Value(xOf(ANIMATE && stamped ? last : viewed))).current;
   const hop = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
   useEffect(() => {
-    const wait = first.current && played ? (stamped ? 820 : 480) : 0;
-    const stay = first.current && !played;
+    const wait = first.current && stamped ? 820 : 0;
+    const stay = first.current && !stamped;
     first.current = false;
     if (!ANIMATE || stay) return arrow.setValue(xOf(viewed));
     hop.setValue(0);
@@ -162,9 +164,19 @@ function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; on
                 {rec === 'played' ? ' ✓' : ''}
               </Text>
             </View>
-            {stamped && d === last && (
-              <Animated.View pointerEvents="none" style={[styles.done, { opacity: stamp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ rotate: '-14deg' }, { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [3.4, 1] }) }] }]} testID="week-done">
-                <Text style={styles.doneText}>DONE</Text>
+            {!!rec && (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.stamp,
+                  { borderColor: STAMP[rec].color },
+                  d === last
+                    ? { opacity: stamp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ rotate: '-14deg' }, { scale: stamp.interpolate({ inputRange: [0, 1], outputRange: [3.4, 1] }) }] }
+                    : { transform: [{ rotate: '-14deg' }] },
+                ]}
+                testID={`week-stamp-${d}`}
+              >
+                <Text style={[styles.stampText, { color: STAMP[rec].color }]}>{STAMP[rec].text}</Text>
               </Animated.View>
             )}
           </Pressable>
@@ -338,8 +350,8 @@ const styles = StyleSheet.create({
   selfie: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1, paddingHorizontal: TOP_PAD, paddingBottom: 72, gap: 12 },
 
-  done: { position: 'absolute', bottom: 3, borderWidth: 2, borderColor: '#ff3d7f', borderRadius: 5, paddingHorizontal: 3, backgroundColor: 'rgba(15,11,25,0.82)' },
-  doneText: { color: '#ff3d7f', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 0.5 },
+  stamp: { position: 'absolute', bottom: 3, borderWidth: 2, borderRadius: 5, paddingHorizontal: 3, backgroundColor: 'rgba(15,11,25,0.82)' },
+  stampText: { fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 0.5 },
   bars: { flexDirection: 'row', gap: BAR_GAP, paddingTop: 12 },
   barCol: { flex: 1, alignItems: 'center', gap: 4 },
   arrow: { position: 'absolute', top: -1, left: -7 },

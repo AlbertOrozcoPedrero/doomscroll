@@ -128,12 +128,12 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
       accessibilityHint="Shows what this object does"
     >
       <StorePic id={obj.id} style={[styles.pic, gone && { opacity: 0 }]} />
-      <Text style={styles.objName} numberOfLines={1}>{objectLabel(obj)}</Text>
+      <Text style={[styles.handle, styles.objText]} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
       <StickerButton kind="gold" size="xs" onPress={() => from(ref, (at) => onBuy(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={gone ? undefined : `buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
-        <Text style={styles.objBtnText}>{why === 'No room: sell an object' ? 'Full' : 'Buy'}</Text>
+        <Text style={[styles.cardBtnText, styles.objText]}>{why === 'No room: sell an object' ? 'Full' : 'Buy'}</Text>
         <Clout size={15} />
-        <Text style={styles.objBtnText}>{cost}</Text>
+        <Text style={[styles.cardBtnText, styles.objText]}>{cost}</Text>
       </StickerButton>
     </Pressable>
   );
@@ -523,10 +523,9 @@ const styles = StyleSheet.create({
   cardBtn: { alignSelf: 'stretch', marginBottom: 2 },
   cardBtnText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 14 },
 
-  // the objects row: a light shop look (the game's colours, no stars or delivery)
+  // an object's card: laid out like a friend's, in light shop colours
   objCard: { backgroundColor: '#fff' },
-  objName: { color: '#1c1828', fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
-  objBtnText: { color: '#1c1828', fontFamily: FONT.black, fontSize: 14 },
+  objText: { color: '#1c1828' },
   // the voucher: a ticket, torn off above its button
   voucherPic: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', borderWidth: 3, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginTop: 3, marginBottom: 3 },
   voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.5 },

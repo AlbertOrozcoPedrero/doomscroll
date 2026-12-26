@@ -224,7 +224,7 @@ describe('the info button under Your feed', () => {
   };
 
   it('the post explains nothing itself; the tooltip says what its rarity, filter and hashtag do, and its own dopamine', async () => {
-    await open({ type: 'pets', rarity: 'rare', filter: 'goldhour', seal: 'motivation', baseView: 7 });
+    await open({ type: 'pets', rarity: 'rare', filter: 'goldhour', seal: 'motivation', baseView: 4, viewReward: 7 });
     expect(screen.queryByText(/wears off|in its hand|per post/)).toBeNull();
     expect(screen.queryByTestId('info-popover')).toBeNull();
     await press();

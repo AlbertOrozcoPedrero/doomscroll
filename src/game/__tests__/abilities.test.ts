@@ -66,7 +66,7 @@ describe('fitness', () => {
     expect(handFacts(ctx, n).skipped).toBe(n.skipped);
   });
 
-  it('rin & ren: no bad posts; targets 30% higher', () => {
+  it('rin & ren: no bad posts; targets higher', () => {
     expect(targets('rin')).toBeCloseTo(TARGETS.rin, 2);
     expect(bad(as('rin'))).toHaveLength(0);
     expect(good(as('rin'))).toHaveLength(48);
@@ -84,7 +84,7 @@ describe('fitness', () => {
 });
 
 describe('pets', () => {
-  it('hana & haru: the three lowest hands at level 2, an Algorithm pack in every shop, one object slot fewer; targets 20% higher', () => {
+  it('hana & haru: the three lowest hands at level 2, an Algorithm pack in every shop, one object slot fewer; targets higher', () => {
     expect(nightTarget(as('hana'), 15) / nightTarget(plain, 15)).toBeCloseTo(TARGETS.hana, 2);
     expect(as('hana').handLevels).toEqual({ none: 1, twoPair: 1, triple: 1 });
     for (let day = 2; day < 20; day++) for (const sets of [0, 1]) expect(rollObjectPackOffers({ ...as('haru'), day }, sets).some((o) => packKind(o) === 'hands')).toBe(true);
@@ -103,7 +103,9 @@ describe('pets', () => {
     expect(ctxFromSave(as('pip')).b.start.saves).toBe(BASE.start.saves + 1);
   });
 
-  it('sol & silas: one more friend, 3 skips fewer', () => {
+  it('sol & silas: an Uncommon friend, room for one more, 3 skips fewer', () => {
+    expect(as('sol').friends.map((f) => FRIEND_MAP[f].rarity)).toEqual(['uncommon']);
+    expect(as('silas').friends).toEqual(as('sol').friends);
     expect(runBalance(as('sol')).friends.slots).toBe(BASE.friends.slots + 1);
     expect(skipsLeft(ctxFromSave(as('sol')), startNight(as('sol')))).toBe(BASE.sleep.skips - 3);
   });

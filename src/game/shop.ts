@@ -362,12 +362,12 @@ export function pickFromPack(save: SaveData, key: string): SaveData {
  * What a post of your feed gives (the deck view's long-press info): its base Seen / Like range (its category,
  * the difficulty, category upgrades) and what its edition, filter and seal add, in words.
  */
-export function postValues(save: SaveData, card: { type: TypeId; rarity: string; seal?: string; filter?: string }): { seen: [number, number]; like: [number, number]; extras: string[] } {
+export function postValues(save: SaveData, card: { type: TypeId; rarity: string; seal?: string; filter?: string; bonus?: number }): { seen: [number, number]; like: [number, number]; extras: string[] } {
   const b = runBalance(save);
   const def = TYPE_MAP[card.type];
   const m = b.rewards.positiveMult;
   const scale = (v: number) => (v > 0 ? Math.round(v * m) : Math.round(v * b.rewards.negativeMult));
-  const upS = categoryLevel(save, card.type, 'see') * b.categoryPerk.seenPerLevel;
+  const upS = categoryLevel(save, card.type, 'see') * b.categoryPerk.seenPerLevel + (card.bonus ?? 0);
   const upL = categoryLevel(save, card.type, 'like') * b.categoryPerk.likePerLevel;
   // (always in this order, under the name and the Seen / Like line: rarity, filter, hashtag)
   const extras: string[] = [];

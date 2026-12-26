@@ -24,7 +24,7 @@ import { FRIEND_MAP, friendHandle, friendText, grownAt, HandFacts } from '../gam
 import { SaveData } from '../game/types';
 import { objectTexts, packObjectText } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
-import { SCORE_BLUE, SCORE_RED } from '../theme';
+import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
 import { BarKind, playFx, rectOf, Spot, useBarPlace, useFx } from '../state/fx';
 import { Clout } from './Icons';
@@ -61,6 +61,18 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
   next.splice(to, 0, x);
   return next;
 }
+
+/** How big each place is and how far apart, `n` of them on one line of a screen `W` wide. The size never depends on how many
+ *  there are (a bar that grows would jump): more places than a run starts with sit closer, even over each other. Exported for its test. */
+export function barFit(W: number, n: number) {
+  const usual = BASE.friends.slots + BASE.objects.slots;
+  // (the divider: 1, and one gap more)
+  const size = Math.max(28, Math.min(MAX_SIZE, Math.floor((W - 32 - GAP * usual - 1) / usual)));
+  return { size, gap: Math.min(GAP, (W - 32 - 1 - n * size) / n) };
+}
+
+/** A friend's border is its rarity's colour */
+const FRIEND_BORDER = 3;
 
 /** Is an item dragged `dy` below its place over the drop zones? */
 export const isZoneDrop = (dy: number) => dy > ZONE_DY && dy < ZONE_END;
@@ -107,9 +119,8 @@ export function LoadoutBar(props: Props) {
   const { width: W } = useWindowDimensions();
   const myFriends = friends.filter((id) => FRIEND_MAP[id]).slice(0, friendSlots);
   const myObjects = objects.filter((id) => OBJECT_MAP[id]).slice(0, objectSlots);
-  // every slot on one line: as big as fits (the divider takes one gap more)
   const n = friendSlots + objectSlots;
-  const size = Math.max(28, Math.min(MAX_SIZE, Math.floor((W - 32 - GAP * n - 1) / n)));
+  const { size, gap } = barFit(W, n);
 
   const [open, setOpen] = useState<Open>(null);
   // the one being dragged, and the zone it's over
@@ -133,11 +144,11 @@ export function LoadoutBar(props: Props) {
   const useWhy = (i: number) => (objectWhy ? objectWhy(myObjects[i], i) : null);
   // where its places are on screen (one dragged `d` from its place: where it is now, as big as it is in your hand)
   const row = useRef<ViewRef>(null);
-  const placeX = (kind: BarKind, i: number) => (kind === 'friend' ? i * (size + GAP) : (friendSlots + i) * (size + GAP) + GAP + 1) + size / 2;
+  const placeX = (kind: BarKind, i: number) => (kind === 'friend' ? i * (size + gap) : (friendSlots + i) * (size + gap) + gap + 1) + size / 2;
   const spotOf = async (kind: BarKind, i: number, d?: { dx: number; dy: number }): Promise<Spot | null> => {
     const r = await rectOf(row);
     if (!r) return null;
-    const at = { x: r.x + (r.w - (n * (size + GAP) + 1)) / 2 + placeX(kind, i), y: r.y + r.h / 2, size };
+    const at = { x: r.x + (r.w - (n * (size + gap) + 1)) / 2 + placeX(kind, i), y: r.y + r.h / 2, size };
     return d ? { x: at.x + d.dx, y: at.y + d.dy, size: STORE_PIC } : at;
   };
   useBarPlace(spotOf);
@@ -160,7 +171,7 @@ export function LoadoutBar(props: Props) {
     const zones = zonesOf(kind);
     if (!zones.length || !isZoneDrop(dy)) return null;
     const x = placeX(kind, i) + dx;
-    return zones[x < (n * (size + GAP) + 1) / 2 ? 0 : zones.length - 1];
+    return zones[x < (n * (size + gap) + 1) / 2 ? 0 : zones.length - 1];
   };
   /** what a group needs for dragging its items onto the zones */
   const drops = (kind: 'friend' | 'object') => ({
@@ -182,7 +193,7 @@ export function LoadoutBar(props: Props) {
     Array.from({ length: slots }, (_, i) => {
       // (a dimmed item is see-through: its slot only shows while one of its group is dragged)
       const shows = i < ids.length && (held?.kind === kind || !dim?.(ids[i], i));
-      return <View key={`${kind}-${i}`} style={[styles.slot, { width: size, height: size, borderRadius: kind === 'friend' ? size / 2 : 9 }, !shows && styles.hidden]} testID={shows ? `${kind}-under-${i}` : undefined} />;
+      return <View key={`${kind}-${i}`} style={[styles.slot, { width: size, height: size, marginHorizontal: gap / 2, borderRadius: kind === 'friend' ? size / 2 : 9 }, !shows && styles.hidden]} testID={shows ? `${kind}-under-${i}` : undefined} />;
     });
   const heldId = held && (held.kind === 'friend' ? myFriends : myObjects)[held.i];
   const blocked = o && open && objectWhy ? objectWhy(o.id, open.i) : null;
@@ -210,7 +221,7 @@ export function LoadoutBar(props: Props) {
       <View ref={row} collapsable={false} style={styles.row} pointerEvents="box-none" testID="loadout-bar">
         <View style={[StyleSheet.absoluteFill, styles.row]} pointerEvents="none">
           {under('friend', myFriends, friendSlots, friendDim)}
-          <View style={{ width: 1 }} />
+          <View style={{ width: 1, marginHorizontal: gap / 2 }} />
           {under('object', myObjects, objectSlots, objectDim)}
         </View>
         <Group
@@ -218,6 +229,7 @@ export function LoadoutBar(props: Props) {
           ids={myFriends}
           slots={friendSlots}
           size={size}
+          gap={gap}
           grown={grown}
           openIndex={open?.kind === 'friend' ? open.i : null}
           dim={friendDim}
@@ -225,12 +237,13 @@ export function LoadoutBar(props: Props) {
           onMove={onMoveFriend}
           {...drops('friend')}
         />
-        <View style={[styles.divider, { height: size }]} />
+        <View style={[styles.divider, { height: size, marginHorizontal: gap / 2 }]} />
         <Group
           kind="object"
           ids={myObjects}
           slots={objectSlots}
           size={size}
+          gap={gap}
           openIndex={open?.kind === 'object' ? open.i : null}
           dim={objectDim}
           onTap={(i, a) => toggle('object', i, a)}
@@ -240,7 +253,7 @@ export function LoadoutBar(props: Props) {
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
       <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
-        {f && <ItemTip id={f.id} title={friendHandle(f)} text={facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown)} testID={`friend-info-${f.id}`} />}
+        {f && <ItemTip id={f.id} title={friendHandle(f)} text={facts ? friendTextNow(f, { ...facts, grown }, { night: !!props.facts, last: save?.lastObject }) : friendText(f, grown)} note={RARITY[f.rarity].label} noteColor={RARITY[f.rarity].color} testID={`friend-info-${f.id}`} />}
         {o && open && (
           <ItemTip id={o.id} title={objectLabel(o)} lines={(props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)).map((l) => (save ? { ...l, text: withObjectNow(o, save, l.text) } : l))} testID={`object-info-${o.id}`}>
             {onUseObject &&
@@ -266,11 +279,12 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, size, grown, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
+function Group({ kind, ids, slots, size, gap, grown, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
   size: number;
+  gap: number;
   grown?: Record<string, number>;
   openIndex: number | null;
   dim?: (id: string, i: number) => boolean;
@@ -293,7 +307,7 @@ function Group({ kind, ids, slots, size, grown, openIndex, dim, onTap, onMove, d
     setHeld(null);
     onHeld(null, null);
   }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
-  const step = size + GAP;
+  const step = size + gap;
   const over = drag && zoneAt(drag.from, drag.dx, drag.dy);
   const target = drag && !over ? dragTarget(drag.from, drag.dx, ids.length, step) : null;
   // where each one goes while one is dragged (they stay in their order on screen and slide there)
@@ -316,11 +330,11 @@ function Group({ kind, ids, slots, size, grown, openIndex, dim, onTap, onMove, d
             grew={round && FRIEND_MAP[id].grows && !FRIEND_MAP[id].every ? grownAt(FRIEND_MAP[id], grown?.[id] ?? 0) : undefined}
             grewColor={round && FRIEND_MAP[id].side === 'like' ? SCORE_RED : SCORE_BLUE}
             label={round ? friendHandle(FRIEND_MAP[id]) : objectLabel(OBJECT_MAP[id])}
-            style={[styles.slot, slotStyle, styles.filled, openIndex === i && styles.open, dim?.(id, i) && styles.dim]}
+            style={[styles.slot, slotStyle, styles.filled, round && { borderWidth: FRIEND_BORDER, borderColor: RARITY[FRIEND_MAP[id].rarity].color }, openIndex === i && (round ? styles.openFriend : styles.open), dim?.(id, i) && styles.dim]}
             // (inside its border)
             id={id}
             size={size}
-            pic={<ItemPic id={id} size={size - 4} radius={round ? (size - 4) / 2 : 7} />}
+            pic={<ItemPic id={id} size={size - (round ? FRIEND_BORDER : 2) * 2} radius={round ? size / 2 - FRIEND_BORDER : 7} />}
             // the dragged one stays under the finger while the others slide over to make room
             shift={dragging ? { x: drag!.dx, y: droppable ? Math.max(0, drag!.dy) : 0 } : { x: 0, y: 0 }}
             offset={dragging ? 0 : (order.indexOf(i) - i) * step}
@@ -343,7 +357,7 @@ function Group({ kind, ids, slots, size, grown, openIndex, dim, onTap, onMove, d
         );
       })}
       {Array.from({ length: Math.max(0, slots - ids.length) }, (_, k) => (
-        <View key={`empty-${k}`} style={[styles.slot, slotStyle]} testID={`${kind}-slot-${ids.length + k}`} />
+        <View key={`empty-${k}`} style={[styles.slot, slotStyle, { marginHorizontal: gap / 2 }]} testID={`${kind}-slot-${ids.length + k}`} />
       ))}
     </>
   );
@@ -482,7 +496,8 @@ function Item(p: {
       accessibilityHint="Tap for what it does; drag to move it"
       testID={p.testID}
       onLayout={placeMe}
-      style={{ zIndex: p.lifted || held.out ? 2 : 1, opacity: away ? 0 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
+      // (half the gap each side, as a margin: it can be less than 0)
+      style={{ marginHorizontal: (p.step - p.size) / 2, zIndex: p.lifted || held.out ? 2 : 1, opacity: away ? 0 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
     >
       {/* (its bounce runs natively: on a view of its own) */}
       <Animated.View style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
@@ -491,8 +506,10 @@ function Item(p: {
       </Animated.View>
       {held.pic}
       {p.grew !== undefined && (
-        <Animated.View pointerEvents="none" style={[styles.grew, { backgroundColor: p.grewColor, top: p.size - 4, opacity: grow.interpolate({ inputRange: [0, 0.08, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ scale: grow.interpolate({ inputRange: [0, 0.12, 0.22, 1], outputRange: [0.3, 1.3, 1, 1] }) }] }]}>
-          <Text style={styles.grewText} testID={`grew-${p.id}`}>+{p.grew}</Text>
+        <Animated.View pointerEvents="none" style={[styles.grew, { top: p.size - 4, opacity: grow.interpolate({ inputRange: [0, 0.08, 0.8, 1], outputRange: [0, 1, 1, 0] }), transform: [{ scale: grow.interpolate({ inputRange: [0, 0.12, 0.22, 1], outputRange: [0.3, 1.3, 1, 1] }) }] }]}>
+          <View style={[styles.grewPill, { backgroundColor: p.grewColor }]}>
+            <Text style={styles.grewText} numberOfLines={1} testID={`grew-${p.id}`}>+{p.grew}</Text>
+          </View>
         </Animated.View>
       )}
     </Animated.View>
@@ -511,13 +528,17 @@ export const zoneStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   wrap: { zIndex: 20 },
-  row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: GAP },
+  row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   slot: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', borderStyle: 'dashed', backgroundColor: 'rgba(14,10,28,0.35)', alignItems: 'center', justifyContent: 'center' },
   filled: { borderStyle: 'solid', borderColor: '#ffffff', backgroundColor: 'rgba(40,28,80,0.9)' },
   open: { borderColor: '#ffcc33' },
+  // (gold is a Legend's border)
+  openFriend: { borderColor: '#ffffff' },
   dim: { opacity: 0.55 },
   hidden: { opacity: 0 },
-  grew: { position: 'absolute', alignSelf: 'center', borderRadius: 9, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 6 },
+  // (wider than the friend: a long number stays on one line)
+  grew: { position: 'absolute', left: -40, right: -40, alignItems: 'center' },
+  grewPill: { borderRadius: 9, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 6 },
   grewText: { color: '#fff', fontFamily: FONT.black, fontSize: 14, lineHeight: 19 },
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },

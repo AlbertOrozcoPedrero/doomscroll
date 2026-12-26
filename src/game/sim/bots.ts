@@ -12,7 +12,7 @@
  */
 import { BadKind, badOf, SUITS } from '../deck';
 import { BASE } from '../balance';
-import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, nightTarget, putBack, savesLeft, skipCost, toggleSave } from '../engine';
+import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, moveOn, nightTarget, putBack, savesLeft, skipCost, toggleSave } from '../engine';
 import { FRIEND_MAP, FriendDef, FRIENDS, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
 import { HAND_IDS, HandId } from '../hands';
 import { newSetCost } from '../friendShop';
@@ -515,7 +515,7 @@ function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotO
     if (m.kind !== 'back') return n;
     n = likeCurrent(putBack(ctx, n, m.i), ctx);
     // on to the post it had pushed down
-    if (!n.ended) n = nextPost(ctx, n);
+    if (!n.ended) n = moveOn(ctx, n);
   }
   return n;
 }
@@ -748,7 +748,7 @@ export const BREAK_BOTS: Policy[] = [
   breaker('safe25', 'Holds 25 when very safe', 'Keeps 25 clout only on nights it would win twice over, until night 15.', { bank: { keep: 25, until: 15, safe: 2 }, sets: { most: 8, from: 12 } }),
   breaker('safe40', 'Holds 40 when very safe', 'Keeps 40 clout only on nights it would win twice over, until night 11.', { bank: { keep: 40, until: 11, safe: 2 }, sets: { most: 12, from: 11 } }),
   breaker('safe60', 'Holds 60 when very safe', 'Keeps 60 clout only on nights it would win twice over, until night 14.', { bank: { keep: 60, until: 14, safe: 2.2 }, sets: { most: 12, from: 14 } }),
-  breaker('rich', 'Clout as a weapon', 'Looks for clout.seen.3, clout5.like.1 and friends that pay, then lets the clout pile up: it scores.', { bank: { keep: 25, until: 22 }, rich: true, sets: { most: 5, from: 3 }, keep: ['clout.seen.3', 'clout5.like.1'] }, ['clout.seen', 'clout5.like', 'rule.copy', ...EARN]),
+  breaker('rich', 'Clout as a weapon', 'Looks for clout.seen.3, clout5.like.2 and friends that pay, then lets the clout pile up: it scores.', { bank: { keep: 25, until: 22 }, rich: true, sets: { most: 5, from: 3 }, keep: ['clout.seen.3', 'clout5.like.2'] }, ['clout.seen', 'clout5.like', 'rule.copy', ...EARN]),
   breaker('gods', 'A few perfect posts', 'Puts Viral, Gold Hour and #relatable on the same posts, copies them, and throws out the rest.', { stack: true, sets: { most: 5, from: 5 } }, ['make.viral', 'make.goldhour', 'make.relatable', 'copy.', 'viral.', 'goldhour.', 'relatable.', 'make.delete', 'purge.']),
   breaker('stack', 'Planner that stacks', 'The planner, but its Viral, Gold Hour, #relatable and copies wait for the same post.', { stack: true, sets: { most: 5, from: 5 } }),
   breaker('ready', 'Planner that reads the bosses', 'The planner, but it shops with the next boss in mind and orders its friends for it.', { ready: true, sets: { most: 5, from: 1 } }),

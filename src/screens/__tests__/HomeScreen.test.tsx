@@ -304,7 +304,7 @@ describe('shop stage 1: Friends', () => {
     await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
     await settle(100); // (it measures where it is)
     expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/posts/);
-    expect(screen.getByTestId('friend-info-pets.seen.4')).not.toHaveTextContent(/Unfollow|Common|Rare/);
+    expect(screen.getByTestId('friend-info-pets.seen.4')).not.toHaveTextContent(/Unfollow/);
     await dragBy(screen.getByTestId('friend-pets.seen.4'), 0, 80);
     expect(save().friends).toEqual([]);
     expect(save().clout).toBe(22);

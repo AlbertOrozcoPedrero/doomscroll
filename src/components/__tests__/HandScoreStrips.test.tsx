@@ -120,7 +120,7 @@ it('a layer pushes the Rush; before the total flies, the hand\'s girl says her l
   const onLand = jest.fn();
   const viral: CardStep = { to: 'mult', op: 'x', value: 2, delta: 1, by: { kind: 'layer', part: { layer: 'rarity', id: 'viral' } } };
   const h: HandScore = { ...hand, id: 'none', cards: [[seen(6), viral], [seen(7)]], postLayers: [{ rarity: 'viral' }, {}], points: 13, mult: 2, total: 26, extra: 26 };
-  await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={400} speech={() => ({ girl: 'freya', slot: 'jackpot', always: true })} onHaptic={jest.fn()} onLand={onLand} onNext={jest.fn()} />);
+  await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={400} speech={() => ({ girl: 'freya', slot: 'jackpot' })} onHaptic={jest.fn()} onLand={onLand} onNext={jest.fn()} />);
   const until = async (done: () => boolean) => {
     for (let t = 0; t < 20000 && !done(); t += 40) await act(async () => void jest.advanceTimersByTime(40));
   };
