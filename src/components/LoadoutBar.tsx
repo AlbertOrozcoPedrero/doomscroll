@@ -168,6 +168,15 @@ export function LoadoutBar(props: Props) {
       setHeld(i === null ? null : { kind, i, over });
     },
   });
+  const friendDim = props.friendsOff ? (_id: string, i: number) => i >= myFriends.length - props.friendsOff! : undefined;
+  const objectDim = objectWhy ? (id: string, i: number) => objectWhy(id, i) !== null : undefined;
+  /** the empty slots under a group's items: seen while one is out of its place (dragged, or still flying in) */
+  const under = (kind: BarKind, ids: string[], slots: number, dim?: (id: string, i: number) => boolean) =>
+    Array.from({ length: slots }, (_, i) => {
+      // (a dimmed item is see-through: its slot only shows while one of its group is dragged)
+      const shows = i < ids.length && (held?.kind === kind || !dim?.(ids[i], i));
+      return <View key={`${kind}-${i}`} style={[styles.slot, { width: size, height: size, borderRadius: kind === 'friend' ? size / 2 : 9 }, !shows && styles.hidden]} testID={shows ? `${kind}-under-${i}` : undefined} />;
+    });
   const heldId = held && (held.kind === 'friend' ? myFriends : myObjects)[held.i];
   const blocked = o && open && objectWhy ? objectWhy(o.id, open.i) : null;
 
@@ -192,6 +201,11 @@ export function LoadoutBar(props: Props) {
         </View>
       )}
       <View ref={row} collapsable={false} style={styles.row} pointerEvents="box-none" testID="loadout-bar">
+        <View style={[StyleSheet.absoluteFill, styles.row]} pointerEvents="none">
+          {under('friend', myFriends, friendSlots, friendDim)}
+          <View style={{ width: 1 }} />
+          {under('object', myObjects, objectSlots, objectDim)}
+        </View>
         <Group
           kind="friend"
           ids={myFriends}
@@ -199,7 +213,7 @@ export function LoadoutBar(props: Props) {
           size={size}
           grown={grown}
           openIndex={open?.kind === 'friend' ? open.i : null}
-          dim={props.friendsOff ? (_id, i) => i >= myFriends.length - props.friendsOff! : undefined}
+          dim={friendDim}
           onTap={(i, a) => toggle('friend', i, a)}
           onMove={onMoveFriend}
           {...drops('friend')}
@@ -211,7 +225,7 @@ export function LoadoutBar(props: Props) {
           slots={objectSlots}
           size={size}
           openIndex={open?.kind === 'object' ? open.i : null}
-          dim={objectWhy ? (id, i) => objectWhy(id, i) !== null : undefined}
+          dim={objectDim}
           onTap={(i, a) => toggle('object', i, a)}
           onMove={onMoveObject}
           {...drops('object')}

@@ -41,13 +41,13 @@ export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffe
   return { friends, objects };
 }
 
-/** What's still on offer in "Suggested for you", slot by slot */
-export function suggestions(shop: ShopState | null | undefined): ({ kind: 'friend'; o: FriendOffer } | { kind: 'object'; o: ObjectOffer })[] {
+/** What's still on offer in "Suggested for you", slot by slot (`kept`: sold ones that still show: their cards are burning) */
+export function suggestions(shop: ShopState | null | undefined, kept: string[] = []): ({ kind: 'friend'; o: FriendOffer } | { kind: 'object'; o: ObjectOffer })[] {
   return [
     ...(shop?.friends ?? []).filter((o) => FRIEND_MAP[o.friend]).map((o) => ({ kind: 'friend' as const, o })),
     ...(shop?.objects ?? []).filter((o) => OBJECT_MAP[o.object]).map((o) => ({ kind: 'object' as const, o })),
   ]
-    .filter((x) => !x.o.sold)
+    .filter((x) => !x.o.sold || kept.includes(x.o.id))
     .sort((a, z) => slotOf(a.o.id) - slotOf(z.o.id));
 }
 

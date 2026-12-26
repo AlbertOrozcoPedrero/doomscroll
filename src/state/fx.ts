@@ -21,8 +21,8 @@ export type FxEvent =
   | { kind: 'use'; id: string; from: Later<Spot>; act: () => unknown; bar?: number }
   /** Sold: it bursts into `n` crowns, which fly to your clout */
   | { kind: 'sell'; id: string; from: Spot; n: number }
-  /** New in your bar: its picture flies into its place there, which bounces */
-  | { kind: 'get'; id: string; from: Later<Spot>; to: { kind: BarKind; i: number } }
+  /** New in your bar: its picture flies into its place there, which bounces (`lift`: it comes up off its card first) */
+  | { kind: 'get'; id: string; from: Later<Spot>; lift?: boolean; to: { kind: BarKind; i: number } }
   /** A pack opened: the packet flies to the centre and burns, with what's in it behind */
   | { kind: 'pack'; pack: ObjectPackKind; count: string; from: Later<Rect> }
   /** A voucher bought: its stub tears off and falls, the ticket flies away */
@@ -31,6 +31,8 @@ export type FxEvent =
   | { kind: 'posts'; posts: Post[]; from: Spot; to: Spot }
   /** Hands levelled up at night: a row each, counting up */
   | { kind: 'levels'; before: SaveData; after: SaveData };
+/** how long a bought one takes to come up off its card (the card starts burning then) */
+export const LIFT_MS = 150;
 export type Playing = FxEvent & { key: number };
 
 interface FxState {

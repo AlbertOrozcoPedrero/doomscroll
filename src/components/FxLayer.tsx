@@ -5,7 +5,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { HAND_IDS } from '../game/hands';
-import { Rect, Spot, barSpot, cloutRect, crownsIn, endFx, land, Playing, rectOf, setAway, useFx } from '../state/fx';
+import { Rect, Spot, barSpot, cloutRect, crownsIn, endFx, land, LIFT_MS, Playing, rectOf, setAway, useFx } from '../state/fx';
 import { Burnable } from './Burnable';
 import { CARD_H, CARD_W, PackFace, VoucherFace } from './FriendShop';
 import { HandLevel } from './HandLevels';
@@ -186,7 +186,11 @@ function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
 }
 
 function Get({ e, W, H }: { e: Of<'get'> } & Size) {
-  const [x, y, scale, hop, seen] = useMemo(() => [0, 0, 1, 0, 0].map((v) => new Animated.Value(v)), []);
+  // (where it starts is known: it's there from the first frame, as its card's picture goes)
+  const [x, y, scale, hop, seen] = useMemo(() => {
+    const s = e.from && !('then' in e.from) ? spotOr(e.from, { W, H }) : null;
+    return [s?.x ?? 0, s?.y ?? 0, s ? s.size / STORE_PIC : 1, 0, s ? 1 : 0].map((v) => new Animated.Value(v));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const alive = useAlive();
   useEffect(() => {
     void (async () => {
@@ -198,7 +202,10 @@ function Get({ e, W, H }: { e: Of<'get'> } & Size) {
       y.setValue(from.y);
       scale.setValue(from.size / STORE_PIC);
       seen.setValue(1);
-      await run(Animated.parallel([go(x, to.x, 420), go(y, to.y, 420, Easing.in(Easing.quad)), go(scale, to.size / STORE_PIC, 420), go(hop, 1, 420)]));
+      if (e.lift) await run(Animated.parallel([go(y, from.y - 14, LIFT_MS, Easing.out(Easing.quad)), go(scale, (from.size / STORE_PIC) * 1.15, LIFT_MS, Easing.out(Easing.quad))]));
+      if (!alive.current) return;
+      const ms = e.lift ? 520 : 420;
+      await run(Animated.parallel([go(x, to.x, ms), go(y, to.y, ms, Easing.in(Easing.quad)), go(scale, to.size / STORE_PIC, ms), go(hop, 1, ms)]));
       if (alive.current) endFx(e.key);
     })();
     // (landed, or its screen closed: its place in the bar shows it from here on)

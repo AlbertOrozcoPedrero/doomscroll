@@ -281,8 +281,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const got = objectForSkip(get().save, r[1].posts[before.index], r[1].seed, get().ctx.b);
         if (got) {
           const i = (get().save.objects ?? []).length;
-          editSave((sv) => addObject(sv, got, get().ctx.b));
+          // (first: its place is hidden before it's there, or it would flash before it flies in)
           fx({ type: 'object', id: got, i });
+          editSave((sv) => addObject(sv, got, get().ctx.b));
         }
         const pb = get().ctx.b.playables;
         const fast = arrivedAt > 0 && t - arrivedAt < pb.fastSwipeMs;

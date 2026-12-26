@@ -103,16 +103,17 @@ function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; on
   const { width: W } = useWindowDimensions();
   /** the middle of a day's bar */
   const xOf = (d: number) => ((W - 2 * TOP_PAD + BAR_GAP) / 7) * (d - weekStart + 0.5) - BAR_GAP / 2;
-  // last night, just played: it's stamped DONE, then the arrow hops on to tonight
+  // last night, just played: it's stamped DONE (not a boss: it just turns green), then the arrow hops on to tonight
   const last = save.day - 1;
-  const stamped = last >= weekStart && save.history[last - 1] === 'played';
+  const played = last >= weekStart && save.history[last - 1] === 'played';
+  const stamped = played && !bossTier(last);
   const stamp = useRef(new Animated.Value(ANIMATE ? 0 : 1)).current;
-  const arrow = useRef(new Animated.Value(xOf(ANIMATE && stamped ? last : viewed))).current;
+  const arrow = useRef(new Animated.Value(xOf(ANIMATE && played ? last : viewed))).current;
   const hop = useRef(new Animated.Value(1)).current;
   const first = useRef(true);
   useEffect(() => {
-    const wait = first.current && stamped ? 820 : 0;
-    const stay = first.current && !stamped;
+    const wait = first.current && played ? (stamped ? 820 : 480) : 0;
+    const stay = first.current && !played;
     first.current = false;
     if (!ANIMATE || stay) return arrow.setValue(xOf(viewed));
     hop.setValue(0);
@@ -142,7 +143,8 @@ function WeekBars({ save, viewed, onPick }: { save: SaveData; viewed: number; on
         const d = weekStart + i;
         const rec = save.history[d - 1];
         const isToday = d === save.day;
-        const tier = bossTier(d);
+        // (a beaten boss looks like any other played day)
+        const tier = rec === 'played' ? null : bossTier(d);
         const bar = tier ? BOSS_TIER_COLOR[tier] : rec === 'played' ? '#fff' : rec === 'skipped' ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.25)';
         const seen = d === viewed;
         const numColor = isToday || seen ? '#fff' : rec === 'played' ? PLAYED : rec === 'skipped' ? C.dim : tier ? BOSS_TEXT[tier] : '#e6e0f5';
