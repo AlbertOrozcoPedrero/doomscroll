@@ -1,8 +1,9 @@
 /** Your bar (shop and night): friends then objects in one line; tap for what it does, drag to sort, drag down to sell. */
+import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { dragTarget, isZoneDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
 import { useFriendPulse } from '../../state/friendPulse';
-import { dragBy as drag } from '../../../test/gestures';
+import { dragBy as drag, hold, letGo } from '../../../test/gestures';
 
 jest.useFakeTimers();
 /** a tooltip opens once its item is measured */
@@ -96,6 +97,30 @@ it('an object where it can be used: Sell on the left half, Use on the right; one
   expect(onSell).not.toHaveBeenCalled();
   await drag(screen.getByTestId('object-0'), -200, 80);
   expect(onSell).toHaveBeenCalledWith(0);
+});
+
+it('let go on a zone that does nothing, or gone from the bar while held: nothing stays under the finger', async () => {
+  const at = (id: string) => {
+    const t = StyleSheet.flatten(screen.getByTestId(id).props.style).transform as Record<string, number>[];
+    return [t[0].translateX, t[1].translateY].map(Math.round);
+  };
+  const bar = (objects: string[]) => <LoadoutBar objects={objects} onSellObject={() => {}} onUseObject={() => {}} objectWhy={() => 'Not on this post'} />;
+  await render(bar(['make.viral', 'make.duet']));
+  await drag(screen.getByTestId('object-0'), 0, 80);
+  await act(async () => void jest.advanceTimersByTime(3000));
+  expect(at('object-0')).toEqual([0, 0]);
+  await hold(screen.getByTestId('object-0'), 30, 10);
+  expect(screen.queryByTestId('held-pic')).toBeNull(); // in the bar: as big as it is there
+  await letGo(screen.getByTestId('object-0'), 30, 10);
+  await hold(screen.getByTestId('object-0'), 0, 80);
+  expect(at('object-0')).toEqual([0, 80]);
+  expect(screen.getByTestId('held-pic')).toBeTruthy(); // as big as in the store
+  expect(screen.getByTestId('sell-zone')).toBeTruthy();
+  await screen.rerender(bar(['make.duet']));
+  await act(async () => void jest.advanceTimersByTime(3000));
+  expect(at('object-0')).toEqual([0, 0]);
+  expect(screen.queryByTestId('sell-zone')).toBeNull();
+  expect(screen.queryByTestId('held-pic')).toBeNull();
 });
 
 it('a friend firing bumps its pulse (the avatar bounces and glows)', async () => {

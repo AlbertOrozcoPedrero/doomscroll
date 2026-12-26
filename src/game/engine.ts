@@ -600,7 +600,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     if (!card) return night;
     const added = [...(night.added ?? [])];
     for (let k = 0; k < o.gives.id; k++) added.push(copyCard(night.deck!, card, added));
-    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `a copy of ${was.emoji} joins your feed after tonight`, at: night.seenCount };
+    const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${o.gives.id === 1 ? 'a copy' : `${o.gives.id} copies`} of ${was.emoji} ${o.gives.id === 1 ? 'joins' : 'join'} your feed after tonight`, at: night.seenCount };
     return { ...night, added, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
   if (o.gives.kind === 'bonus') night = { ...night, deck: night.deck?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)) };

@@ -1,21 +1,22 @@
 /**
  * An open object pack (objectPack.ts), full screen: your bar on top, where it is in the shop, then the packet (how many objects you can still use: 1/3,
- * 1/5, 2/5) with Skip, the pack's objects in a row, the posts it drew from your feed below, and Use.
+ * 1/5, 2/5) with Skip, the pack's objects in a row, the Use area under them, and the posts it drew from your feed.
  *
  * Pick an object and posts in any order. Tap an object: it's picked (the others shrink and dim) and a tooltip says
  * what it does; each object says how many posts it takes ("up to 3"). Picked posts stay as they are and the
- * others shrink a little and dim (no ring, no check mark), as the objects do. Use is on only when the object can
- * take the posts picked (engine: applyPackWhy); otherwise it says what's missing. With a pick left the pack stays
- * open; a used object leaves the row. Use plays the change on each post, one after another: its old look goes
+ * others shrink a little and dim (no ring, no check mark), as the objects do. Drag an object onto Use to use it on
+ * them (PackObject; picking it up picks it): Use lights up only when the object can take the posts picked (engine:
+ * applyPackWhy); otherwise it says what's missing. A tap on Use uses the object picked (a screen reader can't drag).
+ * With a pick left the pack stays open; a used object leaves the row. Using one plays the change on each post, one after another: its old look goes
  * away (RevealLayer, Skia) and shows its new look underneath: a category or a delete burns (a deleted post to
  * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. The pack
- * never closes by itself: with no pick left, Use says Done. Skip always closes it.
+ * never closes by itself: with no pick left, a Done button takes Use's place. Skip always closes it.
  *
  * Your bar (ShopBar): tap one of your own objects for its tooltip and "Use on this post" / "Use on these N posts"
  * (the same limits), or drag it onto Use: it spends itself, not the pack's picks. Friends and objects can be sold here
  * too (drag onto Sell). An Algorithm pack has no posts: dragging shows only Sell.
  *
- * Some objects take no posts (a level, clout, a friend, or the whole pack): Use is on as soon as one is picked, and the line
+ * Some objects take no posts (a level, clout, a friend, or the whole pack): they can be used right away, and the line
  * under the title says what came of it. An Algorithm pack has no posts: your kinds of hand and their levels are there instead.
  *
  * Opening: the objects slide in from the right one after another, then the posts fly up from the bottom in order.
@@ -43,6 +44,8 @@ import { DeckCard, SaveData } from '../game/types';
 import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
 import { C, GRADIENT, ShopBar } from './FriendShop';
 import { ItemPic } from './ItemPic';
+import { ZONE_H, zoneStyles } from './LoadoutBar';
+import { PackObject } from './PackObject';
 import { PICS } from './postArt.generated';
 import { girlPic } from '../game/characters';
 import { PostFace } from './PostFace';
@@ -50,9 +53,11 @@ import { hashtag } from './PostLook';
 
 const PAD = 16;
 const GAP = 8;
+/** between the rows of the screen */
+const ROW_GAP = 14;
 /** a post's height (less on a short phone: `postH`), and everything else on the screen but its objects and posts */
 const POST_H = 150;
-const REST_H = 323;
+const REST_H = 315;
 const PINK = '#ff3d7f';
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -169,6 +174,9 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (!faces.has(id)) faces.set(id, createRef<ViewRef>());
     return faces.get(id)!;
   };
+  // the object in your hand is over Use; the one being used leaves the row at once
+  const [overUse, setOverUse] = useState(false);
+  const [using, setUsing] = useState<number | null>(null);
   const busy = !!anim;
   const o = picked === null ? null : objs[picked];
   const max = o ? maxPosts(o, b) : mostPosts(b);
@@ -186,7 +194,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
   // sizes: 3 objects in a row, or 5 smaller ones
   // a used object leaves the row (its index in the pack stays its id)
-  const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i));
+  const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i) && i !== using);
   const n = Math.max(1, shown.length);
   const big = n <= 3;
   const cardW = (W - PAD * 2 - GAP * (n - 1)) / n;
@@ -211,6 +219,21 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const fromBottom = (v: Animated.Value | undefined) =>
     v ? { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }] } : null;
 
+  /** An object dragged this far down from its place is over the Use area: its picture is on it, up to a bit past it */
+  const isOverUse = (dy: number) => dy > cardH / 2 + ROW_GAP - 30 && dy < cardH / 2 + ROW_GAP + ZONE_H + 25;
+  const holdObject = (i: number, dy: number) => {
+    if (picked !== i) {
+      setPicked(i);
+      // (it takes no posts)
+      if (maxPosts(objs[i], b) === 0) setSel([]);
+    }
+    setTip(null);
+    setOverUse(isOverUse(dy));
+  };
+  const dropObject = (dy: number | null) => {
+    setOverUse(false);
+    if (dy !== null && isOverUse(dy)) use();
+  };
   const pickObject = (i: number) => {
     if (busy || done || pack.used.includes(i)) return;
     setPicked(picked === i ? null : i);
@@ -274,13 +297,15 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     }
   };
   const use = () => {
-    if (busy) return;
-    if (done) return onClose();
-    if (why || picked === null || !o) return;
+    if (busy || done || why || picked === null || !o) return;
+    setUsing(picked);
     revealed.current = 0;
     const k = picked;
     const ids = sel;
-    void play(ids, o, () => onUse(k, ids));
+    void play(ids, o, () => {
+      onUse(k, ids);
+      setUsing(null);
+    });
   };
   /** one of your own objects (from your bar's tooltip), on the posts picked: the pack's picks stay */
   const useOwned = (i: number) => {
@@ -295,15 +320,11 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const grid = anim ? anim.before.map((c) => posts.find((p) => p.id === c.id) ?? c) : posts;
 
   let label: string;
-  if (done) label = 'Done';
-  else if (!o && !sel.length) label = pack.used.length ? 'Pick your next object' : hands ? 'Pick a hand' : 'Pick an object and posts';
-  else if (!o) label = 'Now pick an object';
-  else if (max === 0) label = why ?? `Use ${objectLabel(o)}`;
+  if (!o) label = sel.length ? `Use on ${sel.length} post${sel.length > 1 ? 's' : ''}` : 'Use';
+  else if (max === 0) label = why ?? 'Use';
   else if (!sel.length) label = max === 1 ? 'Pick 1 post' : `Pick 1 to ${max} posts`;
   else if (why) label = why;
-  else label = `Use ${objectLabel(o)} on ${sel.length} post${sel.length > 1 ? 's' : ''}`;
-  const on = done || !why;
-
+  else label = `Use on ${sel.length} post${sel.length > 1 ? 's' : ''}`;
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
@@ -347,7 +368,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           // can't take the posts picked (too many, or they all have it), or can't be used now: disabled, as in your bar
           const off = !done && (sel.length > 0 || m === 0) && applyPackWhy(save, i, m === 0 ? [] : sel) !== null;
           return (
-            <Animated.View key={i} style={fromRight(objIn[i])}>
+            <Animated.View key={i} style={[fromRight(objIn[i]), { zIndex: isOn ? 2 : 1 }]}>
+            <PackObject id={x.id} width={cardW} height={cardH} picSize={big ? 56 : 40} enabled={!busy && !done} onHold={(dy) => holdObject(i, dy)} onDrop={dropObject} testID={`pack-drag-${i}`}>
             <Pressable
               ref={cardRef(i)}
               onPress={() => (off && !isOn ? undefined : pickObject(i))}
@@ -366,10 +388,24 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
               <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
               <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>{m > 0 ? `up to ${m}` : x.gives.kind === 'level' && x.gives.id !== 'two' && x.gives.id !== 'all' ? `Lvl ${(save.handLevels?.[x.gives.id] ?? 0) + 2}` : ' '}</Text>
             </Pressable>
+            </PackObject>
             </Animated.View>
           );
         })}
       </View>
+
+      {/* drop an object here to use it (all used: Done, in its place) */}
+      {done ? (
+        <Pressable onPress={onClose} style={styles.useWrap} testID="pack-done">
+          <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.useFill}>
+            <Text style={styles.useText}>Done</Text>
+          </LinearGradient>
+        </Pressable>
+      ) : (
+        <Pressable onPress={use} disabled={!!why} style={[zoneStyles.zone, zoneStyles.use, styles.useZone, overUse && !why && zoneStyles.useOver]} testID="pack-use" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!why }}>
+          <Text style={zoneStyles.zoneText} numberOfLines={1}>{label}</Text>
+        </Pressable>
+      )}
 
       <Popover anchor={o && tip && !done ? tip : null} onClose={() => setTip(null)} prefer="below" testID="pack-tip">
         {o && (
@@ -399,25 +435,12 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           </Animated.View>
         ))}
       </View>
-
-      <View style={{ flex: 1 }} />
-      <Pressable onPress={use} disabled={!on} style={styles.useWrap} testID="pack-use" accessibilityLabel={label} accessibilityState={{ disabled: !on }}>
-        {on ? (
-          <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.useFill}>
-            <Text style={styles.useText}>{label}</Text>
-          </LinearGradient>
-        ) : (
-          <View style={[styles.useFill, { backgroundColor: '#2a2540' }]}>
-            <Text style={[styles.useText, { color: '#8f88a8' }]} numberOfLines={1}>{label}</Text>
-          </View>
-        )}
-      </Pressable>
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: PAD, gap: 14 },
+  root: { flex: 1, paddingHorizontal: PAD, gap: ROW_GAP },
   // (the bar brings its own margins)
   bar: { marginHorizontal: -PAD, marginBottom: -12, zIndex: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -450,7 +473,9 @@ const styles = StyleSheet.create({
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
   postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
 
-  useWrap: { height: 54, borderRadius: 14, overflow: 'hidden' },
+  // (as tall as the bar's zones)
+  useZone: { height: ZONE_H },
+  useWrap: { height: ZONE_H, borderRadius: 14, overflow: 'hidden' },
   useFill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   useText: { color: '#fff', fontSize: 16, fontFamily: FONT.black },
 });

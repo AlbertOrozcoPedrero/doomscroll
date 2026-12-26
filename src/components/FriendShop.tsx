@@ -31,10 +31,10 @@ import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { ItemTip } from './Tip';
 import { Face } from './GirlFace';
-import { ItemPic } from './ItemPic';
+import { StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { giftGirl, giftUnread } from '../game/giftShop';
-import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize } from '../game/objectPack';
+import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText } from '../game/objectPack';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -63,8 +63,6 @@ const CARD_H = 186;
 /** the space over and under a row of cards */
 const ROW_TOP = 4;
 const ROW_BOTTOM = 9;
-/** the face: as big as the card allows now that what it does is in the tooltip */
-const AVATAR = 102;
 
 /** The main button, with its own content (Night, Wake up) */
 export function GradientButton({ children, onPress, style, disabled, testID, label }: { children: React.ReactNode; onPress: () => void; style?: object; disabled?: boolean; testID?: string; label?: string }) {
@@ -90,9 +88,7 @@ function FriendCard({ save, offerId, onAdd, onTip }: { save: SaveData; offerId: 
       accessibilityLabel={`${friendHandle(f)}, ${RARITY[f.rarity].label}`}
       accessibilityHint="Shows what this friend does"
     >
-      <View style={[styles.avatar, { borderColor: RARITY[f.rarity].color }]}>
-        <ItemPic id={f.id} size={AVATAR - 6} />
-      </View>
+      <StorePic id={f.id} style={styles.pic} />
       <Text style={styles.handle} numberOfLines={1}>{friendHandle(f)}</Text>
       <View style={{ flex: 1 }} />
       <StickerButton size="xs" onPress={() => onAdd(o.id)} disabled={!!why} style={styles.cardBtn} testID={`add-${o.friend}`} accessibilityLabel={`Follow ${friendHandle(f)}`}>
@@ -120,9 +116,7 @@ function ObjectCard({ save, offerId, onBuy, onTip }: { save: SaveData; offerId: 
       accessibilityLabel={`${objectLabel(obj)}, ${RARITY[obj.tier].label}`}
       accessibilityHint="Shows what this object does"
     >
-      <View style={[styles.objPic, { borderColor: RARITY[obj.tier].color }]}>
-        <ItemPic id={obj.id} size={AVATAR - 6} height={AVATAR - 22} radius={9} />
-      </View>
+      <StorePic id={obj.id} style={styles.pic} />
       <Text style={styles.objName} numberOfLines={1}>{objectLabel(obj)}</Text>
       <View style={{ flex: 1 }} />
       <StickerButton kind="gold" size="xs" onPress={() => onBuy(o.id)} disabled={!!why} style={styles.cardBtn} testID={`buy-${o.object}`} accessibilityLabel={`Buy ${objectLabel(obj)}`}>
@@ -180,7 +174,7 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
       <View style={styles.packTear} />
       <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
       <Text style={styles.packCount}>{s.picks}/{s.objects}</Text>
-      <Text style={styles.packLine}>{packKind(o) === 'hands' ? `Pick ${s.picks} of ${s.objects} kinds of hand to level up` : `Use ${s.picks} of ${s.objects} objects ${kind.on}`}</Text>
+      <Text style={styles.packLine}>{packText(packKind(o), `${s.picks} of ${s.objects}`)}</Text>
       <View style={{ flex: 1 }} />
       <StickerButton kind="dark" size="xs" onPress={() => onOpen(o.id)} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
         <Text style={styles.cardBtnText}>Open</Text>
@@ -349,14 +343,13 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: 20, paddingTop: ROW_TOP, paddingBottom: ROW_BOTTOM, gap: 15 },
   centred: { flexGrow: 1, justifyContent: 'center' },
   card: { width: CARD_W, height: CARD_H, ...sticker, backgroundColor: S.dark, borderRadius: 19, alignItems: 'center', paddingHorizontal: 10, paddingTop: 10, paddingBottom: 8 },
-  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c2645', marginBottom: 8 },
+  pic: { marginBottom: 8 },
   handle: { color: C.text, fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
   cardBtn: { alignSelf: 'stretch', marginBottom: 2 },
   cardBtnText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 14 },
 
   // the objects row: a light shop look (the game's colours, no stars or delivery)
   objCard: { backgroundColor: '#fff' },
-  objPic: { width: AVATAR, height: AVATAR - 16, borderRadius: 12, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff', marginBottom: 8 },
   objName: { color: '#1c1828', fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
   objBtnText: { color: '#1c1828', fontFamily: FONT.black, fontSize: 14 },
   // the voucher: a gold ticket, torn off above its button

@@ -1,5 +1,6 @@
 /** An open pack on screen: the kinds of pack, and objects that need no posts. */
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { dragBy, hold } from '../../../test/gestures';
 import { makeSave } from '../../../test/fixtures';
 import { startingDeck } from '../../game/deck';
 import { applyPack } from '../../game/objectPack';
@@ -39,4 +40,25 @@ it('a Dark web pack: an object for the whole pack needs no posts; one for posts 
   expect(useButton()).toBeEnabled();
   await fireEvent.press(useButton());
   expect(onUse).toHaveBeenCalledWith(0, []);
+});
+
+it('drag an object onto Use: used on the posts picked; let go elsewhere, or with posts missing, it stays', async () => {
+  const good = deck.filter((c) => c.type !== 'ads' && c.rarity === 'common').slice(0, 6).map((c) => c.id);
+  const onUse = jest.fn();
+  await render(<ObjectPackScreen save={opened('objects', ['make.viral', 'glow.up', 'find.friend'], good)} onUse={onUse} onClose={jest.fn()} />);
+  const object = () => screen.getByTestId('pack-drag-0');
+  // no post picked: Use says so, and does nothing
+  await hold(object(), 0, 100);
+  expect(screen.getByTestId('held-pic')).toBeTruthy();
+  expect(useButton()).toHaveTextContent('Pick 1 post');
+  await fireEvent(object(), 'responderTerminate', { nativeEvent: {}, touchHistory: { touchBank: [], numberActiveTouches: 0, indexOfSingleActiveTouch: -1, mostRecentTimeStamp: 4 } });
+  await dragBy(object(), 0, 100);
+  expect(onUse).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId(`pack-post-${good[2]}`));
+  await dragBy(object(), 0, 20); // not far enough
+  await dragBy(object(), 0, 300); // past it
+  expect(onUse).not.toHaveBeenCalled();
+  await dragBy(object(), 0, 100);
+  expect(onUse).toHaveBeenCalledTimes(1);
+  expect(onUse).toHaveBeenCalledWith(0, [good[2]]);
 });

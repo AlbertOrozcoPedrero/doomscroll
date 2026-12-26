@@ -1,11 +1,11 @@
 /**
- * Collection (main menu): every friend, upgrade, boss and post layer (rarities, filters, hashtags) in the game.
+ * Collection (main menu): everything in the game (game/collection.ts).
  *
- *   tabs      Upgrades · Bosses (with counts)
- *   group     one chip per group (what kind of effect), with counts; tap again to clear
+ *   tabs      Friends · Objects · Packs · Vouchers · … (with counts)
+ *   group     one chip per group (what kind of effect), with counts, if there's more than one; tap again to clear
  *   category  icon-only category chips: show what mentions any of the picked categories
  *   value     Seen / Like chips: show what touches any of them
- *   sort      Group (sections) · Rarity (sections) · A–Z (one list); sections fold up when tapped
+ *   sort      Group (sections) · Rarity (sections, only where there are rarities) · A–Z (one list); sections fold up when tapped
  *
  * No search bar: a couple of taps narrow dozens of entries down to a handful.
  */
@@ -17,11 +17,17 @@ import { RarityBadge } from '../components/RarityBadge';
 import { LayerMark } from '../components/PostLook';
 import { Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
 import type { Balance } from '../game/balance';
-import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
+import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, hasRarity, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
 import { RARITY } from '../theme';
 import { FONT } from '../components/AnimeText';
+import { LinearGradient } from 'expo-linear-gradient';
+import { CharacterFace } from '../components/Character';
+import { CHARACTER_MAP } from '../game/characters';
+import type { HandId } from '../game/hands';
+import { PACK_KINDS } from '../game/objectPack';
+import type { ObjectPackKind } from '../game/types';
 import { ItemPic } from '../components/ItemPic';
 import { Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
@@ -29,9 +35,12 @@ import { useHardwareBack } from '../components/useHardwareBack';
 const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
   { id: 'objects', label: 'Objects' },
-  { id: 'upgrades', label: 'Upgrades' },
+  { id: 'packs', label: 'Packs' },
+  { id: 'upgrades', label: 'Vouchers' },
+  { id: 'hands', label: 'Hands' },
+  { id: 'abilities', label: 'Abilities' },
   { id: 'bosses', label: 'Bosses' },
-  { id: 'layers', label: 'Layers' },
+  { id: 'layers', label: 'Posts' },
 ];
 const SORTS: { id: SortBy; label: string }[] = [
   { id: 'group', label: 'Group' },
@@ -56,6 +65,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   const sections = viewCollection(all, { tab, group, types, values, sort });
   const shown = sections.reduce((n, s) => n + s.entries.length, 0);
   const counts = groupCounts(all, tab);
+  const groups = GROUPS[tab].filter((g) => counts[g.id] > 0);
   const inTab = all.filter((e) => e.tab === tab);
   // only the filters that can narrow this tab down
   const tabTypes = TYPES_DISPLAY.filter((t) => inTab.some((e) => e.types.includes(t.id)));
@@ -63,7 +73,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const switchTab = (t: CollectionTab) => {
     setTab(t);
-    if (t === 'layers' && sort === 'rarity') setSort('group');
+    if (sort === 'rarity' && !hasRarity(all, t)) setSort('group');
     setGroup(null);
     setTypes([]);
     setValues([]);
@@ -83,18 +93,16 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
         ))}
       </ScrollView>
 
-      {/* groups */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.rowWrap}>
-        {GROUPS[tab]
-          .filter((g) => counts[g.id] > 0)
-          .map((g) => (
+      {/* groups (one alone narrows nothing) */}
+      {groups.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} style={styles.rowWrap}>
+        {groups.map((g) => (
             <Pressable key={g.id} onPress={() => setGroup(group === g.id ? null : g.id)} style={[styles.chip, group === g.id && styles.chipOn]} testID={`col-group-${g.id}`}>
               <Text style={[styles.chipText, group === g.id && styles.chipTextOn]}>
                 {g.label} <Text style={styles.count}>{counts[g.id]}</Text>
               </Text>
             </Pressable>
           ))}
-      </ScrollView>
+      </ScrollView>}
 
       {/* categories and values */}
       {(tabTypes.length > 0 || tabValues.length > 0) && (
@@ -132,8 +140,7 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
           </Pressable>
         )}
         <View style={{ flex: 1 }} />
-        {/* (layers have no rarity of their own to sort by) */}
-        {SORTS.filter((s) => !(tab === 'layers' && s.id === 'rarity')).map((s) => (
+        {SORTS.filter((s) => s.id !== 'rarity' || hasRarity(all, tab)).map((s) => (
           <Pressable key={s.id} onPress={() => setSort(s.id)} style={[styles.sortBtn, sort === s.id && styles.sortOn]} testID={`col-sort-${s.id}`}>
             <Text style={[styles.sortText, sort === s.id && styles.tabTextOn]}>{s.label}</Text>
           </Pressable>
@@ -164,6 +171,16 @@ export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void
   );
 }
 
+/** a kind of hand's five posts: the ones that share a category share a colour (null: any other post) */
+const HAND_LOOK: Record<HandId, (string | null)[]> = {
+  none: [null, null, null, null, null],
+  twoPair: [S.pink, S.pink, S.gold, S.gold, null],
+  triple: [S.pink, S.pink, S.pink, null, null],
+  full: [S.pink, S.pink, S.pink, S.gold, S.gold],
+  four: [S.pink, S.pink, S.pink, S.pink, null],
+  five: [S.pink, S.pink, S.pink, S.pink, S.pink],
+};
+
 function EntryLook({ e }: { e: CollectionEntry }) {
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
@@ -175,6 +192,20 @@ function EntryLook({ e }: { e: CollectionEntry }) {
       </View>
     );
   }
+  if (e.look.kind === 'character') return <CharacterFace id={e.look.id} size={LOOK} />;
+  // the pair: her, and him over her corner
+  if (e.look.kind === 'pair') {
+    return (
+      <View style={{ width: LOOK + 16, height: LOOK }}>
+        <CharacterFace id={e.look.id} size={40} />
+        <View style={{ position: 'absolute', right: 0, bottom: 0 }}>
+          <CharacterFace id={CHARACTER_MAP[e.look.id].pair} size={34} />
+        </View>
+      </View>
+    );
+  }
+  if (e.look.kind === 'pack') return <LinearGradient colors={PACK_KINDS[e.look.id as ObjectPackKind].colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packLook} />;
+  if (e.look.kind === 'hand') return box(<View style={styles.handLook}>{HAND_LOOK[e.look.id as HandId].map((c, i) => <View key={i} style={[styles.handPost, { backgroundColor: c ?? 'rgba(255,255,255,0.25)' }]} />)}</View>);
   // a layer: its mark, as on a post (the rarity's icon, the filter's glyph, the hashtag's #)
   if (e.look.kind === 'layer') {
     const [layer, id] = e.look.id.split(':') as ['rarity' | 'filter' | 'seal', string];
@@ -225,6 +256,9 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 15, lineHeight: 21 },
   entry: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: S.box, borderRadius: 17, borderLeftWidth: 9, padding: 9, marginHorizontal: 3, marginBottom: 6 },
   lookBox: { width: LOOK, height: LOOK, borderRadius: 11, backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
+  packLook: { width: 38, height: LOOK, borderRadius: 7, borderWidth: 2, borderColor: '#fff', marginHorizontal: 5 },
+  handLook: { flexDirection: 'row', gap: 2 },
+  handPost: { width: 6, height: 18, borderRadius: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   name: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   rarity: { flexDirection: 'row', alignItems: 'center', gap: 4 },

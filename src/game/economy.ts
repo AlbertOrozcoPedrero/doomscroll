@@ -28,7 +28,7 @@ export const UPGRADES: UpgradeDef[] = [
     id: 'coffee',
     name: 'Late Coffee',
     emoji: '☕',
-    describe: (l, b) => (l === 0 ? 'Normal sleepiness' : `−${Math.round(l * b.sleep.coffeePerLevel * 100)}% sleepiness per skip`),
+    describe: (l, b) => `${skipsPerNight(l, b)} skips per night`,
   },
   {
     id: 'foresee',
@@ -40,6 +40,8 @@ export const UPGRADES: UpgradeDef[] = [
 ];
 
 export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
+/** How many good posts you can scroll past in a night with this much Late Coffee (engine.ts skipsLeft, on a night just started) */
+export const skipsPerNight = (l: number, b: Balance) => (b.sleep.freeSkips ?? 0) + Math.ceil(b.sleep.skips / sleepMultiplier(l, b) - 1e-6);
 
 const cost = (base: number, level: number, b: Balance) => (b.shop.free ? 0 : roundPrice(base * Math.pow(b.costs.growth, level), b));
 

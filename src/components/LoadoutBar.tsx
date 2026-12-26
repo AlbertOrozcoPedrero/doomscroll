@@ -5,7 +5,8 @@
  *   tap      its tooltip (a Popover pointing at it): its picture, name and what it does (ItemTip). At night an
  *            object's tooltip also has "Use on this post" (or why it can't be used on this one). Tap it again, tap
  *            anywhere else, or wait, to close it; tapping another item opens that one's instead.
- *   drag     slide one sideways to move it within its group; the others make room; letting go saves the new order.
+ *   drag     the one in your hand stays as big as it is in the bar; pulled down out of it, it grows into its picture in
+ *            the store, and it shrinks back when it's in the bar again or let go. Slide one sideways to move it within its group; the others make room; letting go saves the new order.
  *            Bar order is the order friends fire in (left to right).
  *   drop     dragging one shows what you can do with it in drop zones under the bar, a little see-through until the
  *            item is over them: "Sell" and what it pays, and for an object where it can be used (at night, or in a pack with posts of
@@ -21,6 +22,7 @@ import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/object
 import { SCORE_BLUE } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
 import { Clout } from './Icons';
+import { useHeldPic } from './HeldPic';
 import { ItemPic } from './ItemPic';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { sticker, StickerButton } from './Sticker';
@@ -34,10 +36,12 @@ const GAP = 7;
 const TAP_SLOP = 6;
 /** the drop zones, under the bar: how far below it, and how tall */
 const ZONE_GAP = 12;
-const ZONE_H = 60;
+export const ZONE_H = 60;
 /** an item is over them from this far down, to this far */
 const ZONE_DY = 34;
 const ZONE_END = ZONE_DY + ZONE_H + MAX_SIZE / 2;
+/** one dragged down by this much of its size is out of the bar */
+const OUT_OF_BAR = 0.6;
 const TIP_MS = 6000;
 
 /** Where an item dragged `dx` from slot `from` lands, among `n` (one slot per `step`) */
@@ -146,14 +150,14 @@ export function LoadoutBar(props: Props) {
         <View style={[styles.zones, { top: size + ZONE_GAP }]} pointerEvents="none">
           {zonesOf(held.kind).map((z) =>
             z === 'sell' ? (
-              <View key={z} style={[styles.zone, styles.sell, held.over === z && styles.sellOver]} testID="sell-zone">
-                <Text style={styles.zoneText}>Sell</Text>
+              <View key={z} style={[styles.half, zoneStyles.zone, zoneStyles.sell, held.over === z && zoneStyles.sellOver]} testID="sell-zone">
+                <Text style={zoneStyles.zoneText}>Sell</Text>
                 <Clout size={20} />
-                <Text style={styles.zoneText}>{(held.kind === 'friend' ? props.friendSellValue : props.objectSellValue)?.(heldId)}</Text>
+                <Text style={zoneStyles.zoneText}>{(held.kind === 'friend' ? props.friendSellValue : props.objectSellValue)?.(heldId)}</Text>
               </View>
             ) : (
-              <View key={z} style={[styles.zone, styles.use, held.over === z && !useWhy(held.i) && styles.useOver]} testID="use-zone">
-                <Text style={styles.zoneText}>Use</Text>
+              <View key={z} style={[styles.half, zoneStyles.zone, zoneStyles.use, held.over === z && !useWhy(held.i) && zoneStyles.useOver]} testID="use-zone">
+                <Text style={zoneStyles.zoneText}>Use</Text>
               </View>
             ),
           )}
@@ -227,7 +231,17 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
   onZone: (i: number, zone: Zone) => void;
   onHeld: (i: number | null, over: Zone | null) => void;
 }) {
-  const [drag, setDrag] = useState<{ from: number; dx: number; dy: number } | null>(null);
+  const keys = ids.map((id, i) => `${id}-${ids.slice(0, i).filter((x) => x === id).length}`);
+  const [held, setHeld] = useState<{ key: string; dx: number; dy: number } | null>(null);
+  const from = held ? keys.indexOf(held.key) : -1;
+  const drag = held && from >= 0 ? { from, dx: held.dx, dy: held.dy } : null;
+  // the one in your hand left the bar (nobody lets go of it then): nothing is held any more
+  const gone = !!held && from < 0;
+  useEffect(() => {
+    if (!gone) return;
+    setHeld(null);
+    onHeld(null, null);
+  }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
   const step = size + GAP;
   const over = drag && zoneAt(drag.from, drag.dx, drag.dy);
   const target = drag && !over ? dragTarget(drag.from, drag.dx, ids.length, step) : null;
@@ -241,7 +255,7 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
         const dragging = drag?.from === i;
         return (
           <Item
-            key={`${id}-${ids.slice(0, i).filter((x) => x === id).length}`}
+            key={keys[i]}
             index={i}
             step={step}
             testID={round ? `friend-${id}` : `object-${i}`}
@@ -250,6 +264,8 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
             label={round ? friendHandle(FRIEND_MAP[id]) : objectLabel(OBJECT_MAP[id])}
             style={[styles.slot, slotStyle, styles.filled, openIndex === i && styles.open, dim?.(id, i) && styles.dim]}
             // (inside its border)
+            id={id}
+            size={size}
             pic={<ItemPic id={id} size={size - 4} radius={round ? (size - 4) / 2 : 7} />}
             // the dragged one stays under the finger while the others slide over to make room
             shift={dragging ? { x: drag!.dx, y: droppable ? Math.max(0, drag!.dy) : 0 } : { x: 0, y: 0 }}
@@ -258,11 +274,11 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppabl
             onTap={(a) => onTap(i, a)}
             onDrag={(dx, dy) => {
               if (!onMove && !droppable) return;
-              setDrag({ from: i, dx, dy });
+              setHeld({ key: keys[i], dx, dy });
               onHeld(i, zoneAt(i, dx, dy));
             }}
             onDrop={(dx, dy) => {
-              setDrag(null);
+              setHeld(null);
               onHeld(null, null);
               const zone = zoneAt(i, dx, dy);
               if (zone) return onZone(i, zone);
@@ -287,6 +303,9 @@ function Item(p: {
   label: string;
   style: object;
   pic: ReactNode;
+  id: string;
+  /** how big it is in the bar */
+  size: number;
   shift: { x: number; y: number };
   /** making room for one being dragged: how far it slides (animated) */
   offset: number;
@@ -302,18 +321,19 @@ function Item(p: {
   // the latest callbacks (the responder is made once)
   const cb = useRef(p);
   cb.current = p;
-  // where it's drawn = its place + slide + the finger's shift. Let go (or moved to a new place): it carries on from
-  // where it was drawn and springs into its place, never jumps
-  const slide = useRef(new Animated.ValueXY({ x: p.offset, y: 0 })).current;
-  const was = useRef({ index: p.index, shift: p.shift, to: p.offset });
+  // where it's drawn, from its place: under the finger, or on its way to its place (making room for another, let go,
+  // or moved to a new place: it carries on from where it was drawn, never jumps). One value, moved from JS only: with
+  // the finger's part outside it, a phone could keep drawing it where it was let go
+  const at = useRef(new Animated.ValueXY({ x: p.offset, y: 0 })).current;
+  const index = useRef(p.index);
   useLayoutEffect(() => {
-    const w = was.current;
-    was.current = { index: p.index, shift: p.shift, to: p.offset };
-    if (p.lifted) return; // (under the finger: the shift moves it)
-    const moved = w.index !== p.index || w.shift.x !== p.shift.x || w.shift.y !== p.shift.y;
-    if (moved) slide.setValue({ x: w.to + w.shift.x - (p.index - w.index) * p.step - p.shift.x, y: w.shift.y - p.shift.y });
-    Animated.spring(slide, { toValue: { x: p.offset, y: 0 }, speed: 22, bounciness: 6, useNativeDriver: true }).start();
-  }, [p.index, p.offset, p.shift.x, p.shift.y, p.lifted, p.step, slide]);
+    const places = p.index - index.current;
+    index.current = p.index;
+    if (p.lifted) return at.setValue(p.shift);
+    if (places) at.stopAnimation((v) => at.setValue({ x: v.x - places * p.step, y: v.y }));
+    Animated.spring(at, { toValue: { x: p.offset, y: 0 }, speed: 22, bounciness: 6, useNativeDriver: false }).start();
+  }, [p.index, p.offset, p.shift.x, p.shift.y, p.lifted, p.step, at]); // eslint-disable-line react-hooks/exhaustive-deps
+  const held = useHeldPic({ id: p.id, lifted: p.lifted && p.shift.y > p.size * OUT_OF_BAR, size: p.size, box: { width: p.size, height: p.size } });
   const ref = useRef<ViewRef>(null);
   const tap = () => tapAnchor(ref, (a) => cb.current.onTap(a));
   const moving = useRef(false);
@@ -380,13 +400,27 @@ function Item(p: {
       accessibilityHint="Tap for what it does; drag to move it"
       testID={p.testID}
       onLayout={placeMe}
-      style={[p.style, p.lifted && styles.lifted, { zIndex: p.lifted ? 2 : 1, transform: [{ translateX: slide.x }, { translateY: slide.y }, { translateX: p.shift.x }, { translateY: p.shift.y }, { scale: p.lifted ? 1.12 : scale }] }]}
+      style={{ zIndex: p.lifted || held.out ? 2 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
     >
-      {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
-      {p.pic}
+      {/* (its bounce runs natively: on a view of its own) */}
+      <Animated.View style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
+        {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
+        {p.pic}
+      </Animated.View>
+      {held.pic}
     </Animated.View>
   );
 }
+
+/** a drop zone: a little see-through until something is over it */
+export const zoneStyles = StyleSheet.create({
+  zone: { ...sticker, borderRadius: 17, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: 0.8 },
+  sell: { backgroundColor: '#5a1238' },
+  sellOver: { opacity: 1, borderStyle: 'solid', backgroundColor: '#ff2d55', transform: [{ scale: 1.03 }] },
+  use: { backgroundColor: '#12385a' },
+  useOver: { opacity: 1, borderStyle: 'solid', backgroundColor: SCORE_BLUE, transform: [{ scale: 1.03 }] },
+  zoneText: { color: '#fff', fontFamily: FONT.black, fontSize: 19 },
+});
 
 const styles = StyleSheet.create({
   wrap: { zIndex: 20 },
@@ -395,16 +429,11 @@ const styles = StyleSheet.create({
   filled: { borderStyle: 'solid', borderColor: '#ffffff', backgroundColor: 'rgba(40,28,80,0.9)' },
   open: { borderColor: '#ffcc33' },
   dim: { opacity: 0.55 },
-  lifted: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  hidden: { opacity: 0 },
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
   zones: { position: 'absolute', left: 0, right: 0, height: ZONE_H, flexDirection: 'row', gap: 12 },
-  zone: { ...sticker, flex: 1, borderRadius: 17, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: 0.8 },
-  sell: { backgroundColor: '#5a1238' },
-  sellOver: { opacity: 1, borderStyle: 'solid', backgroundColor: '#ff2d55', transform: [{ scale: 1.03 }] },
-  use: { backgroundColor: '#12385a' },
-  useOver: { opacity: 1, borderStyle: 'solid', backgroundColor: SCORE_BLUE, transform: [{ scale: 1.03 }] },
-  zoneText: { color: '#fff', fontFamily: FONT.black, fontSize: 19 },
 
+  half: { flex: 1 },
   why: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
 });

@@ -200,7 +200,7 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
     case 'bonus':
       return `The post on screen gives +${b.objects.bonus} dopamine for the rest of the run`;
     case 'copy':
-      return 'A copy of the post on screen joins your feed after tonight';
+      return o.gives.id === 1 ? 'A copy of the post on screen joins your feed after tonight' : `${o.gives.id} copies of the post on screen join your feed after tonight`;
     default:
       return runText(o.gives, b) ?? '';
   }

@@ -260,7 +260,7 @@ describe('shop stage 1: Friends', () => {
     const posts = pack.posts.filter((id) => save().deck!.find((c) => c.id === id)!.type !== 'ads').slice(0, 3);
     expect(posts).toHaveLength(3);
     for (const id of posts) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
-    expect(screen.getByTestId('pack-use')).toHaveTextContent('Now pick an object');
+    expect(screen.getByTestId('pack-use')).toBeDisabled();
     // an object that takes fewer: Use stays off and says why
     const i = 1;
     {
@@ -281,10 +281,10 @@ describe('shop stage 1: Friends', () => {
       await fireEvent.press(screen.getByTestId('pack-use'));
       expect(save().deck!.find((c) => c.id === posts[0])!.rarity).toBe('viral');
     }
-    // nothing left to pick: the pack stays open (it never closes by itself); Use says Done and closes it
+    // nothing left to pick: the pack stays open (it never closes by itself); Done, in Use's place, closes it
     expect(screen.getByTestId('object-pack')).toBeTruthy();
-    expect(screen.getByTestId('pack-use')).toHaveTextContent('Done');
-    await fireEvent.press(screen.getByTestId('pack-use'));
+    expect(screen.queryByTestId('pack-use')).toBeNull();
+    await fireEvent.press(screen.getByTestId('pack-done'));
     expect(save().objectPack).toBeNull();
     expect(screen.getByTestId('friend-shop')).toBeTruthy();
     // opened: it left the row

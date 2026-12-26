@@ -40,6 +40,8 @@ export const PACK_KINDS: Record<ObjectPackKind, { name: string; on: string; colo
   hands: { name: 'Algorithm pack', on: '', colors: ['#a8f0ff', '#6ab7ff', '#7b8cff'] },
   dark: { name: 'Dark web pack', on: 'found nowhere else', colors: ['#8dffb0', '#4fbf8a', '#9a86c9'] },
 };
+/** What a kind of pack lets you do; `of`: how many of how many ("1 of 3") */
+export const packText = (kind: ObjectPackKind, of: string) => (kind === 'hands' ? `Pick ${of} kinds of hand to level up` : `Use ${of} objects ${PACK_KINDS[kind].on}`);
 export const packKind = (p: { kind?: ObjectPackKind }): ObjectPackKind => p.kind ?? 'objects';
 /** The objects a kind of pack can hold */
 export const packPool = (kind: ObjectPackKind, b: Balance): ObjectDef[] => (kind === 'objects' ? LOOSE_OBJECTS : OBJECTS.filter((o) => o.only === kind)).filter((o) => b.objects.weight[o.tier] > 0);
