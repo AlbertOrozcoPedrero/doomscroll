@@ -137,7 +137,7 @@ function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard
   return (
     // (its tooltip opens next to it)
     <Pressable ref={ref} collapsable={false} onPress={() => tapAnchor(ref, onTap)} style={on && styles.lift} accessibilityRole="button" accessibilityLabel={face.bad ? BAD_POSTS[face.bad].name : `${t.label} post`} accessibilityState={{ selected: on }} testID={testID ? `${testID}-tap` : undefined}>
-      <Animated.View style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
+      <Animated.View pointerEvents="none" style={[{ transform: [{ scale }] }, on && styles.liftShadow]}>
       <View style={{ width: size, height: h, opacity: dim ? 0.35 : 1, overflow: 'hidden' }} testID={testID}>
         <PostFace card={face} width={size} height={h} testID={testID} />
       </View>

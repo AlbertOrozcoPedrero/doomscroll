@@ -98,7 +98,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       // the icons stay their size; the finger gets at least 44 x 44 (with the slop)
       hitSlop={{ top: 8, bottom: 8, left: 14, right: 10 }}
     >
-      <View style={dim ? styles.railBtnDisabled : null} testID={`${testID}-icon`}>
+      <View pointerEvents="none" style={dim ? styles.railBtnDisabled : null} testID={`${testID}-icon`}>
         <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />
       </View>
       {(count !== undefined || countNode) && <Text style={[styles.railCount, dim && styles.railBtnDisabled]}>{countNode ?? count}</Text>}

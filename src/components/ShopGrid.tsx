@@ -101,7 +101,7 @@ export function ShopGrid({ save, shop, bottomInset = 0, refreshLabel, canRefresh
         accessibilityLabel={shortName(o.kind, o.key)}
       >
         {/* the card itself (the same everywhere: shop, pack, bar, in your hand), on a tile in its kind's colour */}
-        <View style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: `${look.to}cc` }, o.sold && { opacity: 0.4 }]}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: `${look.to}cc` }, o.sold && { opacity: 0.4 }]}>
           {voucher && <Text style={styles.kind}>THIS WEEK</Text>}
           <GameCard c={describeChoice(o.kind, o.key, save)} w={cell * 0.56} />
         </View>

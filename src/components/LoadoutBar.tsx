@@ -500,7 +500,7 @@ function Item(p: {
       style={{ marginHorizontal: (p.step - p.size) / 2, zIndex: p.lifted || held.out ? 2 : 1, opacity: away ? 0 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
     >
       {/* (its bounce runs natively: on a view of its own) */}
-      <Animated.View style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
+      <Animated.View pointerEvents="none" style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
         {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
         {p.pic}
       </Animated.View>

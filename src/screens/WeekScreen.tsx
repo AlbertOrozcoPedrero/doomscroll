@@ -68,7 +68,7 @@ function BossChip({ id, tonight, onTip }: { id: BossId; tonight: boolean; onTip:
       testID={`boss-${boss.tier}`}
       accessibilityLabel={`${boss.name}: what it does`}
     >
-      <View style={[styles.bossRing, { borderColor: color }]}>
+      <View pointerEvents="none" style={[styles.bossRing, { borderColor: color }]}>
         <IconText style={styles.bossIcon}>{boss.icon}</IconText>
       </View>
       <Text style={styles.bossName} numberOfLines={1}>

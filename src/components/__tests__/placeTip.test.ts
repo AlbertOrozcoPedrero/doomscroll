@@ -42,13 +42,26 @@ it('trusts the finger when the measured place is wrong or missing', () => {
   expect(checkAnchor(null, null)).toBeNull();
 });
 
-it('points at the thing itself, wherever on it you tap, when a phone measures it where it was before an animation', () => {
-  // a 40x40 button really at 300,200, measured a whole screen lower; its icon is 10 in from its corner
-  const measured = { x: 300, y: 1000, w: 40, h: 40 };
-  for (const at of [{ x: 0, y: 0 }, { x: 12, y: 3 }, { x: 20, y: 20 }]) {
-    const finger = { x: 310 + at.x, y: 210 + at.y };
-    expect(realPlace(measured, finger, { x: 310, y: 1010 }, at)).toEqual({ x: 300, y: 200, w: 40, h: 40 });
-  }
-  // measured right: it stays where it is
-  expect(realPlace({ x: 300, y: 200, w: 40, h: 40 }, { x: 315, y: 220 }, { x: 310, y: 210 }, { x: 5, y: 10 })).toEqual({ x: 300, y: 200, w: 40, h: 40 });
+describe('points at the same place wherever on the thing you tap', () => {
+  // a 40x40 item of the bar at 300,60, its 36x36 picture inside its border
+  const real = at(300, 60);
+  const inside = { x: 2, y: 2 };
+  const size = { w: 36, h: 36 };
+  const taps = [1, 9, 18, 35].flatMap((x) => [1, 18, 35].map((y) => ({ x, y })));
+  const place = (m: ReturnType<typeof at>, shown: ReturnType<typeof at>, tap: { x: number; y: number }, scale = 1) =>
+    realPlace(m, { x: 302 + tap.x * scale, y: 62 + tap.y * scale }, { shown, size, at: tap }, inside, { w: 40, h: 40 });
+
+  it('measured right', () => {
+    for (const t of taps) expect(place(real, at(302, 62, 36, 36), t)).toEqual(real);
+  });
+  it('measured a screen away (the feed\'s scroll)', () => {
+    for (const t of taps) expect(place(at(300, 912), at(302, 914, 36, 36), t)).toEqual(real);
+  });
+  it('measured small and elsewhere (the phone before it zoomed in)', () => {
+    for (const t of taps) expect(place(at(120, 500, 8, 8), at(120.4, 500.4, 7.2, 7.2), t)).toEqual(real);
+  });
+  it('really drawn smaller (a pack\'s objects when another is picked): where it shows', () => {
+    const m = at(300.24, 60.24, 35.2, 35.2);
+    for (const t of taps) expect(place(m, at(302, 62, 36 * 0.88, 36 * 0.88), t, 0.88)).toEqual(m);
+  });
 });

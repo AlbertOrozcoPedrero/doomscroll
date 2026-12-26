@@ -17,7 +17,8 @@ export type Anchor = { x: number; y: number; w: number; h: number };
 export type ViewRef = React.ComponentRef<typeof View>;
 
 type Point = { x: number; y: number };
-type Measured = { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+type Box = (x: number, y: number, w: number, h: number) => void;
+type Measured = { measureInWindow: (cb: Box) => void; measureLayout: (inside: ViewRef, cb: Box, fail?: () => void) => void };
 /** the last touch that went down (every layer sees every touch first), where measuring would put it. `on` (phones): the view
  *  right under the finger, and where on it the finger is */
 let touch: (Point & { at: number; on?: { view: Measured; at: Point } }) | null = null;
@@ -38,32 +39,57 @@ export function checkAnchor(m: Anchor | null, finger: { x: number; y: number } |
   return on ? m : { x: finger.x - m.w / 2, y: finger.y - m.h / 2, w: m.w, h: m.h };
 }
 
+/** the view under the finger: as measured on screen, its own size, and where on it the finger is */
+type Under = { shown: Anchor; size: { w: number; h: number }; at: Point };
+/** measured and touched are this close: measuring is right */
+const CLOSE = 3;
+
 /**
- * Where the thing really is. A phone measures views where they'd be without a running animation; the view right under the
- * finger (`under`: as measured, `at`: where on it the finger is) is off by just as much, and the finger says by how much. Exported for its test.
+ * Where the thing really is. A phone can measure views where they'd be without a running animation (moved, zoomed, turned), but
+ * the view under the finger tells: if it's measured where it was touched, so is the thing (`m`). If not, the finger and the layout
+ * say where: `inside`, where in the thing that view is laid out, and the thing's own `size`: no animation around it changes
+ * those. Either way it's the same place wherever on it you tap. Exported for its test.
  */
-export function realPlace(m: Anchor, finger: Point, under: Point, at: Point): Anchor {
-  return { ...m, x: m.x + finger.x - (under.x + at.x), y: m.y + finger.y - (under.y + at.y) };
+export function realPlace(m: Anchor, finger: Point, under: Under, inside: Point, size: { w: number; h: number }): Anchor {
+  const { shown, at } = under;
+  const x = shown.x + at.x * (shown.w / under.size.w);
+  const y = shown.y + at.y * (shown.h / under.size.h);
+  if (Math.abs(x - finger.x) <= CLOSE && Math.abs(y - finger.y) <= CLOSE) return m;
+  return { x: finger.x - at.x - inside.x, y: finger.y - at.y - inside.y, ...size };
 }
 
 /** Where `ref`, which you just tapped, is: what every tooltip points at. Null only if there's no telling (it's then in the middle, with no tail) */
 export function tapAnchor(ref: RefObject<ViewRef | null>, cb: (a: Anchor) => void) {
   const finger = touch && Date.now() - touch.at < TOUCH_MS ? touch : null;
   let done = false;
-  const answer = (m: Anchor | null) => {
+  const say = (a: Anchor) => {
     if (done) return;
     done = true;
     clearTimeout(t);
-    cb(checkAnchor(m, finger) ?? NOWHERE);
+    cb(a);
   };
+  const answer = (m: Anchor | null) => say(checkAnchor(m, finger) ?? NOWHERE);
   const t = setTimeout(() => answer(null), 60);
-  if (!ref.current) return answer(null);
-  ref.current.measureInWindow((x: number, y: number, w: number, h: number) => {
+  const thing = ref.current;
+  if (!thing) return answer(null);
+  thing.measureInWindow((x: number, y: number, w: number, h: number) => {
     if (!(w > 0 && h > 0)) return answer(null);
     const m = { x, y, w, h };
     const on = finger?.on;
     if (!finger || !on) return answer(m);
-    on.view.measureInWindow!((ux: number, uy: number) => answer(Number.isFinite(ux) && Number.isFinite(uy) ? realPlace(m, finger, { x: ux, y: uy }, on.at) : m));
+    // (the finger wasn't on it: only measuring is left)
+    const no = () => answer(m);
+    const { view, at } = on;
+    view.measureInWindow((sx, sy, sw, sh) =>
+      view.measureLayout(
+        thing,
+        (ix, iy, uw, uh) => {
+          if (!(uw > 0 && uh > 0)) return no();
+          thing.measureLayout(thing, (_x, _y, tw, th) => say(realPlace(m, finger, { shown: { x: sx, y: sy, w: sw, h: sh }, size: { w: uw, h: uh }, at }, { x: ix, y: iy }, { w: tw, h: th })), no);
+        },
+        no,
+      ),
+    );
   });
 }
 
@@ -128,11 +154,11 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
           const { cur, rect } = layer.getState();
           const { x, y } = place(e);
           down.current = { x, y };
-          const view = e.target as unknown as Measured | null;
+          const view = e.target as unknown as Partial<Measured> | null;
           const { locationX, locationY } = e.nativeEvent;
           // (the web measures things where they're drawn: nothing to correct)
-          const known = Platform.OS !== 'web' && typeof view?.measureInWindow === 'function' && Number.isFinite(locationX) && Number.isFinite(locationY);
-          touch = { x, y, at: Date.now(), ...(known ? { on: { view: view!, at: { x: locationX, y: locationY } } } : {}) };
+          const known = Platform.OS !== 'web' && typeof view?.measureInWindow === 'function' && typeof view.measureLayout === 'function' && Number.isFinite(locationX) && Number.isFinite(locationY);
+          touch = { x, y, at: Date.now(), ...(known ? { on: { view: view as Measured, at: { x: locationX, y: locationY } } } : {}) };
           if (cur && !inRect(rect, x, y) && !inRect(cur.anchor, x, y)) cur.close();
           return false;
         }}
