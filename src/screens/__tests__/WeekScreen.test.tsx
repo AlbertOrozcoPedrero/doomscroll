@@ -4,6 +4,7 @@
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
+import { skipRewardFor } from '../../game/run';
 import { WeekScreen } from '../WeekScreen';
 
 jest.useFakeTimers();
@@ -26,6 +27,21 @@ describe('week screen: bosses and Skip', () => {
     await show();
     expect(screen.getByTestId('skip-night')).toBeTruthy();
     expect(screen.queryByText(/right away/)).toBeNull();
+  });
+
+  it('Skip says what you get next night, never just "Bonus"', async () => {
+    const saves = Array.from({ length: 40 }, (_, i) => makeSave({ seed: i + 1, day: 3, history: ['played', 'skipped'] }));
+    const paying = (what: 'likes' | 'seenAdd') => saves.find((s) => {
+      const r = skipRewardFor(s);
+      return r.kind === 'buff' && !!r.buff[what];
+    })!;
+    for (const what of ['likes', 'seenAdd'] as const) {
+      const r = skipRewardFor(paying(what));
+      const view = await show(paying(what));
+      expect(screen.getByTestId('skip-card')).toHaveTextContent(what === 'likes' ? /\+\d+\s*(likes|hands?)/ : new RegExp(`\\+${r.kind === 'buff' ? r.buff.seenAdd : ''}`));
+      expect(screen.queryByText(/Bonus/)).toBeNull();
+      await view.unmount();
+    }
   });
 });
 

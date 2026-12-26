@@ -7,7 +7,7 @@ import type { BadKind } from '../game/deck';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
 export type IconName = 'paw' | 'plane' | 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
-  | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
+  | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'moonPlus' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep' | 'lighthouse';
 
@@ -59,6 +59,8 @@ export const PATHS: Record<IconName, string> = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 13.5l1.6 1.2-2 3.5-1.9-.7a7 7 0 0 1-1.9 1.1l-.3 2h-4l-.3-2a7 7 0 0 1-1.9-1.1l-1.9.7-2-3.5 1.6-1.2a7 7 0 0 1 0-2.9L2.9 9.2l2-3.5 1.9.7a7 7 0 0 1 1.9-1.1l.3-2h4l.3 2a7 7 0 0 1 1.9 1.1l1.9-.7 2 3.5-1.6 1.2a7 7 0 0 1 0 2.9z',
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+  // a bonus for the next night (what skipping pays)
+  moonPlus: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5zM17.5 2.5v7M14 6h7',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
   cart: 'M3 4h2.5l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.3M9.5 20h.01M17 20h.01',
   box: 'M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9',

@@ -23,6 +23,7 @@ export const ICON_COLOR: Partial<Record<IconName, string>> = {
   bolt: '#ffd23f',
   link: '#ffffff',
   lighthouse: '#ffd166',
+  moonPlus: '#ffd23f',
 };
 
 interface Props {

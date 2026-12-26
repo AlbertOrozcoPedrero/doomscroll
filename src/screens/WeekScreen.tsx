@@ -78,7 +78,7 @@ function BossChip({ id, tonight, onTip }: { id: BossId; tonight: boolean; onTip:
   );
 }
 
-/** What Skip pays, short: +12 👑 (or the category it upgrades, or a bonus for next night) */
+/** What Skip pays, short: +12 👑 (or the category it upgrades, or what you get next night) */
 function SkipPay({ reward }: { reward: SkipReward }) {
   if (reward.kind === 'clout')
     return (
@@ -87,7 +87,7 @@ function SkipPay({ reward }: { reward: SkipReward }) {
         <Clout size={13} />
       </View>
     );
-  return <RichText text={reward.kind === 'category' ? `[type:${reward.type}] +1` : '✨ Bonus'} size={11} color={C.gold} center />;
+  return <RichText text={reward.kind === 'category' ? `[type:${reward.type}] +1` : `[icon:moonPlus] ${describeBuff(reward.buff)}`} size={11} color={C.gold} center />;
 }
 
 /** The selfie she sent the morning before night `d` (the one she would have, with no chat); none for a day still to come */
@@ -251,7 +251,7 @@ export function WeekScreen({ save, onPlay, onSkip }: Props) {
           <View style={styles.buffs} testID="week-buffs">
             {save.nextNightBuffs.map((bf, i) => (
               <View key={i} style={styles.bonus}>
-                <IconText style={styles.bonusIcon}>✨</IconText>
+                <Icon name="moonPlus" size={15} color={C.gold} shadow={false} />
                 <RichText text={describeBuff(bf)} size={12} />
               </View>
             ))}
@@ -365,7 +365,6 @@ const styles = StyleSheet.create({
   target: { color: C.gold, fontFamily: FONT.black, fontSize: 60, letterSpacing: -2, fontVariant: ['tabular-nums'] },
   buffs: { alignItems: 'flex-start', gap: 6 },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(255,210,63,0.14)', borderWidth: 1, borderColor: 'rgba(255,210,63,0.4)', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  bonusIcon: { fontSize: 13 },
 
   grid: { gap: 14, paddingHorizontal: 4, paddingBottom: 4 },
   bosses: { flexDirection: 'row', gap: 14 },
