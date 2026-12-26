@@ -858,7 +858,8 @@ const styles = StyleSheet.create({
   practicePill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111', borderRadius: 12, borderWidth: 1.5, borderColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 5 },
   practiceText: { color: colors.dopamine, fontFamily: FONT.black, fontSize: 12, letterSpacing: 1 },
   /** a post on its way into the save button, or out of it: a card */
-  flying: { borderRadius: 46, overflow: 'hidden' },
+  // (big: it's seen as small as the post is by then)
+  flying: { borderRadius: 46, overflow: 'hidden', boxShadow: '30px 60px 60px 12px rgba(0,0,0,0.55)' },
   root: { flex: 1, backgroundColor: '#000', ...(Platform.OS === 'web' ? ({ userSelect: 'none' } as object) : {}) },
   endOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center', padding: 32 },
   endTitle: { color: '#fff', fontSize: 32, fontFamily: FONT.black, marginTop: 12 },

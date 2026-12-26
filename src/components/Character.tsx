@@ -51,12 +51,24 @@ export function CharacterPortrait({ id, style, testID }: { id: string; style?: S
   );
 }
 
-/** Their chibi sticker, `height` tall (nothing when it isn't made yet) */
-export function Chibi({ id, mood, height, style }: { id: string; mood: ChibiMood; height: number; style?: StyleProp<ViewStyle> }) {
+/** A sticker's shadow: its own shape in black, see-through, down and to the right of it (render it first, behind) */
+export function ChibiShadow({ id, mood, width, height, up = 1 }: { id: string; mood: ChibiMood; width: number; height: number; up?: number }) {
+  const art = CHIBI[id]?.[mood];
+  if (art === undefined) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: width * 0.05 * up, top: height * 0.045 * up, opacity: 0.4 }} testID="chibi-shadow">
+      <Pic source={art} style={{ width, height }} fit="contain" tintColor="#000" keep />
+    </View>
+  );
+}
+
+/** Their chibi sticker, `height` tall, with its shadow (nothing when it isn't made yet) */
+export function Chibi({ id, mood, height, style, shadow = true }: { id: string; mood: ChibiMood; height: number; style?: StyleProp<ViewStyle>; shadow?: boolean }) {
   const art = CHIBI[id]?.[mood];
   if (art === undefined) return null;
   return (
     <View style={style} pointerEvents="none">
+      {shadow && <ChibiShadow id={id} mood={mood} width={height * 0.72} height={height} />}
       <Pic source={art} style={{ width: height * 0.72, height }} fit="contain" testID={`chibi-${id}-${mood}`} />
     </View>
   );

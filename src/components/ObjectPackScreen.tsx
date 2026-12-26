@@ -138,7 +138,7 @@ function Copy({ card, width, height, side, k, onDone }: { card: DeckCard; width:
       pointerEvents="none"
       testID="pack-copy"
       style={{
-        position: 'absolute', width, height, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: '#fff',
+        position: 'absolute', width, height, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: '#fff', boxShadow: '8px 14px 16px 3px rgba(0,0,0,0.5)',
         opacity: t.interpolate({ inputRange: [0, 0.1, 1.6, 2], outputRange: [0, 1, 1, 0] }),
         transform: [
           { translateX: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0, out, out] }) },

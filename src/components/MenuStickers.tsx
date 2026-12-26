@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Feed, PLAYABLE } from '../game/characters';
-import { Chibi } from './Character';
+import { Chibi, ChibiShadow } from './Character';
 import { CHIBI, ChibiMood } from './characterArt.generated';
 
 const COUNT = 4;
@@ -154,9 +154,11 @@ function Sticker({ id, height, to, onTop, onHold, onOver }: { id: string; height
   return (
     <Animated.View {...pan.panHandlers} style={[styles.sticker, { zIndex: onTop ? 1 : 0, transform: at.getTranslateTransform() }]} testID={`menu-sticker-${id}`}>
       <Animated.View style={{ transform: [{ translateX: Animated.multiply(pull, TUG.x) }, { translateY: pull.interpolate({ inputRange: [-1, 0, 1], outputRange: [TUG.y, 0, TUG.y] }) }, { rotate: pull.interpolate({ inputRange: [-1, 1], outputRange: [`${-TUG.turn}deg`, `${TUG.turn}deg`] }) }] }} testID={`sticker-pull-${id}`}>
+      {/* (in your hand it's higher up: its shadow falls further) */}
+      <ChibiShadow id={id} mood={shown} width={height * 0.72} height={height} up={held ? 2.6 : 1} />
       {/* (all of them are drawn from the start, so a change never flickers) */}
       {ALL.map((m) => (
-        <Chibi key={m} id={id} mood={m} height={height} style={[m !== 'hello' && StyleSheet.absoluteFill, { opacity: m === shown ? 1 : 0 }]} />
+        <Chibi key={m} id={id} mood={m} height={height} shadow={false} style={[m !== 'hello' && StyleSheet.absoluteFill, { opacity: m === shown ? 1 : 0 }]} />
       ))}
       </Animated.View>
     </Animated.View>

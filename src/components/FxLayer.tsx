@@ -11,6 +11,7 @@ import { CARD_H, CARD_W, PackFace, VoucherFace } from './FriendShop';
 import { HandLevel } from './HandLevels';
 import { Clout } from './Icons';
 import { STORE_PIC, StorePic } from './ItemPic';
+import { LiftShadow, StoreShadow } from './LiftShadow';
 import { PostFace } from './PostFace';
 
 type Of<K extends Playing['kind']> = Extract<Playing, { kind: K }>;
@@ -76,7 +77,7 @@ function Pic({ x, y, scale, turn, opacity, children, w = STORE_PIC, h = STORE_PI
 
 const USE_SCALE = 1.35;
 function Use({ e, W, H }: { e: Of<'use'> } & Size) {
-  const [x, y, scale, shake, seen] = useMemo(() => [0, 0, 0, 0, 0].map((v) => new Animated.Value(v)), []);
+  const [x, y, scale, shake, seen, up] = useMemo(() => [0, 0, 0, 0, 0, 0].map((v) => new Animated.Value(v)), []);
   const [burning, setBurning] = useState(false);
   const alive = useAlive();
   useEffect(() => {
@@ -93,11 +94,11 @@ function Use({ e, W, H }: { e: Of<'use'> } & Size) {
       y.setValue(from.y);
       scale.setValue(from.size / STORE_PIC);
       seen.setValue(1);
-      await run(Animated.parallel([go(x, W / 2, 340), go(y, H * 0.45, 340), go(scale, USE_SCALE, 340, Easing.out(Easing.back(1.6)))]));
+      await run(Animated.parallel([go(x, W / 2, 340), go(y, H * 0.45, 340), go(scale, USE_SCALE, 340, Easing.out(Easing.back(1.6))), go(up, 1, 200)]));
       if (!alive.current) return;
       // it shakes once, and does its thing half way through
-      const shaken = run(Animated.sequence([1, -1, 0.7, -0.5, 0].map((k) => go(shake, k, 62, Easing.linear))));
-      await new Promise((r) => setTimeout(r, 130));
+      const shaken = run(Animated.sequence([1, -1, 0.6, 0].map((k) => go(shake, k, 32, Easing.linear))));
+      await new Promise((r) => setTimeout(r, 60));
       if (!alive.current) return;
       acted = true;
       const ok = await e.act();
@@ -106,9 +107,12 @@ function Use({ e, W, H }: { e: Of<'use'> } & Size) {
       if (!alive.current) return;
       if (ok === false) {
         // it couldn't: back where it was
-        await run(Animated.parallel([go(x, from.x, 260), go(y, from.y, 260), go(scale, from.size / STORE_PIC, 260)]));
+        await run(Animated.parallel([go(x, from.x, 260), go(y, from.y, 260), go(scale, from.size / STORE_PIC, 260), go(up, 0, 260)]));
         endFx(e.key);
-      } else setBurning(true);
+      } else {
+        setBurning(true);
+        go(up, 0, 400).start();
+      }
     })();
     return () => {
       if (!acted) free();
@@ -116,6 +120,7 @@ function Use({ e, W, H }: { e: Of<'use'> } & Size) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Pic x={x} y={y} scale={scale} turn={shake.interpolate({ inputRange: [-1, 1], outputRange: ['-16deg', '16deg'] })} opacity={seen} testID="fx-use">
+      <StoreShadow id={e.id} size={STORE_PIC} up={up} />
       <Burnable width={STORE_PIC} height={STORE_PIC} burning={burning} onDone={() => endFx(e.key)}>
         <StorePic id={e.id} />
       </Burnable>
@@ -162,6 +167,7 @@ function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
   return (
     <>
       <Pic x={x} y={y} scale={pop.interpolate({ inputRange: [0, 0.35, 1], outputRange: [e.from.size / STORE_PIC, (e.from.size / STORE_PIC) * 1.2, 0.1] })} opacity={pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] })}>
+        <StoreShadow id={e.id} size={STORE_PIC} />
         <StorePic id={e.id} />
       </Pic>
       {crowns.map((c, i) => (
@@ -178,6 +184,7 @@ function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
             ],
           }}
         >
+          <LiftShadow w={CROWN - 8} h={CROWN - 10} x={4} y={5} r={9} dx={5} dy={10} blur={7} />
           <Clout size={CROWN} />
         </Animated.View>
       ))}
@@ -187,9 +194,9 @@ function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
 
 function Get({ e, W, H }: { e: Of<'get'> } & Size) {
   // (where it starts is known: it's there from the first frame, as its card's picture goes)
-  const [x, y, scale, hop, seen] = useMemo(() => {
+  const [x, y, scale, hop, seen, up] = useMemo(() => {
     const s = e.from && !('then' in e.from) ? spotOr(e.from, { W, H }) : null;
-    return [s?.x ?? 0, s?.y ?? 0, s ? s.size / STORE_PIC : 1, 0, s ? 1 : 0].map((v) => new Animated.Value(v));
+    return [s?.x ?? 0, s?.y ?? 0, s ? s.size / STORE_PIC : 1, 0, s ? 1 : 0, 0].map((v) => new Animated.Value(v));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const alive = useAlive();
   useEffect(() => {
@@ -202,6 +209,7 @@ function Get({ e, W, H }: { e: Of<'get'> } & Size) {
       y.setValue(from.y);
       scale.setValue(from.size / STORE_PIC);
       seen.setValue(1);
+      go(up, 1, LIFT_MS).start();
       if (e.lift) await run(Animated.parallel([go(y, from.y - 14, LIFT_MS, Easing.out(Easing.quad)), go(scale, (from.size / STORE_PIC) * 1.15, LIFT_MS, Easing.out(Easing.quad))]));
       if (!alive.current) return;
       const ms = e.lift ? 520 : 420;
@@ -213,13 +221,14 @@ function Get({ e, W, H }: { e: Of<'get'> } & Size) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Pic x={x} y={y} scale={Animated.multiply(scale, hop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [1, 1.25, 1] }))} opacity={seen} testID="fx-get">
+      <StoreShadow id={e.id} size={STORE_PIC} up={Animated.multiply(up, hop.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 1, 0] }))} />
       <StorePic id={e.id} />
     </Pic>
   );
 }
 
 function PackOpen({ e, W, H }: { e: Of<'pack'> } & Size) {
-  const [x, y, scale, shake, veil, seen] = useMemo(() => [0, 0, 1, 0, 1, 0].map((v) => new Animated.Value(v)), []);
+  const [x, y, scale, shake, veil, seen, up] = useMemo(() => [0, 0, 1, 0, 1, 0, 0].map((v) => new Animated.Value(v)), []);
   const [burning, setBurning] = useState(false);
   const alive = useAlive();
   useEffect(() => {
@@ -229,17 +238,19 @@ function PackOpen({ e, W, H }: { e: Of<'pack'> } & Size) {
       x.setValue(r ? r.x + r.w / 2 : W / 2);
       y.setValue(r ? r.y + r.h / 2 : H / 2);
       seen.setValue(1);
-      await run(Animated.parallel([go(x, W / 2, 320), go(y, H * 0.45, 320), go(scale, 1.25, 320, Easing.out(Easing.back(1.5)))]));
+      await run(Animated.parallel([go(x, W / 2, 320), go(y, H * 0.45, 320), go(scale, 1.25, 320, Easing.out(Easing.back(1.5))), go(up, 1, 200)]));
       await run(Animated.sequence([1, -1, 0.6, 0].map((k) => go(shake, k, 60, Easing.linear))));
       if (!alive.current) return;
       setBurning(true);
       go(veil, 0, 450).start();
+      go(up, 0, 400).start();
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <Animated.View style={{ width: W, height: H, backgroundColor: '#0f0b19', opacity: veil }} />
       <Pic x={x} y={y} w={CARD_W} h={CARD_H} scale={scale} turn={shake.interpolate({ inputRange: [-1, 1], outputRange: ['-7deg', '7deg'] })} opacity={seen} testID="fx-pack">
+        <LiftShadow w={CARD_W} h={CARD_H} r={19} up={up} />
         <Burnable width={CARD_W} height={CARD_H} burning={burning} onDone={() => endFx(e.key)}>
           <PackFace kind={e.pack} count={e.count} />
         </Burnable>
@@ -252,9 +263,12 @@ export const PACK_OPEN_MS = 560;
 
 /** a voucher's stub, from its dashed line down */
 const STUB_H = 60;
+/** It snaps in two along its dashed line, the pieces come apart, and both burn where they are: the next one is under them */
 function Voucher({ e }: { e: Of<'voucher'> } & Size) {
   const [r, setR] = useState<Rect | null>(null);
-  const [tear, fall, fly] = useMemo(() => [0, 0, 0].map((v) => new Animated.Value(v)), []);
+  const [burning, setBurning] = useState(false);
+  const [snap, up] = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
+  const left = useRef(2);
   const alive = useAlive();
   useEffect(() => {
     void (async () => {
@@ -262,22 +276,32 @@ function Voucher({ e }: { e: Of<'voucher'> } & Size) {
       if (!alive.current) return;
       if (!at) return endFx(e.key);
       setR(at);
-      await run(go(tear, 1, 180, Easing.out(Easing.quad)));
-      await Promise.all([run(go(fall, 1, 620, Easing.in(Easing.quad))), run(Animated.sequence([Animated.delay(140), go(fly, 1, 520, Easing.in(Easing.cubic))]))]);
-      if (alive.current) endFx(e.key);
+      go(up, 1, 120).start();
+      await run(go(snap, 1, 170, Easing.out(Easing.back(2.5))));
+      if (!alive.current) return;
+      setBurning(true);
+      go(up, 0, 400).start();
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return null;
-  const face = <VoucherFace id={e.id} text={e.text} />;
   const top = CARD_H - STUB_H;
+  // (4 px of room all round, for its edge and shadow)
+  const piece = (from: number, h: number, dy: number, turn: string, testID: string) => (
+    <Animated.View testID={testID} style={{ position: 'absolute', left: r.x - 4, top: r.y + from, transform: [{ translateY: snap.interpolate({ inputRange: [0, 1], outputRange: [0, dy] }) }, { rotate: snap.interpolate({ inputRange: [0, 1], outputRange: ['0deg', turn] }) }, { scale: snap.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
+      <LiftShadow w={CARD_W} h={h - 8} x={4} y={4} r={16} dx={8} dy={14} up={up} />
+      <Burnable width={CARD_W + 8} height={h} burning={burning} onDone={() => --left.current === 0 && endFx(e.key)}>
+        <View style={{ width: CARD_W + 8, height: h, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', left: 4, top: -from }}>
+            <VoucherFace id={e.id} text={e.text} />
+          </View>
+        </View>
+      </Burnable>
+    </Animated.View>
+  );
   return (
     <>
-      <Animated.View testID="fx-voucher" style={[styles.cut, { left: r.x - 4, top: r.y - 4, height: top + 4, transform: [{ translateY: Animated.add(tear.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }), fly.interpolate({ inputRange: [0, 1], outputRange: [0, -r.y - CARD_H] })) }, { translateX: fly.interpolate({ inputRange: [0, 1], outputRange: [0, 90] }) }, { rotate: fly.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '24deg'] }) }] }]}>
-        <View style={styles.inCut}>{face}</View>
-      </Animated.View>
-      <Animated.View style={[styles.cut, { left: r.x - 4, top: r.y + top, height: STUB_H + 8, opacity: fall.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }), transform: [{ translateY: fall.interpolate({ inputRange: [0, 1], outputRange: [0, 240] }) }, { rotate: Animated.add(tear.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }), fall.interpolate({ inputRange: [0, 1], outputRange: [0, 38] })).interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] }) }] }]}>
-        <View style={[styles.inCut, { marginTop: -top }]}>{face}</View>
-      </Animated.View>
+      {piece(-4, top + 4, -9, '-4deg', 'fx-voucher')}
+      {piece(top, STUB_H + 8, 9, '6deg', 'fx-voucher-stub')}
     </>
   );
 }
@@ -340,8 +364,6 @@ function Levels({ e, W, H }: { e: Of<'levels'> } & Size) {
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100 },
-  cut: { position: 'absolute', width: CARD_W + 8, overflow: 'hidden' },
-  inCut: { padding: 4 },
-  thumb: { position: 'absolute', width: THUMB.w, height: THUMB.h, borderRadius: 9, borderWidth: 2, borderColor: '#fff', overflow: 'hidden', backgroundColor: '#222' },
+  thumb: { position: 'absolute', width: THUMB.w, height: THUMB.h, borderRadius: 9, borderWidth: 2, borderColor: '#fff', backgroundColor: '#222', boxShadow: '5px 10px 10px 2px rgba(0,0,0,0.5)' },
   levelBox: { borderRadius: 14, borderWidth: 2, borderColor: '#fff', backgroundColor: '#1c1828' },
 });

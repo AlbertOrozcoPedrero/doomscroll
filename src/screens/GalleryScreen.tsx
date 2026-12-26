@@ -167,7 +167,7 @@ function Profile({ girl, type, onBack }: { girl: GalleryGirl; type: TypeId; onBa
         <LinearGradient colors={typeColors(type)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         {/* (a picture open: the same band, and this closes the picture) */}
         <BackButton onPress={big ? close : onBack} close={big} testID={big ? 'gallery-close' : 'gallery-profile-back'} />
-        <Chibi id={girl.id} mood="hello" height={CHIBI_H} style={styles.bannerChibi} />
+        <Chibi id={girl.id} mood="hello" height={CHIBI_H} style={styles.bannerChibi} shadow={false} />
         <View style={{ flex: 1 }}>
           <OutlinedText style={styles.name} stroke={3}>{girl.name}</OutlinedText>
           <Text style={styles.sub}>{[girl.handle ? `@${girl.handle}` : girl.role, `${n} ${n === 1 ? 'picture' : 'pictures'}`].filter(Boolean).join(' · ')}</Text>

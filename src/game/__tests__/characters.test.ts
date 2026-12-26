@@ -4,7 +4,7 @@ import path from 'path';
 import { makeSave } from '../../../test/fixtures';
 import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../artIds.generated';
 import { BOY_CAPTIONS } from '../boyCaptions';
-import { picPost } from '../postArt';
+import { picPost, shownPic } from '../postArt';
 import { BAD_CHARACTERS, BOY_LINES, CHARACTER_MAP, CHARACTERS, characterOf, feedPic, girlPic, PLAYABLE } from '../characters';
 import { newRun } from '../economy';
 import { startNight } from '../engine';
@@ -64,7 +64,7 @@ describe('who is in your feed', () => {
   });
 });
 
-test("the boys' pictures: each is a boy's, with the caption he wrote for it; one not drawn yet has none", () => {
+test("the boys' pictures: each is a boy's, with the caption he wrote for it; one not drawn yet shows one he has", () => {
   expect(BOY_PIC_IDS.length).toBeGreaterThan(0);
   for (const p of BOY_PIC_IDS) {
     const [who, n] = p.split('-');
@@ -72,5 +72,13 @@ test("the boys' pictures: each is a boy's, with the caption he wrote for it; one
     expect(BOY_CAPTIONS[who][Number(n) - 1]).toBeTruthy();
     if (CHARACTER_MAP[who].handle) expect(picPost(p)!.caption).toBe(BOY_CAPTIONS[who][Number(n) - 1]);
   }
-  expect(picPost('finn-99')!.caption).toBeUndefined();
+  for (const p of deckPics) {
+    const his = feedPic(p, 'boys');
+    const shown = shownPic(his);
+    expect(BOY_PIC_IDS).toContain(shown);
+    expect(shown.split('-')[0]).toBe(his.split('-')[0]);
+    if (BOY_PIC_IDS.includes(his)) expect(shown).toBe(his);
+    if (CHARACTER_MAP[his.split('-')[0]].handle) expect(picPost(his)!.caption).toBe(picPost(shown)!.caption);
+  }
+  expect(shownPic('freya-3')).toBe('freya-3');
 });

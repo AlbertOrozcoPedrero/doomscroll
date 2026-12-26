@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
 import { TYPE_MAP } from '../game/content';
 import { feedPic } from '../game/characters';
+import { shownPic } from '../game/postArt';
 import { useRunStore } from '../state/runStore';
 import type { BadKind } from '../game/deck';
 import { DeckCard } from '../game/types';
@@ -34,7 +35,7 @@ export function PostFace({ card, width, height, radius = 3, stroke = 3, iconSize
 }) {
   // whose posts your feed shows (Settings): the girl's picture or her pair's boy's
   const feed = useRunStore((s) => s.save?.feed);
-  const art = card.pic ? PICS[feedPic(card.pic, feed)] : undefined;
+  const art = card.pic ? PICS[shownPic(feedPic(card.pic, feed))] : undefined;
   return (
     <>
       {art !== undefined ? (

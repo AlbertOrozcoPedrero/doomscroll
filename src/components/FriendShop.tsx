@@ -5,7 +5,7 @@
  *    what it does. Drag one sideways to sort; drag it onto Sell, under the bar, to sell it for half its price
  *  - "Suggested for you" (Balatro's two card slots): two cards, each a friend (a big face, its border its rarity colour,
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
- *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a gold ticket: an
+ *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; buy it and the week's second one takes its place), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
  *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, then on to the night, full width (with balance
@@ -24,7 +24,7 @@ import { friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
-import { ObjectPackKind, SaveData, ShopStage } from '../game/types';
+import { ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
 import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useCloutPlace, useFx } from '../state/fx';
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
@@ -158,11 +158,13 @@ function Burnt({ onGone, children }: { onGone: () => void; children: React.React
   );
 }
 
-/** A voucher: a gold ticket the size of a card: what it does, and its stub (`children`: the button on it) */
+/** each voucher's own colour: the one under it never looks the same */
+const VOUCHER_COLOR: Record<UpgradeId, string> = { likes: '#ff9dbb', coffee: S.gold, foresee: '#8fdcff' };
+/** A voucher: a ticket the size of a card, in its colour: what it does, and its stub (`children`: the button on it) */
 export function VoucherFace({ id, text, children }: { id: string; text: string; children?: React.ReactNode }) {
   const u = UPGRADES.find((x) => x.id === id)!;
   return (
-    <View style={[styles.card, styles.voucher]}>
+    <View style={[styles.card, { backgroundColor: VOUCHER_COLOR[u.id] }]}>
       <Text style={styles.voucherWord}>VOUCHER</Text>
       <View style={styles.voucherPic}>
         <UpgradeGlyph emoji={u.emoji} size={25} />
@@ -428,6 +430,8 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         <Animated.View style={slideStyle}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="offer-cards">
           <VoucherTicket save={save} onBuy={(id, at) => {
+            // (the last one is still burning over it: a second tap doesn't buy this one too)
+            if (useFx.getState().list.some((e) => e.kind === 'voucher')) return;
             const key = currentVoucher(save)!.key;
             bought.current = { kind: 'voucher', id: key, text: voucherText(save, key), at };
             onBuyVoucher(id);
@@ -523,8 +527,7 @@ const styles = StyleSheet.create({
   objCard: { backgroundColor: '#fff' },
   objName: { color: '#1c1828', fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
   objBtnText: { color: '#1c1828', fontFamily: FONT.black, fontSize: 14 },
-  // the voucher: a gold ticket, torn off above its button
-  voucher: { backgroundColor: S.gold },
+  // the voucher: a ticket, torn off above its button
   voucherPic: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', borderWidth: 3, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginTop: 3, marginBottom: 3 },
   voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.5 },
   voucherName: { color: '#2a1650', fontFamily: FONT.black, fontSize: 15, lineHeight: 19 },

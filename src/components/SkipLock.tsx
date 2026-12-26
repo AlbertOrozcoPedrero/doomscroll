@@ -60,12 +60,14 @@ export function SkipLock({ on, tries }: { on: boolean; tries: number }) {
     >
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade, transform: [{ translateX: go(0, -12) }, { translateY: go(0, 26) }, { rotate: turn(-80) }] }]}>
         <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24">
+          <Path d="M9 14V10a4.5 4.5 0 0 1 9 0V14" fill="none" stroke="#000" strokeOpacity={0.35} strokeWidth={6} />
           <Path d="M7.5 11.500V7.500a4.5 4.5 0 0 1 9 0V11.5" fill="none" stroke={INK} strokeWidth={6} />
           <Path d="M7.5 11.500V7.500a4.5 4.5 0 0 1 9 0V11.5" fill="none" stroke="#fff" strokeWidth={2.6} />
         </Svg>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade, transform: [{ translateX: go(0, 9) }, { translateY: go(0, 38) }, { rotate: turn(55) }] }]}>
         <Svg width={SIZE} height={SIZE} viewBox="0 0 24 24">
+          <Path d="M6.5 13.5h14v10h-14z" fill="#000" fillOpacity={0.35} />
           <Path d="M5 11h14v10H5z" fill="#ffd23f" stroke={INK} strokeWidth={2.4} strokeLinejoin="round" />
           <Path d="M12 14.500v3" stroke={INK} strokeWidth={2.4} strokeLinecap="round" />
         </Svg>

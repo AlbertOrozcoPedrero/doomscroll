@@ -25,7 +25,7 @@ export type FxEvent =
   | { kind: 'get'; id: string; from: Later<Spot>; lift?: boolean; to: { kind: BarKind; i: number } }
   /** A pack opened: the packet flies to the centre and burns, with what's in it behind */
   | { kind: 'pack'; pack: ObjectPackKind; count: string; from: Later<Rect> }
-  /** A voucher bought: its stub tears off and falls, the ticket flies away */
+  /** A voucher bought: it snaps in two along its dashed line and both pieces burn, the next one under them */
   | { kind: 'voucher'; id: string; text: string; from: Later<Rect> }
   /** Clickbait: your saved posts shoot out of the save button into the feed button */
   | { kind: 'posts'; posts: Post[]; from: Spot; to: Spot }

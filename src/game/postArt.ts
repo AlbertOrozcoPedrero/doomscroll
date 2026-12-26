@@ -122,13 +122,24 @@ export function picOwner(pic: string): { girl: string; n: number } | null {
   return m ? { girl: m[1], n: Number(m[2]) } : null;
 }
 
-/** What a boy wrote for this picture of his (undefined: not a boy's, or not drawn yet) */
-export function boyCaption(pic: string): string | undefined {
+/**
+ * The picture that's really shown for this one: itself, but a boy's that isn't drawn yet is one of those he has (they
+ * repeat, always the same one for the same number). The post keeps its own id, so nothing changes when it gets drawn.
+ */
+export function shownPic(pic: string): string {
   const o = picOwner(pic);
-  return o && BOY_PIC_IDS.includes(pic) ? BOY_CAPTIONS[o.girl]?.[o.n - 1] : undefined;
+  if (!o || CHARACTER_MAP[o.girl]?.who !== 'boy' || BOY_PIC_IDS.includes(pic)) return pic;
+  const his = BOY_PIC_IDS.filter((p) => picOwner(p)!.girl === o.girl);
+  return his.length ? his[(o.n - 1) % his.length] : pic;
 }
 
-/** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet). A boy's: his account and caption (none until it's drawn) */
+/** What a boy wrote for the picture shown (undefined: not a boy's) */
+export function boyCaption(pic: string): string | undefined {
+  const o = picOwner(shownPic(pic));
+  return o ? BOY_CAPTIONS[o.girl]?.[o.n - 1] : undefined;
+}
+
+/** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet). A boy's: his account and the caption of the picture shown */
 export function picPost(pic: string): { girl: string; name: string; user: string; caption?: string } | null {
   const o = picOwner(pic);
   const g = o && CHARACTER_MAP[o.girl];

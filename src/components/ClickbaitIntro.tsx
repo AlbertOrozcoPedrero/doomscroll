@@ -105,6 +105,8 @@ export function ClickbaitIntro({ hand, lit, screenW, screenH, pace = 1, onDone }
             key={p.id}
             style={[
               s.card,
+              // (one that burns leaves no shadow behind)
+              !(burning && burnt.has(p.id)) && s.lifted,
               {
                 top,
                 left: 0,
@@ -130,4 +132,5 @@ const s = StyleSheet.create({
   banner: { position: 'absolute', alignSelf: 'center', backgroundColor: '#e0421f', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 6, borderWidth: 3, borderColor: '#fff' },
   bannerText: { fontFamily: FONT.black, fontSize: 34, color: '#ffd23f' },
   card: { position: 'absolute' },
+  lifted: { borderRadius: 10, boxShadow: '6px 11px 12px 2px rgba(0,0,0,0.5)' },
 });

@@ -14,6 +14,7 @@ import { StreakBadge } from './StreakFire';
 import { BadBanner } from './BadBanner';
 import { UpcomingStrip } from './UpcomingStrip';
 import { isWild } from '../game/deck';
+import { shownPic } from '../game/postArt';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
 import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
 import { ViralFoil } from './ViralFoil';
@@ -73,7 +74,7 @@ interface Props {
 
 /** The post's background picture (none: no picture, the plain gradient) */
 export function postArt(post: Pick<Post, 'pic'>): number | undefined {
-  return post.pic ? PICS[post.pic] : undefined;
+  return post.pic ? PICS[shownPic(post.pic)] : undefined;
 }
 
 const RAIL_W = 48;

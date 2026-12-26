@@ -365,7 +365,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
         {ids.map((id, i) => {
           const art = FRIEND_ART[id];
           return (
-            <Animated.View key={id} style={[s.shadow, box(friendP[i]), { zIndex: firing === i ? 3 : 1, transform: juice(v.friends[i]) }]} testID={`hand-score-friend-${id}-${off[i] ? 'off' : 'on'}`}>
+            <Animated.View key={id} style={[s.place, box(friendP[i]), { zIndex: firing === i ? 3 : 1, transform: juice(v.friends[i]) }]} testID={`hand-score-friend-${id}-${off[i] ? 'off' : 'on'}`}>
               <Animated.View style={[s.panel, { borderRadius: friendP[i].r }, firing === i && s.firing]}>
                 {art ? (
                   <View style={s.wideMid}>
@@ -393,7 +393,7 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
           const frame = layers?.rarity && layers.rarity !== 'common' ? FRAME[layers.rarity].colors : undefined;
           const picW = Math.max(L.openCard, L.cardH * 0.67);
           return (
-            <Animated.View key={id} style={[s.shadow, box(cardP[k]), { transform: juice(v.cards[k]) }]} testID={`hand-score-card-${k}`}>
+            <Animated.View key={id} style={[s.place, box(cardP[k]), { transform: juice(v.cards[k]) }]} testID={`hand-score-card-${k}`}>
               <Animated.View style={[s.panel, { borderRadius: cardP[k].r, backgroundColor: suitColor(typeOf[k]) }, frame && s.framed]}>
                 {frame && <LinearGradient colors={frame as [string, string, ...string[]]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} testID={`hand-score-frame-${layers!.rarity}`} />}
                 <View style={[frame ? s.inFrame : StyleSheet.absoluteFill, { backgroundColor: suitColor(typeOf[k]) }]}>
@@ -501,8 +501,8 @@ function Strips({ hand, friends = [], to, origin, speech, screenW: W, screenH: H
 const s = StyleSheet.create({
   mid: { alignItems: 'center', justifyContent: 'center' },
   across: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  shadow: { position: 'absolute', shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 6, shadowOffset: { width: 0, height: 4 } },
-  panel: { flex: 1, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', backgroundColor: '#222' },
+  place: { position: 'absolute' },
+  panel: { flex: 1, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', backgroundColor: '#222', boxShadow: '0px 4px 8px 1px rgba(0,0,0,0.5)' },
   framed: { borderWidth: 0 },
   inFrame: { position: 'absolute', top: 5, left: 5, right: 5, bottom: 5, borderRadius: 8, overflow: 'hidden' },
   firing: { borderColor: '#ffd23f' },

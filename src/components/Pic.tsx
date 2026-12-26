@@ -8,7 +8,7 @@ import { Image, ImageContentFit } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { ImageSourcePropType, ImageStyle, Platform, StyleProp } from 'react-native';
 import { Feed, feedPic } from '../game/characters';
-import { nightPics, planNightArt } from '../game/postArt';
+import { nightPics, planNightArt, shownPic } from '../game/postArt';
 import { nightSeed } from '../game/rng';
 import { DeckCard, NightArt, SaveData } from '../game/types';
 import { FACES, PORTRAITS, TILES } from './characterArt.generated';
@@ -94,7 +94,7 @@ export async function preloadPics(sources: number[]): Promise<void> {
 export const preloadRoster = () => preloadPics([...Object.values(TILES), ...Object.values(FACES), ...(Platform.OS === 'web' ? Object.values(PORTRAITS) : [])]);
 
 /** Preload what a night will show (its first two passes through the deck: postArt.ts nightPics) */
-export const preloadNight = (art: NightArt, deck: DeckCard[], feed?: Feed) => preloadPics(nightPics(art, deck).map((id) => PICS[feedPic(id, feed)]).filter((x) => x !== undefined));
+export const preloadNight = (art: NightArt, deck: DeckCard[], feed?: Feed) => preloadPics(nightPics(art, deck).map((id) => PICS[shownPic(feedPic(id, feed))]).filter((x) => x !== undefined));
 
 /** Preload the coming night's pictures before it starts (its pictures are known from the save: the night's seed) */
 export const preloadNextNight = (save: Pick<SaveData, 'seed' | 'day' | 'deck' | 'feed'>) => preloadNight(planNightArt(nightSeed(save.seed, save.day)), save.deck ?? [], save.feed);
