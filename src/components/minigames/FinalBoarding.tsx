@@ -4,19 +4,37 @@
  */
 import { ReactNode, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
+import { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { rngFor } from '../../game/rng';
 import { FONT, INK, OutlinedText } from '../AnimeText';
 import { CHIBI } from '../characterArt.generated';
+import { Pic } from '../Pic';
 import { S, sticker } from '../Sticker';
 import { Block, Boarding, crowdR, newBoarding, Op, steer, stepBoarding } from './boardingLogic';
-import { Actor, AdProps, BH, Board, BW, chibi, extras, Ground, Hand, Hud, picsOf, Poses, starOf, TheEnd, useBoard, useLoop } from './kit';
+import { Actor, AdProps, BH, Board, BW, chibi, extras, Ground, Hand, Hud, picsOf, Poses, sprite, starOf, TheEnd, useBoard, useLoop } from './kit';
 import type { MinigameProps } from './registry';
 
-/** (their chibis, until the sprites from behind are here) */
-const runner = (id: string): Poses => ({ run: chibi(id, 'excited'), win: chibi(id, 'win'), lose: chibi(id, 'bust') });
-/** the tour group walking the other way: people from the ads */
-const TOUR = ['tiffani', 'trent', 'mimi'];
+/** the passengers from behind, in two steps */
+const RUNNER: Record<string, Poses> = {
+  priya: { run: sprite(require('../../../assets/sprites/priya/run1.webp')), run2: sprite(require('../../../assets/sprites/priya/run2.webp')), win: sprite(require('../../../assets/sprites/priya/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/priya/tired.webp')) },
+  pranav: { run: sprite(require('../../../assets/sprites/pranav/run1.webp')), run2: sprite(require('../../../assets/sprites/pranav/run2.webp')), win: sprite(require('../../../assets/sprites/pranav/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/pranav/tired.webp')) },
+  lena: { run: sprite(require('../../../assets/sprites/lena/run1.webp')), run2: sprite(require('../../../assets/sprites/lena/run2.webp')), win: sprite(require('../../../assets/sprites/lena/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/lena/tired.webp')) },
+  lars: { run: sprite(require('../../../assets/sprites/lars/run1.webp')), run2: sprite(require('../../../assets/sprites/lars/run2.webp')), win: sprite(require('../../../assets/sprites/lars/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/lars/tired.webp')) },
+  juno: { run: sprite(require('../../../assets/sprites/juno/run1.webp')), run2: sprite(require('../../../assets/sprites/juno/run2.webp')), win: sprite(require('../../../assets/sprites/juno/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/juno/tired.webp')) },
+  jude: { run: sprite(require('../../../assets/sprites/jude/run1.webp')), run2: sprite(require('../../../assets/sprites/jude/run2.webp')), win: sprite(require('../../../assets/sprites/jude/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/jude/tired.webp')) },
+  mateo: { run: sprite(require('../../../assets/sprites/mateo/run1.webp')), run2: sprite(require('../../../assets/sprites/mateo/run2.webp')), win: sprite(require('../../../assets/sprites/mateo/back-cheer.webp')), lose: sprite(require('../../../assets/sprites/mateo/tired.webp')) },
+  // the tour group walking the other way
+  man: { run: sprite(require('../../../assets/sprites/tourists/man1.webp')), run2: sprite(require('../../../assets/sprites/tourists/man2.webp')), lose: sprite(require('../../../assets/sprites/tourists/man-hit.webp')) },
+  guide: { run: sprite(require('../../../assets/sprites/tourists/guide1.webp')), run2: sprite(require('../../../assets/sprites/tourists/guide2.webp')), lose: sprite(require('../../../assets/sprites/tourists/guide-hit.webp')) },
+  woman: { run: sprite(require('../../../assets/sprites/tourists/woman1.webp')), run2: sprite(require('../../../assets/sprites/tourists/woman2.webp')), lose: sprite(require('../../../assets/sprites/tourists/woman-hit.webp')) },
+};
+/** (their sprites, or their chibis if they have none) */
+const runner = (id: string): Poses => RUNNER[id] ?? { run: chibi(id, 'excited'), win: chibi(id, 'win'), lose: chibi(id, 'bust') };
+const TOUR = ['man', 'guide', 'woman'];
+/** which of the two steps */
+const stepOf = (p: Poses, wave: number) => (p.run2 && wave < 0 ? 'run2' : 'run');
+const THINGS = { trolley: require('../../../assets/sprites/airport/trolley.webp'), wet: require('../../../assets/sprites/airport/sign.webp') };
+const DOOR = require('../../../assets/sprites/airport/door.webp');
 
 // the camera: something `d` ahead is `k` as big, and that far up the way
 const HORIZON = 178;
@@ -49,7 +67,7 @@ export function FinalBoarding({ b, onEnd, player }: MinigameProps) {
     if (over.current < 2.2) return;
     onEnd(g.result === 'won');
     return true;
-  }, picsOf(...[who, ...crowd, ...TOUR].map(runner)));
+  }, [...picsOf(...[who, ...crowd, ...TOUR].map(runner)), THINGS.trolley, THINGS.wet, DOOR]);
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -85,7 +103,7 @@ function Stage({ s, who, crowd, children }: { s: Boarding; who: string; crowd: s
       el:
         b.kind === 'tour' ? (
           <View key={`b${i}`} style={StyleSheet.absoluteFill}>
-            {TOUR.map((id, j) => <Actor key={id} poses={poses[id]} pose={b.hit ? 'lose' : 'run'} x={p.x + (j - 1) * 46 * p.k} y={p.y + (j === 1 ? 6 : 0) * p.k} h={104 * p.k} rot={4 * Math.sin(s.t * 9 + j)} />)}
+            {TOUR.map((id, j) => <Actor key={id} poses={poses[id]} pose={b.hit ? 'lose' : stepOf(poses[id], Math.sin(s.t * 9 + j))} x={p.x + (j - 1) * 46 * p.k} y={p.y + (j === 1 ? 6 : 0) * p.k} h={104 * p.k} rot={4 * Math.sin(s.t * 9 + j)} />)}
           </View>
         ) : (
           <Thing key={`b${i}`} kind={b.kind} x={p.x} y={p.y} k={p.k} fell={!!b.hit} />
@@ -107,7 +125,7 @@ function Stage({ s, who, crowd, children }: { s: Boarding; who: string; crowd: s
   for (const m of people)
     things.push({
       d: m.d + rush * 7,
-      el: <Actor key={`m${m.i}`} poses={poses[m.id]} pose={pose} {...at(m.x * (1 - rush), m.d + rush * 7)} h={88 * scaleAt(m.d + rush * 7)} rot={5 * Math.sin(s.t * 17 + m.i * 2)} lift={5 * Math.abs(Math.sin(s.t * 17 + m.i * 1.7))} />,
+      el: <Actor key={`m${m.i}`} poses={poses[m.id]} pose={pose === 'run' ? stepOf(poses[m.id], Math.sin(s.t * 17 + m.i * 2)) : pose} {...at(m.x * (1 - rush), m.d + rush * 7)} h={88 * scaleAt(m.d + rush * 7)} rot={5 * Math.sin(s.t * 17 + m.i * 2)} lift={5 * Math.abs(Math.sin(s.t * 17 + m.i * 1.7))} />,
     });
   things.sort((a, b) => b.d - a.d);
   const me = place(s.x, r * 6.2);
@@ -167,33 +185,10 @@ function Gates({ d, ops, took }: { d: number; ops: [Op, Op]; took?: 0 | 1 }) {
   );
 }
 
-/** What's in the way (drawn until the airport's sprite sheet is here) */
+/** What's in the way */
 function Thing({ kind, x, y, k, fell }: { kind: Exclude<Block, 'tour'>; x: number; y: number; k: number; fell: boolean }) {
-  const w = (kind === 'trolley' ? 96 : 60) * k;
-  const h = (kind === 'trolley' ? 112 : 76) * k;
-  return (
-    <View style={{ position: 'absolute', left: x - w / 2, top: y - h, transformOrigin: '50% 100%', transform: [{ rotate: fell ? '24deg' : '0deg' }] }}>
-      {kind === 'trolley' ? (
-        <Svg width={w} height={h} viewBox="0 0 96 112">
-          <G stroke={INK} strokeWidth={4} strokeLinejoin="round">
-            <Rect x={20} y={4} width={48} height={28} rx={6} fill="#ff8a3d" />
-            <Rect x={12} y={32} width={66} height={32} rx={6} fill="#ff3d7f" />
-            <Rect x={8} y={64} width={80} height={34} rx={6} fill="#5aa9ff" />
-            <Path d="M36 32v-4h18v4 M38 64v-4h18v4" fill="none" />
-            <Rect x={2} y={96} width={92} height={7} rx={3} fill="#cfd6e6" />
-            <Circle cx={18} cy={106} r={5} fill="#444" />
-            <Circle cx={78} cy={106} r={5} fill="#444" />
-          </G>
-        </Svg>
-      ) : (
-        <Svg width={w} height={h} viewBox="0 0 60 76">
-          <Path d="M20 4 H40 L56 72 H4 Z" fill={S.gold} stroke={INK} strokeWidth={4} strokeLinejoin="round" />
-          <Path d="M30 20 Q42 38 30 44 Q18 38 30 20Z" fill={INK} />
-          <Path d="M16 58 q7 -7 14 0 t14 0" stroke={INK} strokeWidth={4} fill="none" strokeLinecap="round" />
-        </Svg>
-      )}
-    </View>
-  );
+  const size = (kind === 'trolley' ? 138 : 115) * k;
+  return <Pic source={THINGS[kind]} fit="contain" style={{ position: 'absolute', left: x - size / 2, top: y - size * 0.96, width: size, height: size, transformOrigin: '50% 96%', transform: [{ rotate: fell ? '24deg' : '0deg' }] }} />;
 }
 
 /** the way, its tiles running towards you, and the moving walkways on it */
@@ -241,25 +236,9 @@ function Floor({ s }: { s: Boarding }) {
 function Plane({ s }: { s: Boarding }) {
   const p = place(0, Math.max(6, s.end + 9 - s.z));
   const k = Math.max(0.2, p.k * 1.9);
-  const w = 330 * k;
-  const h = 220 * k;
-  const gone = s.result === 'lost' && s.since !== null ? 1 : 0;
-  return (
-    <View style={{ position: 'absolute', left: p.x - w / 2, top: p.y - h + 14 * k - gone * 60 }}>
-      <Svg width={w} height={h} viewBox="0 0 330 220">
-        <G stroke={INK} strokeWidth={5} strokeLinejoin="round">
-          <Path d="M8 128 L120 104 V128 L20 142 Z M322 128 L210 104 V128 L310 142 Z" fill="#8cc4ff" />
-          <Path d="M158 30 L165 2 L172 30 Z" fill={S.pink} />
-          <Circle cx={165} cy={112} r={84} fill="#fff" />
-          <Path d="M110 82 Q165 52 220 82 L212 104 Q165 82 118 104 Z" fill="#5aa9ff" />
-          <Rect x={140} y={112} width={50} height={78} rx={12} fill="#ffe9a8" />
-          <Path d="M128 190 H202 L212 214 H118 Z" fill="#cfd6e6" />
-          <Circle cx={58} cy={136} r={16} fill="#dfe6f5" />
-          <Circle cx={272} cy={136} r={16} fill="#dfe6f5" />
-        </G>
-      </Svg>
-    </View>
-  );
+  const size = 310 * k;
+  const gone = s.result === 'lost' && s.since !== null ? 60 : 0;
+  return <Pic source={DOOR} fit="contain" style={{ position: 'absolute', left: p.x - size / 2, top: p.y - size * 0.92 - gone, width: size, height: size }} />;
 }
 
 function Hall() {

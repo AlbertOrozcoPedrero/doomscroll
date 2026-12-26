@@ -10,12 +10,12 @@ import { AppState, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Line, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { INK, OutlinedText } from '../AnimeText';
 import { CHIBI } from '../characterArt.generated';
-import { preloadPics } from '../Pic';
+import { Pic, preloadPics } from '../Pic';
 import { S, stickerSm } from '../Sticker';
 import { BeatConfig, beatScore, BeatScene, Hit, newPlay, newSong, passBeat, Phrase, phraseAt, songKey, tapBeat, Verdict, verdict } from './beatLogic';
 import { MUSIC_KEY, SKIP_BEAT_MUSIC } from './beatMusic.generated';
 import { BeatClock, beatClock } from './beatMusic';
-import { Actor, AdProps, Center, chibi, Hand, Poses, Say, Sign, sprite, TheEnd, useBoard } from './kit';
+import { Actor, AdProps, Center, Hand, Poses, Say, Sign, sprite, TheEnd, useBoard } from './kit';
 import type { MinigameProps } from './registry';
 
 const FREYA: Poses = {
@@ -29,11 +29,38 @@ const FINN: Poses = {
   cue: sprite(require('../../../assets/sprites/finn/throw.webp')),
   oops: sprite(require('../../../assets/sprites/finn/cringe.webp')),
 };
-const REN: Poses = { idle: chibi('ren', 'hello'), cue: chibi('ren', 'win') };
-const student = (id: string): Poses => ({ idle: chibi(id, 'hello'), hit: chibi(id, 'win'), miss: chibi(id, 'bust') });
-const RIN = student('rin');
-const NIA = student('nia');
-const KAEDE_CLASS = student('kaede');
+const REN: Poses = {
+  idle: sprite(require('../../../assets/sprites/ren/stand.webp')),
+  up: sprite(require('../../../assets/sprites/ren/up.webp')),
+  left: sprite(require('../../../assets/sprites/ren/left.webp')),
+  right: sprite(require('../../../assets/sprites/ren/right.webp')),
+};
+/** Ren's moves, in the order he shows them */
+const MOVES = ['up', 'left', 'right'];
+const RIN: Poses = {
+  idle: sprite(require('../../../assets/sprites/rin/stand.webp')),
+  up: sprite(require('../../../assets/sprites/rin/up.webp')),
+  left: sprite(require('../../../assets/sprites/rin/left.webp')),
+  right: sprite(require('../../../assets/sprites/rin/right.webp')),
+  hit: sprite(require('../../../assets/sprites/rin/cheer.webp')),
+  miss: sprite(require('../../../assets/sprites/rin/wobble.webp')),
+};
+const NIA: Poses = {
+  idle: sprite(require('../../../assets/sprites/nia/stand.webp')),
+  up: sprite(require('../../../assets/sprites/nia/up.webp')),
+  left: sprite(require('../../../assets/sprites/nia/left.webp')),
+  right: sprite(require('../../../assets/sprites/nia/right.webp')),
+  hit: sprite(require('../../../assets/sprites/nia/cheer.webp')),
+  miss: sprite(require('../../../assets/sprites/nia/wobble.webp')),
+};
+const KAEDE_CLASS: Poses = {
+  idle: sprite(require('../../../assets/sprites/kaede/stand.webp')),
+  up: sprite(require('../../../assets/sprites/kaede/up.webp')),
+  left: sprite(require('../../../assets/sprites/kaede/left.webp')),
+  right: sprite(require('../../../assets/sprites/kaede/right.webp')),
+  hit: sprite(require('../../../assets/sprites/kaede/cheer.webp')),
+  miss: sprite(require('../../../assets/sprites/kaede/wobble.webp')),
+};
 const KAEDE: Poses = {
   idle: sprite(require('../../../assets/sprites/kaedeball/ready.webp')),
   jump: sprite(require('../../../assets/sprites/kaedeball/jump.webp')),
@@ -55,13 +82,15 @@ const RUNNER: Poses = {
   hit: sprite(require('../../../assets/sprites/kenji/cheer.webp')),
   miss: sprite(require('../../../assets/sprites/kenji/out.webp')),
 };
-const MODEL: Poses = { idle: chibi('nia', 'hello'), hit: chibi('nia', 'jackpot'), miss: chibi('nia', 'bust') };
+const MODEL: Poses = { idle: NIA.idle, hit: NIA.hit, miss: sprite(require('../../../assets/sprites/nia/shy.webp')) };
+const PLATE = [require('../../../assets/sprites/gym/plate-yellow.webp'), require('../../../assets/sprites/gym/plate-blue.webp')];
+const BALL = require('../../../assets/sprites/gym/ball.webp');
 const END: Record<Verdict, { src: number; label: string; color: string }> = {
   superb: { src: CHIBI.freya.jackpot!, label: 'Superb!', color: S.gold },
   ok: { src: CHIBI.freya.win!, label: 'OK', color: '#7dff9a' },
   again: { src: CHIBI.freya.bust!, label: 'Try again', color: '#cfc6ef' },
 };
-const PICS = [...[FREYA, FINN, REN, RIN, NIA, KAEDE_CLASS, KAEDE, KENJI, JUMPER, RUNNER, MODEL].flatMap((p) => Object.values(p).map((x) => x.src)), ...Object.values(END).map((e) => e.src)];
+const PICS = [...[FREYA, FINN, REN, RIN, NIA, KAEDE_CLASS, KAEDE, KENJI, JUMPER, RUNNER, MODEL].flatMap((p) => Object.values(p).map((x) => x.src)), ...Object.values(END).map((e) => e.src), ...PLATE, BALL];
 
 /** seconds the verdict stays before the result */
 const END_S = 2.2;
@@ -192,17 +221,12 @@ const bounce = (pop: number) => ({ sx: 1 + 0.04 * pop, sy: 1 - 0.055 * pop });
 /** is this one giving a cue now? (it holds the pose for most of the beat) */
 const cueing = (p: Phrase, at: number) => p.calls.some((c) => at >= c && at < c + 0.7);
 
-function Plate({ x, y, r, color, opacity = 1 }: { x: number; y: number; r: number; color: string; opacity?: number }) {
-  return (
-    <View style={{ position: 'absolute', left: x - r - 3, top: y - r - 3, opacity }}>
-      <Svg width={r * 2 + 6} height={r * 2 + 6}>
-        <Circle cx={r + 3} cy={r + 3} r={r} fill={color} stroke={INK} strokeWidth={4} />
-        <Circle cx={r + 3} cy={r + 3} r={r * 0.6} fill="none" stroke={INK} strokeWidth={2.5} />
-        <Circle cx={r + 3} cy={r + 3} r={r * 0.2} fill={INK} />
-      </Svg>
-    </View>
-  );
+/** A round thing of the gym, its middle at (x, y) (its sticker has room round it: `mid` is how far down its middle is) */
+function Round({ src, mid = 0.632, x, y, r, opacity = 1, rot = 0 }: { src: number; mid?: number; x: number; y: number; r: number; opacity?: number; rot?: number }) {
+  const size = r * 3.1;
+  return <Pic source={src} fit="contain" style={{ position: 'absolute', left: x - size / 2, top: y - size * mid, width: size, height: size, opacity, transformOrigin: `50% ${mid * 100}%`, transform: [{ rotate: `${rot}deg` }] }} />;
 }
+const Plate = ({ color, ...p }: { x: number; y: number; r: number; color: number; opacity?: number }) => <Round src={PLATE[color]} {...p} />;
 
 /** Finn throws, Freya catches over her head two beats later */
 function Plates({ p, at, pop, notes, last, W, H, u }: SceneProps) {
@@ -219,7 +243,7 @@ function Plates({ p, at, pop, notes, last, W, H, u }: SceneProps) {
       {notes.map((n, i) => {
         const from = n.beat - 2;
         if (at < from) return null;
-        const color = i ? '#5aa9ff' : S.pink;
+        const color = i ? 1 : 0;
         const r = 30 * u;
         if (!n.hit) {
           const k = clamp((at - from) / 2);
@@ -248,15 +272,18 @@ function Copy({ p, at, pop, notes, last, W, H, u }: SceneProps) {
   const floor = H * 0.86;
   const h = 165 * u;
   const me = you(last, pop, 0.7);
-  const others = p.notes.some((n) => at >= n && at < n + 0.7) ? 'hit' : 'idle';
+  // everybody does Ren's move of that beat
+  const move = (l: number[]) => MOVES[l.findIndex((n) => at >= n && at < n + 0.7)] ?? 'idle';
+  const others = move(p.notes);
+  const mine = notes.reduce((a, n, i) => (n.hit && (a < 0 || n.age < notes[a].age) ? i : a), -1);
   const b = bounce(pop);
   return (
     <>
-      <Actor poses={REN} pose={cueing(p, at) ? 'cue' : 'idle'} x={W / 2} y={H * 0.53} h={205 * u} {...b} lift={cueing(p, at) ? 8 * u * pop : 0} />
+      <Actor poses={REN} pose={move(p.calls)} x={W / 2} y={H * 0.53} h={205 * u} {...b} lift={cueing(p, at) ? 8 * u * pop : 0} />
       {p.calls.map((c, i) => <Say key={c} text={['and one', 'and two', 'and three'][i]} x={W / 2 + (i % 2 ? 78 : -78) * u} y={H * 0.53 - 236 * u} age={at - c} u={u} />)}
       <Actor poses={KAEDE_CLASS} pose={others} x={W / 2 - 116 * u} y={floor - 14 * u} h={h * 0.86} {...b} />
       <Actor poses={NIA} pose={others} x={W / 2 + 116 * u} y={floor - 14 * u} h={h * 0.86} {...b} />
-      <Actor poses={RIN} x={W / 2} y={floor} h={h} {...me} />
+      <Actor poses={RIN} x={W / 2} y={floor} h={h} {...me} pose={me.pose === 'hit' ? MOVES[mine] ?? 'hit' : me.pose} />
       <Verdicts notes={notes} good="ha!" x={W / 2} y={floor - h - 50 * u} u={u} />
     </>
   );
@@ -298,12 +325,7 @@ function Rematch({ p, at, pop, notes, last, W, H, u }: SceneProps) {
       <Actor poses={KENJI} pose={kenji} x={kx - (smashed ? 12 * u : 0)} y={floor} h={h} {...bounce(pop)} rot={smashed ? 3 : 0} />
       <Actor poses={KAEDE} x={yx} y={floor} h={h} {...me} />
       {(!n.hit || n.age < 1.6) && (
-        <View style={{ position: 'absolute', left: ball.x - r - 3, top: ball.y - r - 3, transform: [{ rotate: `${at * 200}deg` }] }}>
-          <Svg width={r * 2 + 6} height={r * 2 + 6} viewBox="-33 -33 66 66">
-            <Circle r={30} fill="#fff" stroke={INK} strokeWidth={4} />
-            <Path d="M-29 -4 Q0 -16 27 -12 M-20 22 Q-6 0 -10 -28 M8 28 Q4 6 -9 -8 M29 6 Q12 2 2 4" stroke={INK} strokeWidth={3} fill="none" />
-          </Svg>
-        </View>
+        <Round src={BALL} mid={0.596} x={ball.x} y={ball.y} r={r} rot={at * 200} />
       )}
       {p.calls.map((c, i) => <Say key={c} text={['one…', 'two…'][i]} x={kx - 14 * u} y={floor - h - 52 * u} age={(at - c) / (n.beat / 2)} u={u} />)}
       <Verdicts notes={notes} good="SMASH!" x={yx + 10 * u} y={floor - h * 1.95} u={u} />
@@ -442,15 +464,7 @@ function Tread({ p, at, pop, notes, last, W, H, u }: SceneProps) {
         const hit = n.hit === 'miss';
         const x = hit ? kx - n.age * 60 * u : roll;
         const y = belt - r - (go < 0 ? 900 * u * go * go : 0) - (hit ? 120 * u * Math.sin(clamp(n.age) * Math.PI) : 0);
-        return (
-          <View key={i} style={{ position: 'absolute', left: x - r - 3, top: y - r, opacity: hit ? clamp(1.6 - n.age) : clamp((3.1 - go) * 4), transform: [{ rotate: `${go * 190}deg` }] }}>
-            <Svg width={r * 2 + 6} height={r * 2 + 6} viewBox="-33 -33 66 66">
-              <Circle r={29} fill={['#5aa9ff', S.pink, S.gold, '#7dff9a'][i % 4]} stroke={INK} strokeWidth={5} />
-              <Circle r={9} fill="#fff" stroke={INK} strokeWidth={4} />
-              <Path d="M0 -21 V-15 M0 21 V15 M-21 0 H-15 M21 0 H15" stroke={INK} strokeWidth={5} strokeLinecap="round" />
-            </Svg>
-          </View>
-        );
+        return <Round key={i} src={PLATE[i % 2]} x={x} y={y} r={r} rot={go * 190} opacity={hit ? clamp(1.6 - n.age) : clamp((3.1 - go) * 4)} />;
       })}
       <Verdicts notes={notes} good="hup!" x={kx - 20 * u} y={belt - h - 112 * u} u={u} />
     </>

@@ -4,13 +4,13 @@
  */
 import { ReactNode, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
+import { Ellipse, Line, Path, Rect } from 'react-native-svg';
 import { rngFor } from '../../game/rng';
 import { FONT, INK } from '../AnimeText';
 import { CHIBI } from '../characterArt.generated';
 import { Pic } from '../Pic';
 import { S, sticker, stickerSm } from '../Sticker';
-import { Actor, AdProps, Board, chibi, extras, Ground, Hand, Hud, picsOf, Poses, Say, starOf, TheEnd, useBoard, useLoop } from './kit';
+import { Actor, AdProps, Board, chibi, extras, Ground, Hand, Hud, picsOf, Poses, Say, sprite, starOf, TheEnd, useBoard, useLoop } from './kit';
 import { Customer, LEAVE_S, newOrder, Order, SLOT_X, stepOrder, Stop, TABLES, tapStop } from './orderLogic';
 import type { MinigameProps } from './registry';
 
@@ -25,8 +25,18 @@ const DISH: Record<string, number> = {
   pancakes: require('../../../assets/sprites/dishes/pancakes.webp'),
   sushi: require('../../../assets/sprites/dishes/sushi.webp'),
 };
-/** (their chibis, until the waiters' sprites are here) */
-const waiter = (id: string): Poses => ({ idle: chibi(id, 'hello'), run: chibi(id, 'excited'), win: chibi(id, 'win'), lose: chibi(id, 'bust') });
+const WAITER: Record<string, Poses> = {
+  bianca: { idle: sprite(require('../../../assets/sprites/bianca/stand.webp')), run: sprite(require('../../../assets/sprites/bianca/side1.webp')), run2: sprite(require('../../../assets/sprites/bianca/side2.webp')), win: sprite(require('../../../assets/sprites/bianca/cheer.webp')), lose: sprite(require('../../../assets/sprites/bianca/panic.webp')) },
+  bruno: { idle: sprite(require('../../../assets/sprites/bruno/stand.webp')), run: sprite(require('../../../assets/sprites/bruno/side1.webp')), run2: sprite(require('../../../assets/sprites/bruno/side2.webp')), win: sprite(require('../../../assets/sprites/bruno/cheer.webp')), lose: sprite(require('../../../assets/sprites/bruno/panic.webp')) },
+};
+/** where their tray is: how far to the side they look, and how high */
+const TRAY: Record<string, { idle: [number, number]; run: [number, number] }> = {
+  bianca: { idle: [-21, 81], run: [28, 81] },
+  bruno: { idle: [-24, 97], run: [35, 97] },
+};
+const LAMP = require('../../../assets/sprites/cafe/lamp.webp');
+/** (their sprites, or their chibis if they have none) */
+const waiter = (id: string): Poses => WAITER[id] ?? ({ idle: chibi(id, 'hello'), run: chibi(id, 'excited'), win: chibi(id, 'win'), lose: chibi(id, 'bust') });
 const guest = (id: string): Poses => ({ waiting: chibi(id, 'hello'), happy: chibi(id, 'win'), angry: chibi(id, 'bust') });
 const mix = <T,>(rng: () => number, l: T[]) => l.map((x) => [rng(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
@@ -46,7 +56,7 @@ export function OrderUp({ b, onEnd, player }: MinigameProps) {
     if (over.current < 2.2) return;
     onEnd(g.result === 'won');
     return true;
-  }, [...g.counter.map((d) => DISH[d.dish]), ...picsOf(waiter(who), ...guests.map(guest))]);
+  }, [LAMP, ...g.counter.map((d) => DISH[d.dish]), ...picsOf(waiter(who), ...guests.map(guest))]);
   const left = Math.max(0, cfg.seconds - g.t);
   return (
     <View
@@ -77,13 +87,18 @@ function Stage({ s, who, guests, children }: { s: Order; who: string; guests: st
   const me = useMemo(() => waiter(who), [who]);
   const run = s.me.moving;
   const step = Math.sin(s.t * 26);
+  const tray = TRAY[who]?.[run ? 'run' : 'idle'];
   const going = new Set(s.queue.map((q) => `${q.kind}${q.i}`));
   const waiterView = (
     <View key="me" style={StyleSheet.absoluteFill}>
-      <Actor poses={me} pose={s.result ? (s.result === 'won' ? 'win' : 'lose') : run ? 'run' : 'idle'} x={s.me.x} y={s.me.y} h={126} flip={s.me.dir < 0} rot={run ? 5 * step : 0} lift={run ? 6 * Math.abs(step) : 0} />
-      {s.hands.map((d, i) => (
-        <Pic key={i} source={DISH[d]} fit="contain" style={{ position: 'absolute', width: 48, height: 48, left: s.me.x - 24 + (i ? 42 : -42), top: s.me.y - 96 - (run ? 6 * Math.abs(step) : 0) }} />
-      ))}
+      <Actor poses={me} pose={s.result ? (s.result === 'won' ? 'win' : 'lose') : run ? (me.run2 && step < 0 ? 'run2' : 'run') : 'idle'} x={s.me.x} y={s.me.y} h={126} flip={s.me.dir < 0} rot={run ? 5 * step : 0} lift={run ? 6 * Math.abs(step) : 0} />
+      {/* (at the end their hands are up, without the tray) */}
+      {(tray && s.result ? [] : s.hands).map((d, i) => {
+        // on the tray, or one in each hand
+        const x = tray ? tray[0] * s.me.dir + (s.hands.length > 1 ? (i ? 14 : -14) : 0) : i ? 42 : -42;
+        const y = tray ? tray[1] + 42 : 96;
+        return <Pic key={i} source={DISH[d]} fit="contain" style={{ position: 'absolute', width: 48, height: 48, left: s.me.x - 24 + x, top: s.me.y - y - (run ? 6 * Math.abs(step) : 0) }} />;
+      })}
     </View>
   );
   const table = (i: number) => {
@@ -164,19 +179,18 @@ function Wants({ c, t, x, y }: { c: Customer; t: number; x: number; y: number })
 function Room() {
   return useMemo(
     () => (
+      <>
       <Ground>
         <Rect x={-200} y={-200} width={760} height={1100} fill="#ffdcbd" />
         {Array.from({ length: 13 * 13 }, (_, i) => ((i % 13) + Math.floor(i / 13)) % 2 === 0 && <Rect key={i} x={-200 + (i % 13) * 60} y={150 + Math.floor(i / 13) * 60} width={60} height={60} fill="#f7c199" />)}
         <Rect x={-210} y={-210} width={780} height={362} fill="#8a1a4a" stroke={INK} strokeWidth={4} />
         {[-140, -20, 100, 220, 340, 460].map((x) => <Rect key={x} x={x} y={-210} width={60} height={359} fill="#9c2356" />)}
-        {[60, 180, 300].map((x) => [
-          <Line key={`${x}l`} x1={x} x2={x} y1={-200} y2={92} stroke={INK} strokeWidth={3.5} />,
-          <Path key={`${x}p`} d={`M${x - 24} 112 Q${x - 20} 88 ${x} 88 Q${x + 20} 88 ${x + 24} 112 Z`} fill={S.gold} stroke={INK} strokeWidth={3.5} />,
-          <Circle key={`${x}c`} cx={x} cy={114} r={6} fill="#fff6d0" />,
-        ])}
+        {[60, 180, 300].map((x) => <Line key={x} x1={x} x2={x} y1={-200} y2={44} stroke={INK} strokeWidth={3.5} />)}
         <Rect x={-210} y={592} width={780} height={400} fill="#b02a5c" stroke={INK} strokeWidth={4} />
         <Rect x={-210} y={592} width={780} height={20} fill="#ff8fb0" stroke={INK} strokeWidth={4} />
       </Ground>
+        {[60, 180, 300].map((x) => <Pic key={x} source={LAMP} fit="contain" style={{ position: 'absolute', left: x - 55, top: 22, width: 110, height: 110 }} />)}
+      </>
     ),
     [],
   );

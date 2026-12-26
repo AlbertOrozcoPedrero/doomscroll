@@ -67,4 +67,6 @@ For another character: change the id, the name and HER LOOK. A pink character (h
 ## Cutting and using them
 `~/trellis-lab/venv/bin/python reports/sprites/sheet.py <key> <px> <m|b|g> <9 names>` writes `assets/sprites/<key>/<name>.webp` (`-` skips one). In the games since 2026-12-25: freya, finn, kenji, kaedeball (rhythm game), sol and dogsa (Bath Time; the dogs cut at 480), dishes (Order Up!).
 
-**Still missing (ChatGPT's limit, again from 3:28 on 2026-12-26), and what stands in for them:** ren, rin, kaede, nia (their chibis in the class), gym (the plate and the ball are drawn), silas (his chibis), bianca and bruno (their chibis), cafe (drawn), the eight travellers (their chibis, from the front), airport (trolley, sign and plane are drawn), tourists (people from the ads).
+**In the games since 2026-12-26:** ren, rin, kaede, nia, gym (Never Skip a Beat), silas (Bath Time), bianca, bruno and the café's lamp (Order Up!), priya, pranav, lena, lars, juno, jude, mateo, tourists and the airport's trolley, sign and plane (Final Boarding).
+
+**Still missing:** marisol (her chibi stands in): the first try came back as her own character sheet, so her new message leaves that sheet out.

@@ -22,9 +22,19 @@ const SOL: Poses = {
   win: sprite(require('../../../assets/sprites/sol/cheer.webp')),
   lose: sprite(require('../../../assets/sprites/sol/rest.webp')),
 };
-/** (their sprites, or their chibis until they have some) */
+const SILAS: Poses = {
+  idle: sprite(require('../../../assets/sprites/silas/stand.webp')),
+  left: sprite(require('../../../assets/sprites/silas/left.webp')),
+  right: sprite(require('../../../assets/sprites/silas/right.webp')),
+  worried: sprite(require('../../../assets/sprites/silas/worried.webp')),
+  soaked: sprite(require('../../../assets/sprites/silas/yank.webp')),
+  win: sprite(require('../../../assets/sprites/silas/cheer.webp')),
+  lose: sprite(require('../../../assets/sprites/silas/rest.webp')),
+};
+/** (their sprites, or their chibis if they have none) */
 const washer = (id: string): Poses => {
   if (id === 'sol') return SOL;
+  if (id === 'silas') return SILAS;
   const hello = chibi(id, 'hello');
   return { idle: hello, left: hello, right: hello, worried: hello, soaked: chibi(id, 'bust'), win: chibi(id, 'win'), lose: chibi(id, 'bust') };
 };
