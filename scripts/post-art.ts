@@ -364,6 +364,10 @@ function writeRegistry() {
     badLines.push(`  ${kind}: [${files.map((f) => `'${f.replace(IMG, '')}'`).join(', ')}],`);
     for (const f of files) picLines.push(`  '${f.replace(IMG, '')}': require('../../assets/posts/bad/${kind}/${f}'),`);
   }
+  // the boys' (assets/posts/boys/<boy>-<n>): by id only, shown in place of their girl's same number (characters.ts feedPic)
+  const boyDir = path.join(OUT, 'boys');
+  const boyFiles = fs.existsSync(boyDir) ? fs.readdirSync(boyDir).filter((f) => IMG.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })) : [];
+  for (const f of boyFiles) picLines.push(`  '${f.replace(IMG, '')}': require('../../assets/posts/boys/${f}'),`);
   const girlLines = Object.entries(byGirl).map(([g, reqs]) => `  ${g}: [\n${reqs.join('\n')}\n  ],`);
   const body = `// Made by scripts/post-art.ts (--index). Don't edit by hand.
 import { TypeId } from '../game/types';
@@ -389,6 +393,9 @@ export const ART_IDS: Partial<Record<TypeId, string[]>> = {${idLines.length ? `\
 
 /** Each bad post kind's pictures by id (<who>-<n>, assets/posts/bad/<kind>/: deck.ts BAD_POSTS[kind].who); a kind not listed has none yet */
 export const BAD_PIC_IDS: Partial<Record<BadKind, string[]>> = {${badLines.length ? `\n${badLines.join('\n')}\n` : ''}};
+
+/** The boys' pictures made so far (<boy>-<n>, assets/posts/boys/) */
+export const BOY_PIC_IDS: string[] = [${boyFiles.map((f) => `'${f.replace(IMG, '')}'`).join(', ')}];
 `,
   );
   console.log(`registry: ${lines.length} categories → ${path.relative(ROOT, REGISTRY)}`);

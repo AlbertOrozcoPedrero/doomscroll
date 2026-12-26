@@ -5,8 +5,8 @@
  *                  the same. What a pair can do: abilities.ts.
  *   who you see    (`save.feed`, in Settings) whose posts your feed shows: the girls', the boys' or both. Your deck always
  *                  keeps the girls' picture ids (postArt.ts); `feedPic` swaps one for the same picture number of her pair's
- *                  boy when it's shown, so changing the setting works at once and never changes a run. The boys have no
- *                  feed pictures yet: a picture that isn't in the game shows as its category's colours and icon.
+ *                  boy when it's shown, so changing the setting works at once and never changes a run. The boys'
+ *                  pictures are still being made: one that isn't in the game yet shows as its category's colours and icon.
  */
 import { BAD_KINDS, BAD_POSTS } from './deck';
 import { GIFT_GIRLS } from './girls';

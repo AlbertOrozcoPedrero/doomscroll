@@ -16,7 +16,7 @@ import { rollGiftPack } from './shop';
 import { ChainPost, handCats, handFull, HandId, HandScore, potAdd, scorePot, withHandLevels } from './hands';
 import { retriggerOps, runStages, ScoreOp, streakOps } from './scoring';
 import { feedPic, girlPic } from './characters';
-import { artSlot, badPic, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
+import { artSlot, badPic, boyCaption, keepPic, keptPics, picPost, pickPic, pinDeckArt, planNightArt, restickDeck } from './postArt';
 import { nightSeed, pick, randInt, Rng, rngFor, weightedPick } from './rng';
 import {
   ActiveCombo,
@@ -948,8 +948,9 @@ function dealCard(ctx: Ctx, n: NightState, j: number, card: DeckCard): Post {
     const r = rngFor(n.seed, 'bad', j);
     // her picture, and the caption she wrote for it (no pictures yet: a random caption)
     const art = badPic(bad, card.id, n.seed);
-    const caption = art ? def.captions[art.n - 1] ?? pick(r, def.captions) : pick(r, def.captions);
-    return { ...post, bad, user: def.user, avatar: def.emojis[0], emoji: pick(r, def.emojis), caption, colors: BAD_COLORS, ...(art ? { pic: feedPic(art.pic, n.feed) } : {}) };
+    const shown = art && feedPic(art.pic, n.feed);
+    const caption = (shown && boyCaption(shown)) ?? (art ? def.captions[art.n - 1] ?? pick(r, def.captions) : pick(r, def.captions));
+    return { ...post, bad, user: def.user, avatar: def.emojis[0], emoji: pick(r, def.emojis), caption, colors: BAD_COLORS, ...(shown ? { pic: shown } : {}) };
   }
   // a post that kept its picture (it has layers) shows it; the others: the card's slot in tonight's pile for its category (no repeats within a pass)
   const slot = artSlot(n.deck!, card, Math.floor(deckPosition(n, j) / n.deck!.length));

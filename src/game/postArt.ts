@@ -19,7 +19,8 @@
  *
  * Adding pictures changes which picture a slot shows, never the posts' values (the sim and tests don't see it).
  */
-import { ART_IDS, BAD_PIC_IDS } from './artIds.generated';
+import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from './artIds.generated';
+import { BOY_CAPTIONS } from './boyCaptions';
 import { CHARACTER_MAP } from './characters';
 import { GIRL_CAPTIONS } from './girlCaptions';
 import { BAD_POSTS, BadKind, badOf } from './deck';
@@ -121,12 +122,18 @@ export function picOwner(pic: string): { girl: string; n: number } | null {
   return m ? { girl: m[1], n: Number(m[2]) } : null;
 }
 
-/** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet). A boy's: his account, no caption yet */
+/** What a boy wrote for this picture of his (undefined: not a boy's, or not drawn yet) */
+export function boyCaption(pic: string): string | undefined {
+  const o = picOwner(pic);
+  return o && BOY_PIC_IDS.includes(pic) ? BOY_CAPTIONS[o.girl]?.[o.n - 1] : undefined;
+}
+
+/** Whose post a picture makes: her account and the caption she wrote for it (null: no such girl yet). A boy's: his account and caption (none until it's drawn) */
 export function picPost(pic: string): { girl: string; name: string; user: string; caption?: string } | null {
   const o = picOwner(pic);
   const g = o && CHARACTER_MAP[o.girl];
   if (!o || !g?.handle) return null;
-  return { girl: g.id, name: g.name, user: `@${g.handle}`, caption: GIRL_CAPTIONS[g.id]?.[o.n - 1] };
+  return { girl: g.id, name: g.name, user: `@${g.handle}`, caption: GIRL_CAPTIONS[g.id]?.[o.n - 1] ?? boyCaption(pic) };
 }
 
 /** A picture id from before ids (an index in its category's list): the id, or undefined if there's none */

@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import { GIRL_ART, POST_ART } from '../../components/postArt.generated';
 import { GIFT_GIRLS } from '../../game/giftShop';
-import { BAD_PIC_IDS } from '../../game/artIds.generated';
+import { BAD_PIC_IDS, BOY_PIC_IDS } from '../../game/artIds.generated';
+import { CHARACTER_MAP } from '../../game/characters';
 import { BAD_KINDS, BAD_POSTS } from '../../game/deck';
 import { galleryGroups, GalleryScreen } from '../GalleryScreen';
 
@@ -12,7 +13,9 @@ describe('galleryGroups', () => {
     const groups = galleryGroups();
     const all = Object.values(POST_ART).flatMap((l) => l ?? []);
     const key = (l: unknown[]) => l.map((x) => JSON.stringify(x)).sort();
-    expect(key(groups.flatMap((g) => g.girls.filter((x) => !BAD_KINDS.some((k) => BAD_POSTS[k].who === x.id)).flatMap((x) => x.pics)))).toEqual(key(all));
+    expect(key(groups.flatMap((g) => g.girls.filter((x) => CHARACTER_MAP[x.id]?.who !== 'boy' && !BAD_KINDS.some((k) => BAD_POSTS[k].who === x.id)).flatMap((x) => x.pics)))).toEqual(key(all));
+    // every boy's picture made so far is on his page
+    expect(groups.flatMap((g) => g.girls.filter((x) => CHARACTER_MAP[x.id]?.who === 'boy').flatMap((x) => x.pics))).toHaveLength(BOY_PIC_IDS.length);
     for (const g of GIFT_GIRLS) {
       if (!GIRL_ART[g.id]) continue;
       const group = groups.find((x) => x.type === g.category)!;

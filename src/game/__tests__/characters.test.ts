@@ -2,7 +2,9 @@
 import { existsSync } from 'fs';
 import path from 'path';
 import { makeSave } from '../../../test/fixtures';
-import { ART_IDS, BAD_PIC_IDS } from '../artIds.generated';
+import { ART_IDS, BAD_PIC_IDS, BOY_PIC_IDS } from '../artIds.generated';
+import { BOY_CAPTIONS } from '../boyCaptions';
+import { picPost } from '../postArt';
 import { BAD_CHARACTERS, BOY_LINES, CHARACTER_MAP, CHARACTERS, characterOf, feedPic, girlPic, PLAYABLE } from '../characters';
 import { newRun } from '../economy';
 import { startNight } from '../engine';
@@ -60,4 +62,15 @@ describe('who is in your feed', () => {
     expect(boys.user).toBe(`@${CHARACTER_MAP[boys.girl!].handle}`);
     expect([boys.type, boys.viewReward, boys.likeReward]).toEqual([girls.type, girls.viewReward, girls.likeReward]);
   });
+});
+
+test("the boys' pictures: each is a boy's, with the caption he wrote for it; one not drawn yet has none", () => {
+  expect(BOY_PIC_IDS.length).toBeGreaterThan(0);
+  for (const p of BOY_PIC_IDS) {
+    const [who, n] = p.split('-');
+    expect(CHARACTER_MAP[who].who).toBe('boy');
+    expect(BOY_CAPTIONS[who][Number(n) - 1]).toBeTruthy();
+    if (CHARACTER_MAP[who].handle) expect(picPost(p)!.caption).toBe(BOY_CAPTIONS[who][Number(n) - 1]);
+  }
+  expect(picPost('finn-99')!.caption).toBeUndefined();
 });
