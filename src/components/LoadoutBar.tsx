@@ -446,7 +446,7 @@ function Item(p: {
   const fired = useFriendPulse((s) => (p.pulseId ? s.count[p.pulseId] ?? 0 : 0));
   const placeMe = () => {
     const id = p.pulseId;
-    if (id) ref.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => w > 0 && useFriendPulse.getState().place(id, { x, y, w, h }));
+    if (id) void rectOf(ref).then((r) => r && useFriendPulse.getState().place(id, r));
   };
   const asked = useFriendPulse((s) => s.asked);
   useEffect(() => {

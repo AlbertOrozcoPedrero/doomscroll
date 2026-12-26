@@ -26,7 +26,7 @@ import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
-import { playFx, useFx } from '../state/fx';
+import { playFx, useFx, rectOf, useNightPlace } from '../state/fx';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
@@ -269,6 +269,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // this screen's place in the window (the hand moments are drawn in this screen's coordinates)
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [rootAt, setRootAt] = useState({ x: 0, y: 0 });
+  useNightPlace(rootRef);
   // ---- Seen hands: each scored hand plays its moment (queued); its 🧠 shows in the HUD once it lands ----
   const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
   const [handQ, setHandQ] = useState<HandScore[]>([]);
@@ -556,8 +557,8 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const headHand = handQ[0];
   useEffect(() => {
     if (!headHand) return;
-    earnedRef.current?.measureInWindow?.((x: number, y: number, _w: number, h: number) => h > 0 && setHandTo({ x: x - rootAt.x + 4, y: y - rootAt.y + h / 2 }));
-    loadoutRef.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => h > 0 && setHandLit({ top: y - rootAt.y - 4, bottom: y - rootAt.y + h + 4 }));
+    void rectOf(earnedRef).then((r) => r && setHandTo({ x: r.x - rootAt.x + 4, y: r.y - rootAt.y + r.h / 2 }));
+    void rectOf(loadoutRef).then((r) => r && setHandLit({ top: r.y - rootAt.y - 4, bottom: r.y - rootAt.y + r.h + 4 }));
   }, [headHand, rootAt]);
   // under the feed button: posts left this time through your feed / all of them
   const feedCount = useMemo(() => {

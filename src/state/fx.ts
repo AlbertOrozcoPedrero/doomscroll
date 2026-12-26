@@ -84,15 +84,36 @@ export const crownsIn = () => useFx.setState((s) => ({ crowns: Math.max(0, s.cro
 
 // ---- where things are ----
 type ViewOf = React.ComponentRef<typeof View>;
-/** Where a view is on screen (null: no telling) */
+/** the night screen, while it's there: it never moves, unlike the phone in it */
+let night: RefObject<ViewOf | null> | null = null;
+export function useNightPlace(ref: RefObject<ViewOf | null>) {
+  useEffect(() => {
+    night = ref;
+    return () => {
+      if (night === ref) night = null;
+    };
+  }, [ref]);
+}
+/**
+ * Where a view is on screen (null: no telling). At night: where it's laid out in the night screen. A phone can measure
+ * what's in the zooming phone where it was before it zoomed in (small, on the nightstand); the layout doesn't change with that.
+ */
 export const rectOf = (ref: RefObject<ViewOf | null>): Promise<Rect | null> =>
   new Promise((done) => {
     const t = setTimeout(() => done(null), 80);
-    if (!ref.current?.measureInWindow) return done(null);
-    ref.current.measureInWindow((x: number, y: number, w: number, h: number) => {
+    const view = ref.current;
+    if (!view?.measureInWindow) return done(null);
+    const answer = (x: number, y: number, w: number, h: number) => {
       clearTimeout(t);
       done(w > 0 && h > 0 ? { x, y, w, h } : null);
-    });
+    };
+    const measured = () => view.measureInWindow(answer);
+    const root = night?.current;
+    if (!root || root === view) return measured();
+    root.measureInWindow((rx: number, ry: number) =>
+      // (not in the night screen: measured)
+      view.measureLayout(root, (x: number, y: number, w: number, h: number) => answer(rx + x, ry + y, w, h), measured),
+    );
   });
 
 let clout: RefObject<ViewOf | null> | null = null;
