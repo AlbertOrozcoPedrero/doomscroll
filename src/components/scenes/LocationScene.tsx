@@ -12,6 +12,7 @@ import { BATHROOM_PHONE_REST, BathroomScene } from './BathroomScene';
 import { BUS_PHONE_REST, BusScene } from './BusScene';
 import { COUCH_PHONE_REST, CouchScene } from './CouchScene';
 import { OFFICE_PHONE_REST, OfficeScene } from './OfficeScene';
+import { RoomScene } from './RoomScene';
 
 /** Line icon per location (New run screen, week screen button). */
 export const LOCATION_ICON: Record<LocationId, IconName> = { bed: 'bed', bathroom: 'bath', bus: 'bus', couch: 'couch', office: 'monitor' };
@@ -31,6 +32,8 @@ interface Props {
   height: number;
   weather?: Weather;
   time?: TimeOfDay;
+  /** At night in bed: whose room it is (RoomScene.tsx roomOf). None: the drawn one */
+  room?: string | null;
   /** Run the scene's animations (weather, drips, the street going by…). Off while you're scrolling. */
   animate?: boolean;
   /** A location event running here (e.g. the door shakes with the knocks) */
@@ -39,7 +42,7 @@ interface Props {
   eventResult?: EventResult | null;
 }
 
-export function LocationScene({ location, width, height, weather = 'clear', time = 'night', animate = false, event = null, eventResult = null }: Props) {
+export function LocationScene({ location, width, height, weather = 'clear', time = 'night', room = null, animate = false, event = null, eventResult = null }: Props) {
   return (
     <View style={{ width, height }} testID={`scene-${location}`}>
       {location === 'bathroom' ? (
@@ -50,6 +53,8 @@ export function LocationScene({ location, width, height, weather = 'clear', time
         <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} eventResult={eventResult} />
       ) : location === 'office' ? (
         <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} eventResult={eventResult} />
+      ) : room && time !== 'morning' ? (
+        <RoomScene room={room} width={width} height={height} />
       ) : (
         <>
           <BedroomScene width={width} height={height} weather={weather} time={time} />

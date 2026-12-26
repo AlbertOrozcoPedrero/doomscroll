@@ -37,8 +37,8 @@ export interface CollectionEntry {
   group: string;
   types: TypeId[];
   values: ValueTag[];
-  /** what to draw: an upgrade / boss emoji (drawn as icons), a category, a friend's / an object's picture (its alias), a kind of pack or hand, or a character (`pair`: and the other one of their pair) */
-  look: { kind: 'emoji' | 'type' | 'upgrade' | 'friend' | 'object' | 'layer' | 'pack' | 'hand' | 'character' | 'pair'; id: string };
+  /** what to draw: an upgrade's or a boss's picture (its id), a category, a friend's / an object's picture (its alias), a kind of pack or hand, or a character (`pair`: and the other one of their pair) */
+  look: { kind: 'type' | 'upgrade' | 'boss' | 'friend' | 'object' | 'layer' | 'pack' | 'hand' | 'character' | 'pair'; id: string };
 }
 
 export interface GroupDef {
@@ -127,7 +127,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);
-    out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.emoji } });
+    out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.id } });
   }
   // category upgrades are off for now (no offers or skip rewards): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
@@ -154,7 +154,7 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
     out.push({ id: `bad:${k}`, tab: 'layers', name: BAD_POSTS[k].name, description: capital(BAD_POSTS[k].text(b)), group: 'bad', types: [], values: [], look: { kind: 'character', id: BAD_POSTS[k].who } });
   }
   for (const bo of BOSSES) {
-    out.push({ id: bo.id, tab: 'bosses', name: bo.name, description: bo.description, group: bo.tier, types: typesIn(bo.description), values: valuesIn(bo.description), look: { kind: 'emoji', id: bo.icon } });
+    out.push({ id: bo.id, tab: 'bosses', name: bo.name, description: bo.description, group: bo.tier, types: typesIn(bo.description), values: valuesIn(bo.description), look: { kind: 'boss', id: bo.id } });
   }
   return out;
 }

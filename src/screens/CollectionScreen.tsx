@@ -15,20 +15,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionChip, RichText, TypeChip } from '../components/Chips';
 import { RarityBadge } from '../components/RarityBadge';
 import { LayerMark } from '../components/PostLook';
-import { Glyph, Icon, TypeIcon, UpgradeGlyph } from '../components/Icons';
+import { Icon, TypeIcon } from '../components/Icons';
 import type { Balance } from '../game/balance';
 import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts, hasRarity, RARITY_LABEL, SortBy, ValueTag, viewCollection } from '../game/collection';
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
 import { RARITY } from '../theme';
 import { FONT } from '../components/AnimeText';
-import { LinearGradient } from 'expo-linear-gradient';
 import { CharacterFace } from '../components/Character';
 import { CHARACTER_MAP } from '../game/characters';
 import type { HandId } from '../game/hands';
-import { PACK_KINDS } from '../game/objectPack';
-import type { ObjectPackKind } from '../game/types';
+import type { BossId, ObjectPackKind } from '../game/types';
+import { BossPic } from '../components/BossPic';
 import { ItemPic } from '../components/ItemPic';
+import { PackPic, VoucherPic } from '../components/ShopPics';
 import { Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { TipLines } from '../components/Tip';
@@ -185,7 +185,8 @@ const HAND_LOOK: Record<HandId, (string | null)[]> = {
 function EntryLook({ e }: { e: CollectionEntry }) {
   const box = (child: React.ReactNode) => <View style={styles.lookBox}>{child}</View>;
   if (e.look.kind === 'type') return box(<TypeIcon type={e.look.id as TypeId} size={24} />);
-  if (e.look.kind === 'upgrade') return box(<UpgradeGlyph emoji={e.look.id} size={22} />);
+  if (e.look.kind === 'upgrade') return box(<VoucherPic id={e.look.id} size={LOOK} radius={11} />);
+  if (e.look.kind === 'boss') return <BossPic id={e.look.id as BossId} size={LOOK} />;
   if (e.look.kind === 'friend' || e.look.kind === 'object') {
     return (
       <View style={{ width: LOOK, height: LOOK, alignItems: 'center', justifyContent: 'center' }}>
@@ -205,14 +206,11 @@ function EntryLook({ e }: { e: CollectionEntry }) {
       </View>
     );
   }
-  if (e.look.kind === 'pack') return <LinearGradient colors={PACK_KINDS[e.look.id as ObjectPackKind].colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packLook} />;
+  if (e.look.kind === 'pack') return <View style={styles.packLook}><PackPic kind={e.look.id as ObjectPackKind} width={34} height={LOOK - 4} /></View>;
   if (e.look.kind === 'hand') return box(<View style={styles.handLook}>{HAND_LOOK[e.look.id as HandId].map((c, i) => <View key={i} style={[styles.handPost, { backgroundColor: c ?? 'rgba(255,255,255,0.25)' }]} />)}</View>);
   // a layer: its mark, as on a post (the rarity's icon, the filter's glyph, the hashtag's #)
-  if (e.look.kind === 'layer') {
     const [layer, id] = e.look.id.split(':') as ['rarity' | 'filter' | 'seal', string];
     return box(<LayerMark layer={layer} id={id} size={28} />);
-  }
-  return box(<Glyph emoji={e.look.id} size={24} mono />);
 }
 
 function EntryRow({ e }: { e: CollectionEntry }) {
@@ -257,7 +255,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#fff', fontFamily: FONT.black, fontSize: 15, lineHeight: 21 },
   entry: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: S.box, borderRadius: 17, borderLeftWidth: 9, padding: 9, marginHorizontal: 3, marginBottom: 6 },
   lookBox: { width: LOOK, height: LOOK, borderRadius: 11, backgroundColor: S.dark, alignItems: 'center', justifyContent: 'center' },
-  packLook: { width: 38, height: LOOK, borderRadius: 7, borderWidth: 2, borderColor: '#fff', marginHorizontal: 5 },
+  packLook: { width: 38, height: LOOK, overflow: 'hidden', borderRadius: 7, borderWidth: 2, borderColor: '#fff', marginHorizontal: 5 },
   handLook: { flexDirection: 'row', gap: 2 },
   handPost: { width: 6, height: 18, borderRadius: 2 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

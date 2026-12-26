@@ -28,7 +28,8 @@ import { Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/ty
 import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useCloutPlace, useFx } from '../state/fx';
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
-import { Clout, UpgradeGlyph } from './Icons';
+import { Clout } from './Icons';
+import { PackPic, VoucherPic } from './ShopPics';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { ItemTip } from './Tip';
@@ -161,17 +162,16 @@ export function Burnt({ onGone, children }: { onGone: () => void; children: Reac
   );
 }
 
-/** each voucher's own colour: the one under it never looks the same */
-const VOUCHER_COLOR: Record<UpgradeId, string> = { likes: '#ff9dbb', coffee: S.gold, foresee: '#8fdcff', vip: '#c9b3ff', scout: '#9ff0b4' };
+/** each voucher's own colour, its picture's: the one under it never looks the same */
+const VOUCHER_COLOR: Record<UpgradeId, string> = { likes: '#ff9dbb', coffee: '#c9b3ff', foresee: '#8fdcff', vip: S.gold, scout: '#9ff0b4' };
+const VOUCHER_PIC = 50;
 /** A voucher: a ticket the size of a card, in its colour: what it does, and its stub (`children`: the button on it) */
 export function VoucherFace({ id, text, children }: { id: string; text: string; children?: React.ReactNode }) {
   const u = UPGRADES.find((x) => x.id === id)!;
   return (
     <View style={[styles.card, { backgroundColor: VOUCHER_COLOR[u.id] }]}>
       <Text style={styles.voucherWord}>VOUCHER</Text>
-      <View style={styles.voucherPic}>
-        <UpgradeGlyph emoji={u.emoji} size={25} />
-      </View>
+      <VoucherPic id={u.id} size={VOUCHER_PIC} radius={12} style={styles.voucherPic} />
       <Text style={styles.voucherName} numberOfLines={1}>{u.name}</Text>
       <Text style={styles.voucherText} testID="voucher-text">{text}</Text>
       <View style={{ flex: 1 }} />
@@ -212,18 +212,23 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   );
 }
 
-/** A pack: a foil packet in its kind's colours (not an object: it never goes to your bar), "1/3" (`children`: its button) */
+/** A pack: a foil packet with its kind's picture (not an object: it never goes to your bar), "1/3" (`children`: its button) */
 export function PackFace({ kind: k, count, children }: { kind: ObjectPackKind; count: string; children?: React.ReactNode }) {
   const kind = PACK_KINDS[k];
   return (
-    <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.packCard]}>
-      <View style={styles.packTear} />
-      <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
+    <View style={[styles.card, styles.packCard]}>
+      <View style={StyleSheet.absoluteFill}>
+        <PackPic kind={k} width={CARD_W - 6} height={CARD_H - 6} />
+      </View>
+      <LinearGradient colors={['rgba(16,8,34,0)', 'rgba(16,8,34,0.72)', 'rgba(16,8,34,0.9)']} locations={[0, 0.3, 0.55]} style={styles.packShade} />
+      <View style={styles.packTop}>
+        <Text style={styles.packWord}>{kind.name.toUpperCase()}</Text>
+      </View>
+      <View style={{ flex: 1 }} />
       <Text style={styles.packCount}>{count}</Text>
       <Text style={styles.packLine}>{packText(k, count.replace('/', ' of '))}</Text>
-      <View style={{ flex: 1 }} />
       {children}
-    </LinearGradient>
+    </View>
   );
 }
 
@@ -531,7 +536,7 @@ const styles = StyleSheet.create({
   objCard: { backgroundColor: '#fff' },
   objText: { color: '#1c1828' },
   // the voucher: a ticket, torn off above its button
-  voucherPic: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', borderWidth: 3, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginTop: 3, marginBottom: 3 },
+  voucherPic: { borderWidth: 2.5, borderColor: INK, marginTop: 1, marginBottom: 1 },
   voucherWord: { color: '#2a1650', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.5 },
   voucherName: { color: '#2a1650', fontFamily: FONT.black, fontSize: 15, lineHeight: 19 },
   voucherText: { color: '#2a1650', fontFamily: FONT.heavy, fontSize: 11.5, lineHeight: 15, textAlign: 'center' },
@@ -542,10 +547,12 @@ const styles = StyleSheet.create({
   voucherNoneText: { color: C.dim, fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
   // an object pack: a foil packet, its own shape and colours
   packCard: { overflow: 'hidden' },
-  packTear: { position: 'absolute', top: 6, left: 0, right: 0, height: 4, borderTopWidth: 4, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.8)' },
-  packWord: { textAlign: 'center', color: '#2a1650', fontFamily: FONT.black, fontSize: 11, letterSpacing: 1.5, marginTop: 4 },
-  packCount: { color: '#2a1650', fontFamily: FONT.black, fontSize: 32, lineHeight: 36 },
-  packLine: { color: '#2a1650', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15 },
+  packShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 118 },
+  // (its name on a dark band along the top, whatever the print behind it)
+  packTop: { alignSelf: 'stretch', marginHorizontal: -10, marginTop: -10, paddingTop: 5, paddingBottom: 4, backgroundColor: 'rgba(16,8,34,0.82)' },
+  packWord: { textAlign: 'center', color: '#fff', fontFamily: FONT.black, fontSize: 11, lineHeight: 14, letterSpacing: 1.2 },
+  packCount: { color: '#fff', fontFamily: FONT.black, fontSize: 24, lineHeight: 26, textShadowColor: INK, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  packLine: { color: '#fff', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15, marginBottom: 6 },
 
   // your clout and Refresh, then on to the gift full width at the very bottom (as Week view's start button)
   foot: { gap: 12, paddingHorizontal: 18, paddingTop: 8 },

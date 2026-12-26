@@ -14,7 +14,9 @@ import { ads } from '../ads/AdService';
 import { weatherFor } from '../components/BedroomScene';
 import { rngFor } from '../game/rng';
 import { BedroomStage, StagePhase } from '../components/BedroomStage';
+import { roomOf } from '../components/scenes/RoomScene';
 import { BOSS_MAP, bossText } from '../game/bosses';
+import { characterOf } from '../game/characters';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { Hud, hudBottom } from '../components/Hud';
@@ -698,7 +700,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     // (a finger held anywhere on the screen slows the scoring moment down; the touch still goes where it was going)
     <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={() => holdScoring(true)} onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)} onTouchCancel={() => holdScoring(false)} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? { ...BOSS_MAP[night.boss], description: bossText(night.boss, night.banned) } : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} room={roomOf(characterOf(save).id)} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? { ...BOSS_MAP[night.boss], description: bossText(night.boss, night.banned) } : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}

@@ -9,7 +9,7 @@ import { BossId, TypeId } from '../game/types';
 import { FRIEND_MAP } from '../game/friends';
 import { FONT } from './AnimeText';
 import { RichText } from './Chips';
-import { IconText } from './Icons';
+import { BossPic } from './BossPic';
 import { ItemPic } from './ItemPic';
 import { S } from './Sticker';
 
@@ -65,7 +65,7 @@ export function BossTip({ id, note, banned, children }: { id: BossId; note: stri
     <Tip
       pic={
         <View style={[st.boss, { backgroundColor: BOSS_COLOR[boss.tier] }]}>
-          <IconText style={st.bossIcon}>{boss.icon}</IconText>
+          <BossPic id={id} size={TIP_PIC - 4} />
         </View>
       }
       title={boss.name}
@@ -88,5 +88,4 @@ const st = StyleSheet.create({
   lines: { gap: 6 },
   note: { fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16 },
   boss: { width: TIP_PIC, height: TIP_PIC, borderRadius: TIP_PIC / 2, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  bossIcon: { fontSize: 24 },
 });

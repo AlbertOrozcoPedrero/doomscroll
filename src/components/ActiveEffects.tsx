@@ -5,7 +5,8 @@ import { stickerSm } from './Sticker';
 import { FONT } from './AnimeText';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
-import { Icon, IconText } from './Icons';
+import { BossPic } from './BossPic';
+import { Icon } from './Icons';
 import { BOSS_MAP, bossText } from '../game/bosses';
 import { describeBuff } from '../game/run';
 import { TYPES } from '../game/content';
@@ -50,7 +51,6 @@ const BANNER_COLOR = 'rgb(98,72,214)';
 const styles = StyleSheet.create({
   // (room above and to the right for a count badge, which sits over the button's corner: the post's effects area clips)
   buttons: { alignItems: 'flex-start', gap: 14, paddingTop: 8, paddingRight: 10 },
-  bossFace: { fontSize: 17 },
   button: { alignSelf: 'flex-start', width: 34, height: 34, borderRadius: 17, ...stickerSm },
   buttonInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   count: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
@@ -73,7 +73,7 @@ export function ActiveTile({ night }: { night: NightState }) {
   return (
     <View style={styles.buttons}>
       {boss && (
-        <RoundTip color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<IconText style={styles.bossFace}>{boss.icon}</IconText>}>
+        <RoundTip color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<BossPic id={boss.id} size={30} />}>
           <BossTip id={boss.id} banned={night.banned} note={boss.tier === 'minor' ? 'Saturday boss' : 'Boss'} />
         </RoundTip>
       )}

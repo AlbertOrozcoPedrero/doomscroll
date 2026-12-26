@@ -9,7 +9,8 @@ import { FEED_ICON, FeedSheet } from '../components/DeckCards';
 import { RichText } from '../components/Chips';
 import { S, sticker } from '../components/Sticker';
 import { C, GradientButton } from '../components/FriendShop';
-import { Brain, Clout, Icon, IconText } from '../components/Icons';
+import { BossPic } from '../components/BossPic';
+import { Brain, Clout, Icon } from '../components/Icons';
 import { Anchor, Popover, tapAnchor, ViewRef } from '../components/Popover';
 import { BossTip } from '../components/Tip';
 import { GIRL_ART } from '../components/postArt.generated';
@@ -55,7 +56,9 @@ function WeekMemory({ save, liked }: { save: SaveData; liked: boolean }) {
   );
 }
 
-/** One weekend boss on one line: its icon in a ring of its tier colour and its name. Tap it: what it does (a tooltip). */
+/** its picture, inside its ring */
+const BOSS_PIC = 30;
+/** One weekend boss on one line: its picture in a ring of its tier colour and its name. Tap it: what it does (a tooltip). */
 function BossChip({ id, tonight, onTip }: { id: BossId; tonight: boolean; onTip: (id: BossId, a: Anchor) => void }) {
   const boss = BOSS_MAP[id];
   const color = BOSS_TIER_COLOR[boss.tier];
@@ -69,7 +72,7 @@ function BossChip({ id, tonight, onTip }: { id: BossId; tonight: boolean; onTip:
       accessibilityLabel={`${boss.name}: what it does`}
     >
       <View pointerEvents="none" style={[styles.bossRing, { borderColor: color }]}>
-        <IconText style={styles.bossIcon}>{boss.icon}</IconText>
+        <BossPic id={id} size={BOSS_PIC} />
       </View>
       <Text style={styles.bossName} numberOfLines={1}>
         {boss.name}
@@ -383,8 +386,7 @@ const styles = StyleSheet.create({
   // the bosses, Skip and Your feed: four buttons of one size, two by two
   cell: { flex: 1, height: 56, minHeight: 56, maxHeight: 56, overflow: 'hidden', ...sticker, borderRadius: 16, backgroundColor: S.dark, paddingHorizontal: 8 },
   boss: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bossRing: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  bossIcon: { fontSize: 14 },
+  bossRing: { width: BOSS_PIC + 4, height: BOSS_PIC + 4, borderRadius: BOSS_PIC / 2 + 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   bossName: { flex: 1, color: '#fff', fontFamily: FONT.heavy, fontSize: 13 },
   pay: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   payText: { color: C.gold, fontFamily: FONT.heavy, fontSize: 12 },

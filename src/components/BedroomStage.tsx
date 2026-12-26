@@ -3,11 +3,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { RichText } from './Chips';
-import { Glyph, Icon } from './Icons';
+import { Icon } from './Icons';
+import { BossPic } from './BossPic';
 import { BOSS_TIER_COLOR } from '../game/bosses';
 import type { BossDef } from '../game/bosses';
 import { sceneToScreen, TimeOfDay, Weather } from './BedroomScene';
 import { LocationScene, PHONE_RESTS } from './scenes/LocationScene';
+import { roomPhoneRest } from './scenes/RoomScene';
 import { forever, NATIVE } from './scenes/forever';
 import type { LocationId } from '../game/locations';
 import { Eyelids } from './SleepEffects';
@@ -35,6 +37,8 @@ interface Props {
   boss?: BossDef | null;
   /** Where the run happens (the scene around the phone). Default: the bed */
   location?: LocationId;
+  /** Whose bedroom it is tonight (RoomScene.tsx roomOf) */
+  room?: string | null;
   /** Looking around mid-night: the phone drops to a bottom corner (the side you swiped to) and you see the place */
   peek?: 'left' | 'right' | null;
   /** A location event running (its animation plays in the scene) */
@@ -55,7 +59,7 @@ const SLEEVE = '#3c4a8f';
  * reaches for it and brings it to your face, then it zooms until its screen
  * fills the real one. Outros play the same move in reverse.
  */
-export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, splash = true, weather, time = 'night', boss, location = 'bed', peek = null, event = null, eventResult = null }: Props) {
+export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroDone, children, splash = true, weather, time = 'night', boss, location = 'bed', room = null, peek = null, event = null, eventResult = null }: Props) {
   const morning = time === 'morning';
   const startsInRoom = phase === 'intro';
   const zoom = useRef(new Animated.Value(startsInRoom ? 0 : 2)).current; // 0 nightstand · 1 in hand · 2 full screen
@@ -69,14 +73,18 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const doneRef = useRef(false);
 
   const PHONE_REST = PHONE_RESTS[location];
-  const rest = sceneToScreen(W, H, PHONE_REST.x, PHONE_REST.y);
-  const s0 = (50 * rest.s) / W;
+  const inScene = sceneToScreen(W, H, PHONE_REST.x, PHONE_REST.y);
+  // (in a room's picture it lies flat on the bedside table, seen from the pillow: smaller, and squashed until it's picked up)
+  const onTable = location === 'bed' && !!room && !morning;
+  const rest = onTable ? { ...inScene, ...roomPhoneRest(room, W, H) } : inScene;
+  const s0 = ((onTable ? 40 : 50) * rest.s) / W;
   const x1 = W * 0.5;
   const y1 = H * 0.6;
 
   const tx = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: [rest.x - W / 2, x1 - W / 2, 0] });
   const ty = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: [rest.y - H / 2, y1 - H / 2, 0] });
   const rot = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: ['-24deg', '-5deg', '0deg'] });
+  const flat = zoom.interpolate({ inputRange: [0, 0.6, 2], outputRange: [onTable ? 0.5 : 1, 1, 1] });
   const scale = zoom.interpolate({ inputRange: [0, 1, 2], outputRange: [s0, 0.5, 1] });
   const handX = reach.interpolate({ inputRange: [0, 1], outputRange: [W * 1.4, 0] });
   const handY = reach.interpolate({ inputRange: [0, 1], outputRange: [H * 1.1, 0] });
@@ -190,14 +198,14 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   return (
     <View style={{ width: W, height: H, backgroundColor: '#000', overflow: 'hidden' }}>
       {/* animated only while the place is visible (not while you're scrolling) */}
-      <LocationScene location={location} width={W} height={H} weather={weather ?? 'clear'} time={time} animate={phase !== 'playing' || !!peek} event={event} eventResult={eventResult} />
+      <LocationScene location={location} room={room} width={W} height={H} weather={weather ?? 'clear'} time={time} animate={phase !== 'playing' || !!peek} event={event} eventResult={eventResult} />
 
       {/* The phone (and the hand holding it); lowered to a corner while looking around */}
       <Animated.View style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, transform: [{ translateX: lookX }, { translateY: lookY }, { rotate: lookRot }, { scale: lookScale }] }}>
       <Animated.View
         style={[
           { position: 'absolute', left: 0, top: 0, width: W, height: H },
-          { transform: [{ translateX: tx }, { translateY: ty }, { rotate: rot }, { scale }] },
+          { transform: [{ translateX: tx }, { translateY: ty }, { scaleY: flat }, { rotate: rot }, { scale }] },
         ]}
       >
         {/* Sleeve + palm behind the phone */}
@@ -299,7 +307,7 @@ function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number
       <View style={{ width: size * 1.5, height: size * 1.5, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size, backgroundColor: color, opacity: glow, transform: [{ scale: 0.85 }] }]} />
         <Animated.View style={[styles.bossCard, { width: size, height: size, borderRadius: size * 0.24, borderColor: color, opacity: iconOp, transform: [{ scale: iconIn }] }]}>
-          <Glyph emoji={boss.icon} size={size * 0.5} mono />
+          <BossPic id={boss.id} size={size - 6} radius={0} />
         </Animated.View>
       </View>
       <Animated.Text style={[styles.bossName, rise(0.45)]}>{boss.name}</Animated.Text>
