@@ -1,5 +1,5 @@
 /**
- * An open object pack (objectPack.ts), full screen: the packet on top (how many objects you can still use: 1/3,
+ * An open object pack (objectPack.ts), full screen: your bar on top, where it is in the shop, then the packet (how many objects you can still use: 1/3,
  * 1/5, 2/5) with Skip, the pack's objects in a row, the posts it drew from your feed below, and Use.
  *
  * Pick an object and posts in any order. Tap an object: it's picked (the others shrink and dim) and a tooltip says
@@ -11,8 +11,9 @@
  * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. The pack
  * never closes by itself: with no pick left, Use says Done. Skip always closes it.
  *
- * Your bar (LoadoutBar) shows under the packet: tap one of your own objects for its tooltip and "Use on this
- * post" / "Use on these N posts" (the same limits): it spends itself, not the pack's picks.
+ * Your bar (ShopBar): tap one of your own objects for its tooltip and "Use on this post" / "Use on these N posts"
+ * (the same limits), or drag it onto Use: it spends itself, not the pack's picks. Friends and objects can be sold here
+ * too (drag onto Sell). An Algorithm pack has no posts: dragging shows only Sell.
  *
  * Some objects take no posts (a level, clout, a friend, or the whole pack): Use is on as soon as one is picked, and the line
  * under the title says what came of it. An Algorithm pack has no posts: your kinds of hand and their levels are there instead.
@@ -25,7 +26,7 @@
 import { FONT } from './AnimeText';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
+import type { SkImage } from '@shopify/react-native-skia';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TYPE_MAP } from '../game/content';
@@ -35,13 +36,12 @@ import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind,
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { useResult } from '../game/objectUse';
 import { HAND_IDS, HAND_NAMES, HandId, withHandLevels } from '../game/hands';
-import { LoadoutBar } from './LoadoutBar';
-import { RevealLayer, RevealMode, revealFor } from './RevealLayer';
+import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { ItemTip } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
 import { RARITY, SCORE_BLUE, SCORE_RED } from '../theme';
-import { C, GRADIENT } from './FriendShop';
+import { C, GRADIENT, ShopBar } from './FriendShop';
 import { ItemPic } from './ItemPic';
 import { PICS } from './postArt.generated';
 import { girlPic } from '../game/characters';
@@ -50,7 +50,9 @@ import { hashtag } from './PostLook';
 
 const PAD = 16;
 const GAP = 8;
+/** a post's height (less on a short phone: `postH`), and everything else on the screen but its objects and posts */
 const POST_H = 150;
+const REST_H = 323;
 const PINK = '#ff3d7f';
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
@@ -61,9 +63,10 @@ const REVEAL_MS = 750;
 
 /** A post drawn from your feed, as the feed shows it (small). `reveal`: its old look going away over it; `popSeal`:
  *  its hashtag pops on (after `popSeal` ms) */
-function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, popSeal, onPress }: {
+function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, reveal, popSeal, onPress }: {
   card: DeckCard;
   width: number;
+  height: number;
   on: boolean;
   dim: boolean;
   selectable: boolean;
@@ -82,14 +85,14 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
       onPress={onPress}
       disabled={!selectable}
       // not picked while others are: smaller and dimmer (the picked ones stay as they are)
-      style={[styles.post, { width }, dim && styles.postDim]}
+      style={[styles.post, { width, height }, dim && styles.postDim]}
       testID={`pack-post-${card.id}`}
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
     >
       {!empty && (
         <View ref={faceRef} collapsable={false} style={[StyleSheet.absoluteFill, styles.postClip]}>
-          <PostFace card={card} width={width} height={POST_H} radius={12} stroke={card.rarity === 'viral' ? 7 : 6} iconSize={22} popSeal={popSeal} testID={`pack-post-${card.id}`} />
+          <PostFace card={card} width={width} height={height} radius={12} stroke={card.rarity === 'viral' ? 7 : 6} iconSize={22} popSeal={popSeal} testID={`pack-post-${card.id}`} />
         </View>
       )}
       {reveal && (
@@ -97,7 +100,7 @@ function PackPost({ card, width, on, dim, selectable, empty, faceRef, reveal, po
           image={reveal.image}
           mode={reveal.mode}
           width={width}
-          height={POST_H}
+          height={height}
           delay={reveal.delay}
           duration={REVEAL_MS}
           onDone={reveal.onDone}
@@ -131,12 +134,14 @@ interface Props {
   onUseOwned?: (index: number, postIds: string[]) => void;
   onMoveFriend?: (from: number, to: number) => void;
   onMoveObject?: (from: number, to: number) => void;
+  onSellFriend?: (index: number) => void;
+  onSellObject?: (index: number) => void;
   onClose: () => void;
 }
 
-export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFriend, onMoveObject, onClose }: Props) {
+export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFriend, onMoveObject, onSellFriend, onSellObject, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const { width: W } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   const b = runBalance(save);
   const pack = save.objectPack!;
   const size = packSize(pack.size, b);
@@ -187,6 +192,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const cardW = (W - PAD * 2 - GAP * (n - 1)) / n;
   const cardH = big ? 124 : 96;
   const postW = (W - PAD * 2 - GAP * 2) / 3;
+  const rows = Math.max(1, Math.ceil(posts.length / 3));
+  const postH = Math.max(90, Math.min(POST_H, (H - insets.top - insets.bottom - REST_H - cardH) / rows));
 
   // the pack opening: its objects slide in from the right, one after another, then its posts fly up from the
   // bottom, in order (0 → 1 each)
@@ -247,7 +254,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     }
     // hold the grid as it is while the snapshots are taken
     setAnim({ ids: order, before, deleted, mode, images: {} });
-    const shots = await Promise.all(order.map((id) => makeImageFromView(faceRef(id) as never).catch(() => null)));
+    const shots = await Promise.all(order.map((id) => snapshot(faceRef(id))));
     const images: Record<string, SkImage> = {};
     order.forEach((id, k) => {
       if (shots[k]) images[id] = shots[k]!;
@@ -299,7 +306,21 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
 
   return (
-    <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingTop: insets.top + 14, paddingBottom: insets.bottom + 16 }]} testID="object-pack">
+    <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
+      {/* your bar, exactly where it is in the shop */}
+      <View style={styles.bar}>
+        <ShopBar
+          save={save}
+          onSell={onSellFriend}
+          onSellObject={onSellObject}
+          onMoveFriend={onMoveFriend}
+          onMoveObject={onMoveObject}
+          objectWhy={(_id, i) => (busy ? 'Wait for it' : applyOwnedWhy(save, i, sel))}
+          onUseObject={useOwned}
+          useLabel={sel.length > 1 ? `Use on these ${sel.length} posts` : 'Use on this post'}
+          dragUse={!hands}
+        />
+      </View>
       {/* the packet: how many objects you can still use */}
       <View style={styles.head}>
         <LinearGradient colors={kind.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.packet}>
@@ -316,20 +337,6 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           <Text style={styles.skipText}>Skip</Text>
         </Pressable>
       </View>
-
-      {/* your bar, as everywhere: tap one of your objects to use it on the posts picked (the pack's picks stay) */}
-      <LoadoutBar
-        friends={save.friends}
-        grown={save.grown}
-        objects={save.objects ?? []}
-        friendSlots={b.friends.slots}
-        objectSlots={b.objects.slots}
-        onMoveFriend={onMoveFriend}
-        onMoveObject={onMoveObject}
-        objectWhy={(_id, i) => (busy ? 'Wait for it' : applyOwnedWhy(save, i, sel))}
-        onUseObject={useOwned}
-        useLabel={sel.length > 1 ? `Use on these ${sel.length} posts` : 'Use on this post'}
-      />
 
       {/* the objects */}
       <View style={[styles.objRow, { height: cardH + 6 }]}>
@@ -379,6 +386,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           <PackPost
             card={c}
             width={postW}
+            height={postH}
             on={sel.includes(c.id)}
             dim={sel.length > 0 && !sel.includes(c.id)}
             selectable={!done && !busy}
@@ -410,6 +418,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: PAD, gap: 14 },
+  // (the bar brings its own margins)
+  bar: { marginHorizontal: -PAD, marginBottom: -12, zIndex: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   packet: { width: 44, height: 58, borderRadius: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
   packetWord: { color: '#2a1650', fontSize: 9, fontFamily: FONT.black, letterSpacing: 0.5 },
@@ -435,7 +445,7 @@ const styles = StyleSheet.create({
   levelNum: { minWidth: 46, borderRadius: 8, paddingVertical: 4, color: '#fff', fontFamily: FONT.black, fontSize: 14, textAlign: 'center', overflow: 'hidden' },
   section: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  post: { height: POST_H, borderRadius: 12 },
+  post: { borderRadius: 12 },
   postDim: { opacity: 0.45, transform: [{ scale: 0.9 }] },
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
   postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },

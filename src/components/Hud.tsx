@@ -42,12 +42,14 @@ interface Props {
   /** why an object can't be used on the post on screen (null = it can) */
   objectWhy?: (id: string) => string | null;
   onUseObject?: (index: number) => void;
+  /** what an object sells for (dragged onto Sell: the run's save sells it) */
+  objectSellValue?: (id: string) => number;
   /** your clout (held since the shop); what the night has paid so far shows next to it */
   clout?: number;
   night: NightState;
-  /** posts you can still scroll past; `forced`: Rage bait (posts you can't skip) or Your ex (posts you must like), and how many */
   /** a boss has switched off this many friends, from the end of the bar */
   friendsOff?: number;
+  /** posts you can still scroll past; `forced`: Rage bait (posts you can't skip) or Your ex (posts you must like), and how many */
   skips?: { left: number; forced?: { by: 'ragebait' | 'ex'; n: number } };
   topInset: number;
   /** the HUD's real height (status bar, sleep bar, title): posts start below it */
@@ -69,8 +71,9 @@ export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClou
 /** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
+const sellInRun = (i: number) => useRunStore.getState().sellObject(i);
 
-export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -138,9 +141,9 @@ export function Hud({ night, skips, friends, grown, onMoveFriend = moveInRun, ob
       </View>
 
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
-          does (an object: Use on this post); drag one to move it */}
+          does (an object: Use on this post); drag one to move it, an object also onto Sell or Use */}
       <View style={styles.loadout} pointerEvents="box-none" ref={loadoutRef} collapsable={false}>
-        <LoadoutBar friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} />
+        <LoadoutBar friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} onSellObject={sellInRun} objectSellValue={objectSellValue} />
       </View>
 
     </View>

@@ -94,6 +94,8 @@ export function HomeScreen({ save, onStart }: Props) {
         onUseOwned={(i, ids) => run().applyOwnedObject(i, ids)}
         onMoveFriend={(from, to) => run().apply((s) => moveFriend(s, from, to))}
         onMoveObject={(from, to) => run().apply((s) => moveObject(s, from, to))}
+        onSellFriend={(i) => run().sellFriend(i)}
+        onSellObject={(i) => run().sellObject(i)}
         onClose={() => run().closeObjectPack()}
       />
     );

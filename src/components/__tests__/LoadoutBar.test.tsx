@@ -1,6 +1,6 @@
 /** Your bar (shop and night): friends then objects in one line; tap for what it does, drag to sort, drag down to sell. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { dragTarget, isSellDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
+import { dragTarget, isZoneDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
 import { useFriendPulse } from '../../state/friendPulse';
 import { dragBy as drag } from '../../../test/gestures';
 
@@ -56,15 +56,16 @@ it('at night an object\'s tooltip has Use (it hands its index back), or why it c
   expect(screen.queryByTestId('use-object-0')).toBeNull();
 });
 
-it('dragging: one slot per item, clamped to its group; down past the bar is a sell', () => {
+it('dragging: one slot per item, clamped to its group; over the zone under the bar is a sell', () => {
   expect(dragTarget(0, 0, 4)).toBe(0);
   expect(dragTarget(0, 30, 4)).toBe(1); // past half a slot
   expect(dragTarget(0, 20, 4)).toBe(0);
   expect(dragTarget(1, 200, 4)).toBe(3);
   expect(dragTarget(2, -500, 4)).toBe(0);
   expect(moved(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd']);
-  expect(isSellDrop(60)).toBe(true);
-  expect(isSellDrop(10)).toBe(false);
+  expect(isZoneDrop(60)).toBe(true);
+  expect(isZoneDrop(10)).toBe(false);
+  expect(isZoneDrop(300)).toBe(false); // past the zone
 });
 
 it('drag one sideways: the new order; drag it down: sold (only where selling is allowed)', async () => {
@@ -82,6 +83,19 @@ it('drag one sideways: the new order; drag it down: sold (only where selling is 
   onMoveFriend.mockClear();
   await drag(screen.getByTestId('friend-pets.seen.4'), 0, 80);
   expect(onMoveFriend).not.toHaveBeenCalled();
+});
+
+it('an object where it can be used: Sell on the left half, Use on the right; one that can\'t be used stays', async () => {
+  const onSell = jest.fn();
+  const onUse = jest.fn();
+  await render(<LoadoutBar friends={['pets.seen.4']} objects={['make.viral', 'make.duet']} onSellObject={onSell} onUseObject={onUse} objectWhy={(id) => (id === 'make.duet' ? 'Not on this post' : null)} />);
+  await drag(screen.getByTestId('object-0'), 0, 80);
+  expect(onUse).toHaveBeenCalledWith(0);
+  await drag(screen.getByTestId('object-1'), 0, 80);
+  expect(onUse).toHaveBeenCalledTimes(1);
+  expect(onSell).not.toHaveBeenCalled();
+  await drag(screen.getByTestId('object-0'), -200, 80);
+  expect(onSell).toHaveBeenCalledWith(0);
 });
 
 it('a friend firing bumps its pulse (the avatar bounces and glows)', async () => {

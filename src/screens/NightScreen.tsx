@@ -38,10 +38,10 @@ import { useRunStore } from '../state/runStore';
 import { colors } from '../theme';
 import { LookAround } from '../components/LookAround';
 import { locationOf } from '../game/locations';
-import { makeImageFromView, SkImage } from '@shopify/react-native-skia';
-import { RevealLayer, RevealMode, revealFor } from '../components/RevealLayer';
+import type { SkImage } from '@shopify/react-native-skia';
+import { RevealLayer, RevealMode, revealFor, snapshot } from '../components/RevealLayer';
 import type { ViewRef } from '../components/Popover';
-import { OBJECT_MAP } from '../game/objects';
+import { OBJECT_MAP, objectSellValue } from '../game/objects';
 import { runUseWhy } from '../game/objectUse';
 import { GradientButton } from '../components/FriendShop';
 import { cashOutCue } from '../game/voiceCues';
@@ -581,7 +581,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const applyObjectNow = async (i: number) => {
     const o = OBJECT_MAP[(save.objects ?? [])[i]];
     const mode = o && o.gives.kind !== 'delete' ? revealFor(o.gives.kind) : null;
-    const image = REVEAL && mode && !objectWhys[o.id] ? await makeImageFromView(postFace as never).catch(() => null) : null;
+    const image = REVEAL && mode && !objectWhys[o.id] ? await snapshot(postFace) : null;
     // the snapshot goes on top first (it looks the same as now), then the change happens under it
     if (image && mode) setReveal({ image, mode, key: ++revealKey.current });
     if (!A().applyObject(i)) setReveal(null);
@@ -667,6 +667,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
             friendsOff={friendsOff(ctx, night)}
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={(i) => void applyObjectNow(i)}
+            objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], ctx.b)}
             clout={save.clout}
             topInset={insets.top}
             earnedRef={earnedRef}

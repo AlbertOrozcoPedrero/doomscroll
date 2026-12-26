@@ -2,7 +2,7 @@
  * The shop's stage 1: a social app's discover screen, in dark mode (later: the phone's light / dark setting).
  *
  *  - top: your bar (LoadoutBar, the same as at night): the friends you follow and your objects, in one line. Tap one:
- *    what it does. Drag one sideways to sort; drag it down off the bar to unfollow / sell it for half its price
+ *    what it does. Drag one sideways to sort; drag it onto Sell, under the bar, to sell it for half its price
  *  - "Suggested for you" (Balatro's two card slots): two cards, each a friend (a big face, its border its rarity colour,
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a gold ticket: an
@@ -13,7 +13,7 @@
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
  */
-import { useRef, useState } from 'react';
+import { ComponentProps, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,6 +60,9 @@ export const GRADIENT = ['#ff3d7f', '#a855f7'] as const;
 
 const CARD_W = 148;
 const CARD_H = 186;
+/** the space over and under a row of cards */
+const ROW_TOP = 4;
+const ROW_BOTTOM = 9;
 /** the face: as big as the card allows now that what it does is in the tooltip */
 const AVATAR = 102;
 
@@ -188,6 +191,33 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   );
 }
 
+/** Your bar at the top of the shop and of an open pack, in the same place in both: tap one for what it does, drag to sort or to sell */
+export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'onUseObject' | 'useLabel' | 'dragUse'>) {
+  const insets = useSafeAreaInsets();
+  const b = runBalance(save);
+  const objects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
+  return (
+    <View style={[styles.barWrap, { paddingTop: insets.top + 12 }]} testID="friend-shop-bar">
+      <View style={styles.barLabels}>
+        <Text style={styles.label}>Following {save.friends.filter((id) => FRIEND_MAP[id]).length}/{b.friends.slots}</Text>
+        <Text style={styles.label}>Objects {objects.length}/{b.objects.slots}</Text>
+      </View>
+      <LoadoutBar
+        friends={save.friends}
+        grown={save.grown}
+        objects={objects}
+        friendSlots={b.friends.slots}
+        objectSlots={b.objects.slots}
+        onSellFriend={onSell}
+        onSellObject={onSellObject}
+        friendSellValue={(id) => friendSellValue(FRIEND_MAP[id], b)}
+        objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], b)}
+        {...bar}
+      />
+    </View>
+  );
+}
+
 interface Props {
   save: SaveData;
   onAdd: (offerId: string) => void;
@@ -208,7 +238,6 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   // the two suggestions, friends and objects mixed; what you bought leaves the row, as opened packs do
   const offers = suggestions(save.shop);
   const packOffers = (save.shop?.objectPacks ?? []).filter((o) => !o.sold);
-  const myObjects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
   // a ring (friend i) or a square (object i) you tapped in the bar: Unfollow / Sell
   const [objTip, setObjTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const tipObject = objTip ? OBJECT_MAP[save.shop?.objects?.find((o) => o.id === objTip.id && !o.sold)?.object ?? ''] : null;
@@ -217,33 +246,13 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const tipFriend = tip ? FRIEND_MAP[save.shop?.friends?.find((o) => o.id === tip.id && !o.sold)?.friend ?? ''] : null;
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
-  const following = save.friends.filter((id) => FRIEND_MAP[id]).length;
   const girl = giftGirl(save);
   const unread = giftUnread(save);
 
   return (
     <View style={{ flex: 1 }} testID="friend-shop">
       <Backdrop />
-      {/* your bar, as on every screen (LoadoutBar), at the top: tap one for what it does, drag to sort, drag down to sell */}
-      <View style={[styles.barWrap, { paddingTop: insets.top + 12 }]} testID="friend-shop-bar">
-        <View style={styles.barLabels}>
-          <Text style={styles.label}>Following {following}/{b.friends.slots}</Text>
-          <Text style={styles.label}>Objects {myObjects.length}/{b.objects.slots}</Text>
-        </View>
-        <LoadoutBar
-          friends={save.friends}
-          grown={save.grown}
-          objects={myObjects}
-          friendSlots={b.friends.slots}
-          objectSlots={b.objects.slots}
-          onMoveFriend={onMoveFriend}
-          onMoveObject={onMoveObject}
-          onSellFriend={onSell}
-          onSellObject={onSellObject}
-          friendSellValue={(id) => friendSellValue(FRIEND_MAP[id], b)}
-          objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], b)}
-        />
-      </View>
+      <ShopBar save={save} onSell={onSell} onSellObject={onSellObject} onMoveFriend={onMoveFriend} onMoveObject={onMoveObject} />
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
         {/* two cards, each a friend or an object */}
@@ -264,8 +273,6 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             )}
           </ScrollView>
         )}
-        {save.friends.length >= b.friends.slots && <Text style={styles.hint}>Following {b.friends.slots}: drag a face down off the bar to unfollow</Text>}
-        {myObjects.length >= b.objects.slots && <Text style={styles.hint}>Objects full: drag a square down off the bar to sell</Text>}
 
         {/* the week's voucher and two packs, in one row */}
         <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Amazin' offer</OutlinedText>
@@ -336,17 +343,16 @@ const styles = StyleSheet.create({
 
   section: { alignSelf: 'flex-start', paddingHorizontal: 18, paddingTop: 7, paddingBottom: 4 },
   sectionText: { color: C.text, fontSize: 19, lineHeight: 26 },
-  empty: { height: CARD_H, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  empty: { height: CARD_H + ROW_TOP + ROW_BOTTOM, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   none: { color: C.dim, fontSize: 14, textAlign: 'center' },
   // (room for the cards' ring and shadow, which a scroll view cuts off)
-  row: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 9, gap: 15 },
+  row: { paddingHorizontal: 20, paddingTop: ROW_TOP, paddingBottom: ROW_BOTTOM, gap: 15 },
   centred: { flexGrow: 1, justifyContent: 'center' },
   card: { width: CARD_W, height: CARD_H, ...sticker, backgroundColor: S.dark, borderRadius: 19, alignItems: 'center', paddingHorizontal: 10, paddingTop: 10, paddingBottom: 8 },
   avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2c2645', marginBottom: 8 },
   handle: { color: C.text, fontFamily: FONT.heavy, fontSize: 13, marginBottom: 2 },
   cardBtn: { alignSelf: 'stretch', marginBottom: 2 },
   cardBtnText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 14 },
-  hint: { color: C.gold, fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16, paddingHorizontal: 18, paddingTop: 4 },
 
   // the objects row: a light shop look (the game's colours, no stars or delivery)
   objCard: { backgroundColor: '#fff' },

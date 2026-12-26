@@ -11,9 +11,9 @@
  * The object packs (ObjectPackScreen) and the night (NightScreen) use it. `delay` starts it later (posts go one
  * after another); `onDone` when it's all gone. No animation in tests (Skia draws nothing there).
  */
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { Canvas, Fill, ImageShader, Shader, Skia, SkImage } from '@shopify/react-native-skia';
+import { ReactNode, RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Canvas, Fill, ImageShader, makeImageFromView, Shader, Skia, SkImage } from '@shopify/react-native-skia';
 import type { ObjectGives } from '../game/objects';
 
 export type RevealMode = 'burn' | 'wipe' | 'frame';
@@ -89,6 +89,9 @@ half4 main(float2 xy) {
 }`;
 
 let effect: ReturnType<typeof Skia.RuntimeEffect.Make> | undefined;
+/** How a view looks now, for its new look to be revealed under (null when it can't be had, as on the web: the change shows at once) */
+export const snapshot = (view: RefObject<unknown>): Promise<SkImage | null> => (Platform.OS === 'web' ? Promise.resolve(null) : makeImageFromView(view as never).catch(() => null));
+
 export const revealEffect = () => (effect ??= Skia.RuntimeEffect.Make(SKSL));
 
 /** 0 → 1 over `duration` ms, after `delay` ms (~60 fps) */

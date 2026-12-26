@@ -1,12 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { IconText } from '../components/Icons';
 import { GameLogo } from '../components/GameLogo';
 import { EventsScreen } from './EventsScreen';
 import { nightTarget } from '../game/engine';
 import { runBalance } from '../game/locations';
 import { useEffect, useState } from 'react';
 import { preloadRoster } from '../components/Pic';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { MenuWall } from '../components/MenuWall';
@@ -16,7 +15,6 @@ import { NewRunScreen } from './NewRunScreen';
 import { characterOf } from '../game/characters';
 import { MinigamesScreen } from './MinigamesScreen';
 import { SettingsScreen } from './SettingsScreen';
-import { FONT } from '../components/AnimeText';
 import { MenuStickers } from '../components/MenuStickers';
 import { StickerButton } from '../components/Sticker';
 import { totalNights, weekOf } from '../game/run';
@@ -69,7 +67,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
       <MenuWall paused={picking || events || games || collection || gallery || settings} />
       <View style={[styles.logoWrap, holding && { zIndex: 1 }]}>
         <GameLogo size={46} layout="stacked" />
-        <Text style={styles.tagline}>scroll · like · stay awake</Text>
         <MenuStickers feed={save.feed ?? 'girls'} onHold={setHolding} />
       </View>
 
@@ -86,9 +83,6 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
           <StickerButton kind="dark" size="s" icon="gear" label="Settings" onPress={() => setSettings(true)} style={{ flex: 1 }} testID="menu-settings" />
         </View>
         {/* hidden for now (the screen is still here): Events (EventsScreen; a practice night comes back to it) */}
-        <IconText style={styles.best}>
-          Best run: {save.meta.bestDay} nights · best night 🧠 {save.meta.bestNight}
-        </IconText>
       </View>
 
       {settings && <SettingsScreen save={save} canAbandon={canContinue} onAbandon={() => setAbandonAsk(true)} onBack={() => setSettings(false)} />}
@@ -150,14 +144,9 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
   );
 }
 
-// text that sits on the moving wall (logo, tagline, best run) gets a soft shadow so it reads on any card
-const readable = { textShadowColor: 'rgba(10,6,30,0.75)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 } as const;
-
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 20, justifyContent: 'space-between' },
   logoWrap: { alignItems: 'center', marginTop: 8, gap: 4 },
-  tagline: { color: '#fff', fontFamily: FONT.heavy, letterSpacing: 2, fontSize: 13, ...readable },
   buttons: { gap: 15 },
   pair: { flexDirection: 'row', gap: 13 },
-  best: { color: '#fff', fontFamily: FONT.heavy, textAlign: 'center', fontSize: 12, ...readable },
 });

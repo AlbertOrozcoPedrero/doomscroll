@@ -7,7 +7,9 @@
  *            anywhere else, or wait, to close it; tapping another item opens that one's instead.
  *   drag     slide one sideways to move it within its group; the others make room; letting go saves the new order.
  *            Bar order is the order friends fire in (left to right).
- *   sell     where selling is allowed (the shop), drag one down off the bar: "Sell +N" shows, letting go sells it
+ *   drop     dragging one shows what you can do with it in drop zones under the bar, a little see-through until the
+ *            item is over them: "Sell" and what it pays, and for an object where it can be used (at night, or in a pack with posts of
+ *            your feed) "Use", each half of the line (it doesn't light up when it can't be used now)
  *   fires    when a friend fires in a hand's scoring, its avatar bounces and glows (state/friendPulse)
  */
 import { FONT } from './AnimeText';
@@ -16,10 +18,12 @@ import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, 
 import { BASE } from '../game/balance';
 import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
+import { SCORE_BLUE } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
+import { Clout } from './Icons';
 import { ItemPic } from './ItemPic';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
-import { StickerButton } from './Sticker';
+import { sticker, StickerButton } from './Sticker';
 import { ItemTip } from './Tip';
 
 export const MAX_FRIENDS = BASE.friends.slots;
@@ -28,8 +32,12 @@ const MAX_SIZE = 40;
 const GAP = 7;
 /** finger movement under this is a tap */
 const TAP_SLOP = 6;
-/** dragged this far down: let go to sell */
-const SELL_DY = 44;
+/** the drop zones, under the bar: how far below it, and how tall */
+const ZONE_GAP = 12;
+const ZONE_H = 60;
+/** an item is over them from this far down, to this far */
+const ZONE_DY = 34;
+const ZONE_END = ZONE_DY + ZONE_H + MAX_SIZE / 2;
 const TIP_MS = 6000;
 
 /** Where an item dragged `dx` from slot `from` lands, among `n` (one slot per `step`) */
@@ -44,8 +52,8 @@ export function moved<T>(list: T[], from: number, to: number): T[] {
   return next;
 }
 
-/** Is a drag that ended `dy` below where it started a sell? */
-export const isSellDrop = (dy: number) => dy > SELL_DY;
+/** Is an item dragged `dy` below its place over the drop zones? */
+export const isZoneDrop = (dy: number) => dy > ZONE_DY && dy < ZONE_END;
 
 interface Props {
   /** your friends (friends.ts ids) and objects (objects.ts ids), in bar order */
@@ -65,13 +73,17 @@ interface Props {
   objectWhy?: (id: string, index: number) => string | null;
   onUseObject?: (index: number) => void;
   useLabel?: string;
-  /** in the shop: drag one down off the bar to sell it, for this much */
+  /** dragging an object shows "Use" too (default: wherever it can be used) */
+  dragUse?: boolean;
+  /** where you can sell: drag one onto "Sell", for this much */
   onSellFriend?: (index: number) => void;
   onSellObject?: (index: number) => void;
   friendSellValue?: (id: string) => number;
   objectSellValue?: (id: string) => number;
 }
 
+type Zone = 'sell' | 'use';
+type Held = { kind: 'friend' | 'object'; i: number; over: Zone | null } | null;
 type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor } | null;
 
 export function LoadoutBar(props: Props) {
@@ -84,6 +96,8 @@ export function LoadoutBar(props: Props) {
   const size = Math.max(28, Math.min(MAX_SIZE, Math.floor((W - 32 - GAP * n - 1) / n)));
 
   const [open, setOpen] = useState<Open>(null);
+  // the one being dragged, and the zone it's over
+  const [held, setHeld] = useState<Held>(null);
   // the tooltip closes on its own, and when its item leaves the bar
   useEffect(() => {
     if (!open) return;
@@ -98,10 +112,53 @@ export function LoadoutBar(props: Props) {
 
   const f = open?.kind === 'friend' && openId ? FRIEND_MAP[openId] : null;
   const o = open?.kind === 'object' && openId ? OBJECT_MAP[openId] : null;
+  const useWhy = (i: number) => (objectWhy ? objectWhy(myObjects[i], i) : null);
+  /** what a dragged one can be dropped on, left to right */
+  const zonesOf = (kind: 'friend' | 'object'): Zone[] =>
+    kind === 'friend' ? (props.onSellFriend ? ['sell'] : []) : [...(props.onSellObject ? ['sell' as const] : []), ...(onUseObject && (props.dragUse ?? true) ? ['use' as const] : [])];
+  /** the zone under one dragged this far from its place (two zones: the half its middle is in) */
+  const zoneAt = (kind: 'friend' | 'object', i: number, dx: number, dy: number): Zone | null => {
+    const zones = zonesOf(kind);
+    if (!zones.length || !isZoneDrop(dy)) return null;
+    const x = (kind === 'friend' ? i * (size + GAP) : (friendSlots + i) * (size + GAP) + GAP + 1) + size / 2 + dx;
+    return zones[x < (n * (size + GAP) + 1) / 2 ? 0 : zones.length - 1];
+  };
+  /** what a group needs for dragging its items onto the zones */
+  const drops = (kind: 'friend' | 'object') => ({
+    droppable: zonesOf(kind).length > 0,
+    zoneAt: (i: number, dx: number, dy: number) => zoneAt(kind, i, dx, dy),
+    onZone: (i: number, z: Zone) => {
+      if (z === 'use') return useWhy(i) ? undefined : onUseObject?.(i);
+      return kind === 'friend' ? props.onSellFriend?.(i) : props.onSellObject?.(i);
+    },
+    onHeld: (i: number | null, over: Zone | null) => {
+      if (i !== null) setOpen(null);
+      setHeld(i === null ? null : { kind, i, over });
+    },
+  });
+  const heldId = held && (held.kind === 'friend' ? myFriends : myObjects)[held.i];
   const blocked = o && open && objectWhy ? objectWhy(o.id, open.i) : null;
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
+      {/* (before the bar: the item you drag goes over it) */}
+      {held && heldId && (
+        <View style={[styles.zones, { top: size + ZONE_GAP }]} pointerEvents="none">
+          {zonesOf(held.kind).map((z) =>
+            z === 'sell' ? (
+              <View key={z} style={[styles.zone, styles.sell, held.over === z && styles.sellOver]} testID="sell-zone">
+                <Text style={styles.zoneText}>Sell</Text>
+                <Clout size={20} />
+                <Text style={styles.zoneText}>{(held.kind === 'friend' ? props.friendSellValue : props.objectSellValue)?.(heldId)}</Text>
+              </View>
+            ) : (
+              <View key={z} style={[styles.zone, styles.use, held.over === z && !useWhy(held.i) && styles.useOver]} testID="use-zone">
+                <Text style={styles.zoneText}>Use</Text>
+              </View>
+            ),
+          )}
+        </View>
+      )}
       <View style={styles.row} pointerEvents="box-none" testID="loadout-bar">
         <Group
           kind="friend"
@@ -112,8 +169,7 @@ export function LoadoutBar(props: Props) {
           dim={props.friendsOff ? (_id, i) => i >= myFriends.length - props.friendsOff! : undefined}
           onTap={(i, a) => toggle('friend', i, a)}
           onMove={onMoveFriend}
-          onSell={props.onSellFriend}
-          sellValue={props.friendSellValue}
+          {...drops('friend')}
         />
         <View style={[styles.divider, { height: size }]} />
         <Group
@@ -125,8 +181,7 @@ export function LoadoutBar(props: Props) {
           dim={objectWhy ? (id, i) => objectWhy(id, i) !== null : undefined}
           onTap={(i, a) => toggle('object', i, a)}
           onMove={onMoveObject}
-          onSell={props.onSellObject}
-          sellValue={props.objectSellValue}
+          {...drops('object')}
         />
       </View>
       {/* its tooltip: points at it; a tap anywhere else closes it */}
@@ -157,7 +212,7 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, onSell, sellValue }: {
+function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
@@ -166,13 +221,16 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, onSell, 
   dim?: (id: string, i: number) => boolean;
   onTap: (i: number, anchor: Anchor) => void;
   onMove?: (from: number, to: number) => void;
-  onSell?: (i: number) => void;
-  sellValue?: (id: string) => number;
+  /** it can be dropped on something (sell, use): which one is under it, what that does, and the one being held */
+  droppable: boolean;
+  zoneAt: (i: number, dx: number, dy: number) => Zone | null;
+  onZone: (i: number, zone: Zone) => void;
+  onHeld: (i: number | null, over: Zone | null) => void;
 }) {
   const [drag, setDrag] = useState<{ from: number; dx: number; dy: number } | null>(null);
   const step = size + GAP;
-  const selling = !!drag && !!onSell && isSellDrop(drag.dy);
-  const target = drag && !selling ? dragTarget(drag.from, drag.dx, ids.length, step) : null;
+  const over = drag && zoneAt(drag.from, drag.dx, drag.dy);
+  const target = drag && !over ? dragTarget(drag.from, drag.dx, ids.length, step) : null;
   // where each one goes while one is dragged (they stay in their order on screen and slide there)
   const order = drag && target !== null ? moved(ids.map((_, i) => i), drag.from, target) : ids.map((_, i) => i);
   const round = kind === 'friend';
@@ -194,15 +252,20 @@ function Group({ kind, ids, slots, size, openIndex, dim, onTap, onMove, onSell, 
             // (inside its border)
             pic={<ItemPic id={id} size={size - 4} radius={round ? (size - 4) / 2 : 7} />}
             // the dragged one stays under the finger while the others slide over to make room
-            shift={dragging ? { x: drag!.dx, y: onSell ? Math.max(0, drag!.dy) : 0 } : { x: 0, y: 0 }}
+            shift={dragging ? { x: drag!.dx, y: droppable ? Math.max(0, drag!.dy) : 0 } : { x: 0, y: 0 }}
             offset={dragging ? 0 : (order.indexOf(i) - i) * step}
             lifted={dragging}
-            sellLabel={dragging && selling && sellValue ? `Sell +${sellValue(id)}` : null}
             onTap={(a) => onTap(i, a)}
-            onDrag={(dx, dy) => (onMove || onSell ? setDrag({ from: i, dx, dy }) : undefined)}
+            onDrag={(dx, dy) => {
+              if (!onMove && !droppable) return;
+              setDrag({ from: i, dx, dy });
+              onHeld(i, zoneAt(i, dx, dy));
+            }}
             onDrop={(dx, dy) => {
               setDrag(null);
-              if (onSell && isSellDrop(dy)) return onSell(i);
+              onHeld(null, null);
+              const zone = zoneAt(i, dx, dy);
+              if (zone) return onZone(i, zone);
               const to = dragTarget(i, dx, ids.length, step);
               if (to !== i) onMove?.(i, to);
             }}
@@ -231,7 +294,6 @@ function Item(p: {
   index: number;
   step: number;
   lifted: boolean;
-  sellLabel: string | null;
   /** where it is (for its tooltip to point at) */
   onTap: (anchor: Anchor) => void;
   onDrag: (dx: number, dy: number) => void;
@@ -322,11 +384,6 @@ function Item(p: {
     >
       {p.glowID && <Animated.View pointerEvents="none" style={[styles.glow, { opacity: ring }]} testID={p.glowID} />}
       {p.pic}
-      {p.sellLabel && (
-        <View style={styles.sell} pointerEvents="none">
-          <Text style={styles.sellText} numberOfLines={1}>{p.sellLabel}</Text>
-        </View>
-      )}
     </Animated.View>
   );
 }
@@ -341,8 +398,13 @@ const styles = StyleSheet.create({
   lifted: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
   glow: { position: 'absolute', top: -7, left: -7, right: -7, bottom: -7, borderRadius: 999, borderWidth: 3, borderColor: '#ffe066', backgroundColor: 'rgba(255,224,102,0.18)' },
   divider: { width: 1, backgroundColor: 'rgba(255,255,255,0.25)' },
-  sell: { position: 'absolute', top: '100%', marginTop: 4, width: 80, alignItems: 'center', backgroundColor: '#ff2d55', borderRadius: 9, paddingVertical: 2 },
-  sellText: { color: '#fff', fontFamily: FONT.black, fontSize: 12 },
+  zones: { position: 'absolute', left: 0, right: 0, height: ZONE_H, flexDirection: 'row', gap: 12 },
+  zone: { ...sticker, flex: 1, borderRadius: 17, borderStyle: 'dashed', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, opacity: 0.8 },
+  sell: { backgroundColor: '#5a1238' },
+  sellOver: { opacity: 1, borderStyle: 'solid', backgroundColor: '#ff2d55', transform: [{ scale: 1.03 }] },
+  use: { backgroundColor: '#12385a' },
+  useOver: { opacity: 1, borderStyle: 'solid', backgroundColor: SCORE_BLUE, transform: [{ scale: 1.03 }] },
+  zoneText: { color: '#fff', fontFamily: FONT.black, fontSize: 19 },
 
   why: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 13, textAlign: 'center' },
 });
