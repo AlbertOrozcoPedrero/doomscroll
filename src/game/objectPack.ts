@@ -8,9 +8,9 @@
  * open for the next one. Skip closes it at any time.
  *
  * How many posts one object can change at once depends on what it gives (balance `objects.maxPosts`): a category
- * up to 3, a filter up to 2, a hashtag or a rarity 1.
+ * up to 3, a filter up to 2, a hashtag or a rarity 1. At night it's as many (the post on screen, then the next good ones).
  *
- * make.delete takes its posts out of your feed (up to 2). Your own objects (your bar shows on the pack's screen) can
+ * make.delete takes its posts out of your feed (1, as at night). Your own objects (your bar shows on the pack's screen) can
  * be used on the pack's posts too, with the same limits: they spend themselves, not the pack's picks.
  *
  * Pictures: a plain post that gets its first layer gets a picture of its own (the first one of next night's pile
@@ -26,7 +26,7 @@
  */
 import type { Balance } from './balance';
 import { runBalance } from './locations';
-import { giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, postHas, removeObject, runText, objectOdds } from './objects';
+import { giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, removeObject, runText, objectOdds } from './objects';
 import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
@@ -249,25 +249,34 @@ export function applyOwned(save: SaveData, index: number, postIds: string[]): Sa
 /** Done or Skip: the pack closes (what you didn't use is lost) */
 export const closeObjectPack = (save: SaveData): SaveData => (save.objectPack ? { ...save, objectPack: null } : save);
 
-/** What an object does in a pack, in token text: "The posts become [type:food] posts" */
+/** What an object does in a pack, in token text: "Up to 3 posts you pick become [type:food] posts" */
 export function packObjectText(o: ObjectDef, b: Balance): string {
   const g = o.gives;
+  const n = maxPosts(o, b);
+  const picked = n > 1 ? `Up to ${n} posts you pick` : '1 post you pick';
+  const s = n > 1 ? '' : 's';
   switch (g.kind) {
     case 'type':
-      return `The posts become ${givesText(g)} posts, with a new picture${b.objects.typeBonus ? `, and give +${b.objects.typeBonus} dopamine` : ''}`;
+      return `${picked} become${s} ${n > 1 ? '' : 'a '}${givesText(g)} post${n > 1 ? 's' : ''}${b.objects.typeBonus ? ` and give${s} +${b.objects.typeBonus} dopamine` : ''}`;
     case 'filter':
-      return `The posts get the ${givesText(g)} filter`;
+      return `${picked} get${s} the ${givesText(g)} filter`;
     case 'seal':
-      return `The post gets ${givesText(g)}`;
+      return `${picked} get${s} ${givesText(g)}`;
     case 'rarity':
-      return `The post becomes ${givesText(g)}`;
+      return `${picked} become${s} ${givesText(g)}`;
     case 'delete':
-      return 'The posts leave your feed for good';
+      return `${picked} leave${s} your feed for good`;
     case 'bonus':
-      return `The posts give +${b.objects.bonus} dopamine for the rest of the run`;
+      return `${picked} give${s} +${b.objects.bonus} dopamine for the rest of the run`;
     case 'copy':
-      return g.id === 1 ? 'A copy of the post joins your feed' : `${g.id} copies of the post join your feed`;
+      return g.id === 1 ? 'A copy of 1 post you pick joins your feed' : `${g.id} copies of 1 post you pick join your feed`;
     default:
       return runText(g, b) ?? '';
   }
+}
+
+/** What an object does where you're neither in a night nor in a pack (shop, Collection): both, if they differ */
+export function objectTexts(o: ObjectDef, b: Balance): { label?: string; text: string }[] {
+  if (needsNoPost(o.gives)) return [{ text: objectText(o, b) }];
+  return [{ label: 'At night', text: objectText(o, b) }, { label: 'In a pack', text: packObjectText(o, b) }];
 }

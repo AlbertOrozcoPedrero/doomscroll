@@ -183,7 +183,7 @@ export function Hud({ night, skips, tries = 0, friends, grown, onMoveFriend = mo
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
           does (an object: Use on this post); drag one to move it, an object also onto Sell or Use */}
       <View style={styles.loadout} pointerEvents="box-none" ref={loadoutRef} collapsable={false}>
-        <LoadoutBar friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} onSellObject={sellInRun} objectSellValue={objectSellValue} />
+        <LoadoutBar where="night" friends={friends} grown={grown} objects={objects} friendSlots={friendSlots} objectSlots={objectSlots} friendsOff={friendsOff} onMoveFriend={onMoveFriend} onMoveObject={moveObjectInRun} objectWhy={objectWhy} onUseObject={onUseObject} onSellObject={sellInRun} objectSellValue={objectSellValue} />
       </View>
 
     </View>

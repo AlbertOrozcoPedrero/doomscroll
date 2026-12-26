@@ -22,7 +22,7 @@ import { FRIEND_MAP, friendHandle, friendSellValue, friendText } from '../game/f
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
-import { OBJECT_MAP, objectLabel, objectSellValue, objectText } from '../game/objects';
+import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
 import { ObjectPackKind, SaveData, ShopStage } from '../game/types';
 import { playFx, Rect, Spot, useCloutPlace, useFx } from '../state/fx';
 import { RARITY } from '../theme';
@@ -36,7 +36,7 @@ import { CloutCount } from './CountUp';
 import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { giftGirl, giftUnread } from '../game/giftShop';
-import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText } from '../game/objectPack';
+import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -221,7 +221,7 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
 }
 
 /** Your bar at the top of the shop and of an open pack, in the same place in both: tap one for what it does, drag to sort or to sell */
-export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'onUseObject' | 'useLabel' | 'dragUse'>) {
+export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'onUseObject' | 'useLabel' | 'dragUse' | 'where'>) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   const objects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
@@ -401,7 +401,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </Popover>
 
       <Popover anchor={tipObject ? objTip!.anchor : null} onClose={() => setObjTip(null)} prefer="below" testID="object-tip">
-        {tipObject && <ItemTip id={tipObject.id} title={objectLabel(tipObject)} text={objectText(tipObject)} />}
+        {tipObject && <ItemTip id={tipObject.id} title={objectLabel(tipObject)} lines={objectTexts(tipObject, runBalance(save))} />}
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>

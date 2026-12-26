@@ -16,16 +16,32 @@ import { S } from './Sticker';
 /** a tooltip's picture: a friend round, an object square */
 export const TIP_PIC = 50;
 
-export function Tip({ pic, title, note, noteColor = S.gold, text, children, testID }: { pic?: ReactNode; title?: string; note?: string; noteColor?: string; text?: string; children?: ReactNode; testID?: string }) {
+/** What something does, with where it does it ("At night") above */
+export interface TipLine { label?: string; text: string }
+export function TipLines({ lines, size }: { lines: TipLine[]; size: number }) {
+  return (
+    <View style={st.lines}>
+      {lines.map((l, i) => (
+        <View key={i}>
+          {!!l.label && <Text style={[st.note, { color: S.gold }]}>{l.label}</Text>}
+          <RichText text={l.text} size={size} iconTypes />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function Tip({ pic, title, note, noteColor = S.gold, text, lines, children, testID }: { pic?: ReactNode; title?: string; note?: string; noteColor?: string; text?: string; lines?: TipLine[]; children?: ReactNode; testID?: string }) {
   return (
     <View style={st.tip} testID={testID}>
-      {(!!pic || !!title || !!text) && (
+      {(!!pic || !!title || !!text || !!lines) && (
         <View style={st.top}>
           {pic}
           <View style={st.words}>
             {!!title && <Text style={st.title} numberOfLines={2}>{title}</Text>}
             {!!note && <Text style={[st.note, { color: noteColor }]}>{note}</Text>}
             {!!text && <RichText text={text} size={14} iconTypes />}
+            {lines && <TipLines lines={lines} size={14} />}
           </View>
         </View>
       )}
@@ -35,7 +51,7 @@ export function Tip({ pic, title, note, noteColor = S.gold, text, children, test
 }
 
 /** A friend or an object (`id`: its alias, for its picture) */
-export function ItemTip({ id, ...tip }: { id: string; title: string; text: string; note?: string; noteColor?: string; children?: ReactNode; testID?: string }) {
+export function ItemTip({ id, ...tip }: { id: string; title: string; text?: string; lines?: TipLine[]; note?: string; noteColor?: string; children?: ReactNode; testID?: string }) {
   return <Tip {...tip} pic={<ItemPic id={id} size={TIP_PIC} radius={FRIEND_MAP[id] ? TIP_PIC / 2 : 11} />} />;
 }
 
@@ -67,6 +83,7 @@ const st = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, gap: 2 },
   title: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
+  lines: { gap: 6 },
   note: { fontFamily: FONT.heavy, fontSize: 12, lineHeight: 16 },
   boss: { width: TIP_PIC, height: TIP_PIC, borderRadius: TIP_PIC / 2, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   bossIcon: { fontSize: 24 },

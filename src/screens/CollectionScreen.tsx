@@ -31,6 +31,7 @@ import type { ObjectPackKind } from '../game/types';
 import { ItemPic } from '../components/ItemPic';
 import { Backdrop, S, ScreenHeader, sticker, StickerChip } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
+import { TipLines } from '../components/Tip';
 
 const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
@@ -228,7 +229,7 @@ function EntryRow({ e }: { e: CollectionEntry }) {
             </View>
           )}
         </View>
-        <RichText text={e.description} size={13} iconTypes />
+        {e.lines ? <TipLines lines={e.lines} size={13} /> : <RichText text={e.description} size={13} iconTypes />}
       </View>
     </View>
   );

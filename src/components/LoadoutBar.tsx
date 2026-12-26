@@ -20,6 +20,7 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
 import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
+import { objectTexts, packObjectText } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { SCORE_BLUE, SCORE_RED } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
@@ -75,6 +76,8 @@ interface Props {
   /** one was dragged from one slot to another (save the new order) */
   onMoveFriend?: (from: number, to: number) => void;
   onMoveObject?: (from: number, to: number) => void;
+  /** where you'd use its objects now, for what they say (missing: the shop, both) */
+  where?: 'night' | 'pack';
   /** at night: why this object can't be used on the post on screen (null = it can), and using it. In a pack: on
    * the posts picked (`useLabel`: what its button says) */
   objectWhy?: (id: string, index: number) => string | null;
@@ -218,7 +221,7 @@ export function LoadoutBar(props: Props) {
       <Popover anchor={open && (f || o) ? open.anchor : null} onClose={() => setOpen(null)} prefer="below" testID="loadout-tip">
         {f && <ItemTip id={f.id} title={friendHandle(f)} text={friendText(f, grown)} testID={`friend-info-${f.id}`} />}
         {o && open && (
-          <ItemTip id={o.id} title={objectLabel(o)} text={objectText(o)} testID={`object-info-${o.id}`}>
+          <ItemTip id={o.id} title={objectLabel(o)} lines={props.where === 'night' ? [{ text: objectText(o) }] : props.where === 'pack' ? [{ text: packObjectText(o, BASE) }] : objectTexts(o, BASE)} testID={`object-info-${o.id}`}>
             {onUseObject &&
               (blocked ? (
                 <Text style={styles.why} testID="object-why">{blocked}</Text>

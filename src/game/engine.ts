@@ -587,7 +587,7 @@ const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
 /**
  * Use an object on the post on screen: it gets the object's rarity, hashtag, filter or category (its deck card too,
  * so it keeps it), and what it gives is worked out again. The caller takes the object out of your bar. Unchanged if it
- * can't be used. Delete goes on to the next post, for free; a copy is put in right after this one. If this is its first layer, the post keeps the picture it's showing for the rest of the run.
+ * can't be used. Delete goes on to the next post, for free; a copy is put in right after this one. A category, a filter and more dopamine go on the next good posts too (giveAhead). If this is its first layer, the post keeps the picture it's showing for the rest of the run.
  */
 export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
@@ -615,7 +615,7 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     return { ...n, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
   if (o.gives.kind === 'bonus') night = withCards(night, cardsOf(night)?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)));
-  if (o.gives.kind === 'type') night = typeAhead(ctx, night, o.gives);
+  night = giveAhead(ctx, night, o.gives);
   let raw: Post = giveTo(o.gives, was);
   let deck = cardsOf(night);
   const old = deck?.find((c) => c.id === was.card);
@@ -649,19 +649,22 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
   return { ...next, eventLog: [...(next.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
 }
 
-/** A category object changes the next good posts too (balance objects.maxPosts.type in all, the one on screen included) */
-function typeAhead(ctx: Ctx, night: NightState, g: Extract<ObjectGives, { kind: 'type' }>): NightState {
+/** A category, a filter or more dopamine goes on the next good posts too (balance objects.maxPosts in all, the one on screen included, as in a pack) */
+function giveAhead(ctx: Ctx, night: NightState, g: ObjectGives): NightState {
+  if (g.kind !== 'type' && g.kind !== 'filter' && g.kind !== 'bonus') return night;
   let n = night;
-  let left = ctx.b.objects.maxPosts.type - 1;
+  let left = ctx.b.objects.maxPosts[g.kind] - 1;
   for (let j = n.index + 1; left > 0 && j <= n.index + 12; j++) {
     // (made now: the feed is the same whenever it's made)
     while (n.posts.length <= j) n = { ...n, posts: [...n.posts, feedPost(ctx, n, n.posts.length)] };
     const p = n.posts[j];
     const card = p.seen || p.type === 'ads' ? undefined : cardsOf(n)?.find((c) => c.id === p.card);
-    if (!card) continue;
+    // (one that has the filter already: the one after it)
+    if (!card || postHas(g, card)) continue;
     left--;
     const before = cardsOf(n)!;
-    const deck = restickDeck(before, before.map((c) => (c.id === card.id ? giveCard(g, c, ctx.b) : c)), n.art ?? planNightArt(n.seed));
+    const given = g.kind === 'bonus' ? { ...card, bonus: (card.bonus ?? 0) + ctx.b.objects.bonus } : keepPic(card, giveCard(g, card, ctx.b), g.kind === 'filter' && p.pic ? girlPic(p.pic) : undefined);
+    const deck = restickDeck(before, before.map((c) => (c.id === card.id ? given : c)), n.art ?? planNightArt(n.seed));
     n = withCards(n, deck);
     n = { ...n, posts: n.posts.map((x, i) => (i === j ? feedPost(ctx, n, x.index, x.slot) : x)) };
   }

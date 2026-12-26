@@ -373,6 +373,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       {/* your bar, exactly where it is in the shop */}
       <View style={styles.bar}>
         <ShopBar
+          where="pack"
           save={save}
           onSell={onSellFriend}
           onSellObject={onSellObject}
@@ -451,7 +452,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
       <Popover anchor={o && tip && !done ? tip : null} onClose={() => setTip(null)} prefer="below" testID="pack-tip">
         {o && (
-          <ItemTip id={o.id} title={objectLabel(o)} text={packObjectText(o, b)} note={max > 0 ? (max === 1 ? 'On 1 post' : `On up to ${max} posts`) : undefined} />
+          <ItemTip id={o.id} title={objectLabel(o)} text={packObjectText(o, b)} />
         )}
       </Popover>
 

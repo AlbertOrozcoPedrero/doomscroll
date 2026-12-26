@@ -5,7 +5,7 @@ import { BASE } from '../balance';
 import { startingDeck } from '../deck';
 import { applyObject, applyObjectWhy, Ctx, ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../engine';
 import { newFriendSet } from '../friendShop';
-import { applyOwned, applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, packPosts, picksLeft, rollObjectPack } from '../objectPack';
+import { applyOwned, applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, buyObjectPackWhy, closeObjectPack, maxPosts, objectPackCost, objectTexts, packPosts, picksLeft, rollObjectPack } from '../objectPack';
 import { OBJECT_MAP, OBJECTS } from '../objects';
 import { ensureShop } from '../shop';
 import { migrateSave } from '../storage';
@@ -67,10 +67,10 @@ describe('the shop offers a pack', () => {
 });
 
 describe('how many posts an object takes (balance objects.maxPosts)', () => {
-  it('category 3, filter 2, delete 3, hashtag 1, rarity 1', () => {
+  it('category 3, filter 2, delete 1, hashtag 1, rarity 1', () => {
     expect(maxPosts(OBJECT_MAP['make.food'], BASE)).toBe(3);
     expect(maxPosts(OBJECT_MAP['make.sparkle'], BASE)).toBe(2);
-    expect(maxPosts(OBJECT_MAP['make.delete'], BASE)).toBe(3);
+    expect(maxPosts(OBJECT_MAP['make.delete'], BASE)).toBe(1);
     expect(maxPosts(OBJECT_MAP['make.duet'], BASE)).toBe(1);
     expect(maxPosts(OBJECT_MAP['make.viral'], BASE)).toBe(1);
   });
@@ -154,14 +154,14 @@ describe('using a pack', () => {
     expect(applyPack(s, 1, [bad.id]).deck!.some((c) => c.id === bad.id)).toBe(false);
   });
 
-  it('make.delete takes up to 3 posts out of your feed', () => {
+  it('make.delete takes 1 post out of your feed', () => {
     const s = opened('1of3', ['make.delete', 'make.sparkle', 'make.viral']);
-    const two = ids(s, 2);
-    expect(applyPackWhy(s, 0, ids(s, 4))).toBe('make.delete takes up to 3');
-    const next = applyPack(s, 0, two);
-    expect(next.deck).toHaveLength(deck.length - 2);
-    expect(next.deck!.some((c) => two.includes(c.id))).toBe(false);
-    expect(packPosts(next)).toHaveLength(4);
+    const [one] = ids(s, 1);
+    expect(applyPackWhy(s, 0, ids(s, 2))).toBe('make.delete takes 1 post');
+    const next = applyPack(s, 0, [one]);
+    expect(next.deck).toHaveLength(deck.length - 1);
+    expect(next.deck!.some((c) => c.id === one)).toBe(false);
+    expect(packPosts(next)).toHaveLength(5);
   });
 
   it('one of your own objects works on the pack\'s posts too: same limits; it leaves your bar, the pack\'s picks stay', () => {
@@ -331,5 +331,21 @@ describe('a copy at night: the very next post, and in your feed for good', () =>
     const gone = applyObject(ctx, c, 'make.delete');
     expect(gone.index).toBe(c.index + 1);
     expect(finishNight(ctx, { ...gone, ended: 'asleep' }).deck).toHaveLength(deck.length);
+  });
+});
+
+describe('what an object says it does', () => {
+  const says = (id: string) => objectTexts(OBJECT_MAP[id], BASE).map((l) => `${l.label}: ${l.text}`);
+
+  it('one that changes posts: at night and in a pack, with the same number of posts', () => {
+    expect(says('make.relatable')).toEqual(['At night: The post on screen gets [tag:relatable]', 'In a pack: 1 post you pick gets [tag:relatable]']);
+    expect(says('glow.up')).toEqual([
+      'At night: The post on screen and the next good one give +20 dopamine for the rest of the run',
+      'In a pack: Up to 2 posts you pick give +20 dopamine for the rest of the run',
+    ]);
+  });
+
+  it('the rest say one thing', () => {
+    for (const id of ['level.two', 'double.clout', 'purge.4']) expect(says(id)).toHaveLength(1);
   });
 });

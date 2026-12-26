@@ -213,8 +213,8 @@ export interface Balance {
     /** how often each tier shows up in the shop */
     weight: { common: number; uncommon: number; rare: number };
     /**
-     * Object packs (objectPack.ts): how many posts one object can change at once, by what it gives. Change one
-     * number here and the pack's rules and screen follow.
+     * How many posts one object changes, by what it gives: the ones you pick in a pack (objectPack.ts), the post on
+     * screen and the next good ones at night (engine.ts giveAhead). Change one number here and both follow, texts too.
      */
     maxPosts: { type: number; filter: number; seal: number; rarity: number; delete: number; bonus: number; copy: number };
     /** glow.up: the dopamine a post gains · double.clout: at most +this · purge.4: how many posts go, for how much clout ·
@@ -486,8 +486,9 @@ export const BASE: Balance = {
     price: { common: 3, uncommon: 4, rare: 6 },
     sellShare: 0.5,
     weight: { common: 3, uncommon: 2, rare: 1 },
-    // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out up to 3
-    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 3, bonus: 2, copy: 1 },
+    // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out 1 (at night
+    // it can only be the post on screen: never one you haven't seen)
+    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 1, bonus: 2, copy: 1 },
     bonus: 20,
     typeBonus: 10,
     doubleMax: 10,

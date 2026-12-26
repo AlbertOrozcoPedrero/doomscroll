@@ -184,7 +184,10 @@ export function runText(g: ObjectGives, b: Balance): string | null {
   return `A random post here leaves your feed. ${o.swapPosts} new ones join it, each with a random rarity, filter or hashtag`;
 }
 
-/** What it does, in token text: "The post on screen becomes [icon:flame] Viral" */
+/** "The post on screen", and how many of the next ones (`n` in all) */
+const onScreen = (n: number) => `The post on screen${n > 2 ? ` and the next ${n - 1} good ones` : n === 2 ? ' and the next good one' : ''}`;
+
+/** What it does at night, in token text: "The post on screen becomes [icon:flame] Viral" (in a pack, and both: objectPack.ts packObjectText, objectTexts) */
 export function objectText(o: ObjectDef, b: Balance = BASE): string {
   switch (o.gives.kind) {
     case 'rarity':
@@ -192,13 +195,15 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
     case 'seal':
       return `The post on screen gets ${givesText(o.gives)}`;
     case 'filter':
-      return `The post on screen gets the ${givesText(o.gives)} filter`;
+      return `${onScreen(b.objects.maxPosts.filter)} ${b.objects.maxPosts.filter > 1 ? 'get' : 'gets'} the ${givesText(o.gives)} filter`;
     case 'type':
-      return `The post on screen and the next ${b.objects.maxPosts.type - 1} good ones become ${givesText(o.gives)} posts${b.objects.typeBonus ? ` and give +${b.objects.typeBonus} dopamine` : ''}`;
+      return b.objects.maxPosts.type > 1
+        ? `${onScreen(b.objects.maxPosts.type)} become ${givesText(o.gives)} posts${b.objects.typeBonus ? ` and give +${b.objects.typeBonus} dopamine` : ''}`
+        : `The post on screen becomes a ${givesText(o.gives)} post${b.objects.typeBonus ? ` and gives +${b.objects.typeBonus} dopamine` : ''}`;
     case 'delete':
       return 'The post on screen leaves your feed for good, without using a skip';
     case 'bonus':
-      return `The post on screen gives +${b.objects.bonus} dopamine for the rest of the run`;
+      return `${onScreen(b.objects.maxPosts.bonus)} ${b.objects.maxPosts.bonus > 1 ? 'give' : 'gives'} +${b.objects.bonus} dopamine for the rest of the run`;
     case 'copy':
       return o.gives.id === 1 ? 'A copy of the post on screen comes next, and stays in your feed' : `${o.gives.id} copies of the post on screen come next, and stay in your feed`;
     default:

@@ -126,6 +126,33 @@ describe('using an object on the post on screen', () => {
   });
 });
 
+describe('an object that changes several posts, at night', () => {
+  const changed = (a: NightState, z: NightState) => z.deck!.filter((c, i) => c !== a.deck![i] && JSON.stringify(c) !== JSON.stringify(a.deck![i]));
+
+  it.each(['make.sparkle', 'glow.up', 'make.pets'])('%s: the post on screen, then the next good ones, as many as in a pack', (id) => {
+    const o = OBJECT_MAP[id];
+    const { ctx, n } = playTo(makeSave(), 2, usable(id));
+    const used = applyObject(ctx, n, id);
+    const cards = changed(n, used);
+    expect(cards).toHaveLength(BASE.objects.maxPosts[o.gives.kind as 'type' | 'filter' | 'bonus']);
+    expect(cards.map((c) => c.id)).toContain(cur(n).card);
+    expect(cards.every((c) => c.type !== 'ads')).toBe(true);
+    // the ones to come show it when they're dealt, with the picture they had
+    const ahead = used.posts.filter((p, i) => i > used.index && cards.some((c) => c.id === p.card));
+    expect(ahead).toHaveLength(cards.length - 1);
+    if (o.gives.kind === 'filter') for (const p of ahead) expect(p.filter).toBe(o.gives.id);
+    if (o.gives.kind === 'bonus') for (const p of ahead) expect(p.viewSteps!.some((x) => x.delta === BASE.objects.bonus)).toBe(true);
+    if (o.gives.kind !== 'type') for (const p of ahead) if (n.posts[p.index]) expect(p.pic).toBe(n.posts[p.index].pic);
+  });
+
+  it('a hashtag, a rarity: only the post on screen', () => {
+    for (const id of ['make.duet', 'make.viral']) {
+      const { ctx, n } = playTo(makeSave(), 2, usable(id));
+      expect(changed(n, applyObject(ctx, n, id)).map((c) => c.id)).toEqual([cur(n).card]);
+    }
+  });
+});
+
 describe('the night store', () => {
   it('using an object takes it out of your bar', () => {
     const base = makeSave({ objects: ['make.viral', 'make.duet'] });

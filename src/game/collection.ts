@@ -16,8 +16,8 @@ import { TYPE_MAP, TYPES } from './content';
 import { BAD_KINDS, BAD_POSTS, FILTER_IDS, FILTERS, SEAL_IDS, SEALS, SUITS } from './deck';
 import { offeredUpgrades } from './economy';
 import { HAND_IDS, HAND_NAMES, HAND_TEXTS } from './hands';
-import { OBJECT_PACK_KINDS, PACK_KINDS, PACK_SIZES, packSize, packText } from './objectPack';
-import { objectLabel, OBJECTS, objectText } from './objects';
+import { OBJECT_PACK_KINDS, objectTexts, PACK_KINDS, PACK_SIZES, packSize, packText } from './objectPack';
+import { objectLabel, OBJECTS } from './objects';
 import { TypeId } from './types';
 
 export type CollectionTab = 'friends' | 'objects' | 'packs' | 'upgrades' | 'hands' | 'abilities' | 'bosses' | 'layers';
@@ -31,6 +31,8 @@ export interface CollectionEntry {
   name: string;
   /** token text (RichText) */
   description: string;
+  /** the description in parts, each with where it applies (an object: at night, in a pack) */
+  lines?: { label?: string; text: string }[];
   rarity?: Rarity;
   group: string;
   types: TypeId[];
@@ -104,10 +106,11 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
     out.push({ id: f.id, tab: 'friends', name: friendHandle(f), description, rarity: f.rarity, group: f.target.kind, types: f.target.kind === 'type' ? [f.target.id] : [], values: valuesIn(description), look: { kind: 'friend', id: f.id } });
   }
   for (const o of OBJECTS) {
-    const description = objectText(o, b);
+    const lines = objectTexts(o, b);
+    const description = lines.map((l) => (l.label ? `${l.label}: ${l.text}` : l.text)).join('. ');
     const k = o.gives.kind;
     const group = o.only ?? (k === 'rarity' || k === 'seal' || k === 'filter' || k === 'type' ? k : 'feed');
-    out.push({ id: o.id, tab: 'objects', name: objectLabel(o), description, rarity: o.tier, group, types: o.gives.kind === 'type' ? [o.gives.id] : [], values: valuesIn(description), look: { kind: 'object', id: o.id } });
+    out.push({ id: o.id, tab: 'objects', name: objectLabel(o), description, lines, rarity: o.tier, group, types: o.gives.kind === 'type' ? [o.gives.id] : [], values: valuesIn(description), look: { kind: 'object', id: o.id } });
   }
   const sizes = PACK_SIZES.map((s) => `${packSize(s, b).picks} of ${packSize(s, b).objects}`);
   for (const k of OBJECT_PACK_KINDS.filter((x) => b.objects.packs.kinds[x] > 0)) {
