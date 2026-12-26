@@ -45,10 +45,14 @@ export type ObjectGives =
   | { kind: 'bonus' }
   /** copies of the post join your feed (at night: they come next too) */
   | { kind: 'copy'; id: 1 | 2 }
-  /** a level for a kind of hand (two: 2 random kinds · all: every kind) */
-  | { kind: 'level'; id: HandId | 'two' | 'all' }
-  /** clout: doubles yours · objects: 2 random ones · friend / rare / legend: a random friend of that kind */
-  | { kind: 'run'; id: 'clout' | 'objects' | 'friend' | 'rare' | 'legend' }
+  /** a random rarity, filter or hashtag (one it hasn't got: resolveGives) */
+  | { kind: 'layer'; id: 'random' }
+  /** a level for a kind of hand (two: 2 random kinds · all: every kind · most: the one you've made most this run) */
+  | { kind: 'level'; id: HandId | 'two' | 'all' | 'most' }
+  /** clout: doubles yours · objects: 2 random ones · friend / rare / legend: a random friend of that kind ·
+   *  last: the last object you used, again · sell: what your friends sell for · slot: a friend slot, for skips · up: your last friend
+   *  becomes a random one a rarity higher */
+  | { kind: 'run'; id: 'clout' | 'objects' | 'friend' | 'rare' | 'legend' | 'last' | 'sell' | 'slot' | 'up' }
   /** on the pack's posts: purge: random ones leave, for clout · mix: all become one category · swap: one leaves, new ones with a layer join */
   | { kind: 'pack'; id: 'purge' | 'mix' | 'swap' };
 
@@ -110,19 +114,25 @@ export const OBJECTS: ObjectDef[] = [
   // more for a post
   other('glow.up', '💄', 'common', { kind: 'bonus' }),
   other('copy.1', '🖨️', 'uncommon', { kind: 'copy', id: 1 }),
+  other('layer.random', '🎰', 'common', { kind: 'layer', id: 'random' }),
   // for your run
+  other('copy.last', '⏪', 'common', { kind: 'run', id: 'last' }),
+  other('cash.friends', '🤑', 'uncommon', { kind: 'run', id: 'sell' }),
   other('level.two', '📈', 'uncommon', { kind: 'level', id: 'two' }),
   other('double.clout', '💳', 'uncommon', { kind: 'run', id: 'clout' }),
   other('find.objects', '🎁', 'common', { kind: 'run', id: 'objects' }),
   other('find.friend', '💌', 'uncommon', { kind: 'run', id: 'friend' }),
   // hands packs: one per kind of hand
   ...HAND_IDS.map((id) => other(`level.${id.toLowerCase()}`, HAND_EMOJI[id], 'common', { kind: 'level', id }, 'hands', HAND_NAMES[id])),
+  other('level.most', '🔭', 'uncommon', { kind: 'level', id: 'most' }, 'hands'),
   // dark packs
   other('copy.2', '👥', 'common', { kind: 'copy', id: 2 }, 'dark'),
   other('purge.4', '🧨', 'common', { kind: 'pack', id: 'purge' }, 'dark'),
   other('mix.one', '🫠', 'common', { kind: 'pack', id: 'mix' }, 'dark'),
   other('swap.3', '🃏', 'common', { kind: 'pack', id: 'swap' }, 'dark'),
   other('find.rare', '🕶️', 'common', { kind: 'run', id: 'rare' }, 'dark'),
+  other('slot.friend', '🪑', 'common', { kind: 'run', id: 'slot' }, 'dark'),
+  other('up.friend', '🦋', 'common', { kind: 'run', id: 'up' }, 'dark'),
   // (the jackpots)
   { ...other('level.all', '🌌', 'rare', { kind: 'level', id: 'all' }, 'dark'), odds: 0.15 },
   { ...other('find.legend', '🔮', 'rare', { kind: 'run', id: 'legend' }, 'dark'), odds: 0.15 },
@@ -153,6 +163,8 @@ export function givesText(g: ObjectGives): string {
       return `[type:${g.id}]`;
     case 'delete':
       return '🗑️ Deleted';
+    case 'layer':
+      return 'a random rarity, filter or hashtag';
     case 'bonus':
       return 'more dopamine';
     case 'copy':
@@ -167,12 +179,17 @@ export function runText(g: ObjectGives, b: Balance): string | null {
   const o = b.objects;
   if (g.kind === 'level') {
     if (g.id === 'two') return '2 random kinds of hand gain a level';
+    if (g.id === 'most') return "The kind of hand you've made most this run gains a level";
     if (g.id === 'all') return 'Every kind of hand gains a level';
     const l = b.hand.perLevel[g.id];
     return `${HAND_NAMES[g.id]} gains a level: +${l.dopamine} dopamine and +${l.rush} Rush for the rest of the run`;
   }
   if (g.kind === 'run') {
     if (g.id === 'clout') return `Doubles your 👑 clout (up to +${o.doubleMax})`;
+    if (g.id === 'last') return 'A copy of the last object you used';
+    if (g.id === 'sell') return `👑 clout for what your friends sell for (up to +${o.sellMax}). You keep them`;
+    if (g.id === 'slot') return `1 more friend slot, but ${o.slotSkips} skips fewer every night (once a run)`;
+    if (g.id === 'up') return 'Your last friend leaves, and a random one a rarity higher takes its place';
     if (g.id === 'objects') return '2 random objects, if you have room';
     if (g.id === 'friend') return 'A random friend, if you have room';
     if (g.id === 'rare') return 'A random Rare friend, if you have room. Your 👑 clout goes to 0';
@@ -200,6 +217,8 @@ export function objectText(o: ObjectDef, b: Balance = BASE): string {
       return b.objects.maxPosts.type > 1
         ? `${onScreen(b.objects.maxPosts.type)} become ${givesText(o.gives)} posts${b.objects.typeBonus ? ` and give +${b.objects.typeBonus} dopamine` : ''}`
         : `The post on screen becomes a ${givesText(o.gives)} post${b.objects.typeBonus ? ` and gives +${b.objects.typeBonus} dopamine` : ''}`;
+    case 'layer':
+      return `The post on screen gets ${givesText(o.gives)}`;
     case 'delete':
       return 'The post on screen leaves your feed for good, without using a skip';
     case 'bonus':
@@ -228,6 +247,19 @@ export function postHas(g: ObjectGives, p: Effects): boolean {
       // (a category: one that has it gets the dopamine all the same: giveCard; a post marked to go is turned away by the engine: applyObjectWhy; the rest can be had again)
       return false;
   }
+}
+
+/** What a random layer turns out to be on this post: one of the kinds it hasn't got (all three: another of any) */
+export function resolveGives(g: ObjectGives, p: Effects, rng: () => number): ObjectGives {
+  if (g.kind !== 'layer') return g;
+  const all: PostGives[] = LOOSE_OBJECTS.map((o) => o.gives).filter((x): x is PostGives => x.kind === 'rarity' || x.kind === 'filter' || x.kind === 'seal');
+  const free = all.filter((x) => (x.kind === 'rarity' ? p.rarity === 'common' : x.kind === 'filter' ? !p.filter : !p.seal));
+  const pool = free.length ? free : all.filter((x) => !postHas(x, p));
+  const kinds = [...new Set(pool.map((x) => x.kind))];
+  const kind = kinds[Math.floor(rng() * kinds.length)];
+  // (a rarity: Hyped 3, Trending 2, Viral 1, as for any random post)
+  const of = pool.filter((x) => x.kind === kind).flatMap((x) => Array.from({ length: x.id === 'rare' ? 3 : x.id === 'trending' ? 2 : 1 }, () => x));
+  return of[Math.floor(rng() * of.length)];
 }
 
 /**
@@ -289,6 +321,12 @@ export function removeObject<S extends Pick<SaveData, 'objects'>>(save: S, index
   if (index < 0 || index >= list.length) return save;
   return { ...save, objects: list.filter((_, i) => i !== index) };
 }
+
+/** The object at `index` is used: it leaves your bar, and counts */
+export const useUp = (save: SaveData, index: number): SaveData => countUse(removeObject(save, index), (save.objects ?? [])[index]);
+/** One more object used this run (copy.last isn't remembered: it would copy itself) */
+export const countUse = (save: SaveData, id: string | undefined): SaveData =>
+  id && OBJECT_MAP[id] ? { ...save, used: (save.used ?? 0) + 1, ...(id === 'copy.last' ? {} : { lastObject: id }) } : save;
 
 /** Sells the object at `index`: it leaves the bar and pays its sell value in clout */
 export function sellObject<S extends Pick<SaveData, 'objects' | 'clout'>>(save: S, index: number, b: Balance): S {

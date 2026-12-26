@@ -18,10 +18,10 @@ describe('the roster', () => {
       'hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12',
       'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
       'twopair.seen.15', 'twopair.like.3', 'triple.seen.8', 'triple.like.2', 'full.like.4', 'four.like.x1.5', 'five.like.x2', 'rainbow.like.5',
-      'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'triple.grow.2', 'full.grow.like.1',
-      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'layered.seen.2', 'saved.seen.30',
-      'rule.saves.2', 'rule.skips.4', 'rule.hands.1', 'rule.pay.3', 'rule.badpay.1', 'rule.again', 'rule.copy',
-      'rarity.like.x1.5', 'saved.like.x2.5',
+      'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'full.grow.like.1',
+      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'saved.seen.30',
+      'rule.saves.2', 'rule.skips.4', 'rule.hands.1', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.fullpay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.again', 'rule.copy',
+      'rarity.like.x1.5', 'saved.like.x2.5', 'rule.noboss',
     ]);
   });
 

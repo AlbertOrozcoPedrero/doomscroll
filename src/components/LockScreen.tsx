@@ -8,6 +8,8 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { characterOf } from '../game/characters';
 import { FRIEND_MAP, friendHandle } from '../game/friends';
+import { HAND_NAMES } from '../game/hands';
+import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
 import { fmt, short } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
@@ -61,6 +63,11 @@ export function LockScreen({ save, result, up, onUnlock }: { save: SaveData; res
     pay && { title: `+${pay.likes} 👑`, text: 'Hands left', testID: 'lock-left' },
     pay && { title: `+${pay.interest} 👑`, text: 'Interest', testID: 'lock-interest' },
     found && { title: friendHandle(FRIEND_MAP[found.friend]), text: found.clout ? `Dug up, but you had no room: +${found.clout} 👑` : 'Dug up a Rare friend: now in your bar', icon: <ItemPic id={found.friend} size={38} />, testID: 'lock-found' },
+    ...(pay?.news ?? []).map((n, i) => ({
+      title: friendHandle(FRIEND_MAP[n.friend]),
+      text: n.left ? 'Unfollowed you' : n.object ? `Brought you ${objectLabel(OBJECT_MAP[n.object])}` : `${HAND_NAMES[n.level!]} gained a level`,
+      icon: <ItemPic id={n.friend} size={38} />, testID: `lock-news-${i}`,
+    })),
   ].filter((x) => !!x);
   return (
     <View style={StyleSheet.absoluteFill} testID="lock-screen">

@@ -177,7 +177,9 @@ async function main() {
     return;
   }
   if (!rows.length) return console.log('Which one? skills, people, habits, builds, plans, characters, friends, layers, power, value or items');
-  const picked = rows.filter((r) => !only || r.row === 'nothing' || only.includes(r.bot));
+  // (--who: those rows only: friends --who=egg,…)
+  const who = exp !== 'characters' && arg('who') ? arg('who').split(',') : null;
+  const picked = rows.filter((r) => r.row === 'nothing' || ((!only || only.includes(r.bot)) && (!who || who.some((w) => r.row.includes(w)))));
   const jobs: Job[] = [];
   for (let i = 0; i < seeds.length; i += 5) for (const r of picked) jobs.push({ ...r, seeds: seeds.slice(i, i + 5) });
   const out = await runJobs(jobs);

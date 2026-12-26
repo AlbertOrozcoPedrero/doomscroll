@@ -1,5 +1,5 @@
-import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, handHas, nightClout, runFacts, withCopies, withRules } from './friends';
-import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas } from './objects';
+import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, hasRule, grownAt, handHas, nightClout, runFacts, withCopies, withRules } from './friends';
+import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
@@ -31,6 +31,7 @@ import {
   PostSpec,
   PlayableRoll,
   BossId,
+  FriendNews,
   Rarity,
   SaveData,
   Step,
@@ -62,8 +63,9 @@ export const activeBoss = (save: SaveData): BossId | null => bossFor(save, save.
 export const tonightBoss = (save: SaveData) => bossEffect(activeBoss(save), runBalance(save), save);
 
 export const ctxFromSave = (save: SaveData): Ctx => {
-  const boss = tonightBoss(save);
   const own = withCopies(friendsOf(save));
+  // (a friend that keeps bosses away: nothing happens tonight)
+  const boss = hasRule(own, 'noboss') ? {} as ReturnType<typeof tonightBoss> : tonightBoss(save);
   const base = runBalance(save);
   const b = withHandLevels(withRules(base, own), boss.noLevels ? undefined : save.handLevels);
   return {
@@ -584,6 +586,12 @@ const cardsOf = (n: NightState): DeckCard[] | undefined => n.deck && [...n.deck,
 const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
   cards && n.deck ? { ...n, deck: cards.slice(0, n.deck.length), ...(n.added ? { added: cards.slice(n.deck.length) } : {}) } : n;
 
+/** What an object gives the post on screen: itself, or what a random layer turns out to be */
+export function nightGives(night: NightState, objectId: string): ObjectGives {
+  const post = night.posts[night.index];
+  return resolveGives(OBJECT_MAP[objectId].gives, post, rngFor(night.seed, 'layer', post.id));
+}
+
 /**
  * Use an object on the post on screen: it gets the object's rarity, hashtag, filter or category (its deck card too,
  * so it keeps it), and what it gives is worked out again. The caller takes the object out of your bar. Unchanged if it
@@ -591,7 +599,7 @@ const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
  */
 export function applyObject(ctx: Ctx, night: NightState, objectId: string): NightState {
   if (applyObjectWhy(ctx, night, objectId)) return night;
-  const o = OBJECT_MAP[objectId];
+  const o = { ...OBJECT_MAP[objectId], gives: nightGives(night, objectId) };
   if (o.gives.kind === 'delete') {
     const post = night.posts[night.index];
     const log = { source: `${o.emoji} ${objectLabel(o)}`, text: `${post.emoji} left your feed`, at: night.seenCount };
@@ -615,7 +623,8 @@ export function applyObject(ctx: Ctx, night: NightState, objectId: string): Nigh
     return { ...n, eventLog: [...(night.eventLog ?? []), log].slice(-ctx.b.events.logSize) };
   }
   if (o.gives.kind === 'bonus') night = withCards(night, cardsOf(night)?.map((c) => (c.id === was.card ? { ...c, bonus: (c.bonus ?? 0) + ctx.b.objects.bonus } : c)));
-  night = giveAhead(ctx, night, o.gives);
+  // (a random layer that turns out a filter: only on this one)
+  night = giveAhead(ctx, night, OBJECT_MAP[objectId].gives);
   let raw: Post = giveTo(o.gives, was);
   let deck = cardsOf(night);
   const old = deck?.find((c) => c.id === was.card);
@@ -677,6 +686,8 @@ export const handFacts = (ctx: Ctx, night: NightState): HandFacts => ({
   skips: skipsLeft(ctx, night),
   bad: night.typeSeen.ads ?? 0,
   last: night.handsLeft <= 1,
+  made: addCounts(ctx.run.made, countKinds(night)),
+  tonight: kindsMade(night),
   grown: addCounts(ctx.run.grown, night.grown ?? {}),
 });
 
@@ -718,6 +729,12 @@ function insertPost(ctx: Ctx, night: NightState, post: Post, at: number): NightS
 
 /** The kinds of hand you made tonight, in order */
 const kindsMade = (night: Pick<NightState, 'hands'>): HandId[] => (night.hands ?? []).map((h) => h.id);
+
+const countKinds = (night: Pick<NightState, 'hands'>): Partial<Record<HandId, number>> => {
+  const out: Partial<Record<HandId, number>> = {};
+  for (const id of kindsMade(night)) out[id] = (out[id] ?? 0) + 1;
+  return out;
+};
 
 /** How many of your friends (from the end of your bar) tonight's boss has switched off for this hand */
 export const friendsOff = (ctx: Pick<Ctx, 'b'>, night: Pick<NightState, 'hands'>): number => (ctx.b.tonight?.friendsOff === undefined ? 0 : ctx.b.tonight.friendsOff + (night.hands?.length ?? 0));
@@ -1031,7 +1048,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   // hooks' night-end 🧠 is part of what you earned tonight
   const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
   const total = earned;
-  const friendClout = nightClout(ctx.friends, night.typeSeen.ads ?? 0);
+  const friendClout = nightClout(ctx.friends, night.typeSeen.ads ?? 0, countKinds(night).full, ctx.run.grown);
   return {
     ...(ends.length ? { endBonus: ends } : {}),
     day: night.day,
@@ -1086,7 +1103,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
   const s = save.stats;
   const gained = Math.max(0, r.total);
   const found = bossFind(save, r, b);
-  return {
+  return friendsMorning(r, {
     ...save,
     day: save.day + 1,
     firstNightDone: true,
@@ -1127,7 +1144,40 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       fellAsleep: s.fellAsleep + (r.reason === 'asleep' ? 1 : 0),
       bestNight: Math.max(s.bestNight, r.total),
     },
-  };
+  }, b);
+}
+
+/** After a night you passed: your friends' own doings (one sells for more, brings an object, levels a hand, leaves…) */
+function friendsMorning(r: NightResult, save: SaveData, b: Balance): SaveData {
+  const made = addCounts(save.made ?? {}, countKinds(r));
+  let s: SaveData = r.hands?.length ? { ...save, made } : save;
+  if (!r.passed || s.runWon) return s;
+  const rng = rngFor(save.seed, 'friends-morning', r.day);
+  const news: FriendNews[] = [];
+  for (const f of withCopies(friendsOf(s))) {
+    const t = f.target;
+    if (t.kind === 'rule' && t.id === 'levelup') {
+      for (const { id } of r.hands ?? []) {
+        if (id === 'none' || rng() >= b.friends.levelChance) continue;
+        s = { ...s, handLevels: { ...s.handLevels, [id]: (s.handLevels?.[id] ?? 0) + 1 } };
+        news.push({ friend: f.id, level: id });
+      }
+    }
+    if (t.kind === 'rule' && t.id === 'object' && (s.objects ?? []).length < b.objects.slots) {
+      const { id } = weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b)));
+      s = addObject(s, id, b);
+      news.push({ friend: f.id, object: id });
+    }
+    // (a copy has nothing of its own to grow or lose)
+    if (f.of) continue;
+    if (t.kind === 'rule' && (t.id === 'egg' || (t.id === 'growpay' && bossTier(r.day)))) s = { ...s, grown: addCounts(s.grown ?? {}, { [f.id]: 1 }) };
+    if ((f.melts && !grownAt(f, s.grown?.[f.id] ?? 0)) || (f.leaves && rng() < b.friends.leaveChance)) {
+      const { [f.id]: _, ...grown } = s.grown ?? {};
+      s = { ...s, grown, friends: s.friends.filter((id) => id !== f.id) };
+      news.push({ friend: f.id, left: true });
+    }
+  }
+  return news.length ? { ...s, lastPayout: { ...s.lastPayout!, news } } : s;
 }
 
 /** Growth is kept for the friends you still have */

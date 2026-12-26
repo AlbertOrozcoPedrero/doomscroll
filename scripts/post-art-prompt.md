@@ -542,6 +542,23 @@ FRIEND CARD: rule.again · @take.two · black and red · a film director snappin
 FRIEND CARD: rule.copy · @not.a.copy · chrome · a copycat holding a mirror, wearing the same outfit as their reflection
 FRIEND CARD: rarity.like.x1.5 · @main.character · legend gold, stars · a superstar stepping out of blinding white light, stars orbiting
 FRIEND CARD: saved.like.x2.5 · @the.archivist · legend gold, old paper · a hooded keeper of a vault lifting an ancient glowing key
+FRIEND CARD: first.seen.25 · @early.riser · bright gold · a sprinter bursting through a finish ribbon at dawn
+FRIEND CARD: repeat.like.x1.5 · @reposter · leaf green · a cheerful recycler juggling the same photo three times
+FRIEND CARD: every.4.like.x2 · @stamp.card · red and cream · a café regular proudly holding up a loyalty card with four stamps
+FRIEND CARD: melt.seen.40 · @melting.point · mint and pink · an ice cream seller in the sun, the giant cone in their hand dripping
+FRIEND CARD: risk.like.3 · @slippery · banana yellow · a stuntperson mid-slip on a banana peel, grinning
+FRIEND CARD: used.seen.1 · @unboxer · cardboard brown and orange · an unboxing host buried in opened boxes
+FRIEND CARD: friends.seen.3 · @plus.one · warm coral · a party host taking a selfie with a crowd squeezed behind them
+FRIEND CARD: joined.like.2 · @feed.grows · teal · a scientist watching a double helix made of little photos
+FRIEND CARD: levels.seen.3 · @ladder.up · sky blue · a climber on a ladder leaning on a cloud, looking down at the camera
+FRIEND CARD: made.seen.3 · @practice.daily · trophy gold and navy · an athlete polishing a shelf of identical trophies
+FRIEND CARD: uncommon.like.x1.1 · @cool.crowd · emerald green · a stylish club doorkeeper with a green velvet rope
+FRIEND CARD: rule.egg.2 · @nest.egg · pastel yellow · a farmer cuddling a hen on a golden egg
+FRIEND CARD: rule.fullpay.3 · @the.accountant · grey-blue and gold · a delighted accountant with a very long abacus
+FRIEND CARD: rule.growpay.1 · @piggy.bank · pink and gold · a banker in a pink suit hugging a huge piggy bank
+FRIEND CARD: rule.object · @haul.queen · hot pink · a shopper with bags up both arms, one held out to the camera
+FRIEND CARD: rule.levelup · @signal.boost · midnight blue, silver · an astronaut holding up a small satellite dish
+FRIEND CARD: rule.noboss · @the.bodyguard · legend gold, black · a huge calm bodyguard with an open hand out, camera flashes behind
 ```
 
 ### Objects: master prompt
@@ -602,6 +619,12 @@ OBJECT CARD: swap.3 · Shady Trade · toxic green · a gloved hand swapping one 
 OBJECT CARD: find.rare · Burner Phone · toxic green · a cracked flip phone with sunglasses on, an empty wallet beside it
 OBJECT CARD: level.all · The Source Code · toxic green · a cube of glowing green light with a galaxy inside
 OBJECT CARD: find.legend · The Oracle · toxic green and gold · a crystal ball with a golden star silhouette inside
+OBJECT CARD: layer.random · Mystery Machine · candy red · a slot machine with a star, a camera and a hashtag on its reels
+OBJECT CARD: copy.last · Rewind Button · electric blue · a chunky remote with one giant rewind button
+OBJECT CARD: cash.friends · Friend Appraiser · money green · a set of scales weighing a tiny crowd against gold crowns
+OBJECT CARD: level.most · Habit Tracker · deep purple · a telescope pointing at a wall calendar full of ticks
+OBJECT CARD: slot.friend · Extra Chair · toxic green · a wobbly folding chair with a reserved sign, a dead phone battery under it
+OBJECT CARD: up.friend · Glow-Up Cocoon · toxic green · a glowing cocoon with a designer shoe sticking out
 ```
 
 ## Part 4: bad posts (2026-12-20)

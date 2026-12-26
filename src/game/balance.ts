@@ -189,6 +189,9 @@ export interface Balance {
     slots: number;
     /** new sets that cost nothing each morning (missing: none) */
     freeSets?: number;
+    /** the chance that one that may leave does, after a night · that a hand made gains a level (rule.levelup) */
+    leaveChance: number;
+    levelChance: number;
     /** beating a boss brings a Rare friend */
     bossFind?: boolean;
     price: { common: number; uncommon: number; rare: number; legend: number };
@@ -216,13 +219,16 @@ export interface Balance {
      * How many posts one object changes, by what it gives: the ones you pick in a pack (objectPack.ts), the post on
      * screen and the next good ones at night (engine.ts giveAhead). Change one number here and both follow, texts too.
      */
-    maxPosts: { type: number; filter: number; seal: number; rarity: number; delete: number; bonus: number; copy: number };
+    maxPosts: { type: number; filter: number; seal: number; rarity: number; delete: number; bonus: number; copy: number; layer: number };
     /** glow.up: the dopamine a post gains · double.clout: at most +this · purge.4: how many posts go, for how much clout ·
      *  swap.3: how many posts join */
     bonus: number;
     /** a post given a category gives this much more dopamine from then on (one that has it already too) */
     typeBonus: number;
     doubleMax: number;
+    /** cash.friends: at most +this · slot.friend: the skips a night it costs */
+    sellMax: number;
+    slotSkips: number;
     purge: { posts: number; clout: number };
     swapPosts: number;
     /** Object packs: how many the shop row offers, how many posts one draws from your feed, and each size */
@@ -467,10 +473,11 @@ export const BASE: Balance = {
 
 
   // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
-  target: { base: 110, perNight: 0, accel: 8.5, mult: 1 },
+  target: { base: 110, perNight: 0, accel: 11, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
+    leaveChance: 1 / 6, levelChance: 1 / 4,
     slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
     // legends (0) only come out of find.legend, never in the shop's row
     // Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
@@ -486,12 +493,14 @@ export const BASE: Balance = {
     price: { common: 3, uncommon: 4, rare: 6 },
     sellShare: 0.5,
     weight: { common: 3, uncommon: 2, rare: 1 },
-    // a category object changes up to 3 posts, a filter 2, a hashtag or a rarity 1; delete takes out 1 (at night
+    // a category object changes up to 3 posts, a filter 2, a hashtag, a rarity or a random one 1; delete takes out 1 (at night
     // it can only be the post on screen: never one you haven't seen)
-    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 1, bonus: 2, copy: 1 },
+    maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 1, bonus: 2, copy: 1, layer: 1 },
     bonus: 20,
     typeBonus: 10,
     doubleMax: 10,
+    sellMax: 12,
+    slotSkips: 2,
     purge: { posts: 4, clout: 6 },
     swapPosts: 3,
     packs: {

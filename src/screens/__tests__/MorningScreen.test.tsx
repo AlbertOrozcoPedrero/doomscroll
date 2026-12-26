@@ -99,6 +99,13 @@ describe('its notifications', () => {
     await open({ found: { friend: 'five.like.x2', clout: 4 } });
     expect(screen.getByTestId('lock-found')).toHaveTextContent(/no room: \+4/);
   });
+
+  it('say what your friends did after the night', async () => {
+    await open({ news: [{ friend: 'risk.like.3', left: true }, { friend: 'rule.object', object: 'copy.last' }, { friend: 'rule.levelup', level: 'full' }] });
+    expect(screen.getByTestId('lock-news-0')).toHaveTextContent(/risk\.like\.3.*Unfollowed you/);
+    expect(screen.getByTestId('lock-news-1')).toHaveTextContent(/Brought you.*copy\.last/);
+    expect(screen.getByTestId('lock-news-2')).toHaveTextContent(/Full gained a level/);
+  });
 });
 
 describe('game over screen', () => {

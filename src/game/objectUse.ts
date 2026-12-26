@@ -4,8 +4,8 @@
  * change what comes out.
  */
 import { randomLayer, SUITS } from './deck';
-import { addFriend, FRIEND_MAP, friendHandle, FRIENDS, FriendRarity } from './friends';
-import { HAND_IDS, HAND_NAMES } from './hands';
+import { addFriend, FRIEND_MAP, friendHandle, FRIENDS, friendSellValue, friendsOf, FriendRarity } from './friends';
+import { HAND_IDS, HAND_NAMES, HandId } from './hands';
 import { runBalance } from './locations';
 import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel, objectOdds } from './objects';
 import { pick, Rng, rngFor, weightedPick } from './rng';
@@ -31,10 +31,27 @@ const candidates = (save: SaveData, id: string) => FRIENDS.filter((f) => rarityO
 /** A Rare friend you don't have (none left: undefined) */
 export const findRare = (save: SaveData, rng: Rng) => (candidates(save, 'rare').length ? pick(rng, candidates(save, 'rare')) : undefined);
 
+/** The kind of hand you've made most this run (as many: the better one), not counting "No hand" */
+export const mostMade = (save: Pick<SaveData, 'made'>): HandId | undefined =>
+  [...HAND_IDS].reverse().filter((id) => id !== 'none' && save.made?.[id]).sort((a, z) => save.made![z]! - save.made![a]!)[0];
+/** What all your friends sell for */
+export const friendsWorth = (save: SaveData) => friendsOf(save).reduce((a, f) => a + friendSellValue(f, runBalance(save), save.grown), 0);
+const UP: Partial<Record<FriendRarity, FriendRarity>> = { common: 'uncommon', uncommon: 'rare' };
+/** What your last friend can become: the ones a rarity higher you don't have */
+const upFriends = (save: SaveData) => {
+  const last = FRIEND_MAP[save.friends[save.friends.length - 1]];
+  return last ? FRIENDS.filter((f) => f.rarity === UP[last.rarity] && !save.friends.includes(f.id)) : [];
+};
+
 /** Why an object that works on your run can't be used now (null = it can) */
 export function runUseWhy(save: SaveData, g: ObjectGives, /** it's one of your own: its place gets free */ own = false): string | null {
+  if (g.kind === 'level' && g.id === 'most') return mostMade(save) ? null : 'No hands made yet';
   if (g.kind !== 'run') return null;
   const b = runBalance(save);
+  if (g.id === 'last') return !OBJECT_MAP[save.lastObject ?? ''] ? 'No object used yet' : (save.objects ?? []).length - (own ? 1 : 0) < b.objects.slots ? null : 'No room: sell an object';
+  if (g.id === 'sell') return save.friends.length ? null : 'You have no friends';
+  if (g.id === 'slot') return save.extraSlots ? 'Once a run' : null;
+  if (g.id === 'up') return !save.friends.length ? 'You have no friends' : upFriends(save).length ? null : 'Your last friend can\'t go higher';
   if (g.id === 'clout') return save.clout > 0 ? null : 'You have no clout';
   if (g.id === 'objects') return (save.objects ?? []).length - (own ? 1 : 0) < b.objects.slots ? null : 'No room: sell an object';
   if (save.friends.length >= b.friends.slots) return 'No room: sell a friend';
@@ -48,13 +65,20 @@ export function runUse(save: SaveData, g: ObjectGives, ...key: (string | number)
   const rng = rngFor(save.seed, 'object-use', save.day, ...key);
   if (g.kind === 'level') {
     const pool = [...HAND_IDS];
-    const up = g.id === 'all' ? pool : g.id === 'two' ? [0, 1].map(() => pool.splice(Math.floor(rng() * pool.length), 1)[0]) : [g.id];
+    const up = g.id === 'all' ? pool : g.id === 'two' ? [0, 1].map(() => pool.splice(Math.floor(rng() * pool.length), 1)[0]) : g.id === 'most' ? [mostMade(save)!] : [g.id];
     const handLevels = { ...save.handLevels };
     for (const id of up) handLevels[id] = (handLevels[id] ?? 0) + 1;
     return { ...save, handLevels };
   }
   if (g.kind !== 'run') return save;
   if (g.id === 'clout') return { ...save, clout: save.clout + Math.min(b.objects.doubleMax, save.clout) };
+  if (g.id === 'last') return addObject(save, save.lastObject!, b);
+  if (g.id === 'sell') return { ...save, clout: save.clout + Math.min(b.objects.sellMax, friendsWorth(save)) };
+  if (g.id === 'slot') return { ...save, extraSlots: 1 };
+  if (g.id === 'up') {
+    const { [save.friends[save.friends.length - 1]]: _, ...grown } = save.grown ?? {};
+    return { ...save, grown, friends: [...save.friends.slice(0, -1), pick(rng, upFriends(save)).id] };
+  }
   if (g.id === 'objects') {
     // (never itself: it would go round for ever)
     const pool = LOOSE_OBJECTS.filter((o) => !(o.gives.kind === 'run' && o.gives.id === 'objects'));
@@ -75,6 +99,7 @@ export function useResult(before: SaveData, after: SaveData): string | null {
   const had = [...(before.objects ?? [])];
   const got = (after.objects ?? []).filter((id) => (had.includes(id) ? (had.splice(had.indexOf(id), 1), false) : true));
   if (got.length) out.push(got.map((id) => objectLabel(OBJECT_MAP[id])).join(', '));
+  if ((after.extraSlots ?? 0) > (before.extraSlots ?? 0)) out.push('+1 friend slot');
   if (after.clout > before.clout) out.push(`+${after.clout - before.clout} 👑`);
   return out.length ? out.join(' · ') : null;
 }

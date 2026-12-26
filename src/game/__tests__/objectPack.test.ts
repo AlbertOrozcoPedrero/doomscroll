@@ -274,7 +274,7 @@ describe('the kinds of pack', () => {
 
   it('every object in the game can be used from a pack', () => {
     for (const o of OBJECTS) {
-      const s = mixed(opened('1of3', [o.id, 'make.viral', 'make.duet'], { clout: 5 }));
+      const s = mixed(opened('1of3', [o.id, 'make.viral', 'make.duet'], { clout: 5, friends: ['pets.seen.4'], lastObject: 'make.viral', made: { full: 1 } }));
       const pick = maxPosts(o, BASE) ? s.objectPack!.posts.filter((p) => !applyPackWhy(s, 0, [p])).slice(0, 1) : [];
       expect([o.id, applyPackWhy(s, 0, pick)]).toEqual([o.id, null]);
       expect(applyPack(s, 0, pick)).not.toBe(s);

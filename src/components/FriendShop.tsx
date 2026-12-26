@@ -239,7 +239,7 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
         objectSlots={b.objects.slots}
         onSellFriend={onSell}
         onSellObject={onSellObject}
-        friendSellValue={(id) => friendSellValue(FRIEND_MAP[id], b)}
+        friendSellValue={(id) => friendSellValue(FRIEND_MAP[id], b, save.grown)}
         objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], b)}
         {...bar}
       />

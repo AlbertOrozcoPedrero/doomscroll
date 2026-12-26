@@ -90,7 +90,9 @@ module.exports = {
     check('the two halves make the total', n(total) > 0 && Math.round(n(chips) * n(mult)) === n(total));
     await page.clock.runFor(200);
     check('it lands: the counter goes up by the total, not before', !seen.on && !early && n(await line('hud-earned')) === n(total));
-    check('one hand is not the whole target here (the night goes on)', n(total) < n((await line('hud-target')).replace(/[^\d,]/g, '')));
+    // (a target of 1000 or more is shortened: 1.2k)
+    const target = (await line('hud-target')).replace(/[^\d.,k]/g, '');
+    check('one hand is not the whole target here (the night goes on)', n(total) < n(target.replace('k', '')) * (target.endsWith('k') ? 1000 : 1));
     check('the next hand starts empty', (await count('hand-place')) === 5 && (await count('hand-card-^')) === 0);
     await shot(p, 'landed');
     await page.clock.resume();

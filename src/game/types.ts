@@ -338,6 +338,8 @@ export interface PostSpec {
   card?: string;
 }
 
+export type FriendNews = { friend: string; left?: true; object?: string; level?: import('./hands').HandId };
+
 export interface SaveData {
   /** 8: friends and items removed (clean start); 7: the friends / items roster emptied; 6: the cleanup (no apps, shares,
    *  saves, battery, old categories); 5: clout; 4: the deck. Older saves start a new run */
@@ -359,6 +361,13 @@ export interface SaveData {
   friends: string[];
   /** How often each growing friend grew (friends.ts `grows`), by its id */
   grown?: Record<string, number>;
+  /** Objects used this run, and the last one (not copy.last itself) */
+  used?: number;
+  lastObject?: string;
+  /** How often each kind of hand was made this run */
+  made?: Partial<Record<import('./hands').HandId, number>>;
+  /** Friend slots gained with slot.friend */
+  extraSlots?: number;
   /** Levels each kind of hand has gained (0 or missing: none) */
   handLevels?: Partial<Record<import('./hands').HandId, number>>;
   /** Your objects (objects.ts ids): one use each, at night, on the post on screen. Missing on older saves = none */
@@ -366,7 +375,7 @@ export interface SaveData {
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
-  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; friends?: number; total: number; /** a boss's friend (engine.ts bossFind); clout: there was no room, it paid this */ found?: { friend: string; clout: number } };
+  lastPayout?: { night: number; likes: number; interest: number; seals: number; filters?: number; friends?: number; total: number; /** a boss's friend (engine.ts bossFind); clout: there was no room, it paid this */ found?: { friend: string; clout: number }; /** what your friends did after the night (friends.ts): one left, brought an object, a kind of hand gained a level */ news?: FriendNews[] };
   lifetimeDopamine: number;
   upgrades: Upgrades;
   /** Category upgrade levels: bonus 🧠 when a post of that category is SEEN */

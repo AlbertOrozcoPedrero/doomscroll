@@ -29,7 +29,7 @@ import {
   applyObject,
   applyObjectWhy,
 } from '../game/engine';
-import { addObject, OBJECT_MAP, objectForSkip, removeObject } from '../game/objects';
+import { addObject, OBJECT_MAP, objectForSkip, useUp } from '../game/objects';
 import { runUse, runUseWhy, useResult } from '../game/objectUse';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
@@ -332,10 +332,10 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         if (g.kind === 'level' || g.kind === 'run') {
           // it works on your run, not on the post
           if (runUseWhy(s.save, g, true)) return false;
-          const without = removeObject(s.save, index);
+          const without = useUp(s.save, index);
           const after = runUse(without, g, 'night', s.night.index, id);
           const got = g.kind === 'level' ? null : useResult(without, after);
-          editSave((sv) => runUse(removeObject(sv, index), g, 'night', s.night.index, id));
+          editSave((sv) => runUse(useUp(sv, index), g, 'night', s.night.index, id));
           if (g.kind === 'level') fx({ type: 'levels', before: without, after });
           if (got) fx({ type: 'float', amount: 0, text: got });
           fx({ type: 'haptic', kind: 'success' });
@@ -343,7 +343,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
         const r = act((n, ctx) => applyObject(ctx, n, id));
         if (!r) return false;
-        editSave((sv) => removeObject(sv, index));
+        editSave((sv) => useUp(sv, index));
         // what the post's Seen changed by (it only floats when a Seen pays right away: a negative one)
         if (r[1].earned !== r[0].earned) fx({ type: 'float', amount: r[1].earned - r[0].earned });
         fx({ type: 'haptic', kind: 'success' });

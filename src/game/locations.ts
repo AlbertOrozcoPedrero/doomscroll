@@ -111,13 +111,20 @@ const cache = new Map<string, Balance>();
  * The balance for this run: difficulty preset + the location's mutations + what your character can do (abilities.ts). Use this (not getBalance) for
  * anything that depends on the run, so location rules reach every system.
  */
-export function runBalance(save: Pick<SaveData, 'difficulty' | 'location' | 'character'>): Balance {
+export function runBalance(save: Pick<SaveData, 'difficulty' | 'location' | 'character' | 'extraSlots'>): Balance {
   const loc = locationOf(save);
   const ability = abilityOf(save.character)?.balance;
-  if (!loc.mutations.length && !ability) return getBalance(save.difficulty);
-  const key = `${save.difficulty}:${loc.id}:${ability ? save.character : ''}`;
+  const more = save.extraSlots ?? 0;
+  if (!loc.mutations.length && !ability && !more) return getBalance(save.difficulty);
+  const key = `${save.difficulty}:${loc.id}:${ability ? save.character : ''}:${more}`;
   let b = cache.get(key);
-  if (!b) cache.set(key, (b = (ability ?? ((x: Balance) => x))(mutateBalance(getBalance(save.difficulty), loc.mutations))));
+  if (!b) {
+    b = mutateBalance(getBalance(save.difficulty), loc.mutations);
+    if (ability) b = ability(b);
+    // (friend slots bought with skips: slot.friend)
+    if (more) b = { ...b, friends: { ...b.friends, slots: b.friends.slots + more }, sleep: { ...b.sleep, skips: b.sleep.skips - more * b.objects.slotSkips } };
+    cache.set(key, b);
+  }
   return b;
 }
 

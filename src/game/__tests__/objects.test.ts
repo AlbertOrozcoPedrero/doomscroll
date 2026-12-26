@@ -23,9 +23,9 @@ describe('the roster', () => {
     expect(OBJECTS.map((o) => o.id)).toEqual([
       'make.hyped', 'make.trending', 'make.viral', 'make.relatable', 'make.motivation', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
       'make.pets', 'make.fitness', 'make.food', 'make.travel', 'make.delete',
-      'glow.up', 'copy.1', 'level.two', 'double.clout', 'find.objects', 'find.friend',
-      'level.none', 'level.twopair', 'level.triple', 'level.full', 'level.four', 'level.five',
-      'copy.2', 'purge.4', 'mix.one', 'swap.3', 'find.rare', 'level.all', 'find.legend',
+      'glow.up', 'copy.1', 'layer.random', 'copy.last', 'cash.friends', 'level.two', 'double.clout', 'find.objects', 'find.friend',
+      'level.none', 'level.twopair', 'level.triple', 'level.full', 'level.four', 'level.five', 'level.most',
+      'copy.2', 'purge.4', 'mix.one', 'swap.3', 'find.rare', 'slot.friend', 'up.friend', 'level.all', 'find.legend',
     ]);
   });
 });

@@ -32,7 +32,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, nightGives, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -604,7 +604,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const [burnt, setBurnt] = useState<{ image: SkImage; key: number } | null>(null);
   const applyObjectNow = async (i: number): Promise<boolean> => {
     const o = OBJECT_MAP[(save.objects ?? [])[i]];
-    const mode = o ? revealFor(o.gives.kind) : null;
+    const mode = o ? revealFor(o.gives.kind === 'layer' && !objectWhys[o.id] ? nightGives(night, o.id).kind : o.gives.kind) : null;
     const image = REVEAL && mode && !objectWhys[o.id] ? await snapshot(postFace) : null;
     // the snapshot goes on top first (it looks the same as now), then the change happens under it
     const key = ++revealKey.current;

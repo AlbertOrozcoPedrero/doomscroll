@@ -25,7 +25,7 @@ test('a hand is worth what the real scoring gives', () => {
         ? { id: `${i}`, type: 'ads', seen: 0, dead: true }
         : { id: `${i}`, type: c.type, seen: 5, rarity: c.rarity === 'common' ? undefined : c.rarity, filter: c.filter, seal: c.seal, ...(r() < 0.3 ? { saved: true } : {}), sparkle: c.filter === 'sparkle' && r() < 0.5, wild: c.filter === 'bw' };
     });
-    const facts = { ...ctx.run, skips: Math.floor(r() * 6), bad: Math.floor(r() * 5), last: r() < 0.3, thin: Math.floor(r() * 9), layered: Math.floor(r() * 30), clout: Math.floor(r() * 20), grown: { 'triple.grow.2': 3 } };
+    const facts = { ...ctx.run, skips: Math.floor(r() * 6), bad: Math.floor(r() * 5), last: r() < 0.3, thin: Math.floor(r() * 9), layered: Math.floor(r() * 30), clout: Math.floor(r() * 20), grown: { 'triple.grow.2': 3, 'every.4.like.x2': k % 5, 'melt.seen.40': k % 14 }, used: k % 20, joined: k % 5, levels: k % 9, made: { triple: k % 6, full: k % 4 }, tonight: k % 2 ? ['triple', 'four'] : [] };
     const real = scorePot(ctx.b, { posts }, 0, () => '', ctx.friends, facts);
     const mine = worth(ctx, posts.map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))), facts);
     expect(Math.abs(mine.total - real.total)).toBeLessThanOrEqual(1 + real.total * 0.002);

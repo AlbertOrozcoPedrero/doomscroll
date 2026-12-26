@@ -26,7 +26,7 @@
  */
 import type { Balance } from './balance';
 import { runBalance } from './locations';
-import { giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, removeObject, runText, objectOdds } from './objects';
+import { countUse, giveCard, givesText, LOOSE_OBJECTS, needsNoPost, OBJECT_MAP, ObjectDef, ObjectGives, objectLabel, OBJECTS, objectText, postHas, resolveGives, runText, objectOdds, useUp } from './objects';
 import { copyCard, packUse, runUse, runUseWhy } from './objectUse';
 import { keepPic, planNightArt, restickDeck } from './postArt';
 import { nightSeed, rngFor, weightedPick } from './rng';
@@ -149,7 +149,7 @@ function postsWhy(save: SaveData, o: ObjectDef, postIds: string[], own = false):
   const picked = postIds.map((id) => cards.find((c) => c.id === id));
   if (picked.some((c) => !c) || new Set(postIds).size !== postIds.length) return 'Not in this pack';
   // a bad post can't be turned into a good one (deleting it is fine)
-  if ((o.gives.kind === 'type' || o.gives.kind === 'bonus' || o.gives.kind === 'copy') && picked.some((c) => c!.type === 'ads')) return 'Not on a bad post';
+  if ((o.gives.kind === 'type' || o.gives.kind === 'layer' || o.gives.kind === 'bonus' || o.gives.kind === 'copy') && picked.some((c) => c!.type === 'ads')) return 'Not on a bad post';
   if (o.gives.kind === 'delete' && (save.deck ?? []).length - postIds.length < 1) return 'Your feed needs a post';
   if (picked.every((c) => postHas(o.gives, c!))) return postIds.length === 1 ? 'It has that already' : 'They have that already';
   return null;
@@ -203,7 +203,8 @@ function changePosts(save: SaveData, g: ObjectGives, postIds: string[]): { deck:
     return { deck: before.map((c) => (postIds.includes(c.id) ? { ...c, bonus: (c.bonus ?? 0) + more } : c)), changed: before.filter((c) => postIds.includes(c.id)).map((c) => c.id) };
   }
   const changes = (c: DeckCard) => postIds.includes(c.id) && !postHas(g, c);
-  const after = before.map((c) => (changes(c) ? giveCard(g, c, runBalance(save)) : c));
+  // (a random layer: each post its own)
+  const after = before.map((c) => (changes(c) ? giveCard(resolveGives(g, c, rngFor(save.seed, 'layer', save.day, c.id, save.used ?? 0)), c, runBalance(save)) : c));
   let deck: DeckCard[];
   if (g.kind === 'type') deck = restickDeck(before, after, art);
   else {
@@ -233,7 +234,7 @@ function doObject(save: SaveData, o: ObjectDef, postIds: string[], ...key: (stri
 export function applyPack(save: SaveData, index: number, postIds: string[]): SaveData {
   if (applyPackWhy(save, index, postIds)) return save;
   const p = save.objectPack!;
-  const r = doObject(save, OBJECT_MAP[p.objects[index]], postIds, p.id, index);
+  const r = doObject(countUse(save, p.objects[index]), OBJECT_MAP[p.objects[index]], postIds, p.id, index);
   return { ...r.save, objectPack: { ...p, used: [...p.used, index], changed: r.changed } };
 }
 
@@ -242,7 +243,7 @@ export function applyOwned(save: SaveData, index: number, postIds: string[]): Sa
   if (applyOwnedWhy(save, index, postIds)) return save;
   const o = OBJECT_MAP[save.objects![index]];
   // (it leaves your bar first: what it brings can take its place)
-  const r = doObject(removeObject(save, index), o, postIds, save.objectPack!.id, 'own', o.id, (save.objects ?? []).length);
+  const r = doObject(useUp(save, index), o, postIds, save.objectPack!.id, 'own', o.id, (save.objects ?? []).length);
   return { ...r.save, objectPack: { ...save.objectPack!, changed: r.changed } };
 }
 
@@ -264,6 +265,8 @@ export function packObjectText(o: ObjectDef, b: Balance): string {
       return `${picked} get${s} ${givesText(g)}`;
     case 'rarity':
       return `${picked} become${s} ${givesText(g)}`;
+    case 'layer':
+      return `${picked} get${s} ${givesText(g)}`;
     case 'delete':
       return `${picked} leave${s} your feed for good`;
     case 'bonus':

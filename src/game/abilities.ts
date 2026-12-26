@@ -31,11 +31,11 @@ function some(deck: DeckCard[], n: number, rng: Rng, change: (c: DeckCard) => De
   return deck.map((c) => (ids.has(c.id) ? change(c) : c));
 }
 
-const LULU_LAYERS = 5;
+const LULU_LAYERS = 3;
 const AMA_LAYERS = 3;
 
 /** What some abilities cost: every night's target times this (tweak it here: the text and the rule both follow) */
-export const TARGETS = { freya: 1.35, rin: 1.3, nia: 3, hana: 1.2, marisol: 1.45, lena: 1.2 };
+export const TARGETS = { freya: 1.35, rin: 1.6, nia: 3, hana: 1.2, marisol: 1.45, lena: 1.2 };
 type Costly = keyof typeof TARGETS;
 const target = (b: Balance, who: Costly) => ({ ...b.target, mult: b.target.mult * TARGETS[who] });
 const higher = (who: Costly) => `but targets are ${Math.round((TARGETS[who] - 1) * 100)}% higher`;
@@ -76,7 +76,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
     balance: (b) => ({ ...b, friends: { ...b.friends, freeSets: 1 } }),
     start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'rare')).id] }),
   },
-  bianca: { text: 'Start with 10 more 👑 clout', balance: (b) => ({ ...b, clout: { ...b.clout, start: b.clout.start + 10 } }) },
+  bianca: { text: 'Start with 5 more 👑 clout', balance: (b) => ({ ...b, clout: { ...b.clout, start: b.clout.start + 5 } }) },
   lulu: {
     text: `${LULU_LAYERS} posts in your feed start with a random rarity, filter or hashtag`,
     start: (s, _b, rng) => ({ ...s, deck: some(s.deck ?? [], LULU_LAYERS, rng, (c) => randomLayer(c, rng)) }),

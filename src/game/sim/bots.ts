@@ -17,7 +17,7 @@ import { FRIEND_MAP, FriendDef, FRIENDS, friendSellValue, FriendTarget, isLayerF
 import { HAND_IDS, HandId } from '../hands';
 import { newSetCost } from '../friendShop';
 import { giveCard, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas, objectOdds } from '../objects';
-import { copyCard, packUse, runUseWhy } from '../objectUse';
+import { copyCard, friendsWorth, mostMade, packUse, runUseWhy } from '../objectUse';
 import { runBalance } from '../locations';
 import { applyPack, applyPackWhy, maxPosts, OBJECT_PACK_KINDS, objectPackCost, PACK_SIZES, packPosts, packPool, packSize, picksLeft } from '../objectPack';
 import { hash, pick, rngFor, weightedPick } from '../rng';
@@ -53,12 +53,15 @@ const fond = (t: Theme | undefined, id: string) => (t?.kind !== 'plan' ? 1 : t.i
 
 /** How many layers a card has, and whether they make each other better */
 const layers = (c: DeckCard) => (c.rarity !== 'common' ? 1 : 0) + (c.filter ? 1 : 0) + (c.seal ? 1 : 0);
+/** A random layer, for the sums: a Hyped one */
+const asLayer = (g: ObjectGives): ObjectGives => (g.kind === 'layer' ? { kind: 'rarity', id: 'rare' } : g);
 /** Which posts to give it to first: posts of your category, already good ones, none that would lose a layer */
 function bestCards(cards: DeckCard[], g: ObjectGives, suit: TypeId): DeckCard[] {
   if (g.kind === 'delete') {
     const rank: Record<BadKind, number> = { ad: 0, ragebait: 1, ex: 2, clickbait: 3 };
     return cards.filter((c) => badOf(c)).sort((a, z) => rank[badOf(a)!] - rank[badOf(z)!]);
   }
+  g = asLayer(g);
   const good = cards.filter((c) => c.type !== 'ads' && !postHas(g, c));
   // (more dopamine, a copy: for the best posts; a ×Rush one's copy most of all)
   if (g.kind === 'bonus' || g.kind === 'copy') return good.sort((a, z) => layers(z) - layers(a) || Number(z.type === suit) - Number(a.type === suit));
@@ -70,7 +73,9 @@ function bestCards(cards: DeckCard[], g: ObjectGives, suit: TypeId): DeckCard[] 
   return good.filter((c) => !loses(c) || layers(c) === 0).sort((a, z) => v(z) - v(a));
 }
 const give = (deck: DeckCard[], g: ObjectGives, ids: string[], bonus = 15): DeckCard[] =>
-  g.kind === 'copy'
+  g.kind === 'layer'
+    ? give(deck, asLayer(g), ids)
+    : g.kind === 'copy'
     ? deck.filter((c) => ids.includes(c.id)).reduce((d, c) => Array.from({ length: g.id }).reduce((x: DeckCard[]) => [...x, copyCard(x, c)], d), deck)
     : g.kind === 'bonus'
       ? deck.map((c) => (ids.includes(c.id) ? { ...c, bonus: (c.bonus ?? 0) + bonus } : c))
@@ -89,7 +94,7 @@ interface Worth {
   clout: number;
 }
 const deckKey = (d: DeckCard[]) => d.map((c) => `${c.type[0]}${c.type === 'ads' ? c.id : ''}${c.rarity[0]}${c.filter?.[0] ?? ''}${c.seal?.[0] ?? ''}${c.bonus ?? ''}`).join('');
-const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.some((f) => f.startsWith('clout.')) ? s.clout : '', s.friends.join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), s.nextNightBuffs.map((b) => b.friend).join(), deckKey(s.deck ?? [])].join('|');
+const saveKey = (s: SaveData) => [HAND_IDS.map((h) => s.handLevels?.[h] ?? 0).join(), JSON.stringify(s.grown ?? {}), s.friends.includes('made.seen.3') ? JSON.stringify(s.made ?? {}) : '', s.friends.includes('used.seen.1') ? s.used : '', s.extraSlots ?? '', s.friends.some((f) => f.startsWith('clout.')) ? s.clout : '', s.friends.join(), levelsOf(s), SUITS.map((t) => s.catSeen[t]).join(), Object.values(s.upgrades).join(), s.nextNightBuffs.map((b) => b.friend).join(), deckKey(s.deck ?? [])].join('|');
 
 /** A usual night of this save (no boss): its mean dopamine and clout */
 function usual(as: SaveData, env: Env, cats = 0, samples = SAMPLES): Worth {
@@ -111,7 +116,7 @@ function usual(as: SaveData, env: Env, cats = 0, samples = SAMPLES): Worth {
     const one = play(1);
     if (one.score > best.score) best = one;
   }
-  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, best.bad) };
+  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, best.bad, best.fulls, ctx.run.grown) };
   env.memo.set(key, w as unknown as number);
   return w;
 }
@@ -166,6 +171,24 @@ function friendGain(save: SaveData, f: FriendDef, env: Env, theme: FriendTarget 
   const base = { ...save, friends: out === undefined ? save.friends : save.friends.filter((_, i) => i !== out) };
   const withF = { ...base, friends: [...base.friends, f.id] };
   const now = gain(save, withF, env);
+  // (every 4th hand: what it gives over the four; one that melts: halfway, for the nights it lasts; one that may leave: for the nights it stays)
+  if (f.every) return [0, 1, 2, 3].reduce((a, n) => a + gain(save, { ...withF, grown: { ...withF.grown, [f.id]: n } }, env), 0) / 4;
+  if (f.melts) return gain(save, { ...withF, grown: { ...withF.grown, [f.id]: 5 } }, env) * Math.min(1, 6 / env.nightsLeft);
+  if (f.leaves) return now * Math.min(1, 6 / env.nightsLeft);
+  if (f.target.kind === 'night') {
+    // (the ones that count what you do: halfway through what's still to come)
+    const half = env.nightsLeft / 2;
+    if (f.target.id === 'made') return gain(save, { ...withF, made: Object.fromEntries(HAND_IDS.map((h) => [h, (save.made?.[h] ?? 0) + Math.round(half * 0.5)])) }, env);
+    if (f.target.id === 'used') return gain(save, { ...withF, used: (save.used ?? 0) + Math.round(half * 0.7) }, env);
+    if (f.target.id === 'levels') return now + (now / Math.max(1, runBalance(save).start.hands)) * 0.2 * half;
+  }
+  if (f.target.kind === 'rule') {
+    const c = cloutValue(env);
+    if (f.target.id === 'egg') return now + f.add! * c;
+    if (f.target.id === 'object') return 2.5 * c;
+    if (f.target.id === 'levelup') return now + (gain(base, levelled(base, HAND_IDS), env) / 3) * 0.5 * (env.nightsLeft / 2);
+    if (f.target.id === 'growpay') return gain(save, { ...withF, grown: { ...withF.grown, [f.id]: Math.round(env.nightsLeft / 7) } }, env);
+  }
   // (one that grows: halfway through what it will have grown to, at about 2 hands a night)
   if (f.grows) return gain(save, { ...withF, grown: { ...withF.grown, [f.id]: env.nightsLeft } }, env);
   // (the ones that count posts with a layer: with the ones it will still get)
@@ -212,6 +235,7 @@ function runGain(save: SaveData, o: ObjectDef, env: Env, posts: string[] = [], o
   if (g.kind === 'level') {
     if (g.id === 'all') return gain(save, levelled(save, HAND_IDS), env) * H;
     // (at random: what a level gives on average)
+    if (g.id === 'most') return gain(save, levelled(save, [mostMade(save)!]), env) * H;
     if (g.id === 'two') return (gain(save, levelled(save, HAND_IDS), env) / 3) * H;
     // (more levels of a kind make chasing it better: a little ahead)
     return Math.max(gain(save, levelled(save, [g.id]), env), gain(save, levelled(save, [g.id], 3), env) / 3) * H;
@@ -219,6 +243,11 @@ function runGain(save: SaveData, o: ObjectDef, env: Env, posts: string[] = [], o
   if (g.kind === 'run') {
     if (g.id === 'clout') return Math.min(b.objects.doubleMax, save.clout) * clout;
     if (g.id === 'objects') return Math.min(2, b.objects.slots - (save.objects?.length ?? 0) + (own ? 1 : 0)) * 3 * clout;
+    if (g.id === 'last') return 3 * clout;
+    if (g.id === 'sell') return Math.min(b.objects.sellMax, friendsWorth(save)) * clout;
+    // (a slot: a middling friend more, once the bar is full; its skips)
+    if (g.id === 'slot') return (save.friends.length >= b.friends.slots - 1 ? 14 : 4) * clout * Math.min(1, env.nightsLeft / 6);
+    if (g.id === 'up') return (FRIEND_MAP[save.friends[save.friends.length - 1]].rarity === 'common' ? 5 : 3) * clout;
     // a friend: about its price (a Rare one takes your clout)
     if (g.id === 'friend') return 5 * clout;
     return (g.id === 'rare' ? 12 - save.clout : 20) * clout;
@@ -302,7 +331,7 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme): { 
       // a full bar: instead of the one that gives the least
       let best = { v: 0, cost: o.cost, sell: undefined as number | undefined };
       const worst = save.friends.map((id, i) => ({ i, keep: gain({ ...save, friends: save.friends.filter((_, k) => k !== i) }, save, env) * (t && sameTarget(t, FRIEND_MAP[id].target) ? 2 : 1) * fond(theme, id) })).sort((a, z) => a.keep - z.keep)[0];
-      const back = friendSellValue(FRIEND_MAP[save.friends[worst.i]], b);
+      const back = friendSellValue(FRIEND_MAP[save.friends[worst.i]], b, save.grown);
       if (save.clout + back >= o.cost) best = { v: friendGain(save, f, env, t, worst.i) * H * taste(t, f.target) * fond(theme, f.id), cost: Math.max(1, o.cost - back), sell: worst.i };
       return best;
     }
@@ -474,6 +503,9 @@ function nightObject(ctx: Ctx, n: NightState, save: SaveData): number | null {
     } else if (g.kind === 'delete') {
       if (p.bad === 'ad' || p.bad === 'ragebait' || (p.bad && objs.length >= ctx.b.objects.slots)) return i;
     } else if (!good) continue;
+    else if (g.kind === 'layer') {
+      if (fits) return i;
+    }
     else if (g.kind === 'bonus' || g.kind === 'copy') {
       const k = (p.rarity !== 'common' ? 1 : 0) + (p.filter ? 1 : 0) + (p.seal ? 1 : 0);
       const best = Math.max(0, ...(save.deck ?? []).map(layers));

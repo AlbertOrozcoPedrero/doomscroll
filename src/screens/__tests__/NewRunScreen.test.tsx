@@ -24,7 +24,7 @@ it("says the pair's ability, the same for the girl and the boy", async () => {
   await fireEvent.press(screen.getByTestId('new-run-who-boy'));
   expect(screen.getByTestId('new-run-ability')).toHaveTextContent(says);
   await fireEvent.press(screen.getByTestId('character-bruno'));
-  expect(screen.getByTestId('new-run-ability')).toHaveTextContent(/10.*more.*clout/);
+  expect(screen.getByTestId('new-run-ability')).toHaveTextContent(/5.*more.*clout/);
 });
 
 it('back closes it without starting', async () => {

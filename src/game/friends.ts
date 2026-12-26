@@ -20,9 +20,11 @@
  *   hand    after the hand's last post, if the hand has something (`full.like.4`: a Full gives +4 Rush)
  *   night   after the hand's last post, for each one of something (`skips.seen.2`: +2 dopamine per skip left).
  *           `grown` counts how often it grew: +1 for good each time a hand of its kind scores (save.grown)
+ *           `made`: how often you made this kind of hand; `used`: objects used… (runFacts)
+ *   every / melts / leaves: every 4th hand only · gives less after each hand, and is gone at 0 · may unfollow you after a night
  *   rule    it changes the night itself (one more save, clout at the end…): withRules, nightClout, withCopies
  */
-import type { Balance } from './balance';
+import { Balance, BASE } from './balance';
 import { filterLabel } from './deck';
 import { FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
@@ -43,13 +45,17 @@ export type FriendTarget =
 /** What a hand can have. A Full has a Two pair and a Triple in it, Four of a kind has a Triple, and so on.
  *  rainbow: 3 or more categories (all 4 can't score: only the posts that make the kind do) · last: it's your last hand tonight · noskips: no skips left · layered: enough posts of
  *  your feed have a rarity, filter or hashtag */
-export type HandHas = 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered';
+/** any: every hand · first: tonight's first · repeat: a kind you already made tonight */
+export type HandHas = 'any' | 'first' | 'repeat' | 'twoPair' | 'triple' | 'full' | 'four' | 'five' | 'rainbow' | 'last' | 'noskips' | 'layered';
 /** skips: skips left · bad: bad posts seen tonight · thin: posts your feed has lost since the start · clout: clout you hold ·
- *  grown: how often it grew */
-export type NightCount = 'skips' | 'bad' | 'thin' | 'clout' | 'layered' | 'grown';
+ *  grown: how often it grew · friends / uncommon: friends you follow, Uncommon ones · used: objects used this run ·
+ *  joined: posts your feed has gained · levels: levels your hands have gained · made: times you made this kind this run (this one too) */
+export type NightCount = 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' | 'made' | 'skips' | 'bad' | 'thin' | 'clout' | 'layered' | 'grown';
 /** saves / skips: +that many a night · hands: +that many hands, but no saves · pay: clout when a night is passed ·
- *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does */
-export type FriendRule = 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy';
+ *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does ·
+ *  egg: sells for more each night · object: a random object every morning · levelup: a hand that scored may gain a level ·
+ *  fullpay: clout for each Full · growpay: clout a night, more per boss beaten · noboss: bosses do nothing */
+export type FriendRule = 'egg' | 'object' | 'levelup' | 'fullpay' | 'growpay' | 'noboss' | 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy';
 
 /** What the night is like as a hand scores: what `hand` and `night` friends look at */
 export interface HandFacts {
@@ -60,10 +66,18 @@ export interface HandFacts {
   thin: number;
   layered: number;
   clout: number;
+  friends: number;
+  uncommon: number;
+  used: number;
+  joined: number;
+  levels: number;
+  /** kinds of hand made: this run before this hand, and tonight (in order) */
+  made: Partial<Record<string, number>>;
+  tonight: string[];
   /** by friend id */
   grown: Record<string, number>;
 }
-export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, grown: {} };
+export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, friends: 0, uncommon: 0, used: 0, joined: 0, levels: 0, made: {}, tonight: [], grown: {} };
 
 export interface FriendDef {
   /** the alias: what it does (`pets.seen.4`), shown as @alias until it has a name */
@@ -86,6 +100,12 @@ export interface FriendDef {
   x?: number;
   /** (night: grown) it grows each time a hand that has this scores */
   grows?: HandHas;
+  /** only every this many hands (it counts them in `grown`) */
+  every?: number;
+  /** it gives this much less after each hand; at 0 it unfollows you */
+  melts?: number;
+  /** it may unfollow you after a night (balance friends.leaveChance) */
+  leaves?: boolean;
   /** a copy: the id of the friend it's being right now (withCopies) */
   of?: string;
 }
@@ -118,6 +138,9 @@ const rule = (emoji: string, rarity: FriendRarity, id: FriendRule, add?: number)
 /** It grows: +`add` dopamine (or Rush) for good each time a hand that has `grows` scores */
 const grower = (emoji: string, rarity: FriendRarity, grows: 'triple' | 'full', add: number, side: FriendDef['side'] = 'seen'): FriendDef => ({ ...per(emoji, rarity, 'grown', side, add), id: `${grows}.grow.${side === 'like' ? 'like.' : ''}${add}`, grows });
 
+/** Works on every hand, with a catch */
+const anyHand = (id: string, emoji: string, rarity: FriendRarity, side: FriendDef['side'], more: Partial<FriendDef>): FriendDef => ({ id, emoji, rarity, target: { kind: 'hand', id: 'any' }, side, ...more });
+
 /** Every friend in the game, in collection order */
 export const FRIENDS: FriendDef[] = [
   // one per category, the same effect
@@ -149,6 +172,11 @@ export const FRIENDS: FriendDef[] = [
   hand('🌙', 'uncommon', 'last', 'like', { x: 2 }),
   hand('🥱', 'uncommon', 'noskips', 'like', { x: 2 }),
   hand('🖼️', 'rare', 'layered', 'like', { x: 1.5 }),
+  hand('🥇', 'common', 'first', 'seen', { add: 25 }),
+  hand('♻️', 'uncommon', 'repeat', 'like', { x: 1.5 }),
+  anyHand('every.4.like.x2', '🎟️', 'uncommon', 'like', { x: 2, every: 4, grows: 'any' }),
+  anyHand('melt.seen.40', '🍦', 'common', 'seen', { add: 40, melts: 4, grows: 'any' }),
+  anyHand('risk.like.3', '🍌', 'common', 'like', { add: 3, leaves: true }),
   grower('🌱', 'uncommon', 'triple', 2),
   grower('🪴', 'rare', 'full', 1, 'like'),
   // the night
@@ -157,6 +185,12 @@ export const FRIENDS: FriendDef[] = [
   per('🧹', 'uncommon', 'thin', 'like', 1),
   per('🏦', 'uncommon', 'clout', 'seen', 3),
   per('🎀', 'uncommon', 'layered', 'seen', 2),
+  per('📦', 'uncommon', 'used', 'seen', 1),
+  per('🤝', 'common', 'friends', 'seen', 3),
+  per('🧬', 'uncommon', 'joined', 'like', 2),
+  per('🪜', 'uncommon', 'levels', 'seen', 3),
+  per('🏆', 'uncommon', 'made', 'seen', 3),
+  friend('💚', 'rare', { kind: 'night', id: 'uncommon' }, 'like', { x: 1.1 }),
   friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
   // rules
   rule('📌', 'common', 'saves', 2),
@@ -164,11 +198,17 @@ export const FRIENDS: FriendDef[] = [
   rule('🙌', 'uncommon', 'hands', 1),
   rule('🪙', 'uncommon', 'pay', 3),
   rule('🧾', 'uncommon', 'badpay', 1),
+  rule('🥚', 'common', 'egg', 2),
+  rule('🧮', 'common', 'fullpay', 3),
+  rule('🐖', 'uncommon', 'growpay', 1),
+  rule('🛍️', 'uncommon', 'object'),
+  rule('🛰️', 'uncommon', 'levelup'),
   rule('🎬', 'rare', 'again'),
   rule('🪞', 'rare', 'copy'),
   // legends (never in the shop's row: only from find.legend)
   friend('💫', 'legend', { kind: 'post', id: 'any' }, 'like', { x: 1.5 }),
   friend('🗝️', 'legend', { kind: 'post', id: 'saved' }, 'like', { x: 2.5 }),
+  rule('🛡️', 'legend', 'noboss'),
 ];
 /** Works on posts of one category or layer (what a gift can hold, and an object can make more of) */
 export const isLayerFriend = (f: Pick<FriendDef, 'target'>): boolean => f.target.kind === 'type' || f.target.kind === 'filter' || f.target.kind === 'rarity' || f.target.kind === 'seal';
@@ -202,6 +242,9 @@ export function targetText(t: FriendTarget): string {
   }
 }
 const HAS_TEXT: Record<HandHas, string> = {
+  any: 'Every hand',
+  first: 'Your first hand of the night',
+  repeat: 'A kind of hand you already made tonight',
   twoPair: 'A hand with a Two pair',
   triple: 'A hand with a Triple',
   full: 'A Full',
@@ -219,9 +262,28 @@ const COUNT_TEXT: Record<NightCount, string> = {
   clout: 'For each clout you have',
   layered: 'For each post in your feed that has a rarity, filter or hashtag',
   grown: 'Each time it grew',
+  friends: 'For each friend you follow',
+  uncommon: 'For each Uncommon friend you follow',
+  used: 'For each object used this run',
+  joined: 'For each post your feed has gained since the start',
+  levels: 'For each level your hands have gained',
+  made: 'For each time you made this kind of hand this run',
 };
-function ruleText(f: FriendDef, r: FriendRule): string {
+function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): string {
+  const n = grown?.[f.id] ?? 0;
   switch (r) {
+    case 'egg':
+      return `Sells for ${f.add} 👑 more after every night${grown ? ` (now +${n * f.add!})` : ''}`;
+    case 'object':
+      return 'A random object every morning, if you have room';
+    case 'levelup':
+      return `1 in ${Math.round(1 / BASE.friends.levelChance)} chance that a hand you made gains a level for good`;
+    case 'fullpay':
+      return `+${f.add} 👑 clout for each Full, at the end of the night`;
+    case 'growpay':
+      return `+${f.add} 👑 clout at the end of every night, and +${f.add} more for each boss beaten${grown ? ` (now +${(n + 1) * f.add!})` : ''}`;
+    case 'noboss':
+      return "Bosses can't do anything to you";
     case 'saves':
       return `+${f.add} saves every night`;
     case 'skips':
@@ -242,16 +304,31 @@ function ruleText(f: FriendDef, r: FriendRule): string {
 /** What it does, in token text: "[type:pets] posts: [see] +4" */
 export const friendText = (f: FriendDef, /** save.grown: a growing friend also says what it's at */ grown?: Record<string, number>): string =>
   f.target.kind === 'rule'
-    ? ruleText(f, f.target.id)
+    ? ruleText(f, f.target.id, grown)
+    : f.every
+      ? `Every ${f.every}th hand: ×${f.x} Rush${grown ? ` (${(grown[f.id] ?? 0) % f.every} of ${f.every})` : ''}`
+    : f.melts
+      ? `Every hand: +${f.add} dopamine, ${f.melts} less after each one${grown ? ` (now +${grownAt(f, grown[f.id] ?? 0)})` : ''}. At 0 it unfollows you`
+    : f.leaves
+      ? `Every hand: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after a night`
     : f.grows
       ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Full' : 'hand with a Triple'} scores${grown ? ` (now +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
       : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
+
+/** What a friend that grows (or melts) is at after `n` times */
+export const grownAt = (f: FriendDef, n: number) => (f.melts ? Math.max(0, (f.add ?? 0) - f.melts * n) : n * (f.add ?? 0));
 
 // ——— scoring ———
 
 /** Does a hand have this? `kinds`: what kind it is; `cats`: how many categories are in it (a wild one: one more) */
 export function handHas(id: HandHas, kind: string, cats: number, facts: HandFacts): boolean {
   switch (id) {
+    case 'any':
+      return true;
+    case 'first':
+      return !facts.tonight.length;
+    case 'repeat':
+      return facts.tonight.includes(kind);
     case 'twoPair':
       return kind === 'twoPair' || kind === 'full';
     case 'triple':
@@ -274,9 +351,13 @@ export function handHas(id: HandHas, kind: string, cats: number, facts: HandFact
 
 /** What a `hand` or `night` friend gives this hand: +that much, or ×that much (null: nothing) */
 export function handEffect(f: FriendDef, kind: string, cats: number, facts: HandFacts): { op: 'add' | 'x'; value: number } | null {
+  const grew = facts.grown[f.of ?? f.id] ?? 0;
+  if (f.every && (grew + 1) % f.every) return null;
+  if (f.melts) return grownAt(f, grew) ? { op: 'add', value: grownAt(f, grew) } : null;
   if (f.target.kind === 'hand') return handHas(f.target.id, kind, cats, facts) ? { op: f.x ? 'x' : 'add', value: f.x ?? f.add ?? 0 } : null;
   if (f.target.kind !== 'night') return null;
-  const n = f.target.id === 'grown' ? (facts.grown[f.of ?? f.id] ?? 0) + (f.grows && handHas(f.grows, kind, cats, facts) ? 1 : 0) : facts[f.target.id];
+  const n = f.target.id === 'grown' ? grew + (f.grows && handHas(f.grows, kind, cats, facts) ? 1 : 0) : f.target.id === 'made' ? (kind === 'none' ? 0 : (facts.made[kind] ?? 0) + 1) : facts[f.target.id];
+  if (f.x) return n > 0 ? { op: 'x', value: Math.round(f.x ** n * 100) / 100 } : null;
   const value = Math.max(0, n) * (f.add ?? 0);
   return value ? { op: 'add', value } : null;
 }
@@ -306,8 +387,12 @@ export function withRules(b: Balance, friends: FriendDef[]): Balance {
   if (!saves && !skips && !hands) return b;
   return { ...b, start: { ...b.start, hands: b.start.hands + hands, saves: hands ? 0 : b.start.saves + saves }, sleep: { ...b.sleep, skips: b.sleep.skips + skips } };
 }
-/** Clout your friends pay when a night is passed */
-export const nightClout = (friends: FriendDef[], badSeen: number) => ruleSum(friends, 'pay') + ruleSum(friends, 'badpay') * badSeen;
+/** Is there one with this rule? */
+export const hasRule = (friends: FriendDef[], id: FriendRule) => friends.some((f) => f.target.kind === 'rule' && f.target.id === id);
+/** Clout your friends pay when a night is passed (`fulls`: Fulls made tonight) */
+export const nightClout = (friends: FriendDef[], badSeen: number, fulls = 0, grown: Record<string, number> = {}) =>
+  ruleSum(friends, 'pay') + ruleSum(friends, 'badpay') * badSeen + ruleSum(friends, 'fullpay') * fulls
+  + friends.reduce((a, f) => a + (f.target.kind === 'rule' && f.target.id === 'growpay' ? (f.add ?? 0) * (1 + (grown[f.of ?? f.id] ?? 0)) : 0), 0);
 
 /** What the scorer knows about a post when it asks friends */
 export interface FriendPostInfo {
@@ -362,10 +447,18 @@ export const giftFriends = (buffs: { friend?: string; onlyType?: TypeId }[]): Fr
 export const friendsOf = (save: Pick<SaveData, 'friends'>): FriendDef[] => (save.friends ?? []).map((id) => FRIEND_MAP[id]).filter((f): f is FriendDef => !!f);
 
 /** What the run is like as a night starts, for the friends that look at it */
-export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown'>, b: Balance): Omit<HandFacts, 'skips' | 'bad' | 'last'> {
+export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown' | 'friends' | 'handLevels' | 'used' | 'made'>, b: Balance): Omit<HandFacts, 'skips' | 'bad' | 'last' | 'tonight'> {
   const deck = save.deck ?? [];
+  const more = deck.length - (b.deck.suits?.length ?? 4) * b.deck.perSuit - b.deck.ads;
+  const friends = friendsOf(save);
   return {
-    thin: Math.max(0, (b.deck.suits?.length ?? 4) * b.deck.perSuit + b.deck.ads - deck.length),
+    thin: Math.max(0, -more),
+    joined: Math.max(0, more),
+    friends: friends.length,
+    uncommon: friends.filter((f) => f.rarity === 'uncommon').length,
+    used: save.used ?? 0,
+    levels: Object.values(save.handLevels ?? {}).reduce((a, n) => a + (n ?? 0), 0),
+    made: save.made ?? {},
     layered: deck.filter((c) => c.rarity !== 'common' || c.filter || c.seal).length,
     clout: Math.max(0, save.clout),
     grown: save.grown ?? {},
@@ -373,8 +466,9 @@ export function runFacts(save: Pick<SaveData, 'deck' | 'clout' | 'grown'>, b: Ba
 }
 
 export const friendPrice = (f: FriendDef, b: Balance) => b.friends.price[f.rarity];
-/** What selling it gives back: a share of its price (Balatro: half), at least 1 */
-export const friendSellValue = (f: FriendDef, b: Balance) => Math.max(1, Math.floor(friendPrice(f, b) * b.friends.sellShare));
+/** What selling it gives back: a share of its price (Balatro: half), at least 1; `grown` (save.grown): an egg's nights add to it */
+export const friendSellValue = (f: FriendDef, b: Balance, grown?: Record<string, number>) =>
+  Math.max(1, Math.floor(friendPrice(f, b) * b.friends.sellShare)) + (f.target.kind === 'rule' && f.target.id === 'egg' ? (f.add ?? 0) * (grown?.[f.id] ?? 0) : 0);
 
 /** Why this friend can't join right now (null = it can) */
 export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Balance): string | null {
@@ -395,7 +489,7 @@ export function sellFriend<S extends Pick<SaveData, 'friends' | 'clout' | 'grown
   if (!f) return save;
   // (what it grew goes with it)
   const { [f.id]: _, ...grown } = save.grown ?? {};
-  return { ...save, ...(save.grown ? { grown } : {}), friends: save.friends.filter((_, i) => i !== index), clout: save.clout + friendSellValue(f, b) };
+  return { ...save, ...(save.grown ? { grown } : {}), friends: save.friends.filter((_, i) => i !== index), clout: save.clout + friendSellValue(f, b, save.grown) };
 }
 
 /** Moves a friend in the bar (bar order is scoring order) */

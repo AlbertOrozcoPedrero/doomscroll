@@ -154,7 +154,7 @@ export function RevealLayer({ image, width, height, mode = 'burn', badge, delay 
 export function revealFor(kind: ObjectGives['kind']): RevealMode | null {
   // (these don't change how the post looks)
   if (kind === 'bonus' || kind === 'copy' || kind === 'level' || kind === 'run' || kind === 'pack') return null;
-  return kind === 'filter' ? 'wipe' : kind === 'rarity' ? 'frame' : kind === 'seal' ? null : 'burn';
+  return kind === 'filter' || kind === 'layer' ? 'wipe' : kind === 'rarity' ? 'frame' : kind === 'seal' ? null : 'burn';
 }
 
 /** A hashtag going on: it pops in (grows past its size and settles) after `delay` ms; no `delay`: just there */

@@ -19,7 +19,7 @@ import { FONT } from './AnimeText';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
-import { FRIEND_MAP, friendHandle, friendText } from '../game/friends';
+import { FRIEND_MAP, friendHandle, friendText, grownAt } from '../game/friends';
 import { objectTexts, packObjectText } from '../game/objectPack';
 import { needsNoPost, OBJECT_MAP, objectLabel, objectText } from '../game/objects';
 import { SCORE_BLUE, SCORE_RED } from '../theme';
@@ -292,7 +292,7 @@ function Group({ kind, ids, slots, size, grown, openIndex, dim, onTap, onMove, d
             glowID={round ? `friend-glow-${i}` : undefined}
             pulseId={round ? id : undefined}
             place={`${kind}-${i}`}
-            grew={round && FRIEND_MAP[id].grows ? (grown?.[id] ?? 0) * (FRIEND_MAP[id].add ?? 0) : undefined}
+            grew={round && FRIEND_MAP[id].grows && !FRIEND_MAP[id].every ? grownAt(FRIEND_MAP[id], grown?.[id] ?? 0) : undefined}
             grewColor={round && FRIEND_MAP[id].side === 'like' ? SCORE_RED : SCORE_BLUE}
             label={round ? friendHandle(FRIEND_MAP[id]) : objectLabel(OBJECT_MAP[id])}
             style={[styles.slot, slotStyle, styles.filled, openIndex === i && styles.open, dim?.(id, i) && styles.dim]}

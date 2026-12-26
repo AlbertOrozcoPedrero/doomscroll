@@ -55,7 +55,7 @@ import { FRIEND_MAP, friendSellValue } from '../friends';
 import { giftCost, openGift, openGiftWhy } from '../giftShop';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
 import { applyObject, applyObjectWhy } from '../engine';
-import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, removeObject } from '../objects';
+import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
 import { runUse, runUseWhy } from '../objectUse';
 import { NightState, SaveData, UpgradeId } from '../types';
 
@@ -308,7 +308,7 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
       const o: ShopOption = { id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend) };
       if (!buyFriendWhy(s, f.id)) out.push(o);
       // (your bar is full: only bots that sell can take it)
-      else if (!f.sold && s.friends.length >= runBalance(s).friends.slots && s.friends.some((id) => s.clout + friendSellValue(FRIEND_MAP[id], runBalance(s)) >= o.cost)) out.push({ ...o, full: true });
+      else if (!f.sold && s.friends.length >= runBalance(s).friends.slots && s.friends.some((id) => s.clout + friendSellValue(FRIEND_MAP[id], runBalance(s), s.grown) >= o.cost)) out.push({ ...o, full: true });
     }
   if (!off.has('objects')) {
     for (const o of s.shop.objects ?? []) if (!buyObjectWhy(s, o.id)) out.push({ id: o.id, type: 'object', kind: 'object', key: o.object, cost: objectCost(s, o.object) });
@@ -387,7 +387,8 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
       const id = i === null ? undefined : save.objects[i];
       if (i === null || !id || applyObjectWhy(ctx, n, id) || runUseWhy(save, OBJECT_MAP[id].gives, true)) break;
       n = applyObject(ctx, n, id);
-      save = removeObject(save, i);
+      save = useUp(save, i);
+      ctx = ctxFromSave(save);
       const g = OBJECT_MAP[id].gives;
       if (g.kind === 'level' || g.kind === 'run') {
         save = runUse(save, g, 'night', n.index, id);

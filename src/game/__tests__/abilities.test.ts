@@ -120,10 +120,10 @@ describe('food', () => {
     expect(newSetCost(next)).toBe(BASE.friends.newSetBase);
   });
 
-  it('bianca & bruno: 10 more clout', () => expect(as('bruno').clout).toBe(plain.clout + 10));
+  it('bianca & bruno: 5 more clout', () => expect(as('bruno').clout).toBe(plain.clout + 5));
 
-  it('lulu & louis: 5 posts with a layer', () => {
-    expect(layered(as('lulu'))).toHaveLength(5);
+  it('lulu & louis: 3 posts with a layer', () => {
+    expect(layered(as('lulu'))).toHaveLength(3);
     expect(as('lulu').deck).toHaveLength(56);
   });
 

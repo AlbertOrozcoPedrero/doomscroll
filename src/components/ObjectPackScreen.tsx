@@ -429,7 +429,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
                 <ItemPic id={x.id} size={big ? 50 : 34} radius={9} />
               </View>
               <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
-              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>{m > 0 ? `up to ${m}` : x.gives.kind === 'level' && x.gives.id !== 'two' && x.gives.id !== 'all' ? `Lvl ${(save.handLevels?.[x.gives.id] ?? 0) + 2}` : ' '}</Text>
+              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>{m > 0 ? `up to ${m}` : x.gives.kind === 'level' && x.gives.id !== 'two' && x.gives.id !== 'all' && x.gives.id !== 'most' ? `Lvl ${(save.handLevels?.[x.gives.id] ?? 0) + 2}` : ' '}</Text>
             </Pressable>
             </PackObject>
             </Animated.View>
