@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { BedroomStage } from '../components/BedroomStage';
+import { roomOf } from '../components/scenes/RoomScene';
 import { LockScreen } from '../components/LockScreen';
+import { characterOf } from '../game/characters';
 import { NightResult, SaveData } from '../game/types';
 import { HomeScreen } from './HomeScreen';
 
 /**
- * After "Wake up": morning, always in your bed. You open your eyes and grab the phone, which zooms in on its lock screen:
+ * After "Wake up": morning, always in your own bedroom. You open your eyes and grab the phone, which zooms in on its lock screen:
  * what the night paid (`result`; none: straight into the shop). Unlock it for the shop. Tap anywhere to skip the animation.
  */
 export function MorningScreen({ save, result, onStart, onAwake }: { save: SaveData; result?: NightResult; onStart: () => void; onAwake?: () => void }) {
@@ -21,6 +23,7 @@ export function MorningScreen({ save, result, onStart, onAwake }: { save: SaveDa
         time="morning"
         // you always wake up in bed (the locations' morning scenes exist but aren't shown for now)
         location="bed"
+        room={roomOf(characterOf(save).id)}
         phase={phase}
         splash={!locked}
         onIntroDone={() => {

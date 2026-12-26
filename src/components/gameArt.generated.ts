@@ -18,6 +18,25 @@ export const ROOM_ART: Record<string, number> = {
   juno: require('../../assets/rooms/juno.webp'),
   priya: require('../../assets/rooms/priya.webp'),
 };
+/** the same bedrooms in the morning */
+export const MORNING_ART: Record<string, number> = {
+  freya: require('../../assets/mornings/freya.webp'),
+  kaede: require('../../assets/mornings/kaede.webp'),
+  rin: require('../../assets/mornings/rin.webp'),
+  nia: require('../../assets/mornings/nia.webp'),
+  hana: require('../../assets/mornings/hana.webp'),
+  yara: require('../../assets/mornings/yara.webp'),
+  pip: require('../../assets/mornings/pip.webp'),
+  sol: require('../../assets/mornings/sol.webp'),
+  mei: require('../../assets/mornings/mei.webp'),
+  bianca: require('../../assets/mornings/bianca.webp'),
+  lulu: require('../../assets/mornings/lulu.webp'),
+  ama: require('../../assets/mornings/ama.webp'),
+  marisol: require('../../assets/mornings/marisol.webp'),
+  lena: require('../../assets/mornings/lena.webp'),
+  juno: require('../../assets/mornings/juno.webp'),
+  priya: require('../../assets/mornings/priya.webp'),
+};
 /** the weekend bosses */
 export const BOSS_ART: Record<string, number> = {
   shadowban: require('../../assets/bosses/shadowban.webp'),

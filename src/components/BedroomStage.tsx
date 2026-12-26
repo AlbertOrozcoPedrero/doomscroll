@@ -37,7 +37,7 @@ interface Props {
   boss?: BossDef | null;
   /** Where the run happens (the scene around the phone). Default: the bed */
   location?: LocationId;
-  /** Whose bedroom it is tonight (RoomScene.tsx roomOf) */
+  /** Whose bedroom it is (RoomScene.tsx roomOf) */
   room?: string | null;
   /** Looking around mid-night: the phone drops to a bottom corner (the side you swiped to) and you see the place */
   peek?: 'left' | 'right' | null;
@@ -75,7 +75,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
   const PHONE_REST = PHONE_RESTS[location];
   const inScene = sceneToScreen(W, H, PHONE_REST.x, PHONE_REST.y);
   // (in a room's picture it lies flat on the bedside table, seen from the pillow: smaller, and squashed until it's picked up)
-  const onTable = location === 'bed' && !!room && !morning;
+  const onTable = location === 'bed' && !!room;
   const rest = onTable ? { ...inScene, ...roomPhoneRest(room, W, H) } : inScene;
   const s0 = ((onTable ? 40 : 50) * rest.s) / W;
   const x1 = W * 0.5;

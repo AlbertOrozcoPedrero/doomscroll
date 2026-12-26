@@ -32,7 +32,7 @@ interface Props {
   height: number;
   weather?: Weather;
   time?: TimeOfDay;
-  /** At night in bed: whose room it is (RoomScene.tsx roomOf). None: the drawn one */
+  /** In bed: whose room it is (RoomScene.tsx roomOf). None: the drawn one */
   room?: string | null;
   /** Run the scene's animations (weather, drips, the street going by…). Off while you're scrolling. */
   animate?: boolean;
@@ -53,8 +53,8 @@ export function LocationScene({ location, width, height, weather = 'clear', time
         <CouchScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} eventResult={eventResult} />
       ) : location === 'office' ? (
         <OfficeScene width={width} height={height} weather={weather} time={time} animate={animate} event={event} eventResult={eventResult} />
-      ) : room && time !== 'morning' ? (
-        <RoomScene room={room} width={width} height={height} />
+      ) : room ? (
+        <RoomScene room={room} width={width} height={height} time={time} />
       ) : (
         <>
           <BedroomScene width={width} height={height} weather={weather} time={time} />
