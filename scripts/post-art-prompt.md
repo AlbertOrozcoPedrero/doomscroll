@@ -564,7 +564,7 @@ FRIEND CARD: rule.noboss · @the.bodyguard · legend gold, black · a huge calm 
 The friends that make big hands, and rule.clean (2026-12-26; to draw):
 ```
 FRIEND CARD: clout5.like.2 · @trust.fund · emerald and gold · an heiress in pearls fanning herself with a fan of plain gold cards
-FRIEND CARD: used.like.x0.1 · @the.tinkerer · copper and teal · an inventor in goggles with a tool belt, a machine growing behind them
+FRIEND CARD: used.like.x0.2 · @the.tinkerer · copper and teal · an inventor in goggles with a tool belt, a machine growing behind them
 FRIEND CARD: fifth.like.x2 · @last.shot · black and hot red · a paparazzo leaning in, camera flash going off
 FRIEND CARD: rule.clean · @spring.cleaning · fresh mint · a hairdresser snapping big scissors, snippets flying
 FRIEND CARD: rule.encore · @one.more.time · legend gold, deep purple · a stage magician pulling the same rabbit out of a hat again

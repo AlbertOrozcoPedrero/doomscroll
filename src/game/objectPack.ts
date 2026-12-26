@@ -65,9 +65,9 @@ export const maxPosts = (o: Pick<ObjectDef, 'gives'>, b: Balance) => {
 export const mostPosts = (b: Balance) => Math.max(...Object.values(b.objects.maxPosts));
 
 /** What a pack costs (0 on the Test difficulty) */
-export function objectPackCost(save: SaveData, size: ObjectPackSize): number {
+export function objectPackCost(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind = 'objects'): number {
   const b = runBalance(save);
-  return b.shop.free ? 0 : packSize(size, b).price;
+  return b.shop.free ? 0 : packSize(size, b).price + (b.objects.packs.more[kind] ?? 0);
 }
 
 // ——— the shop row ———
@@ -93,7 +93,7 @@ export function buyObjectPackWhy(save: SaveData, offerId: string): string | null
   if (o.sold) return 'Opened';
   if (save.objectPack) return 'Finish the open pack';
   if (!(save.deck ?? []).length) return 'Your feed is empty';
-  return save.clout < objectPackCost(save, o.size) ? 'Not enough clout' : null;
+  return save.clout < objectPackCost(save, o.size, o.kind) ? 'Not enough clout' : null;
 }
 
 /** The pack's objects (different ones, tiers weighted) and the posts it draws from your feed */
@@ -126,7 +126,7 @@ export function buyObjectPack(save: SaveData, offerId: string): SaveData {
   const o = save.shop!.objectPacks!.find((x) => x.id === offerId)!;
   return {
     ...save,
-    clout: save.clout - objectPackCost(save, o.size),
+    clout: save.clout - objectPackCost(save, o.size, o.kind),
     shop: { ...save.shop!, objectPacks: save.shop!.objectPacks!.map((x) => (x.id === offerId ? { ...x, sold: true } : x)) },
     objectPack: rollObjectPack(save, offerId, o.size, packKind(o)),
   };

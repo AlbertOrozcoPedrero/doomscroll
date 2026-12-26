@@ -87,7 +87,7 @@ export const ctxFromSave = (save: SaveData): Ctx => {
 /** Dopamine needed to survive night `day`. */
 export function targetFor(b: Balance, day: number): number {
   const n = day - 1;
-  return Math.round((b.target.base + b.target.perNight * n + b.target.accel * n * n) * b.target.mult);
+  return Math.round((b.target.base + b.target.perNight * n + b.target.accel * n * n + b.target.late * n ** 3) * b.target.mult);
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

@@ -1,7 +1,7 @@
 /** Central balance: prices are multiples of 5, and the Test difficulty is free with +1 of every charge. */
 import { makeSave } from '../../../test/fixtures';
 import { BASE, getBalance } from '../balance';
-import { startNight } from '../engine';
+import { startNight, targetFor } from '../engine';
 import { ensureShop, offerCost, packCost, PACKS, reroll, rerollCost } from '../shop';
 import { categoryPerkCost, upgradeCost, UPGRADES } from '../economy';
 
@@ -57,4 +57,10 @@ describe('short 🧠 numbers', () => {
     expect(fmt(16644)).toBe('+16.6k');
     expect(fmt(-5)).toBe('−5');
   });
+});
+
+it('every night asks for more than the one before, and the last ones climb the fastest', () => {
+  const t = Array.from({ length: 21 }, (_, i) => targetFor(BASE, i + 1));
+  for (let i = 1; i < 21; i++) expect(t[i]).toBeGreaterThan(t[i - 1]);
+  for (let i = 2; i < 21; i++) expect(t[i] - t[i - 1]).toBeGreaterThan(t[i - 1] - t[i - 2]);
 });

@@ -58,20 +58,20 @@ describe('the friends that make big hands', () => {
   it("×2 on the 5th post: again when it scores again, copied by a copy, not on a hand that isn't full", () => {
     const plain = rush([]);
     expect(rush(['fifth.like.x2'])).toBe(plain * 2);
-    expect(rush(['fifth.like.x2', 'rule.again'])).toBe(plain * 4);
+    expect(rush(['fifth.like.x2', 'rule.again'])).toBe(plain * 2 ** (1 + BASE.friends.again));
     expect(rush(['fifth.like.x2'], five({ seal: 'relatable' }))).toBe(plain * 4);
     expect(rush(['rule.copy', 'fifth.like.x2'])).toBe(plain * 4);
     expect(rush(['fifth.like.x2'], five().slice(0, 4))).toBe(rush([], five().slice(0, 4)));
   });
 
   it('+1 Rush for every 5 clout, and a × that grows with every object used', () => {
-    const s = makeSave({ friends: ['clout5.like.2', 'used.like.x0.1'], clout: 23, used: 12 });
+    const s = makeSave({ friends: ['clout5.like.2', 'used.like.x0.2'], clout: 23, used: 12 });
     const facts = runFacts(s, runBalance(s));
     expect(eff('clout5.like.2', facts)).toEqual({ op: 'add', value: 8 });
     expect(eff('clout5.like.2', { clout5: 0 })).toBeNull();
-    expect(eff('used.like.x0.1', facts)).toEqual({ op: 'x', value: 2.2 });
-    expect(eff('used.like.x0.1', { used: 0 })).toBeNull();
-    expect(friendText(FRIEND_MAP['used.like.x0.1'])).toBe('For each object used this run: ×0.1 more Rush');
+    expect(eff('used.like.x0.2', facts)).toEqual({ op: 'x', value: 3.4 });
+    expect(eff('used.like.x0.2', { used: 0 })).toBeNull();
+    expect(friendText(FRIEND_MAP['used.like.x0.2'])).toBe('For each object used this run: ×0.2 more Rush');
     expect(friendText(FRIEND_MAP['clout5.like.2'])).toBe('For every 5 clout you have: +2 Rush');
   });
 

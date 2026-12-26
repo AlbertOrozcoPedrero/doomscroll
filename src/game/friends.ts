@@ -206,7 +206,7 @@ export const FRIENDS: FriendDef[] = [
   per('🪜', 'uncommon', 'levels', 'seen', 3),
   per('🏆', 'uncommon', 'made', 'seen', 3),
   friend('💚', 'rare', { kind: 'night', id: 'uncommon' }, 'like', { x: 1.1 }),
-  { id: 'used.like.x0.1', emoji: '🔧', rarity: 'rare', target: { kind: 'night', id: 'used' }, side: 'like', xStep: 0.1 },
+  { id: 'used.like.x0.2', emoji: '🔧', rarity: 'rare', target: { kind: 'night', id: 'used' }, side: 'like', xStep: 0.2 },
   friend('🔖', 'common', { kind: 'post', id: 'saved' }, 'seen', { add: 30 }),
   friend('📸', 'rare', { kind: 'post', id: 'fifth' }, 'like', { x: 2 }),
   // rules
@@ -316,7 +316,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'badpay':
       return `+${f.add} 👑 clout for each bad post seen, at the end of the night`;
     case 'again':
-      return "A hand's 5th post scores twice";
+      return `A hand's 5th post scores ${1 + BASE.friends.again} times`;
     case 'copy':
       return 'Does what the friend to its right does';
     case 'clean':
@@ -393,7 +393,7 @@ export function handEffect(f: FriendDef, kind: string, cats: number, facts: Hand
 /** One of the scorer's `hand` and `night` friends */
 export const isHandFriend = (f: FriendDef) => f.target.kind === 'hand' || f.target.kind === 'night';
 /** How many times more a hand's last post scores, and the friends that do it */
-export const againFriends = (friends: FriendDef[]) => friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'again');
+export const againFriends = (friends: FriendDef[], b: Balance) => friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'again').flatMap((f) => Array.from({ length: b.friends.again }, () => f));
 
 /** The bar with every copy being the friend to its right (a copy with none to its right does nothing) */
 export function withCopies(friends: FriendDef[]): FriendDef[] {

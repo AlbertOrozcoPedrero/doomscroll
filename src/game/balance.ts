@@ -178,8 +178,8 @@ export interface Balance {
   >;
 
 
-  /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² (n = night − 1), × mult */
-  target: { base: number; perNight: number; accel: number; mult: number };
+  /** Dopamine you must earn each night or the run ends: base + perNight·n + accel·n² + late·n³ (n = night − 1), × mult */
+  target: { base: number; perNight: number; accel: number; late: number; mult: number };
 
   /** Morning shop */
   /** Friends (friends.ts): how many fit in the bar, what they cost, what selling one gives back */
@@ -205,6 +205,8 @@ export interface Balance {
     /** the VIP List and Talent Scout vouchers: how many times as often Rare friends show up, and ones that come Hyped, Trending or Viral */
     vip: number;
     scout: number;
+    /** how many more times a hand's last post scores (rule.again) */
+    again: number;
   };
 
   /** "Suggested for you" (Balatro's two card slots): how many cards, and how often each is a friend or an object */
@@ -240,6 +242,8 @@ export interface Balance {
       posts: number;
       /** how often each kind of pack shows up */
       kinds: Record<import('./types').ObjectPackKind, number>;
+      /** what a kind costs on top of its size's price */
+      more: Partial<Record<import('./types').ObjectPackKind, number>>;
       /** a kind that's always one of the offers */
       always?: import('./types').ObjectPackKind;
       sizes: Record<import('./types').ObjectPackSize, { picks: number; objects: number; price: number; weight: number }>;
@@ -478,7 +482,7 @@ export const BASE: Balance = {
 
 
   // easy first nights, steep last ones: 160 · 460 (night 7) · 1265 (14) · 2560 (21). (scripts/balance-lab.ts)
-  target: { base: 110, perNight: 0, accel: 11, mult: 1 },
+  target: { base: 110, perNight: 0, accel: 10, late: 0.33, mult: 1 },
 
   // Balatro: 5 joker slots, jokers $4–$8+, sold for half
   friends: {
@@ -486,10 +490,11 @@ export const BASE: Balance = {
     slots: 6, price: { common: 4, uncommon: 6, rare: 8, legend: 10 }, sellShare: 0.5,
     // legends (0) only come out of find.legend, never in the shop's row
     // Balatro's reroll is $5 +$1, ours starts lower (prices are lower)
-    weight: { common: 3, uncommon: 1.5, rare: 0.8, legend: 0 }, newSetBase: 2, newSetStep: 1,
-    // (Balatro: a joker in 27 has an edition: +50, +10 or ×1.5, for $2, $3, $5)
-    buzz: { hyped: 25, trending: 5, viral: 1.5, odds: { rare: 0.05, trending: 0.03, viral: 0.02 }, price: { rare: 2, trending: 3, viral: 5 } },
+    weight: { common: 2.5, uncommon: 2, rare: 1.4, legend: 0 }, newSetBase: 2, newSetStep: 1,
+    // (as on a post. Balatro: a joker in 27 has an edition: +50, +10 or ×1.5, for $2, $3, $5)
+    buzz: { hyped: 15, trending: 3, viral: 2, odds: { rare: 0.05, trending: 0.03, viral: 0.03 }, price: { rare: 2, trending: 3, viral: 5 } },
     vip: 2, scout: 2,
+    again: 2,
   },
 
   // Balatro: 2 slots, a Joker 20 times in 28, a Tarot or a Planet the other 8
@@ -515,7 +520,8 @@ export const BASE: Balance = {
     packs: {
       offers: 2,
       posts: 6,
-      kinds: { objects: 4, hands: 3, dark: 0.7, friends: 1.5 },
+      kinds: { objects: 4, hands: 3, dark: 0.7, friends: 1.2 },
+      more: { friends: 2 },
       sizes: {
         '1of3': { picks: 1, objects: 3, price: 4, weight: 3 },
         '1of5': { picks: 1, objects: 5, price: 6, weight: 2 },

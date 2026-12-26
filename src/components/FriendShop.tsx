@@ -240,7 +240,7 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
       <StickerButton kind="dark" size="xs" onPress={() => from(ref, (at) => onOpen(o.id, at))} disabled={!!why} style={styles.cardBtn} testID={`open-pack-${o.id}`} accessibilityLabel={`Open the ${kind.name}, ${s.picks} of ${s.objects}`}>
         <Text style={styles.cardBtnText}>Open</Text>
         <Clout size={15} />
-        <Text style={styles.cardBtnText}>{objectPackCost(save, o.size)}</Text>
+        <Text style={styles.cardBtnText}>{objectPackCost(save, o.size, o.kind)}</Text>
       </StickerButton>
       </PackFace>
     </View>

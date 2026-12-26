@@ -19,7 +19,7 @@ describe('the roster', () => {
       'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
       'twopair.seen.15', 'twopair.like.3', 'triple.seen.8', 'triple.like.2', 'full.like.4', 'four.like.x1.5', 'five.like.x3', 'rainbow.like.5',
       'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'full.grow.like.1',
-      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.1', 'saved.seen.30', 'fifth.like.x2',
+      'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.2', 'saved.seen.30', 'fifth.like.x2',
       'rule.saves.2', 'rule.skips.6', 'rule.hands.1', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.fullpay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.clean', 'rule.again', 'rule.copy',
       'rarity.like.x1.5', 'saved.like.x2.5', 'rule.noboss', 'rule.encore', 'rule.clone',
     ]);
@@ -208,8 +208,8 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(friendText(FRIEND_MAP['full.grow.like.1'], { 'full.grow.like.1': 2 })).toBe('Grows +1 Rush for good each time a Full scores (currently +2)');
   });
 
-  it('rule.again scores the last post twice; rule.copy does what the friend to its right does', () => {
-    expect(score(TRIPLE, ['rule.again']).points).toBe(score(TRIPLE, []).points + 5);
+  it('rule.again scores the last post 2 more times; rule.copy does what the friend to its right does', () => {
+    expect(score(TRIPLE, ['rule.again']).points).toBe(score(TRIPLE, []).points + 5 * BASE.friends.again);
     expect(score(TRIPLE, ['rule.copy', 'triple.seen.8']).points).toBe(score(TRIPLE, []).points + 16);
     expect(score(TRIPLE, ['triple.seen.8', 'rule.copy']).points).toBe(score(TRIPLE, []).points + 8);
   });

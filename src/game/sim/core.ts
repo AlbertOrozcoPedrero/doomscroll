@@ -316,7 +316,7 @@ export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
     }
   if (!off.has('objects')) {
     for (const o of s.shop.objects ?? []) if (!buyObjectWhy(s, o.id)) out.push({ id: o.id, type: 'object', kind: 'object', key: o.object, cost: objectCost(s, o.object) });
-    for (const o of s.shop.objectPacks ?? []) if (!buyObjectPackWhy(s, o.id)) out.push({ id: o.id, type: 'objectPack', kind: 'objectPack', key: `${packKind(o)}.${o.size}`, cost: objectPackCost(s, o.size) });
+    for (const o of s.shop.objectPacks ?? []) if (!buyObjectPackWhy(s, o.id)) out.push({ id: o.id, type: 'objectPack', kind: 'objectPack', key: `${packKind(o)}.${o.size}`, cost: objectPackCost(s, o.size, o.kind) });
   }
   if (!off.has('gift'))
     for (const g of s.shop.gift?.boxes ?? []) if (!openGiftWhy(s, g.id)) out.push({ id: g.id, type: 'gift', kind: 'gift', key: g.friend, cost: giftCost(s) });

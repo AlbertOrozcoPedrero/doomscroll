@@ -51,7 +51,7 @@ function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
+    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
     specials.set(fr, s);
   }
   return s;

@@ -315,7 +315,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     const i = lastOne;
     const last = i >= 0 && posts.length === b.hand.size ? cardSteps(b, posts[i], shape.types[i], friends, true) : [];
     return [
-      ...againFriends(friends).flatMap((f) => last.map((s) => hit(f, s))),
+      ...againFriends(friends, b).flatMap((f) => last.map((s) => hit(f, s))),
       ...friends.flatMap((f) => {
         const own = f.buzz ? hit(f, buzzEffect(f.buzz, b)) : undefined;
         const e = isHandFriend(f) ? handEffect(f, shape.id, cats, facts) : null;

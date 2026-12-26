@@ -401,7 +401,7 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
       const v = gain(save, { ...buyVoucher(free(save), o.id), clout: save.clout }, env);
       // (seeing one more post ahead: the bots' quick nights can't tell; a small help)
       // (nor what the friends still to come will be: a guess of what better ones add to a usual night)
-      const guess = { foresee: 0.02, vip: 0.03, scout: 0.03 }[o.key as string];
+      const guess = { foresee: 0.02, vip: 0.06, scout: 0.06 }[o.key as string];
       return { v: (guess !== undefined ? guess * usual(save, env).score : v) * H, cost: o.cost };
     }
     case 'pack': {
@@ -468,7 +468,8 @@ function readerShop(save: SaveData, opts: ShopOption[], env: Env): ShopOption | 
       const f = FRIEND_MAP[x.key];
       return (f.target.kind === 'type' ? 2 : isLayerFriend(f) ? Math.min(3, 0.6 * have(f.target)) : 2) + rarity[f.rarity];
     }
-    if (x.type === 'objectPack') return 1.8;
+    // (a bar with no room: friends are no use)
+    if (x.type === 'objectPack') return x.key.startsWith('friends.') && save.friends.length >= runBalance(save).friends.slots ? 0 : 1.8;
     if (x.type === 'object') return OBJECT_MAP[x.key].gives.kind === 'type' ? 0.6 : 1.4 + rarity[OBJECT_MAP[x.key].tier] / 2;
     return 0;
   };
@@ -510,7 +511,7 @@ export function valueFor(save: SaveData, nightsLeft: number): Record<string, num
   const out: Record<string, number> = {};
   for (const f of FRIENDS) if (!s.friends.includes(f.id)) out[f.id] = v('friend', f.id, b.friends.price[f.rarity]);
   for (const o of OBJECTS) if (!o.only) out[o.id] = v('object', o.id, b.objects.price[o.tier]);
-  for (const k of OBJECT_PACK_KINDS) for (const z of PACK_SIZES) out[`pack ${k} ${z}`] = v('objectPack', `${k}.${z}`, objectPackCost(s, z));
+  for (const k of OBJECT_PACK_KINDS) for (const z of PACK_SIZES) out[`pack ${k} ${z}`] = v('objectPack', `${k}.${z}`, objectPackCost(s, z, k));
   return out;
 }
 

@@ -42,7 +42,7 @@ it('you pay for the pack, then follow for free: the friend joins as it came', ()
   const s = morning();
   const shop = { ...s.shop!, objectPacks: [{ id: 'op', size: '2of5' as const, kind: 'friends' as const, sold: false }] };
   const open = buyObjectPack({ ...s, shop }, 'op');
-  expect(open.clout).toBe(50 - BASE.objects.packs.sizes['2of5'].price);
+  expect(open.clout).toBe(50 - BASE.objects.packs.sizes['2of5'].price - BASE.objects.packs.more.friends!);
   expect(open.objectPack!.objects).toHaveLength(5);
 
   const p = opened('1of3', ['risk.like.3', 'food.seen.4', 'pets.seen.4']);

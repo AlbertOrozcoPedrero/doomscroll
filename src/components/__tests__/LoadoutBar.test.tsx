@@ -59,9 +59,9 @@ it('more places sit closer: every one keeps its size, and they still fit', () =>
 });
 
 it('a friend\'s border is its rarity\'s colour', async () => {
-  await render(<LoadoutBar friends={['pets.seen.4', 'clout5.like.2', 'used.like.x0.1', 'rule.encore']} />);
+  await render(<LoadoutBar friends={['pets.seen.4', 'clout5.like.2', 'used.like.x0.2', 'rule.encore']} />);
   const border = (id: string) => StyleSheet.flatten(screen.getByTestId(`friend-${id}`).children.map((c) => (typeof c === 'string' ? {} : c.props.style))).borderColor;
-  expect(['pets.seen.4', 'clout5.like.2', 'used.like.x0.1', 'rule.encore'].map(border)).toEqual([RARITY.common.color, RARITY.uncommon.color, RARITY.rare.color, RARITY.legend.color]);
+  expect(['pets.seen.4', 'clout5.like.2', 'used.like.x0.2', 'rule.encore'].map(border)).toEqual([RARITY.common.color, RARITY.uncommon.color, RARITY.rare.color, RARITY.legend.color]);
 });
 
 it('at night an object\'s tooltip has Use (it hands its index back), or why it can\'t be used', async () => {
