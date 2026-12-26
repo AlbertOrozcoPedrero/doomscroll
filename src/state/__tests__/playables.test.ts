@@ -72,10 +72,10 @@ describe('engine', () => {
 });
 
 describe('prize', () => {
-  it('up to 5 different free offers (as many as the game has: the 3 account upgrades for now)', () => {
+  it('up to 5 different free offers (the 5 account upgrades)', () => {
     const c = prizeChoices(makeSave(), 'x');
     expect(c.length).toBeLessThanOrEqual(BASE.playables.winOffers);
-    expect(c.length).toBe(3);
+    expect(c.length).toBe(5);
     expect(new Set(c.map((x) => `${x.kind}:${x.key}`)).size).toBe(c.length);
   });
 });

@@ -400,7 +400,9 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
     case 'voucher': {
       const v = gain(save, { ...buyVoucher(free(save), o.id), clout: save.clout }, env);
       // (seeing one more post ahead: the bots' quick nights can't tell; a small help)
-      return { v: (o.key === 'foresee' ? 0.02 * usual(save, env).score : v) * H, cost: o.cost };
+      // (nor what the friends still to come will be: a guess of what better ones add to a usual night)
+      const guess = { foresee: 0.02, vip: 0.03, scout: 0.03 }[o.key as string];
+      return { v: (guess !== undefined ? guess * usual(save, env).score : v) * H, cost: o.cost };
     }
     case 'pack': {
       const p = PACK_MAP[o.key];

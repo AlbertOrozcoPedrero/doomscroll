@@ -41,16 +41,17 @@ describe('what it gives every hand', () => {
 });
 
 describe('getting one', () => {
-  it('comes up as often as the balance says, and more often when it should', () => {
-    const count = (more?: number) => {
+  it('comes up as often as the balance says, and more often with the Talent Scout voucher', () => {
+    const count = (scout = 0) => {
+      const s = makeSave({ upgrades: { ...makeSave().upgrades, scout } });
       const r = mulberry32(5);
       const out = { rare: 0, trending: 0, viral: 0, none: 0 };
-      for (let i = 0; i < 40000; i++) out[rollBuzz(BASE, r, more) ?? 'none']++;
+      for (let i = 0; i < 40000; i++) out[rollBuzz(s, BASE, r) ?? 'none']++;
       return out;
     };
     for (const id of ['rare', 'trending', 'viral'] as const) {
       expect(count()[id] / 40000).toBeCloseTo(B.odds[id], 1.8);
-      expect(count(2)[id] / 40000).toBeCloseTo(B.odds[id] * 2, 1.8);
+      expect(count(1)[id] / 40000).toBeCloseTo(B.odds[id] * BASE.friends.scout, 1.8);
     }
   });
 

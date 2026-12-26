@@ -103,8 +103,8 @@ export function rollObjectPack(save: SaveData, offerId: string, size: ObjectPack
   if (kind === 'friends') {
     // (not the ones on offer next to it)
     const near = new Set((save.shop?.friends ?? []).filter((o) => !o.sold).map((o) => o.friend));
-    const ids = drawFriends(friendPool(save, b).filter((f) => !near.has(f.id)), packSize(size, b).objects, b, rng).map((f) => f.id);
-    const buzz = Object.fromEntries(ids.flatMap((id) => { const x = rollBuzz(b, rng); return x ? [[id, x]] : []; }));
+    const ids = drawFriends(save, friendPool(save, b).filter((f) => !near.has(f.id)), packSize(size, b).objects, b, rng).map((f) => f.id);
+    const buzz = Object.fromEntries(ids.flatMap((id) => { const x = rollBuzz(save, b, rng); return x ? [[id, x]] : []; }));
     return { id: offerId, size, kind, objects: ids, buzz, posts: [], used: [], changed: [] };
   }
   const pool = packPool(kind, b);

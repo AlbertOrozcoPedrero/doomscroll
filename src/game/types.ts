@@ -206,6 +206,10 @@ export interface Upgrades {
   coffee: number;
   /** Reveal: +1 upcoming post revealed per level */
   foresee: number;
+  /** VIP List: Rare friends show up more often, in the shop and in Friend packs */
+  vip: number;
+  /** Talent Scout: friends come Hyped, Trending or Viral more often */
+  scout: number;
 }
 export type UpgradeId = keyof Upgrades;
 

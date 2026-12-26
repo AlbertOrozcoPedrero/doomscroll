@@ -37,6 +37,8 @@ export const UPGRADES: UpgradeDef[] = [
     describe: (l, b) => (b.start.foresee + l === 0 ? 'No posts foreseen' : `Foresee the next ${plural(b.start.foresee + l * b.perLevel.foresee, 'post')}`),
     maxLevel: (b) => b.foresee.maxLevel,
   },
+  { id: 'vip', name: 'VIP List', emoji: '🏆', describe: (_l, b) => `Rare friends show up ${b.friends.vip}× as often`, maxLevel: () => 1 },
+  { id: 'scout', name: 'Talent Scout', emoji: '✨', describe: (_l, b) => `${b.friends.scout}× Hyped, Trending and Viral friends`, maxLevel: () => 1 },
 ];
 
 export const sleepMultiplier = (l: number, b: Balance) => Math.max(b.sleep.coffeeMinMult, 1 - l * b.sleep.coffeePerLevel);
@@ -99,7 +101,7 @@ export function newSave(seed = newPlayerSeed()): SaveData {
     difficulty: 'normal',
     clout: BASE_BALANCE.clout.start,
     lifetimeDopamine: 0,
-    upgrades: { likes: 0, coffee: 0, foresee: 0 },
+    upgrades: { likes: 0, coffee: 0, foresee: 0, vip: 0, scout: 0 },
     friends: [],
     objects: [],
     catSeen: defaultTypeRecord(0),

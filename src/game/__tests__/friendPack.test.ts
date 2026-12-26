@@ -4,7 +4,8 @@ import { BASE } from '../balance';
 import { startingDeck } from '../deck';
 import { FRIEND_MAP, friendsOf } from '../friends';
 import { applyOwnedWhy, applyPack, applyPackWhy, buyObjectPack, packText, picksLeft, rollObjectPack } from '../objectPack';
-import { ensureShop } from '../shop';
+import { rollSuggestions } from '../friendShop';
+import { buyVoucher, ensureShop, ensureVouchers } from '../shop';
 import { migrateSave } from '../storage';
 import { ObjectPackSize, SaveData } from '../types';
 
@@ -70,4 +71,25 @@ it('your own objects for posts have nothing to be used on; a saved open pack sta
 
 it('says what it lets you do', () => {
   expect(packText('friends', '1 of 3')).toBe('Follow 1 of 3 friends');
+});
+
+it('the VIP List voucher: Rare friends show up twice as often, in packs and in the shop', () => {
+  const plain = morning();
+  const vip = { ...plain, upgrades: { ...plain.upgrades, vip: 1 } };
+  const share = (s: SaveData) => {
+    const ids = Array.from({ length: 1500 }, (_, i) => [...rollObjectPack(s, `f${i}`, '1of3', 'friends').objects, ...rollSuggestions({ ...s, day: 2 + i }).friends.map((o) => o.friend)]).flat();
+    return ids.filter((id) => FRIEND_MAP[id].rarity === 'rare').length / ids.length;
+  };
+  const a = share(plain);
+  const z = share(vip);
+  // (twice the odds, out of a bigger whole)
+  expect(z / (1 - z) / (a / (1 - a))).toBeGreaterThan(1.75);
+  expect(z / (1 - z) / (a / (1 - a))).toBeLessThan(2.25);
+});
+
+it('a voucher that has one level is offered once', () => {
+  const s = makeSave({ clout: 99, upgrades: { ...makeSave().upgrades, vip: 1, scout: 1 } });
+  for (let seed = 1; seed < 60; seed++) expect(ensureVouchers({ ...s, seed, vouchers: undefined }).vouchers!.offers.map((o) => o.key)).not.toEqual(expect.arrayContaining(['vip']));
+  const v: SaveData = { ...s, upgrades: { ...s.upgrades, vip: 0 }, vouchers: { week: 1, offers: [{ id: 'v', kind: 'phone', key: 'vip', sold: false }] } };
+  expect(buyVoucher(v, 'v')).toMatchObject({ clout: 99 - BASE.costs.vip, upgrades: { vip: 1 } });
 });

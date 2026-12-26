@@ -488,8 +488,9 @@ export function buzzText(buzz: Buzz, b: Balance = BASE): string {
   const e = buzzEffect(buzz, b);
   return `${RARITY_LABEL[buzz]}: every hand ${e.op === 'x' ? '×' : '+'}${e.value} ${e.to === 'chips' ? 'dopamine' : 'Rush'}`;
 }
-/** Does a friend on offer come with one, and which (`more`: how many times likelier) */
-export function rollBuzz(b: Balance, rng: Rng, more = 1): Buzz | undefined {
+/** Does a friend on offer come with one, and which (Talent Scout: more often) */
+export function rollBuzz(save: Pick<SaveData, 'upgrades'>, b: Balance, rng: Rng): Buzz | undefined {
+  const more = save.upgrades.scout ? b.friends.scout : 1;
   const odds = b.friends.buzz.odds;
   let at = rng() / more;
   for (const id of ['viral', 'trending', 'rare'] as const) if ((at -= odds[id]) < 0) return id;
@@ -529,10 +530,12 @@ export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Bal
   return null;
 }
 
+/** How often a friend shows up, for its rarity (VIP List: Rare ones more often) */
+export const friendOdds = (f: FriendDef, save: Pick<SaveData, 'upgrades'>, b: Balance) => b.friends.weight[f.rarity] * (f.rarity === 'rare' && save.upgrades.vip ? b.friends.vip : 1);
 /** Friends to offer: `n` different ones out of these (they leave the list), weighted by rarity */
-export function drawFriends(pool: FriendDef[], n: number, b: Balance, rng: Rng): FriendDef[] {
+export function drawFriends(save: Pick<SaveData, 'upgrades'>, pool: FriendDef[], n: number, b: Balance, rng: Rng): FriendDef[] {
   const out: FriendDef[] = [];
-  while (out.length < n && pool.length) out.push(pool.splice(pool.indexOf(weightedPick(rng, pool, pool.map((p) => b.friends.weight[p.rarity]))), 1)[0]);
+  while (out.length < n && pool.length) out.push(pool.splice(pool.indexOf(weightedPick(rng, pool, pool.map((p) => friendOdds(p, save, b)))), 1)[0]);
   return out;
 }
 /** The friends the shop can offer: not the ones you have */

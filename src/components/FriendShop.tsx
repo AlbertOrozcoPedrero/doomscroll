@@ -162,7 +162,7 @@ export function Burnt({ onGone, children }: { onGone: () => void; children: Reac
 }
 
 /** each voucher's own colour: the one under it never looks the same */
-const VOUCHER_COLOR: Record<UpgradeId, string> = { likes: '#ff9dbb', coffee: S.gold, foresee: '#8fdcff' };
+const VOUCHER_COLOR: Record<UpgradeId, string> = { likes: '#ff9dbb', coffee: S.gold, foresee: '#8fdcff', vip: '#c9b3ff', scout: '#9ff0b4' };
 /** A voucher: a ticket the size of a card, in its colour: what it does, and its stub (`children`: the button on it) */
 export function VoucherFace({ id, text, children }: { id: string; text: string; children?: React.ReactNode }) {
   const u = UPGRADES.find((x) => x.id === id)!;

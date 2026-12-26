@@ -29,8 +29,8 @@ export function rollSuggestions(save: SaveData, sets = 0): { friends: FriendOffe
   for (let slot = 0; slot < b.suggest.slots && pool.length + objectPool.length; slot++) {
     const kind = weightedPick(rng, ['friend', 'object'] as const, [pool.length ? b.suggest.friend : 0, objectPool.length ? b.suggest.object : 0]);
     if (kind === 'friend') {
-      const [f] = drawFriends(pool, 1, b, rng);
-      const buzz = rollBuzz(b, rngFor(save.seed, 'buzz', save.day, sets, slot));
+      const [f] = drawFriends(save, pool, 1, b, rng);
+      const buzz = rollBuzz(save, b, rngFor(save.seed, 'buzz', save.day, sets, slot));
       friends.push({ id: `fr${save.day}-${sets}-${slot}`, friend: f.id, ...(buzz ? { buzz } : {}), sold: false });
     } else {
       const o = weightedPick(rng, objectPool, objectPool.map((p) => objectOdds(p, b)));
