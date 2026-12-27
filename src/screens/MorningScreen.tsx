@@ -29,7 +29,7 @@ export function MorningScreen({ save, result, onStart, onAwake }: { save: SaveDa
         location="bed"
         room={roomOf(characterOf(save).id)}
         phase={phase}
-        splash={!locked}
+        who={characterOf(save).who}
         onIntroDone={() => {
           setPhase('playing');
           onAwake?.();

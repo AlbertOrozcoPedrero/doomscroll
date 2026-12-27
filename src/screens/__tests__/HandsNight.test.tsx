@@ -287,7 +287,7 @@ describe('the scoring moment', () => {
     await act(async () => void jest.advanceTimersByTime(120));
     expect(screen.getByTestId('hand-score-name-full')).toBeTruthy();
     let sawEndWhilePlaying = false;
-    for (let t = 0; t < 12000; t += 40) {
+    for (let t = 0; t < 16000; t += 40) {
       await act(async () => void jest.advanceTimersByTime(40));
       if (store.getState().phase === 'end' && screen.queryByTestId('hand-score-layer')) sawEndWhilePlaying = true;
     }

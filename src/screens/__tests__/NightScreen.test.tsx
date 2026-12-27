@@ -134,7 +134,7 @@ describe('NightScreen interactions', () => {
       store.getState().outroDone();
     });
     expect(screen.getByText('You fell asleep')).toBeTruthy();
-    expect(screen.getByTestId('scene-bus')).toBeTruthy(); // falling asleep happens where you are
+    expect(screen.getAllByTestId('scene-bus').length).toBeGreaterThan(0); // falling asleep happens where you are
     expect(LOCATION_MAP.bus.quips.asleep.some((q) => screen.queryByText(q))).toBe(true);
   });
 

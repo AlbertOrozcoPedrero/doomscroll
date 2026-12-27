@@ -747,7 +747,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     // (a finger held anywhere on the screen slows the scoring moment down; the touch still goes where it was going)
     <View style={styles.root} ref={rootRef} collapsable={false} onTouchStart={() => holdScoring(true)} onTouchEnd={(e) => holdScoring(e.nativeEvent.touches.length > 0)} onTouchCancel={() => holdScoring(false)} onLayout={() => rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }))}>
       <StatusBar hidden />
-      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} room={roomOf(characterOf(save).id)} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? { ...BOSS_MAP[night.boss], description: bossText(night.boss, night.banned) } : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
+      <BedroomStage width={W} height={H} phase={stagePhase} weather={weather} location={stageLocation} room={roomOf(characterOf(save).id)} who={characterOf(save).who} feed={current && postArt(current)} peek={lookPeek} event={event?.id ?? null} eventResult={lastEvent} boss={night.boss ? { ...BOSS_MAP[night.boss], description: bossText(night.boss, night.banned) } : null} onIntroDone={() => A().introDone()} onOutroDone={outroDone}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bg, overflow: 'hidden' }]} {...pan.panHandlers} testID="feed">
           {card(upcoming, 'next')}
           {card(current, 'current')}

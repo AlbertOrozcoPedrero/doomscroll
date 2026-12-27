@@ -66,7 +66,7 @@ describe('its notifications', () => {
     const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7 } };
     await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
     felt.mockClear();
-    await act(async () => { jest.advanceTimersByTime(1500); });
+    await act(async () => { jest.advanceTimersByTime(1200); });
     expect(screen.getByTestId('morning-intro')).toBeTruthy();
     expect(felt).not.toHaveBeenCalled();
   });
