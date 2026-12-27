@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { BedroomStage } from '../components/BedroomStage';
 import { roomOf } from '../components/scenes/RoomScene';
 import { LockScreen } from '../components/LockScreen';
 import { characterOf } from '../game/characters';
 import { NightResult, SaveData } from '../game/types';
+import { useStagePlace } from '../state/fx';
 import { HomeScreen } from './HomeScreen';
 
 /**
@@ -15,8 +16,11 @@ export function MorningScreen({ save, result, onStart, onAwake }: { save: SaveDa
   const { width: W, height: H } = useWindowDimensions();
   const [phase, setPhase] = useState<'intro' | 'playing'>('intro');
   const [locked, setLocked] = useState(!!result);
+  // (what you buy flies to where your bar is now, not to where it was before the phone zoomed in)
+  const rootRef = useRef<React.ComponentRef<typeof View>>(null);
+  useStagePlace(rootRef);
   return (
-    <View style={{ flex: 1 }} testID={phase === 'intro' ? 'morning-intro' : undefined}>
+    <View ref={rootRef} collapsable={false} style={{ flex: 1 }} testID={phase === 'intro' ? 'morning-intro' : undefined}>
       <BedroomStage
         width={W}
         height={H}

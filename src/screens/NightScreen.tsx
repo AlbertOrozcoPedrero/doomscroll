@@ -28,7 +28,7 @@ import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
-import { playFx, useFx, rectOf, useNightPlace } from '../state/fx';
+import { playFx, useFx, rectOf, useStagePlace } from '../state/fx';
 import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
@@ -268,7 +268,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // this screen's place in the window (the hand moments are drawn in this screen's coordinates)
   const rootRef = useRef<React.ComponentRef<typeof View>>(null);
   const [rootAt, setRootAt] = useState({ x: 0, y: 0 });
-  useNightPlace(rootRef);
+  useStagePlace(rootRef);
   // ---- Seen hands: each scored hand plays its moment (queued); its 🧠 shows in the HUD once it lands ----
   const earnedRef = useRef<React.ComponentRef<typeof View>>(null);
   const [handQ, setHandQ] = useState<HandScore[]>([]);
