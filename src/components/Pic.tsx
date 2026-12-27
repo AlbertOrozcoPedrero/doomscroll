@@ -82,19 +82,19 @@ function warm(uri: string): Promise<void> {
   return done;
 }
 
-/** Load these pictures into the memory cache now (the ones already there cost nothing). Never throws. */
-export async function preloadPics(sources: number[]): Promise<void> {
+/** Load these pictures into the memory cache now (the ones already there cost nothing). `disk`: a lot of them, on a phone only onto its disk (all decoded, they'd push each other, and the next post's, out of its memory). Never throws. */
+export async function preloadPics(sources: number[], disk = false): Promise<void> {
   const uris = [...new Set(sources)].map((s) => Asset.fromModule(s).uri).filter(Boolean);
   if (!uris.length) return;
   if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Image' in window) await Promise.all(uris.map(warm));
-  else await Image.prefetch(uris, 'memory-disk').catch(() => false);
+  else await Image.prefetch(uris, disk ? 'disk' : 'memory-disk').catch(() => false);
 }
 
 /** Preload the character select: its tiles; on the web its big portraits too (a phone has them in the app, and all of them decoded would fill its memory) */
 export const preloadRoster = () => preloadPics([...Object.values(TILES), ...Object.values(FACES), ...(Platform.OS === 'web' ? Object.values(PORTRAITS) : [])]);
 
 /** Preload what a night will show (its first two passes through the deck: postArt.ts nightPics) */
-export const preloadNight = (art: NightArt, deck: DeckCard[], feed?: Feed) => preloadPics(nightPics(art, deck).map((id) => PICS[shownPic(feedPic(id, feed))]).filter((x) => x !== undefined));
+export const preloadNight = (art: NightArt, deck: DeckCard[], feed?: Feed) => preloadPics(nightPics(art, deck).map((id) => PICS[shownPic(feedPic(id, feed))]).filter((x) => x !== undefined), true);
 
 /** Preload the coming night's pictures before it starts (its pictures are known from the save: the night's seed) */
 export const preloadNextNight = (save: Pick<SaveData, 'seed' | 'day' | 'deck' | 'feed'>) => preloadNight(planNightArt(nightSeed(save.seed, save.day)), save.deck ?? [], save.feed);

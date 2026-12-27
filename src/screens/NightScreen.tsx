@@ -28,7 +28,7 @@ import { SavedPosts } from '../components/SavedPosts';
 import type { ChainPost, HandScore } from '../game/hands';
 import { FORESEE_AT, PostRail, PostCard, postArt } from '../components/PostCard';
 import { UpcomingStrip } from '../components/UpcomingStrip';
-import { preloadNight } from '../components/Pic';
+import { preloadNight, preloadPics } from '../components/Pic';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
 import { barSpot, FxEvent, PAID_MS, playFx, useFx, rectOf, useStagePlace } from '../state/fx';
@@ -77,10 +77,10 @@ interface Props {
 /** a swipe this long opens or closes your enlarged bar */
 const BAR_SWIPE = 40;
 
-/** Blank "loading" slot shown in place of the next post while you drag. */
+/** Over the next post while you can't foresee it, until you decide to move on */
 function NextPlaceholder({ width, height, topOffset }: { width: number; height: number; topOffset: number }) {
   return (
-    <View style={{ width, height, backgroundColor: '#0e0d16' }}>
+    <View style={{ position: 'absolute', width, height, backgroundColor: '#0e0d16' }} testID="next-hidden">
       <View style={{ position: 'absolute', top: topOffset + 14, left: 12, right: 12, height: 130, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.05)' }} />
       <View style={{ position: 'absolute', top: height * 0.42, alignSelf: 'center', width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(255,255,255,0.04)' }} />
       <View style={{ position: 'absolute', bottom: 120, left: 14, width: 180, height: 14, borderRadius: 7, backgroundColor: 'rgba(255,255,255,0.06)' }} />
@@ -94,6 +94,8 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 const FLY_MS = 420;
 /** how long a post you liked stays before the feed scrolls on */
 const LIKED_MS = 150;
+/** how many of the next posts have their picture in memory */
+const SOON = 4;
 /** friends that pay as you beat the night: one after another */
 const PAY_EACH = 260;
 const FLY_W = 26;
@@ -253,6 +255,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   /** and the feed button's */
   const feedAt = useRef({ x: W - 32, y: H - 90 });
   const busy = useRef(false);
+  /** the post you've decided to leave (its slot): the next one isn't hidden any more */
+  const [movedOn, setMovedOn] = useState(-1);
   // a hand scoring holds the feed still (no swiping on, no looking away) until its moment has landed
   const scoring = useRef(false);
   // (nor while an object flies to be used on this post)
@@ -292,6 +296,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       return;
     }
     busy.current = true;
+    // (no foresee: you've decided, so the next one shows as it comes in)
+    setMovedOn(A().night.index);
     const target = base() - H;
     Animated.timing(scroll, { toValue: target, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
       if (!finished) {
@@ -548,6 +554,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     [ctx, night.index, night.posts, night.buffs, night.runDelta, night.ended],
   );
   const upcoming = night.posts[night.index + 1];
+  // the few posts after it: their pictures are ready before it's their turn, however fast you scroll
+  const soon = useMemo(() => (night.ended ? [] : upcomingPosts(ctx, night, SOON).map(postArt).filter((x) => x !== undefined)), [ctx, night.index, night.posts, night.ended]); // eslint-disable-line react-hooks/exhaustive-deps
+  const soonKey = soon.join();
+  useEffect(() => void preloadPics(soon), [soonKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // Rage bait's lock on the like button: was it on the post before this one too
   const rageAt = useRef({ index: night.index, now: false, before: false });
   if (rageAt.current.index !== night.index) rageAt.current = { index: night.index, now: false, before: rageAt.current.now };
@@ -765,11 +775,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         style={[StyleSheet.absoluteFill, slotFor(p.index).style, role === 'leaving' && styles.flying]}
         pointerEvents={role === 'current' && !flight ? 'auto' : 'none'}
         testID={role === 'leaving' ? 'post-saving' : undefined}
+        accessibilityElementsHidden={role === 'next'}
+        importantForAccessibility={role === 'next' ? 'no-hide-descendants' : 'auto'}
       >
-        {role === 'next' ? (
-          // The upcoming post stays hidden until you actually land on it (no peeking by half-swiping).
-          <NextPlaceholder width={W} height={H} topOffset={topOffset} />
-        ) : (
+          {/* (the next one is drawn already, its picture ready: landing on it changes nothing) */}
           <View ref={role === 'current' ? postFace : undefined} collapsable={false} style={StyleSheet.absoluteFill}>
           <PostCard
             key={p.id}
@@ -787,7 +796,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           />
           {role === 'current' && reveal && <RevealLayer key={reveal.key} image={reveal.image} mode={reveal.mode} width={W} height={H} duration={900} onDone={() => setReveal((r) => (r?.key === reveal.key ? null : r))} />}
           </View>
-        )}
+          {/* no foresee: no peeking by half-swiping */}
+          {role === 'next' && !nextPosts.length && movedOn !== night.index && <NextPlaceholder width={W} height={H} topOffset={topOffset} />}
       </Animated.View>
     );
 

@@ -261,6 +261,46 @@ describe('saves and skips on screen', () => {
   });
 });
 
+describe('the next post', () => {
+  const next = (store: NightStore) => screen.queryByTestId(`post-${store.getState().night.index + 1}`, { includeHiddenElements: true });
+  const hidden = () => screen.queryByTestId('next-hidden', { includeHiddenElements: true });
+
+  it('is drawn before you get to it, and landing on it draws nothing again', async () => {
+    const save = makeSave();
+    const store = fresh(save);
+    await show(save, store);
+    await see(store, 'pets');
+    const waiting = next(store);
+    expect(waiting).toBeTruthy();
+    expect(hidden()).toBeNull();
+    const { index } = store.getState().night;
+    await act(async () => void store.getState().swipe());
+    expect(screen.getByTestId(`post-${index + 1}`)).toBe(waiting);
+  });
+
+  it('no foresee: hidden until you decide to scroll on', async () => {
+    const save = makeSave({ upgrades: { ...makeSave().upgrades, foresee: -BASE.start.foresee } });
+    const store = fresh(save);
+    await show(save, store);
+    await see(store, 'pets');
+    // (drawn, under its cover)
+    expect(next(store)).toBeTruthy();
+    expect(hidden()).toBeTruthy();
+    const { index } = store.getState().night;
+    await act(async () => void fireEvent.press(screen.getAllByTestId('like-button').slice(-1)[0]));
+    expect(hidden()).toBeTruthy();
+    let shown = false;
+    for (let t = 0; t < 600 && store.getState().night.index === index; t += 20) {
+      await act(async () => void jest.advanceTimersByTime(20));
+      if (store.getState().night.index === index && !hidden()) shown = true;
+    }
+    expect(shown).toBe(true);
+    // and the one after it is hidden again
+    expect(store.getState().night.index).toBe(index + 1);
+    expect(hidden()).toBeTruthy();
+  });
+});
+
 describe('a like scrolls on by itself', () => {
   const tapLike = () => act(async () => void fireEvent.press(screen.getAllByTestId('like-button').slice(-1)[0]));
 

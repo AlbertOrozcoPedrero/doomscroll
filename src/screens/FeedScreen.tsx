@@ -13,8 +13,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { preloadNextNight, preloadPics } from '../components/Pic';
+import { postArt } from '../components/PostCard';
 import { randomPic } from '../components/randomPic';
 import { CloutStill, StillClout } from '../components/CloutSpot';
+import { startNight } from '../game/engine';
 import { SaveData } from '../game/types';
 import { Screen, useRunStore } from '../state/runStore';
 import { HomeScreen } from './HomeScreen';
@@ -85,6 +87,8 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     if (page.at.name === 'night') return void preloadPics([randomPic({ ...save, day: save.day + 1 }, 'payout')]);
     preloadPics([randomPic(save, 'round')]);
     preloadNextNight(save);
+    // (its first posts are the next thing you see)
+    if (page.at.name === 'round') void preloadPics(startNight(save).posts.map(postArt).filter((x) => x !== undefined));
   }, [page.at.name, save.seed, save.day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
