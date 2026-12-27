@@ -536,13 +536,11 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             <Text style={styles.footText} numberOfLines={1}>{unread > 0 ? 'New message' : girl.name} ›</Text>
           </StickerButton>
         ) : (
-          <StickerButton label="Continue" onPress={onNext} testID="to-shop" accessibilityLabel={boss ? `Continue to the boss, ${BOSS_MAP[boss].name}` : undefined}>
-            {boss && (
-              <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
-                <BossPic id={boss} size={36} />
-              </View>
-            )}
-          </StickerButton>
+          <StickerButton label="Continue" onPress={onNext} testID="to-shop" accessibilityLabel={boss ? `Continue to the boss, ${BOSS_MAP[boss].name}` : undefined} before={boss && (
+            <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
+              <BossPic id={boss} size={36} />
+            </View>
+          )} />
         )}
       </View>
     </View>

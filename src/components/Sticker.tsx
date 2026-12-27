@@ -57,8 +57,8 @@ export type ButtonKind = 'main' | 'light' | 'dark' | 'red' | 'gold';
 const FILL: Record<Exclude<ButtonKind, 'main'>, string> = { light: '#fff', dark: S.dark, red: S.red, gold: S.gold };
 
 /** A button. `sub`: a small second line. `size` s: the ones two or three in a row. `children`: its own content, in a row. */
-export function StickerButton({ label, sub, icon, kind = 'main', size = 'l', onPress, disabled, style, testID, accessibilityLabel, children }: {
-  label?: string; sub?: string; icon?: IconName; kind?: ButtonKind; size?: 'l' | 's' | 'xs'; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; testID?: string; accessibilityLabel?: string; children?: ReactNode;
+export function StickerButton({ label, sub, icon, before, kind = 'main', size = 'l', onPress, disabled, style, testID, accessibilityLabel, children }: {
+  label?: string; sub?: string; icon?: IconName; /** left of the label (`children`: right of it) */ before?: ReactNode; kind?: ButtonKind; size?: 'l' | 's' | 'xs'; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; testID?: string; accessibilityLabel?: string; children?: ReactNode;
 }) {
   const ink = kind === 'light' || kind === 'gold' ? INK : '#fff';
   const r = size === 'l' ? 19 : size === 's' ? 15 : 11;
@@ -75,6 +75,7 @@ export function StickerButton({ label, sub, icon, kind = 'main', size = 'l', onP
       {kind === 'main' && <LinearGradient colors={S.main} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />}
       <View style={[st.btnIn, { minHeight: size === 'l' ? 50 : size === 's' ? 40 : 28, gap: size === 'l' ? 8 : 5 }]}>
         {icon && <Icon name={icon} size={fs + 4} color={ink} shadow={false} />}
+        {before}
         {!!label && (
           <View style={{ alignItems: 'center', flexShrink: 1 }}>
             <Text style={[st.btnText, { color: ink, fontSize: fs, lineHeight: Math.round(fs * 1.3) }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
