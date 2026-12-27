@@ -7,7 +7,7 @@
  * `npx jest scoringGolden -u` to accept it.
  */
 import { startingDeck, FILTER_IDS, SEAL_IDS } from '../deck';
-import { ctxFromSave, finishNight, isInteractive, likeCurrent, nextPost, startNight } from '../engine';
+import { ctxFromSave, finishNight, isInteractive, likeCurrent, mustStay, nextPost, startNight } from '../engine';
 import { newSave } from '../economy';
 import { BOSSES } from '../bosses';
 import { bossFor } from '../run';
@@ -60,7 +60,9 @@ function play(save: SaveData): string[] {
     const cur = n.posts[n.index];
     if (step % 3 && isInteractive(cur) && !cur.liked && n.handsLeft > 0) n = likeCurrent(n, ctx);
     log(n);
-    n = nextPost(ctx, n);
+    // (no skips left: it has to like it)
+    if (mustStay(n)) n = likeCurrent(n, ctx);
+    if (!n.ended) n = nextPost(ctx, n);
   }
   const r = finishNight(ctx, { ...n, ended: n.ended ?? 'asleep' });
   for (const h of r.hands ?? []) {

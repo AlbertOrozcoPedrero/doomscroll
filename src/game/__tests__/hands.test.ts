@@ -170,7 +170,7 @@ describe('a hand in a night', () => {
     expect(OBJECT_MAP[id]).toBeDefined();
     expect(got('.')).toBe(id);
     for (const m of ['L', 'S']) expect(got(m)).toBeNull();
-    // your bar is full; too sleepy to skip (scrolling on likes it)
+    // your bar is full; no skips left (you stay on it)
     expect(got('.', Array(BASE.objects.slots).fill('make.viral'))).toBeNull();
     expect(got('.', [], { sleepiness: 100 })).toBeNull();
   });
@@ -211,21 +211,20 @@ describe('skipping', () => {
     expect(play(['ex', 'pets']).n.sleepiness).toBe(0);
   });
 
-  it('after 15 skips the bar is full: the night goes on, and scrolling on likes the post', () => {
+  it('after 15 skips the bar is full: no scrolling on until you like or save the post', () => {
     const k = BASE.sleep.skips;
     const { n, ctx } = play(Array<Step>(k + 3).fill('pets').slice(0, k + 1));
     expect(n.skipped).toBe(k);
     expect([mustLike(n), skipsLeft(ctx, n), n.ended]).toEqual([true, 0, null]);
-    const on = nextPost(ctx, n);
-    expect(ids(on)).toEqual([`s${k}`]);
-    expect(on.index).toBe(n.index + 1);
+    expect(nextPost(ctx, n)).toBe(n);
+    for (const done of [likeCurrent(n, ctx), toggleSave(ctx, n)]) expect(nextPost(ctx, done)).toMatchObject({ index: n.index + 1, skipped: k });
+    expect(ids(likeCurrent(n, ctx))).toEqual([`s${k}`]);
   });
 
-  it('a forced like that ends the night doesn\'t scroll on', () => {
-    const { n, ctx } = play(five, 'LLLL', { handsLeft: 1, sleepiness: 100 });
-    const on = nextPost(ctx, n);
-    expect(on.ended).toBe('hands');
-    expect(on.index).toBe(n.index);
+  it('with none left, a bad post still scrolls past', () => {
+    const { n, ctx } = play(['ex', 'pets'], '', { sleepiness: 100 });
+    expect(n.posts[n.index].id).toBe('s1');
+    expect(nextPost(ctx, n)).toBe(n);
   });
 
   it('Rage bait: the next 3 good posts can\'t be liked, only skipped (for the usual sleep) or saved; then you can like again', () => {

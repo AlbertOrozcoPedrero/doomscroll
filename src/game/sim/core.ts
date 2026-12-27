@@ -54,7 +54,7 @@ import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriend
 import { friendIn, friendSellValue } from '../friends';
 import { giftCost, openGift, openGiftWhy } from '../giftShop';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
-import { applyObject, applyObjectWhy } from '../engine';
+import { applyObject, applyObjectWhy, likeCurrent, mustStay } from '../engine';
 import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
 import { runUse, runUseWhy } from '../objectUse';
 import { Buzz, NightState, SaveData, UpgradeId } from '../types';
@@ -405,6 +405,9 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     ({ night: n, save } = openGifts(ctx, n, save, policy, env, log));
     if (n.ended) break;
     n = tick(ctx, n, env.p.secondsPerPost);
+    if (n.ended) break;
+    // no skips left: it has to like it
+    if (mustStay(n)) n = likeCurrent(n, ctx);
     if (n.ended) break;
     const from = n.index;
     n = nextPost(ctx, n);

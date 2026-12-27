@@ -35,7 +35,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, nightGives, nightPays, potNow, projectedTotal, savesLeft, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, projectedTotal, savesLeft, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -255,6 +255,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const dragging = useRef(false);
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
+    if (mustStay(A().night)) {
+      // no scrolls left: it springs back
+      A().swipe();
+      Animated.spring(scroll, { toValue: base(), useNativeDriver: true, friction: 7 }).start();
+      return;
+    }
     busy.current = true;
     const target = base() - H;
     Animated.timing(scroll, { toValue: target, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
@@ -318,7 +324,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         onPanResponderMove: (_, g) => {
           if (sideways.current) return;
           dragging.current = true;
-          scroll.setValue(base() + Math.min(0, g.dy));
+          // (no scrolls left: it hardly gives)
+          scroll.setValue(base() + Math.min(0, g.dy) * (mustStay(A().night) ? 0.12 : 1));
         },
         onPanResponderRelease: (_, g) => {
           dragging.current = false;

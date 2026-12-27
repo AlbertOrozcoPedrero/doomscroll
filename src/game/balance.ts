@@ -95,7 +95,7 @@ export interface Balance {
   };
 
   /** Sleep is your skips: scrolling past a good post without liking or saving it fills 1/skips of the bar. Full: you can't
-   *  skip any more, scrolling on likes the post. */
+   *  skip any more, only like or save. */
   sleep: {
     skips: number;
     idlePerSec: number;

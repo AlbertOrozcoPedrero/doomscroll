@@ -403,6 +403,8 @@ export function skipCost(ctx: Ctx, post: Post): number {
 export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
 /** You can't skip a post now: too sleepy (unless Rage bait keeps you from liking it) */
 export const mustLike = (night: Pick<NightState, 'sleepiness' | 'noLikes'>) => tooSleepy(night) && !night.noLikes;
+/** No scrolling on from the post on screen: no skips left, so like it or save it first */
+export const mustStay = (night: NightState) => !night.ended && mustLike(night) && undecided(current(night));
 /** How many good posts you can still scroll past tonight (by what skipping the post on screen costs) */
 export function skipsLeft(ctx: Ctx, night: NightState): number {
   const post = night.posts[night.index];
@@ -852,24 +854,20 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
 }
 
 /**
- * Swipe: on to the next post. Scrolling past a good post you didn't like or save is a skip: it makes you sleepier. If you're
- * too sleepy to skip, the post is liked as you scroll on (Rage bait: it isn't, you just scroll past). Only ever one step forward.
+ * Swipe: on to the next post. Scrolling past a good post you didn't like or save is a skip: it makes you sleepier. With
+ * no skips left you stay on it until you like or save it (Rage bait: you can't like it, so you still scroll past). Only ever one step forward.
  */
 export function nextPost(ctx: Ctx, night: NightState): NightState {
-  if (night.ended) return night;
+  if (night.ended || mustStay(night)) return night;
   const post = current(night);
   let n = night;
   if (undecided(post)) {
-    if (mustLike(n)) n = likeCurrent(n, ctx);
-    else {
-      const posts = n.posts.slice();
-      posts[n.index] = { ...post, skipped: true };
-      // (rule.clean: tonight's first skips leave your feed, one per friend that does it)
-      const cleans = ctx.friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length;
-      if ((n.skipped ?? 0) < cleans && post.card && n.deck && !n.deleted?.includes(post.card) && n.deck.length - (n.deleted?.length ?? 0) > 1) n = { ...n, deleted: [...(n.deleted ?? []), post.card] };
-      n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
-    }
-    if (n.ended) return n;
+    const posts = n.posts.slice();
+    posts[n.index] = { ...post, skipped: true };
+    // (rule.clean: tonight's first skips leave your feed, one per friend that does it)
+    const cleans = ctx.friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'clean').length;
+    if ((n.skipped ?? 0) < cleans && post.card && n.deck && !n.deleted?.includes(post.card) && n.deck.length - (n.deleted?.length ?? 0) > 1) n = { ...n, deleted: [...(n.deleted ?? []), post.card] };
+    n = { ...n, posts, skipped: (n.skipped ?? 0) + 1, sleepiness: clamp(n.sleepiness + skipCost(ctx, post), 0, 100) };
   }
   // (Rage bait counts the good posts you leave behind)
   if (n.noLikes && post && isInteractive(post) && !isSponsored(post) && !post.liked) n = { ...n, noLikes: n.noLikes - 1 };

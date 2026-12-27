@@ -116,6 +116,26 @@ module.exports = {
     check('Skip jumps to the total', await p.has('hand-score-total'));
     await p.gone('hand-score-layer');
     check('and it lands', n(await line('hud-earned')) > earned);
+
+    // no scrolls left: the feed stays on a good post until you like it (a bad one still goes by)
+    for (let i = 0; i < 40 && Number(await line('hud-skips')) > 0; i++) await next();
+    let on = await post();
+    for (let i = 0; i < 8; i++) {
+      await next();
+      const now = await post();
+      if (now === on) break;
+      on = now;
+    }
+    await page.mouse.move(180, 480);
+    await page.mouse.down();
+    await page.mouse.move(180, 180, { steps: 8 });
+    await shot(p, 'no-scrolls');
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    check('no scrolls left: it stays on the post', Number(await line('hud-skips')) === 0 && (await post()) === on && (await count('hand-card-^')) === 0);
+    await like();
+    await next();
+    check('liked, it scrolls on', (await post()) !== on);
     cleanEnd(p, check);
     await p.ctx.close();
   },

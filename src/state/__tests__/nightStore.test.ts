@@ -46,12 +46,15 @@ describe('pausing', () => {
 });
 
 describe('end of the night', () => {
-  /** too sleepy to skip, one hand left with 4 posts in it: scrolling on likes the post on screen, which ends the night */
+  /** no scrolls left, one hand left with 4 posts in it: liking the post on screen ends the night */
   const last = { sleepiness: 100, handsLeft: 1, earned: 0, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 1 })) } };
 
   it('out of hands below the target: straight to the outro (no stay-awake ad)', () => {
     const st = makeNightStore(makeSave(), { ...last, revivesLeft: 1 }, { adReady: true });
-    st.getState().swipe();
+    // (no scrolling past it)
+    expect(st.getState().swipe()).toBe(false);
+    expect(st.getState().night.ended).toBe(null);
+    st.getState().like();
     expect(st.getState().night.ended).toBe('hands');
     expect(st.getState().phase).toBe('outro-asleep');
     expect(st.getState().prompt).toBe(null);
@@ -66,7 +69,7 @@ describe('end of the night', () => {
 
   it('nothing can be done once the night is over', () => {
     const st = makeNightStore(makeSave(), last);
-    st.getState().swipe();
+    st.getState().like();
     st.getState().like();
     st.getState().toggleSave();
     st.getState().open('options');

@@ -21,6 +21,7 @@ import {
   finishNight,
   closeNightPot,
   likeCurrent,
+  mustStay,
   nextPost,
   putBack,
   toggleSave as saveToggled,
@@ -286,6 +287,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           return false;
         }
         const before = get().night;
+        // no scrolls left: like it or save it
+        if (mustStay(before)) {
+          fx({ type: 'haptic', kind: 'warning' });
+          return false;
+        }
         const wasSeen = !!before.posts[before.index + 1]?.seen;
         const r = act((n, ctx) => nextPost(ctx, n));
         if (!r || r[1].index === before.index) return false;

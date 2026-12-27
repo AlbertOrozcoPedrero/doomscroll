@@ -157,9 +157,9 @@ describe('NightScreen interactions', () => {
     const save = makeSave();
     const store = makeNightStore(save, { earned: 0, sleepiness: 100, handsLeft: 1, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'food' as const, seen: 0 })) } });
     const { onFinish } = await show(save, store);
-    // too sleepy to skip: the next swipe likes it, and the last hand scores below the target
+    // the last like: the last hand scores below the target
     await act(async () => {
-      store.getState().swipe();
+      store.getState().like();
     });
     for (let i = 0; i < 60 && screen.queryByTestId('hand-score-layer'); i++) await settle();
     await act(async () => {
