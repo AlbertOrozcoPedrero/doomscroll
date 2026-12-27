@@ -2,9 +2,10 @@
  * Hands at night: the hand strip (5 places, what the hand is worth), your saves, the skips left, and the scoring
  * moment (the anime cut-in) (queued; its 🧠 shows in the HUD once it lands; the last hand's plays before the summary).
  */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { makeNightStore, makeSave, postOf } from '../../../test/fixtures';
+import { EMPTY_GRAY } from '../../components/ScrollsLeft';
 import { BASE } from '../../game/balance';
 import { BAD_POSTS } from '../../game/deck';
 import { NightState, Post, SaveData, TypeId } from '../../game/types';
@@ -170,6 +171,30 @@ describe('saves and skips on screen', () => {
     expect(store.getState().night.saved).toHaveLength(BASE.start.saves);
     await hold();
     expect(screen.getByTestId('saved-0')).toBeTruthy();
+  });
+
+  it('at 0 the scrolls, likes and saves go gray; save only with nothing in it, and its badge counts what\'s in it', async () => {
+    const save_ = makeSave();
+    const store = fresh(save_);
+    await show(save_, store);
+    const gray = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never as { color?: string })?.color === EMPTY_GRAY;
+    const count = (id: string, n: number) => within(screen.getAllByTestId(id).at(-1)!).getByText(String(n));
+    await see(store, 'pets');
+    await tick(100);
+    expect(gray(screen.getByTestId('hud-skips'))).toBe(false);
+    expect(screen.queryByTestId('save-button-badge')).toBeNull();
+    await save();
+    await tick(600);
+    expect(screen.getAllByTestId('save-button-badge').at(-1)!).toHaveTextContent('1');
+    await see(store, 'food', { id: 'on' });
+    // no saves left, one inside: not gray
+    await act(async () => store.setState({ night: { ...store.getState().night, savesUsed: BASE.start.saves, sleepiness: 100 } }));
+    expect(gray(screen.getByTestId('hud-skips'))).toBe(true);
+    expect(gray(count('save-button', 0))).toBe(false);
+    await act(async () => store.setState({ night: { ...store.getState().night, saved: [], handsLeft: 0 } }));
+    expect(gray(count('save-button', 0))).toBe(true);
+    expect(gray(count('like-button', 0))).toBe(true);
+    expect(screen.queryByTestId('save-button-badge')).toBeNull();
   });
 
   it('a post you had already liked comes after the one you bring back too', async () => {

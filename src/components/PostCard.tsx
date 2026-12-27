@@ -24,7 +24,7 @@ import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { savedWidth } from './SavedPosts';
 import { colors, fmt } from '../theme';
 import { LikeLock } from './LikeLock';
-import { ScrollsLeft } from './ScrollsLeft';
+import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
@@ -87,9 +87,9 @@ const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; /** looks off, though a tap does something */ dim?: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; badge?: number; tag?: string; label: string; testID: string }) {
-  const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, lit, badge, tag, label, testID } = props;
-  const dim = props.dim || (disabled && !active && !lit);
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; /** looks off, though a tap does something */ dim?: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; /** none left: gray at once, whatever else it shows */ empty?: boolean; badge?: number; tag?: string; label: string; testID: string }) {
+  const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, lit, empty, badge, tag, label, testID } = props;
+  const dim = !empty && (props.dim || (disabled && !active && !lit));
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -103,11 +103,11 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       hitSlop={{ top: 8, bottom: 8, left: 14, right: 10 }}
     >
       <View pointerEvents="none" style={dim ? styles.railBtnDisabled : null} testID={`${testID}-icon`}>
-        <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />
+        <Icon name={icon} size={30} color={empty ? EMPTY_GRAY : undefined} fill={active && !empty ? activeFill : undefined} outline={active && !empty && icon === 'heart' ? '#fff' : undefined} />
       </View>
-      {props.dim ? countNode : (count !== undefined || countNode) && <Text style={[styles.railCount, dim && styles.railBtnDisabled]}>{countNode ?? count}</Text>}
+      {props.dim ? countNode : (count !== undefined || countNode) && <Text style={[styles.railCount, dim && styles.railBtnDisabled, empty && { color: EMPTY_GRAY }]}>{countNode ?? count}</Text>}
       {!!badge && (
-        <View style={styles.railBadge} pointerEvents="none">
+        <View style={styles.railBadge} pointerEvents="none" testID={`${testID}-badge`}>
           <Text style={styles.railBadgeText}>{badge}</Text>
         </View>
       )}
@@ -461,7 +461,7 @@ function PostCardBase(p: Props) {
         {interactive && (
           <>
             <View>
-              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={locked ? <RageCount n={counts.rage!.n} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={locked} onPress={() => like()} label="Like" testID="like-button" />
+              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={locked ? <RageCount n={counts.rage!.n} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={locked} empty={counts.likes <= 0} onPress={() => like()} label="Like" testID="like-button" />
               {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={tries} />}
             </View>
           </>
@@ -469,7 +469,7 @@ function PostCardBase(p: Props) {
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
           <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label="Save" testID="save-button" />
           </View>
         )}
         {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
