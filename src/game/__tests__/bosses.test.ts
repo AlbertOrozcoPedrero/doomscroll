@@ -4,7 +4,7 @@ import { bossEffect, BOSSES, BOSS_MAP } from '../bosses';
 import { newSave } from '../economy';
 import { ctxFromSave, finishNight, friendsOff, potNow, savesLeft, skipsLeft, startNight, upcomingPosts } from '../engine';
 import { ChainPost, scorePot } from '../hands';
-import { bossFor, bossTier, totalNights } from '../run';
+import { bossFor, bossTier, skipNight, totalNights } from '../run';
 import { BossId, SaveData, TypeId } from '../types';
 
 describe('when they come', () => {
@@ -24,6 +24,12 @@ describe('when they come', () => {
       const old = { ...s, bossOrder: s.bossOrder.slice(0, 3) };
       expect(new Set(BOSS_DAYS.map((d) => bossFor(old, d))).size).toBe(7);
     }
+  });
+
+  it('a boss night can\'t be skipped, the others can', () => {
+    const boss = { ...save, day: 3 };
+    expect(skipNight(boss)).toBe(boss);
+    expect(skipNight({ ...save, day: 2 })).toMatchObject({ day: 3, shop: null });
   });
 
   it('a run from before the bosses were redone gets new ones', () => {

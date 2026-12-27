@@ -118,6 +118,18 @@ export interface Balance {
   /** A run = rounds × 3 nights (run.ts); the third of each has a boss */
   run: { rounds: number };
 
+  /** Skipping a night (never a boss) gives one of these */
+  skip: {
+    /** Clout reward: base + perRound × (round − 1), rounded */
+    cloutBase: number;
+    cloutPerRound: number;
+    /** Odds of each reward kind (relative weights) */
+    kindWeights: { clout: number; category: number; buff: number };
+    /** "Next night" buff options (one is picked at random) */
+    buffSeenAdd: [number, number];
+    buffLikes: number;
+  };
+
   /** Bosses: bosses.ts */
   bosses: {
     /** Cold Start: the first hand × this */
@@ -433,6 +445,15 @@ export const BASE: Balance = {
   sleep: { skips: 15, idlePerSec: 0, coffeePerLevel: 0.08, coffeeMinMult: 0.2, timeRampPerMinute: 0, showEffectAt: 3, drowsyAt: 90, veryDrowsyAt: 95 },
 
   run: { rounds: 7 },
+
+  skip: {
+    cloutBase: 4,
+    cloutPerRound: 0.34,
+    // category upgrades are off for now (weight 0)
+    kindWeights: { clout: 25, category: 0, buff: 30 },
+    buffSeenAdd: [4, 8],
+    buffLikes: 1,
+  },
 
   bosses: { firstHand: 0.5, moreBad: 4, skips: 0.5, lowEffort: 0.5, ghosted: 1, repost: 0.25, fewerHands: 1 },
 

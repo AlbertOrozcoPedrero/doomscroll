@@ -14,7 +14,7 @@ jest.useFakeTimers();
 
 function App() {
   const save = useRunStore((s) => s.save)!;
-  return <HomeScreen save={save} onStart={() => useRunStore.getState().playNight(false)} />;
+  return <HomeScreen save={save} onStart={() => useRunStore.getState().toRound()} />;
 }
 const settle = (ms = 4000) =>
   act(async () => {
@@ -321,7 +321,7 @@ describe('shop stage 1: Friends', () => {
     expect(screen.queryByTestId('gift-badge')).toBeNull();
     await fireEvent.press(screen.getByTestId('to-shop'));
     expect(screen.queryByTestId('gift-shop')).toBeNull();
-    expect(useRunStore.getState().screen).toMatchObject({ name: 'night', intro: false });
+    expect(useRunStore.getState().screen).toEqual({ name: 'round' });
   });
 
   it('says who the boss is when the next batch of posts has one', async () => {

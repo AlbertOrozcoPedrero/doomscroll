@@ -85,7 +85,7 @@ function Game() {
         {screen.name === 'menu' && (
           <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
         )}
-        {(screen.name === 'night' || screen.name === 'home') && <FeedScreen at={screen} save={save} />}
+        {(screen.name === 'night' || screen.name === 'home' || screen.name === 'round') && <FeedScreen at={screen} save={save} />}
         {screen.name === 'summary' && (
           <SummaryScreen
             result={screen.result}

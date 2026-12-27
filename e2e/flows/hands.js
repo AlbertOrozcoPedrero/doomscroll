@@ -20,6 +20,8 @@ module.exports = {
     await p.skipTo('to-shop', 20000);
     await p.tap('to-shop');
     await p.gone('friend-shop', 20000);
+    await p.tap('play-night');
+    await p.gone('round-screen', 20000);
     await page.waitForTimeout(600);
     // (outlined text is drawn several times over: its first line is the text)
     const line = async (id) => (await p.text(id)).split('\n')[0].trim();

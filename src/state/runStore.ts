@@ -18,7 +18,7 @@ import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt, setShop
 import { likeGift, openGift, replyGift } from '../game/giftShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
-import { NIGHTS_PER_ROUND } from '../game/run';
+import { NIGHTS_PER_ROUND, skipNight } from '../game/run';
 
 /** Practice events happen on the first boss's night */
 const PRACTICE_DAY = NIGHTS_PER_ROUND;
@@ -29,7 +29,9 @@ export type Screen =
   | { name: 'menu'; events?: string }
   /** the shop. `result`: right after the batch that ended so */
   | { name: 'home'; result?: NightResult }
-  /** a batch of posts. `intro` false: straight on from the shop, without picking the phone up */
+  /** after the shop: the round's three targets, Skip */
+  | { name: 'round' }
+  /** a batch of posts. `intro` false: straight on from there, without picking the phone up */
   | { name: 'night'; key: number; intro?: boolean }
   | { name: 'summary'; result: NightResult; first: boolean };
 
@@ -43,7 +45,7 @@ export interface RunState {
   /** Leave a practice night: your real run comes back */
   endPractice(): void;
 
-  /** Loaded from storage at startup (a finished run starts fresh). */
+  /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
   hydrate(loaded: SaveData): void;
   /** Escape hatch for small edits: `apply(s => ({ ...s, difficulty }))` — always gets the latest save. */
   apply(fn: (s: SaveData) => SaveData): void;
@@ -55,11 +57,14 @@ export interface RunState {
   /** Leave a practice night back to the main menu's Events screen (on that event) */
   backToEvents(): void;
   toHome(): void;
-  /** The next batch of posts (`intro` false: straight on from the shop) */
+  toRound(): void;
+  /** The next batch of posts (`intro` false: straight on from the round's screen) */
   playNight(intro?: boolean): void;
   /** Start a new run (as the last character when not given) */
   newRun(character?: string): void;
   abandon(): void;
+  /** Skip tonight for its reward: no posts, no shop */
+  skipNight(): void;
   /** The night is over: bank it and go to the shop (or the summary when the run is over) */
   bankNight(result: NightResult): void;
 
@@ -119,7 +124,8 @@ export const useRunStore = create<RunState>()((set, get) => {
 
     hydrate: (loaded) => {
       const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
-      set({ save: ensureShop(s), screen: { name: 'menu' } });
+      const skippedLast = s.history[s.history.length - 1] === 'skipped';
+      set({ save: skippedLast ? s : ensureShop(s), screen: { name: 'menu' } });
     },
     apply: edit,
 
@@ -132,6 +138,8 @@ export const useRunStore = create<RunState>()((set, get) => {
       if (!s) return;
       // The very first night (and every new run) starts straight away: no shop before you've played.
       if (!s.firstNightDone || s.day === 1) set({ screen: { name: 'night', key: Date.now() } });
+      // After a skip there's no shop: back to the round.
+      else if (s.history[s.history.length - 1] === 'skipped') set({ screen: { name: 'round' } });
       else set({ screen: { name: 'home' } });
     },
     toMenu: () => {
@@ -145,6 +153,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       set({ screen: { name: 'menu', events: id ?? '' } });
     },
     toHome: () => set({ screen: { name: 'home' } }),
+    toRound: () => set({ screen: { name: 'round' } }),
     playNight: (intro = true) => set({ screen: { name: 'night', key: Date.now(), intro } }),
     newRun: (character) => {
       const s = get().save;
@@ -152,6 +161,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
+    skipNight: () => edit((s) => skipNight(s)),
     bankNight: (result) => {
       const cur = get().save;
       if (!cur) return;

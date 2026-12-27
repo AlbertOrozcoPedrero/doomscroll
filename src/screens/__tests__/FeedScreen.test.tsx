@@ -11,7 +11,7 @@ const run = () => useRunStore.getState();
 function App() {
   const at = useRunStore((s) => s.screen);
   const save = useRunStore((s) => s.save)!;
-  return at.name === 'night' || at.name === 'home' ? <FeedScreen at={at} save={save} /> : null;
+  return at.name === 'night' || at.name === 'home' || at.name === 'round' ? <FeedScreen at={at} save={save} /> : null;
 }
 /** a batch, beaten */
 async function beaten() {
@@ -34,7 +34,7 @@ it('beaten: the shop is the next post, and you scroll to it', async () => {
   expect(screen.getByTestId('friend-shop')).toBeTruthy();
 });
 
-it('the shop: what the batch paid; only Continue goes on, straight into the next posts', async () => {
+it('the shop: what the batch paid; only Continue goes on, to the three targets, then their button to the next posts', async () => {
   await beaten();
   await dragBy(screen.getByTestId('to-the-shop'), 0, -400);
   expect(screen.getByTestId('note-pay')).toHaveTextContent(new RegExp(`\\+${run().save!.lastPayout!.total}`));
@@ -42,6 +42,11 @@ it('the shop: what the batch paid; only Continue goes on, straight into the next
   await fireEvent.press(screen.getByTestId('to-shop'));
   await act(async () => void jest.advanceTimersByTime(500));
   expect(screen.queryByTestId('friend-shop')).toBeNull();
+  expect(screen.getByTestId('round-screen')).toBeTruthy();
+  expect(screen.queryByTestId('to-the-shop')).toBeNull();
+  await fireEvent.press(screen.getByTestId('play-night'));
+  await act(async () => void jest.advanceTimersByTime(500));
+  expect(screen.queryByTestId('round-screen')).toBeNull();
   // no phone to pick up: the feed is there
   expect(screen.queryByTestId('stage-skip')).toBeNull();
   expect(screen.getByTestId('feed')).toBeTruthy();

@@ -25,7 +25,7 @@ import {
 } from '../engine';
 import { Action, ACTION_KINDS, catLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
 import { pick, rngFor, Rng } from '../rng';
-import { totalNights } from '../run';
+import { isBossNight, skipNight, totalNights } from '../run';
 import {
   buyOffer,
   closePack,
@@ -266,6 +266,12 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
   let nights = 0;
   const trail: unknown[] = [];
   while (nights < maxNights && !save.runOver && !save.runWon) {
+    if (!isBossNight(save.day) && r() < 0.1) {
+      save = skipNight(save);
+      checkSave(save, `skip ${save.day}`);
+      trail.push(['skip', save.day, save.clout]);
+      continue;
+    }
     const night = playNight(save, r, o, stats);
     const ctx = ctxFromSave(save);
     const res = finishNight(ctx, night);

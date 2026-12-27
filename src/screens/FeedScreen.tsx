@@ -1,32 +1,34 @@
 /**
  * A run on your phone: one feed that never stops. The posts of a batch (NightScreen), then, once its target is beaten, the
- * shop as the next post (HomeScreen), then the next batch, and so on: pages one under the other, scrolled like posts.
+ * shop as the next post (HomeScreen), the round's three targets (RoundScreen), then the next batch, and so on: pages one
+ * under the other, scrolled like posts.
  *
- *   batch → shop   you scroll to it, as to any post
- *   shop → batch   only its Continue button goes on: the shop can't be scrolled past
+ *   batch → shop           you scroll to it, as to any post
+ *   shop → round → batch   only their button at the bottom goes on (and scrolls): they can't be scrolled past
  *
  * The page you leave stays as it was (its own copy of the run) until it's off the screen. The pages move by their `top`,
  * not by a transform: what's on them is always measured where it's seen.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { preloadNextNight } from '../components/Pic';
+import { preloadNextNight, preloadPics } from '../components/Pic';
 import { ShopNotes } from '../components/ShopNotes';
 import { SaveData } from '../game/types';
 import { Screen, useRunStore } from '../state/runStore';
 import { HomeScreen } from './HomeScreen';
 import { NightScreen } from './NightScreen';
+import { RoundScreen, roundPic } from './RoundScreen';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 const SLIDE_MS = 320;
-/** a new batch gets this long to draw itself before it scrolls in */
+/** a new page gets this long to draw itself before it scrolls in */
 const DRAW_MS = 60;
 
-export type FeedAt = Extract<Screen, { name: 'night' | 'home' }>;
+export type FeedAt = Extract<Screen, { name: 'night' | 'home' | 'round' }>;
 type Page = { at: FeedAt; slot: number; save: SaveData };
 
 /** Does the feed scroll from one of these to the other (no wipe between them)? */
-export const scrollsOn = (from: Screen, to: Screen) => (from.name === 'night' && to.name === 'home') || (from.name === 'home' && to.name === 'night' && to.intro === false);
+export const scrollsOn = (from: Screen, to: Screen) => (from.name === 'night' && to.name === 'home') || (from.name === 'home' && to.name === 'round') || (from.name === 'round' && to.name === 'night' && to.intro === false);
 
 export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   const { height: H } = useWindowDimensions();
@@ -65,8 +67,8 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     Animated.timing(y, { toValue: -page.slot * H, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(there);
   }, [page.slot, H, y]);
 
-  // Continue: the next batch scrolls in by itself
-  const byItself = moving && page.at.name === 'night';
+  // from a button: the next page scrolls in by itself
+  const byItself = moving && page.at.name !== 'home';
   useEffect(() => {
     if (!byItself) return;
     if (!ANIMATE) return goOn();
@@ -111,9 +113,12 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     };
   }, [toShop, goOn]);
 
-  // the next batch's pictures are decided by now: load them while you shop
+  // the next pictures are decided by now: load them while you shop
   useEffect(() => {
-    if (page.at.name === 'home') preloadNextNight(save);
+    if (page.at.name === 'night') return;
+    const pic = roundPic(save);
+    if (pic !== undefined) preloadPics([pic]);
+    preloadNextNight(save);
   }, [page.at.name, save.seed, save.day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -134,9 +139,11 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
                 onPracticeAgain={() => p.save.practiceEvent && run().practiceEvent(p.save.practiceEvent)}
                 onBackToEvents={() => run().backToEvents()}
               />
+            ) : a.name === 'round' ? (
+              <RoundScreen save={p.save} onPlay={() => run().playNight(false)} onSkip={() => run().skipNight()} />
             ) : (
               <>
-                <HomeScreen save={p.save} onStart={() => run().playNight(false)} />
+                <HomeScreen save={p.save} onStart={() => run().toRound()} />
                 {here && a.result && <ShopNotes save={p.save} result={a.result} />}
               </>
             )}

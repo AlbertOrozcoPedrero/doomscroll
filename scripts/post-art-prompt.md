@@ -198,6 +198,7 @@ User rule (2026-12-17, extended 2026-12-19): a new girl gets everything the othe
 - her account: `src/game/girls.ts` GIFT_GIRLS (id, name, handle, category); the feed shows `@<handle>` on her posts;
 - her face: the cut-out and GIRL_CUT (gift chat steps 1 and 3 below): it's her avatar on her posts and in the gift chat;
 - the shop's gift chat, once her 13 pictures are in the game (the 4 steps below);
+- the round's three targets, after the shop (`src/screens/RoundScreen.tsx` roundPic): that night's girl fills the screen (they take turns: GIFT_GIRLS), with one of her pictures or her boy's, so she shows up there on her own;
 - your saved posts at night (`src/components/SavedPosts.tsx`, opened by holding the save button): they show the post's own picture, so hers show up on their own;
 - the main menu's Gallery (`src/screens/GalleryScreen.tsx`): it reads the registry, so her pictures show up on their own; her name, handle and face come from the steps above (until then: her id and initial);
 - **her chibis**: her 9-mood chibi sheet (Part 5), made in her project with her sheet attached, then `npx tsx scripts/chibi-cut.ts` → `assets/girls/chibi/<id>/<mood>.webp`. The bad-post girls get theirs too. Her `hello`, `win` and `jackpot` ones go in `src/components/characterArt.generated.ts (written by scripts/character-art.ts)` CHIBI: she's there while a hand of her posts scores, `hello` first, `win` from half the night's target, `jackpot` from all of it, and says her line at the total (`girlChibi.test.ts` fails if one is missing);

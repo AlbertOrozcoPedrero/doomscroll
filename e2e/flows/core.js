@@ -1,10 +1,10 @@
 // The core loop, once, on a fresh install: menu → settings (Test mode: free shop) → new run → the feed (like, swipe,
 // look around, options) → like and scroll until the target is beaten → the shop is the next post, and
-// can't be scrolled past → Continue → the next posts.
+// can't be scrolled past → Continue → the round's three targets (skip one) → the next posts.
 const { phone, cleanEnd, sel, finger } = require('../lib');
 
 module.exports = {
-  name: 'core loop: new run → posts → shop → posts, one feed',
+  name: 'core loop: new run → posts → shop → targets → posts, one feed',
   async run({ browser, url, check }) {
     const p = await phone(browser, url, { easy: true }); // (it likes without choosing: the real goal is sometimes missed)
     const { page } = p;
@@ -103,7 +103,17 @@ module.exports = {
     check('the shop can\'t be scrolled past', (await p.has('friend-shop')) && (await top()) === y0 && !(await p.has('feed')));
     await p.tap('to-shop');
     await p.gone('friend-shop');
-    check('Continue: straight into the next posts, no phone to pick up', (await p.has('feed')) && !(await p.has('stage-skip')));
+    await p.gone('page-leaving');
+    check('Continue: the round\'s three targets, the first one done', (await page.locator(sel('round-target-^')).count()) === 3 && (await p.text('round-stamp-1')) === 'DONE');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(400);
+    check('only its button goes on', await p.has('round-screen'));
+    await p.tap('skip-night');
+    await p.waitFor('round-stamp-2');
+    check('Skip: on to the boss, which can\'t be skipped', !(await p.has('skip-night')) && JSON.parse(await p.stored()).day === 3);
+    await p.tap('play-night');
+    await p.gone('round-screen');
+    check('Start scrolling: straight into the next posts, no phone to pick up', (await p.has('feed')) && !(await p.has('stage-skip')));
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(400);
     check('and they scroll', (await onScreen()) === 1);
