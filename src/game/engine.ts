@@ -401,17 +401,8 @@ export function skipCost(ctx: Ctx, post: Post): number {
 
 /** The night's sleep bar is full (a rounding hair under 100 counts) */
 export const tooSleepy = (night: Pick<NightState, 'sleepiness'>) => night.sleepiness > 100 - 1e-6;
-/** Rage bait: no skipping right now */
-export const skipsBlocked = (night: Pick<NightState, 'rageUntil' | 'seenCount'>) => night.rageUntil !== undefined && night.seenCount <= night.rageUntil;
-/** You can't skip a post now (too sleepy, Rage bait or Your ex) */
-export const mustLike = (night: Pick<NightState, 'sleepiness' | 'rageUntil' | 'seenCount' | 'exLikes'>) => tooSleepy(night) || skipsBlocked(night) || !!night.exLikes;
-/** Rage bait or Your ex holds the feed on this post: no scrolling on until you like it (or, with Rage bait, save it) */
-export const feedStuck = (night: NightState) => (skipsBlocked(night) || !!night.exLikes) && undecided(current(night)) && canLike(night);
-/** On to the next post whatever it takes: one that holds the feed is liked first (the lab's players) */
-export const moveOn = (ctx: Ctx, night: NightState): NightState => {
-  const n = feedStuck(night) ? likeCurrent(night, ctx) : night;
-  return n.ended ? n : nextPost(ctx, n);
-};
+/** You can't skip a post now: too sleepy (unless Rage bait keeps you from liking it) */
+export const mustLike = (night: Pick<NightState, 'sleepiness' | 'noLikes'>) => tooSleepy(night) && !night.noLikes;
 /** How many good posts you can still scroll past tonight (by what skipping the post on screen costs) */
 export function skipsLeft(ctx: Ctx, night: NightState): number {
   const post = night.posts[night.index];
@@ -706,8 +697,10 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
     case 'ad':
       return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, 'took a place in your hand'));
     case 'ex': {
-      const k = ctx.b.badPosts.exLikes;
-      return log({ ...night, exLikes: k }, `made you like the next ${k} posts`);
+      const liked = night.pot?.posts.filter((p) => !p.dead) ?? [];
+      if (!liked.length) return night;
+      const gone = pick(rngFor(night.seed, 'ex', post.id), liked);
+      return log({ ...night, pot: { ...night.pot!, posts: night.pot!.posts.filter((p) => p.id !== gone.id) } }, `took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? 'a post'} out of your hand`);
     }
     case 'clickbait': {
       if (!night.saved?.length) return night;
@@ -719,7 +712,7 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
     }
     case 'ragebait': {
       const k = ctx.b.badPosts.rageBaitPosts;
-      return log({ ...night, rageUntil: night.seenCount + k }, `no skipping the next ${k} posts`);
+      return log({ ...night, noLikes: k }, `no liking the next ${k} good posts`);
     }
   }
 }
@@ -860,10 +853,10 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
 
 /**
  * Swipe: on to the next post. Scrolling past a good post you didn't like or save is a skip: it makes you sleepier. If you're
- * too sleepy to skip, the post is liked as you scroll on. Rage bait and Your ex don't let you scroll on at all. Only ever one step forward.
+ * too sleepy to skip, the post is liked as you scroll on (Rage bait: it isn't, you just scroll past). Only ever one step forward.
  */
 export function nextPost(ctx: Ctx, night: NightState): NightState {
-  if (night.ended || feedStuck(night)) return night;
+  if (night.ended) return night;
   const post = current(night);
   let n = night;
   if (undecided(post)) {
@@ -878,6 +871,8 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
     }
     if (n.ended) return n;
   }
+  // (Rage bait counts the good posts you leave behind)
+  if (n.noLikes && post && isInteractive(post) && !isSponsored(post) && !post.liked) n = { ...n, noLikes: n.noLikes - 1 };
   return seePost(ctx, n, n.index + 1);
 }
 
@@ -885,7 +880,6 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
 export function saveWhy(ctx: Ctx, night: NightState): string | null {
   if (night.ended) return 'The night is over';
   if (!undecided(current(night))) return 'Not on this post';
-  if (night.exLikes) return 'Your ex: you must like it';
   return savesLeft(ctx, night) > 0 ? null : 'No saves left tonight';
 }
 /** How many more posts you can save tonight */
@@ -990,7 +984,7 @@ const current = (n: NightState) => n.posts[n.index];
 /** Can the post on screen be liked now */
 export const canLike = (night: NightState) => {
   const post = current(night);
-  return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && !post.skipped && night.handsLeft > 0;
+  return !night.ended && !!post && isInteractive(post) && !isSponsored(post) && !post.liked && !post.skipped && !night.noLikes && night.handsLeft > 0;
 };
 
 /** Like the post on screen: it goes into your hand. A full hand scores. */
@@ -1005,7 +999,6 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     ...setPost(base, post),
     pot: potAdd(base.pot, card),
     likedCount: night.likedCount + 1,
-    ...(night.exLikes ? { exLikes: night.exLikes - 1 } : {}),
     typeLiked: { ...night.typeLiked, [post.type]: (night.typeLiked[post.type] ?? 0) + 1 },
     likeStreak: { type: post.type, count: night.likeStreak?.type === post.type ? night.likeStreak.count + 1 : 1 },
     activeCombos: activate(night, post.combo, post.emoji, post.id),

@@ -6,7 +6,7 @@
  * are left in the feed (in an order it makes up). __tests__/simTable.test.ts checks its scores against the real ones.
  */
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
-import { Ctx, friendsNow, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../engine';
+import { Ctx, friendsNow, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
 import { againFriends, FriendDef, handEffect, buzzEffect, handHas, isHandFriend, HandFacts, NO_FACTS } from '../friends';
 import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
@@ -162,9 +162,8 @@ export interface Table {
   skips: number;
   /** good posts skipped tonight */
   skipped: number;
-  /** Rage bait / Your ex: posts left without skipping / that must be liked */
+  /** Rage bait: good posts left that can't be liked */
   rage: number;
-  ex: number;
   hands: number;
   /** the kinds of hand made tonight (missing: none) */
   done?: HandId[];
@@ -202,10 +201,11 @@ function toGood(ctx: Ctx, t: Table, rng: Rng): boolean {
   while (t.hands > 0 && t.at < t.feed.length && typeof t.feed[t.at] === 'string') {
     const bad = t.feed[t.at++];
     t.bad++;
-    // (Rage bait counts every post seen)
-    if (t.rage) t.rage--;
     if (bad === 'ad') put(ctx, t, DEAD);
-    else if (bad === 'ex') t.ex = ctx.b.badPosts.exLikes;
+    else if (bad === 'ex') {
+      const liked = t.hand.flatMap((c, i) => (c === DEAD ? [] : [i]));
+      if (liked.length) t.hand.splice(liked[Math.floor(rng() * liked.length)], 1);
+    }
     else if (bad === 'ragebait') t.rage = ctx.b.badPosts.rageBaitPosts;
     else {
       for (const c of t.saved) t.feed.splice(t.at + Math.floor(rng() * ctx.b.badPosts.clickbaitSpread), 0, c);
@@ -217,21 +217,18 @@ function toGood(ctx: Ctx, t: Table, rng: Rng): boolean {
 
 export function makeMove(ctx: Ctx, t: Table, m: Move) {
   if (m.kind === 'back') {
-    if (t.ex) t.ex--;
     const x = t.saved.splice(m.i, 1)[0];
     return put(ctx, t, x.back ?? x);
   }
   const c = t.feed[t.at++] as Card;
   if (t.rage) t.rage--;
-  if (m.kind === 'like') {
-    if (t.ex) t.ex--;
-    put(ctx, t, c);
-  } else if (m.kind === 'save') {
+  if (m.kind === 'like') put(ctx, t, c);
+  else if (m.kind === 'save') {
     t.saves--;
     t.saved.push(c);
   }
   else {
-    t.skips--;
+    t.skips = Math.max(0, t.skips - 1);
     t.skipped++;
     if (c.duet) t.objects++;
   }
@@ -257,17 +254,18 @@ export function thumb(t: Table, s: Thumb): Move {
   counts.fill(0);
   let cats = 0;
   for (const h of t.hand) if (h.t >= 0 && !h.wild && counts[h.t]++ === 0) cats++;
-  for (let i = 0; i < t.saved.length; i++) {
+  for (let i = 0; i < t.saved.length && !t.rage; i++) {
     const x = t.saved[i];
     const fits = cats > 0 && (x.wild || (x.t >= 0 && counts[x.t] > 0));
     // (a ×Rush post scores best late in the hand)
     if (fits && (s.blind || x.mx <= 1 || t.hand.length >= 3)) return { kind: 'back', i };
   }
-  if (t.ex) return { kind: 'like' };
-  const free = t.skips > 0 && !t.rage;
+  const free = t.skips > 0;
+  // Rage bait: it can't be liked, so save it if it's worth it, else scroll on
+  if (t.rage) return { kind: t.saves > 0 && (c.wild || counts[c.t] > 0 || (!s.blind && c.plus >= GREAT)) ? 'save' : 'skip' };
   const fits = c.wild || counts[c.t] > 0 || cats < s.cats;
   if (fits) {
-    if (s.pet !== undefined && !c.wild && cats === 0 && c.t !== s.pet && c.plus < GREAT && t.skips > 3 && !t.rage) return { kind: 'skip' };
+    if (s.pet !== undefined && !c.wild && cats === 0 && c.t !== s.pet && c.plus < GREAT && t.skips > 3) return { kind: 'skip' };
     return { kind: 'like' };
   }
   const great = !s.blind && c.plus >= GREAT;
@@ -338,8 +336,7 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     saves: savesLeft(ctx, n),
     skips: skipsLeft(ctx, n),
     skipped: n.skipped ?? 0,
-    rage: skipsBlocked(n) ? n.rageUntil! - n.seenCount + 1 : 0,
-    ex: n.exLikes ?? 0,
+    rage: n.noLikes ?? 0,
     hands: n.handsLeft,
     done: (n.hands ?? []).map((h) => h.id),
     score: 0,
@@ -348,10 +345,10 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
     bad: n.typeSeen.ads ?? 0,
     grown: { ...ctx.run.grown, ...n.grown && Object.fromEntries(Object.entries(n.grown).map(([k, v]) => [k, v + (ctx.run.grown[k] ?? 0)])) },
   };
-  const moves: Move[] = [{ kind: 'like' }];
-  if (now.skips > 0 && !now.rage && !now.ex) moves.push({ kind: 'skip' });
-  if (now.saves > 0 && !now.ex) moves.push({ kind: 'save' });
-  now.saved.forEach((_, i) => moves.push({ kind: 'back', i }));
+  const moves: Move[] = now.rage ? [{ kind: 'skip' }] : [{ kind: 'like' }];
+  if (now.skips > 0 && !now.rage) moves.push({ kind: 'skip' });
+  if (now.saves > 0) moves.push({ kind: 'save' });
+  if (!now.rage) now.saved.forEach((_, i) => moves.push({ kind: 'back', i }));
   if (moves.length === 1) return moves[0];
 
   const cards = deckItems(ctx, n.deck ?? [], n);
@@ -399,7 +396,7 @@ export function meanNight(ctx: Ctx, deck: DeckCard[], hands: number, skips: numb
   let fulls = 0;
   for (let k = 0; k < samples; k++) {
     const rng = mulberry32(seed + k * 7919);
-    const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, skipped: 0, rage: 0, ex: 0, hands, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
+    const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, skipped: 0, rage: 0, hands, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
     playOut(ctx, t, style, rng);
     score += t.score;
     clout += t.clout + t.at * sparkle;

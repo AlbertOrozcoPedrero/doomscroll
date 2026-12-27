@@ -86,7 +86,7 @@ describe('the hand strip', () => {
     expect(screen.queryByTestId('hand-value')).toBeNull();
   });
 
-  it('an Ad goes in; Your ex: how many posts you must like shows by the sleep bar, and saving is off', async () => {
+  it('an Ad goes in; Your ex takes a liked post out, and it falls away', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
@@ -94,12 +94,9 @@ describe('the hand strip', () => {
     await see(store, 'ads', { bad: 'ad' });
     expect(cards()).toEqual(['hand-card-p1', 'hand-card-p2', 'hand-card-p3']);
     await see(store, 'ads', { bad: 'ex' });
-    expect(screen.getByTestId('hud-ex')).toHaveTextContent('2');
-    await see(store, 'pets');
-    await fireEvent.press(screen.getAllByTestId('save-button').at(-1)!);
-    expect(store.getState().night.saved ?? []).toHaveLength(0);
-    await like(store);
-    expect(screen.getByTestId('hud-ex')).toHaveTextContent('1');
+    expect(cards()).toHaveLength(2);
+    expect(cards()).toContain('hand-card-p3');
+    expect(screen.getByTestId('hand-card-falling')).toBeTruthy();
   });
 });
 
@@ -209,43 +206,43 @@ describe('saves and skips on screen', () => {
     expect(left()).toHaveTextContent(String(all - 5));
   });
 
-  it('the skips left go down; Rage bait shows for how many posts you can\'t skip', async () => {
+  it('the skips left go down; Rage bait locks the like button, and shows for how many posts', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
     const skips = BASE.sleep.skips;
+    const heart = () => screen.getAllByTestId('like-button').at(-1)!;
     expect(screen.getByTestId('hud-skips')).toHaveTextContent(String(skips));
     await see(store, 'pets');
     await see(store, 'pets');
     expect(screen.getByTestId('hud-skips')).toHaveTextContent(String(skips - 1));
     await like(store);
     await see(store, 'ads', { bad: 'ragebait' });
-    expect(screen.getByTestId('hud-rage')).toHaveTextContent('3');
+    for (const n of [3, 2, 1]) {
+      await see(store, 'pets');
+      expect(screen.getByTestId('like-rage')).toHaveTextContent(String(n));
+      expect(screen.getByTestId('like-lock')).toBeTruthy();
+      await fireEvent.press(heart());
+      expect(store.getState().night.pot!.posts).toHaveLength(1);
+    }
     await see(store, 'pets');
-    expect(screen.getByTestId('hud-rage')).toHaveTextContent('3');
-    // no way past it without liking it
-    const { index } = store.getState().night;
-    await act(async () => expect(store.getState().swipe()).toBe(false));
-    expect(store.getState().night.index).toBe(index);
-    await like(store);
-    await see(store, 'pets');
-    expect(screen.getByTestId('hud-rage')).toHaveTextContent('2');
-    await like(store);
-    await see(store, 'pets');
-    await like(store);
-    await see(store, 'pets');
-    expect(screen.queryByTestId('hud-rage')).toBeNull();
+    expect(screen.queryByTestId('like-rage')).toBeNull();
+    // (the lock breaks, then it's gone)
+    expect(screen.getByTestId('like-lock')).toBeTruthy();
+    await tick(1000);
+    expect(screen.queryByTestId('like-lock')).toBeNull();
+    await fireEvent.press(heart());
+    expect(store.getState().night.pot!.posts).toHaveLength(2);
   });
 });
 
 describe('a like scrolls on by itself', () => {
   const tapLike = () => act(async () => void fireEvent.press(screen.getAllByTestId('like-button').slice(-1)[0]));
 
-  it('after a moment, once; and past a post Rage bait holds you on', async () => {
+  it('after a moment, once', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
-    await see(store, 'ads', { bad: 'ragebait' });
     await see(store, 'pets');
     const { index } = store.getState().night;
     await tick(2000);

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { Brain, Clout, Icon, IconName, IconText, TypeIcon } from './Icons';
+import { Brain, Clout, Icon, IconName, IconText } from './Icons';
 import { CloutCount } from './CountUp';
 import { LoadoutBar } from './LoadoutBar';
-import { SkipLock } from './SkipLock';
 import { useCloutPlace } from '../state/fx';
 import { HandFacts, moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
@@ -98,10 +97,8 @@ interface Props {
   night: NightState;
   /** a boss has switched off this many friends, from the end of the bar */
   friendsOff?: number;
-  /** posts you can still scroll past; `forced`: Rage bait (posts you can't skip) or Your ex (posts you must like), and how many */
-  /** how often you tried to skip past one of those (the lock shakes) */
-  tries?: number;
-  skips?: { left: number; forced?: { by: 'ragebait' | 'ex'; n: number } };
+  /** posts you can still scroll past */
+  skips?: number;
   topInset: number;
   /** the HUD's real height (status bar, sleep bar, title): posts start below it */
   onHeight?: (h: number) => void;
@@ -124,7 +121,7 @@ const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s)
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 const sellInRun = (i: number) => useRunStore.getState().sellObject(i);
 
-export function Hud({ night, skips, tries = 0, friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, skips, friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -173,12 +170,10 @@ export function Hud({ night, skips, tries = 0, friends, grown, save, facts, onMo
         </View>
         {/* the face rides the end of the fill, so it shows how sleepy you are right where the bar is */}
         <SleepBar pct={Math.min(100, Math.max(0, night.sleepiness))} />
-        {/* skips left; Rage bait or Your ex: its icon and for how many posts */}
-        {skips && (
-          <View style={[styles.skips, skips.forced && styles.skipsRage]} testID={skips.forced ? (skips.forced.by === 'ex' ? 'hud-ex' : 'hud-rage') : 'hud-skips'}>
-            {skips.forced && <TypeIcon type="ads" bad={skips.forced.by} size={13} strokeWidth={2.6} />}
-            <Text style={styles.skipsText}>{skips.forced?.n ?? skips.left}</Text>
-            <SkipLock on={!!skips.forced} tries={tries} />
+        {/* skips left */}
+        {skips !== undefined && (
+          <View style={styles.skips} testID="hud-skips">
+            <Text style={styles.skipsText}>{skips}</Text>
           </View>
         )}
       </View>
@@ -207,7 +202,6 @@ const styles = StyleSheet.create({
   earned: { color: colors.dopamine, fontSize: 18, fontVariant: ['tabular-nums'] },
   sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   skips: { minWidth: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  skipsRage: { backgroundColor: '#e0241b', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2 },
   skipsText: { color: '#fff', fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
   sleepIconBox: { width: 20, alignItems: 'center' },
   sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },

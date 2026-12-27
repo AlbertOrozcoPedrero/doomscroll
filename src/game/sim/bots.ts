@@ -12,7 +12,7 @@
  */
 import { BadKind, badOf, SUITS } from '../deck';
 import { BASE } from '../balance';
-import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, moveOn, nightTarget, putBack, savesLeft, skipCost, toggleSave } from '../engine';
+import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, nightTarget, putBack, savesLeft, skipCost, toggleSave, undecided } from '../engine';
 import { FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
 import { HAND_IDS, HandId } from '../hands';
 import { newSetCost, sellFriendAt } from '../friendShop';
@@ -525,7 +525,7 @@ function look(ctx: Ctx, n: NightState, blind: boolean): Table {
     feed: [card(cur(n))], at: 0,
     hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p, p.sparkle))),
     saved: blind ? [] : (n.saved ?? []).map(card),
-    saves: blind ? 0 : savesLeft(ctx, n), skips, skipped: n.skipped ?? 0, rage: n.rageUntil !== undefined && n.seenCount <= n.rageUntil ? 1 : 0, ex: n.exLikes ?? 0,
+    saves: blind ? 0 : savesLeft(ctx, n), skips, skipped: n.skipped ?? 0, rage: n.noLikes ?? 0,
     hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {},
   };
 }
@@ -536,7 +536,7 @@ type Skill = { kind: 'expert'; tries: number; slips?: number } | { kind: 'thumb'
 function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotOpts): NightState {
   let n = night;
   const pet = o.theme?.kind === 'main' || o.theme?.kind === 'type' ? SUITS.indexOf(mainSuit(save)) : undefined;
-  for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && canLike(n) && !cur(n).saved; guard++) {
+  for (let guard = 0; guard < 6 && !n.ended && isGood(cur(n)) && undecided(cur(n)) && n.handsLeft > 0; guard++) {
     const skill = o.skill;
     const m: Move =
       skill.kind === 'expert' && skill.slips && env.rng() < skill.slips
@@ -549,7 +549,7 @@ function playPost(ctx: Ctx, night: NightState, env: Env, save: SaveData, o: BotO
     if (m.kind !== 'back') return n;
     n = likeCurrent(putBack(ctx, n, m.i), ctx);
     // on to the post it had pushed down
-    if (!n.ended) n = moveOn(ctx, n);
+    if (!n.ended) n = nextPost(ctx, n);
   }
   return n;
 }

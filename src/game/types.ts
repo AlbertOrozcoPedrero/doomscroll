@@ -493,10 +493,8 @@ export interface NightState {
   /** Posts you scrolled past */
   skipped?: number;
   hands?: HandScore[];
-  /** Rage bait: no skipping until seenCount passes this */
-  rageUntil?: number;
-  /** Your ex: how many posts you still must like (no saving, no scrolling past) */
-  exLikes?: number;
+  /** Rage bait: how many good posts you still can't like (the one on screen included) */
+  noLikes?: number;
   /** How often each growing friend grew tonight (kept when the night is banked) */
   grown?: Record<string, number>;
   /** Deck cards objects made tonight: they come right after the post they were made from (deck.ts ADDED_SLOT), and join your

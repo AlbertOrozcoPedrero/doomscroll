@@ -34,7 +34,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, feedStuck, friendsOff, handFacts, nightGives, potNow, projectedTotal, savesLeft, skipsBlocked, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, nightGives, potNow, projectedTotal, savesLeft, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -229,7 +229,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   /** and the feed button's */
   const feedAt = useRef({ x: W - 32, y: H - 90 });
   const busy = useRef(false);
-  const [tries, setTries] = useState(0);
   // a hand scoring holds the feed still (no swiping on, no looking away) until its moment has landed
   const scoring = useRef(false);
   // (nor while an object flies to be used on this post)
@@ -239,8 +238,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const dragging = useRef(false);
   const goNext = useCallback(() => {
     if (!canSwipe()) return;
-    // Rage bait or Your ex: the feed doesn't move, its lock shakes (the engine won't move on either)
-    if (feedStuck(A().night)) return setTries((t) => t + 1);
     busy.current = true;
     const target = base() - H;
     Animated.timing(scroll, { toValue: target, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
@@ -302,7 +299,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           return h;
         },
         onPanResponderMove: (_, g) => {
-          if (sideways.current || feedStuck(A().night)) return;
+          if (sideways.current) return;
           dragging.current = true;
           scroll.setValue(base() + Math.min(0, g.dy));
         },
@@ -468,12 +465,17 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     [ctx, night.index, night.posts, night.buffs, night.runDelta, night.ended],
   );
   const upcoming = night.posts[night.index + 1];
+  // Rage bait's lock on the like button: was it on the post before this one too
+  const rageAt = useRef({ index: night.index, now: false, before: false });
+  if (rageAt.current.index !== night.index) rageAt.current = { index: night.index, now: false, before: rageAt.current.now };
+  if (night.noLikes && current && isInteractive(current)) rageAt.current.now = true;
+  const rageBefore = rageAt.current.before;
   const counts = useMemo(
     // likes left: the places still open in tonight's hands (an Ad in your hand takes one too)
-    () => ({ likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, noSave: !!night.exLikes }),
-    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.exLikes, ctx],
+    () => ({ likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore ? { rage: { n: night.noLikes ?? 0, was: rageBefore } } : {}) }),
+    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.noLikes, rageBefore, ctx],
   );
-  const skips = { left: skipsLeft(ctx, night), forced: night.exLikes ? { by: 'ex' as const, n: night.exLikes } : skipsBlocked(night) ? { by: 'ragebait' as const, n: Math.min(ctx.b.badPosts.rageBaitPosts, night.rageUntil! - night.seenCount + 1) } : undefined };
+  const skips = skipsLeft(ctx, night);
   // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
   const handValue = useMemo(() => (ctx.b.hand.showValue ? potNow(ctx, night) : null), [ctx, night]);
   const lastHand = useRef<ChainPost[]>(night.pot?.posts ?? []);
@@ -722,7 +724,6 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
           <Hud
             night={night}
             skips={skips}
-            tries={tries}
             friends={save.friends}
             grown={grownShown.current}
             save={save}

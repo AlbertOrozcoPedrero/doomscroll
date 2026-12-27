@@ -209,7 +209,7 @@ describe('bad posts in Your feed', () => {
     expect(names).toEqual(['Ad', 'Your ex', 'Clickbait', 'Rage bait']);
     await fireEvent.press(screen.getByTestId('night-feed-view-card-ads-3-tap'));
     await act(async () => void jest.advanceTimersByTime(100));
-    expect(screen.getByTestId('post-info-ads-3')).toHaveTextContent(/Rage bait.*you\s*can’t\s*skip/);
+    expect(screen.getByTestId('post-info-ads-3')).toHaveTextContent(/Rage bait.*you\s*can’t\s*like/);
   });
 });
 
@@ -239,7 +239,7 @@ describe('the info button under Your feed', () => {
     await screen.unmount();
     await open({ type: 'ads', bad: 'ragebait' });
     await press();
-    expect(screen.getByTestId('post-info-p')).toHaveTextContent(/Rage bait.*you\s*can’t\s*skip/);
+    expect(screen.getByTestId('post-info-p')).toHaveTextContent(/Rage bait.*you\s*can’t\s*like/);
   });
 });
 

@@ -1,7 +1,7 @@
 /** The bots' fast copy of the hand rules (sim/table.ts) gives what the real ones give. */
 import { deckOrder, FILTER_IDS, SEAL_IDS, startingDeck, SUITS, badOf } from '../deck';
 import { newSave } from '../economy';
-import { ctxFromSave, likeCurrent, nextPost, putBack, savesLeft, skipsBlocked, skipsLeft, startNight, toggleSave } from '../engine';
+import { ctxFromSave, likeCurrent, nextPost, putBack, savesLeft, skipsLeft, startNight, toggleSave } from '../engine';
 import { FRIENDS } from '../friends';
 import { ChainPost, scorePot } from '../hands';
 import { mulberry32, pick } from '../rng';
@@ -40,15 +40,15 @@ test('a hand is worth what the real scoring gives', () => {
 test('a night played by the same rule of thumb goes the same on both', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const r = mulberry32(seed);
-    // (no Clickbait: where it puts your saves is its own dice; no Sparkle: its luck too)
-    const deck = startingDeck(seed).filter((c) => badOf(c) !== 'clickbait').map((c) => (c.type === 'ads' ? c : { ...layered(r, c), filter: maybe(r, ['bw', 'goldhour'] as const) }));
+    // (no Clickbait or Your ex: where it puts your saves and what she takes are their own dice; no Sparkle: its luck too)
+    const deck = startingDeck(seed).filter((c) => badOf(c) !== 'clickbait' && badOf(c) !== 'ex').map((c) => (c.type === 'ads' ? c : { ...layered(r, c), filter: maybe(r, ['bw', 'goldhour'] as const) }));
     const save = { ...saveWith(seed, r), deck };
     const base = ctxFromSave(save);
     const ctx = { ...base, b: { ...base.b, hand: { ...base.b.hand, endAtTarget: false } } };
     const style = { cats: 1 + (seed % 2) };
     let n: NightState = startNight(save, seed, ctx);
     const feed: Item[] = [0, 1, 2].flatMap((l) => deckOrder(deck, seed, l).map((i) => badOf(deck[i]) ?? cardOf(ctx, { ...deck[i], seen: 5 })));
-    const t: Table = { feed, at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skipped: 0, skips: skipsLeft(ctx, n), rage: 0, ex: 0, hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {} };
+    const t: Table = { feed, at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skipped: 0, skips: skipsLeft(ctx, n), rage: 0, hands: n.handsLeft, score: 0, clout: 0, objects: 0, bad: 0, grown: {} };
     playOut(ctx, t, style, r);
     const card = (p: Post) => cardOf(ctx, { ...p, seen: p.viewReward, saved: undefined });
     for (let g = 0; g < 400 && !n.ended; g++) {
@@ -58,7 +58,7 @@ test('a night played by the same rule of thumb goes the same on both', () => {
         continue;
       }
       const m = thumb(
-        { ...t, feed: [card(on)], at: 0, hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p))), saved: (n.saved ?? []).map(card), saves: savesLeft(ctx, n), skips: skipsLeft(ctx, n), rage: skipsBlocked(n) ? 1 : 0, ex: n.exLikes ?? 0 },
+        { ...t, feed: [card(on)], at: 0, hand: (n.pot?.posts ?? []).map((p) => (p.dead ? DEAD : cardOf(ctx, p))), saved: (n.saved ?? []).map(card), saves: savesLeft(ctx, n), skips: skipsLeft(ctx, n), rage: n.noLikes ?? 0 },
         style,
       );
       if (m.kind === 'back') n = likeCurrent(putBack(ctx, n, m.i), ctx);

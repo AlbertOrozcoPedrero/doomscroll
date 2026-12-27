@@ -89,7 +89,7 @@ describe('scoring', () => {
     n = { ...n, handsLeft: 99 };
     for (let i = 0; i < 40 && !n.ended; i++) {
       n = nextPost(ctx, { ...n, sleepiness: 0 });
-      if (i % 4 === 3) n = likeCurrent(n, ctx);
+      if (i % 2) n = likeCurrent(n, ctx);
     }
     return finishNight(ctx, { ...n, ended: 'asleep' });
   }

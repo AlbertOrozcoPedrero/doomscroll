@@ -292,7 +292,7 @@ describe('a copy at night: the very next post, and in your feed for good', () =>
     return { ctx, n };
   };
   const on = (n: NightState) => n.posts[n.index];
-  const walk = (ctx: Ctx, n: NightState, k: number) => Array.from({ length: k }, () => on((n = nextPost(ctx, { ...n, sleepiness: 0, rageUntil: undefined, exLikes: 0 }))).card);
+  const walk = (ctx: Ctx, n: NightState, k: number) => Array.from({ length: k }, () => on((n = nextPost(ctx, { ...n, sleepiness: 0 }))).card);
 
   it.each([['copy.1', 1], ['copy.2', 2]] as const)('%s: %d of the same category, with their own cards and pictures; then the feed goes on as it was', (id, k) => {
     const { ctx, n } = start([id]);

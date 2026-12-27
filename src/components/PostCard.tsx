@@ -23,6 +23,7 @@ import { Combo, Post } from '../game/types';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { savedWidth } from './SavedPosts';
 import { colors, fmt } from '../theme';
+import { LikeLock } from './LikeLock';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
@@ -32,8 +33,8 @@ export interface Counts {
   likes: number;
   /** saves left tonight */
   saves: number;
-  /** Your ex: no saving now */
-  noSave?: boolean;
+  /** Rage bait: how many good posts you still can't like (0: it's just over), and whether it held the post before this one too */
+  rage?: { n: number; was: boolean };
   /** posts saved now */
   saved: number;
 }
@@ -83,9 +84,9 @@ const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
-function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; badge?: number; tag?: string; label: string; testID: string }) {
+function RailButton(props: { icon: IconName; activeFill?: string; count?: number | string; countNode?: ReactNode; active?: boolean; disabled: boolean; /** looks off, though a tap does something */ dim?: boolean; onPress: (e: GestureResponderEvent) => void; onLongPress?: (e: GestureResponderEvent) => void; /** a tap does nothing now, but holding does: it doesn't look off */ lit?: boolean; badge?: number; tag?: string; label: string; testID: string }) {
   const { icon, activeFill, count, countNode, active, disabled, onPress, onLongPress, lit, badge, tag, label, testID } = props;
-  const dim = disabled && !active && !lit;
+  const dim = props.dim || (disabled && !active && !lit);
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}
@@ -101,7 +102,7 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
       <View pointerEvents="none" style={dim ? styles.railBtnDisabled : null} testID={`${testID}-icon`}>
         <Icon name={icon} size={30} fill={active ? activeFill : undefined} outline={active && icon === 'heart' ? '#fff' : undefined} />
       </View>
-      {(count !== undefined || countNode) && <Text style={[styles.railCount, dim && styles.railBtnDisabled]}>{countNode ?? count}</Text>}
+      {props.dim ? countNode : (count !== undefined || countNode) && <Text style={[styles.railCount, dim && styles.railBtnDisabled]}>{countNode ?? count}</Text>}
       {!!badge && (
         <View style={styles.railBadge} pointerEvents="none">
           <Text style={styles.railBadgeText}>{badge}</Text>
@@ -114,6 +115,16 @@ function RailButton(props: { icon: IconName; activeFill?: string; count?: number
         </View>
       )}
     </Pressable>
+  );
+}
+
+/** Under a locked like button: for how many good posts more */
+function RageCount({ n }: { n: number }) {
+  return (
+    <View style={styles.rage} pointerEvents="none" testID="like-rage">
+      <TypeIcon type="ads" bad="ragebait" size={13} strokeWidth={2.6} />
+      <Text style={styles.rageText}>{n}</Text>
+    </View>
   );
 }
 
@@ -218,9 +229,14 @@ function PostCardBase(p: Props) {
   const [infoAt, setInfoAt] = useState<Anchor | null>(null);
 
   // like: once
-  const canLike = interactive && !post.liked && !post.skipped && counts.likes > 0;
+  const likeable = interactive && !post.liked && !post.skipped && counts.likes > 0;
+  // Rage bait: not this one (its lock shakes when you try)
+  const locked = likeable && !!counts.rage?.n;
+  const canLike = likeable && !locked;
+  const [tries, setTries] = useState(0);
 
   const like = (at: { x: number; y: number } | null = null) => {
+    if (locked) setTries((t) => t + 1);
     if (!canLike) return;
     p.onLike();
     // a little random tilt, so each heart looks hand-placed
@@ -441,14 +457,15 @@ function PostCardBase(p: Props) {
         {interactive && (
           <>
             <View>
-              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} active={post.liked} disabled={!canLike} onPress={() => like()} label="Like" testID="like-button" />
+              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={locked ? <RageCount n={counts.rage!.n} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={locked} onPress={() => like()} label="Like" testID="like-button" />
+              {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={tries} />}
             </View>
           </>
         )}
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
         {p.onSave && (
           <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && (counts.saves <= 0 || !!counts.noSave))} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} label="Save" testID="save-button" />
           </View>
         )}
         {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
@@ -598,6 +615,8 @@ const styles = StyleSheet.create({
   feedTotal: { fontSize: 10 },
   railBadge: { position: 'absolute', top: -6, right: -4, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#ffd23f', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railBadgeText: { color: '#1a1426', fontWeight: '900', fontSize: 11 },
+  rage: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2, backgroundColor: '#e0241b', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
+  rageText: { color: '#fff', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'] },
   railCount: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 2, ...shadow },
   bottom: { position: 'absolute', left: 0, right: RAIL_W + 8, bottom: 0, paddingHorizontal: 14, gap: 8 },
   channelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

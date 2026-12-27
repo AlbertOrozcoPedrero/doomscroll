@@ -1,6 +1,6 @@
 /**
- * Rage bait or Your ex: a lock snaps onto the skip counter, shakes each time you try to skip past a post (`tries`), and
- * breaks open when it's over. It sits on the counter's corner.
+ * Rage bait: a lock snaps onto the like button, shakes each time you try to like the post (`tries`), and breaks open on
+ * the first good post you can like again. Every post has its own button: `was` says the lock was on the one before.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, StyleSheet } from 'react-native';
@@ -11,16 +11,17 @@ import { INK } from './AnimeText';
 const SIZE = 19;
 const buzz = (style: Haptics.ImpactFeedbackStyle) => Platform.OS !== 'web' && Haptics.impactAsync(style).catch(() => {});
 
-export function SkipLock({ on, tries }: { on: boolean; tries: number }) {
+export function LikeLock({ on, was, tries }: { on: boolean; was: boolean; tries: number }) {
   // (it stays a moment after it's over: it breaks)
-  const [there, setThere] = useState(on);
-  const snap = useRef(new Animated.Value(0)).current;
+  const [there, setThere] = useState(on || was);
+  const snap = useRef(new Animated.Value(was ? 1 : 0)).current;
   const shake = useRef(new Animated.Value(0)).current;
   const broken = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (on) {
       setThere(true);
       broken.setValue(0);
+      if (was) return;
       snap.setValue(0);
       Animated.timing(snap, { toValue: 1, duration: 260, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(({ finished }) => finished && buzz(Haptics.ImpactFeedbackStyle.Heavy));
       return;
@@ -48,7 +49,7 @@ export function SkipLock({ on, tries }: { on: boolean; tries: number }) {
   return (
     <Animated.View
       pointerEvents="none"
-      testID="skip-lock"
+      testID="like-lock"
       style={[styles.lock, {
         opacity: snap.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
         transform: [
@@ -76,4 +77,4 @@ export function SkipLock({ on, tries }: { on: boolean; tries: number }) {
   );
 }
 
-const styles = StyleSheet.create({ lock: { position: 'absolute', right: -12, top: -10, width: SIZE, height: SIZE } });
+const styles = StyleSheet.create({ lock: { position: 'absolute', right: -8, top: -8, width: SIZE, height: SIZE } });
