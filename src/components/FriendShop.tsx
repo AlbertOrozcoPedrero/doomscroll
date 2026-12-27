@@ -5,10 +5,11 @@
  *    what it does. Drag one sideways to sort; drag it onto Sell, under the bar, to sell it for half its price
  *  - "Suggested for you" (Balatro's two card slots): two cards, each a friend (a big face, its border its rarity colour,
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
+ *    When the next batch of posts has a boss, its card comes first, in its own colour, BOSS where the others have their button.
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
- *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, the boss if the next batch of posts has one, then Continue, full width (with balance
+ *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, then Continue, full width, with the boss's face if it's next (with balance
  *    `gift.on`: a new message from the girl of the day, on to the Gift, her chat, and from there to the night)
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
@@ -24,13 +25,12 @@ import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggest
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
-import { BOSS_MAP, bossText } from '../game/bosses';
+import { BOSS_MAP } from '../game/bosses';
 import { bossFor } from '../game/run';
 import { ctxFromSave } from '../game/engine';
 import { BossPic } from './BossPic';
-import { RichText } from './Chips';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
-import { Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
+import { BossId, Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
 import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useCloutPlace, useFx } from '../state/fx';
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
@@ -38,7 +38,7 @@ import { Clout } from './Icons';
 import { PackPic, VoucherPic } from './ShopPics';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
-import { BOSS_COLOR, ItemTip } from './Tip';
+import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
 import { Face } from './GirlFace';
 import { CloutCount } from './CountUp';
 import { STORE_PIC, StorePic } from './ItemPic';
@@ -145,6 +145,24 @@ function ObjectCard({ save, offerId, gone, onBuy, onTip }: { save: SaveData; off
         <Clout size={15} />
         <Text style={[styles.cardBtnText, styles.objText]}>{cost}</Text>
       </StickerButton>
+    </Pressable>
+  );
+}
+
+/** The boss of the next batch of posts: a card like the others, in its colour, with nothing to buy. Tap it: what it does. */
+function BossCard({ id, onTip }: { id: BossId; onTip: (a: Anchor) => void }) {
+  const ref = useRef<ViewRef>(null);
+  const boss = BOSS_MAP[id];
+  return (
+    <Pressable ref={ref} style={[styles.card, { backgroundColor: BOSS_COLOR[boss.tier] }]} onPress={() => tapAnchor(ref, onTip)} testID="boss-ahead" accessibilityLabel={`Boss: ${boss.name}`} accessibilityHint="Shows what this boss does">
+      <View style={[styles.bossPic, styles.pic]}>
+        <BossPic id={id} size={STORE_PIC - 6} />
+      </View>
+      <Text style={styles.handle} numberOfLines={1}>{boss.name}</Text>
+      <View style={{ flex: 1 }} />
+      <View style={styles.bossTag}>
+        <Text style={styles.bossWord}>BOSS</Text>
+      </View>
     </Pressable>
   );
 }
@@ -316,6 +334,9 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const tipOffer = tip ? save.shop?.friends?.find((o) => o.id === tip.id && !o.sold && FRIEND_MAP[o.friend]) : undefined;
   const tipFriend = tipOffer ? { ...FRIEND_MAP[tipOffer.friend], buzz: tipOffer.buzz } : null;
+  // the next batch of posts has a boss: its card, first in the row
+  const boss = bossFor(save, save.day);
+  const [bossTip, setBossTip] = useState<Anchor | null>(null);
   const setCost = newSetCost(save);
   const canNewSet = save.clout >= setCost;
   // what you just bought flies from its card into its place in your bar (the voucher: it tears), once it's really yours
@@ -427,9 +448,9 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </Animated.View>
       <Animated.View style={{ flex: 1, transform: [{ translateY: pull }] }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never" scrollEventThrottle={16} onScroll={(e) => (scrolled.current = e.nativeEvent.contentOffset.y)}>
-        {/* two cards, each a friend or an object */}
+        {/* two cards, each a friend or an object (the boss first, if it's next) */}
         <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Suggested for you</OutlinedText>
-        {offers.length === 0 ? (
+        {offers.length === 0 && !boss ? (
           // (an empty row keeps its cards' height: the screen doesn't jump)
           <View style={styles.empty} testID="friend-cards-empty">
             <Text style={styles.none}>Sold out.</Text>
@@ -437,6 +458,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         ) : (
           <Animated.View style={slideStyle}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="friend-cards">
+            {boss && <BossCard id={boss} onTip={(a) => setBossTip((t) => (t ? null : a))} />}
             {offers.map((x) => {
               const was = x.o.sold && burnt.find((y) => y.id === x.o.id)?.save;
               if (was)
@@ -483,6 +505,10 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
         {tipObject && <ItemTip id={tipObject.id} title={objectLabel(tipObject)} lines={objectTexts(tipObject, runBalance(save)).map((l) => ({ ...l, text: withObjectNow(tipObject, save, l.text) }))} />}
       </Popover>
 
+      <Popover anchor={boss ? bossTip : null} onClose={() => setBossTip(null)} prefer="below" testID="boss-tip">
+        {boss && <BossTip id={boss} banned={ctxFromSave(save).b.tonight?.banned} note="Boss" />}
+      </Popover>
+
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
         {/* your clout, next to Refresh (what it spends) */}
         <View style={styles.footRow}>
@@ -510,29 +536,14 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             <Text style={styles.footText} numberOfLines={1}>{unread > 0 ? 'New message' : girl.name} ›</Text>
           </StickerButton>
         ) : (
-          <>
-            <BossAhead save={save} />
-            <StickerButton label="Continue" onPress={onNext} testID="to-shop" />
-          </>
+          <StickerButton label="Continue" onPress={onNext} testID="to-shop" accessibilityLabel={boss ? `Continue to the boss, ${BOSS_MAP[boss].name}` : undefined}>
+            {boss && (
+              <View style={[styles.bossFace, { backgroundColor: BOSS_COLOR[BOSS_MAP[boss].tier] }]} testID="continue-boss">
+                <BossPic id={boss} size={36} />
+              </View>
+            )}
+          </StickerButton>
         )}
-      </View>
-    </View>
-  );
-}
-
-/** The next batch of posts has a boss: who, and what it does */
-function BossAhead({ save }: { save: SaveData }) {
-  const id = bossFor(save, save.day);
-  if (!id) return null;
-  const boss = BOSS_MAP[id];
-  return (
-    <View style={[styles.boss, { backgroundColor: BOSS_COLOR[boss.tier] }]} testID="boss-ahead">
-      <View style={styles.bossPic}>
-        <BossPic id={id} size={46} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.bossName}>Next: {boss.name}</Text>
-        <RichText text={bossText(id, ctxFromSave(save).b.tonight?.banned)} size={13} color="#fff" />
       </View>
     </View>
   );
@@ -599,9 +610,11 @@ const styles = StyleSheet.create({
   // your clout and Refresh, then on to the gift full width at the very bottom 
   foot: { gap: 12, paddingHorizontal: 18, paddingTop: 8 },
   footRow: { flexDirection: 'row', gap: 14 },
-  boss: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 17, paddingHorizontal: 12, paddingVertical: 8 },
-  bossPic: { borderRadius: 26, borderWidth: 2.5, borderColor: '#fff' },
-  bossName: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 21 },
+  bossPic: { width: STORE_PIC, height: STORE_PIC, borderRadius: STORE_PIC / 2, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  // (flat, as tall as the others' button: there's nothing to press)
+  bossTag: { alignSelf: 'stretch', height: 32, marginBottom: 2, borderRadius: 11, backgroundColor: 'rgba(16,8,34,0.55)', alignItems: 'center', justifyContent: 'center' },
+  bossWord: { color: '#fff', fontFamily: FONT.black, fontSize: 15, lineHeight: 20, letterSpacing: 2 },
+  bossFace: { borderRadius: 20, borderWidth: 2, borderColor: '#fff' },
   footText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
   msgFace: { marginRight: 8, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ff2d55', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },

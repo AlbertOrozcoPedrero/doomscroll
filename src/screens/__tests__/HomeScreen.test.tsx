@@ -1,5 +1,5 @@
 /** Shop interactions: buy an offer, open a pack, pick from the carousel. */
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
 import { dragBy } from '../../../test/gestures';
 import { describeChoice, ensureShop, PACK_MAP } from '../../game/shop';
@@ -324,13 +324,20 @@ describe('shop stage 1: Friends', () => {
     expect(useRunStore.getState().screen).toEqual({ name: 'round' });
   });
 
-  it('says who the boss is when the next batch of posts has one', async () => {
+  it('the next batch of posts has a boss: its card comes first (tap: what it does), and its face is on Continue', async () => {
     const view = await render(<App />);
     expect(screen.queryByTestId('boss-ahead')).toBeNull();
+    expect(screen.queryByTestId('continue-boss')).toBeNull();
     await view.unmount();
     useRunStore.setState({ save: { ...save(), day: 3 } });
     await render(<App />);
-    expect(screen.getByTestId('boss-ahead')).toHaveTextContent(new RegExp(BOSS_MAP[bossFor(save(), 3)!].name));
+    const boss = BOSS_MAP[bossFor(save(), 3)!];
+    const card = screen.getByTestId('boss-ahead');
+    expect(card).toHaveTextContent(`${boss.name}BOSS`);
+    expect(within(screen.getByTestId('friend-cards')).getAllByTestId(/^(boss-ahead|friend-offer-.*|object-offer-.*)$/)[0]).toBe(card);
+    expect(within(screen.getByTestId('to-shop')).getByTestId('continue-boss')).toBeTruthy();
+    await fireEvent.press(card);
+    await waitFor(() => expect(screen.getByTestId('boss-tip')).toHaveTextContent(new RegExp(boss.name)));
   });
 
   it('a save left in the gift chat is back at Friends', async () => {
