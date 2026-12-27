@@ -36,7 +36,7 @@ describe('morning', () => {
 
 describe('lock screen', () => {
   it('after a night: what it paid, as notifications; unlock it for the shop', async () => {
-    const save = { ...useRunStore.getState().save!, character: 'finn', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7 } };
+    const save = { ...useRunStore.getState().save!, character: 'finn', lastPayout: { night: 4, likes: 2, interest: 1, total: 7 } };
     const result = { day: 1, reason: 'asleep', passed: true, total: 1200, target: 800, hands: [{ id: 'triple', total: 640 }, { id: 'none', total: 90 }] };
     await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
     await fireEvent.press(screen.getByTestId('stage-skip'));
@@ -56,14 +56,14 @@ describe('lock screen', () => {
 describe('its notifications', () => {
   const result = { day: 7, reason: 'target', passed: true, total: 1200, target: 800, hands: [{ id: 'triple', total: 640 }] };
   const open = async (lastPayout: object) => {
-    const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7, ...lastPayout } };
+    const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, total: 7, ...lastPayout } };
     await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
     await fireEvent.press(screen.getByTestId('stage-skip'));
   };
 
   it('wait until the phone is up', async () => {
     const felt = jest.spyOn(Haptics, 'impactAsync').mockResolvedValue();
-    const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, seals: 0, total: 7 } };
+    const save = { ...useRunStore.getState().save!, character: 'priya', lastPayout: { night: 4, likes: 2, interest: 1, total: 7 } };
     await render(<MorningScreen save={save} result={result as never} onStart={() => {}} />);
     felt.mockClear();
     await act(async () => { jest.advanceTimersByTime(1200); });
@@ -87,8 +87,8 @@ describe('its notifications', () => {
   });
 
   it('always add up to what you got: what else paid goes with the night', async () => {
-    await open({ night: 4, likes: 0, interest: 1, seals: 2, friends: 3, total: 10 });
-    expect(screen.getByTestId('lock-night')).toHaveTextContent(/\+9.*Night · #motivation \+2 · Friends \+3/);
+    await open({ night: 4, likes: 0, interest: 1, filters: 2, friends: 3, total: 10 });
+    expect(screen.getByTestId('lock-night')).toHaveTextContent(/\+9.*Night · Filters \+2 · Friends \+3/);
     expect(screen.getByTestId('lock-left')).toHaveTextContent(/\+0/);
   });
 

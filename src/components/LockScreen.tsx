@@ -54,7 +54,7 @@ export function LockScreen({ save, result, up, onUnlock }: { save: SaveData; res
   const insets = useSafeAreaInsets();
   const pay = save.lastPayout;
   // what else paid goes with the night's own pay, so the three always add up to what you got
-  const extras = pay ? [pay.seals > 0 && `#motivation +${pay.seals}`, !!pay.filters && `Filters +${pay.filters}`, !!pay.friends && `Friends +${pay.friends}`].filter(Boolean) : [];
+  const extras = pay ? [!!pay.filters && `Filters +${pay.filters}`, !!pay.friends && `Friends +${pay.friends}`].filter(Boolean) : [];
   const found = pay?.found;
   // in the order they come in, top to bottom
   const notes = [

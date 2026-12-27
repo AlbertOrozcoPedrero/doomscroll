@@ -23,6 +23,7 @@ import {
   likeCurrent,
   mustStay,
   nextPost,
+  paySeals,
   putBack,
   toggleSave as saveToggled,
   revive,
@@ -194,6 +195,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
       }
       set(patch);
+      // #motivation: into your clout as its hand scores
+      if (paySeals(get().save, night) !== get().save) editSave((sv) => paySeals(sv, night));
       if (night.pendingPacks?.length) get().openNextPack();
     };
     /** Run an engine action on the current night; returns [before, after] or null if nothing changed. */

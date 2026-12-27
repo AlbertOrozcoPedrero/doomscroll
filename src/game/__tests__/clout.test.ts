@@ -16,7 +16,7 @@ describe('clout', () => {
 
   it('pays the night (3, a minor boss 4, a major one 5), likes left, interest; nothing when you miss', () => {
     const r = (day: number, handsLeft = 0, passed = true) => ({ day, passed, handsLeft });
-    expect(nightPayout(0, r(1), BASE)).toEqual({ night: 3, likes: 0, interest: 0, seals: 0, filters: 0, total: 3 });
+    expect(nightPayout(0, r(1), BASE)).toEqual({ night: 3, likes: 0, interest: 0, filters: 0, total: 3 });
     expect(nightPayout(0, r(3), BASE).night).toBe(4);
     expect(nightPayout(0, r(6), BASE).night).toBe(5);
     expect(nightPayout(0, r(1, 2), BASE).likes).toBe(2);
@@ -32,7 +32,7 @@ describe('clout', () => {
     const after = applyResult(save, finishNight(ctx, night));
     // 3 (night) + 2 (likes left) + 2 (interest on 10)
     expect(after.clout).toBe(10 + 3 + 2 + 2);
-    expect(after.lastPayout).toEqual({ night: 3, likes: 2, interest: 2, seals: 0, filters: 0, total: 7 });
+    expect(after.lastPayout).toEqual({ night: 3, likes: 2, interest: 2, filters: 0, total: 7 });
   });
 
   it('prices are in clout (Balatro-like)', () => {

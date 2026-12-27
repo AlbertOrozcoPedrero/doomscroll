@@ -54,7 +54,7 @@ import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriend
 import { friendIn, friendSellValue } from '../friends';
 import { giftCost, openGift, openGiftWhy } from '../giftShop';
 import { buyObjectPack, buyObjectPackWhy, closeObjectPack, objectPackCost, packKind } from '../objectPack';
-import { applyObject, applyObjectWhy, likeCurrent, mustStay } from '../engine';
+import { applyObject, applyObjectWhy, likeCurrent, mustStay, paySeals } from '../engine';
 import { addObject, giveTo, OBJECT_MAP, objectForSkip, ObjectGives, useUp } from '../objects';
 import { runUse, runUseWhy } from '../objectUse';
 import { Buzz, NightState, SaveData, UpgradeId } from '../types';
@@ -408,6 +408,9 @@ export function playNight(save: SaveData, policy: Policy, env: Env, log?: Decisi
     if (n.ended) break;
     // no skips left: it has to like it
     if (mustStay(n)) n = likeCurrent(n, ctx);
+    // #motivation's clout is yours as its hand scores
+    const paid = paySeals(save, n);
+    if (paid !== save) ctx = ctxFromSave((save = paid));
     if (n.ended) break;
     const from = n.index;
     n = nextPost(ctx, n);

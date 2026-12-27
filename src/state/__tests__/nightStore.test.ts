@@ -101,3 +101,13 @@ it('scrolling past a #duet puts a random object in your bar; a full bar gets not
     expect(st.getState().save.objects).toHaveLength(objects.length + more);
   }
 });
+
+it('#motivation goes into your clout as its hand scores, not at the end', () => {
+  const save = makeSave({ clout: 4 });
+  const st = makeNightStore(save, { target: 1e6, handsLeft: 3, current: postOf({ id: 'p', type: 'pets' }), pot: { posts: [0, 1, 2, 3].map((k) => ({ id: `h${k}`, type: 'pets' as const, seen: 1, ...(k ? {} : { seal: 'motivation' as const }) })) } });
+  st.getState().like();
+  expect(st.getState().night.sealBank).toBe(5);
+  expect(st.getState().save.clout).toBe(9);
+  // your friends that count your clout see it in the next hand
+  expect(st.getState().ctx.run.clout).toBe(9);
+});

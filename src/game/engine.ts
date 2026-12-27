@@ -765,7 +765,7 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
     const card = night.posts.find((p) => p.id === id && isInteractive(p))?.card;
     if (card) n.fifth = card;
   }
-  // clout its cards pay as it scores (#motivation; paid with the night's clout)
+  // clout its cards pay as it scores (#motivation; into your clout right then: paySeals)
   if (h.clout) {
     n.sealBank = (n.sealBank ?? 0) + h.clout;
     const tags = [...new Set((h.postLayers ?? []).flatMap((l) => (l.seal && SEALS[l.seal].handClout ? [`[tag:${l.seal}]`] : [])))];
@@ -782,6 +782,15 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
   }
   return dispatch(ctx, ctx.hooks, n, { type: 'hand', id: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra });
 }
+
+/** #motivation's clout goes into your clout as its hand scores: what tonight's hands have paid that isn't in yet (nothing new: the same save) */
+export function paySeals(save: SaveData, night: Pick<NightState, 'sealBank'>): SaveData {
+  const paid = sealsPaid(save);
+  const total = night.sealBank ?? 0;
+  return total > paid ? { ...save, clout: save.clout + total - paid, sealPaid: { day: save.day, clout: total } } : save;
+}
+/** What it has paid into your clout today */
+export const sealsPaid = (save: Pick<SaveData, 'day' | 'sealPaid'>) => (save.sealPaid?.day === save.day ? save.sealPaid.clout : 0);
 
 /** The night ends: a hand that isn't full is lost */
 export function closeNightPot(_ctx: Ctx, night: NightState): NightState {
@@ -1109,7 +1118,9 @@ function bossFind(save: SaveData, r: NightResult, b: Balance): { friend: string;
   return f ? { friend: f.id, clout: save.friends.length < b.friends.slots ? 0 : friendSellValue(f, b) } : null;
 }
 
-export function applyResult(save: SaveData, r: NightResult): SaveData {
+export function applyResult(run: SaveData, r: NightResult): SaveData {
+  // (already in, when the night was played on screen)
+  const save = r.passed ? paySeals(run, r) : run;
   const b = runBalance(save);
   const s = save.stats;
   const gained = Math.max(0, r.total);
@@ -1130,7 +1141,7 @@ export function applyResult(save: SaveData, r: NightResult): SaveData {
       return { catSeen, catLike };
     })(),
     shop: null,
-    // clout: tonight's pay (only if you passed), interest on what you held, #motivation likes
+    // clout: tonight's pay (only if you passed), interest on what you held (#motivation's in)
     clout: Math.max(0, save.clout + nightPayout(save.clout, r, b).total) + (found?.clout ?? 0),
     lastPayout: { ...nightPayout(save.clout, r, b), ...(found ? { found } : {}) },
     ...(found && !found.clout ? { friends: [...save.friends, found.friend], buzz: withBuzz(save, found.friend).buzz } : {}),
@@ -1206,29 +1217,27 @@ const keepGrown = (save: SaveData, tonight: Record<string, number>) => Object.fr
 
 /**
  * Clout a night pays (Balatro's cash-out): nothing if you missed the target; otherwise the night's pay
- * (no boss / a minor one / a major one), + per hand left, + interest on the clout you held, + #motivation's hands, + friends that pay.
+ * (no boss / a minor one / a major one), + per hand left, + interest on the clout you hold, + friends that pay. #motivation has paid already (paySeals).
  */
 export interface Payout {
   night: number;
   likes: number;
   interest: number;
-  seals: number;
   /** Sparkle's luck, Gold Hour posts you didn't reach */
   filters: number;
   /** Friends that pay for a night (none: missing) */
   friends?: number;
   total: number;
 }
-export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'sealBank' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
-  if (!r.passed) return { night: 0, likes: 0, interest: 0, seals: 0, filters: 0, total: 0 };
+export function nightPayout(held: number, r: Pick<NightResult, 'day' | 'passed' | 'handsLeft' | 'filterClout' | 'friendClout'>, b: Balance): Payout {
+  if (!r.passed) return { night: 0, likes: 0, interest: 0, filters: 0, total: 0 };
   const tier = bossTier(r.day);
   const night = tier === 'major' ? b.clout.perNight.major : tier === 'minor' ? b.clout.perNight.minor : b.clout.perNight.normal;
   const likes = Math.max(0, r.handsLeft ?? 0) * b.clout.perUnusedHand;
   const interest = Math.min(b.clout.interestMax, Math.floor(Math.max(0, held) / b.clout.interestPer));
-  const seals = r.sealBank ?? 0;
   const filters = r.filterClout ?? 0;
   const friends = r.friendClout ?? 0;
-  return { night, likes, interest, seals, filters, ...(friends ? { friends } : {}), total: night + likes + interest + seals + filters + friends };
+  return { night, likes, interest, filters, ...(friends ? { friends } : {}), total: night + likes + interest + filters + friends };
 }
 
 const addCounts = <R extends Partial<Record<string, number>>>(a: R, b: R): R => {

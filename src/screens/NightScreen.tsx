@@ -37,7 +37,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, projectedTotal, savesLeft, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, projectedTotal, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -165,10 +165,14 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // clout on its way to your clout (it isn't counted there yet), and what your friends have paid for beating the night
   const [cloutAway, setCloutAway] = useState(0);
   const [friendsPaid, setFriendsPaid] = useState(0);
-  const payIn = (n: number, from: Extract<FxEvent, { kind: 'clout' }>['from']) => {
-    setCloutAway((c) => c + n);
-    playFx({ kind: 'clout', n, from, landed: () => setCloutAway((c) => c - n) });
+  // (#motivation's: it goes into your clout itself, the rest next to it)
+  const [sealsAway, setSealsAway] = useState(0);
+  const payIn = (n: number, from: Extract<FxEvent, { kind: 'clout' }>['from'], away = setCloutAway) => {
+    away((c) => c + n);
+    playFx({ kind: 'clout', n, from, landed: () => away((c) => c - n) });
   };
+  /** what it had paid already, in a night you play again (it isn't paid twice) */
+  const sealsBefore = useRef(sealsPaid(save)).current;
   const onFx = useRef<(e: Fx) => void>(() => {});
   onFx.current = (e) => {
     if (e.type === 'float') pushFloat(e.amount, e.label, e.text);
@@ -691,10 +695,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // ones queued and any the store has just scored that aren't queued yet (they join the queue after this render).
   const unqueued = handsSeen.current === null ? 0 : Math.max(0, (night.hands?.length ?? 0) - handsSeen.current);
   const handsPending = handQ.length + unqueued;
-  // clout the hands still to play will pay isn't in yet either
+  // #motivation's clout is yours as its hand scores, but it shows once it has flown there
   const paidOfHead = useRef<{ hand: HandScore | undefined; n: number }>({ hand: undefined, n: 0 });
   if (paidOfHead.current.hand !== handQ[0]) paidOfHead.current = { hand: handQ[0], n: 0 };
   const cloutToPlay = [...handQ, ...(night.hands ?? []).slice(handsSeen.current ?? Infinity)].reduce((a, h) => a + (h.clout ?? 0), 0) - paidOfHead.current.n;
+  const sealsIn = (n: number) => Math.max(0, n - sealsBefore);
+  const cloutShown = save.clout - (sealsIn(night.sealBank ?? 0) - sealsIn((night.sealBank ?? 0) - sealsAway - cloutToPlay));
   // the target is beaten: once its hand has landed, your friends that pay do, then the shop is the next post
   useEffect(() => {
     if (phase !== 'beaten' || handsPending || handedOff.current) return;
@@ -844,7 +850,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           )}
           <Hud
             night={night}
-            gained={tonightClout(night) + friendsPaid - cloutAway - cloutToPlay}
+            gained={tonightClout(night) + friendsPaid - cloutAway}
             friends={save.friends}
             grown={grownShown.current}
             save={save}
@@ -858,7 +864,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={applyObjectNow}
             objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], ctx.b)}
-            clout={save.clout}
+            clout={cloutShown}
             topInset={insets.top}
             earnedRef={earnedRef}
             loadoutRef={loadoutRef}
@@ -888,7 +894,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         }}
         onPay={(n, at) => {
           paidOfHead.current.n += n;
-          payIn(n, { x: at.x + rootAt.x, y: at.y + rootAt.y, size: 60 });
+          payIn(n, { x: at.x + rootAt.x, y: at.y + rootAt.y, size: 60 }, setSealsAway);
         }}
         onLand={() => {
           setHandPulse((p) => p + 1);

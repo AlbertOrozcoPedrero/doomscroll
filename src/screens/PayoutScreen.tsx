@@ -30,8 +30,8 @@ const COUNT_MS = 480;
 export const paidIn = (save: Pick<SaveData, 'lastPayout'>) => (save.lastPayout?.total ?? 0) + (save.lastPayout?.found?.clout ?? 0);
 /** Your clout before that */
 export const beforePay = (save: Pick<SaveData, 'lastPayout' | 'clout'>) => Math.max(0, save.clout - paidIn(save));
-/** The part of it the posts and your friends had already shown next to your clout */
-export const shownAtNight = (save: Pick<SaveData, 'lastPayout'>) => (save.lastPayout?.seals ?? 0) + (save.lastPayout?.filters ?? 0) + (save.lastPayout?.friends ?? 0);
+/** The part of it filters and your friends had already shown next to your clout */
+export const shownAtNight = (save: Pick<SaveData, 'lastPayout'>) => (save.lastPayout?.filters ?? 0) + (save.lastPayout?.friends ?? 0);
 
 function Friend({ id, text, testID }: { id: string; text: string; testID: string }) {
   return (
@@ -77,7 +77,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
     return () => clearTimeout(t);
   }, [collected]);
   const lines: [string, number | undefined][] = pay
-    ? [[result.boss ? 'Boss' : 'Target', pay.night], ['Hands left', pay.likes], ['#motivation', pay.seals], ['Filters', pay.filters], ['Friends', pay.friends], ['Interest', pay.interest]]
+    ? [[result.boss ? 'Boss' : 'Target', pay.night], ['Hands left', pay.likes], ['Filters', pay.filters], ['Friends', pay.friends], ['Interest', pay.interest]]
     : [];
   return (
     <View style={styles.root} testID="payout">

@@ -150,7 +150,7 @@ describe('clout at night', () => {
     expect(screen.getByTestId('hud-clout')).toHaveTextContent(/14/);
     expect(screen.queryByTestId('hud-clout-tonight')).toBeNull();
     await act(async () => store.setState({ night: { ...store.getState().night, sealBank: 2, filterClout: 1 } }));
-    expect(screen.getByTestId('hud-clout-tonight')).toHaveTextContent('+3');
+    expect(screen.getByTestId('hud-clout-tonight')).toHaveTextContent('+1');
   });
 });
 

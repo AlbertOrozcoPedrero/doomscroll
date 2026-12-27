@@ -5,7 +5,7 @@
  */
 import { BASE } from '../balance';
 import { SEAL_IDS, SEALS, startingDeck } from '../deck';
-import { applyResult, ctxFromSave, finishNight, nextPost, startNight, upcomingPosts } from '../engine';
+import { applyResult, ctxFromSave, finishNight, nextPost, paySeals, startNight, upcomingPosts } from '../engine';
 import { makeNight, makeSave, postOf } from '../../../test/fixtures';
 
 describe('seals', () => {
@@ -45,11 +45,22 @@ describe('seal effects', () => {
     expect(SEALS.motivation.handClout?.(BASE)).toBe(1);
   });
 
-  it('#motivation\'s clout is paid with the night\'s clout', () => {
+  it('#motivation\'s clout is yours as its hand scores, once, and counts for the night\'s interest', () => {
     const { ctx, save, night } = see({ id: 'p', type: 'pets', seal: 'motivation', viewReward: 4, likeReward: 1 });
     const r = finishNight(ctx, { ...night, sealBank: 3, ended: 'asleep' });
     expect(r.sealBank).toBe(3);
-    expect(applyResult(save, { ...r, passed: true }).lastPayout?.seals).toBe(3);
+    const held = { ...save, clout: 3 };
+    const paid = paySeals(held, { sealBank: 2 });
+    expect(paid.clout).toBe(5);
+    expect(paySeals(paid, { sealBank: 2 })).toBe(paid);
+    // (the app closed and the night played again: only what's more than before)
+    expect(paySeals(paid, { sealBank: 1 })).toBe(paid);
+    expect(paySeals(paid, { sealBank: 3 }).clout).toBe(6);
+    // at the end there's nothing left to pay; not paid yet (the simulator's shortcuts): the same clout
+    const after = [paySeals(paid, r), held].map((s) => applyResult(s, { ...r, passed: true }));
+    expect(after[0].clout).toBe(after[1].clout);
+    expect(after[0].lastPayout).toMatchObject({ interest: 1 });
+    expect(after[0].clout).toBe(6 + after[0].lastPayout!.total);
   });
 
   it('#duet: scrolling past it gives an object (hands.test.ts plays it out)', () => {

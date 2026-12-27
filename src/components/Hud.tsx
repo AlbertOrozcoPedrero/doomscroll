@@ -60,8 +60,8 @@ interface Props {
 }
 
 
-/** Clout the night has paid so far (#motivation likes, filters): banked when it ends */
-export const tonightClout = (n: NightState) => (n.sealBank ?? 0) + (n.filterClout ?? 0);
+/** Clout the night has paid so far that isn't in yours yet (filters): banked when it ends. #motivation's goes straight in */
+export const tonightClout = (n: NightState) => n.filterClout ?? 0;
 
 /** Moves a friend in the run's save (the night picks the new order up from the save: it fires left to right) */
 const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveFriend(s, from, to));
@@ -93,7 +93,7 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
             {met ? ' ✓' : ''}
           </IconText>
         </View>
-        {/* 👑 your clout, and what tonight has paid so far (#motivation likes, Sparkle / Gold Hour) */}
+        {/* 👑 your clout, and what tonight has paid so far (Sparkle, your friends) */}
         {clout !== undefined && (
           <CloutSpot value={clout} gained={gained} testID="hud-clout" />
         )}
