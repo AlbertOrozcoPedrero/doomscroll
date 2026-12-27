@@ -1,37 +1,41 @@
 /**
- * A run on your phone: one feed that never stops. The posts of a batch (NightScreen), then, once its target is beaten, the
- * shop as the next post (HomeScreen), the round's three targets (RoundScreen), then the next batch, and so on: pages one
+ * A run on your phone: one feed that never stops. The posts of a batch (NightScreen), then, once its target is beaten,
+ * what it paid as the next post (PayoutScreen), the shop (HomeScreen), the round's three targets (RoundScreen), then the next batch, and so on: pages one
  * under the other, scrolled like posts.
  *
- *   batch → shop           you scroll to it, as to any post
- *   shop → round → batch   only their button at the bottom goes on (and scrolls): they can't be scrolled past
+ *   batch → payout                  you scroll to it, as to any post
+ *   payout → shop → round → batch   only their button at the bottom goes on (and scrolls): they can't be scrolled past
  *
  * The page you leave stays as it was (its own copy of the run) until it's off the screen. The pages move by their `top`,
- * not by a transform: what's on them is always measured where it's seen.
+ * not by a transform: what's on them is always measured where it's seen. Your clout stays put over them (CloutSpot).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { preloadNextNight, preloadPics } from '../components/Pic';
-import { ShopNotes } from '../components/ShopNotes';
+import { randomPic } from '../components/randomPic';
+import { CloutStill, StillClout } from '../components/CloutSpot';
 import { SaveData } from '../game/types';
 import { Screen, useRunStore } from '../state/runStore';
 import { HomeScreen } from './HomeScreen';
 import { NightScreen } from './NightScreen';
-import { RoundScreen, roundPic } from './RoundScreen';
+import { beforePay, PayoutScreen, shownAtNight } from './PayoutScreen';
+import { RoundScreen } from './RoundScreen';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 const SLIDE_MS = 320;
 /** a new page gets this long to draw itself before it scrolls in */
 const DRAW_MS = 60;
 
-export type FeedAt = Extract<Screen, { name: 'night' | 'home' | 'round' }>;
+export type FeedAt = Extract<Screen, { name: 'night' | 'payout' | 'home' | 'round' }>;
 type Page = { at: FeedAt; slot: number; save: SaveData };
 
 /** Does the feed scroll from one of these to the other (no wipe between them)? */
-export const scrollsOn = (from: Screen, to: Screen) => (from.name === 'night' && to.name === 'home') || (from.name === 'home' && to.name === 'round') || (from.name === 'round' && to.name === 'night' && to.intro === false);
+export const scrollsOn = (from: Screen, to: Screen) => (from.name === 'night' && to.name === 'payout') || (from.name === 'payout' && to.name === 'home') || (from.name === 'home' && to.name === 'round') || (from.name === 'round' && to.name === 'night' && to.intro === false);
 
 export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   const { height: H } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const run = useRunStore.getState;
   const [pages, setPages] = useState<Page[]>([{ at, slot: 0, save }]);
   const y = useRef(new Animated.Value(0)).current;
@@ -68,7 +72,7 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   }, [page.slot, H, y]);
 
   // from a button: the next page scrolls in by itself
-  const byItself = moving && page.at.name !== 'home';
+  const byItself = moving && page.at.name !== 'payout';
   useEffect(() => {
     if (!byItself) return;
     if (!ANIMATE) return goOn();
@@ -76,11 +80,11 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     return () => clearTimeout(t);
   }, [byItself, goOn]);
 
-  // the batch is beaten: the next thing you scroll to is the shop
-  const toShop = moving && page.at.name === 'home';
+  // the batch is beaten: the next thing you scroll to is what it paid
+  const toPay = moving && page.at.name === 'payout';
   // (a finger still down once the page is there has nothing left to move)
-  const waits = useRef(toShop);
-  waits.current = toShop;
+  const waits = useRef(toPay);
+  waits.current = toPay;
   const pan = useMemo(() => {
     const mine = () => waits.current && !going.current;
     const back = () => {
@@ -102,7 +106,7 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   }, [page.slot, H, y, goOn]);
   // (web: the keys and the wheel)
   useEffect(() => {
-    if (!toShop || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    if (!toPay || Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => (e.key === 'ArrowDown' || e.key === ' ') && goOn();
     const onWheel = (e: WheelEvent) => e.deltaY > 20 && goOn();
     window.addEventListener('keydown', onKey);
@@ -111,18 +115,18 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('wheel', onWheel);
     };
-  }, [toShop, goOn]);
+  }, [toPay, goOn]);
 
-  // the next pictures are decided by now: load them while you shop
+  // the next pictures are decided by now: load them while you play or shop
   useEffect(() => {
-    if (page.at.name === 'night') return;
-    const pic = roundPic(save);
-    if (pic !== undefined) preloadPics([pic]);
+    if (page.at.name === 'night') return void preloadPics([randomPic({ ...save, day: save.day + 1 }, 'payout')]);
+    preloadPics([randomPic(save, 'round')]);
     preloadNextNight(save);
   }, [page.at.name, save.seed, save.day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <View style={styles.root} testID="feed-pages">
+      <CloutStill.Provider value={moving}>
       {list.map((p) => {
         const here = !moving;
         const a = p.at;
@@ -141,16 +145,17 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
               />
             ) : a.name === 'round' ? (
               <RoundScreen save={p.save} onPlay={() => run().playNight(false)} onSkip={() => run().skipNight()} />
+            ) : a.name === 'payout' ? (
+              <PayoutScreen save={p.save} result={a.result} onNext={() => run().toHome()} />
             ) : (
-              <>
-                <HomeScreen save={p.save} onStart={() => run().toRound()} />
-                {here && a.result && <ShopNotes save={p.save} result={a.result} />}
-              </>
+              <HomeScreen save={p.save} onStart={() => run().toRound()} />
             )}
           </Animated.View>
         );
       })}
-      {toShop && <View style={StyleSheet.absoluteFill} {...pan.panHandlers} testID="to-the-shop" />}
+      </CloutStill.Provider>
+      {moving && <StillClout topInset={insets.top} value={toPay ? beforePay(save) : save.clout} gained={toPay ? shownAtNight(save) : 0} />}
+      {toPay && <View style={StyleSheet.absoluteFill} {...pan.panHandlers} testID="to-the-payout" />}
     </View>
   );
 }

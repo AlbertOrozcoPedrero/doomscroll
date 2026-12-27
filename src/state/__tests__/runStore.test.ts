@@ -43,7 +43,7 @@ describe('banking a night', () => {
     run().bankNight(st.getState().finish());
     expect(run().save!.day).toBe(2);
     expect(run().save!.shop).not.toBe(null);
-    expect(run().screen).toMatchObject({ name: 'home' });
+    expect(run().screen).toMatchObject({ name: 'payout' });
   });
 
   it('missed the target: game over summary', () => {

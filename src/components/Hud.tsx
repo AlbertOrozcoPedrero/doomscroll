@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
-import { Brain, Clout, IconText } from './Icons';
-import { CloutCount } from './CountUp';
+import { Animated, StyleSheet, View } from 'react-native';
+import { CloutSpot, EARS_TOP, hasEars, STATUS_H, STATUS_PAD, statusTop } from './CloutSpot';
+import { Brain, IconText } from './Icons';
 import { LoadoutBar } from './LoadoutBar';
-import { useCloutPlace } from '../state/fx';
 import { HandFacts, moveFriend } from '../game/friends';
 import { moveObject } from '../game/objects';
 import { useRunStore } from '../state/runStore';
@@ -14,14 +13,6 @@ import { colors, short } from '../theme';
 /** Height the HUD occupies below the safe-area top inset. */
 export const HUD_HEIGHT = 72;
 
-/**
- * The device status bar is hidden at night, so on notch / Dynamic Island iPhones the
- * 🧠 row sits up in the "ears" beside the cutout (like the real status bar),
- * and only the rest of the HUD goes below the safe area.
- */
-const EARS_TOP = 14;
-const STATUS_H = 26;
-const hasEars = (topInset: number) => topInset >= 44;
 /** Where post content can start (bottom of the HUD). */
 export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(topInset, EARS_TOP + STATUS_H + 2) - 2 + (HUD_HEIGHT - 4 - STATUS_H) : topInset + HUD_HEIGHT);
 
@@ -83,10 +74,9 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
     bump.setValue(0);
     Animated.timing(bump, { toValue: 1, duration: 380, useNativeDriver: true }).start();
   }, [pulse, bump]);
-  const cloutRef = useCloutPlace();
   const bumpScale = bump.interpolate({ inputRange: [0, 0.3, 1], outputRange: [1, 1.35, 1] });
   return (
-    <View style={[styles.wrap, { paddingTop: hasEars(topInset) ? EARS_TOP : topInset + 4 }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
+    <View style={[styles.wrap, { paddingTop: statusTop(topInset) }]} pointerEvents="box-none" onLayout={(e) => onHeight?.(e.nativeEvent.layout.height)}>
       {/* Phone-style status bar: dopamine on the left (pulled in from the rounded corners) */}
       <View style={[styles.statusRow, hasEars(topInset) && { paddingHorizontal: 14 }]} pointerEvents="none">
         {/* 🧠 dopamine / target */}
@@ -102,15 +92,7 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
         </View>
         {/* 👑 your clout, and what tonight has paid so far (#motivation likes, Sparkle / Gold Hour) */}
         {clout !== undefined && (
-          <View style={styles.cloutRow} testID="hud-clout" ref={cloutRef} collapsable={false}>
-            <Clout size={17} />
-            <CloutCount value={clout} color={colors.gold} style={styles.clout} />
-            {gained > 0 && (
-              <Text style={styles.cloutGain} testID="hud-clout-tonight">
-                +{gained}
-              </Text>
-            )}
-          </View>
+          <CloutSpot value={clout} gained={gained} testID="hud-clout" />
         )}
       </View>
 
@@ -128,12 +110,9 @@ export function Hud({ night, gained = tonightClout(night), friends, grown, save,
 
 const styles = StyleSheet.create({
   loadout: { marginTop: 8, zIndex: 20 },
-  wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 18 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 26 },
+  wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: STATUS_PAD },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: STATUS_H },
   leftRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  cloutRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  clout: { color: colors.gold, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'] },
-  cloutGain: { color: colors.gold, fontWeight: '800', fontSize: 13, opacity: 0.85 },
   earnedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },

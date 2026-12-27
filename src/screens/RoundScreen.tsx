@@ -1,8 +1,8 @@
 /**
  * After the shop, before the posts: the round you're in. Its three targets, one under the other in the order you scroll
  * them, the boss last with what it does. The ones behind you are stamped DONE or SKIP; the next one is lit up, with Skip
- * and what it pays (the one after it says what its Skip will pay; a boss can't be skipped). Behind it all, that night's
- * girl (or boy, as in your feed). Skip gives its reward and stays here, on the next one; Start scrolling goes on to the posts.
+ * and what it pays (the one after it says what its Skip will pay; a boss can't be skipped). Behind it all, a
+ * random picture. Skip gives its reward and stays here, on the next one; Start scrolling goes on to the posts.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
@@ -11,31 +11,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT, INK } from '../components/AnimeText';
 import { BossPic } from '../components/BossPic';
 import { RichText } from '../components/Chips';
-import { CloutCount } from '../components/CountUp';
+import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/CloutSpot';
 import { FEED_ICON, FeedSheet } from '../components/DeckCards';
 import { Brain, Clout } from '../components/Icons';
 import { Pic } from '../components/Pic';
-import { GIRL_ART, PICS } from '../components/postArt.generated';
+import { randomPic } from '../components/randomPic';
 import { S, sticker, StickerButton } from '../components/Sticker';
 import { BOSS_COLOR } from '../components/Tip';
 import { bossText } from '../game/bosses';
-import { feedPic } from '../game/characters';
 import { ctxFromSave, nightTarget } from '../game/engine';
-import { giftGirl, giftSelfie } from '../game/giftShop';
-import { shownPic } from '../game/postArt';
 import { BOSS_MAP, bossFor, describeBuff, NIGHTS_PER_ROUND, roundOf, SkipReward, skipRewardFor } from '../game/run';
 import { SaveData } from '../game/types';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the page scrolls in first, then last night's stamp comes down */
 const STAMP_WAIT = 480;
-
-/** That night's picture: one of its girl's (or her boy's, as your feed setting says) */
-export function roundPic(save: Pick<SaveData, 'seed' | 'day' | 'feed'>): number | undefined {
-  const girl = giftGirl(save).id;
-  const i = giftSelfie(save, GIRL_ART[girl]?.length ?? 0);
-  return i < 0 ? undefined : PICS[shownPic(feedPic(`${girl}-${i + 1}`, save.feed))];
-}
 
 /** What a skip pays, short: +4 👑, or what you get the next night */
 function SkipPay({ reward }: { reward: SkipReward }) {
@@ -111,14 +101,16 @@ export function RoundScreen({ save, onPlay, onSkip }: { save: SaveData; onPlay: 
   // (the stamp of a night you skip here comes down at once)
   const [came] = useState(save.day);
   const start = (roundOf(save.day) - 1) * NIGHTS_PER_ROUND + 1;
-  const pic = roundPic(save);
   return (
     <View style={styles.root} testID="round-screen">
-      {pic !== undefined && <Pic source={pic} style={styles.pic} testID="round-pic" />}
+      <Pic source={randomPic(save, 'round')} style={styles.pic} testID="round-pic" />
+      <LinearGradient colors={['rgba(19,11,42,0.75)', 'rgba(19,11,42,0)']} style={styles.topShade} pointerEvents="none" />
       <LinearGradient colors={['rgba(19,11,42,0)', 'rgba(19,11,42,0.8)', S.night[2]]} locations={[0, 0.45, 1]} style={[styles.fade, { height: H * 0.75 }]} pointerEvents="none" />
-      <View style={[styles.clout, { top: insets.top + 12 }]}>
-        <Clout size={18} />
-        <CloutCount value={save.clout} color={S.gold} style={styles.cloutText} testID="round-clout" />
+      <View style={[styles.top, { top: statusTop(insets.top) }]}>
+        <StatusRow topInset={insets.top}>
+          <View />
+          <CloutSpot value={save.clout} />
+        </StatusRow>
       </View>
 
       <View style={[styles.body, { paddingBottom: insets.bottom + 14 }]}>
@@ -150,8 +142,8 @@ const styles = StyleSheet.create({
   // (a little up: the targets are over its lower half)
   pic: { position: 'absolute', top: '-10%', left: 0, width: '100%', height: '100%' },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  clout: { ...sticker, position: 'absolute', right: 18, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: S.box, borderRadius: 15, paddingHorizontal: 12, paddingVertical: 4 },
-  cloutText: { color: S.gold, fontFamily: FONT.heavy, fontSize: 18, fontVariant: ['tabular-nums'] },
+  topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
+  top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
   body: { flex: 1, justifyContent: 'flex-end', gap: 13, paddingHorizontal: 18 },
 
   buffs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

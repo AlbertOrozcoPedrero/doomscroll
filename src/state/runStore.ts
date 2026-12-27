@@ -27,8 +27,10 @@ import { NightResult, SaveData, ShopStage } from '../game/types';
 export type Screen =
   /** `events`: open the Events screen on this event (coming back from a practice night) */
   | { name: 'menu'; events?: string }
-  /** the shop. `result`: right after the batch that ended so */
-  | { name: 'home'; result?: NightResult }
+  /** the shop */
+  | { name: 'home' }
+  /** right after a batch you beat: what it paid, then the shop */
+  | { name: 'payout'; result: NightResult }
   /** after the shop: the round's three targets, Skip */
   | { name: 'round' }
   /** a batch of posts. `intro` false: straight on from there, without picking the phone up */
@@ -65,7 +67,7 @@ export interface RunState {
   abandon(): void;
   /** Skip tonight for its reward: no posts, no shop */
   skipNight(): void;
-  /** The night is over: bank it and go to the shop (or the summary when the run is over) */
+  /** The night is over: bank it and go to what it paid, then the shop (or the summary when the run is over) */
   bankNight(result: NightResult): void;
 
   // shop
@@ -169,8 +171,8 @@ export const useRunStore = create<RunState>()((set, get) => {
       // Bank the night immediately so quitting afterwards loses nothing.
       const next = applyResult(cur, result);
       const ended = next.runOver || next.runWon;
-      // Straight to the shop. Game over / won have their summary.
-      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home', result } });
+      // On to what it paid. Game over / won have their summary.
+      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'payout', result } });
     },
 
     buyOffer: (id) => edit((s) => buyOffer(s, id)),

@@ -1,10 +1,10 @@
 // The core loop, once, on a fresh install: menu → settings (Test mode: free shop) → new run → the feed (like, swipe,
-// look around, options) → like and scroll until the target is beaten → the shop is the next post, and
+// look around, options) → like and scroll until the target is beaten → what it paid is the next post, then the shop, and
 // can't be scrolled past → Continue → the round's three targets (skip one) → the next posts.
 const { phone, cleanEnd, sel, finger } = require('../lib');
 
 module.exports = {
-  name: 'core loop: new run → posts → shop → targets → posts, one feed',
+  name: 'core loop: new run → posts → payout → shop → targets → posts, one feed',
   async run({ browser, url, check }) {
     const p = await phone(browser, url, { easy: true }); // (it likes without choosing: the real goal is sometimes missed)
     const { page } = p;
@@ -74,24 +74,36 @@ module.exports = {
     check('the hand\'s strip shows on the post', await p.has('hand-tracker'));
     // scroll (liking on the way) until the night ends by itself; a hand scores on the way
     let handSeen = false;
-    for (let i = 0; i < 300 && !(await p.has('to-the-shop')) && !(await p.has('game-over')); i++) {
+    for (let i = 0; i < 300 && !(await p.has('to-the-payout')) && !(await p.has('game-over')); i++) {
       if (i % 2 === 0) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(100);
       if (!handSeen && (await p.has('hand-score'))) handSeen = true;
     }
-    // (the shop waits for the hand that beat it to play)
-    if (!(await p.has('game-over'))) await p.waitFor('to-the-shop', 15000).catch(() => {});
-    check('the target is beaten: no falling asleep, the shop waits below', (await p.has('to-the-shop')) && !(await p.has('wake-button')));
+    // (it waits for the hand that beat it to play)
+    if (!(await p.has('game-over'))) await p.waitFor('to-the-payout', 15000).catch(() => {});
+    check('the target is beaten: no falling asleep, what it paid waits below', (await p.has('to-the-payout')) && !(await p.has('wake-button')));
     check('hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
+    // your clout is in the same place on every screen of the run
+    const spot = async (id) => { const b = await page.locator(sel(id)).last().boundingBox(); return b && `${Math.round(b.x + b.width)},${Math.round(b.y + b.height / 2)}`; };
+    const spots = [];
     // a finger scrolls to it, as to any post
     const f = finger(p);
     await f.down(200, 600);
     await f.move(200, 250);
     await f.up();
     await p.gone('page-leaving');
-    check('the shop is the next post', await p.has('friend-shop'));
-    check('it says what the posts paid', await p.has('note-pay'));
+    check('what the posts paid is the next post', (await p.has('payout-total')) && !(await p.has('friend-shop')));
+    spots.push(await spot('balance'));
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(400);
+    check('only Collect goes on', await p.has('payout'));
+    const held = Number((await p.text('balance')).trim());
+    await p.tap('collect');
+    await p.gone('payout');
+    await p.gone('page-leaving');
+    check('Collect: it is yours, and the shop comes', (await p.has('friend-shop')) && Number((await p.text('balance')).trim()) > held);
+    spots.push(await spot('balance'));
     const top = async () => (await page.locator(sel('friend-shop')).boundingBox())?.y;
     const y0 = await top();
     await page.keyboard.press('ArrowDown');
@@ -108,11 +120,15 @@ module.exports = {
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(400);
     check('only its button goes on', await p.has('round-screen'));
+    spots.push(await spot('balance'));
     await p.tap('skip-night');
     await p.waitFor('round-stamp-2');
     check('Skip: on to the boss, which can\'t be skipped', !(await p.has('skip-night')) && JSON.parse(await p.stored()).day === 3);
     await p.tap('play-night');
     await p.gone('round-screen');
+    await p.gone('page-leaving');
+    spots.push(await spot('hud-clout'));
+    check('your clout never moves', new Set(spots).size === 1 && !!spots[0]);
     check('Start scrolling: straight into the next posts, no phone to pick up', (await p.has('feed')) && !(await p.has('stage-skip')));
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(400);

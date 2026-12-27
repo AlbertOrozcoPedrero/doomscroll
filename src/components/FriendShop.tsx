@@ -9,7 +9,7 @@
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
- *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, then Continue, full width, with the boss's face if it's next (with balance
+ *  - footer: Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere (with balance
  *    `gift.on`: a new message from the girl of the day, on to the Gift, her chat, and from there to the night)
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
@@ -31,7 +31,7 @@ import { ctxFromSave } from '../game/engine';
 import { BossPic } from './BossPic';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
 import { BossId, Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
-import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useCloutPlace, useFx } from '../state/fx';
+import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useFx } from '../state/fx';
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
 import { Clout } from './Icons';
@@ -40,7 +40,7 @@ import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { BOSS_COLOR, BossTip, ItemTip } from './Tip';
 import { Face } from './GirlFace';
-import { CloutCount } from './CountUp';
+import { CloutSpot, EARS_TOP, hasEars, STATUS_H, StatusRow, statusTop } from './CloutSpot';
 import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { Burnable } from './Burnable';
@@ -281,12 +281,21 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   const objects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
+  const ears = hasEars(insets.top);
+  const labels = (
+    <View style={styles.barLabels}>
+      <Text style={styles.label}>Following {save.friends.filter((id) => FRIEND_MAP[id]).length}/{b.friends.slots}</Text>
+      <Text style={styles.label}>Objects {objects.length}/{b.objects.slots}</Text>
+    </View>
+  );
   return (
-    <View style={[styles.barWrap, { paddingTop: insets.top + 12 }]} testID="friend-shop-bar">
-      <View style={styles.barLabels}>
-        <Text style={styles.label}>Following {save.friends.filter((id) => FRIEND_MAP[id]).length}/{b.friends.slots}</Text>
-        <Text style={styles.label}>Objects {objects.length}/{b.objects.slots}</Text>
-      </View>
+    <View style={[styles.barWrap, { paddingTop: statusTop(insets.top) }]} testID="friend-shop-bar">
+      {/* your clout, top right as on every screen; beside it how full your bar is (beside a notch there's no room: under it) */}
+      <StatusRow topInset={insets.top} style={styles.status}>
+        {ears ? <View /> : labels}
+        <CloutSpot value={save.clout} />
+      </StatusRow>
+      {ears && <View style={{ marginTop: Math.max(0, insets.top - EARS_TOP - STATUS_H), marginBottom: 7 }}>{labels}</View>}
       <LoadoutBar
         friends={save.friends}
         grown={save.grown}
@@ -430,7 +439,6 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       onPanResponderTerminate: back,
     });
   }, [pull]);
-  const cloutRef = useCloutPlace();
   const girl = giftGirl(save);
   const unread = giftUnread(save);
 
@@ -510,18 +518,11 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
       </Popover>
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
-        {/* your clout, next to Refresh (what it spends) */}
-        <View style={styles.footRow}>
-          <View style={styles.clout} ref={cloutRef} collapsable={false}>
-            <Clout size={18} />
-            <CloutCount value={save.clout} color={C.gold} style={styles.cloutText} testID="balance" />
-          </View>
-          <StickerButton kind="dark" size="s" onPress={refresh} disabled={!canNewSet} style={{ flex: 1 }} testID="new-set" accessibilityLabel="Refresh">
-            <Text style={styles.footText}>↻ Refresh</Text>
-            <Clout size={15} />
-            <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
-          </StickerButton>
-        </View>
+        <StickerButton kind="dark" size="s" onPress={refresh} disabled={!canNewSet} testID="new-set" accessibilityLabel="Refresh">
+          <Text style={styles.footText}>↻ Refresh</Text>
+          <Clout size={15} />
+          <Text style={styles.footText}>{setCost === 0 ? 'free' : setCost}</Text>
+        </StickerButton>
         {b.gift.on ? (
           // on to the gift: a message from her (the girl of the day), unread until you answer
           <StickerButton onPress={onNext} testID="to-shop" accessibilityLabel={`New message from ${girl.name}`}>
@@ -563,11 +564,9 @@ const styles = StyleSheet.create({
   tabTextOn: { color: '#fff' },
 
 
-  clout: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: S.box, borderRadius: 15, paddingHorizontal: 14 },
-  cloutText: { color: C.gold, fontFamily: FONT.heavy, fontSize: 18, fontVariant: ['tabular-nums'] },
-
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, zIndex: 10 },
-  barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 7 },
+  status: { marginHorizontal: 2, marginBottom: 8 },
+  barLabels: { flexDirection: 'row', gap: 14 },
   label: { color: C.dim, fontFamily: FONT.heavy, fontSize: 12 },
 
   section: { alignSelf: 'flex-start', paddingHorizontal: 18, paddingTop: 7, paddingBottom: 4 },
@@ -605,9 +604,8 @@ const styles = StyleSheet.create({
   packCount: { color: '#fff', fontFamily: FONT.black, fontSize: 24, lineHeight: 26, textShadowColor: INK, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   packLine: { color: '#fff', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15, marginBottom: 6 },
 
-  // your clout and Refresh, then on to the gift full width at the very bottom 
+  // Refresh, then on to the gift full width at the very bottom 
   foot: { gap: 12, paddingHorizontal: 18, paddingTop: 8 },
-  footRow: { flexDirection: 'row', gap: 14 },
   bossPic: { width: STORE_PIC, height: STORE_PIC, borderRadius: STORE_PIC / 2, borderWidth: 3, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   // (flat, as tall as the others' button: there's nothing to press)
   bossTag: { alignSelf: 'stretch', height: 32, marginBottom: 2, borderRadius: 11, backgroundColor: 'rgba(16,8,34,0.55)', alignItems: 'center', justifyContent: 'center' },
