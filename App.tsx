@@ -77,7 +77,8 @@ function Game() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      {/* (a run has the whole screen: your clout is where the phone shows its battery) */}
+      <StatusBar style="light" hidden={screen.name !== 'menu'} />
       <PopoverLayer style={styles.root}>
         <ScreenWipe at={screen} seamless={scrollsOn}>
         {(screen) => (

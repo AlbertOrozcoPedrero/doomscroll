@@ -1,6 +1,6 @@
 /**
  * Your clout, the same on every screen of a run: top right, level with the night's dopamine (Hud). The posts, what they
- * paid, the shop and its packs, the three targets. While the feed scrolls from one to the next, each page's own goes away
+ * paid, the shop and its packs, the three targets. Always the same chip. While the feed scrolls from one to the next, each page's own goes away
  * and FeedScreen's stays where it is (`CloutStill`), so it never moves.
  */
 import { createContext, ReactNode, useContext } from 'react';
@@ -8,7 +8,9 @@ import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { useCloutPlace } from '../state/fx';
 import { colors } from '../theme';
 import { CloutCount } from './CountUp';
+import { FONT } from './AnimeText';
 import { Clout } from './Icons';
+import { S, stickerSm } from './Sticker';
 
 /**
  * The device status bar is hidden, so on notch / Dynamic Island iPhones this row sits up in the "ears" beside the cutout
@@ -64,12 +66,11 @@ export function StillClout({ topInset, value, gained }: { topInset: number; valu
   );
 }
 
-// (over any picture)
-const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } };
 const styles = StyleSheet.create({
   status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: STATUS_H },
   still: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  clout: { color: colors.gold, fontWeight: '900', fontSize: 16, fontVariant: ['tabular-nums'], ...shadow },
-  gain: { color: colors.gold, fontWeight: '800', fontSize: 13, ...shadow },
+  // the chip (its numbers have no line height of their own: this font's digits are in the middle of its natural line)
+  row: { ...stickerSm, flexDirection: 'row', alignItems: 'center', gap: 5, height: STATUS_H, borderRadius: STATUS_H / 2, paddingHorizontal: 9, backgroundColor: S.box },
+  clout: { color: colors.gold, fontFamily: FONT.heavy, fontSize: 16, includeFontPadding: false, fontVariant: ['tabular-nums'] },
+  gain: { color: colors.gold, fontFamily: FONT.heavy, fontSize: 13, includeFontPadding: false },
 });
