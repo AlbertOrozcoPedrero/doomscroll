@@ -65,7 +65,7 @@ module.exports = {
     // what it shows, step by step: the numbers that fly in, the score, the total
     const read = () => page.evaluate(() => {
       const first = (id) => document.querySelector(`[data-testid="${id}"]`)?.innerText.trim().split('\n')[0].trim();
-      return { on: !!document.querySelector('[data-testid="hand-score-layer"]'), num: first('hand-score-num'), chips: first('hand-score-chips-now'), mult: first('hand-score-mult'), total: first('hand-score-total'), line: first('hand-score-line'), who: document.querySelector('[data-testid^="hand-score-chibi-"]')?.getAttribute('data-testid'), earned: first('hud-earned') };
+      return { on: !!document.querySelector('[data-testid="hand-score-layer"]'), num: first('hand-score-num'), chips: first('hand-score-chips-now'), mult: first('hand-score-mult'), total: first('hand-score-total'), who: document.querySelector('[data-testid^="hand-score-chibi-"]')?.getAttribute('data-testid'), earned: first('hud-earned') };
     });
     let seen = await read();
     let friendNums = 0;
@@ -84,7 +84,6 @@ module.exports = {
       if (seen.earned !== '0') early = true;
       await once('score-number', seen.num);
       await once('score-total', seen.total);
-      await once('score-line', seen.line);
       await page.clock.runFor(50);
       seen = await read();
     }

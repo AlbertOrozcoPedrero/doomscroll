@@ -116,7 +116,7 @@ it('speeds up as the combo grows; a finger held is flat and slow, letting go car
   expect(gaps[16]).toBeLessThan(gaps[10]);
 });
 
-it('the hand\'s girl is there from the start, and changes as the count gets to half the target and to all of it; her line shows at the total', async () => {
+it('the hand\'s girl is there from the start, and changes as the count gets to half the target and to all of it', async () => {
   const onLand = jest.fn();
   const viral: CardStep = { to: 'mult', op: 'x', value: 2, delta: 1, by: { kind: 'layer', part: { layer: 'rarity', id: 'viral' } } };
   const h: HandScore = { ...hand, id: 'none', cards: [[seen(6), viral], [seen(7)]], postLayers: [{ rarity: 'viral' }, {}], points: 13, mult: 2, total: 26, extra: 26 };
@@ -126,16 +126,14 @@ it('the hand\'s girl is there from the start, and changes as the count gets to h
   };
   await until(() => !!screen.queryByTestId('hand-score-speaker'));
   expect(screen.getByTestId('hand-score-chibi-freya-hello')).toBeTruthy();
-  expect(screen.queryByTestId('hand-score-line')).toBeNull();
   // still counting: she cheers already
   await until(() => !!screen.queryByTestId('hand-score-chibi-freya-win'));
   expect(screen.getByTestId('hand-score-chibi-freya-win')).toBeTruthy();
   expect(screen.queryByTestId('hand-score-total')).toBeNull();
-  await until(() => !!screen.queryByTestId('hand-score-line'));
+  await until(() => !!screen.queryByTestId('hand-score-total'));
   expect(screen.getByTestId('hand-score-mult')).toHaveTextContent(/^2$/);
   expect(screen.getByTestId('hand-score-total')).toHaveTextContent(/^26$/);
   expect(screen.getByTestId('hand-score-chibi-freya-jackpot')).toBeTruthy();
-  expect(screen.getByTestId('hand-score-line')).toHaveTextContent('jackpot! muscles never lie');
   expect(onLand).not.toHaveBeenCalled();
   await until(() => onLand.mock.calls.length > 0);
   expect(onLand).toHaveBeenCalledTimes(1);

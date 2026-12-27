@@ -12,9 +12,7 @@ import type { Buzz } from '../game/types';
 import type { HapticKind } from '../state/nightStore';
 import { ArtOf } from './HandTracker';
 import { ClickbaitIntro } from './ClickbaitIntro';
-import { BOY_LINES } from '../game/characters';
 import { CHIBI } from './characterArt.generated';
-import { GIRL_VOICES } from '../game/girlVoices';
 import { type VoiceCue } from '../game/voiceCues';
 import type { ChibiMood } from './characterArt.generated';
 import { StripMoment } from './HandScoreStrips';
@@ -54,17 +52,13 @@ export function useSlowHold() {
   return { onPressIn: () => holdScoring(true), onPressOut: () => holdScoring(false) };
 }
 
-/** how long her line shows: enough to read it */
-export const readMs = (en: string) => Math.min(4500, 1400 + en.length * 45);
-
-/** The hand's girl while it scores: her sticker, and her line in English (none while she's idle, or for a boy without one) */
-export type Speaker = { girl: string; mood: ChibiMood; en?: string };
+/** The hand's girl while it scores: her sticker */
+export type Speaker = { girl: string; mood: ChibiMood };
 const MOOD: Partial<Record<VoiceCue['slot'], ChibiMood>> = { idle: 'hello', win: 'win', jackpot: 'jackpot' };
 export function speakerOf(cue: VoiceCue | null | undefined): Speaker | null {
   const mood = cue && MOOD[cue.slot];
   if (!cue || !mood || !CHIBI[cue.girl]?.[mood]) return null;
-  const en = cue.slot === 'idle' ? undefined : GIRL_VOICES[cue.girl as keyof typeof GIRL_VOICES]?.lines[cue.slot].en ?? BOY_LINES[cue.girl]?.[mood as 'win' | 'jackpot'];
-  return { girl: cue.girl, mood, en };
+  return { girl: cue.girl, mood };
 }
 
 /** a strip of the screen (y, in the layer) left out of Clickbait's dim: your bar */

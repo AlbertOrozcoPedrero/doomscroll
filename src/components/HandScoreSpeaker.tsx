@@ -1,6 +1,6 @@
 /**
  * The scoring hand's girl (HandScoreLayer speakerOf): her sticker peeks out from behind the posts while the hand counts. It
- * pops as it changes (half the target, all of it), her words in a burst next to her.
+ * pops as it changes (half the target, all of it).
  */
 import { useEffect, useMemo } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
@@ -8,7 +8,6 @@ import { ChibiShadow } from './Character';
 import { CHIBI } from './characterArt.generated';
 import type { Speaker } from './HandScoreLayer';
 import { Pic } from './Pic';
-import { SpeechBubble } from './SpeechBubble';
 
 /** how much of her is behind the posts */
 const HIDDEN = 0.22;
@@ -31,17 +30,6 @@ export function SpeakerSticker({ sp, floor, room }: { sp: Speaker; floor: number
       </Animated.View>
     </View>
   );
-}
-
-/** Her words, next to her, over the posts' top edge */
-export function SpeakerWords({ sp, floor, room, screenW }: { sp: Speaker; floor: number; room: number; screenW: number }) {
-  const v = useMemo(() => new Animated.Value(0), [sp.girl, sp.mood]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    Animated.spring(v, { toValue: 1, friction: 5, tension: 140, useNativeDriver: false }).start();
-  }, [v]);
-  if (!sp.en) return null;
-  const left = 8 + Math.round(room);
-  return <SpeechBubble text={sp.en} shout={sp.mood === 'jackpot'} v={v} left={left} bottom={floor - 74} maxWidth={screenW - left - 8} testID="hand-score-line" />;
 }
 
 const s = StyleSheet.create({

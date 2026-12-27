@@ -27,8 +27,8 @@ import { Brain, TypeIcon } from './Icons';
 import { Pic } from './Pic';
 import { FilterLayer, FRAME, LayerIcons, RarityIcon } from './PostLook';
 import { LinearGradient } from 'expo-linear-gradient';
-import { holdFactor, MomentProps, Point, RANK_COLOR, readMs, Speaker, speakerOf, useScoringSpeed, useSlowHold } from './HandScoreLayer';
-import { SpeakerSticker, SpeakerWords } from './HandScoreSpeaker';
+import { holdFactor, MomentProps, Point, RANK_COLOR, Speaker, speakerOf, useScoringSpeed, useSlowHold } from './HandScoreLayer';
+import { SpeakerSticker } from './HandScoreSpeaker';
 
 const T = { enter: 1100, stagger: 200, stamp: 900, settle: 850, look: 500, open: 800, pop: 760, read: 340, fly: 680, landed: 260, gap: 1000, crash: 850, total: 1300, hold: 2000, leave: 1500 };
 /** a big combo speeds up: it starts at its own pace, each number landed adds this much, up to a top speed */
@@ -153,12 +153,11 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
   const [firing, setFiring] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const [speaker, setSpeaker] = useState<Speaker | null>(null);
-  const cue = useRef({ mood: '', at: 0, en: undefined as string | undefined }).current;
+  const cue = useRef({ mood: '' }).current;
 
   useEffect(() => {
     let alive = true;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const after = (ms: number) => new Promise<void>((r) => timers.push(setTimeout(r, ms)));
     // The scene's own clock: every frame it moves on by the speed right now, so a finger down (or up) is felt at once,
     // by what's already moving too. `quick`: what the combo has earned so far (it keeps counting under a finger)
     let quick = 1;
@@ -221,7 +220,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
     const react = (total: number) => {
       const sp = speakerOf(speech?.(hand, total));
       if (!sp || sp.mood === cue.mood) return;
-      Object.assign(cue, { mood: sp.mood, en: sp.en });
+      cue.mood = sp.mood;
       setSpeaker(sp);
     };
     let c = hand.chips;
@@ -345,15 +344,11 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       // (skipped up to here: from now on it plays)
       if (skip) skip.current = false;
       react(hand.total);
-      cue.at = Date.now();
       onHaptic('heavy');
       setDone(true);
       onTotal?.();
       await play([anim(v.total, 1, T.total, Easing.out(Easing.quad))]);
       await wait(T.hold);
-      if (!alive) return;
-      // (time to read what she says, if she still needs it)
-      if (cue.en) await after(readMs(cue.en) - (Date.now() - cue.at));
       if (!alive) return;
       // 5. everything goes: the total to the counter, the posts down, the friends into the bar
       await play([anim(v.leave, 1, T.leave, Easing.in(Easing.cubic)), anim(v.grey, 0, T.leave), ...move(cardP, cardStrip(null, H + 20), T.leave * 0.75, Easing.in(Easing.quad), T.stagger * 0.4), ...move(friendP, inBar(), T.leave)]);
@@ -533,12 +528,6 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
             <View style={[s.num, { backgroundColor: num.to === 'chips' ? BLUE : RED }]}>
               <Text style={s.numText} numberOfLines={1}>{num.text}</Text>
             </View>
-          </Animated.View>
-        )}
-        {/* (what she says waits for the total: it would cover the count) */}
-        {speaker && done && (
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: gone }]}>
-            <SpeakerWords sp={speaker} floor={H - L.cardTop} room={L.girlRoom} screenW={W} />
           </Animated.View>
         )}
       </View>
