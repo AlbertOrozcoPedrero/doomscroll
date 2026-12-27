@@ -74,24 +74,20 @@ module.exports = {
     check('the hand\'s strip shows on the post', await p.has('hand-tracker'));
     // scroll (liking on the way) until the night ends by itself; a hand scores on the way
     let handSeen = false;
-    for (let i = 0; i < 300 && !(await p.has('to-the-payout')) && !(await p.has('game-over')); i++) {
+    for (let i = 0; i < 300 && !(await p.has('payout')) && !(await p.has('game-over')); i++) {
       if (i % 2 === 0) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(100);
       if (!handSeen && (await p.has('hand-score'))) handSeen = true;
     }
     // (it waits for the hand that beat it to play)
-    if (!(await p.has('game-over'))) await p.waitFor('to-the-payout', 15000).catch(() => {});
-    check('the target is beaten: no falling asleep, what it paid waits below', (await p.has('to-the-payout')) && !(await p.has('wake-button')));
+    if (!(await p.has('game-over'))) await p.waitFor('payout', 15000).catch(() => {});
+    check('the target is beaten: no falling asleep, on to what it paid by itself', (await p.has('payout')) && !(await p.has('wake-button')));
     check('hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
     // your clout is in the same place on every screen of the run
     const spot = async (id) => { const b = await page.locator(sel(id)).last().boundingBox(); return b && `${Math.round(b.x + b.width)},${Math.round(b.y + b.height / 2)}`; };
     const spots = [];
-    // a finger scrolls to it, as to any post
     const f = finger(p);
-    await f.down(200, 600);
-    await f.move(200, 250);
-    await f.up();
     await p.gone('page-leaving');
     check('what the posts paid is the next post', (await p.has('payout-total')) && !(await p.has('friend-shop')));
     spots.push(await spot('balance'));

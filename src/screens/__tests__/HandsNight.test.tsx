@@ -264,14 +264,58 @@ describe('saves and skips on screen', () => {
 describe('a like scrolls on by itself', () => {
   const tapLike = () => act(async () => void fireEvent.press(screen.getAllByTestId('like-button').slice(-1)[0]));
 
-  it('off for now: the post you liked stays until you scroll', async () => {
+  it('after a moment, once', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
     await see(store, 'pets');
     const { index } = store.getState().night;
+    await tick(2000);
+    expect(store.getState().night.index).toBe(index);
     await tapLike();
-    await tick(4000);
+    expect(store.getState().night.index).toBe(index);
+    await tick(2500);
+    expect(store.getState().night.index).toBe(index + 1);
+  });
+
+  it('the like that fills the hand: only once it has scored', async () => {
+    const save = makeSave();
+    const store = fresh(save);
+    await show(save, store);
+    await likeAll(store, ['pets', 'pets', 'pets', 'food']);
+    await see(store, 'food');
+    const { index } = store.getState().night;
+    await tapLike();
+    await tick(1000);
+    expect(screen.getByTestId('hand-score-layer')).toBeTruthy();
+    expect(store.getState().night.index).toBe(index);
+    for (let t = 0; t < 60 && screen.queryByTestId('hand-score-layer'); t++) await tick(400);
+    expect(screen.queryByTestId('hand-score-layer')).toBeNull();
+    await tick(1500);
+    expect(store.getState().night.index).toBe(index + 1);
+  });
+
+  it('the hand that beats the target: it scores, your character says well done, and the night is handed on by itself', async () => {
+    const save = makeSave();
+    const store = fresh(save);
+    const onFinish = jest.fn();
+    useRunStore.setState({ save, screen: { name: 'night', key: 1 } });
+    await render(<NightScreen save={save} store={store} onFinish={onFinish} onExit={jest.fn()} />);
+    await tick(100);
+    await act(async () => store.setState({ night: { ...store.getState().night, target: 50 } }));
+    await likeAll(store, ['pets', 'pets', 'pets', 'food']);
+    await see(store, 'food');
+    const { index } = store.getState().night;
+    await tapLike();
+    await tick(1000);
+    expect(store.getState().phase).toBe('beaten');
+    expect(screen.queryByTestId('well-done')).toBeNull();
+    for (let t = 0; t < 400 && screen.queryByTestId('hand-score-layer'); t++) await tick(40);
+    expect(screen.getByTestId('well-done')).toHaveTextContent('Well done!');
+    expect(onFinish).not.toHaveBeenCalled();
+    await tick(2500);
+    expect(onFinish).toHaveBeenCalledTimes(1);
+    expect(onFinish.mock.calls[0][0].passed).toBe(true);
     expect(store.getState().night.index).toBe(index);
   });
 });

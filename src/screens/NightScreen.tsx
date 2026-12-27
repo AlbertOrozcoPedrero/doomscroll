@@ -21,6 +21,7 @@ import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
 import { barBig, inBar } from '../components/LoadoutBar';
 import { Hud, hudBottom, tonightClout } from '../components/Hud';
+import { WELL_DONE_MS, WellDone } from '../components/WellDone';
 import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import { SavedPosts } from '../components/SavedPosts';
@@ -91,10 +92,8 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 /** a post in flight keeps the info button's place; nothing opens from it */
 /** a post flying into the save button, or out of it: how long, and how wide it is there */
 const FLY_MS = 420;
-/** a like scrolls on by itself: off for now (Albert, 2026-12-27) */
-const LIKE_SCROLLS = false;
 /** how long a post you liked stays before the feed scrolls on */
-const LIKED_MS = 450;
+const LIKED_MS = 150;
 /** friends that pay as you beat the night: one after another */
 const PAY_EACH = 260;
 const FLY_W = 26;
@@ -511,7 +510,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // a like scrolls on by itself: once its heart has shown, and once the hand it filled has scored
   const [liked, setLiked] = useState<number | null>(null);
   useEffect(() => {
-    if (!LIKE_SCROLLS || liked === null) return;
+    if (liked === null) return;
     if (night.ended || night.index !== liked) return setLiked(null);
     if (phase !== 'playing' || overlay || handQ.length) return;
     let t = setTimeout(function go() {
@@ -701,10 +700,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const cloutToPlay = [...handQ, ...(night.hands ?? []).slice(handsSeen.current ?? Infinity)].reduce((a, h) => a + (h.clout ?? 0), 0) - paidOfHead.current.n;
   const sealsIn = (n: number) => Math.max(0, n - sealsBefore);
   const cloutShown = save.clout - (sealsIn(night.sealBank ?? 0) - sealsIn((night.sealBank ?? 0) - sealsAway - cloutToPlay));
-  // the target is beaten: once its hand has landed, your friends that pay do, then the shop is the next post
+  // the target is beaten: once its hand has landed, your friends that pay do, while your character says well done; then the feed moves on to what it paid
+  const [wellDone, setWellDone] = useState(false);
   useEffect(() => {
     if (phase !== 'beaten' || handsPending || handedOff.current) return;
     handedOff.current = true;
+    setWellDone(true);
     const pays = nightPays(ctx, night);
     const timers = pays.map((p, i) =>
       setTimeout(() => {
@@ -714,7 +715,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         payIn(p.clout, at >= 0 ? barSpot('friend', at) : null);
       }, i * PAY_EACH),
     );
-    timers.push(setTimeout(() => finishRef.current(A().finish()), pays.length ? pays.length * PAY_EACH + PAID_MS : 0));
+    timers.push(setTimeout(() => finishRef.current(A().finish()), Math.max(WELL_DONE_MS, pays.length ? pays.length * PAY_EACH + PAID_MS : 0)));
     return () => timers.forEach(clearTimeout);
   }, [phase, handsPending]); // eslint-disable-line react-hooks/exhaustive-deps
   // (a friend that grows shows it once its hand has played)
@@ -901,6 +902,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         }}
         onNext={() => setHandQ((q) => q.slice(1))}
       />
+      {wellDone && <WellDone id={characterOf(save).id} />}
       {/* practice night: say so (and which event is coming) until it starts */}
       {practice && !event && !night.locEvent?.result && phase === 'playing' && overlay !== 'look' && (
         <View pointerEvents="none" style={[styles.practicePill, { top: topOffset + 6 }]} testID="practice-pill">

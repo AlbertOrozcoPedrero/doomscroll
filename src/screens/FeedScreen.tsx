@@ -3,14 +3,14 @@
  * what it paid as the next post (PayoutScreen), the shop (HomeScreen), the round's three targets (RoundScreen), then the next batch, and so on: pages one
  * under the other, scrolled like posts.
  *
- *   batch → payout                  you scroll to it, as to any post
+ *   batch → payout                  by itself, once your character has said well done (NightScreen)
  *   payout → shop → round → batch   only their button at the bottom goes on (and scrolls): they can't be scrolled past
  *
  * The page you leave stays as it was (its own copy of the run) until it's off the screen. The pages move by their `top`,
  * not by a transform: what's on them is always measured where it's seen. Your clout stays put over them (CloutSpot).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { preloadNextNight, preloadPics } from '../components/Pic';
 import { randomPic } from '../components/randomPic';
@@ -47,6 +47,7 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   if (list !== pages) setPages(list);
   const page = list[list.length - 1];
   const moving = list.length > 1;
+  const toPay = moving && page.at.name === 'payout';
 
   const topOf = (slot: number) => {
     const key = slot * 100000 + H;
@@ -71,51 +72,13 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     Animated.timing(y, { toValue: -page.slot * H, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(there);
   }, [page.slot, H, y]);
 
-  // from a button: the next page scrolls in by itself
-  const byItself = moving && page.at.name !== 'payout';
+  // the next page scrolls in by itself
   useEffect(() => {
-    if (!byItself) return;
+    if (!moving) return;
     if (!ANIMATE) return goOn();
     const t = setTimeout(goOn, DRAW_MS);
     return () => clearTimeout(t);
-  }, [byItself, goOn]);
-
-  // the batch is beaten: the next thing you scroll to is what it paid
-  const toPay = moving && page.at.name === 'payout';
-  // (a finger still down once the page is there has nothing left to move)
-  const waits = useRef(toPay);
-  waits.current = toPay;
-  const pan = useMemo(() => {
-    const mine = () => waits.current && !going.current;
-    const back = () => {
-      if (mine()) Animated.spring(y, { toValue: -(page.slot - 1) * H, friction: 7, useNativeDriver: false }).start();
-    };
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderMove: (_, g) => {
-        if (mine()) y.setValue(-(page.slot - 1) * H + Math.min(0, g.dy));
-      },
-      onPanResponderRelease: (_, g) => {
-        if (waits.current && (g.dy < -H * 0.14 || g.vy < -0.6)) goOn();
-        else back();
-      },
-      onPanResponderTerminate: back,
-    });
-  }, [page.slot, H, y, goOn]);
-  // (web: the keys and the wheel)
-  useEffect(() => {
-    if (!toPay || Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const onKey = (e: KeyboardEvent) => (e.key === 'ArrowDown' || e.key === ' ') && goOn();
-    const onWheel = (e: WheelEvent) => e.deltaY > 20 && goOn();
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('wheel', onWheel);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('wheel', onWheel);
-    };
-  }, [toPay, goOn]);
+  }, [moving, goOn]);
 
   // the next pictures are decided by now: load them while you play or shop
   useEffect(() => {
@@ -155,7 +118,6 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
       })}
       </CloutStill.Provider>
       {moving && <StillClout topInset={insets.top} value={toPay ? beforePay(save) : save.clout} gained={toPay ? shownAtNight(save) : 0} />}
-      {toPay && <View style={StyleSheet.absoluteFill} {...pan.panHandlers} testID="to-the-payout" />}
     </View>
   );
 }
