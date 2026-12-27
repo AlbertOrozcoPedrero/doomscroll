@@ -1,7 +1,7 @@
 /** Your bar (shop and night): friends then objects in one line; tap for what it does, drag to sort, drag down to sell. */
 import { StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { barFit, dragTarget, isZoneDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
+import { barBig, barFit, dragTarget, isZoneDrop, LoadoutBar, MAX_FRIENDS, moved } from '../LoadoutBar';
 import { RARITY } from '../../theme';
 import { useFriendPulse } from '../../state/friendPulse';
 import { dragBy as drag, hold, letGo } from '../../../test/gestures';
@@ -150,4 +150,19 @@ it('a friend firing bumps its pulse (the avatar bounces and glows)', async () =>
   await act(async () => useFriendPulse.getState().fire('pets.seen.4'));
   expect(useFriendPulse.getState().count['pets.seen.4']).toBe(before + 1);
   expect(screen.getByTestId('friend-glow-0')).toBeTruthy();
+});
+
+it('enlarged: as big as fits, friends on one line and objects on the next, only the ones you have', async () => {
+  const usual = barFit(393, 8).size;
+  expect(barBig(393, 0, 0, 8)).toBeNull();
+  for (const [f, o] of [[1, 0], [3, 2], [6, 2], [8, 3]]) {
+    const b = barBig(393, f, o, 8)!;
+    expect(b.size).toBeGreaterThan(usual - 1);
+    expect(Math.max(f, o) * (b.size + b.gap)).toBeLessThanOrEqual(393 - 36);
+    expect(b.extra).toBe(b.height - usual);
+  }
+  await render(<LoadoutBar big friends={['pets.seen.4', 'viral.like.12']} objects={['make.viral']} />);
+  expect(screen.getByTestId('friend-pets.seen.4')).toBeTruthy();
+  expect(screen.getByTestId('object-0')).toBeTruthy();
+  expect(screen.queryAllByTestId(/^(friend|object)-slot-/)).toHaveLength(0);
 });

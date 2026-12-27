@@ -58,11 +58,13 @@ describe('NightScreen interactions', () => {
     expect(screen.getByTestId('boss-effects')).toHaveTextContent(/Repost Police/);
   });
 
-  it('ads: no like button, and no "can\'t be liked" line', async () => {
+  it('ads: the like button is there but off, and no "can\'t be liked" line', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { current: postOf({ id: 'ad', type: 'ads', tags: [], combo: undefined }) });
     await show(save, store);
-    for (const id of ['like-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
+    await fireEvent.press(rail('like-button'));
+    expect(rail('like-button')).toBeDisabled();
+    expect(store.getState().night.posts[store.getState().night.index].liked).toBeFalsy();
     expect(screen.queryByText(/can't be liked/)).toBeNull();
   });
 

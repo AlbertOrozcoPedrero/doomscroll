@@ -19,12 +19,14 @@ import { BOSS_MAP, bossText } from '../game/bosses';
 import { characterOf } from '../game/characters';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
+import { barBig, inBar } from '../components/LoadoutBar';
 import { Hud, hudBottom, tonightClout } from '../components/Hud';
 import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import { SavedPosts } from '../components/SavedPosts';
 import type { ChainPost, HandScore } from '../game/hands';
-import { PostCard, postArt } from '../components/PostCard';
+import { FORESEE_AT, PostRail, PostCard, postArt } from '../components/PostCard';
+import { UpcomingStrip } from '../components/UpcomingStrip';
 import { preloadNight } from '../components/Pic';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
@@ -71,6 +73,9 @@ interface Props {
   store?: NightStore;
 }
 
+/** a swipe this long opens or closes your enlarged bar */
+const BAR_SWIPE = 40;
+
 /** Blank "loading" slot shown in place of the next post while you drag. */
 function NextPlaceholder({ width, height, topOffset }: { width: number; height: number; topOffset: number }) {
   return (
@@ -84,7 +89,6 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 }
 
 /** a post in flight keeps the info button's place; nothing opens from it */
-const noInfo = () => null;
 /** a post flying into the save button, or out of it: how long, and how wide it is there */
 const FLY_MS = 420;
 /** a like scrolls on by itself: off for now (Albert, 2026-12-27) */
@@ -251,6 +255,29 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // (nor while an object flies to be used on this post)
   const canSwipe = () => !A().isPaused() && !busy.current && !inFlight.current && !scoring.current && !useFx.getState().using && !isPagerScrollLocked();
 
+  // ---- your bar enlarged: a swipe down on the post opens it, a swipe up closes it (the feed stays) ----
+  const [barOpen, setBarOpen] = useState(false);
+  const barGrow = useRef(new Animated.Value(0)).current;
+  const bar = inBar(save.friends, save.objects ?? [], ctx.b.friends.slots, ctx.b.objects.slots);
+  const barExtra = barBig(W, bar.myFriends.length, bar.myObjects.length, ctx.b.friends.slots + ctx.b.objects.slots)?.extra ?? 0;
+  const barIsOpen = barOpen && barExtra > 0; // (nothing in it: nothing to enlarge)
+  useEffect(() => {
+    // (from JS: it moves what the screen lays out)
+    Animated.spring(barGrow, { toValue: barIsOpen ? 1 : 0, speed: 16, bounciness: 5, useNativeDriver: false }).start();
+  }, [barIsOpen, barGrow]);
+  const barPush = useMemo(() => barGrow.interpolate({ inputRange: [0, 1], outputRange: [0, barExtra] }), [barGrow, barExtra]);
+  const barNow = useRef({ open: barIsOpen, can: false });
+  barNow.current = { open: barIsOpen, can: barExtra > 0 };
+  /** a swipe this way (up: 1) is the bar's, not the feed's: it opened or closed it */
+  const swipeBar = (up: boolean) => {
+    const { open, can } = barNow.current;
+    if (up ? !open : open || !can) return false;
+    setBarOpen(!up);
+    return true;
+  };
+  /** whose swipe the finger is on, from its first move until it lifts: the feed's, or the bar's ('done': it opened or closed it) */
+  const swipeOf = useRef<'feed' | 'bar' | 'done' | null>(null);
+
   /** the finger is moving the feed */
   const dragging = useRef(false);
   const goNext = useCallback(() => {
@@ -323,22 +350,38 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         },
         onPanResponderMove: (_, g) => {
           if (sideways.current) return;
+          // down opens your bar, and while it's open any swipe is its own; a post that started moving stays the feed's
+          const { open, can } = barNow.current;
+          swipeOf.current ??= open || (can && g.dy > 0) ? 'bar' : 'feed';
+          if (swipeOf.current !== 'feed') {
+            if (swipeOf.current === 'bar' && Math.abs(g.dy) > BAR_SWIPE && swipeBar(g.dy < 0)) swipeOf.current = 'done';
+            return;
+          }
           dragging.current = true;
           // (no scrolls left: it hardly gives)
           scroll.setValue(base() + Math.min(0, g.dy) * (mustStay(A().night) ? 0.12 : 1));
         },
         onPanResponderRelease: (_, g) => {
           dragging.current = false;
+          const whose = swipeOf.current;
+          swipeOf.current = null;
           if (sideways.current) {
             sideways.current = false;
             if (Math.abs(g.dx) > W * 0.18 || Math.abs(g.vx) > 0.5) A().look(g.dx < 0 ? 'left' : 'right');
             return;
           }
-          if (g.dy < -H * 0.14 || g.vy < -0.6) goNext();
+          if (whose === 'bar' || whose === 'done') {
+            // (let go before it counted while it moved: half as far is enough, or a flick)
+            if (whose === 'bar' && (Math.abs(g.dy) > BAR_SWIPE / 2 || Math.abs(g.vy) > 0.6)) swipeBar(g.dy < 0);
+            return;
+          }
+          // (flicked back down: it changed its mind)
+          if (g.vy < -0.6 || (g.dy < -H * 0.14 && g.vy < 0.3)) goNext();
           else Animated.spring(scroll, { toValue: base(), useNativeDriver: true, friction: 7 }).start();
         },
         onPanResponderTerminate: () => {
           sideways.current = dragging.current = false;
+          swipeOf.current = null;
           Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start();
         },
       }),
@@ -350,7 +393,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowDown' || e.key === ' ') goNext();
+      if (e.key === 'ArrowDown' || e.key === ' ') swipeBar(true) || goNext();
+      else if (e.key === 'ArrowUp') canSwipe() && swipeBar(false);
       // web testing: ← / → look around, Esc goes back to the phone
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const dir = e.key === 'ArrowLeft' ? 'left' : 'right';
@@ -366,7 +410,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       const now = Date.now();
       if (e.deltaY > 20 && now - lastWheel > 400) {
         lastWheel = now;
-        goNext();
+        if (!swipeBar(true)) goNext();
+      } else if (e.deltaY < -20 && now - lastWheel > 400) {
+        lastWheel = now;
+        if (canSwipe()) swipeBar(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -488,6 +535,9 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     }),
     [A],
   );
+  // tries to like a post Rage bait locks: the lock shakes
+  const [lockTries, setLockTries] = useState(0);
+  const lockTried = useCallback(() => setLockTries((n) => n + 1), []);
   // the upcoming posts you can foresee (none by default; worked out again whenever the feed rules change)
   const nextPosts = useMemo(
     () => (night.ended ? [] : upcomingPosts(ctx, night)),
@@ -576,7 +626,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // posts start below the HUD: its measured height , never less than the estimate
   const [hudH, setHudH] = useState(0);
   const topOffset = Math.max(hudBottom(insets.top), Math.ceil(hudH));
-  topRef.current = topOffset;
+  topRef.current = topOffset + (barIsOpen ? barExtra : 0);
   const total = projectedTotal(ctx, night);
   // new hands (a night store handed in with hands already scored doesn't replay them)
   useEffect(() => {
@@ -698,7 +748,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     return ok;
   };
 
-  const hand = () => <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} last={lastHand} />;
+  const hand = <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} last={lastHand} />;
   /** `leaving`: just saved, on its way into the save button */
   const card = (p: typeof current, role: 'current' | 'next' | 'leaving') =>
     p && (
@@ -717,23 +767,15 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           <PostCard
             key={p.id}
             post={p}
-            upcoming={role === 'current' ? nextPosts : undefined}
-            activeTile={role === 'current' ? activeTile : undefined}
+            foresee={nextPosts.length > 0}
+            push={barPush}
             width={W}
             height={H}
             topOffset={topOffset}
             bottomInset={insets.bottom}
             counts={counts}
             onLike={postActions.like}
-            onSave={postActions.save}
-            saveAt={saveAt}
-            feedAt={feedAt}
-            saved={role === 'current' && night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
-            handSlot={role === 'current' ? hand : undefined}
-            onOptions={postActions.options}
-            onFeed={postActions.feed}
-            info={() => <PostInfo save={save} card={{ ...p, id: p.card ?? p.id }} post={p} />}
-            feedCount={feedCount}
+            onLocked={lockTried}
             onPlay={p.playable ? () => A().play() : undefined}
           />
           {role === 'current' && reveal && <RevealLayer key={reveal.key} image={reveal.image} mode={reveal.mode} width={W} height={H} duration={900} onDone={() => setReveal((r) => (r?.key === reveal.key ? null : r))} />}
@@ -761,12 +803,43 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           {leaving.current !== null && leaving.current < night.index && card(night.posts[leaving.current], 'leaving')}
           {flight?.kind === 'back' && (
             <Animated.View style={[StyleSheet.absoluteFill, backFly.current!.style, styles.flying]} pointerEvents="none" testID="post-returning">
-              <PostCard post={flight.post} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} onSave={postActions.save} handSlot={hand} onOptions={postActions.options} onFeed={postActions.feed} info={noInfo} feedCount={feedCount} />
+              <PostCard post={flight.post} foresee={nextPosts.length > 0} push={barPush} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} />
             </Animated.View>
           )}
           {burnt && (
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
               <RevealLayer key={burnt.key} image={burnt.image} mode="burn" width={W} height={H} duration={900} onDone={() => setBurnt((b) => (b?.key === burnt.key ? null : b))} />
+            </View>
+          )}
+          {/* over the posts, like your bar: these stay put while the posts scroll under them */}
+          {current && (
+            <View style={StyleSheet.absoluteFill} pointerEvents={flight ? 'none' : 'box-none'} testID="night-fixed">
+              {!current.playable && (
+                <Animated.View style={[styles.handRow, { top: topOffset + 10, marginTop: barPush }]} pointerEvents="box-none">
+                  <View style={styles.hand} pointerEvents="none">{hand}</View>
+                  <View style={styles.handSides} pointerEvents="box-none">{activeTile}</View>
+                </Animated.View>
+              )}
+              <View style={{ position: 'absolute', right: FORESEE_AT.right, bottom: insets.bottom + FORESEE_AT.bottom }} pointerEvents="none">
+                <UpcomingStrip current={current} posts={nextPosts} scroll={scroll} height={H} jumped={leaving.current === night.index - 1} />
+              </View>
+              <PostRail
+                post={current}
+                width={W}
+                bottomInset={insets.bottom}
+                counts={counts}
+                onLike={postActions.like}
+                tries={lockTries}
+                onLocked={lockTried}
+                onSave={postActions.save}
+                saveAt={saveAt}
+                feedAt={feedAt}
+                saved={night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
+                onOptions={postActions.options}
+                onFeed={postActions.feed}
+                info={() => <PostInfo save={save} card={{ ...current, id: current.card ?? current.id }} post={current} />}
+                feedCount={feedCount}
+              />
             </View>
           )}
           <Hud
@@ -780,6 +853,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
             friendSlots={ctx.b.friends.slots}
             objectSlots={ctx.b.objects.slots}
             friendsOff={friendsOff(ctx, night)}
+            big={barIsOpen}
+            grow={barGrow}
             objectWhy={(id) => objectWhys[id] ?? null}
             onUseObject={applyObjectNow}
             objectSellValue={(id) => objectSellValue(OBJECT_MAP[id], ctx.b)}
@@ -789,7 +864,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
             loadoutRef={loadoutRef}
             earnedShown={night.earned - flying}
             pulse={handPulse}
-            onHeight={(h) => setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
+            // (enlarged it lies over the post, and pushes only your hand)
+            onHeight={(h) => !barNow.current.open && setHudH((prev) => (Math.abs(prev - h) > 1 ? h : prev))}
           />
           <FloatingRewards items={floats} onDone={removeFloat} />
         </View>
@@ -936,6 +1012,10 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
 }
 
 const styles = StyleSheet.create({
+  handRow: { position: 'absolute', left: 0, right: 0 },
+  hand: { alignItems: 'center' },
+  // (over the hand's own line)
+  handSides: { position: 'absolute', left: 0, right: 0, top: 0 },
   practicePill: { position: 'absolute', alignSelf: 'center', backgroundColor: '#111', borderRadius: 12, borderWidth: 1.5, borderColor: colors.dopamine, paddingHorizontal: 12, paddingVertical: 5 },
   practiceText: { color: colors.dopamine, fontFamily: FONT.black, fontSize: 12, letterSpacing: 1 },
   /** a post on its way into the save button, or out of it: a card */

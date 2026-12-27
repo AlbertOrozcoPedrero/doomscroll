@@ -72,6 +72,28 @@ export function barFit(W: number, n: number) {
   return { size, gap: Math.min(GAP, (W - 32 - 1 - n * size) / n) };
 }
 
+/** enlarged (a swipe down on the post at night): the biggest one gets, and the room between the two lines */
+const BIG_SIZE = 76;
+const LINE_GAP = 10;
+
+/** The enlarged bar: only the friends and objects you have, friends on one line and objects on the next, as big as fits.
+ *  `extra`: how much taller it is than the usual bar. Null: you have none. Exported for the night and its test. */
+export function barBig(W: number, friends: number, objects: number, places: number) {
+  const most = Math.max(friends, objects);
+  if (!most) return null;
+  const small = barFit(W, places).size;
+  const size = Math.max(small, Math.min(BIG_SIZE, Math.floor((W - 36) / most) - GAP));
+  const gap = Math.min(GAP, (W - 36) / most - size);
+  const height = friends && objects ? size * 2 + LINE_GAP : size;
+  return { size, gap, height, extra: height - small };
+}
+
+/** Your friends and objects the bar shows (unknown ids, and more than there are places, aren't) */
+export const inBar = (friends: string[], objects: string[], friendSlots: number, objectSlots: number) => ({
+  myFriends: friends.filter((id) => FRIEND_MAP[id]).slice(0, friendSlots),
+  myObjects: objects.filter((id) => OBJECT_MAP[id]).slice(0, objectSlots),
+});
+
 /** A friend's border is its rarity's colour */
 const FRIEND_BORDER = 3;
 
@@ -94,6 +116,9 @@ interface Props {
   /** one was dragged from one slot to another (save the new order) */
   onMoveFriend?: (from: number, to: number) => void;
   onMoveObject?: (from: number, to: number) => void;
+  /** enlarged, and how far it is on its way there (0 the usual bar → 1 enlarged; moved from JS, not natively) */
+  big?: boolean;
+  grow?: Animated.Value;
   /** where you'd use its objects now, for what they say (missing: the shop, both) */
   where?: 'night' | 'pack';
   /** at night: why this object can't be used on the post on screen (null = it can), and using it. In a pack: on
@@ -111,6 +136,8 @@ interface Props {
   objectSellValue?: (id: string) => number;
 }
 
+type Fade = number | Animated.Value | Animated.AnimatedInterpolation<number>;
+type Grow = Record<'x' | 'y' | 'scale', Animated.AnimatedInterpolation<number>>;
 type Zone = 'sell' | 'use';
 type Held = { kind: 'friend' | 'object'; i: number; over: Zone | null } | null;
 type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor } | null;
@@ -118,10 +145,13 @@ type Open = { kind: 'friend' | 'object'; i: number; anchor: Anchor } | null;
 export function LoadoutBar(props: Props) {
   const { friends = [], grown = {}, objects = [], friendSlots = MAX_FRIENDS, objectSlots = BASE.objects.slots, onMoveFriend, onMoveObject, objectWhy, onUseObject, useLabel = 'Use on this post' } = props;
   const { width: W } = useWindowDimensions();
-  const myFriends = friends.filter((id) => FRIEND_MAP[id]).slice(0, friendSlots);
-  const myObjects = objects.filter((id) => OBJECT_MAP[id]).slice(0, objectSlots);
+  const { myFriends, myObjects } = inBar(friends, objects, friendSlots, objectSlots);
   const n = friendSlots + objectSlots;
-  const { size, gap } = barFit(W, n);
+  const usual = barFit(W, n);
+  const large = barBig(W, myFriends.length, myObjects.length, n);
+  const big = !!props.big && !!large;
+  const { size, gap } = big ? large : usual;
+  const barH = big ? large.height : size;
 
   const [open, setOpen] = useState<Open>(null);
   // the one being dragged, and the zone it's over
@@ -132,6 +162,7 @@ export function LoadoutBar(props: Props) {
     const t = setTimeout(() => setOpen(null), TIP_MS);
     return () => clearTimeout(t);
   }, [open]);
+  useEffect(() => setOpen(null), [big]);
   const openId = open ? (open.kind === 'friend' ? myFriends[open.i] : myObjects[open.i]) : undefined;
   useEffect(() => {
     if (open && !openId) setOpen(null);
@@ -145,11 +176,35 @@ export function LoadoutBar(props: Props) {
   const useWhy = (i: number) => (objectWhy ? objectWhy(myObjects[i], i) : null);
   // where its places are on screen (one dragged `d` from its place: where it is now, as big as it is in your hand)
   const row = useRef<ViewRef>(null);
-  const placeX = (kind: BarKind, i: number) => (kind === 'friend' ? i * (size + gap) : (friendSlots + i) * (size + gap) + gap + 1) + size / 2;
+  // (x: from the bar's middle, y: from its top, to the middle of the place)
+  const usualPlace = (kind: BarKind, i: number) => {
+    const step = usual.size + usual.gap;
+    return { x: (kind === 'friend' ? i * step : (friendSlots + i) * step + usual.gap + 1) + usual.size / 2 - (n * step + 1) / 2, y: usual.size / 2 };
+  };
+  const largePlace = (kind: BarKind, i: number) => {
+    const { size: s, gap: g } = large!;
+    const count = kind === 'friend' ? myFriends.length : myObjects.length;
+    return { x: (i - (count - 1) / 2) * (s + g), y: (kind === 'object' && myFriends.length ? s + LINE_GAP : 0) + s / 2 };
+  };
+  const placeAt = (kind: BarKind, i: number) => (big ? largePlace(kind, i) : usualPlace(kind, i));
+  /** on its way between the usual bar and the enlarged one: laid out where it's going, drawn from where it was */
+  const growOf = (kind: BarKind, i: number) => {
+    const t = props.grow;
+    if (!t || !large) return undefined;
+    const a = usualPlace(kind, i);
+    const b = largePlace(kind, i);
+    const between = (usualV: number, largeV: number) => t.interpolate({ inputRange: [0, 1], outputRange: [usualV, largeV] });
+    return big
+      ? { x: between(a.x - b.x, 0), y: between(a.y - b.y, 0), scale: between(usual.size / large.size, 1) }
+      : { x: between(0, b.x - a.x), y: between(0, b.y - a.y), scale: between(1, large.size / usual.size) };
+  };
+  // (its empty places don't travel: they fade)
+  const settled = props.grow ? (big ? props.grow : props.grow.interpolate({ inputRange: [0, 1], outputRange: [1, 0] })) : 1;
   const spotOf = async (kind: BarKind, i: number, d?: { dx: number; dy: number }): Promise<Spot | null> => {
     const r = await rectOf(row);
     if (!r) return null;
-    const at = { x: r.x + (r.w - (n * (size + gap) + 1)) / 2 + placeX(kind, i), y: r.y + r.h / 2, size };
+    const p = placeAt(kind, i);
+    const at = { x: r.x + r.w / 2 + p.x, y: r.y + (r.h - barH) / 2 + p.y, size };
     return d ? { x: at.x + d.dx, y: at.y + d.dy, size: STORE_PIC } : at;
   };
   useBarPlace(spotOf);
@@ -170,9 +225,11 @@ export function LoadoutBar(props: Props) {
   /** the zone under one dragged this far from its place (two zones: the half its middle is in) */
   const zoneAt = (kind: 'friend' | 'object', i: number, dx: number, dy: number): Zone | null => {
     const zones = zonesOf(kind);
-    if (!zones.length || !isZoneDrop(dy)) return null;
-    const x = placeX(kind, i) + dx;
-    return zones[x < (n * (size + gap) + 1) / 2 ? 0 : zones.length - 1];
+    const at = placeAt(kind, i);
+    // (enlarged, it has further to go: the lines under it, and its own size)
+    const further = big ? barH - at.y - usual.size / 2 : 0;
+    if (!zones.length || !isZoneDrop(dy - further)) return null;
+    return zones[at.x + dx < 0 ? 0 : zones.length - 1];
   };
   /** what a group needs for dragging its items onto the zones */
   const drops = (kind: 'friend' | 'object') => ({
@@ -191,11 +248,13 @@ export function LoadoutBar(props: Props) {
   const objectDim = objectWhy ? (id: string, i: number) => objectWhy(id, i) !== null : undefined;
   /** the empty slots under a group's items: seen while one is out of its place (dragged, or still flying in) */
   const under = (kind: BarKind, ids: string[], slots: number, dim?: (id: string, i: number) => boolean) =>
-    Array.from({ length: slots }, (_, i) => {
+    Array.from({ length: big ? ids.length : slots }, (_, i) => {
       // (a dimmed item is see-through: its slot only shows while one of its group is dragged)
       const shows = i < ids.length && (held?.kind === kind || !dim?.(ids[i], i));
       return <View key={`${kind}-${i}`} style={[styles.slot, { width: size, height: size, marginHorizontal: gap / 2, borderRadius: kind === 'friend' ? size / 2 : 9 }, !shows && styles.hidden]} testID={shows ? `${kind}-under-${i}` : undefined} />;
     });
+  // (enlarged: what sends the objects to a line of their own)
+  const lineBreak = { width: '100%' as const, height: myFriends.length && myObjects.length ? LINE_GAP : 0 };
   const heldId = held && (held.kind === 'friend' ? myFriends : myObjects)[held.i];
   const blocked = o && open && objectWhy ? objectWhy(o.id, open.i) : null;
 
@@ -203,7 +262,7 @@ export function LoadoutBar(props: Props) {
     <View style={styles.wrap} pointerEvents="box-none">
       {/* (before the bar: the item you drag goes over it) */}
       {held && heldId && (
-        <View style={[styles.zones, { top: size + ZONE_GAP }]} pointerEvents="none">
+        <View style={[styles.zones, { top: barH + ZONE_GAP }]} pointerEvents="none">
           {zonesOf(held.kind).map((z) =>
             z === 'sell' ? (
               <View key={z} style={[styles.half, zoneStyles.zone, zoneStyles.sell, held.over === z && zoneStyles.sellOver]} testID="sell-zone">
@@ -219,16 +278,18 @@ export function LoadoutBar(props: Props) {
           )}
         </View>
       )}
-      <View ref={row} collapsable={false} style={styles.row} pointerEvents="box-none" testID="loadout-bar">
-        <View style={[StyleSheet.absoluteFill, styles.row]} pointerEvents="none">
+      <View ref={row} collapsable={false} style={[styles.row, big && styles.lines]} pointerEvents="box-none" testID="loadout-bar">
+        <Animated.View style={[StyleSheet.absoluteFill, styles.row, big && styles.lines, { opacity: settled }]} pointerEvents="none">
           {under('friend', myFriends, friendSlots, friendDim)}
-          <View style={{ width: 1, marginHorizontal: gap / 2 }} />
+          <View style={big ? lineBreak : { width: 1, marginHorizontal: gap / 2 }} />
           {under('object', myObjects, objectSlots, objectDim)}
-        </View>
+        </Animated.View>
         <Group
           kind="friend"
           ids={myFriends}
-          slots={friendSlots}
+          slots={big ? 0 : friendSlots}
+          growOf={(i) => growOf('friend', i)}
+          settled={settled}
           size={size}
           gap={gap}
           grown={grown}
@@ -239,11 +300,13 @@ export function LoadoutBar(props: Props) {
           onMove={onMoveFriend}
           {...drops('friend')}
         />
-        <View style={[styles.divider, { height: size, marginHorizontal: gap / 2 }]} />
+        <Animated.View style={big ? lineBreak : [styles.divider, { height: size, marginHorizontal: gap / 2, opacity: settled }]} />
         <Group
           kind="object"
           ids={myObjects}
-          slots={objectSlots}
+          slots={big ? 0 : objectSlots}
+          growOf={(i) => growOf('object', i)}
+          settled={settled}
           size={size}
           gap={gap}
           openIndex={open?.kind === 'object' ? open.i : null}
@@ -281,10 +344,13 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, size, gap, grown, buzz, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
+function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
+  /** on its way to the enlarged bar, or back: how each one is drawn, and the empty slots' opacity */
+  growOf: (i: number) => Grow | undefined;
+  settled: Fade;
   size: number;
   gap: number;
   grown?: Record<string, number>;
@@ -327,6 +393,7 @@ function Group({ kind, ids, slots, size, gap, grown, buzz, openIndex, dim, onTap
             key={keys[i]}
             index={i}
             step={step}
+            grow={growOf(i)}
             testID={round ? `friend-${id}` : `object-${i}`}
             glowID={round ? `friend-glow-${i}` : undefined}
             pulseId={round ? id : undefined}
@@ -362,7 +429,7 @@ function Group({ kind, ids, slots, size, gap, grown, buzz, openIndex, dim, onTap
         );
       })}
       {Array.from({ length: Math.max(0, slots - ids.length) }, (_, k) => (
-        <View key={`empty-${k}`} style={[styles.slot, slotStyle, { marginHorizontal: gap / 2 }]} testID={`${kind}-slot-${ids.length + k}`} />
+        <Animated.View key={`empty-${k}`} style={[styles.slot, slotStyle, { marginHorizontal: gap / 2, opacity: settled }]} testID={`${kind}-slot-${ids.length + k}`} />
       ))}
     </>
   );
@@ -392,6 +459,8 @@ function Item(p: {
   index: number;
   step: number;
   lifted: boolean;
+  /** on its way to the enlarged bar, or back */
+  grow?: Grow;
   /** where it is (for its tooltip to point at) */
   onTap: (anchor: Anchor) => void;
   onDrag: (dx: number, dy: number) => void;
@@ -503,7 +572,7 @@ function Item(p: {
       testID={p.testID}
       onLayout={placeMe}
       // (half the gap each side, as a margin: it can be less than 0)
-      style={{ marginHorizontal: (p.step - p.size) / 2, zIndex: p.lifted || held.out ? 2 : 1, opacity: away ? 0 : 1, transform: [{ translateX: at.x }, { translateY: at.y }] }}
+      style={{ marginHorizontal: (p.step - p.size) / 2, zIndex: p.lifted || held.out ? 2 : 1, opacity: away ? 0 : 1, transform: [...(p.grow ? [{ translateX: p.grow.x }, { translateY: p.grow.y }] : []), { translateX: at.x }, { translateY: at.y }, ...(p.grow ? [{ scale: p.grow.scale }] : [])] }}
     >
       {/* (its bounce runs natively: on a view of its own) */}
       <Animated.View pointerEvents="none" style={[p.style, held.out && styles.hidden, { transform: [{ scale }] }]}>
@@ -536,6 +605,7 @@ export const zoneStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   wrap: { zIndex: 20 },
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  lines: { flexWrap: 'wrap' },
   slot: { borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', borderStyle: 'dashed', backgroundColor: 'rgba(14,10,28,0.35)', alignItems: 'center', justifyContent: 'center' },
   filled: { borderStyle: 'solid', borderColor: '#ffffff', backgroundColor: 'rgba(40,28,80,0.9)' },
   open: { borderColor: '#ffcc33' },

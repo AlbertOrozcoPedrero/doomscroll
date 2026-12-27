@@ -12,7 +12,6 @@ import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { StreakBadge } from './StreakFire';
 import { BadBanner } from './BadBanner';
-import { UpcomingStrip } from './UpcomingStrip';
 import { isWild } from '../game/deck';
 import { shownPic } from '../game/postArt';
 import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
@@ -48,25 +47,38 @@ interface Props {
   height: number;
   topOffset: number;
   bottomInset: number;
+  /** can it be liked now (a double tap likes it) */
   counts: Counts;
   onLike: () => void;
+  /** a double tap while Rage bait locks the like button */
+  onLocked?: () => void;
+  /** how far down what's under your hand is pushed by the enlarged bar */
+  push?: Animated.AnimatedInterpolation<number>;
+  /** the foresee column is there: the chips stay clear of it */
+  foresee?: boolean;
+  /** Playable ad: open its minigame */
+  onPlay?: () => void;
+  /** Rendered right under the effects box (e.g. the active-combo pile) */
+  footer?: React.ReactNode;
+}
+
+interface RailProps {
+  /** the post on screen */
+  post: Post;
+  width: number;
+  bottomInset: number;
+  counts: Counts;
+  onLike: () => void;
+  /** tries to like it while Rage bait locks the button: each one shakes the lock */
+  tries: number;
+  onLocked: () => void;
   onSave?: () => void;
-  /** where the save button's icon is on the card (kept here): saved posts fly into it and out of it */
+  /** where the save button's icon is on the screen (kept here): saved posts fly into it and out of it */
   saveAt?: React.RefObject<{ x: number; y: number }>;
   /** and where the feed button's is */
   feedAt?: React.RefObject<{ x: number; y: number }>;
   /** Your saved posts, in a popover when the save button is held (none saved: undefined). `close` closes it */
   saved?: (close: () => void) => React.ReactNode;
-  /** Tonight's boss and what's on, either side of your hand (only on the post on screen) */
-  activeTile?: React.ReactNode;
-  /** The next posts (only on the post on screen): a column low on the post */
-  upcoming?: Post[];
-  /** Playable ad: open its minigame */
-  onPlay?: () => void;
-  /** Rendered right under the effects box (e.g. the active-combo pile) */
-  footer?: React.ReactNode;
-  /** Your hand, centred on top (the post on screen only) */
-  handSlot?: (slotWidth: number) => React.ReactNode;
   onOptions: () => void;
   /** Opens your feed (the button under Like) */
   onFeed?: () => void;
@@ -199,8 +211,6 @@ function PostCardBase(p: Props) {
   const [heartAt, setHeartAt] = useState<{ x: number; y: number; tilt: number } | null>(null);
   const cardRef = useRef<ViewRef>(null);
 
-  // keep the effects box (and the combo pile under it) above the right-column buttons
-  const [railTop, setRailTop] = useState(height);
   // a hashtag that just went on this post (an object): it pops in
   const sealWas = useRef({ id: post.id, seal: post.seal });
   const sealAdded = sealWas.current.id === post.id && !sealWas.current.seal && !!post.seal;
@@ -211,45 +221,33 @@ function PostCardBase(p: Props) {
   const [chipH, setChipH] = useState<number | null>(null);
   const [footerH, setFooterH] = useState(0);
   const [boxContentH, setBoxContentH] = useState(0);
-  const boxMax = Math.max(140, railTop - (topOffset + 14) - footerH - 16);
+  const boxMax = Math.max(140, height - (topOffset + 14) - footerH - 16);
   const [boxViewH, setBoxViewH] = useState(0);
   // Scroll only when the content is taller than the visible scroll area.
   const boxOverflows = boxViewH > 0 && boxContentH > boxViewH + 1;
 
-  // the save button held: your saved posts, in a popover over it
-  const saveRef = useRef<ViewRef>(null);
-  const saveY = useRef<{ rail?: number; button?: number; feed?: number }>({});
-  const saveMoved = (y: { rail?: number; button?: number; feed?: number }) => {
-    const { rail, button, feed } = Object.assign(saveY.current, y);
-    if (p.feedAt && rail !== undefined && feed !== undefined) p.feedAt.current = { x: width - 8 - RAIL_W / 2, y: rail + feed + 15 };
-    // (15: half the icon)
-    if (p.saveAt && rail !== undefined && button !== undefined) p.saveAt.current = { x: width - 8 - RAIL_W / 2, y: rail + button + 15 };
-  };
-  const [savesAt, setSavesAt] = useState<Anchor | null>(null);
-  const closeSaves = () => setSavesAt(null);
-  // the info button: this post's info, in a popover over it
-  const infoRef = useRef<ViewRef>(null);
-  const [infoAt, setInfoAt] = useState<Anchor | null>(null);
-
-  // like: once
-  const likeable = interactive && !post.liked && !post.skipped && counts.likes > 0;
-  // Rage bait: not this one (its lock shakes when you try)
-  const locked = likeable && !!counts.rage?.n;
-  const canLike = likeable && !locked;
-  const [tries, setTries] = useState(0);
-
-  const like = (at: { x: number; y: number } | null = null) => {
-    if (locked) setTries((t) => t + 1);
-    if (!canLike) return;
-    p.onLike();
+  const { canLike, locked } = likeState(post, counts);
+  // liked (its button, or a double tap): the heart pops, where it was tapped
+  const tapAt = useRef<{ x: number; y: number } | null>(null);
+  const likedWas = useRef(post.liked);
+  useEffect(() => {
+    const was = likedWas.current;
+    likedWas.current = post.liked;
+    if (!post.liked || was) return;
     // a little random tilt, so each heart looks hand-placed
-    setHeartAt(at && { ...at, tilt: Math.random() * 30 - 15 });
+    setHeartAt(tapAt.current && { ...tapAt.current, tilt: Math.random() * 30 - 15 });
     setHeartShown(true);
     heart.setValue(0);
     Animated.sequence([
       Animated.spring(heart, { toValue: 1, useNativeDriver: true, friction: 4 }),
       Animated.timing(heart, { toValue: 0, duration: 250, delay: 250, useNativeDriver: true }),
     ]).start(() => setHeartShown(false));
+  }, [post.liked, heart]);
+  const like = (at: { x: number; y: number } | null = null) => {
+    if (locked) p.onLocked?.();
+    if (!canLike) return;
+    tapAt.current = at;
+    p.onLike();
   };
   useEffect(() => () => heart.stopAnimation(), [heart]);
 
@@ -343,24 +341,12 @@ function PostCardBase(p: Props) {
         </View>
       )}
 
-      {/* your hand on top, where the posts you scroll go; the next ones low on the post, where they come from */}
-      {!promo && p.handSlot && (
-        <View style={[styles.handLayer, { top: topOffset + 10 }]} pointerEvents="none">
-          {p.handSlot(width - 2 * (RAIL_W + 8))}
-        </View>
-      )}
       {/* a bad post: what it does, under your hand */}
       {post.bad && (
-        <View style={[styles.badLayer, { top: topOffset + 112 }]} pointerEvents="none">
+        <Animated.View style={[styles.badLayer, { top: topOffset + 112, marginTop: p.push ?? 0 }]} pointerEvents="none">
           <BadBanner bad={post.bad} width={width} />
-        </View>
+        </Animated.View>
       )}
-      {!!p.upcoming?.length && (
-        <View style={[styles.nextLayer, { bottom: bottomInset + 46 }]} pointerEvents="none">
-          <UpcomingStrip posts={p.upcoming} />
-        </View>
-      )}
-
       {/* Effects, in front of the art */}
       <View style={[styles.center, promo ? { paddingTop: topOffset + 30, paddingBottom: bottomInset + 120 } : { justifyContent: 'flex-start', paddingTop: topOffset + 14, paddingHorizontal: 12 }]} pointerEvents="box-none">
 
@@ -452,54 +438,6 @@ function PostCardBase(p: Props) {
         {!promo && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
       </View>
 
-
-      {!promo && p.activeTile && (
-        <View style={[styles.sidesLayer, { top: topOffset + 10 }]} pointerEvents="box-none">
-          {p.activeTile}
-        </View>
-      )}
-
-      {/* Right column: the scrolls left, like (per-night), save, your feed, this post's info, then options. */}
-      <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => (setRailTop(e.nativeEvent.layout.y), saveMoved({ rail: e.nativeEvent.layout.y }))}>
-        {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
-        {interactive && (
-          <>
-            <View>
-              <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={locked ? <RageCount n={counts.rage!.n} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={locked} empty={counts.likes <= 0} onPress={() => like()} label="Like" testID="like-button" />
-              {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={tries} />}
-            </View>
-          </>
-        )}
-        {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
-        {p.onSave && (
-          <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
-            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label="Save" testID="save-button" />
-          </View>
-        )}
-        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
-          // posts left, a thin slash, the total a bit smaller
-          <>
-            {p.feedCount.left}
-            <Text style={styles.feedSlash}>/</Text>
-            <Text style={styles.feedTotal}>{p.feedCount.total}</Text>
-          </>
-        ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
-        {!promo && p.info && (
-          <View ref={infoRef} collapsable={false}>
-            <RailButton icon="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
-          </View>
-        )}
-        <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
-      </View>
-
-      <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" width={savedWidth(Math.max(1, counts.saved))} testID="saved-popover">
-        {p.saved?.(closeSaves)}
-      </Popover>
-
-      <Popover anchor={p.info ? infoAt : null} onClose={() => setInfoAt(null)} prefer="above" testID="info-popover">
-        {infoAt && p.info?.()}
-      </Popover>
-
       {/* Bottom: avatar + channel, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
         <View style={styles.channelRow}>
@@ -513,7 +451,7 @@ function PostCardBase(p: Props) {
         </View>
         {/* Category first, tags right next to it; wraps to a new line only if needed */}
         {!promo && (
-          <View style={[styles.categoryRow, !!p.upcoming?.length && { marginRight: 44 }]} testID="post-type">
+          <View style={[styles.categoryRow, p.foresee && { marginRight: 60 }]} testID="post-type">
             {/* (a Black & White post is wild, any category: its chip, empty) */}
             <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
               <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isWild(post.filter)} />
@@ -556,6 +494,84 @@ function PostCardBase(p: Props) {
     </Pressable>
   );
 }
+
+/** Can this post be liked now: once, with likes left, and not while Rage bait locks it (`locked`: its lock shakes when you try) */
+function likeState(post: Post, counts: Counts) {
+  const likeable = isInteractive(post) && !post.liked && !post.skipped && counts.likes > 0;
+  const locked = likeable && !!counts.rage?.n;
+  return { locked, canLike: likeable && !locked };
+}
+
+/** The buttons on the right, for the post on screen: they stay put while the posts scroll under them */
+export function PostRail(p: RailProps) {
+  const { post, width, bottomInset, counts } = p;
+  const interactive = isInteractive(post);
+  const promo = !!post.playable;
+  const { canLike, locked } = likeState(post, counts);
+  // the save button held: your saved posts, in a popover over it
+  const saveRef = useRef<ViewRef>(null);
+  const saveY = useRef<{ rail?: number; button?: number; feed?: number }>({});
+  const saveMoved = (y: { rail?: number; button?: number; feed?: number }) => {
+    const { rail, button, feed } = Object.assign(saveY.current, y);
+    if (p.feedAt && rail !== undefined && feed !== undefined) p.feedAt.current = { x: width - 8 - RAIL_W / 2, y: rail + feed + 15 };
+    // (15: half the icon)
+    if (p.saveAt && rail !== undefined && button !== undefined) p.saveAt.current = { x: width - 8 - RAIL_W / 2, y: rail + button + 15 };
+  };
+  const [savesAt, setSavesAt] = useState<Anchor | null>(null);
+  const closeSaves = () => setSavesAt(null);
+  // the info button: this post's info, in a popover over it
+  const infoRef = useRef<ViewRef>(null);
+  const [infoAt, setInfoAt] = useState<Anchor | null>(null);
+  // (both are about the post you had on screen)
+  useEffect(() => {
+    setSavesAt(null);
+    setInfoAt(null);
+  }, [post.id]);
+  return (
+    <>
+      {/* Right column: the scrolls left, like (per-night), save, your feed, this post's info, then options. */}
+      <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => saveMoved({ rail: e.nativeEvent.layout.y })}>
+        {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
+        {/* (a bad post can't be liked: it's there, off) */}
+        <View>
+          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={locked ? <RageCount n={counts.rage!.n} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={locked} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} label="Like" testID="like-button" />
+          {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={p.tries} />}
+        </View>
+        {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
+        {p.onSave && (
+          <View ref={saveRef} collapsable={false} onLayout={(e) => saveMoved({ button: e.nativeEvent.layout.y })}>
+            <RailButton icon="bookmark" activeFill={ICON_COLOR.bookmark} count={counts.saves} active={!!post.saved} disabled={!interactive || post.liked || !!post.skipped || (!post.saved && counts.saves <= 0)} onPress={p.onSave} onLongPress={p.saved ? () => tapAnchor(saveRef, setSavesAt) : undefined} lit={counts.saved > 0} empty={counts.saves <= 0 && !counts.saved} badge={counts.saved} label="Save" testID="save-button" />
+          </View>
+        )}
+        {p.onFeed && <View onLayout={(e) => saveMoved({ feed: e.nativeEvent.layout.y })}><RailButton icon={FEED_ICON} count={p.feedCount ? `${p.feedCount.left} of ${p.feedCount.total}` : undefined} countNode={p.feedCount ? (
+          // posts left, a thin slash, the total a bit smaller
+          <>
+            {p.feedCount.left}
+            <Text style={styles.feedSlash}>/</Text>
+            <Text style={styles.feedTotal}>{p.feedCount.total}</Text>
+          </>
+        ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
+        {!promo && p.info && (
+          <View ref={infoRef} collapsable={false}>
+            <RailButton icon="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
+          </View>
+        )}
+        <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />
+      </View>
+
+      <Popover anchor={p.saved ? savesAt : null} onClose={closeSaves} prefer="above" width={savedWidth(Math.max(1, counts.saved))} testID="saved-popover">
+        {p.saved?.(closeSaves)}
+      </Popover>
+
+      <Popover anchor={p.info ? infoAt : null} onClose={() => setInfoAt(null)} prefer="above" testID="info-popover">
+        {infoAt && p.info?.()}
+      </Popover>
+    </>
+  );
+}
+
+/** where the foresee column goes: beside the buttons, low on the post (`bottom`: from the safe area) */
+export const FORESEE_AT = { right: RAIL_W + 18, bottom: 46 };
 
 export const PostCard = memo(PostCardBase);
 
@@ -634,7 +650,4 @@ const styles = StyleSheet.create({
   caption: { color: '#fff', fontSize: 14, ...shadow },
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
   badLayer: { position: 'absolute', left: 0, right: 0 },
-  nextLayer: { position: 'absolute', right: RAIL_W + 18 },
-  sidesLayer: { position: 'absolute', left: 0, right: 0 },
-  handLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });
