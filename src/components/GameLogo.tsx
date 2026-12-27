@@ -1,12 +1,14 @@
 /**
  * The game's logo, in ONE place: the main menu and anything in the world that shows it (the office
- * screensaver…). TODO: the logo is getting redesigned; swap it here (e.g. for an image) and every place
- * that shows it follows.
+ * screensaver…): the app icon and the name. Change it here and every place that shows it follows.
  */
 import { StyleSheet, TextStyle, View } from 'react-native';
 import { colors } from '../theme';
 import { OutlinedText } from './AnimeText';
-import { Icon } from './Icons';
+import { Pic } from './Pic';
+
+/** The app icon with round corners (scripts/app-icon.ts) */
+const ICON = require('../../assets/splash-icon.png');
 
 interface Props {
   /** height of the wordmark's letters */
@@ -19,9 +21,10 @@ interface Props {
 
 export function GameLogo({ size, layout = 'inline', textStyle }: Props) {
   const stacked = layout === 'stacked';
+  const icon = size * (stacked ? 1.75 : 1.2);
   return (
     <View style={[styles.wrap, stacked ? styles.stacked : styles.inline, { gap: stacked ? size * 0.15 : size * 0.2 }]} testID="game-logo">
-      <Icon name="phone" size={stacked ? size * 1.4 : size * 1.1} color="#fff" strokeWidth={stacked ? 1.6 : 2.2} />
+      <Pic source={ICON} style={{ width: icon, height: icon }} />
       {/* (two texts: the outline is drawn in the text's own copies) */}
       <View style={{ flexDirection: 'row' }}>
         {(['Doom', 'Scroll'] as const).map((t) => (
