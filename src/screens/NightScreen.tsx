@@ -472,8 +472,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   }, [liked, night.index, night.ended, phase, overlay, handQ.length, goNext]);
 
   const current = night.posts[night.index];
-  // what's on tonight (boss, gifts…): a small button in the post's bento
-  const activeTile = useMemo(() => <ActiveTile night={night} />, [night]);
+  // what's on tonight (boss, gifts…): either side of your hand
+  const activeTile = useMemo(() => <ActiveTile night={night} width={W} places={ctx.b.hand.size} />, [night, W, ctx]);
   // stable props, so the post on screen only redraws when something it shows changes (not on every tick)
   const postActions = useMemo(
     () => ({

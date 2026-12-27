@@ -57,7 +57,7 @@ interface Props {
   feedAt?: React.RefObject<{ x: number; y: number }>;
   /** Your saved posts, in a popover when the save button is held (none saved: undefined). `close` closes it */
   saved?: (close: () => void) => React.ReactNode;
-  /** Bento layout: the 'what's active' button under the Seen box (only on the post on screen) */
+  /** Tonight's boss and what's on, either side of your hand (only on the post on screen) */
   activeTile?: React.ReactNode;
   /** The next posts (only on the post on screen): a column low on the post */
   upcoming?: Post[];
@@ -423,7 +423,7 @@ function PostCardBase(p: Props) {
               const likeVal = post.ownLike ?? post.likeReward;
               const comboLink = (c: Combo | null | undefined) => (c ? <ComboText combo={c} size={13} iconTypes /> : undefined);
                 // for now: no boxes (small Seen / Like chips at the bottom left instead). As tall as your hand: what's under it stays clear of it
-                if (!SHOW_BENTO) return <View style={[styles.bento, { minHeight: 92 }]}>{p.activeTile}</View>;
+                if (!SHOW_BENTO) return <View style={[styles.bento, { minHeight: 92 }]} />;
                 return (
                   <View style={styles.bento}>
                     {/* Seen and Like side by side, 50/50 (Seen alone takes the whole line); each one's extras hang under it */}
@@ -441,8 +441,6 @@ function PostCardBase(p: Props) {
                         </View>
                       )}
                     </View>
-                    {/* what's on all night (boss, gifts…): a small button under Seen, tap for the list */}
-                    {p.activeTile}
                   </View>
                 );
             })()}
@@ -454,6 +452,12 @@ function PostCardBase(p: Props) {
         {!promo && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
       </View>
 
+
+      {!promo && p.activeTile && (
+        <View style={[styles.sidesLayer, { top: topOffset + 10 }]} pointerEvents="box-none">
+          {p.activeTile}
+        </View>
+      )}
 
       {/* Right column: the scrolls left, like (per-night), save, your feed, this post's info, then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => (setRailTop(e.nativeEvent.layout.y), saveMoved({ rail: e.nativeEvent.layout.y }))}>
@@ -631,5 +635,6 @@ const styles = StyleSheet.create({
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
   badLayer: { position: 'absolute', left: 0, right: 0 },
   nextLayer: { position: 'absolute', right: RAIL_W + 18 },
+  sidesLayer: { position: 'absolute', left: 0, right: 0 },
   handLayer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 });

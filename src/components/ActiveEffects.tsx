@@ -3,7 +3,7 @@ import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { BOSS_COLOR, BossTip } from './Tip';
 import { stickerSm } from './Sticker';
 import { FONT } from './AnimeText';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { RichText } from './Chips';
 import { BossPic } from './BossPic';
 import { Icon } from './Icons';
@@ -11,6 +11,7 @@ import { BOSS_MAP, bossText } from '../game/bosses';
 import { describeBuff } from '../game/run';
 import { TYPES } from '../game/content';
 import { NightState } from '../game/types';
+import { handWidth, THUMB_H, THUMB_R } from './HandTracker';
 
 /** One active effect: who it's from, the full rule, and a short form for the banner. */
 export interface ActiveEffect {
@@ -48,10 +49,9 @@ export function activeEffects(night: NightState): { tonight: ActiveEffect[]; run
 const BANNER_COLOR = 'rgb(98,72,214)';
 
 const styles = StyleSheet.create({
-  // (room above and to the right for a count badge, which sits over the button's corner: the post's effects area clips)
-  buttons: { alignItems: 'flex-start', gap: 14, paddingTop: 8, paddingRight: 10 },
-  button: { alignSelf: 'flex-start', width: 34, height: 34, borderRadius: 17, ...stickerSm },
-  buttonInner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  button: { position: 'absolute', top: 0, height: THUMB_H, borderRadius: THUMB_R, ...stickerSm },
+  // (cut to the button's corners, inside its border)
+  buttonInner: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: THUMB_R - 2 },
   count: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   countText: { color: '#111', fontWeight: '900', fontSize: 11 },
   itemText: { flexDirection: 'row', gap: 6, paddingLeft: 12 },
@@ -60,30 +60,35 @@ const styles = StyleSheet.create({
 });
 
 /**
- * Bento layout: under the Seen box, small round buttons, each with a tooltip: tonight's boss (boss nights only),
- * then what's on all night (your gifts and other buffs, levels earned tonight) with how many there are.
+ * Beside your hand, as tall as its places, each with a tooltip: tonight's boss on the left (boss nights only), what's on all
+ * night (your gifts and other buffs, levels earned tonight) on the right, with how many there are. `width`: the screen's.
  */
-export function ActiveTile({ night }: { night: NightState }) {
+export function ActiveTile({ night, width, places }: { night: NightState; width: number; /** places in your hand */ places: number }) {
   const { run } = activeEffects(night);
   // the effects only (no "who it's from"): what each one does
   const effects = [...night.buffs.map((bf) => ({ source: '', text: describeBuff(bf), short: '' }))].filter((e) => e.text.trim());
   const boss = night.boss ? BOSS_MAP[night.boss] : null;
   if (!boss && !effects.length && !run.length) return null;
+  // in the middle of the free space beside the hand (narrower on a narrow phone)
+  const side = (width - handWidth(places)) / 2;
+  const w = Math.min(THUMB_H, side - 8);
+  const at = (side - w) / 2;
   return (
-    <View style={styles.buttons}>
+    <View style={{ height: THUMB_H }} pointerEvents="box-none">
       {boss && (
-        <RoundTip color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<BossPic id={boss.id} size={30} />}>
+        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<BossPic id={boss.id} size={THUMB_H} radius={0} />}>
           <BossTip id={boss.id} banned={night.banned} note="Boss" />
-        </RoundTip>
+        </SquareTip>
       )}
       {(effects.length > 0 || run.length > 0) && (
-        <RoundTip
+        <SquareTip
+          place={{ right: at, width: w }}
           color={BANNER_COLOR}
           testID="active-tile"
           tipTestID="active-effects"
           label={`${effects.length + run.length} effects on tonight`}
           count={effects.length + run.length}
-          face={<Icon name="moonPlus" size={18} color="#fff" shadow={false} />}
+          face={<Icon name="moonPlus" size={32} color="#fff" shadow={false} />}
         >
           {effects.length > 0 && <Effects items={effects} prefix="tonight" />}
           {run.length > 0 && (
@@ -92,7 +97,7 @@ export function ActiveTile({ night }: { night: NightState }) {
               <Effects items={run} prefix="run" />
             </>
           )}
-        </RoundTip>
+        </SquareTip>
       )}
     </View>
   );
@@ -114,8 +119,8 @@ function Effects({ items, prefix }: { items: ActiveEffect[]; prefix: string }) {
   );
 }
 
-/** A small round button (an icon, maybe a count) that opens its tooltip under it */
-function RoundTip({ color, face, count, label, testID, tipTestID, children }: { color: string; face: React.ReactNode; count?: number; label: string; testID: string; tipTestID: string; children: React.ReactNode }) {
+/** A square button (a picture or an icon, maybe a count) that opens its tooltip under it */
+function SquareTip({ place, color, face, count, label, testID, tipTestID, children }: { place: ViewStyle; color: string; face: React.ReactNode; count?: number; label: string; testID: string; tipTestID: string; children: React.ReactNode }) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const ref = useRef<ViewRef>(null);
   return (
@@ -125,13 +130,13 @@ function RoundTip({ color, face, count, label, testID, tipTestID, children }: { 
           ref.current = el;
         }}
         onPress={() => (anchor ? setAnchor(null) : tapAnchor(ref, setAnchor))}
-        style={[styles.button, { backgroundColor: color }]}
+        style={[styles.button, place, { backgroundColor: color }]}
         testID={testID}
         accessibilityLabel={label}
       >
         {/* (its content takes no touches: the tap must land on the button itself, so its position is the button's) */}
-        <View pointerEvents="none" style={styles.buttonInner}>
-          {face}
+        <View pointerEvents="none" style={{ flex: 1 }}>
+          <View style={styles.buttonInner}>{face}</View>
           {count !== undefined && (
             <View style={styles.count}>
               <Text style={styles.countText}>{count}</Text>

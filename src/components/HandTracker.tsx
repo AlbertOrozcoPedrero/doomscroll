@@ -20,13 +20,17 @@ export const THUMB_W = 40;
 export const THUMB_H = 56;
 /** between places */
 const GAP = 8;
+/** a place's corners */
+export const THUMB_R = THUMB_W * 0.2;
+/** how wide a hand of this many places is */
+export const handWidth = (size: number) => size * (THUMB_W + GAP) - GAP;
 
 /** A post's picture, by id (undefined: no picture: the category's colour and icon) */
 export type ArtOf = (postId: string) => ImageSourcePropType | undefined;
 
 /** One card of the hand: its category's colour and icon (Black & White: white; an Ad: grey), with its layers */
 function HandCard({ p }: { p: ChainPost }) {
-  const r = THUMB_W * 0.2;
+  const r = THUMB_R;
   const framed = !!p.rarity && p.rarity !== 'common';
   return (
     <View style={[styles.card, styles.center, { width: THUMB_W, height: THUMB_H, borderRadius: r, backgroundColor: p.dead ? '#3a3a44' : p.wild ? '#f2f2f2' : suitColor(p.type) }, framed && { borderWidth: 0 }]}>
@@ -118,9 +122,9 @@ export function HandTracker({
   const [first] = useState(() => new Set(prev.current.map((p) => p.id)));
   return (
     <View style={styles.wrap} pointerEvents="none" testID="hand-tracker">
-      <View style={{ width: placeX(size) - GAP, height: THUMB_H + 6 }}>
+      <View style={{ width: handWidth(size), height: THUMB_H + 6 }}>
         {Array.from({ length: size }, (_, i) => (
-          <View key={i} style={[styles.slot, styles.empty, { left: placeX(i), width: THUMB_W, height: THUMB_H, borderRadius: THUMB_W * 0.2 }]} testID="hand-place" />
+          <View key={i} style={[styles.slot, styles.empty, { left: placeX(i), width: THUMB_W, height: THUMB_H, borderRadius: THUMB_R }]} testID="hand-place" />
         ))}
         {posts.map((p, i) => (
           <LiveCard key={p.id} p={p} i={i} newest={!first.has(p.id)} />

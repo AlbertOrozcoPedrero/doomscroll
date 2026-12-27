@@ -33,7 +33,7 @@ const settle = () =>
   });
 
 describe('NightScreen interactions', () => {
-  it('bento: what\'s on tonight is a round button under Seen with a count; tap it for the list', async () => {
+  it('what\'s on tonight is a button right of your hand with a count; tap it for the list', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [{ source: '🎁 Test gift', type: 'pets', seenAdd: 7 }], boss: undefined });
     await show(save, store);
@@ -48,7 +48,7 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByTestId('boss-tile')).toBeNull();
   });
 
-  it('bento: a boss night has its own round button, with the boss in its tooltip', async () => {
+  it('a boss night has its own button left of your hand, with the boss in its tooltip', async () => {
     const save = makeSave();
     const store = makeNightStore(save, { buffs: [], boss: 'repost' });
     await show(save, store);
