@@ -17,7 +17,7 @@ import { MinigamesScreen } from './MinigamesScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { MenuStickers } from '../components/MenuStickers';
 import { StickerButton } from '../components/Sticker';
-import { totalNights, weekOf } from '../game/run';
+import { totalNights } from '../game/run';
 import { SaveData } from '../game/types';
 import { colors, short } from '../theme';
 
@@ -72,7 +72,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon,
 
       {/* (closer together on a short phone, or they'd run into the stickers) */}
       <View style={[styles.buttons, H < 740 && { gap: 8 }]}>
-        {canContinue && <StickerButton label="Continue" sub={`Week ${weekOf(save.day)} · Night ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
+        {canContinue && <StickerButton label="Continue" sub={`Night ${save.day} of ${totalNights(save)} · 👑 ${short(save.clout)}`} onPress={onContinue} testID="menu-continue" />}
         <StickerButton kind={canContinue ? 'light' : 'main'} label="New run" onPress={newRun} testID="menu-new-run" />
         <View style={styles.pair}>
           <StickerButton kind="dark" size="s" icon="grid" label="Collection" onPress={() => setCollection(true)} style={{ flex: 1 }} testID="menu-collection" />

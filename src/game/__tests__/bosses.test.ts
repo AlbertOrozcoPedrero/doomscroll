@@ -1,43 +1,39 @@
-/** Weekend bosses: when they come, and what each one does to the hands. */
+/** Bosses: when they come, and what each one does to the hands. */
 import { BASE } from '../balance';
 import { bossEffect, BOSSES, BOSS_MAP } from '../bosses';
 import { newSave } from '../economy';
 import { ctxFromSave, finishNight, friendsOff, potNow, savesLeft, skipsLeft, startNight, upcomingPosts } from '../engine';
 import { ChainPost, scorePot } from '../hands';
-import { bossFor, bossTier, isBossNight, skipNight } from '../run';
+import { bossFor, bossTier, totalNights } from '../run';
 import { BossId, SaveData, TypeId } from '../types';
 
-describe('weekend bosses', () => {
+describe('when they come', () => {
   const save = newSave(3);
-  it('Saturday has a minor boss, Sunday the major one, every week', () => {
-    for (const w of [0, 1, 2]) {
-      const sat = 6 + w * 7;
-      expect(bossTier(sat)).toBe('minor');
-      expect(bossTier(sat + 1)).toBe('major');
-      expect(BOSS_MAP[bossFor(save, sat)!].tier).toBe('minor');
-      expect(BOSS_MAP[bossFor(save, sat + 1)!].tier).toBe('major');
-      expect(bossFor(save, sat - 1)).toBeNull();
-    }
-    // no repeats
-    expect(new Set([6, 13, 20].map((d) => bossFor(save, d))).size).toBe(3);
-    const suns = [7, 14, 21].map((d) => bossFor(save, d));
-    expect(new Set(suns).size).toBe(3);
+  const BOSS_DAYS = [3, 6, 9, 12, 15, 18, 21];
+  it('every third night: a minor one, then a major one, the last one major', () => {
+    expect(totalNights(save)).toBe(21);
+    expect(Array.from({ length: 21 }, (_, i) => i + 1).filter((d) => bossFor(save, d))).toEqual(BOSS_DAYS);
+    expect(BOSS_DAYS.map((d) => bossTier(d))).toEqual(['minor', 'major', 'minor', 'major', 'minor', 'major', 'major']);
+    for (const d of BOSS_DAYS) expect(BOSS_MAP[bossFor(save, d)!].tier).toBe(bossTier(d));
   });
 
-  it("boss nights (both) can't be skipped", () => {
-    expect(isBossNight(6) && isBossNight(7)).toBe(true);
-    const sat = { ...save, day: 6 };
-    expect(skipNight(sat)).toBe(sat);
+  it('no repeats in a run, a run from before (3 major ones drawn) included', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = newSave(seed);
+      expect(new Set(BOSS_DAYS.map((d) => bossFor(s, d))).size).toBe(7);
+      const old = { ...s, bossOrder: s.bossOrder.slice(0, 3) };
+      expect(new Set(BOSS_DAYS.map((d) => bossFor(old, d))).size).toBe(7);
+    }
   });
 
   it('a run from before the bosses were redone gets new ones', () => {
-    expect(BOSS_MAP[bossFor({ ...save, bossOrder: ['burnout', 'fatigue', 'overexposed'] as never }, 7)!].tier).toBe('major');
+    expect(BOSS_MAP[bossFor({ ...save, bossOrder: ['burnout', 'fatigue', 'overexposed'] as never }, 6)!].tier).toBe('major');
   });
 });
 
 /** Tonight with this boss (a night whose run draws it) */
 function night(id: BossId, o: Partial<SaveData> = {}) {
-  const day = BOSS_MAP[id].tier === 'minor' ? 6 : 7;
+  const day = BOSS_MAP[id].tier === 'minor' ? 3 : 6;
   for (let s = 1; s < 900; s++)
     if (bossFor(newSave(s), day) === id) {
       const save: SaveData = { ...newSave(s), day, ...o };
@@ -62,7 +58,7 @@ describe('what each boss does', () => {
     expect(bossEffect(null, BASE, newSave(1))).toEqual({});
   });
 
-  it('Shadowban: the category you liked most this week scores nothing, a Black & White post still does', () => {
+  it('Shadowban: the category you liked most since the last boss scores nothing, a Black & White post still does', () => {
     const x = night('shadowban', { weekLiked: { food: 9, pets: 4 } });
     expect(x.n.banned).toBe('food');
     expect(worthOf(x, FULL)).toMatchObject({ id: 'full', points: 15, mult: 5 });

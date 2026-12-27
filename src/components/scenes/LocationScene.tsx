@@ -14,7 +14,7 @@ import { COUCH_PHONE_REST, CouchScene } from './CouchScene';
 import { OFFICE_PHONE_REST, OfficeScene } from './OfficeScene';
 import { RoomScene } from './RoomScene';
 
-/** Line icon per location (New run screen, week screen button). */
+/** Line icon per location (New run screen). */
 export const LOCATION_ICON: Record<LocationId, IconName> = { bed: 'bed', bathroom: 'bath', bus: 'bus', couch: 'couch', office: 'monitor' };
 
 /** Where the phone lies before the hand picks it up, per location (scene coordinates). */

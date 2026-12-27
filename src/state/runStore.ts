@@ -6,7 +6,6 @@
 import { create } from 'zustand';
 import { newRun } from '../game/economy';
 import { applyResult } from '../game/engine';
-import { skipNight } from '../game/run';
 import {
   buyOffer,
   closePack,
@@ -19,19 +18,19 @@ import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt, setShop
 import { likeGift, openGift, replyGift } from '../game/giftShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
-import { MINOR_BOSS_WEEKDAY } from '../game/run';
+import { NIGHTS_PER_ROUND } from '../game/run';
 
-/** Practice events happen on Saturday of week 1 (weekdays count from 0 = Monday) */
-const PRACTICE_DAY = MINOR_BOSS_WEEKDAY + 1;
+/** Practice events happen on the first boss's night */
+const PRACTICE_DAY = NIGHTS_PER_ROUND;
 import { NightResult, SaveData, ShopStage } from '../game/types';
 
 export type Screen =
   /** `events`: open the Events screen on this event (coming back from a practice night) */
   | { name: 'menu'; events?: string }
-  /** `morning`: play the wake-up animation (grab the phone) before the shop */
-  | { name: 'home'; morning?: boolean; result?: NightResult }
-  | { name: 'week' }
-  | { name: 'night'; key: number }
+  /** the shop. `result`: right after the batch that ended so */
+  | { name: 'home'; result?: NightResult }
+  /** a batch of posts. `intro` false: straight on from the shop, without picking the phone up */
+  | { name: 'night'; key: number; intro?: boolean }
   | { name: 'summary'; result: NightResult; first: boolean };
 
 export interface RunState {
@@ -44,7 +43,7 @@ export interface RunState {
   /** Leave a practice night: your real run comes back */
   endPractice(): void;
 
-  /** Loaded from storage at startup (a finished run starts fresh; the shop is stocked unless you skipped). */
+  /** Loaded from storage at startup (a finished run starts fresh). */
   hydrate(loaded: SaveData): void;
   /** Escape hatch for small edits: `apply(s => ({ ...s, difficulty }))` — always gets the latest save. */
   apply(fn: (s: SaveData) => SaveData): void;
@@ -55,14 +54,13 @@ export interface RunState {
   toMenu(): void;
   /** Leave a practice night back to the main menu's Events screen (on that event) */
   backToEvents(): void;
-  toWeek(): void;
   toHome(): void;
-  playNight(): void;
+  /** The next batch of posts (`intro` false: straight on from the shop) */
+  playNight(intro?: boolean): void;
   /** Start a new run (as the last character when not given) */
   newRun(character?: string): void;
   abandon(): void;
-  skipNight(): void;
-  /** "Wake up": bank the night and go to the shop (or the summary when the run is over) */
+  /** The night is over: bank it and go to the shop (or the summary when the run is over) */
   bankNight(result: NightResult): void;
 
   // shop
@@ -109,7 +107,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       const real = get().realSave ?? get().save;
       const ev = LOCATION_EVENT_MAP[id];
       if (!real || !ev) return;
-      // a Saturday (events only happen on boss nights), week 1
+      // a boss night (events only happen on those), the first
       const practice: SaveData = { ...newRun(real), location: ev.location, day: PRACTICE_DAY, practiceEvent: id };
       set({ realSave: real, save: practice, screen: { name: 'night', key: Date.now() } });
     },
@@ -121,8 +119,7 @@ export const useRunStore = create<RunState>()((set, get) => {
 
     hydrate: (loaded) => {
       const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
-      const skippedLast = s.history[s.history.length - 1] === 'skipped';
-      set({ save: skippedLast ? s : ensureShop(s), screen: { name: 'menu' } });
+      set({ save: ensureShop(s), screen: { name: 'menu' } });
     },
     apply: edit,
 
@@ -135,8 +132,6 @@ export const useRunStore = create<RunState>()((set, get) => {
       if (!s) return;
       // The very first night (and every new run) starts straight away: no shop before you've played.
       if (!s.firstNightDone || s.day === 1) set({ screen: { name: 'night', key: Date.now() } });
-      // After a skip there's no shop: back to the week overview.
-      else if (s.history[s.history.length - 1] === 'skipped') set({ screen: { name: 'week' } });
       else set({ screen: { name: 'home' } });
     },
     toMenu: () => {
@@ -149,16 +144,14 @@ export const useRunStore = create<RunState>()((set, get) => {
       get().toMenu();
       set({ screen: { name: 'menu', events: id ?? '' } });
     },
-    toWeek: () => set({ screen: { name: 'week' } }),
     toHome: () => set({ screen: { name: 'home' } }),
-    playNight: () => set({ screen: { name: 'night', key: Date.now() } }),
+    playNight: (intro = true) => set({ screen: { name: 'night', key: Date.now(), intro } }),
     newRun: (character) => {
       const s = get().save;
       if (!s) return;
       set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
-    skipNight: () => edit((s) => skipNight(s)),
     bankNight: (result) => {
       const cur = get().save;
       if (!cur) return;
@@ -166,8 +159,8 @@ export const useRunStore = create<RunState>()((set, get) => {
       // Bank the night immediately so quitting afterwards loses nothing.
       const next = applyResult(cur, result);
       const ended = next.runOver || next.runWon;
-      // The "Good morning" summary is skipped: straight to the shop. Game over / won still show it.
-      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home', morning: true, result } });
+      // Straight to the shop. Game over / won have their summary.
+      set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'home', result } });
     },
 
     buyOffer: (id) => edit((s) => buyOffer(s, id)),

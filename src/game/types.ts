@@ -78,7 +78,7 @@ export interface NightBuff {
   onlyType?: TypeId;
 }
 
-/** Sunday (major) bosses, then Saturday (minor, easier) bosses */
+/** Major bosses, then minor (easier) ones */
 export type MajorBossId = 'shadowban' | 'nofilter' | 'ghosted' | 'repost' | 'flopera' | 'earlynight';
 export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort';
 export type BossId = MajorBossId | MinorBossId;
@@ -403,17 +403,17 @@ export interface SaveData {
   objectPack?: OpenObjectPack | null;
   /** Buffs waiting for the next night you play */
   nextNightBuffs: NightBuff[];
-  /** Boss for each week's Sunday, in order */
+  /** The run's major bosses, in order */
   bossOrder: BossId[];
   /** What happened on each past night of this run */
   history: DayRecord[];
   runWon: boolean;
-  /** This week's totals per category (reset every Monday) — used by some bosses */
+  /** Totals per category since the last boss — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
   weekLiked: Partial<Record<TypeId, number>>;
-  /** (old: a setting for where account upgrades come from; they're always weekly vouchers now) */
+  /** (old: a setting for where account upgrades come from; they're always vouchers now) */
   upgradeMode?: 'packs' | 'vouchers';
-  /** This week's vouchers (account upgrades): rolled once a week, kept until bought */
+  /** The voucher (account upgrade) on offer: rolled once a round, kept until bought. `week`: its round */
   vouchers?: { week: number; offers: ShopOffer[] };
   /** Seen / liked by category over the whole run (for "most seen…" effects later) */
   runCounts?: RunCounts;
@@ -515,7 +515,7 @@ export interface RunDelta {
 }
 
 export interface EventLogEntry {
-  /** Who did it: "😵 Sunday Burnout", "#motivation" */
+  /** Who did it: "😵 Ghosted", "#motivation" */
   source: string;
   /** Token text of what it did */
   text: string;

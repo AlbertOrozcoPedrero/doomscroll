@@ -1,7 +1,7 @@
 /**
  * The morning shop, laid out like Balatro's. "Suggested for you" (balance `suggest`): two cards, each a friend you
  * don't have or an object, bought for their price while you have room. "Amazin' offer": one voucher (an account upgrade,
- * shop.ts currentVoucher: buy it and the week's second one takes its place) and two object packs (objectPack.ts), opened
+ * shop.ts currentVoucher: one a round) and two object packs (objectPack.ts), opened
  * at once. You SELL friends and objects from your bar for half.
  *
  * Refresh ("New set") rolls the two suggestions again for clout (+1 more each time this morning); the voucher and the

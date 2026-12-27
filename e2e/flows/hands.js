@@ -16,11 +16,10 @@ module.exports = {
     await page.reload();
     await page.waitForTimeout(1500);
     if (await p.has('menu-continue')) await p.tap('menu-continue');
-    // the shop's only way on: the night
+    // the shop's only way on: the next posts
     await p.skipTo('to-shop', 20000);
     await p.tap('to-shop');
-    await p.tap('play-night');
-    await p.skipTo('like-button', 20000);
+    await p.gone('friend-shop', 20000);
     await page.waitForTimeout(600);
     // (outlined text is drawn several times over: its first line is the text)
     const line = async (id) => (await p.text(id)).split('\n')[0].trim();
@@ -41,8 +40,7 @@ module.exports = {
       await like();
       await page.waitForTimeout(500);
       cards.push(await count('hand-card-^'));
-      // (a like scrolls on by itself)
-      await page.waitForTimeout(700);
+      await next();
     }
     check('each like puts its post in the hand', cards.join() === '1,2,3,4');
     check('the hand so far has its name and its worth', (await p.has('hand-name')) && /^\d+ × \d+(\.\d+)? = \d+$/.test(await line('hand-total')));
@@ -65,13 +63,14 @@ module.exports = {
     // what it shows, step by step: the numbers that fly in, the score, the total
     const read = () => page.evaluate(() => {
       const first = (id) => document.querySelector(`[data-testid="${id}"]`)?.innerText.trim().split('\n')[0].trim();
-      return { on: !!document.querySelector('[data-testid="hand-score-layer"]'), num: first('hand-score-num'), chips: first('hand-score-chips-now'), mult: first('hand-score-mult'), total: first('hand-score-total'), line: first('hand-score-line'), earned: first('hud-earned') };
+      return { on: !!document.querySelector('[data-testid="hand-score-layer"]'), num: first('hand-score-num'), chips: first('hand-score-chips-now'), mult: first('hand-score-mult'), total: first('hand-score-total'), line: first('hand-score-line'), who: document.querySelector('[data-testid^="hand-score-chibi-"]')?.getAttribute('data-testid'), earned: first('hud-earned') };
     });
     let seen = await read();
     let friendNums = 0;
     let lastNum;
     let chips, mult, total;
     let early = false;
+    const who = new Set();
     const shots = new Set();
     const once = async (name, cond) => { if (cond && !shots.has(name)) { shots.add(name); await shot(p, name); } };
     for (let t = 0; t < 30000 && seen.on; t += 50) {
@@ -79,6 +78,7 @@ module.exports = {
       lastNum = seen.num;
       if (!seen.total) { chips = seen.chips ?? chips; mult = seen.mult ?? mult; }
       total = seen.total ?? total;
+      if (seen.who) who.add(seen.who.split('-').pop());
       if (seen.earned !== '0') early = true;
       await once('score-number', seen.num);
       await once('score-total', seen.total);
@@ -88,6 +88,7 @@ module.exports = {
     }
     const n = (x) => Number(String(x).replace(/,/g, ''));
     check('the friend\'s +4s fly into the score', friendNums > 0);
+    check('its girl is there all along', who.has('hello'));
     check('the two halves make the total', n(total) > 0 && Math.round(n(chips) * n(mult)) === n(total));
     await page.clock.runFor(200);
     check('it lands: the counter goes up by the total, not before', !seen.on && !early && n(await line('hud-earned')) === n(total));
@@ -100,18 +101,20 @@ module.exports = {
     await next();
     check('the feed scrolls again', (await post()) !== before);
 
-    // a second hand: Skip lands its total at once
+    // a second hand: Skip jumps to its total
     const earned = n(await line('hud-earned'));
     for (let i = 0; i < 5; i++) {
       await like();
-      if (i < 4) await page.waitForTimeout(1200);
+      if (i < 4) await next();
     }
     await page.waitForSelector(sel('hand-score-skip'));
     await page.waitForTimeout(250);
     await shot(p, 'skip');
     await p.tap('hand-score-skip');
-    await page.waitForTimeout(150);
-    check('Skip ends the moment: its total has landed', !(await p.has('hand-score-layer')) && n(await line('hud-earned')) > earned);
+    await p.waitFor('hand-score-total', 600).catch(() => {});
+    check('Skip jumps to the total', await p.has('hand-score-total'));
+    await p.gone('hand-score-layer');
+    check('and it lands', n(await line('hud-earned')) > earned);
     cleanEnd(p, check);
     await p.ctx.close();
   },

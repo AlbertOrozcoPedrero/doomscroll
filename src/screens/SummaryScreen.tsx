@@ -72,7 +72,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {won ? (
         <>
           <DropIn v={v}><Chibi id={characterOf(save).id} mood="jackpot" height={210} style={{ alignSelf: 'center', marginBottom: 8 }} /></DropIn>
-          <Slam v={v}><OutlinedText style={styles.title}>{`You survived ${runBalance(save).run.weeks} weeks!`}</OutlinedText></Slam>
+          <Slam v={v}><OutlinedText style={styles.title}>{`You beat all ${runBalance(save).run.rounds} bosses!`}</OutlinedText></Slam>
         </>
       ) : (
         <>

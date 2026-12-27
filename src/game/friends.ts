@@ -417,10 +417,17 @@ export function withRules(b: Balance, friends: FriendDef[]): Balance {
 }
 /** Is there one with this rule? */
 export const hasRule = (friends: FriendDef[], id: FriendRule) => friends.some((f) => f.target.kind === 'rule' && f.target.id === id);
-/** Clout your friends pay when a night is passed (`fulls`: Fulls made tonight) */
-export const nightClout = (friends: FriendDef[], badSeen: number, fulls = 0, grown: Record<string, number> = {}) =>
-  ruleSum(friends, 'pay') + ruleSum(friends, 'badpay') * badSeen + ruleSum(friends, 'fullpay') * fulls
-  + friends.reduce((a, f) => a + (f.target.kind === 'rule' && f.target.id === 'growpay' ? (f.add ?? 0) * (1 + (grown[f.of ?? f.id] ?? 0)) : 0), 0);
+/** Clout each of your friends pays when a night is passed (`fulls`: Fulls made tonight), in bar order */
+export const friendPays = (friends: FriendDef[], badSeen: number, fulls = 0, grown: Record<string, number> = {}): { id: string; clout: number }[] =>
+  friends.flatMap((f) => {
+    const t = f.target;
+    if (t.kind !== 'rule') return [];
+    const times = t.id === 'pay' ? 1 : t.id === 'badpay' ? badSeen : t.id === 'fullpay' ? fulls : t.id === 'growpay' ? 1 + (grown[f.of ?? f.id] ?? 0) : 0;
+    const clout = (f.add ?? 0) * times;
+    return clout ? [{ id: f.id, clout }] : [];
+  });
+
+export const nightClout = (...a: Parameters<typeof friendPays>) => friendPays(...a).reduce((n, p) => n + p.clout, 0);
 
 /** What the scorer knows about a post when it asks friends */
 export interface FriendPostInfo {

@@ -1,4 +1,4 @@
-/** Wake-up animation → shop, and the game over screen. */
+/** Wake-up animation → shop (not in a run for now: the feed goes straight on, FeedScreen), and the game over screen. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { makeSave } from '../../../test/fixtures';
@@ -9,7 +9,7 @@ import { MorningScreen } from '../MorningScreen';
 jest.useFakeTimers();
 
 beforeEach(() => {
-  useRunStore.setState({ save: ensureShop(makeSave({ day: 2, history: ['played'] })), screen: { name: 'home', morning: true } });
+  useRunStore.setState({ save: ensureShop(makeSave({ day: 2, history: ['played'] })), screen: { name: 'home' } });
 });
 
 describe('morning', () => {

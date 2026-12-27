@@ -7,7 +7,6 @@ import { Backdrop, S, ScreenHeader, Segment, StatRow, sticker, StickerButton } f
 import { useHardwareBack } from '../components/useHardwareBack';
 import { combosOn, getBalance } from '../game/balance';
 import { Feed, FEEDS } from '../game/characters';
-import { weekOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { useRunStore } from '../state/runStore';
 
@@ -66,7 +65,7 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
       </ScrollView>
       {canAbandon && (
         <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }}>
-          <StickerButton kind="red" label="Abandon run" sub={`Week ${weekOf(save.day)} · Night ${save.day}`} onPress={onAbandon} testID="abandon-run" />
+          <StickerButton kind="red" label="Abandon run" sub={`Night ${save.day}`} onPress={onAbandon} testID="abandon-run" />
         </View>
       )}
     </View>

@@ -52,7 +52,7 @@ module.exports = {
     // (the save is written just after)
     await page.waitForTimeout(200);
     check('Friends: ADD puts the friend in your bar', (await stored(p)).friends.length === before + 1);
-    check('Friends: straight on to the night, no message', /Night/.test(await p.text('to-shop')) && !(await p.has('gift-badge')));
+    check('Friends: straight on, no message', /Continue/.test(await p.text('to-shop')) && !(await p.has('gift-badge')));
     // the old grid (packs, boosts) isn't reachable in the game any more; its code is still tested from here,
     // by putting the save on that stage
     await page.evaluate(() => {

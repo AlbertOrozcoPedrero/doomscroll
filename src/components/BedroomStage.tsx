@@ -289,7 +289,7 @@ export function BedroomStage({ width: W, height: H, phase, onIntroDone, onOutroD
 /**
  * Boss nights' loading screen, driven by the loading progress (0 → 1) so it plays while the phone
  * comes to your face: the boss icon pops in, then its name, then its rule. The bar fills in the
- * boss colour (orange Saturday, red Sunday). Not a secret (the week screen shows it), just a heads-up.
+ * boss colour (orange minor, red major). Only on a night that starts in the room: in a run the shop says it.
  */
 function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number; progress: Animated.Value }) {
   const color = BOSS_TIER_COLOR[boss.tier];
@@ -303,7 +303,7 @@ function BossReveal({ boss, width: W, progress }: { boss: BossDef; width: number
   });
   return (
     <View style={{ alignItems: 'center', gap: 14, paddingHorizontal: 28 }} testID="boss-reveal">
-      <Animated.Text style={[styles.bossKicker, { color }, rise(0.02)]}>{boss.tier === 'major' ? 'Sunday boss' : 'Saturday boss'}</Animated.Text>
+      <Animated.Text style={[styles.bossKicker, { color }, rise(0.02)]}>Boss</Animated.Text>
       <View style={{ width: size * 1.5, height: size * 1.5, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: size, backgroundColor: color, opacity: glow, transform: [{ scale: 0.85 }] }]} />
         <Animated.View style={[styles.bossCard, { width: size, height: size, borderRadius: size * 0.24, borderColor: color, opacity: iconOp, transform: [{ scale: iconIn }] }]}>

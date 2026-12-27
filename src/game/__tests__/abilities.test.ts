@@ -166,20 +166,20 @@ describe('travel', () => {
 
   it('priya & pranav: a Rare friend after a boss; no room: what it sells for', () => {
     const night = (s: SaveData, day: number, passed = true) => applyResult({ ...s, day }, { day, passed, total: 9, target: 5, reason: 'target', postsSeen: 9, liked: 5, comboHits: 0, typeSeen: {}, typeLiked: {}, handsLeft: 0 } as unknown as NightResult);
-    const s = night(as('priya'), 7);
+    const s = night(as('priya'), 6);
     expect(s.friends).toHaveLength(1);
     expect(FRIEND_MAP[s.friends[0]].rarity).toBe('rare');
     expect(s.lastPayout!.found).toEqual({ friend: s.friends[0], clout: 0 });
     // not on other nights, not when you lose, not without her
     expect(night(as('priya'), 5).friends).toHaveLength(0);
-    expect(night(as('priya'), 6).friends).toHaveLength(1);
-    expect(night(as('priya'), 7, false).friends).toHaveLength(0);
-    expect(night(plain, 7).friends).toHaveLength(0);
+    expect(night(as('priya'), 3).friends).toHaveLength(1);
+    expect(night(as('priya'), 6, false).friends).toHaveLength(0);
+    expect(night(plain, 6).friends).toHaveLength(0);
     const full = { ...as('priya'), friends: ['pets.seen.4', 'food.seen.4', 'travel.seen.4', 'fitness.seen.4', 'bw.seen.15', 'bw.like.4'] };
-    const f = night(full, 7);
+    const f = night(full, 6);
     expect(f.friends).toEqual(full.friends);
     expect(f.lastPayout!.found!.clout).toBe(4);
-    expect(f.clout).toBe(night({ ...full, character: undefined }, 7).clout + 4);
+    expect(f.clout).toBe(night({ ...full, character: undefined }, 6).clout + 4);
   });
 });
 

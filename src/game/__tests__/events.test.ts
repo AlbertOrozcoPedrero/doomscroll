@@ -162,32 +162,32 @@ describe('post upgrades (Boost pack)', () => {
   });
 });
 
-describe('account upgrades as weekly vouchers', () => {
-  it('no account offers or packs, 2 vouchers a week kept until bought', () => {
+describe('account upgrades as vouchers', () => {
+  it('no account offers or packs, a voucher a round, kept until bought', () => {
     const { ensureShop, buyVoucher, PACK_MAP } = require('../shop');
     const base = { ...newSave(12), clout: 100000, day: 2 };
     for (let d = 2; d <= 6; d++) {
       const v = ensureShop({ ...base, day: d, upgradeMode: 'vouchers', shop: null });
       expect(v.shop.offers.some((o: { kind: string }) => o.kind === 'phone')).toBe(false);
       expect(v.shop.packs.some((x: { packId: string }) => PACK_MAP[x.packId].kind === 'phone')).toBe(false);
-      expect(v.vouchers.offers).toHaveLength(2);
+      expect(v.vouchers.offers).toHaveLength(1);
     }
     let v = ensureShop({ ...base, upgradeMode: 'vouchers' });
     const first = v.vouchers.offers[0];
     v = buyVoucher(v, first.id);
     expect(v.upgrades[first.key]).toBe(1);
     expect(v.vouchers.offers[0].sold).toBe(true);
-    // the next day of the same week: the same vouchers (still sold); a new week: new ones
+    // the next day of the same round: the same one (still sold); after the boss: a new one
     const next = ensureShop({ ...v, day: 3, shop: null });
     expect(next.vouchers.offers[0].sold).toBe(true);
-    const week2 = ensureShop({ ...v, day: 8, shop: null });
-    expect(week2.vouchers.week).toBe(2);
-    expect(week2.vouchers.offers.every((o: { sold: boolean }) => !o.sold)).toBe(true);
+    const round2 = ensureShop({ ...v, day: 4, shop: null });
+    expect(round2.vouchers.week).toBe(2);
+    expect(round2.vouchers.offers.every((o: { sold: boolean }) => !o.sold)).toBe(true);
   });
 });
 
 describe('refresh', () => {
-  it("re-rolls only the offers: packs and the week's vouchers stay (Balatro)", () => {
+  it("re-rolls only the offers: packs and the voucher stay (Balatro)", () => {
     const { ensureShop, reroll } = require('../shop');
     const s = ensureShop({ ...newSave(21), clout: 100000, day: 2, upgradeMode: 'vouchers' });
     const r = reroll(s);

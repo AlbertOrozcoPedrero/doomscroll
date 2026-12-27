@@ -1,5 +1,5 @@
 /**
- * Location events: on some nights (any day; `bossNightsOnly` keeps them to Saturday / Sunday) something happens where you are and you have to
+ * Location events: on some nights (any day; `bossNightsOnly` keeps them to boss nights) something happens where you are and you have to
  * look up from the phone (swipe ← / →) and deal with it in the room before the timer runs out.
  *
  * Two kinds of cue:

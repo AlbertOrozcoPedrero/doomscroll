@@ -26,11 +26,11 @@ describe('who speaks in the night', () => {
 });
 
 describe('what she says', () => {
-  it('half tonight\'s target: her win line; all of it: her jackpot one; less: nothing', () => {
+  it('half tonight\'s target: her win line; all of it: her jackpot one; less: she is there, saying nothing', () => {
     expect(cashOutCue(['a'], 100, 100, posts)).toEqual({ girl: 'hana', slot: 'jackpot' });
     expect(cashOutCue(['a'], 99, 100, posts)).toEqual({ girl: 'hana', slot: 'win' });
     expect(cashOutCue(['a'], 50, 100, posts)).toEqual({ girl: 'hana', slot: 'win' });
-    expect(cashOutCue(['a'], 49, 100, posts)).toBeNull();
+    expect(cashOutCue(['a'], 49, 100, posts)).toEqual({ girl: 'hana', slot: 'idle' });
   });
 });
 

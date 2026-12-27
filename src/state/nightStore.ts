@@ -17,6 +17,7 @@ import {
   Ctx,
   ctxFromSave,
   endOutcome,
+  projectedTotal,
   finishNight,
   closeNightPot,
   likeCurrent,
@@ -36,7 +37,8 @@ import { PACK_NAMES } from '../game/packNames';
 import { applyChoice, giftPack, OpenPack, PRIZE_PACK, prizeChoices } from '../game/shop';
 import { NightEnd, NightResult, NightState, SaveData } from '../game/types';
 
-export type NightPhase = 'intro' | 'playing' | 'prompt' | 'outro-asleep' | 'end';
+/** beaten: the target is reached, the shop is the next post (a practice night ends in bed, like a lost one) */
+export type NightPhase = 'intro' | 'playing' | 'prompt' | 'beaten' | 'outro-asleep' | 'end';
 /** Only one thing can be open over the feed at a time. */
 export type NightOverlay = null | 'options' | 'feed' | 'exitAsk' | 'ad' | 'look' | 'game' | 'prize';
 
@@ -46,6 +48,8 @@ export type Fx =
   | { type: 'float'; amount: number; label?: string; text?: string }
   /** an object joined your bar, at this place */
   | { type: 'object'; id: string; i: number }
+  /** clout the post on screen paid as you saw it (Sparkle's luck) */
+  | { type: 'clout'; amount: number }
   /** hands levelled up */
   | { type: 'levels'; before: SaveData; after: SaveData }
   | { type: 'haptic'; kind: HapticKind };
@@ -118,6 +122,8 @@ export interface NightStoreState {
   /** the run's save changed mid-night (a playable ad's prize) */
   setSave(save: SaveData): void;
   introDone(): void;
+  /** The first post is in front of you */
+  begin(): void;
   tick(seconds: number): void;
   /** scroll to the next post; false if there was nowhere to go */
   swipe(): boolean;
@@ -180,9 +186,9 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
           patch.phase = 'prompt';
           patch.prompt = out.reason;
         } else {
-          patch.phase = 'outro-asleep';
           // the night is over: a hand that isn't full is lost
           patch.night = closeNightPot(s.ctx, night);
+          patch.phase = projectedTotal(s.ctx, night) >= night.target && !s.save.practiceEvent ? 'beaten' : 'outro-asleep';
           fx({ type: 'haptic', kind: night.earned >= night.target ? 'success' : 'error' });
         }
       }
@@ -196,6 +202,8 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       const next = fn(night, ctx);
       if (next === night) return null;
       commit(next);
+      const luck = (next.filterClout ?? 0) - (night.filterClout ?? 0);
+      if (luck > 0) fx({ type: 'clout', amount: luck });
       return [night, next];
     };
 
@@ -251,6 +259,10 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       introDone: () => {
         if (get().phase !== 'intro') return;
         set({ phase: 'playing' });
+        get().begin();
+      },
+
+      begin: () => {
         const first = get().night.posts[get().night.index];
         // (Seen floats to the counter only when it pays right away: a negative one)
         if (first && (first.viewReward < 0)) fx({ type: 'float', amount: first.viewReward });

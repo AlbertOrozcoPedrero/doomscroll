@@ -32,7 +32,7 @@ export interface BossRules {
 export interface Balance {
   /**
    * Clout: the shop's money (Balatro's $), apart from dopamine (the night's score). Every night you pass pays
-   * perNight (by night: a weekday, Saturday's minor boss, Sunday's boss), + perUnusedHand for each hand left,
+   * perNight (by night: no boss, a minor one, a major one), + perUnusedHand for each hand left,
    * + 1 for every interestPer you hold (at most interestMax). A run starts with `start`.
    */
   clout: { start: number; perNight: { normal: number; minor: number; major: number }; perUnusedHand: number; interestPer: number; interestMax: number };
@@ -115,22 +115,10 @@ export interface Balance {
     veryDrowsyAt: number;
   };
 
-  /** A run = weeks × 7 nights (Mon–Sun); every Sunday is a boss night, one boss per week */
-  run: { weeks: number };
+  /** A run = rounds × 3 nights (run.ts); the third of each has a boss */
+  run: { rounds: number };
 
-  /** Skipping a (non-boss) night gives one of these */
-  skip: {
-    /** Clout reward: base + perWeek × (week − 1) */
-    cloutBase: number;
-    cloutPerWeek: number;
-    /** Odds of each reward kind (relative weights) */
-    kindWeights: { clout: number; category: number; buff: number };
-    /** "Next night" buff options (one is picked at random) */
-    buffSeenAdd: [number, number];
-    buffLikes: number;
-  };
-
-  /** Weekend bosses (Saturday minor, Sunday major): bosses.ts */
+  /** Bosses: bosses.ts */
   bosses: {
     /** Cold Start: the first hand × this */
     firstHand: number;
@@ -327,7 +315,7 @@ export interface Balance {
 
   /**
    * Location events: something happens where you are; look up and act before the timer ends.
-   * `chance` per night (any night, or only Saturday / Sunday with `bossNightsOnly`); it starts on a post
+   * `chance` per night (any night, or only boss nights with `bossNightsOnly`); it starts on a post
    * between slotMin and slotMax. Per event: seconds to act,
    * taps needed, and one reward / penalty (dopamine as a share of tonight's target: + gives, − takes).
    */
@@ -444,16 +432,7 @@ export const BASE: Balance = {
 
   sleep: { skips: 15, idlePerSec: 0, coffeePerLevel: 0.08, coffeeMinMult: 0.2, timeRampPerMinute: 0, showEffectAt: 3, drowsyAt: 90, veryDrowsyAt: 95 },
 
-  run: { weeks: 3 },
-
-  skip: {
-    cloutBase: 4,
-    cloutPerWeek: 1,
-    // category upgrades are off for now (weight 0)
-    kindWeights: { clout: 25, category: 0, buff: 30 },
-    buffSeenAdd: [4, 8],
-    buffLikes: 1,
-  },
+  run: { rounds: 7 },
 
   bosses: { firstHand: 0.5, moreBad: 4, skips: 0.5, lowEffort: 0.5, ghosted: 1, repost: 0.25, fewerHands: 1 },
 
@@ -568,7 +547,7 @@ export const BASE: Balance = {
   },
 
   // switched off (Albert, Dec 2026): no location events in runs for now (the Events menu's practice still works);
-  // 0.5 brings them back (about every other night); set bossNightsOnly to keep them to Saturday / Sunday
+  // 0.5 brings them back (about every other night); set bossNightsOnly to keep them to boss nights
   locationEvents: {
     chance: 0,
     bossNightsOnly: false,

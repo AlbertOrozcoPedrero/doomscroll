@@ -132,6 +132,8 @@ export interface HandScore {
   extra: number;
   /** clout its cards pay when it cashes out (#motivation) */
   clout?: number;
+  /** which card pays how much of it */
+  pays?: { card: number; clout: number }[];
   /** the breakdown (each card's steps), for "why" */
   steps: Step[];
   /** posts seen tonight when it cashed out */
@@ -350,10 +352,11 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   }
   const total = Math.round(handTotal(b, chips, mult));
   // #motivation: clout if it's part of the kind, per post of its category in the hand
-  const clout = posts.reduce((a, p, i) => {
+  const pays = posts.flatMap((p, i) => {
     const per = p.seal && !p.dead && !b.tonight?.noLayers && !(b.tonight?.banned === p.type && !p.wild) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
-    return a + (per && shape.matched[i] ? per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length : 0);
-  }, 0);
+    return per && shape.matched[i] ? [{ card: i, clout: per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length }] : [];
+  });
+  const clout = pays.reduce((a, p) => a + p.clout, 0);
   return {
     id: shape.id,
     types: runs.map((g) => g.type),
@@ -371,7 +374,7 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     ...(b.hand.even ? { even: evenOut(chips, mult) } : {}),
     total,
     extra: total,
-    ...(clout ? { clout } : {}),
+    ...(clout ? { clout, pays } : {}),
     steps,
     at,
   };

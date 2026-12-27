@@ -27,12 +27,16 @@ export type FxEvent =
   | { kind: 'pack'; pack: ObjectPackKind; count: string; from: Later<Rect> }
   /** A voucher bought: it snaps in two along its dashed line and both pieces burn, the next one under them */
   | { kind: 'voucher'; id: string; text: string; from: Later<Rect> }
+  /** Clout a post or a friend pays: its box pops up where it is and flies to your clout (`landed`: it's there) */
+  | { kind: 'clout'; n: number; from: Later<Spot>; landed: () => void }
   /** Clickbait: your saved posts shoot out of the save button into the feed button */
   | { kind: 'posts'; posts: Post[]; from: Spot; to: Spot }
   /** Hands levelled up at night: a row each, counting up */
   | { kind: 'levels'; before: SaveData; after: SaveData };
 /** how long a bought one takes to come up off its card (the card starts burning then) */
 export const LIFT_MS = 150;
+/** how long a clout box takes to land */
+export const PAID_MS = 760;
 export type Playing = FxEvent & { key: number };
 
 interface FxState {
@@ -59,6 +63,7 @@ export function playFx(e: FxEvent) {
   const s = useFx.getState();
   if (!s.on) {
     if (e.kind === 'use') e.act();
+    if (e.kind === 'clout') e.landed();
     return;
   }
   // (one at a time: a second tap before the first one flew)

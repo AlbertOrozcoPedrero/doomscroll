@@ -3,9 +3,10 @@
  * the app's root. It takes no touches, but while an object flies to be used: nothing can change under it until it has.
  */
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { HAND_IDS } from '../game/hands';
-import { Rect, Spot, barSpot, cloutRect, crownsIn, endFx, land, LIFT_MS, Playing, rectOf, setAway, useFx } from '../state/fx';
+import { Rect, Spot, barSpot, cloutRect, crownsIn, endFx, land, LIFT_MS, PAID_MS, Playing, rectOf, setAway, useFx } from '../state/fx';
+import { FONT } from './AnimeText';
 import { Burnable } from './Burnable';
 import { CARD_H, CARD_W, PackFace, VoucherFace } from './FriendShop';
 import { HandLevel } from './HandLevels';
@@ -57,6 +58,7 @@ export function FxLayer() {
             case 'get': return <Get key={e.key} e={e} {...size} />;
             case 'pack': return <PackOpen key={e.key} e={e} {...size} />;
             case 'voucher': return <Voucher key={e.key} e={e} {...size} />;
+            case 'clout': return <Paid key={e.key} e={e} {...size} />;
             case 'posts': return <Posts key={e.key} e={e} />;
             case 'levels': return <Levels key={e.key} e={e} {...size} />;
           }
@@ -189,6 +191,50 @@ function Sell({ e, W, H }: { e: Of<'sell'> } & Size) {
         </Animated.View>
       ))}
     </>
+  );
+}
+
+/** Clout paid: the same box as a hand's dopamine and Rush, in gold */
+function Paid({ e, W, H }: { e: Of<'clout'> } & Size) {
+  const [at, setAt] = useState<{ from: Spot; to: { x: number; y: number } } | null>(null);
+  const v = useMemo(() => new Animated.Value(0), []);
+  const alive = useAlive();
+  useEffect(() => {
+    let inYet = false;
+    const landed = () => {
+      if (!inYet) e.landed();
+      inYet = true;
+    };
+    void (async () => {
+      const [s, r] = await Promise.all([e.from, cloutRect()]);
+      if (!alive.current) return;
+      setAt({ from: spotOr(s, { W, H }), to: r ? { x: r.x + 10, y: r.y + r.h / 2 } : { x: W / 2, y: -40 } });
+      await run(Animated.sequence([go(v, 1, 240, Easing.out(Easing.quad)), Animated.delay(200), go(v, 2, PAID_MS - 440, Easing.in(Easing.quad))]));
+      landed();
+      if (alive.current) endFx(e.key);
+    })();
+    return landed;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!at) return null;
+  const { from, to } = at;
+  return (
+    <Animated.View
+      testID="fx-clout"
+      style={[styles.paidAt, {
+        left: from.x - 70, top: from.y - 24,
+        opacity: v.interpolate({ inputRange: [0, 0.4, 2], outputRange: [0, 1, 1] }),
+        transform: [
+          { translateX: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, to.x - from.x] }) },
+          { translateY: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 0, to.y - from.y] }) },
+          { scale: v.interpolate({ inputRange: [0, 0.6, 1, 2], outputRange: [0.3, 1.25, 1, 0.5] }) },
+        ],
+      }]}
+    >
+      <View style={styles.paid}>
+        <Text style={styles.paidText} numberOfLines={1}>+{e.n}</Text>
+        <Clout size={24} />
+      </View>
+    </Animated.View>
   );
 }
 
@@ -365,5 +411,8 @@ function Levels({ e, W, H }: { e: Of<'levels'> } & Size) {
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 100 },
   thumb: { position: 'absolute', width: THUMB.w, height: THUMB.h, borderRadius: 9, borderWidth: 2, borderColor: '#fff', backgroundColor: '#222', boxShadow: '5px 10px 10px 2px rgba(0,0,0,0.5)' },
+  paidAt: { position: 'absolute', width: 140, height: 48, alignItems: 'center', justifyContent: 'center' },
+  paid: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingVertical: 2, borderRadius: 12, borderWidth: 3, borderColor: '#fff', backgroundColor: '#d99a00' },
+  paidText: { color: '#fff', fontFamily: FONT.black, fontSize: 28, lineHeight: 36 },
   levelBox: { borderRadius: 14, borderWidth: 2, borderColor: '#fff', backgroundColor: '#1c1828' },
 });

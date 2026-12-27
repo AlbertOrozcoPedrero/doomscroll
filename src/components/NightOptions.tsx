@@ -6,7 +6,7 @@ import { CLOUT_COLOR, Icon, ICON_COLOR, IconName, IconText } from './Icons';
 import { boxFill } from './boxFill';
 import { CategoryGrid } from './CategoryGrid';
 import { BOSS_MAP } from '../game/bosses';
-import { bossFor, NIGHTS_PER_WEEK, weekOf, weekStartDay } from '../game/run';
+import { bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
 import { addRunCounts } from '../game/engine';
 import { combosOn } from '../game/balance';
 import { runBalance } from '../game/locations';
@@ -54,9 +54,7 @@ const bossLine = (id: string | null) => (id ? `${BOSS_MAP[id as keyof typeof BOS
 export function NightOptions({ visible, save, night, onClose, onClosed, onMainMenu }: Props) {
   const [tab, setTab] = useState<Tab>('tonight');
   const run = addRunCounts(save.runCounts, night);
-  const week = weekOf(save.day);
-  const saturday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 2);
-  const sunday = bossFor(save, weekStartDay(week) + NIGHTS_PER_WEEK - 1);
+  const next = bossFor(save, roundOf(save.day) * NIGHTS_PER_ROUND)!;
   // the same tiles on both tabs; tonight's numbers, or the whole run's (tonight included)
   const d =
     tab === 'tonight'
@@ -68,7 +66,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           combos: night.comboHits,
           hands: night.hands?.length ?? 0,
           boss: night.boss ? bossLine(night.boss) : 'No boss tonight',
-          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Saturdays and Sundays have one',
+          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Every third night has one',
           grid: { seen: night.typeSeen, liked: night.typeLiked },
         }
       : {
@@ -79,8 +77,8 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           liked: save.stats.likes + night.likedCount,
           combos: save.stats.combos + night.comboHits,
           hands: (save.stats.hands ?? 0) + (night.hands?.length ?? 0),
-          boss: `Sat ${bossLine(saturday)}`,
-          bossSub: `Sun ${bossLine(sunday)} · this week`,
+          boss: bossLine(next),
+          bossSub: BOSS_MAP[next].description.replace(/\[[^\]]*\]\s*/g, ''),
           grid: run,
         };
   const tabs = (

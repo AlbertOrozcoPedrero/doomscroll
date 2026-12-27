@@ -6,14 +6,16 @@
  *   2. the hand's name stamps over the score and settles on its corner, its Rush in
  *   3. post by post (the ones that aren't part of the hand stay small and dark: they don't score): its panel opens wide (the others squeeze) and its numbers go up into the score; a friend that
  *      fires opens wide too, its number drops down into it
- *   4. the two halves crash into the total; the hand's girl says her line; it flies to the counter, the posts drop away
- *      and the friends go back into the bar
+ *   4. the two halves crash into the total (Skip jumps here); it flies to the counter, the posts drop away and the
+ *      friends go back into the bar
+ * All along the hand's girl peeks out from behind the posts: idle, then cheering as soon as the count is half the night's
+ * target, then more at all of it. A post that pays clout (#motivation) sends it to your clout as it scores (`onPay`).
  * Times are at speed 1 (a finger held down); it plays FAST × faster (useScoringSpeed), and the numbers quicken as the
  * combo builds. A finger held: a flat speed 1, no quickening; let go: on at the speed the combo has earned by then.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CardStep, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
+import { CardStep, evenOut, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
 import { BASE } from '../game/balance';
 import { FRIEND_MAP } from '../game/friends';
 import { SCORE_BLUE as BLUE, SCORE_RED as RED, short } from '../theme';
@@ -25,8 +27,8 @@ import { Brain, TypeIcon } from './Icons';
 import { Pic } from './Pic';
 import { FilterLayer, FRAME, LayerIcons, RarityIcon } from './PostLook';
 import { LinearGradient } from 'expo-linear-gradient';
-import { girlSpeaks, holdFactor, MomentProps, Point, RANK_COLOR, Speaker, useScoringSpeed, useSlowHold } from './HandScoreLayer';
-import { SpeakerLook } from './HandScoreSpeaker';
+import { holdFactor, MomentProps, Point, RANK_COLOR, readMs, Speaker, speakerOf, useScoringSpeed, useSlowHold } from './HandScoreLayer';
+import { SpeakerSticker, SpeakerWords } from './HandScoreSpeaker';
 
 const T = { enter: 1100, stagger: 200, stamp: 900, settle: 850, look: 500, open: 800, pop: 760, read: 340, fly: 680, landed: 260, gap: 1000, crash: 850, total: 1300, hold: 2000, leave: 1500 };
 /** a big combo speeds up: it starts at its own pace, each number landed adds this much, up to a top speed */
@@ -90,7 +92,7 @@ export function StripMoment(p: Props) {
   return ready ? <Strips {...p} /> : null;
 }
 
-function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W, screenH: H, under = 0, rush, pace, artOf, onHaptic, onLand, onDone }: Props) {
+function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W, screenH: H, under = 0, rush, pace, artOf, skip, onTotal, onHaptic, onPay, onLand, onDone }: Props) {
   const speed = useScoringSpeed((rush ? 1.7 : 1) * pace);
   const hold = useSlowHold();
   const at = useFriendPulse((s) => s.at);
@@ -113,9 +115,10 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
     const cardH = Math.round(246 * k);
     const cardTop = H - Math.max(under, Math.round(44 * k)) - cardH;
     const scoreH = Math.round(86 * k);
-    const scoreY = (top + friendH + cardTop) / 2; // (its middle)
+    // (its middle; the hand's name sits on its top edge, its girl stands under it)
+    const scoreY = Math.min((top + friendH + cardTop) / 2, top + friendH + Math.round(46 * k) + scoreH / 2);
     const half = Math.min(166, inner / 2 - 14);
-    return { k, inner, spot, top, friendH, cardH, cardTop, scoreH, scoreY, half, openCard: Math.min(inner * 0.46, cardH * 0.7), openFriend: inner * 0.32 };
+    return { k, inner, spot, top, friendH, cardH, cardTop, scoreH, scoreY, half, girlRoom: Math.max(60, Math.min(120, cardTop - scoreY - scoreH / 2 - 4)), openCard: Math.min(inner * 0.46, cardH * 0.7), openFriend: inner * 0.32 };
   })()).current;
   const off = ids.map((id) => !lit.has(id));
   const xs = (ws: number[]) => ws.map((_, i) => EDGE + ws.slice(0, i).reduce((a, w) => a + w + GAP, 0));
@@ -150,6 +153,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
   const [firing, setFiring] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const [speaker, setSpeaker] = useState<Speaker | null>(null);
+  const cue = useRef({ mood: '', at: 0, en: undefined as string | undefined }).current;
 
   useEffect(() => {
     let alive = true;
@@ -167,7 +171,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       if (!alive) return;
       const now = Date.now();
       // (a long gap, the app in the background: it carries on from where it was)
-      const dt = Math.min(100, now - last) * rate();
+      const dt = skip?.current ? Infinity : Math.min(100, now - last) * rate();
       last = now;
       const running = tweens;
       tweens = [];
@@ -183,6 +187,14 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
     frame = requestAnimationFrame(tick);
     const run = (w: Omit<Tween, 't' | 'end' | 'from'>) =>
       new Promise<void>((end) => {
+        // (skipped: it's where it was going)
+        if (skip?.current) {
+          const was = w.x && tweens.find((o) => o.x === w.x);
+          tweens = tweens.filter((o) => o !== was);
+          was?.end();
+          w.x?.setValue(w.to);
+          return end();
+        }
         // (one at a time on a value: a new one takes over from where it is)
         const same = w.x && tweens.find((o) => o.x === w.x);
         if (same) {
@@ -205,12 +217,19 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       x.setValue(1.35);
       Animated.spring(x, { toValue: 1, friction: 4, tension: 220, useNativeDriver: false }).start();
     };
+    // who's there, by what the count has got to
+    const react = (total: number) => {
+      const sp = speakerOf(speech?.(hand, total));
+      if (!sp || sp.mood === cue.mood) return;
+      Object.assign(cue, { mood: sp.mood, en: sp.en });
+      setSpeaker(sp);
+    };
     let c = hand.chips;
     let m = hand.baseMult;
     let landed = 0;
     const land = (st: CardStep) => {
       quick = Math.min(TOP_SPEED, 1 + landed++ * QUICKEN);
-      onHaptic('select');
+      if (!skip?.current) onHaptic('select');
       if (st.to === 'chips') {
         c += st.delta;
         setChips(c);
@@ -220,6 +239,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
         setMult(m);
         bump(v.bumpM);
       }
+      react(hand.even !== undefined ? evenOut(c, m) ** 2 : c * m);
     };
     let wide: number | null = null;
     const openFriend = async (i: number | null) => {
@@ -231,6 +251,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
     // a number: pops out of its panel (`rise`: up from a post, down from a friend), then flies into its half
     let key = 0;
     const send = async (st: CardStep, from: Point, rise: number) => {
+      if (skip?.current) return land(st);
       const x = new Animated.Value(0);
       setNum({ key: ++key, text: `${st.op === 'x' ? '×' : '+'}${st.to === 'mult' ? multText(st.value) : st.value}`, to: st.to, from, rise, dest: st.to === 'chips' ? blueAt : redAt, v: x });
       await play([anim(x, 1, T.pop)]);
@@ -245,6 +266,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
     (async () => {
       // 1. the friends out of the bar, the posts up from below
       onHaptic('medium');
+      react(0);
       await play([anim(v.dim, 1, T.enter * 0.6), anim(v.grey, 1, T.enter), ...move(friendP, friendStrip(null), T.enter), ...move(cardP, cardStrip(null), T.enter, Easing.out(Easing.back(1.1)), T.stagger)]);
       if (!alive) return;
       // 2. the name, and its Rush
@@ -259,9 +281,10 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       // 3. post by post
       for (let k = 0; k < n; k++) {
         const own = (hand.cards[k] ?? []).filter((st) => st.by.kind !== 'hand');
-        if (!own.length) continue; // (not part of the hand, or a dead card: nothing to play)
+        const pays = (hand.pays ?? []).filter((p) => p.card === k);
+        if (!own.length && !pays.length) continue; // (not part of the hand, or a dead card: nothing to play)
         if (!alive) return;
-        onHaptic('light');
+        if (!skip?.current) onHaptic('light');
         await Promise.all([openFriend(null), play(move(cardP, cardStrip(unscored[k] ? null : k), T.open))]);
         const boxes = cardStrip(unscored[k] ? null : k);
         for (const st of own) {
@@ -272,7 +295,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
             await openFriend(f);
             if (!alive) return;
             wobble(v.friends[f]);
-            useFriendPulse.getState().fire(ids[f]);
+            if (!skip?.current) useFriendPulse.getState().fire(ids[f]);
             const b = friendStrip(f)[f];
             await send(st, { x: b.x + b.w / 2, y: b.y + b.h - 30 * L.k }, 28 * L.k);
           } else {
@@ -284,6 +307,13 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
             await send(st, { x: boxes[k].x + boxes[k].w / 2, y: L.cardTop + 8 }, -36 * L.k);
             if (alive) setShaking(null);
           }
+        }
+        // the clout it pays: off to yours
+        for (const p of pays) {
+          if (!alive) return;
+          wobble(v.cards[k]);
+          onPay?.(p.clout, { x: boxes[k].x + boxes[k].w / 2, y: L.cardTop - 28 * L.k });
+          await wait(T.pop + T.read);
         }
       }
       if (!alive) return;
@@ -312,12 +342,18 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       }
       await play([anim(v.crash, 1, T.crash, Easing.in(Easing.cubic))]);
       if (!alive) return;
+      // (skipped up to here: from now on it plays)
+      if (skip) skip.current = false;
+      react(hand.total);
+      cue.at = Date.now();
       onHaptic('heavy');
       setDone(true);
+      onTotal?.();
       await play([anim(v.total, 1, T.total, Easing.out(Easing.quad))]);
       await wait(T.hold);
       if (!alive) return;
-      await girlSpeaks(hand, speech, setSpeaker, after, () => alive);
+      // (time to read what she says, if she still needs it)
+      if (cue.en) await after(readMs(cue.en) - (Date.now() - cue.at));
       if (!alive) return;
       // 5. everything goes: the total to the counter, the posts down, the friends into the bar
       await play([anim(v.leave, 1, T.leave, Easing.in(Easing.cubic)), anim(v.grey, 0, T.leave), ...move(cardP, cardStrip(null, H + 20), T.leave * 0.75, Easing.in(Easing.quad), T.stagger * 0.4), ...move(friendP, inBar(), T.leave)]);
@@ -387,6 +423,12 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
             </Animated.View>
           );
         })}
+        {/* (behind the posts) */}
+        {speaker && (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: gone }]}>
+            <SpeakerSticker sp={speaker} floor={H - L.cardTop} room={L.girlRoom} />
+          </Animated.View>
+        )}
         {hand.postIds.map((id, k) => {
           const art = artOf(id);
           const layers = hand.postLayers?.[k];
@@ -493,7 +535,12 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
             </View>
           </Animated.View>
         )}
-        <SpeakerLook sp={speaker} screenW={W} screenH={H} />
+        {/* (what she says waits for the total: it would cover the count) */}
+        {speaker && done && (
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: gone }]}>
+            <SpeakerWords sp={speaker} floor={H - L.cardTop} room={L.girlRoom} screenW={W} />
+          </Animated.View>
+        )}
       </View>
     </Pressable>
   );

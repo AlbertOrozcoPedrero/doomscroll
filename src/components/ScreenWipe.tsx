@@ -49,7 +49,7 @@ function Stripes({ W, H }: { W: number; H: number }) {
   );
 }
 
-export function ScreenWipe<T>({ at, children }: { at: T; children: (at: T) => ReactNode }) {
+export function ScreenWipe<T>({ at, seamless, children }: { at: T; /** no stripes from one to the other: the screen itself takes you there */ seamless?: (from: T, to: T) => boolean; children: (at: T) => ReactNode }) {
   const { width: W, height: H } = useWindowDimensions();
   const [shown, setShown] = useState(at);
   const [on, setOn] = useState(false);
@@ -58,7 +58,9 @@ export function ScreenWipe<T>({ at, children }: { at: T; children: (at: T) => Re
   latest.current = at;
   // (the old screen stays as it was: what it's drawn from has moved on already)
   const old = useRef<ReactNode>(null);
-  const now = ANIMATE ? shown : at;
+  const straight = !on && at !== shown && !!seamless?.(shown, at);
+  if (straight) setShown(at);
+  const now = ANIMATE && !straight ? shown : at;
   const live = now === at;
   if (live) old.current = children(at);
   useEffect(() => {

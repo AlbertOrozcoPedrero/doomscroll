@@ -116,15 +116,22 @@ it('speeds up as the combo grows; a finger held is flat and slow, letting go car
   expect(gaps[16]).toBeLessThan(gaps[10]);
 });
 
-it('a layer pushes the Rush; before the total flies, the hand\'s girl says her line in a bubble, and it lands after she\'s done', async () => {
+it('the hand\'s girl is there from the start, and changes as the count gets to half the target and to all of it; her line shows at the total', async () => {
   const onLand = jest.fn();
   const viral: CardStep = { to: 'mult', op: 'x', value: 2, delta: 1, by: { kind: 'layer', part: { layer: 'rarity', id: 'viral' } } };
   const h: HandScore = { ...hand, id: 'none', cards: [[seen(6), viral], [seen(7)]], postLayers: [{ rarity: 'viral' }, {}], points: 13, mult: 2, total: 26, extra: 26 };
-  await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={400} speech={() => ({ girl: 'freya', slot: 'jackpot' })} onHaptic={jest.fn()} onLand={onLand} onNext={jest.fn()} />);
+  await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={400} speech={(_, t) => ({ girl: 'freya', slot: t >= 26 ? 'jackpot' : t >= 10 ? 'win' : 'idle' })} onHaptic={jest.fn()} onLand={onLand} onNext={jest.fn()} />);
   const until = async (done: () => boolean) => {
     for (let t = 0; t < 20000 && !done(); t += 40) await act(async () => void jest.advanceTimersByTime(40));
   };
   await until(() => !!screen.queryByTestId('hand-score-speaker'));
+  expect(screen.getByTestId('hand-score-chibi-freya-hello')).toBeTruthy();
+  expect(screen.queryByTestId('hand-score-line')).toBeNull();
+  // still counting: she cheers already
+  await until(() => !!screen.queryByTestId('hand-score-chibi-freya-win'));
+  expect(screen.getByTestId('hand-score-chibi-freya-win')).toBeTruthy();
+  expect(screen.queryByTestId('hand-score-total')).toBeNull();
+  await until(() => !!screen.queryByTestId('hand-score-line'));
   expect(screen.getByTestId('hand-score-mult')).toHaveTextContent(/^2$/);
   expect(screen.getByTestId('hand-score-total')).toHaveTextContent(/^26$/);
   expect(screen.getByTestId('hand-score-chibi-freya-jackpot')).toBeTruthy();
@@ -132,19 +139,36 @@ it('a layer pushes the Rush; before the total flies, the hand\'s girl says her l
   expect(onLand).not.toHaveBeenCalled();
   await until(() => onLand.mock.calls.length > 0);
   expect(onLand).toHaveBeenCalledTimes(1);
-  expect(screen.queryByTestId('hand-score-speaker')).toBeNull();
 });
 
-it('Skip ends the hand that plays: its total lands once, and nothing of it goes on', async () => {
+it('Skip jumps to the total: it is there at once, then it plays on and lands once', async () => {
   const onLand = jest.fn();
   const onNext = jest.fn();
   const view = await render(<HandScoreLayer queue={[hand]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={onLand} onNext={onNext} />);
   await act(async () => jest.advanceTimersByTime(100));
   await fireEvent.press(screen.getByTestId('hand-score-skip'));
+  for (let t = 0; t < 400 && !screen.queryByTestId('hand-score-total'); t += 20) await act(async () => jest.advanceTimersByTime(20));
+  expect(screen.getByTestId('hand-score-total')).toHaveTextContent(/^34$/);
+  expect(screen.queryByTestId('hand-score-skip')).toBeNull();
+  expect(onLand).not.toHaveBeenCalled();
+  for (let i = 0; i < 40 && !onNext.mock.calls.length; i++) await act(async () => jest.advanceTimersByTime(250));
   expect(onLand).toHaveBeenCalledWith(hand);
-  expect(onNext).toHaveBeenCalledTimes(1);
   await view.rerender(<HandScoreLayer queue={[]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={onLand} onNext={onNext} />);
-  for (let i = 0; i < 40; i++) await act(async () => jest.advanceTimersByTime(250));
+  for (let i = 0; i < 20; i++) await act(async () => jest.advanceTimersByTime(250));
   expect(onLand).toHaveBeenCalledTimes(1);
   expect(onNext).toHaveBeenCalledTimes(1);
+});
+
+it('a post that pays clout sends it off as it scores, before the total, skipped or not', async () => {
+  for (const skip of [false, true]) {
+    const onPay = jest.fn();
+    const h: HandScore = { ...hand, clout: 2, pays: [{ card: 1, clout: 2 }] };
+    const view = await render(<HandScoreLayer queue={[h]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={() => {}} onNext={() => {}} onPay={onPay} />);
+    await act(async () => jest.advanceTimersByTime(100));
+    if (skip) await fireEvent.press(screen.getByTestId('hand-score-skip'));
+    for (let t = 0; t < 30000 && !screen.queryByTestId('hand-score-total'); t += 40) await act(async () => jest.advanceTimersByTime(40));
+    expect(onPay).toHaveBeenCalledTimes(1);
+    expect(onPay.mock.calls[0][0]).toBe(2);
+    await view.unmount();
+  }
 });

@@ -34,8 +34,6 @@ export interface LocationDef {
   name: string;
   /** One line on the New run screen */
   blurb: string;
-  /** The week screen's start-the-night button ("Go to bed" in the bed) */
-  goLabel: string;
   /** End-of-night lines when you fall asleep HERE */
   quips: { asleep: string[] };
   mutations: Mutation[];
@@ -46,7 +44,6 @@ export const LOCATIONS: LocationDef[] = [
     id: 'bed',
     name: 'Bed',
     blurb: 'Lying in bed, phone in hand. The classic.',
-    goLabel: 'Go to bed',
     quips: {
       asleep: ['You drifted off mid-scroll. The phone landed on your face. Worth it.', 'Out like a light. The algorithm will miss you.', 'Sleep won. For now.'],
     },
@@ -56,7 +53,6 @@ export const LOCATIONS: LocationDef[] = [
     id: 'bathroom',
     name: 'Bathroom',
     blurb: 'Five more minutes on the toilet. Legs going numb.',
-    goLabel: 'Lock the bathroom door',
     quips: {
       asleep: ['You fell asleep on the toilet. Your legs may never come back.', 'Someone knocked. Twice. You were asleep on the toilet.', 'You woke up with the toilet seat printed on your thighs.'],
     },
@@ -66,7 +62,6 @@ export const LOCATIONS: LocationDef[] = [
     id: 'bus',
     name: 'Bus',
     blurb: 'Window seat on the night bus. Don’t miss your stop.',
-    goLabel: 'Catch the night bus',
     quips: {
       asleep: ['You fell asleep on the bus. We hope your phone doesn’t get stolen.', 'Missed your stop. And the next five.', 'You woke up at the depot. The driver is not amused.'],
     },
@@ -76,7 +71,6 @@ export const LOCATIONS: LocationDef[] = [
     id: 'couch',
     name: 'Couch',
     blurb: 'Under a blanket with the dog and the cat. A nature show plays to nobody on the TV.',
-    goLabel: 'Claim the couch',
     quips: {
       asleep: ['You fell asleep on the couch. The dog took the blanket. The cat took your spot.', 'Out cold on the sofa. The TV is still asking if you’re watching.', 'You woke up with a cat on your chest and a dog on your feet. Can’t move. Won’t move.'],
     },
@@ -86,7 +80,6 @@ export const LOCATIONS: LocationDef[] = [
     id: 'office',
     name: 'Office',
     blurb: 'Working late (scrolling). Everyone else went home hours ago.',
-    goLabel: 'Stay late at the office',
     quips: {
       asleep: ['You fell asleep at your desk. The cleaner put a blanket on you.', 'Asleep on the keyboard: 4,000 pages of “jjjjjjj” in the report.', 'Face down on the desk. Security has you on camera. Twice.'],
     },

@@ -4,7 +4,7 @@ import { ensureShop } from '../../game/shop';
 import { SaveData } from '../../game/types';
 import { persistRun, useRunStore } from '../runStore';
 import { createNightStore } from '../nightStore';
-import { isBossNight, weekdayOf } from '../../game/run';
+import { isBossNight } from '../../game/run';
 
 const run = () => useRunStore.getState();
 const reset = (save: SaveData | null) => useRunStore.setState({ save, screen: { name: 'menu' } });
@@ -18,16 +18,13 @@ describe('loading and navigation', () => {
     expect(run().canContinue()).toBe(false);
   });
 
-  it('Continue: first night goes straight to the night, later days to the shop, after a skip to the week', () => {
+  it('Continue: first night goes straight to the night, later days to the shop', () => {
     reset(makeSave({ day: 1, firstNightDone: false }));
     run().resume();
     expect(run().screen.name).toBe('night');
     reset(ensureShop(makeSave({ day: 3, history: ['played', 'played'] })));
     run().resume();
     expect(run().screen.name).toBe('home');
-    reset(makeSave({ day: 3, history: ['played', 'skipped'] }));
-    run().resume();
-    expect(run().screen.name).toBe('week');
   });
 
   it('New run starts night 1 right away', () => {
@@ -46,7 +43,7 @@ describe('banking a night', () => {
     run().bankNight(st.getState().finish());
     expect(run().save!.day).toBe(2);
     expect(run().save!.shop).not.toBe(null);
-    expect(run().screen).toMatchObject({ name: 'home', morning: true });
+    expect(run().screen).toMatchObject({ name: 'home' });
   });
 
   it('missed the target: game over summary', () => {
@@ -138,8 +135,7 @@ describe('practice events', () => {
     expect(s.screen.name).toBe('night');
     expect(s.save?.location).toBe('bathroom');
     expect(s.save?.practiceEvent).toBe('bathroom.knock');
-    expect(isBossNight(s.save!.day)).toBe(true); // a Saturday
-    expect(weekdayOf(s.save!.day)).toBe(5);
+    expect(isBossNight(s.save!.day)).toBe(true);
     // the night it starts has the event on the first post, and it starts once the intro is done
     const night = createNightStore(s.save!);
     expect(night.getState().night.locEvent).toEqual({ id: 'bathroom.knock', at: 0 });

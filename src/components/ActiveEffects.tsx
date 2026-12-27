@@ -20,14 +20,13 @@ export interface ActiveEffect {
 }
 
 /**
- * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only) and skip buffs. Week = effects that last the whole week (none in the game yet: the
- * section only shows once something gives one).
+ * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only) and skip buffs. Run = levels earned tonight.
  */
-export function activeEffects(night: NightState): { week: ActiveEffect[]; tonight: ActiveEffect[]; run: ActiveEffect[]; log: ActiveEffect[] } {
+export function activeEffects(night: NightState): { tonight: ActiveEffect[]; run: ActiveEffect[]; log: ActiveEffect[] } {
   const tonight: ActiveEffect[] = [];
   if (night.boss) {
     const b = BOSS_MAP[night.boss];
-    tonight.push({ source: `${b.icon} ${b.name} · ${b.tier === 'minor' ? 'Saturday boss' : 'boss'}`, text: bossText(b.id, night.banned), short: `${b.icon} ${b.name}` });
+    tonight.push({ source: `${b.icon} ${b.name} · boss`, text: bossText(b.id, night.banned), short: `${b.icon} ${b.name}` });
   }
   for (const bf of night.buffs) tonight.push({ source: bf.source, text: describeBuff(bf), short: describeBuff(bf) });
   // levels earned tonight (events): already active, kept for the rest of the run
@@ -42,7 +41,7 @@ export function activeEffects(night: NightState): { week: ActiveEffect[]; tonigh
   }
   // what triggers did tonight, newest first
   const log = (night.eventLog ?? []).slice(-8).reverse().map((e) => ({ source: e.source, text: e.text, short: e.text }));
-  return { week: [], tonight, run, log };
+  return { tonight, run, log };
 }
 
 /** the banner's one line of chips */
@@ -65,16 +64,16 @@ const styles = StyleSheet.create({
  * then what's on all night (your gifts and other buffs, levels earned tonight) with how many there are.
  */
 export function ActiveTile({ night }: { night: NightState }) {
-  const { week, run } = activeEffects(night);
+  const { run } = activeEffects(night);
   // the effects only (no "who it's from"): what each one does
-  const effects = [...week, ...night.buffs.map((bf) => ({ source: '', text: describeBuff(bf), short: '' }))].filter((e) => e.text.trim());
+  const effects = [...night.buffs.map((bf) => ({ source: '', text: describeBuff(bf), short: '' }))].filter((e) => e.text.trim());
   const boss = night.boss ? BOSS_MAP[night.boss] : null;
   if (!boss && !effects.length && !run.length) return null;
   return (
     <View style={styles.buttons}>
       {boss && (
         <RoundTip color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<BossPic id={boss.id} size={30} />}>
-          <BossTip id={boss.id} banned={night.banned} note={boss.tier === 'minor' ? 'Saturday boss' : 'Boss'} />
+          <BossTip id={boss.id} banned={night.banned} note="Boss" />
         </RoundTip>
       )}
       {(effects.length > 0 || run.length > 0) && (

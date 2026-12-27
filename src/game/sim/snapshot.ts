@@ -56,7 +56,7 @@ export function catalog(): CatalogEntry[] {
     const b = getBalance('normal');
     out.push({ id: `phone:${u.id}`, kind: 'phone', name: u.name, icon: u.emoji, text: plain(`Level 1: ${u.describe(1, b)} · Level 2: ${u.describe(2, b)}`) });
   }
-  for (const b of BOSSES) out.push({ id: `boss:${b.id}`, kind: 'boss', name: b.name, icon: b.icon, rarity: b.tier === 'major' ? 'Sunday' : 'Saturday', text: plain(b.description) });
+  for (const b of BOSSES) out.push({ id: `boss:${b.id}`, kind: 'boss', name: b.name, icon: b.icon, rarity: b.tier === 'major' ? 'Major' : 'Minor', text: plain(b.description) });
   return out;
 }
 

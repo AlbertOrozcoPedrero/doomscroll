@@ -164,7 +164,7 @@ export function HomeScreen({ save, onStart }: Props) {
           <Pressable style={styles.goBtn} onPress={() => {
             onStart();
           }} testID="start-night">
-            <Text style={styles.goText}>Night {save.day} ›</Text>
+            <Text style={styles.goText}>Continue</Text>
             <View style={styles.goSub}>
               <Text style={styles.goSubText}>target</Text>
               <Brain size={12} />

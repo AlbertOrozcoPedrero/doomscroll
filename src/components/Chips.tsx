@@ -248,9 +248,8 @@ const styles = StyleSheet.create({
   to: { fontFamily: FONT.black },
 });
 
-/** 👀 Seen / ❤️ Like, boxed like categories and tags: which of the post's two values an effect changes. */
 /**
- * Which value an effect changes, as icon-only chips: [eye] Seen, [heart] Like.
+ * Which value an effect changes, as icon-only chips: [see] the dopamine icon, [like] a heart.
  * "both" is two chips with a "/" between them.
  */
 export function ActionChip({ action, small }: { action: 'see' | 'like' | 'both'; small?: boolean }) {
@@ -265,12 +264,12 @@ export function ActionChip({ action, small }: { action: 'see' | 'like' | 'both';
   const look = ACTION_LOOK[action];
   return (
     <View style={[styles.chip, styles.small, styles.iconChip, { borderColor: look.border, backgroundColor: `${look.border}22` }]} accessibilityLabel={look.label}>
-      <Icon name={look.icon} size={13} color={look.color} fill={look.fill} strokeWidth={2.4} shadow={false} />
+      {action === 'see' ? <Brain size={14} /> : <Icon name={ACTION_LOOK.like.icon} size={13} color={look.color} fill={ACTION_LOOK.like.fill} strokeWidth={2.4} shadow={false} />}
     </View>
   );
 }
 const ACTION_LOOK = {
-  see: { icon: 'eye', border: '#8ab4ff', color: '#8ab4ff', fill: undefined, label: 'Seen' },
+  see: { border: '#ff9ec4', color: '#ff9ec4', label: 'Dopamine' },
   like: { icon: 'heart', border: '#ff6b9a', color: '#ff8fb1', fill: '#ff8fb1', label: 'Like' },
 } as const;
 

@@ -239,35 +239,15 @@ describe('saves and skips on screen', () => {
 describe('a like scrolls on by itself', () => {
   const tapLike = () => act(async () => void fireEvent.press(screen.getAllByTestId('like-button').slice(-1)[0]));
 
-  it('after a moment, once', async () => {
+  it('off for now: the post you liked stays until you scroll', async () => {
     const save = makeSave();
     const store = fresh(save);
     await show(save, store);
     await see(store, 'pets');
     const { index } = store.getState().night;
-    await tick(2000);
-    expect(store.getState().night.index).toBe(index);
     await tapLike();
+    await tick(4000);
     expect(store.getState().night.index).toBe(index);
-    await tick(2500);
-    expect(store.getState().night.index).toBe(index + 1);
-  });
-
-  it('the like that fills the hand: only once it has scored', async () => {
-    const save = makeSave();
-    const store = fresh(save);
-    await show(save, store);
-    await likeAll(store, ['pets', 'pets', 'pets', 'food']);
-    await see(store, 'food');
-    const { index } = store.getState().night;
-    await tapLike();
-    await tick(1000);
-    expect(screen.getByTestId('hand-score-layer')).toBeTruthy();
-    expect(store.getState().night.index).toBe(index);
-    for (let t = 0; t < 60 && screen.queryByTestId('hand-score-layer'); t++) await tick(400);
-    expect(screen.queryByTestId('hand-score-layer')).toBeNull();
-    await tick(1500);
-    expect(store.getState().night.index).toBe(index + 1);
   });
 });
 

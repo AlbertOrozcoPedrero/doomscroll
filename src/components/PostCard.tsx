@@ -24,11 +24,14 @@ import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
 import { savedWidth } from './SavedPosts';
 import { colors, fmt } from '../theme';
 import { LikeLock } from './LikeLock';
+import { ScrollsLeft } from './ScrollsLeft';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
 
 export interface Counts {
+  /** posts you can still scroll past */
+  scrolls?: number;
   /** likes left tonight: 5 per hand, going down with each one */
   likes: number;
   /** saves left tonight */
@@ -131,11 +134,11 @@ function RageCount({ n }: { n: number }) {
 /** The Seen / Like boxes with their maths and extras: hidden for now (small chips instead, StatChip) */
 const SHOW_BENTO = false;
 
-/** Seen or Like, small: its icon (filled once done) and what the post gives, nothing else */
-function StatChip({ icon, tint, value, done, testID }: { icon: IconName; tint: string; value: number; done: boolean; testID: string }) {
+/** Small: the dopamine icon and how much the post gives, nothing else */
+function StatChip({ value, testID }: { value: number; testID: string }) {
   return (
-    <View style={[styles.chip, { backgroundColor: boxFill(tint) }]} testID={testID}>
-      <Icon name={icon} size={14} color={tint} fill={done ? tint : undefined} strokeWidth={2.4} shadow={false} />
+    <View style={[styles.chip, { backgroundColor: boxFill('#ff9ec4') }]} testID={testID}>
+      <Brain size={16} />
       <OutlinedText style={[styles.chipNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} stroke={2}>{value}</OutlinedText>
     </View>
   );
@@ -452,8 +455,9 @@ function PostCardBase(p: Props) {
       </View>
 
 
-      {/* Right column: like (per-night), save, your feed, this post's info, then options. */}
+      {/* Right column: the scrolls left, like (per-night), save, your feed, this post's info, then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => (setRailTop(e.nativeEvent.layout.y), saveMoved({ rail: e.nativeEvent.layout.y }))}>
+        {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
         {interactive && (
           <>
             <View>
@@ -517,12 +521,12 @@ function PostCardBase(p: Props) {
             ))}
           </View>
         )}
-        {/* Seen: a small chip, the icon and the dopamine the post gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), under the category (a like only cashes the pot out: no chip) */}
+        {/* a small chip: the dopamine icon and the dopamine the post gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), under the category (a like only cashes the pot out: no chip) */}
         {/* (a post that gives no dopamine, a bad one: no chip) */}
         {/* its filter's name next to it */}
         {!promo && ((!SHOW_BENTO && post.viewReward !== 0) || post.filter) && (
           <View style={styles.chipRow} testID="post-stats">
-            {!SHOW_BENTO && post.viewReward !== 0 && <StatChip icon="eye" tint={ICON_COLOR.eye ?? '#6aa8ff'} value={post.viewReward} done={post.seen} testID="chip-seen" />}
+            {!SHOW_BENTO && post.viewReward !== 0 && <StatChip value={post.viewReward} testID="chip-seen" />}
             {post.filter && <FilterChip filter={post.filter} />}
           </View>
         )}

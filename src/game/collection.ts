@@ -3,7 +3,7 @@
  * hashtag) and bad post in the game, as one flat list of entries the Collection screen can group, filter and sort.
  *
  * Every entry gets, worked out from its own data (so new content files itself):
- *   group   what kind it is (account / category upgrade, Saturday / Sunday boss)
+ *   group   what kind it is (account / category upgrade, minor / major boss)
  *   types   the categories it mentions ([type:x] in its text)
  *   values  which value it touches: Seen and/or Like
  */
@@ -75,8 +75,8 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'category', label: 'Category upgrades' },
   ],
   bosses: [
-    { id: 'minor', label: 'Saturday bosses' },
-    { id: 'major', label: 'Sunday bosses' },
+    { id: 'minor', label: 'Minor bosses' },
+    { id: 'major', label: 'Major bosses' },
   ],
   layers: [
     { id: 'rarity', label: 'Rarities' },

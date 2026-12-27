@@ -7,13 +7,14 @@ import { getBalance } from '../../game/balance';
 import { setShopStage, suggestions } from '../../game/friendShop';
 import { useRunStore } from '../../state/runStore';
 import { DragPayload, useDrag } from '../../state/drag';
+import { BOSS_MAP, bossFor } from '../../game/run';
 import { HomeScreen } from '../HomeScreen';
 
 jest.useFakeTimers();
 
 function App() {
   const save = useRunStore((s) => s.save)!;
-  return <HomeScreen save={save} onStart={() => useRunStore.getState().toWeek()} />;
+  return <HomeScreen save={save} onStart={() => useRunStore.getState().playNight(false)} />;
 }
 const settle = (ms = 4000) =>
   act(async () => {
@@ -189,15 +190,14 @@ describe('shop stage 1: Friends', () => {
     expect(screen.queryByTestId(`friend-offer-${o.friend}`)).toBeNull();
   });
 
-  it('the voucher says what it does; buy it and the next one is there, then none this week', async () => {
+  it('the voucher says what it does; buy it and there is none until after the boss', async () => {
     useRunStore.setState({ save: { ...save(), clout: 99 } });
     await render(<App />);
-    const [first, second] = save().vouchers!.offers.map((o) => o.key);
+    const [first] = save().vouchers!.offers.map((o) => o.key);
     expect(screen.getByTestId('voucher-text')).toHaveTextContent(/\d/);
     await fireEvent.press(screen.getByTestId(`buy-voucher-${first}`));
     expect(save().upgrades[first as 'likes']).toBe(1);
     expect(screen.queryByTestId(`voucher-offer-${first}`)).toBeNull();
-    await fireEvent.press(screen.getByTestId(`buy-voucher-${second}`));
     expect(screen.getByTestId('voucher-none')).toBeTruthy();
   });
 
@@ -317,11 +317,20 @@ describe('shop stage 1: Friends', () => {
     expect(save().clout).toBe(18);
     expect(suggestions(save().shop).map((x) => x.o.id)).not.toEqual(before);
     expect(screen.getAllByTestId(/^object-pack-offer-/)).toHaveLength(2);
-    expect(screen.getByTestId('to-shop')).toHaveTextContent(/Night 2/);
+    expect(screen.getByTestId('to-shop')).toHaveTextContent(/Continue/);
     expect(screen.queryByTestId('gift-badge')).toBeNull();
     await fireEvent.press(screen.getByTestId('to-shop'));
     expect(screen.queryByTestId('gift-shop')).toBeNull();
-    expect(useRunStore.getState().screen.name).toBe('week');
+    expect(useRunStore.getState().screen).toMatchObject({ name: 'night', intro: false });
+  });
+
+  it('says who the boss is when the next batch of posts has one', async () => {
+    const view = await render(<App />);
+    expect(screen.queryByTestId('boss-ahead')).toBeNull();
+    await view.unmount();
+    useRunStore.setState({ save: { ...save(), day: 3 } });
+    await render(<App />);
+    expect(screen.getByTestId('boss-ahead')).toHaveTextContent(new RegExp(BOSS_MAP[bossFor(save(), 3)!].name));
   });
 
   it('a save left in the gift chat is back at Friends', async () => {

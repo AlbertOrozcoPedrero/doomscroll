@@ -104,10 +104,10 @@ function SectionIcon({ type, size, color, strokeWidth }: { type: Section; size: 
   return <Text style={{ color, fontSize: size * 0.95, lineHeight: size * 1.1, fontFamily: FONT.black }}>{FILTERS.bw.glyph}</Text>;
 }
 
-/** Your feed's icon: a profile grid (the rail button under Like, the week screen's button) */
+/** Your feed's icon: a profile grid (the rail button under Like) */
 export const FEED_ICON: IconName = 'grid';
 
-/** Your feed in a sheet: from the week screen, and from the button under Like during the night */
+/** Your feed in a sheet: from the button under Like during the night */
 export function FeedSheet({ visible, onClose, deck, save, seen, testID }: { visible: boolean; onClose: () => void; deck: DeckCard[]; save: SaveData; seen?: Set<string>; testID: string }) {
   return (
     <BottomSheet visible={visible} onClose={onClose} testID={`${testID}-sheet`}>
@@ -172,7 +172,7 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
           <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={14} />
         ) : (
           <View testID={`post-info-values-${card.id}`}>
-            <RichText text={post ? `[see] ${post.viewReward} 🧠` : `[see] ${range(v.seen)} 🧠 · [like] ${range(v.like)} 🧠`} size={14} />
+            <RichText text={post ? `[see] ${post.viewReward}` : `[see] ${range(v.seen)} · [like] ${range(v.like)}`} size={14} />
           </View>
         )}
         {v.extras.map((t) => (

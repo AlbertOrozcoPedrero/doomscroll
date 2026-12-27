@@ -13,12 +13,9 @@ import { FxLayer } from './src/components/FxLayer';
 import { ScreenWipe } from './src/components/ScreenWipe';
 import { PopoverLayer } from './src/components/Popover';
 import { loadSave, writeSave } from './src/game/storage';
-import { HomeScreen } from './src/screens/HomeScreen';
+import { FeedScreen, scrollsOn } from './src/screens/FeedScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
-import { MorningScreen } from './src/screens/MorningScreen';
-import { NightScreen } from './src/screens/NightScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
-import { WeekScreen } from './src/screens/WeekScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
 import { colors } from './src/theme';
 
@@ -82,16 +79,13 @@ function Game() {
     <SafeAreaProvider>
       <StatusBar style="light" />
       <PopoverLayer style={styles.root}>
-        <ScreenWipe at={screen}>
+        <ScreenWipe at={screen} seamless={scrollsOn}>
         {(screen) => (
         <>
         {screen.name === 'menu' && (
           <MenuScreen save={save} canContinue={run().canContinue()} onContinue={() => run().resume()} onNewRun={(c) => run().newRun(c)} onAbandon={() => run().abandon()} onPracticeEvent={(id) => run().practiceEvent(id)} openEvents={screen.events} />
         )}
-        {screen.name === 'home' && !screen.morning && <HomeScreen save={save} onStart={() => run().toWeek()} />}
-        {screen.name === 'home' && screen.morning && <MorningScreen save={save} result={screen.result} onStart={() => run().toWeek()} />}
-        {screen.name === 'week' && <WeekScreen save={save} onPlay={() => run().playNight()} onSkip={() => run().skipNight()} onExit={() => run().toMenu()} />}
-        {screen.name === 'night' && <NightScreen key={screen.key} save={save} onFinish={(r) => run().bankNight(r)} onExit={() => run().toMenu()} onPracticeAgain={() => save.practiceEvent && run().practiceEvent(save.practiceEvent)} onBackToEvents={() => run().backToEvents()} />}
+        {(screen.name === 'night' || screen.name === 'home') && <FeedScreen at={screen} save={save} />}
         {screen.name === 'summary' && (
           <SummaryScreen
             result={screen.result}

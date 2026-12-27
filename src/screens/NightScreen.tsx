@@ -19,7 +19,7 @@ import { BOSS_MAP, bossText } from '../game/bosses';
 import { characterOf } from '../game/characters';
 import { ActiveTile } from '../components/ActiveEffects';
 import { FloatingRewards, FloatItem } from '../components/FloatingRewards';
-import { Hud, hudBottom } from '../components/Hud';
+import { Hud, hudBottom, tonightClout } from '../components/Hud';
 import { HandScoreLayer, holdScoring, Point } from '../components/HandScoreLayer';
 import { HandTracker } from '../components/HandTracker';
 import { SavedPosts } from '../components/SavedPosts';
@@ -28,13 +28,14 @@ import { PostCard, postArt } from '../components/PostCard';
 import { preloadNight } from '../components/Pic';
 import { FeedSheet, PostInfo } from '../components/DeckCards';
 import { dealtThisPass } from '../game/deck';
-import { playFx, useFx, rectOf, useStagePlace } from '../state/fx';
-import { DrowsyOverlay, Eyelids } from '../components/SleepEffects';
+import { barSpot, FxEvent, PAID_MS, playFx, useFx, rectOf, useStagePlace } from '../state/fx';
+import { useFriendPulse } from '../state/friendPulse';
+import { Eyelids } from '../components/SleepEffects';
 import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, nightGives, potNow, projectedTotal, savesLeft, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, nightGives, nightPays, potNow, projectedTotal, savesLeft, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -55,7 +56,11 @@ const REVEAL = process.env.NODE_ENV !== 'test';
 
 interface Props {
   save: SaveData;
-  /** "Wake up": hand the night's result to the run */
+  /** false: straight into the feed (after the shop), without picking the phone up */
+  intro?: boolean;
+  /** it's in front of you (false: still scrolling in) */
+  here?: boolean;
+  /** The night is over: hand its result to the run */
   onFinish: (result: NightResult) => void;
   /** Leave to the main menu (tonight restarts on Continue) */
   onExit: () => void;
@@ -82,8 +87,12 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 const noInfo = () => null;
 /** a post flying into the save button, or out of it: how long, and how wide it is there */
 const FLY_MS = 420;
+/** a like scrolls on by itself: off for now (Albert, 2026-12-27) */
+const LIKE_SCROLLS = false;
 /** how long a post you liked stays before the feed scrolls on */
 const LIKED_MS = 450;
+/** friends that pay as you beat the night: one after another */
+const PAY_EACH = 260;
 const FLY_W = 26;
 /**
  * `save`: the post that was at `slot` shrinks into the save button while the next one scrolls in. `back`: a saved post
@@ -136,7 +145,7 @@ const lockStyles = StyleSheet.create({
   bar: { height: 4, borderRadius: 2, backgroundColor: '#ffd23f' },
 });
 
-export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToEvents, store: injected }: Props) {
+export function NightScreen({ save, intro = true, here = true, onFinish, onExit, onPracticeAgain, onBackToEvents, store: injected }: Props) {
   const insets = useSafeAreaInsets();
   const { width: W, height: H } = useWindowDimensions();
 
@@ -149,16 +158,24 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     setFloats((f) => [...f.slice(-3), { key, amount, label, text }]);
   }, []);
   const removeFloat = useCallback((key: number) => setFloats((f) => f.filter((x) => x.key !== key)), []);
+  // clout on its way to your clout (it isn't counted there yet), and what your friends have paid for beating the night
+  const [cloutAway, setCloutAway] = useState(0);
+  const [friendsPaid, setFriendsPaid] = useState(0);
+  const payIn = (n: number, from: Extract<FxEvent, { kind: 'clout' }>['from']) => {
+    setCloutAway((c) => c + n);
+    playFx({ kind: 'clout', n, from, landed: () => setCloutAway((c) => c - n) });
+  };
   const onFx = useRef<(e: Fx) => void>(() => {});
   onFx.current = (e) => {
     if (e.type === 'float') pushFloat(e.amount, e.label, e.text);
     // (a #duet's object: out of the post into your bar)
     else if (e.type === 'object') playFx({ kind: 'get', id: e.id, from: { x: W / 2, y: H * 0.5, size: 120 }, to: { kind: 'object', i: e.i } });
+    else if (e.type === 'clout') payIn(e.amount, { x: W / 2, y: H * 0.45, size: 60 });
     else if (e.type === 'levels') playFx({ kind: 'levels', before: e.before, after: e.after });
     else haptic(HAPTIC[e.kind]);
   };
 
-  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }));
+  const [store] = useState<NightStore>(() => injected ?? createNightStore(save, { fx: (e) => onFx.current(e), adReady: (p) => ads.isReady(p), editSave: (fn) => run().apply(fn) }, intro ? undefined : { phase: 'playing' }));
   const A = store.getState; // actions always see the latest state
   const night = useStore(store, (s) => s.night);
   // everything tonight can show was decided when it started: load its pictures now (cached ones cost nothing)
@@ -356,7 +373,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // ---- idle drowsiness (+ time ramp): only the hardest difficulty has it, so only it runs a clock ----
   const idleClock = ctx.b.sleep.idlePerSec > 0 || ctx.b.sleep.timeRampPerMinute > 0;
   useEffect(() => {
-    if (!idleClock) return;
+    if (!idleClock || !here) return;
     let active = AppState.currentState === 'active' || Platform.OS === 'web';
     const sub = AppState.addEventListener('change', (st) => (active = st === 'active'));
     const id = setInterval(() => {
@@ -366,7 +383,13 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
       clearInterval(id);
       sub.remove();
     };
-  }, [A, idleClock]);
+  }, [A, idleClock, here]);
+  // scrolled in after the shop: the first post is in front of you
+  useEffect(() => {
+    if (intro || !here) return;
+    rootRef.current?.measureInWindow?.((x: number, y: number) => setRootAt({ x, y }));
+    A().begin();
+  }, [here]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- location events (boss nights) ----
   const event = useStore(store, (s) => s.event);
@@ -430,7 +453,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   // a like scrolls on by itself: once its heart has shown, and once the hand it filled has scored
   const [liked, setLiked] = useState<number | null>(null);
   useEffect(() => {
-    if (liked === null) return;
+    if (!LIKE_SCROLLS || liked === null) return;
     if (night.ended || night.index !== liked) return setLiked(null);
     if (phase !== 'playing' || overlay || handQ.length) return;
     let t = setTimeout(function go() {
@@ -472,10 +495,10 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const rageBefore = rageAt.current.before;
   const counts = useMemo(
     // likes left: the places still open in tonight's hands (an Ad in your hand takes one too)
-    () => ({ likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore ? { rage: { n: night.noLikes ?? 0, was: rageBefore } } : {}) }),
-    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.noLikes, rageBefore, ctx],
+    () => ({ scrolls: skipsLeft(ctx, night), likes: Math.max(0, night.handsLeft * ctx.b.hand.size - (night.pot?.posts.length ?? 0)), saves: savesLeft(ctx, night), saved: night.saved?.length ?? 0, ...(night.noLikes || rageBefore ? { rage: { n: night.noLikes ?? 0, was: rageBefore } } : {}) }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [night.handsLeft, night.pot, night.saved, night.savesUsed, night.noLikes, night.sleepiness, night.index, rageBefore, ctx],
   );
-  const skips = skipsLeft(ctx, night);
   // what the hand is worth as it is now (a feature flag: balance.hand.showValue)
   const handValue = useMemo(() => (ctx.b.hand.showValue ? potNow(ctx, night) : null), [ctx, night]);
   const lastHand = useRef<ChainPost[]>(night.pot?.posts ?? []);
@@ -599,16 +622,38 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
   const result = useMemo(() => (phase === 'end' ? A().finish() : null), [phase, night]); // eslint-disable-line react-hooks/exhaustive-deps
   const runOver = !!result && !result.passed;
   const handedOff = useRef(false);
+  const finishRef = useRef(onFinish);
+  finishRef.current = onFinish;
   useEffect(() => {
     if (!runOver || !result || handedOff.current) return;
     handedOff.current = true;
     onFinish(result);
   }, [runOver, result, onFinish]);
-  // Falling asleep waits for any hand still scoring (the score lands first, then the outro plays). Counts the
-  // ones queued and any the store has just scored that aren't queued yet (they join the queue after this render).
   const sleeping = phase === 'outro-asleep' || phase === 'end';
+  // Falling asleep (or the shop) waits for any hand still scoring (the score lands first, then the outro plays). Counts the
+  // ones queued and any the store has just scored that aren't queued yet (they join the queue after this render).
   const unqueued = handsSeen.current === null ? 0 : Math.max(0, (night.hands?.length ?? 0) - handsSeen.current);
   const handsPending = handQ.length + unqueued;
+  // clout the hands still to play will pay isn't in yet either
+  const paidOfHead = useRef<{ hand: HandScore | undefined; n: number }>({ hand: undefined, n: 0 });
+  if (paidOfHead.current.hand !== handQ[0]) paidOfHead.current = { hand: handQ[0], n: 0 };
+  const cloutToPlay = [...handQ, ...(night.hands ?? []).slice(handsSeen.current ?? Infinity)].reduce((a, h) => a + (h.clout ?? 0), 0) - paidOfHead.current.n;
+  // the target is beaten: once its hand has landed, your friends that pay do, then the shop is the next post
+  useEffect(() => {
+    if (phase !== 'beaten' || handsPending || handedOff.current) return;
+    handedOff.current = true;
+    const pays = nightPays(ctx, night);
+    const timers = pays.map((p, i) =>
+      setTimeout(() => {
+        const at = save.friends.indexOf(p.id);
+        useFriendPulse.getState().fire(p.id);
+        setFriendsPaid((n) => n + p.clout);
+        payIn(p.clout, at >= 0 ? barSpot('friend', at) : null);
+      }, i * PAY_EACH),
+    );
+    timers.push(setTimeout(() => finishRef.current(A().finish()), pays.length ? pays.length * PAY_EACH + PAID_MS : 0));
+    return () => timers.forEach(clearTimeout);
+  }, [phase, handsPending]); // eslint-disable-line react-hooks/exhaustive-deps
   // (a friend that grows shows it once its hand has played)
   const grownShown = useRef(grown);
   if (!handsPending) grownShown.current = grown;
@@ -618,7 +663,7 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
     else if (!handsPending) setOutroGo(true);
   }, [sleeping, handsPending]);
   // the bedroom animation keeps its outro pose while the end card is up
-  const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'prompt' ? 'playing' : phase;
+  const stagePhase: StagePhase = sleeping ? (outroGo ? 'outro-asleep' : 'playing') : phase === 'prompt' || phase === 'beaten' ? 'playing' : phase;
 
   // ---- an object used on the post on screen: its old look goes away over its new one, as in the object packs
   // (RevealLayer: a category burns, a filter wipes on, a rarity draws its frame; a hashtag pops on by itself, in
@@ -717,13 +762,9 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
               <RevealLayer key={burnt.key} image={burnt.image} mode="burn" width={W} height={H} duration={900} onDone={() => setBurnt((b) => (b?.key === burnt.key ? null : b))} />
             </View>
           )}
-          {/* Your eyes, not the phone: only while the phone is your whole view */}
-          {phase === 'playing' && !night.ended && (
-            <DrowsyOverlay width={W} height={H} sleepiness={night.sleepiness} at={ctx.b.sleep.drowsyAt} veryAt={ctx.b.sleep.veryDrowsyAt} />
-          )}
           <Hud
             night={night}
-            skips={skips}
+            gained={tonightClout(night) + friendsPaid - cloutAway - cloutToPlay}
             friends={save.friends}
             grown={grownShown.current}
             save={save}
@@ -757,10 +798,14 @@ export function NightScreen({ save, onFinish, onExit, onPracticeAgain, onBackToE
         bottom={insets.bottom}
         artOf={artOf}
         onHaptic={(k) => haptic(HAPTIC[k])}
-        // before its total flies in, its girl cheers: her chibi, her line (from half tonight's target; all of it: her jackpot one)
-        speech={(h) => {
+        // its girl is there while it counts, and cheers from half tonight's target on (all of it: her jackpot look)
+        speech={(h, total) => {
           const n = A().night;
-          return cashOutCue(h.postIds, h.total, n.target, n.posts);
+          return cashOutCue(h.postIds, total, n.target, n.posts);
+        }}
+        onPay={(n, at) => {
+          paidOfHead.current.n += n;
+          payIn(n, { x: at.x + rootAt.x, y: at.y + rootAt.y, size: 60 });
         }}
         onLand={() => {
           setHandPulse((p) => p + 1);

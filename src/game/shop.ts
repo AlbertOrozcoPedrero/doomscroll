@@ -1,6 +1,6 @@
 /**
  * Morning shop: a random selection each day (single offers + packs).
- * Offer kinds: Account upgrades (id 'phone': the week's vouchers) and category upgrades.
+ * Offer kinds: Account upgrades (id 'phone': the vouchers) and category upgrades.
  * Packs (Balatro's): Boost. Open, see N cards, keep 1 or 2. Tiers: basic, Trending (more cards), Viral (keep 2).
  */
 import { runBalance } from './locations';
@@ -8,7 +8,7 @@ import { FILTERS, rarityBonus, SEALS, SUITS } from './deck';
 import { BASE, getBalance, roundPrice } from './balance';
 import { TYPE_MAP } from './content';
 import { buyCategoryPerk, buyUpgrade, categoryLevel, levelUpPosts, categoryPerkCost, PerkAction, UPGRADES, upgradeCost, upgradeMaxLevel, levelLabel, offeredUpgrades } from './economy';
-import { weekOf } from './run';
+import { roundOf } from './run';
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { PACK_KIND_INFO, PackKindId } from './packNames';
 import { withGift } from './giftShop';
@@ -70,10 +70,10 @@ export function packKindAvailable(save: SaveData, kind: PackKind): boolean {
   return false;
 }
 
-/** Account upgrades come as weekly vouchers (Balatro): never as offers or Account packs */
+/** Account upgrades come as vouchers, one a round (Balatro): never as offers or Account packs */
 export const usesVouchers = (_save?: unknown) => true;
-/** Vouchers offered each week */
-export const VOUCHERS_PER_WEEK = 2;
+/** Vouchers offered each round (until its boss) */
+export const VOUCHERS_PER_ROUND = 1;
 
 // ---------- helpers ----------
 function sample<T>(rng: Rng, items: T[], n: number, weight: (t: T) => number = () => 1): T[] {
@@ -138,7 +138,7 @@ export function generateShop(save: SaveData, rerolls = 0, keepPacks?: PackOffer[
   const rng = rngFor(save.seed, 'shop', save.day, rerolls);
   // N random single offers of any kind (no duplicates).
   const pools: Record<ShopOfferKind, string[]> = {
-    // vouchers mode: account upgrades only as the week's vouchers
+    // vouchers mode: account upgrades only as vouchers
     phone: usesVouchers(save) ? [] : phoneKeys(save),
     category: categoryKeys(save),
   };
@@ -192,20 +192,20 @@ export function ensureShop(save: SaveData): SaveData {
   return withGift({ ...s, shop: withFriendStage(s, generateShop(s)) });
 }
 
-/** Vouchers mode: this week's 2 account upgrades (rolled when a new week starts; refreshing the shop doesn't change them) */
+/** Vouchers mode: this round's account upgrade (rolled when a new round starts, after a boss; refreshing the shop doesn't change them) */
 export function ensureVouchers(save: SaveData): SaveData {
   if (!usesVouchers(save)) return save;
-  const week = weekOf(save.day);
-  if (save.vouchers?.week === week) return save;
-  const rng = rngFor(save.seed, 'vouchers', week);
-  const keys = sample(rng, phoneKeys(save), VOUCHERS_PER_WEEK);
-  return { ...save, vouchers: { week, offers: keys.map((key, i) => ({ id: `v${week}-${i}`, kind: 'phone' as const, key, sold: false })) } };
+  const round = roundOf(save.day);
+  if (save.vouchers?.week === round) return save;
+  const rng = rngFor(save.seed, 'vouchers', round);
+  const keys = sample(rng, phoneKeys(save), VOUCHERS_PER_ROUND);
+  return { ...save, vouchers: { week: round, offers: keys.map((key, i) => ({ id: `v${round}-${i}`, kind: 'phone' as const, key, sold: false })) } };
 }
 
-/** The voucher on offer: the first of this week's you haven't bought (none left: undefined, until next week) */
+/** The voucher on offer: the round's, if you haven't bought it (bought: undefined, until after the boss) */
 export const currentVoucher = (save: SaveData): ShopOffer | undefined => save.vouchers?.offers.find((o) => !o.sold);
 
-/** Buy one of this week's vouchers: its account upgrade level, for its price */
+/** Buy the round's voucher: its account upgrade level, for its price */
 export function buyVoucher(save: SaveData, id: string): SaveData {
   const v = save.vouchers?.offers.find((o) => o.id === id);
   if (!v || v.sold) return save;
@@ -253,7 +253,7 @@ export function reroll(save: SaveData): SaveData {
   const c = rerollCost(save);
   if (!save.shop || save.clout < c || refreshesLeft(save) <= 0) return save;
   const paid = { ...save, clout: save.clout - c };
-  // Like Balatro: a refresh re-rolls only the offers; the packs (and this week's vouchers) stay as they are.
+  // Like Balatro: a refresh re-rolls only the offers; the packs (and the voucher) stay as they are.
   // Test difficulty: the packs too (to try them all quickly).
   const keepPacks = save.difficulty === 'test' ? undefined : save.shop.packs;
   // (the Friends stage and which stage is on screen stay)

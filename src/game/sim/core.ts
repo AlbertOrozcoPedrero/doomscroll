@@ -30,7 +30,7 @@ import { newSave, startAs } from '../economy';
 import { SUITS } from '../deck';
 import { rngFor, Rng } from '../rng';
 import { HandId, scorePot } from '../hands';
-import { bossFor, isBossNight, skipNight, skipRewardFor, totalNights, weekOf, weekdayOf } from '../run';
+import { bossFor, roundOf, totalNights } from '../run';
 import {
   applyChoice,
   buyOffer,
@@ -66,7 +66,6 @@ export const COMPONENTS = [
   'packs',
   'refresh',
   'minigames',
-  'skips',
   'likes',
   'friends',
   'objects',
@@ -79,7 +78,6 @@ export const COMPONENT_LABEL: Record<Component, string> = {
   packs: 'Buying packs',
   refresh: 'Shop refresh',
   minigames: 'Playable ads',
-  skips: 'Skipping nights',
   likes: 'Likes',
   friends: 'Friends',
   objects: "Objects & object packs (Amazin' offer)",
@@ -119,7 +117,6 @@ export type DecisionType =
   | 'pack.pick'
   | 'prize.pick'
   | 'gift.pick'
-  | 'night.skip'
   | 'night.play'
   | 'minigame'
   | 'shop.friend'
@@ -190,8 +187,6 @@ export interface Policy {
   pickCards(save: SaveData, choices: Choice[], picks: number, env: Env): CardPick[];
   /** Next thing to buy in the morning (null = done) */
   shop(save: SaveData, options: ShopOption[], env: Env): ShopOption | null;
-  /** Skip tonight (non-boss nights only)? */
-  skip?(save: SaveData, env: Env): boolean;
   /** Use one of your objects on the post on screen now? (its index in save.objects, or null) */
   useObject?(ctx: Ctx, n: NightState, env: Env, save: SaveData): number | null;
   /** An object pack is open (save.objectPack): use it and return the save (core closes it after) */
@@ -203,8 +198,7 @@ export interface Policy {
 // ---------- results ----------
 export interface NightRecord {
   day: number;
-  week: number;
-  weekday: number;
+  round: number;
   boss: string | null;
   skipped: boolean;
   target: number;
@@ -514,14 +508,7 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
     if (p.boards?.includes(save.day)) boards.push(save);
     env.nightsLeft = total - save.day + 1;
     const day = save.day;
-    const base = { day, week: weekOf(day), weekday: weekdayOf(day), boss: bossFor(save, day) };
-    if (!isBossNight(day) && !env.off.has('skips') && policy.skip?.(save, env)) {
-      const r = skipRewardFor(save);
-      save = skipNight(save);
-      decisions.push({ t: 'night.skip', day, key: r.kind });
-      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, combos: 0, bank: save.clout, levels: levelsOf(save) });
-      continue;
-    }
+    const base = { day, round: roundOf(day), boss: bossFor(save, day) };
     const played = playNight(save, policy, env, decisions);
     save = played.save;
     const r = finishNight(ctxFromSave(save), played.night);

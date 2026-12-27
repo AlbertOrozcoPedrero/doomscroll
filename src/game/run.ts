@@ -1,65 +1,34 @@
 /**
- * Run structure: 3 weeks × 7 nights. Saturdays (minor boss) and Sundays (boss) are boss nights. Non-boss nights can be skipped
- * for a reward (that also skips that night's shop).
+ * Run structure: rounds of 3 nights (a night is a batch of posts with a target), a shop after each; the third has a boss:
+ * scroll, shop, scroll, shop, scroll (boss), shop.
  */
 import { BASE } from './balance';
 import { friendText, giftDef } from './friends';
 import { runBalance } from './locations';
-import { SUITS } from './deck';
-import { buyCategoryPerk, categoryLevel, CLOUT } from './economy';
-import { pick, randInt, rngFor } from './rng';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
-import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
+import { BossId, BossTier, NightBuff, SaveData } from './types';
 
 export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-/** A week is a calendar week (Mon–Sun); Saturday is a minor boss night, Sunday the boss night. */
-export const NIGHTS_PER_WEEK = WEEKDAYS.length;
-export const BOSS_WEEKDAY = NIGHTS_PER_WEEK - 1;
-export const MINOR_BOSS_WEEKDAY = NIGHTS_PER_WEEK - 2;
+/** A round: this many batches of posts (nights), a shop after each; the last one has a boss. */
+export const NIGHTS_PER_ROUND = 3;
 
-export const totalNights = (save: Pick<SaveData, 'difficulty' | 'location' | 'character'>) => runBalance(save).run.weeks * NIGHTS_PER_WEEK;
-export const weekOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_WEEK) + 1;
-export const weekdayOf = (day: number) => (day - 1) % NIGHTS_PER_WEEK; // 0 = Monday … 6 = Sunday
-export const isBossNight = (day: number) => weekdayOf(day) >= MINOR_BOSS_WEEKDAY;
-/** 'minor' on Saturdays, 'major' on Sundays, null otherwise */
-export const bossTier = (day: number): BossTier | null => (weekdayOf(day) === BOSS_WEEKDAY ? 'major' : weekdayOf(day) === MINOR_BOSS_WEEKDAY ? 'minor' : null);
-/** First night of a week (1-based week number) */
-export const weekStartDay = (week: number) => (week - 1) * NIGHTS_PER_WEEK + 1;
+export const totalNights = (save: Pick<SaveData, 'difficulty' | 'location' | 'character'>) => runBalance(save).run.rounds * NIGHTS_PER_ROUND;
+export const roundOf = (day: number) => Math.floor((day - 1) / NIGHTS_PER_ROUND) + 1;
+export const isBossNight = (day: number) => day % NIGHTS_PER_ROUND === 0;
+const isMajor = (round: number) => round % 2 === 0 || round >= BASE.run.rounds;
+/** The bosses take turns, a minor one, then a major one (the run's last is always major); null: no boss */
+export const bossTier = (day: number): BossTier | null => (!isBossNight(day) ? null : isMajor(roundOf(day)) ? 'major' : 'minor');
 
 export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number): BossId | null {
   const tier = bossTier(day);
   if (!tier) return null;
-  // (a run from before the bosses were redone: a new order)
-  const order = tier === 'minor' ? bossOrderFor(save.seed, undefined, 'minor') : save.bossOrder?.length && save.bossOrder.every((id) => BOSS_MAP[id]) ? save.bossOrder : bossOrderFor(save.seed);
-  return order[(weekOf(day) - 1) % order.length];
-}
-
-// ---------- Skip rewards ----------
-export type SkipReward =
-  | { kind: 'clout'; amount: number }
-  | { kind: 'category'; type: TypeId }
-  | { kind: 'buff'; buff: NightBuff };
-
-export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
-  const b = runBalance(save);
-  const rng = rngFor(save.seed, 'skip', day);
-  const w = b.skip.kindWeights;
-  const roll = rng() * (w.clout + w.category + w.buff);
-  const clout = b.skip.cloutBase + b.skip.cloutPerWeek * (weekOf(day) - 1);
-  if (roll < w.clout) return { kind: 'clout', amount: clout };
-  if (roll < w.clout + w.category) {
-    // only categories that can still level up (all maxed: clout instead)
-    const open = SUITS.filter((t) => categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel);
-    if (open.length) return { kind: 'category', type: pick(rng, open) };
-    return { kind: 'clout', amount: clout };
-  }
-  const buffs: NightBuff[] = [
-    { source: '⏭ Skip bonus', type: pick(rng, SUITS), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
-    { source: '⏭ Skip bonus', likes: b.skip.buffLikes },
-  ];
-  return { kind: 'buff', buff: pick(rng, buffs) };
+  // (a run from before: the major ones it had drawn first)
+  const drawn = tier === 'major' ? (save.bossOrder ?? []).filter((id) => BOSS_MAP[id]?.tier === 'major') : [];
+  const order = [...drawn, ...bossOrderFor(save.seed, tier).filter((id) => !drawn.includes(id))];
+  // how many of this tier came before it
+  const before = Array.from({ length: roundOf(day) - 1 }, (_, i) => i + 1).filter((r) => isMajor(r) === (tier === 'major')).length;
+  return order[before % order.length];
 }
 
 /** Short description of a buff, as token text. */
@@ -71,35 +40,3 @@ export function describeBuff(b: NightBuff): string {
   if (gift) parts.push(friendText(gift));
   return parts.join(', ');
 }
-
-/** Token text describing a skip reward. */
-export function describeSkipReward(r: SkipReward): { icon: string; text: string } {
-  switch (r.kind) {
-    case 'clout':
-      return { icon: CLOUT, text: `+${r.amount} ${CLOUT} clout right away` };
-    case 'category':
-      return { icon: '⬆️', text: `Free category upgrade: [see] [type:${r.type}] +1 level` };
-    case 'buff':
-      return { icon: '✨', text: `Next night: ${describeBuff(r.buff)}` };
-  }
-}
-
-/** Skip tonight: get the reward, no night and no shop. */
-export function skipNight(save: SaveData): SaveData {
-  if (isBossNight(save.day) || save.runOver || save.runWon) return save;
-  const r = skipRewardFor(save);
-  let next: SaveData = { ...save };
-  if (r.kind === 'clout') next = { ...next, clout: next.clout + r.amount };
-  else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, clout: next.clout + 1e9 }, r.type, 'see'), clout: next.clout };
-  else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
-  const newWeek = weekOf(next.day + 1) !== weekOf(next.day);
-  return {
-    ...next,
-    day: next.day + 1,
-    sleepPct: 0,
-    history: [...next.history, 'skipped'],
-    shop: null,
-    ...(newWeek ? { weekSeen: {}, weekLiked: {} } : {}),
-  };
-}
-

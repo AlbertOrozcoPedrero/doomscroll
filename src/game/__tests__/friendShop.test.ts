@@ -140,22 +140,18 @@ describe('stages', () => {
 });
 
 describe('the voucher', () => {
-  it('one at a time: buy it and the second takes its place; two a week, then none until the next', () => {
-    let s = morning({ clout: 99 });
+  it('one a round: bought, there is none until after the boss', () => {
+    let s = morning({ clout: 99, day: 2 });
     const first = currentVoucher(s)!;
     s = buyVoucher(s, first.id);
     expect(s.upgrades[first.key as 'likes']).toBe(1);
-    const second = currentVoucher(s)!;
-    expect(second.key).not.toBe(first.key);
-    s = buyVoucher(s, second.id);
     expect(currentVoucher(s)).toBeUndefined();
-    // still none the next morning; a new one the next week
-    expect(currentVoucher(ensureShop({ ...s, day: 7 }))).toBeUndefined();
-    expect(currentVoucher(ensureShop({ ...s, day: 8 }))).toBeTruthy();
+    expect(currentVoucher(ensureShop({ ...s, day: 3 }))).toBeUndefined();
+    expect(currentVoucher(ensureShop({ ...s, day: 4 }))).toBeTruthy();
   });
 
-  it('stays all week until you buy it', () => {
-    const s = morning();
-    expect(currentVoucher(ensureShop({ ...s, day: 6 }))).toEqual(currentVoucher(s));
+  it('stays until the boss if you leave it', () => {
+    const s = morning({ day: 2 });
+    expect(currentVoucher(ensureShop({ ...s, day: 3 }))).toEqual(currentVoucher(s));
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The deck on screen: the Your feed sheet at night (its rail button), the deck between nights (week screen), and the
+ * The deck on screen: the Your feed sheet at night (its rail button), and the
  * buttons turned off by feature flags.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -11,7 +11,6 @@ import { DeckCard, SaveData } from '../../game/types';
 import { NightStore } from '../../state/nightStore';
 import { useRunStore } from '../../state/runStore';
 import { NightScreen } from '../NightScreen';
-import { WeekScreen } from '../WeekScreen';
 
 /** `deck` with these cards changed */
 const edit = (deck: DeckCard[], ids: string[], change: Partial<DeckCard>) => deck.map((c) => (ids.includes(c.id) ? { ...c, ...change } : c));
@@ -140,15 +139,6 @@ describe('filters on screen', () => {
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(all.split('Sparkle').length - 1).toBe(1);
-  });
-});
-
-describe('deck between nights (week screen)', () => {
-  it('a Your deck card opens the deck', async () => {
-    const save = makeSave({ day: 2, history: ['played'] });
-    await render(<WeekScreen save={save} onPlay={jest.fn()} onSkip={jest.fn()} onExit={jest.fn()} />);
-    await fireEvent.press(screen.getByTestId('week-deck'));
-    expect(screen.getByTestId('week-deck-view')).toBeTruthy();
   });
 });
 

@@ -6,9 +6,9 @@
  *  - "Suggested for you" (Balatro's two card slots): two cards, each a friend (a big face, its border its rarity colour,
  *    the @name, Follow) or an object (a light shop look: the picture, its name, Buy). Tap a card: what it does.
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
- *    account upgrade and what it does; buy it and the week's second one takes its place), then two packs (foil packets:
+ *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
- *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, then on to the night, full width (with balance
+ *  - footer: your clout and Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price) in one row, the boss if the next batch of posts has one, then Continue, full width (with balance
  *    `gift.on`: a new message from the girl of the day, on to the Gift, her chat, and from there to the night)
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
@@ -24,6 +24,11 @@ import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggest
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
 import { currentVoucher, offerCost } from '../game/shop';
+import { BOSS_MAP, bossText } from '../game/bosses';
+import { bossFor } from '../game/run';
+import { ctxFromSave } from '../game/engine';
+import { BossPic } from './BossPic';
+import { RichText } from './Chips';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
 import { Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
 import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useCloutPlace, useFx } from '../state/fx';
@@ -33,7 +38,7 @@ import { Clout } from './Icons';
 import { PackPic, VoucherPic } from './ShopPics';
 import { Backdrop, S, sticker, StickerButton } from './Sticker';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
-import { ItemTip } from './Tip';
+import { BOSS_COLOR, ItemTip } from './Tip';
 import { Face } from './GirlFace';
 import { CloutCount } from './CountUp';
 import { STORE_PIC, StorePic } from './ItemPic';
@@ -195,7 +200,7 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
   if (!o)
     return (
       <View style={[styles.card, styles.voucherNone]} testID="voucher-none">
-        <Text style={styles.voucherNoneText}>New voucher next week</Text>
+        <Text style={styles.voucherNoneText}>New voucher after the boss</Text>
       </View>
     );
   const cost = offerCost(save, o);
@@ -450,7 +455,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
           </Animated.View>
         )}
 
-        {/* the week's voucher and two packs, in one row */}
+        {/* the voucher and two packs, in one row */}
         <OutlinedText style={styles.sectionText} wrapStyle={styles.section}>Amazin' offer</OutlinedText>
         <Animated.View style={slideStyle}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.centred]} testID="offer-cards">
@@ -505,8 +510,29 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
             <Text style={styles.footText} numberOfLines={1}>{unread > 0 ? 'New message' : girl.name} ›</Text>
           </StickerButton>
         ) : (
-          <StickerButton label={`Night ${save.day} ›`} onPress={onNext} testID="to-shop" />
+          <>
+            <BossAhead save={save} />
+            <StickerButton label="Continue" onPress={onNext} testID="to-shop" />
+          </>
         )}
+      </View>
+    </View>
+  );
+}
+
+/** The next batch of posts has a boss: who, and what it does */
+function BossAhead({ save }: { save: SaveData }) {
+  const id = bossFor(save, save.day);
+  if (!id) return null;
+  const boss = BOSS_MAP[id];
+  return (
+    <View style={[styles.boss, { backgroundColor: BOSS_COLOR[boss.tier] }]} testID="boss-ahead">
+      <View style={styles.bossPic}>
+        <BossPic id={id} size={46} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.bossName}>Next: {boss.name}</Text>
+        <RichText text={bossText(id, ctxFromSave(save).b.tonight?.banned)} size={13} color="#fff" />
       </View>
     </View>
   );
@@ -570,9 +596,12 @@ const styles = StyleSheet.create({
   packCount: { color: '#fff', fontFamily: FONT.black, fontSize: 24, lineHeight: 26, textShadowColor: INK, textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   packLine: { color: '#fff', fontFamily: FONT.heavy, fontSize: 11.5, textAlign: 'center', lineHeight: 15, marginBottom: 6 },
 
-  // your clout and Refresh, then on to the gift full width at the very bottom (as Week view's start button)
+  // your clout and Refresh, then on to the gift full width at the very bottom 
   foot: { gap: 12, paddingHorizontal: 18, paddingTop: 8 },
   footRow: { flexDirection: 'row', gap: 14 },
+  boss: { ...sticker, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 17, paddingHorizontal: 12, paddingVertical: 8 },
+  bossPic: { borderRadius: 26, borderWidth: 2.5, borderColor: '#fff' },
+  bossName: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 21 },
   footText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15 },
   msgFace: { marginRight: 8, borderRadius: 17, borderWidth: 2, borderColor: '#fff' },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#ff2d55', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },

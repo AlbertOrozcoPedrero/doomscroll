@@ -57,11 +57,11 @@ describe('end of the night', () => {
     expect(st.getState().prompt).toBe(null);
   });
 
-  it('the target reached: the outro right away', () => {
+  it('the target reached: beaten, no falling asleep', () => {
     const st = makeNightStore(makeSave(), { ...last, handsLeft: 3, target: 10 });
     st.getState().like();
     expect(st.getState().night).toMatchObject({ ended: 'target', handsLeft: 2 });
-    expect(st.getState().phase).toBe('outro-asleep');
+    expect(st.getState().phase).toBe('beaten');
   });
 
   it('nothing can be done once the night is over', () => {

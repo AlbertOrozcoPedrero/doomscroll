@@ -1,6 +1,6 @@
 /**
- * Weekend bosses: each one bends a rule of the hands for a night (redone 2026-12-26). Saturday has a minor (easier) boss,
- * Sunday the real one. Each run draws one of each per week (no repeats), in a random (seeded) order.
+ * Bosses: each one bends a rule of the hands for a night (redone 2026-12-26), every third night. Minor (easier) and major
+ * ones take turns (run.ts bossTier), drawn in a random (seeded) order, no repeats.
  */
 import { Balance, BASE, BossRules } from './balance';
 import { SUITS } from './deck';
@@ -27,9 +27,9 @@ export interface BossDef {
   name: string;
   icon: string;
   description: string;
-  /** Its effect on tonight (`b`: the run's balance, `save`: the run, for bosses that remember your week) */
+  /** Its effect on tonight (`b`: the run's balance, `save`: the run, for bosses that remember what you did) */
   effect: (b: Balance, save: SaveData) => BossEffect;
-  /** The week screen shows what it remembers: posts seen / liked per category this week */
+  /** What it remembers: posts seen / liked per category since the last boss */
   memory?: 'seen' | 'liked';
 }
 
@@ -41,15 +41,15 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** A boss that only changes how hands score */
 const rules = (tonight: BossRules): BossEffect => ({ balance: (b) => ({ ...b, tonight }) });
 
-/** The category you liked most this week (none yet: the one your feed has most of) */
+/** The category you liked most since the last boss (none yet: the one your feed has most of) */
 export function topLiked(save: Pick<SaveData, 'weekLiked' | 'deck'>): TypeId {
   const n = (t: TypeId) => (save.weekLiked?.[t] ?? 0) * 1000 + (save.deck ?? []).filter((c) => c.type === t).length;
   return [...SUITS].sort((a, z) => n(z) - n(a))[0];
 }
 
 export const BOSSES: BossDef[] = [
-  // Sunday
-  { id: 'shadowban', tier: 'major', name: 'Shadowban', icon: '🔇', memory: 'liked', description: 'The category you liked most this week scores nothing',
+  // Major
+  { id: 'shadowban', tier: 'major', name: 'Shadowban', icon: '🔇', memory: 'liked', description: 'The category you liked most since the last boss scores nothing',
     effect: (_b, save) => rules({ banned: topLiked(save) }) },
   { id: 'nofilter', tier: 'major', name: 'No Filter', icon: '📸', description: 'Rarities, filters and hashtags do nothing',
     effect: () => rules({ noLayers: true }) },
@@ -61,7 +61,7 @@ export const BOSSES: BossDef[] = [
     effect: () => ({ noLevels: true }) },
   { id: 'earlynight', tier: 'major', name: 'Early Night', icon: '🌙', description: `${X.fewerHands * BASE.hand.size} likes fewer`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
-  // Saturday
+  // Minor
   { id: 'badsignal', tier: 'minor', name: 'Bad Signal', icon: '📵', description: "No saves, and you can't see the next posts",
     effect: () => ({ balance: (t) => ({ ...t, start: { ...t.start, saves: 0 }, foresee: { ...t.foresee, max: 0 } }) }) },
   { id: 'coldstart', tier: 'minor', name: 'Cold Start', icon: '💤', description: `Your first hand scores ${part(X.firstHand)}`,
@@ -81,16 +81,16 @@ export const BOSS_MAP = Object.fromEntries(BOSSES.map((b) => [b.id, b])) as Reco
 /** What tonight's boss does, with the category it has banned */
 export const bossText = (id: BossId, banned?: TypeId) => `${BOSS_MAP[id].description}${banned ? `: [type:${banned}]` : ''}`;
 
-/** Random boss order for a run (each boss of that tier once, one per week). */
-export function bossOrderFor(seed: number, weeks = BASE.run.weeks, tier: BossTier = 'major'): BossId[] {
+/** Random boss order for a run (each boss of that tier once). */
+export function bossOrderFor(seed: number, tier: BossTier = 'major'): BossId[] {
   const rng = rngFor(seed, tier === 'major' ? 'bosses' : 'minor-bosses');
   const ids = BOSSES.filter((b) => b.tier === tier).map((b) => b.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  return ids.slice(0, weeks);
+  return ids;
 }
 
-/** Banner / card colour: Saturday orange, Sunday red */
+/** Banner / card colour: minor orange, major red */
 export const BOSS_TIER_COLOR: Record<BossTier, string> = { minor: '#f08a24', major: '#e53935' };

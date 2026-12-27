@@ -1,10 +1,10 @@
 // The core loop, once, on a fresh install: menu → settings (Test mode: free shop) → new run → the feed (like, swipe,
-// look around, options) → scroll until the night ends → wake up → morning → shop: drag a pack onto your bar,
-// reload (it's still open), drag its cards where they go until it closes → next night.
-const { phone, cleanEnd, sel, finger, centreOf, dragTo } = require('../lib');
+// look around, options) → like and scroll until the target is beaten → the shop is the next post, and
+// can't be scrolled past → Continue → the next posts.
+const { phone, cleanEnd, sel, finger } = require('../lib');
 
 module.exports = {
-  name: 'core loop: new run → night → morning → shop → next night',
+  name: 'core loop: new run → posts → shop → posts, one feed',
   async run({ browser, url, check }) {
     const p = await phone(browser, url, { easy: true }); // (it likes without choosing: the real goal is sometimes missed)
     const { page } = p;
@@ -74,30 +74,39 @@ module.exports = {
     check('the hand\'s strip shows on the post', await p.has('hand-tracker'));
     // scroll (liking on the way) until the night ends by itself; a hand scores on the way
     let handSeen = false;
-    for (let i = 0; i < 300 && !(await p.has('wake-button')) && !(await p.has('game-over')); i++) {
+    for (let i = 0; i < 300 && !(await p.has('to-the-shop')) && !(await p.has('game-over')); i++) {
       if (i % 2 === 0) await page.locator(sel('like-button')).last().click({ timeout: 500 }).catch(() => {});
       await page.keyboard.press('ArrowDown');
       await page.waitForTimeout(100);
       if (!handSeen && (await p.has('hand-score'))) handSeen = true;
     }
-    // (the summary waits for the hands the night's end scored to play)
-    if (!(await p.has('game-over'))) await p.waitFor('wake-button', 15000).catch(() => {});
-    check('the night ends (end card with Wake up)', await p.has('wake-button'));
-    await p.tap('wake-button');
-    await p.waitFor('morning-intro');
+    // (the shop waits for the hand that beat it to play)
+    if (!(await p.has('game-over'))) await p.waitFor('to-the-shop', 15000).catch(() => {});
+    check('the target is beaten: no falling asleep, the shop waits below', (await p.has('to-the-shop')) && !(await p.has('wake-button')));
     check('hands scored tonight (seen on screen, counted in the run)', handSeen || (JSON.parse((await p.stored()) ?? '{}').stats?.hands ?? 0) > 0);
-    await p.waitFor('morning-intro');
-    check('morning wake-up plays', true);
-    await p.skipTo('unlock');
-    check('the lock screen says what the night paid', (await p.has('lock-total')) && (await p.has('lock-night')) && (await p.has('lock-left')) && (await p.has('lock-interest')));
-    await p.tap('unlock');
-    await p.waitFor('friend-shop');
-    check('unlock → the shop: its Friends stage first, no way back to the old grid', (await p.has('to-shop')) && !(await p.has('start-night')));
+    // a finger scrolls to it, as to any post
+    const f = finger(p);
+    await f.down(200, 600);
+    await f.move(200, 250);
+    await f.up();
+    await p.gone('page-leaving');
+    check('the shop is the next post', await p.has('friend-shop'));
+    check('it says what the posts paid', await p.has('note-pay'));
+    const top = async () => (await page.locator(sel('friend-shop')).boundingBox())?.y;
+    const y0 = await top();
+    await page.keyboard.press('ArrowDown');
+    await page.mouse.wheel(0, 600);
+    await f.down(200, 640);
+    await f.move(200, 200);
+    await f.up();
+    await page.waitForTimeout(500);
+    check('the shop can\'t be scrolled past', (await p.has('friend-shop')) && (await top()) === y0 && !(await p.has('feed')));
     await p.tap('to-shop');
-    await p.waitFor('play-night');
-    await p.tap('play-night');
-    await p.skipTo('like-button');
-    check('night 2 starts', await p.has('feed'));
+    await p.gone('friend-shop');
+    check('Continue: straight into the next posts, no phone to pick up', (await p.has('feed')) && !(await p.has('stage-skip')));
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(400);
+    check('and they scroll', (await onScreen()) === 1);
     cleanEnd(p, check);
     await p.ctx.close();
   },

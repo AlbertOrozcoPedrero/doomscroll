@@ -1,9 +1,9 @@
-import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, hasRule, grownAt, handHas, nightClout, runFacts, withBuzz, withCopies, withRules } from './friends';
+import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, friendPays, hasRule, grownAt, handHas, runFacts, withBuzz, withCopies, withRules } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
 import { locationHooks, locationOf, runBalance } from './locations';
-import { bossFor, bossTier, totalNights, weekOf } from './run';
+import { bossFor, bossTier, roundOf, totalNights } from './run';
 import { bossEffect } from './bosses';
 import { Balance, PlayableEffect } from './balance';
 import { MINIGAME_MAP, pickMinigame } from './minigames';
@@ -1050,6 +1050,9 @@ export function revive(ctx: Ctx, night: NightState): NightState {
   return { ...night, ended: null, revivesLeft: night.revivesLeft - 1, sleepiness: 100 - m.reviveSleep };
 }
 
+/** The clout your friends pay for this night, if you pass it */
+export const nightPays = (ctx: Ctx, night: NightState) => friendPays(ctx.friends, night.typeSeen.ads ?? 0, countKinds(night).full, ctx.run.grown);
+
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const night = closeNightPot(ctx, ended);
   const reason = night.ended ?? 'hands';
@@ -1057,7 +1060,7 @@ export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   // hooks' night-end 🧠 is part of what you earned tonight
   const earned = night.earned + ends.reduce((a, e) => a + e.amount, 0);
   const total = earned;
-  const friendClout = nightClout(ctx.friends, night.typeSeen.ads ?? 0, countKinds(night).full, ctx.run.grown);
+  const friendClout = nightPays(ctx, night).reduce((a, p) => a + p.clout, 0);
   return {
     ...(ends.length ? { endBonus: ends } : {}),
     day: night.day,
@@ -1205,7 +1208,7 @@ const keepGrown = (save: SaveData, tonight: Record<string, number>) => Object.fr
 
 /**
  * Clout a night pays (Balatro's cash-out): nothing if you missed the target; otherwise the night's pay
- * (weekday / Saturday / Sunday boss), + per hand left, + interest on the clout you held, + #motivation's hands, + friends that pay.
+ * (no boss / a minor one / a major one), + per hand left, + interest on the clout you held, + #motivation's hands, + friends that pay.
  */
 export interface Payout {
   night: number;
@@ -1244,13 +1247,13 @@ export function addRunCounts(c: RunCounts | undefined, r: Pick<NightResult, 'typ
   };
 }
 
-/** Adds tonight's counts to the week's; clears them when the next night starts a new week. */
+/** Adds tonight's counts to the round's; clears them when the next night starts a new round (after a boss). */
 export function rollWeekMemory(
   save: Pick<SaveData, 'weekSeen' | 'weekLiked'>,
   nextDay: number,
   seen: Partial<Record<TypeId, number>> = {},
   liked: Partial<Record<TypeId, number>> = {},
 ): Pick<SaveData, 'weekSeen' | 'weekLiked'> {
-  if (weekOf(nextDay) !== weekOf(nextDay - 1)) return { weekSeen: {}, weekLiked: {} };
+  if (roundOf(nextDay) !== roundOf(nextDay - 1)) return { weekSeen: {}, weekLiked: {} };
   return { weekSeen: addCounts(save.weekSeen ?? {}, seen), weekLiked: addCounts(save.weekLiked ?? {}, liked) };
 }

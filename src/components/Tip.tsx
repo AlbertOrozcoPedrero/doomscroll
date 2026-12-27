@@ -58,7 +58,7 @@ export function ItemTip({ id, ...tip }: { id: string; title: string; text?: stri
 export const BOSS_COLOR = { minor: '#c46e18', major: '#be302d' } as const;
 const BOSS_NOTE = { minor: '#ffb066', major: '#ff8f8f' } as const;
 
-/** A weekend boss: what it does */
+/** A boss: what it does */
 export function BossTip({ id, note, banned, children }: { id: BossId; note: string; /** the category it has banned tonight */ banned?: TypeId; children?: ReactNode }) {
   const boss = BOSS_MAP[id];
   return (

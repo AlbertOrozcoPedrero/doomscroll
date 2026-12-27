@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
-import { Brain, Clout, Icon, IconName, IconText } from './Icons';
+import { useEffect, useRef } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Brain, Clout, IconText } from './Icons';
 import { CloutCount } from './CountUp';
 import { LoadoutBar } from './LoadoutBar';
 import { useCloutPlace } from '../state/fx';
@@ -12,7 +12,7 @@ import { NightState, SaveData } from '../game/types';
 import { colors, short } from '../theme';
 
 /** Height the HUD occupies below the safe-area top inset. */
-export const HUD_HEIGHT = 100;
+export const HUD_HEIGHT = 72;
 
 /**
  * The device status bar is hidden at night, so on notch / Dynamic Island iPhones the
@@ -24,53 +24,6 @@ const STATUS_H = 26;
 const hasEars = (topInset: number) => topInset >= 44;
 /** Where post content can start (bottom of the HUD). */
 export const hudBottom = (topInset: number) => (hasEars(topInset) ? Math.max(topInset, EARS_TOP + STATUS_H + 2) - 2 + (HUD_HEIGHT - 4 - STATUS_H) : topInset + HUD_HEIGHT);
-
-/** Sleep stages, one per quarter of the bar. */
-const SLEEP_FACES: IconName[] = ['faceAwake', 'faceTired', 'faceSleepy', 'faceAsleep'];
-/** how long it yawns when it gets to a sleepier one */
-const YAWN_MS = 900;
-const ANIMATE = process.env.NODE_ENV !== 'test';
-
-/** The sleep bar's fill and the face riding its end: they slide to where you are now, and it yawns when it gets sleepier */
-function SleepBar({ pct }: { pct: number }) {
-  const at = useRef(new Animated.Value(pct)).current;
-  const stage = Math.min(3, Math.floor(pct / 25));
-  const [yawning, setYawning] = useState(false);
-  const was = useRef(stage);
-  const yawn = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!ANIMATE) return at.setValue(pct);
-    Animated.timing(at, { toValue: pct, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [pct, at]);
-  useEffect(() => {
-    const sleepier = stage > was.current;
-    was.current = stage;
-    if (!sleepier || !ANIMATE) return setYawning(false);
-    setYawning(true);
-    yawn.setValue(0);
-    Animated.timing(yawn, { toValue: 1, duration: YAWN_MS, useNativeDriver: true }).start();
-    const t = setTimeout(() => setYawning(false), YAWN_MS);
-    return () => clearTimeout(t);
-  }, [stage, yawn]);
-  const left = at.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
-  return (
-    <View style={styles.sleepTrackWrap}>
-      <View style={styles.sleepTrack}>
-        <Animated.View style={[styles.sleepFill, { width: left }]} />
-        {[25, 50, 75].map((q) => (
-          <View key={q} style={[styles.sleepTick, { left: `${q}%` }, pct >= q && styles.sleepTickPassed]} />
-        ))}
-      </View>
-      <Animated.View pointerEvents="none" style={[styles.sleepAt, { left }]}>
-        <Animated.View style={[styles.sleepFace, { transform: [{ scale: yawn.interpolate({ inputRange: [0, 0.25, 0.75, 1], outputRange: [1, 1.75, 1.75, 1] }) }] }]} testID="hud-sleep-face">
-          <Icon name={yawning ? 'yawn' : sleepFace(pct)} size={18} color="#fff" />
-        </Animated.View>
-      </Animated.View>
-    </View>
-  );
-}
-
-export const sleepFace = (pct: number) => SLEEP_FACES[Math.min(3, Math.floor(pct / 25))];
 
 interface Props {
   /** your friends (friends.ts ids), in bar order */
@@ -97,11 +50,11 @@ interface Props {
   night: NightState;
   /** a boss has switched off this many friends, from the end of the bar */
   friendsOff?: number;
-  /** posts you can still scroll past */
-  skips?: number;
   topInset: number;
-  /** the HUD's real height (status bar, sleep bar, title): posts start below it */
+  /** the HUD's real height (status bar, your bar): posts start below it */
   onHeight?: (h: number) => void;
+  /** clout tonight has paid, to show (what's still flying in isn't counted yet); default: all of it */
+  gained?: number;
   /** 🧠 to show (hands still flying in aren't counted yet); default night.earned */
   earnedShown?: number;
   /** bumps when a hand's total lands in the counter (it pulses) */
@@ -121,7 +74,7 @@ const moveInRun = (from: number, to: number) => useRunStore.getState().apply((s)
 const moveObjectInRun = (from: number, to: number) => useRunStore.getState().apply((s) => moveObject(s, from, to));
 const sellInRun = (i: number) => useRunStore.getState().sellObject(i);
 
-export function Hud({ night, skips, friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
+export function Hud({ night, gained = tonightClout(night), friends, grown, save, facts, onMoveFriend = moveInRun, objects, friendSlots, objectSlots, friendsOff, objectWhy, onUseObject, objectSellValue, clout, topInset, onHeight, earnedShown, pulse = 0, earnedRef, loadoutRef }: Props) {
   const earned = earnedShown ?? night.earned;
   const met = earned >= night.target;
   const bump = useRef(new Animated.Value(0)).current;
@@ -152,9 +105,9 @@ export function Hud({ night, skips, friends, grown, save, facts, onMoveFriend = 
           <View style={styles.cloutRow} testID="hud-clout" ref={cloutRef} collapsable={false}>
             <Clout size={17} />
             <CloutCount value={clout} color={colors.gold} style={styles.clout} />
-            {tonightClout(night) > 0 && (
+            {gained > 0 && (
               <Text style={styles.cloutGain} testID="hud-clout-tonight">
-                +{tonightClout(night)}
+                +{gained}
               </Text>
             )}
           </View>
@@ -162,21 +115,6 @@ export function Hud({ night, skips, friends, grown, save, facts, onMoveFriend = 
       </View>
 
       {hasEars(topInset) && <View style={{ height: Math.max(0, topInset - EARS_TOP - STATUS_H - 2) }} />}
-
-      {/* Sleepiness: 4 stages (awake · tired · sleepy · asleep) */}
-      <View style={styles.sleepRow} pointerEvents="box-none" testID="hud-sleep">
-        <View style={styles.sleepIconBox}>
-          <Icon name="zzz" size={18} color="#fff" />
-        </View>
-        {/* the face rides the end of the fill, so it shows how sleepy you are right where the bar is */}
-        <SleepBar pct={Math.min(100, Math.max(0, night.sleepiness))} />
-        {/* skips left */}
-        {skips !== undefined && (
-          <View style={styles.skips} testID="hud-skips">
-            <Text style={styles.skipsText}>{skips}</Text>
-          </View>
-        )}
-      </View>
 
       {/* your bar (where the title was): friends, then objects, in one line, as in the shop. Tap one: what it
           does (an object: Use on this post); drag one to move it, an object also onto Sell or Use */}
@@ -200,16 +138,5 @@ const styles = StyleSheet.create({
   target: { color: 'rgba(255,255,255,0.75)', fontWeight: '800', fontSize: 14 },
   targetMet: { color: '#3ddc84' },
   earned: { color: colors.dopamine, fontSize: 18, fontVariant: ['tabular-nums'] },
-  sleepRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  skips: { minWidth: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  skipsText: { color: '#fff', fontWeight: '900', fontSize: 14, fontVariant: ['tabular-nums'] },
-  sleepIconBox: { width: 20, alignItems: 'center' },
-  sleepTrackWrap: { flex: 1, height: 22, justifyContent: 'center', marginHorizontal: 9 },
-  sleepAt: { position: 'absolute', top: 0, width: 22, height: 22, marginLeft: -11 },
-  sleepFace: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#2b3561', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.sleep },
-  sleepTrack: { height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
-  sleepTick: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: 'rgba(0,0,0,0.45)' },
-  sleepTickPassed: { backgroundColor: 'rgba(255,255,255,0.55)' },
-  sleepFill: { height: '100%', backgroundColor: colors.sleep },
   chips: { marginTop: 6, minHeight: 28, zIndex: 10, marginHorizontal: -6 },
 });
