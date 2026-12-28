@@ -35,7 +35,7 @@ export interface SealDef {
 }
 export const SEAL_IDS: SealId[] = ['relatable', 'motivation', 'duet'];
 export const SEALS: Record<SealId, SealDef> = {
-  relatable: { name: 'Relatable', text: () => 'it scores twice', scores: 2 },
+  relatable: { name: 'Relatable', text: () => 'it scores 1 extra time', scores: 2 },
   motivation: { name: 'Motivation', text: (b) => `+${b.seals.motivationPerPost} 👑 clout per post of its category in the hand, if they match`, handClout: (b) => b.seals.motivationPerPost },
   duet: { name: 'Duet', text: () => 'scroll past it to get a random object, if you have room', skipObject: true },
 };

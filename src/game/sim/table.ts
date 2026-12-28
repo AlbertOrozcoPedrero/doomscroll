@@ -41,7 +41,7 @@ type Raw = Pick<ChainPost, 'type' | 'rarity' | 'filter' | 'seal' | 'saved'> & { 
 /** The friends that need more than the cards themselves (worked out once per bar) */
 interface Special {
   hand: FriendDef[];
-  again: number;
+  again: boolean;
   grows: FriendDef[];
   saved: boolean;
   fifth: boolean;
@@ -51,7 +51,7 @@ function special(ctx: Ctx): Special {
   let s = specials.get(ctx.friends);
   if (!s) {
     const fr = ctx.friends;
-    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
+    s = { hand: fr.filter((f) => f.buzz || isHandFriend(f)), again: againFriends(fr, ctx.b).length > 0, grows: fr.filter((f) => f.grows && !f.of && !f.label), saved: fr.some((f) => f.target.kind === 'post' && f.target.id === 'saved'), fifth: fr.some((f) => f.target.kind === 'post' && f.target.id === 'fifth') };
     specials.set(fr, s);
   }
   return s;
@@ -62,7 +62,7 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false, last = false): Card {
   let c = 0;
   let mx = 1;
   let mb = 0;
-  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: isWild(p.filter) && !ctx.b.tonight?.noLayers }, p.type, ctx.friends, last)) {
+  for (const st of cardSteps(ctx.b, { id: 'x', ...p, rarity: p.rarity === 'common' ? undefined : p.rarity, sparkle: lucky, wild: isWild(p.filter) && !ctx.b.tonight?.noLayers }, p.type, ctx.friends, last, last ? againFriends(ctx.friends, ctx.b) : [])) {
     if (st.to === 'chips') c += st.value;
     else if (st.op === 'add') mb += st.value;
     else (mx *= st.value), (mb *= st.value);
@@ -72,7 +72,7 @@ export function cardOf(ctx: Ctx, p: Raw, lucky = false, last = false): Card {
   // (a usual hand: ~40 dopamine × 6)
   const plus = (c - p.seen) / 40 + mb / 6 + (mx - 1) + (wild ? 0.25 : 0);
   const back = !p.saved && special(ctx).saved ? cardOf(ctx, { ...p, saved: true }, lucky) : undefined;
-  const fifth = !last && special(ctx).fifth ? cardOf(ctx, p, lucky, true) : undefined;
+  const fifth = !last && (special(ctx).fifth || special(ctx).again) ? cardOf(ctx, p, lucky, true) : undefined;
   return { ...(back ? { back } : {}), ...(fifth ? { fifth } : {}), t: SUITS.indexOf(p.type), wild, c, mx, mb, clout: p.seal && !off && !(ctx.b.tonight?.banned === p.type && !wild) ? SEALS[p.seal].handClout?.(ctx.b) ?? 0 : 0, duet: !!(p.seal && !off && SEALS[p.seal].skipObject), plus };
 }
 
@@ -125,15 +125,8 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
     }
   }
   const sp = special(ctx);
-  if (last && hand.length === ctx.b.hand.size) {
-    const x = last.fifth ?? last;
-    // (it scored as a plain one above: again, as the last one)
-    if (last.fifth) (chips = before[0] + x.c), (mult = before[1] * x.mx + x.mb);
-    for (let k = 0; k < sp.again; k++) {
-      chips += x.c;
-      mult = mult * x.mx + x.mb;
-    }
-  }
+  // (it scored as a plain one above: now as the last one, with its extra times)
+  if (last?.fifth && hand.length === ctx.b.hand.size) (chips = before[0] + last.fifth.c), (mult = before[1] * last.fifth.mx + last.fifth.mb);
   for (const f of sp.hand) {
     const own = f.buzz ? buzzEffect(f.buzz, ctx.b) : undefined;
     if (own?.op === 'add') own.to === 'chips' ? (chips += own.value) : (mult += own.value);

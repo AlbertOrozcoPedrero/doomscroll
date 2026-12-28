@@ -122,7 +122,7 @@ export interface DeckCard {
 
 /**
  * Seals: hashtags that work like Balatro's seals (deck.ts → SEALS). One per post, on the hand it scores in.
- *   relatable  (Red)     it scores twice
+ *   relatable  (Red)     it scores 1 extra time
  *   motivation (Gold)    clout for the shop when it scores
  *   duet       (Purple)  scrolling past it gives a random object
  */

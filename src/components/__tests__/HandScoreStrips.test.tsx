@@ -170,3 +170,25 @@ it('a post that pays clout sends it off as it scores, before the total, skipped 
     await view.unmount();
   }
 });
+
+it('a post that scores an extra time gives its own numbers again, and what makes it says Again!', async () => {
+  const again: HandScore = { ...hand, cards: [[pair, seen(6)], [seen(7), { ...seen(7), again: { friend: 'rule.again' } }, { ...seen(7), again: { seal: 'relatable' } }]] };
+  expect([...firingFriends(again)]).toEqual(['rule.again']);
+  const onNext = jest.fn();
+  await render(<HandScoreLayer friends={['rule.again', 'food.seen.4']} queue={[again]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={onNext} />);
+  await act(async () => void jest.advanceTimersByTime(120));
+  expect(screen.getByTestId('hand-score-friend-rule.again-on')).toBeTruthy();
+  let times = 0;
+  let was = false;
+  let withNumber = false;
+  for (let t = 0; t < 20000 && !onNext.mock.calls.length; t += 20) {
+    await act(async () => void jest.advanceTimersByTime(20));
+    const now = !!screen.queryByTestId('hand-score-again');
+    if (now && !was) times++;
+    if (now && screen.queryByText('+7')) withNumber = true;
+    was = now;
+  }
+  expect(times).toBeGreaterThanOrEqual(1);
+  expect(withNumber).toBe(true);
+  expect(screen.queryByTestId('hand-score-again')).toBeNull();
+});

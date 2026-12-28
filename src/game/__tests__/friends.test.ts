@@ -214,6 +214,20 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(score(TRIPLE, ['triple.seen.8', 'rule.copy']).points).toBe(score(TRIPLE, []).points + 8);
   });
 
+  it('extra times add up: #relatable 1, rule.again 2 (and 2 more for its copy); the post itself gives its own again', () => {
+    const last = (seal: 'relatable' | undefined, ...ids: string[]) => {
+      const five = posts('pets', 'pets', 'pets', 'pets', 'pets').map((q, i) => (i === 4 ? { ...q, seal } : q));
+      return score(five, ids).cards[4].filter((st) => st.by.kind === 'seen').map((st) => st.again);
+    };
+    const again = { friend: 'rule.again' };
+    expect(last(undefined)).toEqual([undefined]);
+    expect(last('relatable')).toEqual([undefined, { seal: 'relatable' }]);
+    expect(last(undefined, 'rule.again')).toEqual([undefined, again, again]);
+    expect(last('relatable', 'rule.again')).toEqual([undefined, { seal: 'relatable' }, again, again]);
+    expect(last(undefined, 'rule.copy', 'rule.again')).toEqual([undefined, { friend: 'rule.copy' }, { friend: 'rule.copy' }, again, again]);
+    expect(friendText(FRIEND_MAP['rule.again'])).toBe("A hand's 5th post scores 2 extra times");
+  });
+
   it('rules change the night: skips, saves, hands (and no saves)', () => {
     const b = (...ids: string[]) => withRules(BASE, ids.map((id) => FRIEND_MAP[id]));
     expect(b('rule.skips.6').sleep.skips).toBe(BASE.sleep.skips + 6);

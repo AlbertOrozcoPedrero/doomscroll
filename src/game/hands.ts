@@ -8,7 +8,7 @@
  *     its filter (Sparkle's luck +Rush, Gold Hour ×Rush), then your friends that fit it, left to right.
  *     Only the posts that make the kind score (Albert, 2026-12-26): the 5th post of a Four of a kind, or any post of a
  *     "No hand", gives nothing and no friend fires on it. Order matters: a Viral post doubles the Rush built so far.
- *   - Hashtags: #relatable scores twice. #motivation pays
+ *   - Hashtags: #relatable scores 1 extra time. #motivation pays
  *     clout for each post of its category in the hand, if it's part of the kind.
  *   - A boss can change this for its night (balance.tonight): a category that scores nothing, no layers, a hand × something.
  *   - After the last post, the friends that look at the hand or the night fire, left to right (friends.ts handEffect).
@@ -96,6 +96,8 @@ export interface CardStep {
   /** what the pot's number went up by (dopamine: whole; Rush: to 2 decimals) */
   delta: number;
   by: StepBy;
+  /** the card scores once more from this step on, and what makes it: its hashtag, or a friend */
+  again?: { seal: SealId } | { friend: string };
 }
 
 /** A hand that scored */
@@ -221,10 +223,11 @@ export const handFull = (b: Balance, pot: Pot | undefined) => (pot?.posts.length
 
 /**
  * A card's scoring steps, in order (their deltas are filled in when the hand adds them up): its Seen (dopamine), its
- * rarity, its filter, then the friends that fit it, left to right. A #relatable
- * post does it all twice; a dead card does nothing. `as`: the category it counts as.
+ * rarity, its filter, then the friends that fit it, left to right. Then all of it
+ * once more for a #relatable post, and once more for each of `again` (againFriends): they add up, none repeats another's.
+ * A dead card does nothing. `as`: the category it counts as.
  */
-export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends: FriendDef[] = [], /** the last post that scores of a full hand */ fifth = false): CardStep[] {
+export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends: FriendDef[] = [], /** the last post that scores of a full hand */ fifth = false, again: FriendDef[] = []): CardStep[] {
   if (p.dead || (b.tonight?.banned === p.type && !p.wild)) return [];
   if (b.tonight?.noLayers) p = { ...p, rarity: undefined, filter: undefined, seal: undefined };
   const seen = Math.max(0, p.seen);
@@ -247,9 +250,10 @@ export function cardSteps(b: Balance, p: ChainPost, as: TypeId = p.type, friends
     if (!v) continue;
     out.push(step(fr.side === 'seen' ? 'chips' : 'mult', fr.x ? 'x' : 'add', v, { kind: 'friend', hit: { id: fr.id, ...(fr.label ? { gift: true } : {}), emoji: fr.emoji, side: fr.side, delta: 0, ...(fr.x ? { x: fr.x } : { add: fr.add }) } }));
   }
-  // #relatable: all of it again
-  const times = (p.seal ? SEALS[p.seal].scores : undefined) ?? 1;
-  return Array.from({ length: times }, () => out).flat();
+  // the extra times: its hashtag's, then your friends'
+  const seal = p.seal;
+  const extra: CardStep['again'][] = [...Array.from({ length: ((seal && SEALS[seal].scores) ?? 1) - 1 }, () => ({ seal: seal! })), ...again.map((f) => ({ friend: f.id }))];
+  return [...out, ...extra.flatMap((why) => out.map((s, i) => (i ? s : { ...s, again: why })))];
 }
 
 /** What a step is called in "why" */
@@ -309,25 +313,20 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
     ...(kindRush ? [{ to: 'mult', op: 'add', value: kindRush, delta: 0, by: { kind: 'hand', id: shape.id } } as CardStep] : []),
   ];
   const hit = (f: FriendDef, s: Pick<CardStep, 'to' | 'op' | 'value'>): CardStep => ({ ...s, delta: 0, by: { kind: 'friend', hit: { id: f.id, emoji: f.emoji, side: s.to === 'chips' ? 'seen' : 'like', delta: 0, ...(s.op === 'x' ? { x: s.value } : { add: s.value }) } } });
-  // after the last post that scores: it scores again (the friend that does it throws its numbers), then the friends that look at the hand
+  // after the last post that scores (every time it does): the friends that look at the hand
   const cats = handCats(posts);
   const lastOne = shape.matched.lastIndexOf(true);
   const tailAt = lastOne >= 0 ? lastOne : posts.length - 1;
-  const tail = (): CardStep[] => {
-    const i = lastOne;
-    const last = i >= 0 && posts.length === b.hand.size ? cardSteps(b, posts[i], shape.types[i], friends, true) : [];
-    return [
-      ...againFriends(friends, b).flatMap((f) => last.map((s) => hit(f, s))),
-      ...friends.flatMap((f) => {
-        const own = f.buzz ? hit(f, buzzEffect(f.buzz, b)) : undefined;
-        const e = isHandFriend(f) ? handEffect(f, shape.id, cats, facts) : null;
-        const does = e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
-        return own?.op === 'add' ? [own, ...does] : own ? [...does, own] : does;
-      }),
-    ];
-  };
+  const tail = (): CardStep[] =>
+    friends.flatMap((f) => {
+      const own = f.buzz ? hit(f, buzzEffect(f.buzz, b)) : undefined;
+      const e = isHandFriend(f) ? handEffect(f, shape.id, cats, facts) : null;
+      const does = e ? [hit(f, { to: f.side === 'seen' ? 'chips' : 'mult', ...e })] : [];
+      return own?.op === 'add' ? [own, ...does] : own ? [...does, own] : does;
+    });
+  const isFifth = (i: number) => i === lastOne && posts.length === b.hand.size;
   const cards = posts.map((p, i) =>
-    [...(i === 0 ? lead : []), ...(shape.matched[i] ? cardSteps(b, p, shape.types[i], friends, i === lastOne && posts.length === b.hand.size) : []), ...(i === tailAt ? tail() : [])].map((s): CardStep => {
+    [...(i === 0 ? lead : []), ...(shape.matched[i] ? cardSteps(b, p, shape.types[i], friends, isFifth(i), isFifth(i) ? againFriends(friends, b) : []) : []), ...(i === tailAt ? tail() : [])].map((s): CardStep => {
       let delta: number;
       if (s.to === 'chips') {
         const v = s.op === 'add' ? chips + s.value : Math.round(chips * s.value);

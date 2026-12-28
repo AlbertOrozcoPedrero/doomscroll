@@ -316,7 +316,7 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
     case 'badpay':
       return `+${f.add} 👑 clout for each bad post seen, at the end of the night`;
     case 'again':
-      return `A hand's 5th post scores ${1 + BASE.friends.again} times`;
+      return `A hand's 5th post scores ${BASE.friends.again} extra times`;
     case 'copy':
       return 'Does what the friend to its right does';
     case 'clean':
@@ -392,7 +392,7 @@ export function handEffect(f: FriendDef, kind: string, cats: number, facts: Hand
 
 /** One of the scorer's `hand` and `night` friends */
 export const isHandFriend = (f: FriendDef) => f.target.kind === 'hand' || f.target.kind === 'night';
-/** How many times more a hand's last post scores, and the friends that do it */
+/** The friend behind each extra time a hand's last post scores */
 export const againFriends = (friends: FriendDef[], b: Balance) => friends.filter((f) => f.target.kind === 'rule' && f.target.id === 'again').flatMap((f) => Array.from({ length: b.friends.again }, () => f));
 
 /** The bar with every copy being the friend to its right (a copy with none to its right does nothing) */

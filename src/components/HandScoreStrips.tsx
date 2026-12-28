@@ -75,7 +75,7 @@ export function friendWidths(total: number, off: boolean[], wide: number | null,
 }
 
 /** the friends of the bar that fire in this hand */
-export const firingFriends = (h: Pick<HandScore, 'cards'>) => new Set(h.cards.flat().flatMap((st) => (st.by.kind === 'friend' && !st.by.hit.gift ? [st.by.hit.id] : [])));
+export const firingFriends = (h: Pick<HandScore, 'cards'>) => new Set(h.cards.flat().flatMap((st) => [...(st.by.kind === 'friend' && !st.by.hit.gift ? [st.by.hit.id] : []), ...(st.again && 'friend' in st.again ? [st.again.friend] : [])]));
 
 type Num = { key: number; text: string; to: CardStep['to']; from: Point; rise: number; dest: Point; v: Animated.Value };
 
@@ -149,6 +149,8 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
   const [chips, setChips] = useState(hand.chips);
   const [mult, setMult] = useState(hand.baseMult);
   const [num, setNum] = useState<Num | null>(null);
+  /** "Again!": on what makes a post score once more, as it does */
+  const [said, setSaid] = useState<{ key: number; at: Point; v: Animated.Value } | null>(null);
   const [shaking, setShaking] = useState<{ k: number; layer: 'rarity' | 'filter' | 'seal' } | null>(null);
   const [firing, setFiring] = useState<number | null>(null);
   const [done, setDone] = useState(false);
@@ -262,6 +264,17 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       land(st);
       await wait(T.landed);
     };
+    let says = 0;
+    const sayAgain = async (at: Point) => {
+      if (skip?.current) return;
+      const mine = ++says;
+      const x = new Animated.Value(0);
+      setSaid({ key: mine, at, v: x });
+      await play([anim(x, 1, T.pop)]);
+      await wait(T.read + T.fly);
+      await play([anim(x, 2, T.landed)]);
+      if (alive) setSaid((was) => (was?.key === mine ? null : was));
+    };
     (async () => {
       // 1. the friends out of the bar, the posts up from below
       onHaptic('medium');
@@ -289,6 +302,18 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
         for (const st of own) {
           if (!alive) return;
           const by = st.by;
+          // it scores once more: what makes it says so, and the post's own numbers come out of the post again
+          if (st.again) {
+            const g = 'friend' in st.again ? ids.indexOf(st.again.friend) : -1;
+            if (g >= 0) {
+              await openFriend(g);
+              if (!alive) return;
+              wobble(v.friends[g]);
+              if (!skip?.current) useFriendPulse.getState().fire(ids[g]);
+              const b = friendStrip(g)[g];
+              void sayAgain({ x: b.x + b.w / 2, y: b.y + b.h - 26 * L.k });
+            } else void sayAgain({ x: boxes[k].x + boxes[k].w / 2, y: L.cardTop + L.cardH * 0.45 });
+          }
           const f = by.kind === 'friend' && !by.hit.gift ? ids.indexOf(by.hit.id) : -1;
           if (f >= 0) {
             await openFriend(f);
@@ -507,6 +532,15 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
         >
           <OutlinedText style={{ fontFamily: FONT.black, fontSize: nameSize, color: RANK_COLOR[rank] }} stroke={3} numberOfLines={1} testID={`hand-score-name-${hand.id}`}>{name}</OutlinedText>
         </Animated.View>
+        {said && (
+          <Animated.View
+            key={`again-${said.key}`}
+            style={[s.numAt, { left: Math.max(4, Math.min(W - 144, said.at.x - 70)), top: said.at.y - 24, opacity: said.v.interpolate({ inputRange: [0, 0.3, 1, 2], outputRange: [0, 1, 1, 0] }), transform: [{ rotate: '-6deg' }, { scale: said.v.interpolate({ inputRange: [0, 0.6, 1, 2], outputRange: [0.3, 1.3, 1, 1] }) }] }]}
+            testID="hand-score-again"
+          >
+            <OutlinedText style={[s.again, { fontSize: Math.round(32 * L.k) }]} stroke={3} numberOfLines={1}>Again!</OutlinedText>
+          </Animated.View>
+        )}
         {num && (
           <Animated.View
             key={num.key}
@@ -555,6 +589,7 @@ const s = StyleSheet.create({
   total: { color: '#ffd23f', fontFamily: FONT.black, fontVariant: ['tabular-nums'] },
   ring: { position: 'absolute', width: 120, height: 120, borderRadius: 60, borderWidth: 8, borderColor: '#ffd23f' },
   numAt: { position: 'absolute', zIndex: 10, width: 140, height: 48, alignItems: 'center', justifyContent: 'center' },
+  again: { color: '#ffd23f', fontFamily: FONT.black },
   num: { paddingHorizontal: 14, paddingVertical: 2, borderRadius: 12, borderWidth: 3, borderColor: '#fff' },
   numText: { color: '#fff', fontFamily: FONT.black, fontSize: 28, lineHeight: 36 },
 });
