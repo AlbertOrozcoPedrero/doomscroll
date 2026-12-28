@@ -99,7 +99,7 @@ describe('using a pack', () => {
     const next = applyPack(base, 0, picked);
     for (const id of picked) expect(card(next, id).type).toBe('food');
     // and they give more dopamine from then on
-    for (const id of picked) expect(card(next, id).bonus).toBe(BASE.objects.typeBonus);
+    for (const id of picked) expect(card(next, id).bonus ?? 0).toBe(BASE.objects.typeBonus);
     for (const id of picked) expect(ART_IDS.food).toContain(card(next, id).pic);
     expect(new Set(picked.map((id) => card(next, id).pic)).size).toBe(3);
     expect(next.objectPack!.changed).toEqual(picked);
@@ -132,14 +132,12 @@ describe('using a pack', () => {
     expect(closeObjectPack(two).objectPack).toBeNull();
   });
 
-  it('refuses when every post picked has it already; a category takes them all the same, for the dopamine', () => {
+  it('refuses when every post picked has it already, a category too', () => {
     const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
     const [a] = ids(s, 1);
     const has = { ...s, deck: s.deck!.map((c) => (c.id === a ? { ...c, type: 'food' as const, filter: 'sparkle' as const } : c)) };
     expect(applyPackWhy(has, 1, [a])).toBe('It has that already');
-    expect(applyPackWhy(has, 0, [a])).toBeNull();
-    const next = applyPack(has, 0, [a]);
-    expect(card(next, a)).toEqual({ ...card(has, a), bonus: BASE.objects.typeBonus });
+    expect(applyPackWhy(has, 0, [a])).toBe('It has that already');
   });
 
   it('a bad post can\'t be turned into another category; deleting it is fine', () => {

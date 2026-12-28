@@ -228,7 +228,7 @@ export interface Balance {
     /** glow.up: the dopamine a post gains · double.clout: at most +this · purge.4: how many posts go, for how much clout ·
      *  swap.3: how many posts join */
     bonus: number;
-    /** a post given a category gives this much more dopamine from then on (one that has it already too) */
+    /** a post given a category gives this much more dopamine from then on */
     typeBonus: number;
     doubleMax: number;
     /** cash.friends: at most +this · slot.friend: the skips a night it costs */
@@ -511,7 +511,7 @@ export const BASE: Balance = {
     // it can only be the post on screen: never one you haven't seen)
     maxPosts: { type: 3, filter: 2, seal: 1, rarity: 1, delete: 1, bonus: 2, copy: 1, layer: 1 },
     bonus: 20,
-    typeBonus: 10,
+    typeBonus: 0,
     doubleMax: 10,
     sellMax: 12,
     slotSkips: 2,
