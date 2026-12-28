@@ -3,7 +3,7 @@
  * Render it first, behind. Everything that flies has one: what you drag, and what FxLayer moves.
  */
 import { Animated } from 'react-native';
-import { FRIEND_MAP } from '../game/friends';
+import { friendOf } from '../game/friends';
 
 /** how much of it shows: 0 on the screen, 1 up in the air (animated: it comes and goes as the thing lifts and lands) */
 type Up = number | Animated.Value | Animated.AnimatedInterpolation<number>;
@@ -20,5 +20,5 @@ export function LiftShadow({ w, h, r, x = 0, y = 0, dx = 12, dy = 22, blur = 18,
 
 /** Under a picture as in the store (ItemPic's StorePic, in a box of `size`): a friend's is round */
 export function StoreShadow({ id, size, up }: { id: string; size: number; up?: Up }) {
-  return FRIEND_MAP[id] ? <LiftShadow w={size} h={size} r={size / 2} up={up} /> : <LiftShadow w={size} h={size} r={12} up={up} />;
+  return friendOf(id) ? <LiftShadow w={size} h={size} r={size / 2} up={up} /> : <LiftShadow w={size} h={size} r={12} up={up} />;
 }

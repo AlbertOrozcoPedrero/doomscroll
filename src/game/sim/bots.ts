@@ -13,7 +13,7 @@
 import { BadKind, badOf, SUITS } from '../deck';
 import { BASE } from '../balance';
 import { applyObjectWhy, canLike, Ctx, ctxFromSave, isInteractive, likeCurrent, nextPost, nightTarget, putBack, savesLeft, skipCost, toggleSave, undecided } from '../engine';
-import { FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout } from '../friends';
+import { FRIEND_MAP, FriendDef, friendIn, FRIENDS, withBuzz, friendSellValue, FriendTarget, isLayerFriend, nightClout, friendOf, follows } from '../friends';
 import { HAND_IDS, HandId } from '../hands';
 import { newSetCost, sellFriendAt } from '../friendShop';
 import { giveCard, isPostGives, OBJECT_MAP, ObjectDef, ObjectGives, OBJECTS, postHas, objectOdds } from '../objects';
@@ -42,7 +42,7 @@ const givesOf = (t: FriendTarget): ObjectGives => t as ObjectGives;
 export function mainSuit(s: SaveData): TypeId {
   const v = (t: TypeId) =>
     (s.deck ?? []).filter((c) => c.type === t).length +
-    3 * (s.friends ?? []).filter((f) => FRIEND_MAP[f]?.target.kind === 'type' && FRIEND_MAP[f].target.id === t).length +
+    3 * (s.friends ?? []).filter((f) => friendOf(f)?.target.kind === 'type' && friendOf(f).target.id === t).length +
     (s.catSeen[t] ?? 0) +
     (SUITS[s.seed % SUITS.length] === t ? 0.5 : 0);
   return [...SUITS].sort((a, z) => v(z) - v(a))[0];
@@ -136,9 +136,9 @@ function usualNight(as: SaveData, env: Env, cats = 0, samples = SAMPLES, tag = '
 const levelled = (s: SaveData, ids: readonly HandId[], n = 1): SaveData => ({ ...s, handLevels: { ...s.handLevels, ...Object.fromEntries(ids.map((id) => [id, (s.handLevels?.[id] ?? 0) + n])) } });
 /** The bar in a good order: + before ×, and a copy to the left of the best one to copy (the last × friend, or the rarest) */
 export function arrange(friends: string[]): string[] {
-  const isCopy = (id: string) => FRIEND_MAP[id]?.target.kind === 'rule' && FRIEND_MAP[id].target.id === 'copy';
+  const isCopy = (id: string) => friendOf(id)?.target.kind === 'rule' && friendOf(id).target.id === 'copy';
   const rank = { common: 0, uncommon: 1, rare: 2, legend: 3 };
-  const v = (id: string) => (FRIEND_MAP[id]?.x ? 10 : 0) + (FRIEND_MAP[id] ? rank[FRIEND_MAP[id].rarity] : 0);
+  const v = (id: string) => (friendOf(id)?.x ? 10 : 0) + (friendOf(id) ? rank[friendOf(id).rarity] : 0);
   const rest = friends.filter((id) => !isCopy(id)).sort((a, z) => v(a) - v(z));
   const copies = friends.filter(isCopy);
   return copies.length ? [...rest.slice(0, -1), ...copies, ...rest.slice(-1)] : rest;
@@ -276,7 +276,7 @@ function runGain(save: SaveData, o: ObjectDef, env: Env, posts: string[] = [], o
     if (g.id === 'sell') return Math.min(b.objects.sellMax, friendsWorth(save)) * clout;
     // (a slot: a middling friend more, once the bar is full; its skips)
     if (g.id === 'slot') return (save.friends.length >= b.friends.slots - 1 ? 14 : 4) * clout * Math.min(1, env.nightsLeft / 6);
-    if (g.id === 'up') return (FRIEND_MAP[save.friends[save.friends.length - 1]].rarity === 'common' ? 5 : 3) * clout;
+    if (g.id === 'up') return (friendOf(save.friends[save.friends.length - 1]).rarity === 'common' ? 5 : 3) * clout;
     // a friend: about its price (a Rare one takes your clout)
     if (g.id === 'friend') return 5 * clout;
     return (g.id === 'rare' ? 12 - save.clout : 20) * clout;
@@ -304,7 +304,7 @@ function followPack(save: SaveData, env: Env, theme?: Theme): { save: SaveData; 
   while (s.objectPack && picksLeft(s) > 0) {
     const full = s.friends.length >= runBalance(s).friends.slots;
     const best = s.objectPack.objects
-      .map((key, i) => ({ i, ...(s.objectPack!.used.includes(i) || s.friends.includes(key) ? { v: 0, sell: undefined } : optionValue(s, { id: key, type: 'friend', kind: 'friend', key, cost: 0, full, buzz: s.objectPack!.buzz?.[key] }, env, theme)) }))
+      .map((key, i) => ({ i, ...(s.objectPack!.used.includes(i) || follows(s, key) ? { v: 0, sell: undefined } : optionValue(s, { id: key, type: 'friend', kind: 'friend', key, cost: 0, full, buzz: s.objectPack!.buzz?.[key] }, env, theme)) }))
       .sort((a, z) => z.v - a.v)[0];
     if (!best || best.v <= 0) break;
     if (best.sell !== undefined) s = sellFriendAt(s, best.sell);
@@ -383,7 +383,7 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
       if (!o.full) return { v: friendGain(save, f, env, t) * H * taste(t, f.target) * fond(theme, f.id), cost: o.cost };
       // a full bar: instead of the one that gives the least
       let best = { v: 0, cost: o.cost, sell: undefined as number | undefined };
-      const worst = save.friends.map((id, i) => ({ i, keep: gain({ ...save, friends: save.friends.filter((_, k) => k !== i) }, save, env) * (t && sameTarget(t, FRIEND_MAP[id].target) ? 2 : 1) * fond(theme, id) })).filter((x) => !keep.includes(save.friends[x.i])).sort((a, z) => a.keep - z.keep)[0];
+      const worst = save.friends.map((id, i) => ({ i, keep: gain({ ...save, friends: save.friends.filter((_, k) => k !== i) }, save, env) * (t && sameTarget(t, friendOf(id).target) ? 2 : 1) * fond(theme, id) })).filter((x) => !keep.includes(save.friends[x.i])).sort((a, z) => a.keep - z.keep)[0];
       if (!worst) return best;
       const back = friendSellValue(friendIn(save, save.friends[worst.i])!, b, save.grown);
       if (save.clout + back >= o.cost) best = { v: friendGain(save, f, env, t, worst.i) * H * taste(t, f.target) * fond(theme, f.id), cost: Math.max(1, o.cost - back), sell: worst.i };
@@ -509,7 +509,7 @@ export function valueFor(save: SaveData, nightsLeft: number): Record<string, num
   const per = usual(s, env).score * horizon(env);
   const v = (type: ShopOption['type'], key: string, cost: number) => (100 * optionValue(s, { id: key, type, kind: type, key, cost }, env).v) / cost / per;
   const out: Record<string, number> = {};
-  for (const f of FRIENDS) if (!s.friends.includes(f.id)) out[f.id] = v('friend', f.id, b.friends.price[f.rarity]);
+  for (const f of FRIENDS) if (!follows(s, f.id)) out[f.id] = v('friend', f.id, b.friends.price[f.rarity]);
   for (const o of OBJECTS) if (!o.only) out[o.id] = v('object', o.id, b.objects.price[o.tier]);
   for (const k of OBJECT_PACK_KINDS) for (const z of PACK_SIZES) out[`pack ${k} ${z}`] = v('objectPack', `${k}.${z}`, objectPackCost(s, z, k));
   return out;

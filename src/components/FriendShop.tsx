@@ -20,7 +20,7 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { runBalance } from '../game/locations';
-import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue } from '../game/friends';
+import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue, friendOf } from '../game/friends';
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
@@ -284,7 +284,7 @@ export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData
   const ears = hasEars(insets.top);
   const labels = (
     <View style={styles.barLabels}>
-      <Text style={styles.label}>Following {save.friends.filter((id) => FRIEND_MAP[id]).length}/{b.friends.slots}</Text>
+      <Text style={styles.label}>Following {save.friends.filter(friendOf).length}/{b.friends.slots}</Text>
       <Text style={styles.label}>Objects {objects.length}/{b.objects.slots}</Text>
     </View>
   );

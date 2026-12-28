@@ -4,7 +4,7 @@
  * change what comes out.
  */
 import { randomLayer, SUITS } from './deck';
-import { addFriend, FRIEND_MAP, friendHandle, FRIENDS, friendSellValue, friendsOf, FriendRarity } from './friends';
+import { addFriend, friendHandle, FRIENDS, friendSellValue, friendsOf, FriendRarity, follows, friendOf } from './friends';
 import { HAND_IDS, HAND_NAMES, HandId } from './hands';
 import { runBalance } from './locations';
 import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel, objectOdds } from './objects';
@@ -27,7 +27,7 @@ function layeredCard(deck: DeckCard[], rng: Rng, taken: DeckCard[]): DeckCard {
 }
 
 const rarityOf: Partial<Record<string, FriendRarity[]>> = { friend: ['common', 'uncommon', 'rare'], rare: ['rare'], legend: ['legend'] };
-const candidates = (save: SaveData, id: string) => FRIENDS.filter((f) => rarityOf[id]?.includes(f.rarity) && !save.friends.includes(f.id));
+const candidates = (save: SaveData, id: string) => FRIENDS.filter((f) => rarityOf[id]?.includes(f.rarity) && !follows(save, f.id));
 
 /** A Rare friend you don't have (none left: undefined) */
 export const findRare = (save: SaveData, rng: Rng) => (candidates(save, 'rare').length ? pick(rng, candidates(save, 'rare')) : undefined);
@@ -40,8 +40,8 @@ export const friendsWorth = (save: SaveData) => friendsOf(save).reduce((a, f) =>
 const UP: Partial<Record<FriendRarity, FriendRarity>> = { common: 'uncommon', uncommon: 'rare' };
 /** What your last friend can become: the ones a rarity higher you don't have */
 const upFriends = (save: SaveData) => {
-  const last = FRIEND_MAP[save.friends[save.friends.length - 1]];
-  return last ? FRIENDS.filter((f) => f.rarity === UP[last.rarity] && !save.friends.includes(f.id)) : [];
+  const last = friendOf(save.friends[save.friends.length - 1]);
+  return last ? FRIENDS.filter((f) => f.rarity === UP[last.rarity] && !follows(save, f.id)) : [];
 };
 
 /** Why an object that works on your run can't be used now (null = it can) */
@@ -96,7 +96,7 @@ export function useResult(before: SaveData, after: SaveData): string | null {
   const out: string[] = [];
   const up = HAND_IDS.filter((id) => (after.handLevels?.[id] ?? 0) > (before.handLevels?.[id] ?? 0));
   if (up.length) out.push(`${up.length === HAND_IDS.length ? 'Every hand' : up.map((id) => HAND_NAMES[id]).join(', ')} +1 level`);
-  for (const id of after.friends) if (!before.friends.includes(id)) out.push(friendHandle(FRIEND_MAP[id]));
+  for (const id of after.friends) if (!before.friends.includes(id)) out.push(friendHandle(friendOf(id)));
   const had = [...(before.objects ?? [])];
   const got = (after.objects ?? []).filter((id) => (had.includes(id) ? (had.splice(had.indexOf(id), 1), false) : true));
   if (got.length) out.push(got.map((id) => objectLabel(OBJECT_MAP[id])).join(', '));

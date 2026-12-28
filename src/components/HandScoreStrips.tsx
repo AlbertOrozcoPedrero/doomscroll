@@ -17,7 +17,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardStep, evenOut, HAND_NAMES, HandScore, multText, potRank } from '../game/hands';
 import { BASE } from '../game/balance';
-import { FRIEND_MAP } from '../game/friends';
+import { friendOf, friendBase } from '../game/friends';
 import { SCORE_BLUE as BLUE, SCORE_RED as RED, short } from '../theme';
 import { useFriendPulse } from '../state/friendPulse';
 import { FONT, OutlinedText } from './AnimeText';
@@ -98,7 +98,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
   const at = useFriendPulse((s) => s.at);
   const rank = potRank(hand);
   const n = hand.postIds.length;
-  const ids = useRef(friends.filter((id) => FRIEND_MAP[id])).current;
+  const ids = useRef(friends.filter(friendOf)).current;
   const lit = useMemo(() => firingFriends(hand), [hand]);
   const typeOf = useMemo(() => hand.runSizes.flatMap((size, g) => Array.from({ length: size }, () => hand.types[g])), [hand]);
 
@@ -419,7 +419,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(13,10,22,0.8)', opacity: Animated.multiply(v.dim, gone) }]} />
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {ids.map((id, i) => {
-          const art = FRIEND_ART[id];
+          const art = FRIEND_ART[friendBase(id)];
           return (
             <Animated.View key={id} style={[s.place, box(friendP[i]), { zIndex: firing === i ? 3 : 1, transform: juice(v.friends[i]) }]} testID={`hand-score-friend-${id}-${off[i] ? 'off' : 'on'}`}>
               <Animated.View style={[s.panel, { borderRadius: friendP[i].r }, firing === i && s.firing]}>
@@ -429,7 +429,7 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
                   </View>
                 ) : (
                   <View style={[StyleSheet.absoluteFill, s.mid, { backgroundColor: off[i] ? '#55525e' : '#5b3fa8' }]}>
-                    <Text style={{ fontSize: off[i] ? 16 : 30 }}>{FRIEND_MAP[id].emoji}</Text>
+                    <Text style={{ fontSize: off[i] ? 16 : 30 }}>{friendOf(id).emoji}</Text>
                   </View>
                 )}
                 {art && off[i] && (

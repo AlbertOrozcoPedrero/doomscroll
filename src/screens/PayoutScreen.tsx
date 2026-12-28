@@ -15,7 +15,7 @@ import { Pic } from '../components/Pic';
 import type { ViewRef } from '../components/Popover';
 import { randomPic } from '../components/randomPic';
 import { S, sticker, StickerButton } from '../components/Sticker';
-import { FRIEND_MAP, friendHandle } from '../game/friends';
+import { friendHandle, friendOf } from '../game/friends';
 import { HAND_NAMES } from '../game/hands';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
@@ -37,7 +37,7 @@ function Friend({ id, text, testID }: { id: string; text: string; testID: string
     <View style={[styles.card, styles.friend]} testID={testID}>
       <ItemPic id={id} size={38} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.name} numberOfLines={1}>{friendHandle(FRIEND_MAP[id])}</Text>
+        <Text style={styles.name} numberOfLines={1}>{friendHandle(friendOf(id))}</Text>
         <IconText style={styles.did}>{text}</IconText>
       </View>
     </View>

@@ -6,7 +6,7 @@ import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { BOSS_MAP, bossText } from '../game/bosses';
 import { BossId, TypeId } from '../game/types';
-import { FRIEND_MAP } from '../game/friends';
+import { friendOf } from '../game/friends';
 import { FONT } from './AnimeText';
 import { RichText } from './Chips';
 import { BossPic } from './BossPic';
@@ -52,7 +52,7 @@ export function Tip({ pic, title, note, noteColor = S.gold, text, lines, childre
 
 /** A friend or an object (`id`: its alias, for its picture) */
 export function ItemTip({ id, ...tip }: { id: string; title: string; text?: string; lines?: TipLine[]; note?: string; noteColor?: string; children?: ReactNode; testID?: string }) {
-  return <Tip {...tip} pic={<ItemPic id={id} size={TIP_PIC} radius={FRIEND_MAP[id] ? TIP_PIC / 2 : 11} />} />;
+  return <Tip {...tip} pic={<ItemPic id={id} size={TIP_PIC} radius={friendOf(id) ? TIP_PIC / 2 : 11} />} />;
 }
 
 export const BOSS_COLOR = { minor: '#c46e18', major: '#be302d' } as const;

@@ -192,3 +192,19 @@ it('a post that scores an extra time gives its own numbers again, and what makes
   expect(withNumber).toBe(true);
   expect(screen.queryByTestId('hand-score-again')).toBeNull();
 });
+
+it('two of the same friend: each lights up in its own turn', async () => {
+  const again = (friend: string): CardStep => ({ ...seen(7), again: { friend } });
+  const twice: HandScore = { ...hand, cards: [[pair, seen(6)], [seen(7), again('rule.again'), again('rule.again~2')]] };
+  const fired: string[] = [];
+  const fire = useFriendPulse.getState().fire;
+  useFriendPulse.setState({ fire: (id) => void fired.push(id) });
+  const onNext = jest.fn();
+  await render(<HandScoreLayer friends={['rule.again', 'rule.again~2']} queue={[twice]} to={{ x: 0, y: 0 }} screenW={400} onHaptic={jest.fn()} onLand={jest.fn()} onNext={onNext} />);
+  await act(async () => void jest.advanceTimersByTime(120));
+  expect(screen.getByTestId('hand-score-friend-rule.again-on')).toBeTruthy();
+  expect(screen.getByTestId('hand-score-friend-rule.again~2-on')).toBeTruthy();
+  for (let t = 0; t < 20000 && !onNext.mock.calls.length; t += 40) await act(async () => void jest.advanceTimersByTime(40));
+  useFriendPulse.setState({ fire });
+  expect(fired).toEqual(['rule.again', 'rule.again~2']);
+});

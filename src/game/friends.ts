@@ -236,7 +236,27 @@ export const isLayerFriend = (f: Pick<FriendDef, 'target'>): boolean => f.target
 export const FRIEND_MAP: Record<string, FriendDef> = Object.fromEntries(FRIENDS.map((f) => [f.id, f]));
 
 /** What the UI calls it: its @name, or @alias until it has one */
-export const friendHandle = (f: FriendDef) => `@${f.name ?? f.id}`;
+export const friendHandle = (f: FriendDef) => `@${f.name ?? friendBase(f.id)}`;
+
+// ——— the same friend twice ———
+// Everything about one of your friends goes by its id in your bar: what it grew, its Viral, its place, its picture lighting
+// up. So a second one of the same gets an id of its own, "rule.again~2"; friendOf finds the friend it is.
+const TWIN = '~';
+/** The roster id of one of yours (none there: '') */
+export const friendBase = (id: string | undefined) => (id ?? '').split(TWIN)[0];
+/** The friend one of your ids is (undefined: the game doesn't have it) */
+export const friendOf = (id: string | undefined): FriendDef => FRIEND_MAP[friendBase(id)];
+/** Do you follow it (any one of it)? */
+export const follows = (save: Pick<SaveData, 'friends'>, id: string) => save.friends.some((x) => friendBase(x) === friendBase(id));
+/** The id it gets as it joins these: its own, or the next free one if it's there already */
+export function joinId(friends: string[], id: string): string {
+  const base = friendBase(id);
+  let as = base;
+  for (let n = 2; friends.includes(as); n++) as = `${base}${TWIN}${n}`;
+  return as;
+}
+/** A bar where every friend has an id of its own */
+export const ownIds = (friends: string[]): string[] => friends.reduce<string[]>((out, id) => [...out, out.includes(id) ? joinId([...out, ...friends], id) : id], []);
 
 const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: '[icon:sparkle] Hyped', trending: '[icon:bolt] Trending', viral: '[icon:flame] Viral' };
 
@@ -482,8 +502,11 @@ export const giftFriends = (buffs: { friend?: string; onlyType?: TypeId }[]): Fr
 
 /** Your friends, in bar order (ids the game no longer has are skipped) */
 export const friendsOf = (save: Pick<SaveData, 'friends' | 'buzz'>): FriendDef[] => (save.friends ?? []).map((id) => friendIn(save, id)).filter((f): f is FriendDef => !!f);
-/** A friend of yours, with its own Hyped, Trending or Viral if it has one */
-export const friendIn = (save: Pick<SaveData, 'buzz'>, id: string): FriendDef | undefined => (FRIEND_MAP[id] && save.buzz?.[id] ? { ...FRIEND_MAP[id], buzz: save.buzz[id] } : FRIEND_MAP[id]);
+/** A friend of yours, by its id in your bar, with its own Hyped, Trending or Viral if it has one */
+export const friendIn = (save: Pick<SaveData, 'buzz'>, id: string): FriendDef | undefined => {
+  const f = friendOf(id);
+  return f && (f.id !== id || save.buzz?.[id]) ? { ...f, id, ...(save.buzz?.[id] ? { buzz: save.buzz[id] } : {}) } : f;
+};
 
 /** What its Hyped, Trending or Viral gives every hand */
 export function buzzEffect(buzz: Buzz, b: Balance): { to: 'chips' | 'mult'; op: 'add' | 'x'; value: number } {
@@ -532,7 +555,7 @@ export const friendSellValue = (f: FriendDef, b: Balance, grown?: Record<string,
 /** Why this friend can't join right now (null = it can) */
 export function addFriendWhy(save: Pick<SaveData, 'friends'>, id: string, b: Balance): string | null {
   if (!FRIEND_MAP[id]) return 'Unknown friend';
-  if (save.friends.includes(id)) return 'Already a friend';
+  if (follows(save, id)) return 'Already a friend';
   if (save.friends.length >= b.friends.slots) return 'No room: sell a friend';
   return null;
 }
@@ -546,11 +569,16 @@ export function drawFriends(save: Pick<SaveData, 'upgrades'>, pool: FriendDef[],
   return out;
 }
 /** The friends the shop can offer: not the ones you have */
-export const friendPool = (save: Pick<SaveData, 'friends'>, b: Balance): FriendDef[] => FRIENDS.filter((f) => !save.friends.includes(f.id) && b.friends.weight[f.rarity] > 0);
+export const friendPool = (save: Pick<SaveData, 'friends'>, b: Balance): FriendDef[] => FRIENDS.filter((f) => !follows(save, f.id) && b.friends.weight[f.rarity] > 0);
 
 /** Adds a friend at the end of the bar (unchanged if it can't join) */
 export function addFriend<S extends Pick<SaveData, 'friends' | 'buzz'>>(save: S, id: string, b: Balance, buzz?: Buzz): S {
-  return addFriendWhy(save, id, b) ? save : withBuzz({ ...save, friends: [...save.friends, id] }, id, buzz);
+  return addFriendWhy(save, id, b) ? save : join(save, id, buzz);
+}
+/** It joins, whatever the rules say about it */
+export function join<S extends Pick<SaveData, 'friends' | 'buzz'>>(save: S, id: string, buzz?: Buzz): S {
+  const as = joinId(save.friends, id);
+  return withBuzz({ ...save, friends: [...save.friends, as] }, as, buzz);
 }
 /** The friend that just joined is this (none: what one of the same name had before it left is forgotten) */
 export function withBuzz<S extends Pick<SaveData, 'buzz'>>(save: S, id: string, buzz?: Buzz): S {

@@ -1,4 +1,4 @@
-import { FRIEND_MAP } from './friends';
+import { FRIEND_MAP, ownIds, friendOf } from './friends';
 import { OBJECT_MAP } from './objects';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { newRun, newSave } from './economy';
@@ -74,7 +74,10 @@ const RETUNED: Record<string, string> = {
   // (26 Dec 2026)
   'five.like.x2': 'five.like.x3', 'rule.skips.4': 'rule.skips.6', 'clout5.like.1': 'clout5.like.2', 'used.like.x0.1': 'used.like.x0.2',
 };
-const renamed = (old: string) => {
+const renamed = (old: string): string => {
+  // (a second one of the same friend: its friend's name, and its number: friends.ts joinId)
+  const [base, twin] = old.split('~');
+  if (twin) return `${renamed(base)}~${twin}`;
   const id = old.replace(/^(make\.)?onrepeat\b/, '$1relatable').replace(/^(make\.)?sponsored\b/, '$1motivation').replace(/\.seen\.x2$/, '.like.2');
   return RETUNED[id] ?? id;
 };
@@ -110,7 +113,7 @@ function withoutUnknownCards(raw: SaveData): SaveData {
       }),
       s.seed ?? 0,
     ),
-    friends: (s.friends ?? []).filter((id) => FRIEND_MAP[id]),
+    friends: ownIds((s.friends ?? []).filter(friendOf)),
     objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
     objectPack: s.objectPack && s.objectPack.objects.every((id) => (s.objectPack!.kind === 'friends' ? FRIEND_MAP[id] : OBJECT_MAP[id])) ? s.objectPack : null,
     openPack: s.openPack && PACK_MAP[s.openPack.pack.id] ? s.openPack : s.openPack?.pack.id === 'prize' ? s.openPack : null,

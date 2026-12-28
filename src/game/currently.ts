@@ -3,7 +3,7 @@
  * shop (before you buy it too), in your bar and in a pack. The Collection isn't about a run: it shows the plain texts.
  */
 import { ctxFromSave } from './engine';
-import { buzzText, FRIEND_MAP, FriendDef, friendText, handEffect, HandFacts, LAYERED, NO_FACTS } from './friends';
+import { buzzText, FriendDef, friendText, handEffect, HandFacts, LAYERED, NO_FACTS, friendOf } from './friends';
 import { HAND_IDS, HAND_NAMES } from './hands';
 import { runBalance } from './locations';
 import { OBJECT_MAP, ObjectDef, objectLabel } from './objects';
@@ -60,7 +60,7 @@ export function objectNow(o: ObjectDef, save: SaveData): string | null {
     return id ? HAND_NAMES[id] : 'none';
   }
   if (g.kind !== 'run') return null;
-  if (g.id === 'sell') return `+${save.friends.some((id) => FRIEND_MAP[id]) ? Math.min(b.objects.sellMax, friendsWorth(save)) : 0}`;
+  if (g.id === 'sell') return `+${save.friends.some(friendOf) ? Math.min(b.objects.sellMax, friendsWorth(save)) : 0}`;
   if (g.id === 'clout') return `+${Math.max(0, Math.min(b.objects.doubleMax, save.clout))}`;
   if (g.id === 'last') return lastUsed(save.lastObject);
   return null;

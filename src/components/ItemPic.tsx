@@ -3,7 +3,7 @@
  * packs, tooltips). None made yet (scripts/friend-panels.ts): its emoji. `radius`: its corners (a friend: half its size).
  */
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { FRIEND_MAP } from '../game/friends';
+import { friendOf, friendBase } from '../game/friends';
 import { OBJECT_MAP } from '../game/objects';
 import { RARITY } from '../theme';
 import { FRIEND_ART, OBJECT_ART } from './friendArt.generated';
@@ -11,9 +11,9 @@ import { Pic } from './Pic';
 import { RarityIcon } from './PostLook';
 import type { Buzz } from '../game/types';
 
-export function ItemPic({ id, size, height = size, radius = FRIEND_MAP[id] ? size / 2 : 0 }: { id: string; size: number; height?: number; radius?: number }) {
-  const art = FRIEND_ART[id]?.on ?? OBJECT_ART[id];
-  if (art === undefined) return <Text style={{ fontSize: Math.round(height * 0.5) }}>{(FRIEND_MAP[id] ?? OBJECT_MAP[id])?.emoji}</Text>;
+export function ItemPic({ id, size, height = size, radius = friendOf(id) ? size / 2 : 0 }: { id: string; size: number; height?: number; radius?: number }) {
+  const art = FRIEND_ART[friendBase(id)]?.on ?? OBJECT_ART[id];
+  if (art === undefined) return <Text style={{ fontSize: Math.round(height * 0.5) }}>{(friendOf(id) ?? OBJECT_MAP[id])?.emoji}</Text>;
   return <Pic source={art} style={{ width: size, height, borderRadius: radius }} testID={`item-pic-${id}`} />;
 }
 
@@ -21,7 +21,7 @@ export function ItemPic({ id, size, height = size, radius = FRIEND_MAP[id] ? siz
 export const STORE_PIC = 102;
 /** Its picture as in the store: big, its border its rarity (a friend: round) */
 export function StorePic({ id, buzz, style }: { id: string; /** a friend that's Hyped, Trending or Viral */ buzz?: Buzz; style?: StyleProp<ViewStyle> }) {
-  const f = FRIEND_MAP[id];
+  const f = friendOf(id);
   if (f)
     return (
       <View style={[styles.friend, { borderColor: RARITY[f.rarity].color }, style]}>

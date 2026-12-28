@@ -20,7 +20,7 @@ import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { BASE } from '../game/balance';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
-import { FRIEND_MAP, friendHandle, friendIn, friendText, grownAt, HandFacts } from '../game/friends';
+import { friendHandle, friendIn, friendText, grownAt, HandFacts, friendOf } from '../game/friends';
 import { Buzz, SaveData } from '../game/types';
 import { RarityIcon } from './PostLook';
 import { objectTexts, packObjectText } from '../game/objectPack';
@@ -90,7 +90,7 @@ export function barBig(W: number, friends: number, objects: number, places: numb
 
 /** Your friends and objects the bar shows (unknown ids, and more than there are places, aren't) */
 export const inBar = (friends: string[], objects: string[], friendSlots: number, objectSlots: number) => ({
-  myFriends: friends.filter((id) => FRIEND_MAP[id]).slice(0, friendSlots),
+  myFriends: friends.filter(friendOf).slice(0, friendSlots),
   myObjects: objects.filter((id) => OBJECT_MAP[id]).slice(0, objectSlots),
 });
 
@@ -399,10 +399,10 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
             pulseId={round ? id : undefined}
             buzz={round ? buzz?.[id] : undefined}
             place={`${kind}-${i}`}
-            grew={round && FRIEND_MAP[id].grows && !FRIEND_MAP[id].every ? grownAt(FRIEND_MAP[id], grown?.[id] ?? 0) : undefined}
-            grewColor={round && FRIEND_MAP[id].side === 'like' ? SCORE_RED : SCORE_BLUE}
-            label={round ? friendHandle(FRIEND_MAP[id]) : objectLabel(OBJECT_MAP[id])}
-            style={[styles.slot, slotStyle, styles.filled, round && { borderWidth: FRIEND_BORDER, borderColor: RARITY[FRIEND_MAP[id].rarity].color }, openIndex === i && (round ? styles.openFriend : styles.open), dim?.(id, i) && styles.dim]}
+            grew={round && friendOf(id).grows && !friendOf(id).every ? grownAt(friendOf(id), grown?.[id] ?? 0) : undefined}
+            grewColor={round && friendOf(id).side === 'like' ? SCORE_RED : SCORE_BLUE}
+            label={round ? friendHandle(friendOf(id)) : objectLabel(OBJECT_MAP[id])}
+            style={[styles.slot, slotStyle, styles.filled, round && { borderWidth: FRIEND_BORDER, borderColor: RARITY[friendOf(id).rarity].color }, openIndex === i && (round ? styles.openFriend : styles.open), dim?.(id, i) && styles.dim]}
             // (inside its border)
             id={id}
             size={size}
