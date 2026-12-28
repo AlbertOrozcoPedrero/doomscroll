@@ -37,7 +37,7 @@ export const MORNING_ART: Record<string, number> = {
   juno: require('../../assets/mornings/juno.webp'),
   priya: require('../../assets/mornings/priya.webp'),
 };
-/** the weekend bosses */
+/** the bosses */
 export const BOSS_ART: Record<string, number> = {
   shadowban: require('../../assets/bosses/shadowban.webp'),
   nofilter: require('../../assets/bosses/nofilter.webp'),
