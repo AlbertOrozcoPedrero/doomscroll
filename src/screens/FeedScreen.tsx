@@ -3,24 +3,25 @@
  * what it paid as the next post (PayoutScreen), the shop (HomeScreen), the round's three targets (RoundScreen), then the next batch, and so on: pages one
  * under the other, scrolled like posts.
  *
- *   batch → payout                  by itself, once your character has said well done (NightScreen)
+ *   batch → payout                  you scroll on like to a post, once your character has said well done (NightScreen); it's there
+ *                                   under the posts from then on, and paid already
  *   payout → shop → round → batch   only their button at the bottom goes on (and scrolls): they can't be scrolled past
  *
  * The page you leave stays as it was (its own copy of the run) until it's off the screen. The pages move by their `top`,
  * not by a transform: what's on them is always measured where it's seen. Your clout stays put over them (CloutSpot).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { preloadNextNight, preloadPics } from '../components/Pic';
 import { postArt } from '../components/PostCard';
 import { randomPic } from '../components/randomPic';
 import { CloutStill, StillClout } from '../components/CloutSpot';
-import { startNight } from '../game/engine';
-import { SaveData } from '../game/types';
+import { applyResult, startNight } from '../game/engine';
+import { NightResult, SaveData } from '../game/types';
 import { Screen, useRunStore } from '../state/runStore';
 import { HomeScreen } from './HomeScreen';
-import { NightScreen } from './NightScreen';
+import { NEXT, NightScreen, swipedOn } from './NightScreen';
 import { beforePay, PayoutScreen, shownAtNight } from './PayoutScreen';
 import { RoundScreen } from './RoundScreen';
 
@@ -62,25 +63,54 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
     if (!moving) y.setValue(-page.slot * H);
   }, [H]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the run's last batch: no page after it, the swipe goes on to the summary
+  const [last, setLast] = useState<NightResult | null>(null);
+  // well done: the next page waits for your scroll
+  const waits = (toPay && list[0].at.name === 'night') || !!last;
   const going = useRef(false);
-  const goOn = useCallback(() => {
+  const goOn = useCallback((how?: typeof NEXT) => {
     if (going.current) return;
+    if (last) return (setLast(null), run().bankNight(last));
     going.current = true;
     const there = () => {
       going.current = false;
       setPages((l) => l.slice(-1));
     };
     if (!ANIMATE) return (y.setValue(-page.slot * H), there());
-    Animated.timing(y, { toValue: -page.slot * H, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(there);
-  }, [page.slot, H, y]);
+    Animated.timing(y, { toValue: -page.slot * H, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), ...how, useNativeDriver: false }).start(there);
+  }, [page.slot, H, y, last]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the next page scrolls in by itself
   useEffect(() => {
-    if (!moving) return;
+    if (!moving || waits) return;
     if (!ANIMATE) return goOn();
     const t = setTimeout(goOn, DRAW_MS);
     return () => clearTimeout(t);
-  }, [moving, goOn]);
+  }, [moving, waits, goOn]);
+
+  // your scroll, the same as from post to post: it follows the finger, and goes on (or springs back) when you let go
+  const from = -list[0].slot * H;
+  const pan = useMemo(() => {
+    const back = () => void Animated.spring(y, { toValue: from, useNativeDriver: false, friction: 7 }).start();
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => waits && !going.current && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2,
+      onPanResponderMove: (_, g) => y.setValue(from + Math.min(0, g.dy)),
+      onPanResponderRelease: (_, g) => (swipedOn(g, H) ? goOn(NEXT) : back()),
+      onPanResponderTerminate: back,
+    });
+  }, [waits, from, H, y, goOn]);
+  // (keyboard and wheel for quick web testing)
+  useEffect(() => {
+    if (!waits || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => void ((e.key === 'ArrowDown' || e.key === ' ') && goOn(NEXT));
+    const onWheel = (e: WheelEvent) => void (e.deltaY > 20 && goOn(NEXT));
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('wheel', onWheel);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('wheel', onWheel);
+    };
+  }, [waits, goOn]);
 
   // the next pictures are decided by now: load them while you play or shop
   useEffect(() => {
@@ -92,7 +122,7 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
   }, [page.at.name, save.seed, save.day]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <View style={styles.root} testID="feed-pages">
+    <View style={styles.root} testID="feed-pages" {...pan.panHandlers}>
       <CloutStill.Provider value={moving}>
       {list.map((p) => {
         const here = !moving;
@@ -105,7 +135,7 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
                 save={p.save}
                 intro={a.intro !== false}
                 here={here}
-                onFinish={(r) => run().bankNight(r)}
+                onFinish={(r) => (r.passed && applyResult(run().save ?? p.save, r).runWon ? setLast(r) : run().bankNight(r))}
                 onExit={() => run().toMenu()}
                 onPracticeAgain={() => p.save.practiceEvent && run().practiceEvent(p.save.practiceEvent)}
                 onBackToEvents={() => run().backToEvents()}

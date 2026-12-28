@@ -6,7 +6,7 @@ import { FONT } from './AnimeText';
 
 /** a button on the post with nothing left (also like and save: PostCard) */
 export const EMPTY_GRAY = '#8f8a99';
-const CHEVRONS = 'M5 12 L12 5 L19 12 M5 20 L12 13 L19 20';
+export const CHEVRONS = 'M5 12 L12 5 L19 12 M5 20 L12 13 L19 20';
 
 export function ScrollsLeft({ left, size = 34 }: { left: number; size?: number }) {
   const v = useRef(new Animated.Value(0)).current;

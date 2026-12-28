@@ -90,12 +90,14 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 }
 
 /** a post in flight keeps the info button's place; nothing opens from it */
+/** let go here: does the finger's move go on to the next one (far enough, or a flick; not flicked back down)? */
+export const swipedOn = (g: { dy: number; vy: number }, H: number) => g.vy < -0.6 || (g.dy < -H * 0.14 && g.vy < 0.3);
 /** a post flying into the save button, or out of it: how long, and how wide it is there */
 const FLY_MS = 420;
 /** how long a post you liked stays before the feed scrolls on */
 const LIKED_MS = 150;
 /** on to the next post, and one flying into your saves or out of them: the feed and the foresee column move as one */
-const NEXT = { duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true };
+export const NEXT = { duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true };
 const FLY = { duration: FLY_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true };
 /** how many of the next posts have their picture in memory */
 const SOON = 4;
@@ -410,7 +412,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
             return;
           }
           // (flicked back down: it changed its mind)
-          if (g.vy < -0.6 || (g.dy < -H * 0.14 && g.vy < 0.3)) goNext();
+          if (swipedOn(g, H)) goNext();
           else Animated.spring(scroll, { toValue: base(), useNativeDriver: true, friction: 7 }).start();
         },
         onPanResponderTerminate: () => {
@@ -760,12 +762,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const cloutToPlay = [...handQ, ...(night.hands ?? []).slice(handsSeen.current ?? Infinity)].reduce((a, h) => a + (h.clout ?? 0), 0) - paidOfHead.current.n;
   const sealsIn = (n: number) => Math.max(0, n - sealsBefore);
   const cloutShown = save.clout - (sealsIn(night.sealBank ?? 0) - sealsIn((night.sealBank ?? 0) - sealsAway - cloutToPlay));
-  // the target is beaten: once its hand has landed, your friends that pay do, while your character says well done; then the feed moves on to what it paid
-  const [wellDone, setWellDone] = useState(false);
+  // the target is beaten: once its hand has landed, your friends that pay do, while your character says well done and stays; then the night is handed on, and an arrow asks you to scroll (FeedScreen)
+  const [wellDone, setWellDone] = useState<'said' | 'go' | null>(null);
   useEffect(() => {
     if (phase !== 'beaten' || handsPending || handedOff.current) return;
     handedOff.current = true;
-    setWellDone(true);
+    setWellDone('said');
     const pays = nightPays(ctx, night);
     const timers = pays.map((p, i) =>
       setTimeout(() => {
@@ -775,7 +777,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         payIn(p.clout, at >= 0 ? barSpot('friend', at) : null);
       }, i * PAY_EACH),
     );
-    timers.push(setTimeout(() => finishRef.current(A().finish()), Math.max(WELL_DONE_MS, pays.length ? pays.length * PAY_EACH + PAID_MS : 0)));
+    timers.push(setTimeout(() => (setWellDone('go'), finishRef.current(A().finish())), Math.max(WELL_DONE_MS, pays.length ? pays.length * PAY_EACH + PAID_MS : 0)));
     return () => timers.forEach(clearTimeout);
   }, [phase, handsPending]); // eslint-disable-line react-hooks/exhaustive-deps
   // (a friend that grows shows it once its hand has played)
@@ -964,7 +966,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
         }}
         onNext={() => setHandQ((q) => q.slice(1))}
       />
-      {wellDone && <WellDone id={characterOf(save).id} />}
+      {wellDone && <WellDone id={characterOf(save).id} go={wellDone === 'go'} />}
       {/* practice night: say so (and which event is coming) until it starts */}
       {practice && !event && !night.locEvent?.result && phase === 'playing' && overlay !== 'look' && (
         <View pointerEvents="none" style={[styles.practicePill, { top: topOffset + 6 }]} testID="practice-pill">

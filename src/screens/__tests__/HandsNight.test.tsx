@@ -338,7 +338,7 @@ describe('a like scrolls on by itself', () => {
     expect(store.getState().night.index).toBe(index + 1);
   });
 
-  it('the hand that beats the target: it scores, your character says well done, and the night is handed on by itself', async () => {
+  it('the hand that beats the target: it scores, your character says well done and stays, and an arrow asks you to scroll on', async () => {
     const save = makeSave();
     const store = fresh(save);
     const onFinish = jest.fn();
@@ -356,7 +356,12 @@ describe('a like scrolls on by itself', () => {
     for (let t = 0; t < 400 && screen.queryByTestId('hand-score-layer'); t++) await tick(40);
     expect(screen.getByTestId('well-done')).toHaveTextContent('Well done!');
     expect(onFinish).not.toHaveBeenCalled();
-    await tick(2500);
+    expect(screen.queryByTestId('scroll-on')).toBeNull();
+    // the arrow comes, and both stay
+    await tick(6000);
+    expect(screen.getByTestId('scroll-on')).toBeTruthy();
+    expect(screen.getByTestId('well-done')).toBeTruthy();
+    // (handed on: the scroll itself is FeedScreen's)
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onFinish.mock.calls[0][0].passed).toBe(true);
     expect(store.getState().night.index).toBe(index);
