@@ -27,6 +27,7 @@ import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
 import { ComboText, RichText, TagChip, TypeChip } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
+import { PostStats } from './PostStats';
 
 export interface Counts {
   /** posts you can still scroll past */
@@ -56,6 +57,9 @@ interface Props {
   push?: Animated.AnimatedInterpolation<number>;
   /** the foresee column is there: the chips stay clear of it */
   foresee?: boolean;
+  /** how many times you've scrolled it away and liked it this run */
+  scrolls?: number;
+  likes?: number;
   /** Playable ad: open its minigame */
   onPlay?: () => void;
   /** Rendered right under the effects box (e.g. the active-combo pile) */
@@ -145,16 +149,6 @@ function RageCount({ n }: { n: number }) {
 
 /** The Seen / Like boxes with their maths and extras: hidden for now (small chips instead, StatChip) */
 const SHOW_BENTO = false;
-
-/** Small: the dopamine icon and how much the post gives, nothing else */
-function StatChip({ value, testID }: { value: number; testID: string }) {
-  return (
-    <View style={[styles.chip, { backgroundColor: boxFill('#ff9ec4') }]} testID={testID}>
-      <Brain size={16} />
-      <OutlinedText style={[styles.chipNum, { color: value >= 0 ? colors.dopamine : colors.danger }]} stroke={2}>{value}</OutlinedText>
-    </View>
-  );
-}
 
 /**
  * One box of the effects bento (Seen / Like): tinted in its action's colour, on one line the icon and name,
@@ -463,12 +457,12 @@ function PostCardBase(p: Props) {
             ))}
           </View>
         )}
-        {/* a small chip: the dopamine icon and the dopamine the post gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), under the category (a like only cashes the pot out: no chip) */}
+        {/* small chips: how many times you've scrolled it away and liked it this run, after the dopamine icon and the dopamine the post gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), under the category (a like only cashes the pot out: no chip) */}
         {/* (a post that gives no dopamine, a bad one: no chip) */}
         {/* its filter's name next to it */}
-        {!promo && ((!SHOW_BENTO && post.viewReward !== 0) || post.filter) && (
-          <View style={styles.chipRow} testID="post-stats">
-            {!SHOW_BENTO && post.viewReward !== 0 && <StatChip value={post.viewReward} testID="chip-seen" />}
+        {!promo && ((!SHOW_BENTO && interactive) || post.filter) && (
+          <View style={[styles.chipRow, p.foresee && { marginRight: 60 }]} testID="post-stats">
+            {!SHOW_BENTO && interactive && <PostStats dopamine={post.viewReward || undefined} scrolls={p.scrolls} likes={p.likes} />}
             {post.filter && <FilterChip filter={post.filter} />}
           </View>
         )}
@@ -597,9 +591,7 @@ const styles = StyleSheet.create({
   statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
   statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  chipRow: { flexDirection: 'row', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 11, borderWidth: 2, borderColor: '#fff', paddingHorizontal: 8, paddingVertical: 2 },
-  chipNum: { fontSize: 14, fontVariant: ['tabular-nums'] },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statHalf: { flex: 1, minWidth: 0 },
   // a sticker: thick white border, round corners, a hard drop shadow
   statBox: { borderRadius: 14, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 3, gap: 4, justifyContent: 'center' },

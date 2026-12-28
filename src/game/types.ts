@@ -115,6 +115,9 @@ export interface DeckCard {
   pic?: string;
   /** Extra dopamine it gives for the rest of the run (an object: glow-up) */
   bonus?: number;
+  /** How many times you've liked it this run, and scrolled it away (a skip: not saved, not a bad post) */
+  likes?: number;
+  scrolls?: number;
 }
 
 /**

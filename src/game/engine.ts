@@ -584,6 +584,10 @@ const cardsOf = (n: NightState): DeckCard[] | undefined => n.deck && [...n.deck,
 const withCards = (n: NightState, cards: DeckCard[] | undefined): NightState =>
   cards && n.deck ? { ...n, deck: cards.slice(0, n.deck.length), ...(n.added ? { added: cards.slice(n.deck.length) } : {}) } : n;
 
+/** One more like, or scroll away, on the post's own card */
+const countOn = (n: NightState, post: Post, what: 'likes' | 'scrolls'): NightState =>
+  post.card ? withCards(n, cardsOf(n)?.map((c) => (c.id === post.card ? { ...c, [what]: (c[what] ?? 0) + 1 } : c))) : n;
+
 /** What an object gives the post on screen: itself, or what a random layer turns out to be */
 export function nightGives(night: NightState, objectId: string): ObjectGives {
   const post = night.posts[night.index];
@@ -871,6 +875,7 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
   const post = current(night);
   let n = night;
   if (undecided(post)) {
+    n = countOn(n, post, 'scrolls');
     const posts = n.posts.slice();
     posts[n.index] = { ...post, skipped: true };
     // (rule.clean: tonight's first skips leave your feed, one per friend that does it)
@@ -1011,6 +1016,7 @@ export function likeCurrent(night: NightState, ctx: Ctx): NightState {
     activeCombos: activate(night, post.combo, post.emoji, post.id),
     bestPost: trackBest(night, post, post.likeReward + post.viewReward),
   };
+  n = countOn(n, post, 'likes');
   n = dispatch(ctx, ctx.hooks, n, { type: 'like', post, firstOfType: !night.typeLiked[post.type] });
   return checkEnd(scoreIfFull(ctx, n), ctx.b.hand.endAtTarget);
 }

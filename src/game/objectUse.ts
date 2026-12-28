@@ -11,12 +11,13 @@ import { addObject, LOOSE_OBJECTS, OBJECT_MAP, ObjectGives, objectLabel, objectO
 import { pick, Rng, rngFor, weightedPick } from './rng';
 import { DeckCard, SaveData } from './types';
 
-/** A copy of a card: it needs a name of its own (and gets a picture of its own: postArt.ts restickDeck) */
+/** A copy of a card: it needs a name of its own (and gets a picture of its own: postArt.ts restickDeck), and starts at no likes and no scrolls */
 export function copyCard(deck: DeckCard[], card: DeckCard, taken: DeckCard[] = []): DeckCard {
   const has = new Set([...deck, ...taken].map((c) => c.id));
   let k = 1;
   while (has.has(`${card.type}-x${k}`)) k++;
-  return { ...card, id: `${card.type}-x${k}` };
+  const { likes: _, scrolls: __, ...rest } = card;
+  return { ...rest, id: `${card.type}-x${k}` };
 }
 
 /** A random new post with one layer */

@@ -19,6 +19,7 @@ import { colors } from '../theme';
 import { IconName, TypeIcon } from './Icons';
 import { BottomSheet } from './BottomSheet';
 import { RichText } from './Chips';
+import { PostStats } from './PostStats';
 import { S } from './Sticker';
 
 /**
@@ -150,7 +151,7 @@ function FeedPost({ card, face, size, dim, on, onTap, testID }: { card: DeckCard
 const INFO_W = 72;
 const INFO_H = 90;
 
-/** What a post of your feed is and what it gives: category, seal, filter, edition, its Seen / Like values (with your upgrades) and what its extras do. Tap one in your feed, or the info button on
+/** What a post of your feed is and what it gives: category, seal, filter, edition, its dopamine (with your upgrades), how many times you've scrolled it away and liked it this run, and what its extras do. Tap one in your feed, or the info button on
  *  the post on screen at night (`post`: that one, with its own dopamine and what Sparkle's luck gave; a bad post: what it does) */
 export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard; post?: Post }) {
   const v = postValues(save, card);
@@ -171,8 +172,8 @@ export function PostInfo({ save, card, post }: { save: SaveData; card: DeckCard;
         {face.bad ? (
           <RichText text={BAD_POSTS[face.bad].text(runBalance(save))} size={14} />
         ) : (
-          <View testID={`post-info-values-${card.id}`}>
-            <RichText text={post ? `[see] ${post.viewReward}` : `[see] ${range(v.seen)} · [like] ${range(v.like)}`} size={14} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }} testID={`post-info-values-${card.id}`}>
+            <PostStats dopamine={post ? post.viewReward : range(v.seen)} scrolls={card.scrolls} likes={card.likes} />
           </View>
         )}
         {v.extras.map((t) => (

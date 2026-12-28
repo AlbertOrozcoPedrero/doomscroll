@@ -721,6 +721,9 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     const post = night.posts.find((x) => x.id === id);
     return post ? postArt(post) : undefined;
   }, [night.posts]);
+  // a post's own card: how many times you've scrolled it away and liked it this run
+  const cards = useMemo(() => new Map([...(night.deck ?? []), ...(night.added ?? [])].map((c) => [c.id, c])), [night.deck, night.added]);
+  const cardOf = (p: Post) => (p.card ? cards.get(p.card) : undefined);
   const scoredIds = useMemo(() => new Set((night.hands ?? []).flatMap((h) => h.postIds)), [night.hands]);
   // why each of your objects can't be used on the post on screen (null = it can): it replays the post, so once per change
   const objectWhys = useMemo(() => Object.fromEntries([...new Set(save.objects ?? [])].map((id) => [id, applyObjectWhy(ctx, night, id) ?? (OBJECT_MAP[id] ? runUseWhy(save, OBJECT_MAP[id].gives, true) : null)])), [save, ctx, night]);
@@ -838,6 +841,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
             key={p.id}
             post={p}
             foresee={nextPosts.length > 0}
+            scrolls={cardOf(p)?.scrolls}
+            likes={cardOf(p)?.likes}
             push={barPush}
             width={W}
             height={H}
@@ -874,7 +879,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           {leaving.current !== null && leaving.current < night.index && card(night.posts[leaving.current], 'leaving')}
           {flight?.kind === 'back' && (
             <Animated.View style={[StyleSheet.absoluteFill, backFly.current!.style, styles.flying]} pointerEvents="none" testID="post-returning">
-              <PostCard post={flight.post} foresee={nextPosts.length > 0} push={barPush} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} />
+              <PostCard post={flight.post} foresee={nextPosts.length > 0} scrolls={cardOf(flight.post)?.scrolls} likes={cardOf(flight.post)?.likes} push={barPush} width={W} height={H} topOffset={topOffset} bottomInset={insets.bottom} counts={counts} onLike={postActions.like} />
             </Animated.View>
           )}
           {burnt && (
@@ -908,7 +913,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
                 saved={night.saved?.length ? (close) => <SavedPosts posts={night.saved!} onPutBack={(i) => (close(), putBack(i))} /> : undefined}
                 onOptions={postActions.options}
                 onFeed={postActions.feed}
-                info={() => <PostInfo save={save} card={{ ...current, id: current.card ?? current.id }} post={current} />}
+                info={() => <PostInfo save={save} card={{ ...current, id: current.card ?? current.id, scrolls: cardOf(current)?.scrolls, likes: cardOf(current)?.likes }} post={current} />}
                 feedCount={feedCount}
               />
             </View>

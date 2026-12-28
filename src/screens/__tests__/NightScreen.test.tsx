@@ -68,6 +68,17 @@ describe('NightScreen interactions', () => {
     expect(screen.queryByText(/can't be liked/)).toBeNull();
   });
 
+  it('after its dopamine: how many times you\'ve scrolled it away and liked it this run', async () => {
+    const save = makeSave();
+    const deck = save.deck.map((c) => (c.id === 'pets-0' ? { ...c, scrolls: 3, likes: 1 } : c));
+    const store = makeNightStore(save, { deck, current: postOf({ type: 'pets', viewReward: 5, card: 'pets-0' }) });
+    await show(save, store);
+    expect(screen.getByTestId('post-stats')).toHaveTextContent('531');
+    await act(async () => store.getState().like());
+    expect(screen.getByTestId('chip-liked')).toHaveTextContent('2');
+    expect(screen.getByTestId('chip-scrolled')).toHaveTextContent('3');
+  });
+
   it('the post shows a small Seen chip (the icon and what it gives in a hand: category levels and glow-ups in it), no Like chip, no boxes, no maths', async () => {
     const save = makeSave();
     // (a post of 5, with +8 from its category's levels)

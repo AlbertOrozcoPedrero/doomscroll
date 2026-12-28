@@ -86,6 +86,8 @@ module.exports = {
     const spot = async (id) => { const b = await page.locator(sel(id)).last().boundingBox(); return b && `${Math.round(b.x + b.width)},${Math.round(b.y + b.height / 2)}`; };
     const spots = [];
     const f = finger(p);
+    // (it's there under the posts as soon as the target is beaten: the last scroll above may have come before it)
+    if (await p.has('page-leaving')) await page.keyboard.press('ArrowDown');
     await p.gone('page-leaving');
     check('what the posts paid is the next post', (await p.has('payout-total')) && !(await p.has('friend-shop')));
     spots.push(await spot('balance'));
