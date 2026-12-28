@@ -38,7 +38,7 @@ import { MinigameHost } from '../components/minigames/MinigameHost';
 import { EventCue, EventToastView, PracticeDone } from '../components/LocationEventUI';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PackModal } from '../components/PackModal';
-import { applyObjectWhy, describePlayable, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, projectedTotal, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
+import { applyObjectWhy, describePlayable, foreseeCount, friendsOff, handFacts, isInteractive, mustStay, nightGives, nightPays, potNow, projectedTotal, savesLeft, sealsPaid, skipsLeft, upcomingPosts } from '../game/engine';
 import { NightResult, Post, SaveData } from '../game/types';
 import { createNightStore, Fx, HapticKind, NightStore } from '../state/nightStore';
 import { useRunStore } from '../state/runStore';
@@ -94,6 +94,9 @@ function NextPlaceholder({ width, height, topOffset }: { width: number; height: 
 const FLY_MS = 420;
 /** how long a post you liked stays before the feed scrolls on */
 const LIKED_MS = 150;
+/** on to the next post, and one flying into your saves or out of them: the feed and the foresee column move as one */
+const NEXT = { duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true };
+const FLY = { duration: FLY_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true };
 /** how many of the next posts have their picture in memory */
 const SOON = 4;
 /** friends that pay as you beat the night: one after another */
@@ -285,6 +288,25 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   /** whose swipe the finger is on, from its first move until it lifts: the feed's, or the bar's ('done': it opened or closed it) */
   const swipeOf = useRef<'feed' | 'bar' | 'done' | null>(null);
 
+  // which post the foresee column has on top: it moves with the feed, from the moment you decide to go on
+  const foreseeAt = useRef(new Animated.Value(night.index)).current;
+  const foreseeOn = useRef(night.index);
+  // (one put back takes the column one back, while the feed's own count stays: how far they're apart)
+  const foreseeBack = useRef(0);
+  const foreseeApart = useRef(new Animated.Value(0)).current;
+  const foreseeTo = useCallback((index: number, how = NEXT) => {
+    if (foreseeOn.current === index) return;
+    foreseeOn.current = index;
+    Animated.timing(foreseeAt, { toValue: index, ...how }).start();
+  }, [foreseeAt]);
+  // (its arrow ties it to the feed's scroll, so moving one hands both to the phone's own animations, with every post on them:
+  // done here, once, while nothing is changing. The first save of a night would do it as its post leaves, and fail)
+  useEffect(() => {
+    for (const v of [scroll, foreseeAt]) Animated.timing(v, { toValue: v === scroll ? base() : foreseeOn.current, duration: 0, useNativeDriver: true }).start();
+  }, [scroll, foreseeAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (however the feed got there: saved, deleted…)
+  useEffect(() => foreseeTo(night.index - foreseeBack.current, inFlight.current ? FLY : NEXT), [night.index, foreseeTo]);
+
   /** the finger is moving the feed */
   const dragging = useRef(false);
   const goNext = useCallback(() => {
@@ -296,17 +318,20 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       return;
     }
     busy.current = true;
+    foreseeTo(A().night.index - foreseeBack.current + 1);
     // (no foresee: you've decided, so the next one shows as it comes in)
     setMovedOn(A().night.index);
     const target = base() - H;
-    Animated.timing(scroll, { toValue: target, duration: 230, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
+    Animated.timing(scroll, { toValue: target, ...NEXT }).start(({ finished }) => {
       if (!finished) {
         busy.current = false;
+        foreseeTo(A().night.index - foreseeBack.current);
         return;
       }
       if (!A().swipe()) {
         // nothing to move to: slide back
         busy.current = false;
+        foreseeTo(A().night.index - foreseeBack.current);
         Animated.spring(scroll, { toValue: base(), useNativeDriver: true }).start();
       }
     });
@@ -549,7 +574,11 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const lockTried = useCallback(() => setLockTries((n) => n + 1), []);
   // the upcoming posts you can foresee (none by default; worked out again whenever the feed rules change)
   const nextPosts = useMemo(
-    () => (night.ended ? [] : upcomingPosts(ctx, night)),
+    () => {
+      const seen = night.ended ? 0 : foreseeCount(ctx);
+      // (and one more, which comes into the column as you move on)
+      return seen ? upcomingPosts(ctx, night, seen + 1) : [];
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ctx, night.index, night.posts, night.buffs, night.runDelta, night.ended],
   );
@@ -574,8 +603,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   const lastHand = useRef<ChainPost[]>(night.pot?.posts ?? []);
   /** the feed scrolls to `scrollTo` while `f` flies between full screen and the save button */
   const fly = (f: ReturnType<typeof flightOf>, to: 0 | 1, scrollTo: number, done: () => void) => {
-    const o = { duration: FLY_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true };
-    Animated.parallel([Animated.timing(f.t, { toValue: to, ...o }), Animated.timing(scroll, { toValue: scrollTo, ...o })]).start(done);
+    Animated.parallel([Animated.timing(f.t, { toValue: to, ...FLY }), Animated.timing(scroll, { toValue: scrollTo, ...FLY })]).start(done);
   };
   const startFlight = (f: Flight) => {
     inFlight.current = true;
@@ -612,15 +640,37 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     backFly.current = flightOf(null);
     startFlight({ kind: 'back', post: { ...post, saved: undefined } });
   };
+  // (it's in the feed: the feed is back where it was, in the same moment)
+  const backLanded = useRef(false);
+  useLayoutEffect(() => {
+    if (!backLanded.current) return;
+    backLanded.current = false;
+    // (this one first: the other way round the arrow would show one down for a moment)
+    foreseeApart.setValue(foreseeBack.current);
+    scroll.setValue(base());
+  }, [night.posts]); // eslint-disable-line react-hooks/exhaustive-deps
   // (it starts once the flying post is on screen)
   useEffect(() => {
     if (!flight) return;
     if (flight.kind === 'save') return fly(slotFor(flight.slot), 1, base(), endFlight);
     let t: ReturnType<typeof setTimeout> | undefined;
+    const top = A().night.index - foreseeBack.current;
+    foreseeTo(top - 1, FLY);
     fly(backFly.current!, 0, base() + H, () => {
       const at = (A().night.saved ?? []).findIndex((x) => x.id === flight.post.id);
+      const apart = foreseeBack.current;
+      const posts = A().night.posts;
+      backLanded.current = true;
       if (at >= 0) A().putBack(at);
-      scroll.setValue(base());
+      // (before it's drawn there: the column is where it should be already)
+      foreseeBack.current = A().night.index - (top - 1);
+      if (A().night.posts === posts) {
+        // it couldn't go back
+        foreseeBack.current = apart;
+        backLanded.current = false;
+        scroll.setValue(base());
+        foreseeTo(top);
+      }
       // it stays on top a moment more, while the same post is drawn in the feed under it
       t = setTimeout(endFlight, 120);
     });
@@ -765,6 +815,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     return ok;
   };
 
+  /** the one being put back is in the feed by now */
+  const backIn = (p: Post) => current?.id === p.id;
   const hand = <HandTracker pot={night.pot} size={ctx.b.hand.size} value={handValue} scoredIds={scoredIds} last={lastHand} />;
   /** `leaving`: just saved, on its way into the save button */
   const card = (p: typeof current, role: 'current' | 'next' | 'leaving') =>
@@ -838,7 +890,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
                 </Animated.View>
               )}
               <View style={{ position: 'absolute', right: FORESEE_AT.right, bottom: insets.bottom + FORESEE_AT.bottom }} pointerEvents="none">
-                <UpcomingStrip current={current} posts={nextPosts} scroll={scroll} height={H} jumped={leaving.current === night.index - 1} />
+                <UpcomingStrip current={current} index={night.index - foreseeBack.current} back={foreseeApart} coming={flight?.kind === 'back' && !backIn(flight.post) ? flight.post : undefined} posts={nextPosts} scroll={scroll} height={H} at={foreseeAt} />
               </View>
               <PostRail
                 post={current}

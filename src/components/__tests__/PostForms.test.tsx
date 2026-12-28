@@ -23,9 +23,9 @@ it('in your hand: the frame and the marks; none on a plain one or an Ad', async 
 });
 
 it("what's coming: every rarity has its frame, and the marks", async () => {
-  await render(<UpcomingStrip current={{ ...post, id: 'now', index: 0, rarity: undefined, filter: undefined, seal: undefined } as unknown as Post} scroll={new Animated.Value(0)} height={600} posts={(['rare', 'trending', 'viral'] as const).map((rarity, i) => ({ ...post, id: rarity, index: i + 1, rarity }))} />);
+  await render(<UpcomingStrip current={{ ...post, id: 'now', index: 0, rarity: undefined, filter: undefined, seal: undefined } as unknown as Post} scroll={new Animated.Value(0)} at={new Animated.Value(0)} index={0} back={new Animated.Value(0)} height={600} posts={(['rare', 'trending', 'viral'] as const).map((rarity, i) => ({ ...post, id: rarity, index: i + 1, rarity }))} />);
   // the post on screen first, with the arrow on it
-  expect(screen.getAllByTestId('upcoming-cell')).toHaveLength(4);
+  expect(screen.getAllByTestId('upcoming-cell')).toHaveLength(4); // (the last one: past the end, unseen until it comes in)
   expect(screen.getByTestId('upcoming-arrow')).toBeTruthy();
   for (const r of ['rare', 'trending', 'viral']) expect(screen.getByTestId(`look-rarity-${r}`)).toBeTruthy();
   expect(screen.getAllByTestId('mini-filter-goldhour')).toHaveLength(3);

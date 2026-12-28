@@ -243,6 +243,9 @@ describe('saves and skips on screen', () => {
     expect(screen.getByTestId('hud-skips')).toHaveTextContent(String(skips - 1));
     await like(store);
     await see(store, 'ads', { bad: 'ragebait' });
+    // (the lock and its number together, from the bad post itself)
+    expect(screen.getByTestId('like-lock')).toBeTruthy();
+    expect(screen.getByTestId('like-rage')).toHaveTextContent('3');
     for (const n of [3, 2, 1]) {
       await see(store, 'pets');
       expect(screen.getByTestId('like-rage')).toHaveTextContent(String(n));

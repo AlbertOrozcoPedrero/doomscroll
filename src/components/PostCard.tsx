@@ -508,6 +508,8 @@ export function PostRail(p: RailProps) {
   const interactive = isInteractive(post);
   const promo = !!post.playable;
   const { canLike, locked } = likeState(post, counts);
+  // for how many good posts more Rage bait locks the button: the number goes with the lock
+  const raging = counts.rage?.n;
   // the save button held: your saved posts, in a popover over it
   const saveRef = useRef<ViewRef>(null);
   const saveY = useRef<{ rail?: number; button?: number; feed?: number }>({});
@@ -532,9 +534,9 @@ export function PostRail(p: RailProps) {
       {/* Right column: the scrolls left, like (per-night), save, your feed, this post's info, then options. */}
       <View style={[styles.rail, { bottom: bottomInset + 14 }]} onLayout={(e) => saveMoved({ rail: e.nativeEvent.layout.y })}>
         {counts.scrolls !== undefined && <ScrollsLeft left={counts.scrolls} />}
-        {/* (a bad post can't be liked: it's there, off) */}
+        {/* (a bad post can't be liked: it's there, off; Rage bait's own has the lock and its number from the start) */}
         <View>
-          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={locked ? <RageCount n={counts.rage!.n} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={locked} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} label="Like" testID="like-button" />
+          <RailButton icon="heart" activeFill="#ff3b5c" count={counts.likes} countNode={raging ? <RageCount n={raging} /> : undefined} active={post.liked} disabled={!canLike && !locked} dim={!!raging} empty={counts.likes <= 0} onPress={() => (locked ? p.onLocked() : canLike && p.onLike())} label="Like" testID="like-button" />
           {counts.rage && <LikeLock on={!!counts.rage.n} was={counts.rage.was} tries={p.tries} />}
         </View>
         {/* tap: save it for later; hold: your saved posts, to pick one to bring back */}
@@ -553,7 +555,7 @@ export function PostRail(p: RailProps) {
         ) : undefined} disabled={false} onPress={p.onFeed} label="Your feed" testID="feed-button" /></View>}
         {!promo && p.info && (
           <View ref={infoRef} collapsable={false}>
-            <RailButton icon="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
+            <RailButton icon="info" countNode="info" disabled={false} onPress={() => tapAnchor(infoRef, setInfoAt)} label="About this post" testID="info-button" />
           </View>
         )}
         <RailButton icon="more" disabled={false} onPress={p.onOptions} label="Options" testID="options-button" />

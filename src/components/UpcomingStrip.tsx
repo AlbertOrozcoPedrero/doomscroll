@@ -1,8 +1,8 @@
 /**
  * What's coming: the post on screen with an arrow pointing at it, and the next ones under it, as small category icons, each with its rarity's frame and its filter's and hashtag's marks. Playable ads show a gamepad. How many: foreseeCount (balance.start.foresee and the Reveal upgrade).
  */
-import { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { memo, useMemo, useRef } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { INK } from './AnimeText';
 import { TYPE_MAP } from '../game/content';
@@ -41,50 +41,39 @@ const ARROW_H = 14;
 const placeOf = (k: number) => (k < 0 ? { x: 0, y: -STEP } : { x: -Math.floor(k / PER_COLUMN) * COLUMN, y: (k % PER_COLUMN) * STEP });
 
 /**
- * It stays put while the posts scroll. `scroll` (the feed's position, `-index * height` at rest) takes the arrow to the next
- * one; once that post is on screen, everything moves up one: the one before goes and a new one comes in at the bottom.
+ * It stays put while the posts scroll. `at`: which post is on top, moved on by the screen the moment you decide to go to the
+ * next one (a like, a swipe let go): everything goes up one, the one before fades out and a new one comes in at the bottom.
+ * One put back from your saves (`coming`) does the same backwards: everything goes down one and it comes in on top.
+ * The arrow points at the post the feed is on (`scroll`, `-index * height` at rest): it follows your finger to the next one.
+ * `posts`: the next ones, and one more: the one that comes in. `index`: the current one's place in this column, counted as `at`
+ * is; `back`: how far behind the feed's own count that is (each one put back goes one back here, not in the feed).
  */
-export const UpcomingStrip = memo(function UpcomingStrip({ current, posts, scroll, height, jumped }: { current: Post; posts: Post[]; scroll: Animated.Value; height: number; /** the feed moved on without a scroll (the post was saved): the arrow stays, the next one comes to it */ jumped?: boolean }) {
-  const at = current.index;
-  // how far each one still is from its new place: 1 in the very render the feed moves on, so nothing jumps
-  const first = useRef(at);
-  const left = useMemo(() => new Animated.Value(first.current === at ? 0 : 1), [at]);
-  const was = useRef<{ now: Post; gone: Post | null }>({ now: current, gone: null });
-  if (was.current.now.index !== at) was.current = { now: current, gone: was.current.now.index === at - 1 ? was.current.now : null };
+export const UpcomingStrip = memo(function UpcomingStrip({ current, index, back, coming, posts, scroll, height, at }: { current: Post; index: number; back: Animated.Value; coming?: Post; posts: Post[]; scroll: Animated.Value; height: number; at: Animated.Value }) {
+  // (the one before, while it may still be on its way out)
+  const was = useRef<{ at: number; now: Post; gone: Post | null }>({ at: index, now: current, gone: null });
+  if (was.current.at !== index) was.current = { at: index, now: current, gone: was.current.at === index - 1 ? was.current.now : null };
   else was.current.now = current;
-  useEffect(() => {
-    first.current = -1;
-    const a = Animated.timing(left, { toValue: 0, duration: 260, delay: 60, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-    a.start();
-    return () => a.stop();
-  }, [left]);
+  // (made once: a phone moves it by itself, and one swapped for another keeps showing where the old one was)
   const arrowY = useMemo(
-    () => {
-      const toNext = scroll.interpolate({ inputRange: [-(at + 1) * height, -at * height], outputRange: [STEP, 0], extrapolate: 'clamp' });
-      return jumped ? toNext : Animated.add(toNext, Animated.multiply(left, STEP));
-    },
-    // (`jumped`: as it was when the feed moved on)
-    [scroll, at, height, left], // eslint-disable-line react-hooks/exhaustive-deps
+    () => Animated.subtract(Animated.subtract(Animated.multiply(scroll, -1 / height), back), at).interpolate({ inputRange: [0, 1], outputRange: [0, STEP], extrapolate: 'clamp' }),
+    [scroll, at, height, back],
   );
-  if (!posts.length) return null;
-  const all = [current, ...posts];
-  const cell = (p: Post, k: number) => {
-    const to = placeOf(k);
-    const from = placeOf(k + 1);
-    const move = (d: number) => left.interpolate({ inputRange: [0, 1], outputRange: [0, d] });
-    // (the one that left fades out, the new one at the end fades in)
-    const opacity = k < 0 ? left : k === all.length - 1 ? left.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) : 1;
+  if (posts.length < 2) return null;
+  const over = coming ?? was.current.gone; // (over the first: on its way in, or out)
+  const last = posts.length; // the place just past the end: the one that comes in
+  // each one's place as `at` moves on: from past the end (unseen), up to gone over the first (unseen)
+  const ks = Array.from({ length: last + 2 }, (_, i) => last - i);
+  const cell = (p: Post, place: number) => {
+    const to = (f: (k: number) => number) => at.interpolate({ inputRange: ks.map((k) => place - k), outputRange: ks.map(f), extrapolate: 'clamp' });
     return (
-      <Animated.View key={p.index ?? p.id} style={[styles.place, { top: to.y, right: -to.x, opacity, transform: [{ translateX: move(from.x - to.x) }, { translateY: move(from.y - to.y) }] }]}>
+      <Animated.View key={place} style={[styles.place, { opacity: to((k) => (k < 0 || k === last ? 0 : 1)), transform: [{ translateX: to((k) => placeOf(k).x) }, { translateY: to((k) => placeOf(k).y) }] }]}>
         <Cell p={p} size={CELL} />
       </Animated.View>
     );
   };
-  const gone = was.current.gone;
   return (
-    <View style={{ width: CELL, height: Math.min(all.length, PER_COLUMN) * STEP - (STEP - CELL), opacity: 0.92 }} testID="upcoming">
-      {gone && cell(gone, -1)}
-      {all.map(cell)}
+    <View style={{ width: CELL, height: Math.min(last, PER_COLUMN) * STEP - (STEP - CELL), opacity: 0.92 }} testID="upcoming">
+      {[...(over ? [over] : []), current, ...posts].map((p, i) => cell(p, index - (over ? 1 : 0) + i))}
       <Animated.View style={[styles.arrow, { transform: [{ translateY: arrowY }] }]} testID="upcoming-arrow">
         <Svg width={ARROW_W + 4} height={ARROW_H + 4} viewBox={`-2 -2 ${ARROW_W + 4} ${ARROW_H + 4}`}>
           <Path d={`M0 0 L${ARROW_W} ${ARROW_H / 2} L0 ${ARROW_H} Z`} fill="#fff" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />
@@ -95,7 +84,7 @@ export const UpcomingStrip = memo(function UpcomingStrip({ current, posts, scrol
 });
 
 const styles = StyleSheet.create({
-  place: { position: 'absolute' },
+  place: { position: 'absolute', top: 0, right: 0 },
   arrow: { position: 'absolute', right: CELL + 2, top: (CELL - ARROW_H - 4) / 2 },
   cell: { alignItems: 'center', justifyContent: 'center' },
 });
