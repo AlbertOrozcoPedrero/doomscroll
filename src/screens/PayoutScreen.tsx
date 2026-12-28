@@ -7,9 +7,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FONT, OutlinedText } from '../components/AnimeText';
+import { FONT } from '../components/AnimeText';
 import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/CloutSpot';
-import { Brain, Clout, IconText } from '../components/Icons';
+import { Clout, IconText } from '../components/Icons';
 import { ItemPic } from '../components/ItemPic';
 import { Pic } from '../components/Pic';
 import type { ViewRef } from '../components/Popover';
@@ -20,7 +20,6 @@ import { HAND_NAMES } from '../game/hands';
 import { OBJECT_MAP, objectLabel } from '../game/objects';
 import { NightResult, SaveData } from '../game/types';
 import { playFx, rectOf } from '../state/fx';
-import { colors, short } from '../theme';
 
 const ANIMATE = process.env.NODE_ENV !== 'test';
 /** your clout counts up before the feed goes on */
@@ -86,11 +85,7 @@ export function PayoutScreen({ save, result, onNext }: { save: SaveData; result:
       <LinearGradient colors={['rgba(19,11,42,0)', 'rgba(19,11,42,0.8)', S.night[2]]} locations={[0, 0.45, 1]} style={styles.shade} pointerEvents="none" />
       <View style={[styles.top, { top: statusTop(insets.top) }]}>
         <StatusRow topInset={insets.top}>
-          <View style={styles.score} testID="payout-score">
-            <Brain size={19} />
-            <OutlinedText style={styles.earned} stroke={2}>{short(result.total)}</OutlinedText>
-            <IconText style={styles.beaten}>/ {short(result.target)} ✓</IconText>
-          </View>
+          <View />
           <CloutSpot value={collected ? save.clout : beforePay(save)} />
         </StatusRow>
       </View>
@@ -130,9 +125,6 @@ const styles = StyleSheet.create({
   topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '72%' },
   top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
-  score: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  earned: { color: colors.dopamine, fontSize: 18, fontVariant: ['tabular-nums'] },
-  beaten: { color: '#3ddc84', fontWeight: '800', fontSize: 14 },
   body: { flex: 1, justifyContent: 'flex-end', gap: 8, paddingHorizontal: 14 },
   // (room for the cards' ring and shadow, which a scroll view cuts off)
   cards: { gap: 13, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 9 },
