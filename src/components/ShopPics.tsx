@@ -13,9 +13,9 @@ export function VoucherPic({ id, size, radius = 0, style }: { id: string; size: 
 }
 
 /** where the packet is in its picture (parts of it): only the packet shows, never what's behind it */
-const PACKET = { x: 0.235, y: 0.262, w: 0.53 };
-/** (the friend pack's is wider) */
-const PACKETS: Partial<Record<ObjectPackKind, typeof PACKET>> = { friends: { x: 0.2, y: 0.23, w: 0.6 } };
+const PACKET = { x: 0.216, y: 0.2, w: 0.55 };
+/** (the dark web pack's is wider) */
+const PACKETS: Partial<Record<ObjectPackKind, typeof PACKET>> = { dark: { x: 0.2, y: 0.2, w: 0.6 } };
 /** A pack's foil with its print, filling this box (it's cut to the box: wrap it in the corners you want) */
 export function PackPic({ kind, width, height }: { kind: ObjectPackKind; width: number; height: number }) {
   const at = PACKETS[kind] ?? PACKET;

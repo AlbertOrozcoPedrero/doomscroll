@@ -45,6 +45,7 @@ export const FRIEND_ART: Record<string, { on: number; off: number }> = {
   'bad.seen.3': { on: require('../../assets/friend-panels/bad.seen.3.webp'), off: require('../../assets/friend-panels/bad.seen.3.off.webp') },
   'thin.like.1': { on: require('../../assets/friend-panels/thin.like.1.webp'), off: require('../../assets/friend-panels/thin.like.1.off.webp') },
   'clout.seen.3': { on: require('../../assets/friend-panels/clout.seen.3.webp'), off: require('../../assets/friend-panels/clout.seen.3.off.webp') },
+  'clout5.like.2': { on: require('../../assets/friend-panels/clout5.like.2.webp'), off: require('../../assets/friend-panels/clout5.like.2.off.webp') },
   'layered.seen.2': { on: require('../../assets/friend-panels/layered.seen.2.webp'), off: require('../../assets/friend-panels/layered.seen.2.off.webp') },
   'used.seen.1': { on: require('../../assets/friend-panels/used.seen.1.webp'), off: require('../../assets/friend-panels/used.seen.1.off.webp') },
   'friends.seen.3': { on: require('../../assets/friend-panels/friends.seen.3.webp'), off: require('../../assets/friend-panels/friends.seen.3.off.webp') },
@@ -52,7 +53,9 @@ export const FRIEND_ART: Record<string, { on: number; off: number }> = {
   'levels.seen.3': { on: require('../../assets/friend-panels/levels.seen.3.webp'), off: require('../../assets/friend-panels/levels.seen.3.off.webp') },
   'made.seen.3': { on: require('../../assets/friend-panels/made.seen.3.webp'), off: require('../../assets/friend-panels/made.seen.3.off.webp') },
   'uncommon.like.x1.1': { on: require('../../assets/friend-panels/uncommon.like.x1.1.webp'), off: require('../../assets/friend-panels/uncommon.like.x1.1.off.webp') },
+  'used.like.x0.2': { on: require('../../assets/friend-panels/used.like.x0.2.webp'), off: require('../../assets/friend-panels/used.like.x0.2.off.webp') },
   'saved.seen.30': { on: require('../../assets/friend-panels/saved.seen.30.webp'), off: require('../../assets/friend-panels/saved.seen.30.off.webp') },
+  'fifth.like.x2': { on: require('../../assets/friend-panels/fifth.like.x2.webp'), off: require('../../assets/friend-panels/fifth.like.x2.off.webp') },
   'rule.saves.2': { on: require('../../assets/friend-panels/rule.saves.2.webp'), off: require('../../assets/friend-panels/rule.saves.2.off.webp') },
   'rule.skips.6': { on: require('../../assets/friend-panels/rule.skips.6.webp'), off: require('../../assets/friend-panels/rule.skips.6.off.webp') },
   'rule.hands.1': { on: require('../../assets/friend-panels/rule.hands.1.webp'), off: require('../../assets/friend-panels/rule.hands.1.off.webp') },
@@ -63,11 +66,14 @@ export const FRIEND_ART: Record<string, { on: number; off: number }> = {
   'rule.growpay.1': { on: require('../../assets/friend-panels/rule.growpay.1.webp'), off: require('../../assets/friend-panels/rule.growpay.1.off.webp') },
   'rule.object': { on: require('../../assets/friend-panels/rule.object.webp'), off: require('../../assets/friend-panels/rule.object.off.webp') },
   'rule.levelup': { on: require('../../assets/friend-panels/rule.levelup.webp'), off: require('../../assets/friend-panels/rule.levelup.off.webp') },
+  'rule.clean': { on: require('../../assets/friend-panels/rule.clean.webp'), off: require('../../assets/friend-panels/rule.clean.off.webp') },
   'rule.again': { on: require('../../assets/friend-panels/rule.again.webp'), off: require('../../assets/friend-panels/rule.again.off.webp') },
   'rule.copy': { on: require('../../assets/friend-panels/rule.copy.webp'), off: require('../../assets/friend-panels/rule.copy.off.webp') },
   'rarity.like.x1.5': { on: require('../../assets/friend-panels/rarity.like.x1.5.webp'), off: require('../../assets/friend-panels/rarity.like.x1.5.off.webp') },
   'saved.like.x2.5': { on: require('../../assets/friend-panels/saved.like.x2.5.webp'), off: require('../../assets/friend-panels/saved.like.x2.5.off.webp') },
   'rule.noboss': { on: require('../../assets/friend-panels/rule.noboss.webp'), off: require('../../assets/friend-panels/rule.noboss.off.webp') },
+  'rule.encore': { on: require('../../assets/friend-panels/rule.encore.webp'), off: require('../../assets/friend-panels/rule.encore.off.webp') },
+  'rule.clone': { on: require('../../assets/friend-panels/rule.clone.webp'), off: require('../../assets/friend-panels/rule.clone.off.webp') },
 };
 /** an object's picture by alias */
 export const OBJECT_ART: Record<string, number> = {

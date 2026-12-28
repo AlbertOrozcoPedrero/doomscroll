@@ -563,7 +563,7 @@ FRIEND CARD: rule.levelup · @signal.boost · midnight blue, silver · an astron
 FRIEND CARD: rule.noboss · @the.bodyguard · legend gold, black · a huge calm bodyguard with an open hand out, camera flashes behind
 ```
 
-The friends that make big hands, and rule.clean (2026-12-26; to draw):
+The friends that make big hands, and rule.clean (2026-12-26; drawn 2026-12-28):
 ```
 FRIEND CARD: clout5.like.2 · @trust.fund · emerald and gold · an heiress in pearls fanning herself with a fan of plain gold cards
 FRIEND CARD: used.like.x0.2 · @the.tinkerer · copper and teal · an inventor in goggles with a tool belt, a machine growing behind them
