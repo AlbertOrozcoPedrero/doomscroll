@@ -171,6 +171,20 @@ it('a post that pays clout sends it off as it scores, before the total, skipped 
   }
 });
 
+it('a friend that pays clout is in colour and sends it off once, skipped or not', async () => {
+  const h: HandScore = { ...hand, clout: 3, pays: [{ card: 1, clout: 3, friend: 'rule.fullpay.3' }] };
+  for (const skip of [false, true]) {
+    const onPay = jest.fn();
+    const view = await render(<HandScoreLayer friends={['food.seen.4', 'rule.fullpay.3']} queue={[h]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={() => {}} onNext={() => {}} onPay={onPay} />);
+    await act(async () => jest.advanceTimersByTime(120));
+    expect(screen.getByTestId('hand-score-friend-rule.fullpay.3-on')).toBeTruthy();
+    if (skip) await fireEvent.press(screen.getByTestId('hand-score-skip'));
+    for (let t = 0; t < 30000 && !screen.queryByTestId('hand-score-total'); t += 40) await act(async () => jest.advanceTimersByTime(40));
+    expect(onPay.mock.calls.map((c) => c[0])).toEqual([3]);
+    await view.unmount();
+  }
+});
+
 it('a post that scores an extra time gives its own numbers again, and what makes it says Again!', async () => {
   const again: HandScore = { ...hand, cards: [[pair, seen(6)], [seen(7), { ...seen(7), again: { friend: 'rule.again' } }, { ...seen(7), again: { seal: 'relatable' } }]] };
   expect([...firingFriends(again)]).toEqual(['rule.again']);

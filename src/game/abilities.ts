@@ -46,10 +46,10 @@ const higher = (who: Costly) => `but targets are ${Math.round((TARGETS[who] - 1)
 export const ABILITIES: Record<GiftGirl, Ability> = {
   // ——— fitness ———
   freya: {
-    text: `+5 likes every night, ${higher('freya')}`,
+    text: `+5 likes on every target, ${higher('freya')}`,
     balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 }, target: target(b, 'freya') }),
   },
-  kaede: { text: `Every post you skip gives your hands +${KAEDE_SKIP} dopamine for the rest of the night`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
+  kaede: { text: `Every post you skip gives your hands +${KAEDE_SKIP} dopamine until the next target`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
   rin: { text: `Your feed starts with no bad posts, ${higher('rin')}`, balance: (b) => ({ ...b, deck: { ...b.deck, ads: 0 }, target: target(b, 'rin') }) },
   nia: {
     text: `Dopamine and Rush are evened out before they multiply, but targets are ×${TARGETS.nia}`,
@@ -67,15 +67,15 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots + 1 } }),
     start: (s, b, rng) => ({ ...s, objects: [0, 1].map(() => weightedPick(rng, LOOSE_OBJECTS, LOOSE_OBJECTS.map((o) => objectOdds(o, b))).id) }),
   },
-  pip: { text: 'Foresee 3 more posts, and 1 more save every night', balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
+  pip: { text: 'Foresee 3 more posts, and 1 more save on every target', balance: (b) => ({ ...b, start: { ...b.start, foresee: b.start.foresee + 3, saves: b.start.saves + 1 } }) },
   sol: {
-    text: 'Start with a random Uncommon friend, and 1 more friend slot, but 3 skips fewer every night',
+    text: 'Start with a random Uncommon friend, and 1 more friend slot, but 3 skips fewer on every target',
     balance: (b) => ({ ...b, friends: { ...b.friends, slots: b.friends.slots + 1 }, sleep: { ...b.sleep, skips: b.sleep.skips - 3 } }),
     start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'uncommon')).id] }),
   },
   // ——— food ———
   mei: {
-    text: 'Start with a random Rare friend, and the first new set of friends each morning is free',
+    text: 'Start with a random Rare friend, and the first refresh in every shop is free',
     balance: (b) => ({ ...b, friends: { ...b.friends, freeSets: 1 } }),
     start: (s, _b, rng) => ({ ...s, friends: [pick(rng, FRIENDS.filter((f) => f.rarity === 'rare')).id] }),
   },

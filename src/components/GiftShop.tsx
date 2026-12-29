@@ -466,7 +466,7 @@ function OpenedBox({ box, onTip }: { box: GiftBox; onTip: (a: Anchor) => void })
       style={styles.boxCell}
       onPress={() => tapAnchor(ref, onTip)}
       testID={`gift-open-${box.id}`}
-      accessibilityLabel={`${friendHandle(f)}, tonight only`}
+      accessibilityLabel={`${friendHandle(f)}, next target only`}
     >
       <View style={styles.openedSpace}>
         <Animated.View
@@ -770,7 +770,7 @@ export function GiftShop({ save, onOpen, onReply, onLike, onNight }: Props) {
 
       <Popover anchor={tipFriend ? tip!.anchor : null} onClose={() => setTip(null)} prefer="below" testID="gift-tip">
         {tipFriend && (
-          <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendText(tipFriend)} note={`${RARITY[tipFriend.rarity].label} · tonight only`} noteColor={RARITY[tipFriend.rarity].color} />
+          <ItemTip id={tipFriend.id} title={friendHandle(tipFriend)} text={friendText(tipFriend)} note={`${RARITY[tipFriend.rarity].label} · next target only`} noteColor={RARITY[tipFriend.rarity].color} />
         )}
       </Popover>
     </LinearGradient>

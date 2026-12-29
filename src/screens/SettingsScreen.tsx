@@ -47,9 +47,9 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
 
         <OutlinedText style={styles.section}>Stats</OutlinedText>
         <View style={[sticker, styles.box]}>
-          <StatRow label="This run" value={`${save.stats.nights} nights · ${save.stats.postsSeen} posts · ${combosOn(getBalance(save.difficulty)) ? `${save.stats.combos} combos` : `${save.stats.hands ?? 0} hands`}`} />
-          <StatRow label="Best run" value={`${save.meta.bestDay} nights`} />
-          <StatRow label="Best night" value={`🧠 ${save.meta.bestNight}`} />
+          <StatRow label="This run" value={`${save.stats.nights} targets · ${save.stats.postsSeen} posts · ${combosOn(getBalance(save.difficulty)) ? `${save.stats.combos} combos` : `${save.stats.hands ?? 0} hands`}`} />
+          <StatRow label="Best run" value={`${save.meta.bestDay} targets`} />
+          <StatRow label="Best score" value={`🧠 ${save.meta.bestNight}`} />
           <StatRow label="Runs lost" value={`${save.meta.runs}`} />
           <StatRow label="Lifetime" value={`🧠 ${save.meta.lifetimeDopamine}`} />
         </View>
@@ -65,7 +65,7 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
       </ScrollView>
       {canAbandon && (
         <View style={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 20 }}>
-          <StickerButton kind="red" label="Abandon run" sub={`Night ${save.day}`} onPress={onAbandon} testID="abandon-run" />
+          <StickerButton kind="red" label="Abandon run" sub={`Target ${save.day}`} onPress={onAbandon} testID="abandon-run" />
         </View>
       )}
     </View>

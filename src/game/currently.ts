@@ -22,11 +22,7 @@ const TONIGHT: string[] = ['bad', 'skipped'];
 /** What it gives with the run as it is ("+6", "×1.21", "4 of 10"); null: it doesn't depend on it. `night`: tonight has started */
 export function friendNow(f: FriendDef, facts: HandFacts, night: boolean): string | null {
   const t = f.target;
-  if (t.kind === 'rule') {
-    if (t.id === 'badpay') return night ? `+${facts.bad * f.add!}` : null;
-    if (t.id === 'fullpay') return night ? `+${facts.tonight.filter((k) => k === 'full').length * f.add!}` : null;
-    return null;
-  }
+  if (t.kind === 'rule') return null;
   if (t.kind === 'hand') return t.id === 'layered' ? `${facts.layered} of ${LAYERED}` : null;
   // (the growing ones say what they're at in their own text; what's counted from zero every night, only then)
   if (t.kind !== 'night' || t.id === 'grown' || (!night && TONIGHT.includes(t.id))) return null;

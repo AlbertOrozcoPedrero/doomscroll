@@ -84,7 +84,7 @@ export interface FilterDef {
   wild?: boolean;
   /** ×Rush on its hand */
   xMult?: (b: Balance) => number;
-  /** each time it scores, the chance it wears off after the night (Gold Hour) */
+  /** each time it scores, the chance it wears off after the target (Gold Hour) */
   fadeChance?: (b: Balance) => number;
   /** Luck, rolled once when it's seen: a chance of +Rush (on its hand), a chance of clout */
   luck?: (b: Balance) => { multChance: number; mult: number; cloutChance: number; clout: number };
@@ -95,7 +95,7 @@ export const FILTERS: Record<FilterId, FilterDef> = {
   bw: { name: 'Black & White', glyph: '◐', text: () => 'wild: it counts as any category', wild: true },
   goldhour: {
     name: 'Gold Hour', glyph: '◒',
-    text: (b) => `×${b.filters.goldHourXMult} Rush · ${oneIn(b.filters.goldHourFadeChance)} it wears off after the night`,
+    text: (b) => `×${b.filters.goldHourXMult} Rush · ${oneIn(b.filters.goldHourFadeChance)} it wears off after the target`,
     xMult: (b) => b.filters.goldHourXMult,
     fadeChance: (b) => b.filters.goldHourFadeChance,
   },

@@ -53,7 +53,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Backdrop colors={OVER} />
         <Shaken v={v} style={styles.overCenter}>
           <Slam v={v}><OutlinedText style={styles.overTitle} stroke={4}>Game over</OutlinedText></Slam>
-          <OutlinedText style={styles.overSub} testID="summary-total">{`Night ${result.day} · ${how}`}</OutlinedText>
+          <OutlinedText style={styles.overSub} testID="summary-total">{`Target ${result.day} · ${how}`}</OutlinedText>
           <DropIn v={v}><Chibi id={characterOf(save).id} mood="bust" height={280} style={{ marginTop: 28 }} /></DropIn>
         </Shaken>
         <View style={styles.overButtons}>
@@ -77,11 +77,11 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       ) : (
         <>
           <IconText style={styles.sun}>☀️</IconText>
-          <OutlinedText style={styles.title}>Good morning</OutlinedText>
+          <OutlinedText style={styles.title}>Target beaten</OutlinedText>
         </>
       )}
       <Text style={styles.subtitle}>
-        Night {result.day} · {how}
+        Target {result.day} · {how}
         {result.boss ? ` · boss: ${BOSS_MAP[result.boss].icon} ${BOSS_MAP[result.boss].name}` : ''}
       </Text>
 
@@ -92,7 +92,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       </View>
 
       <View style={styles.bigCard}>
-        <IconText style={styles.bigLabel}>🧠 earned tonight</IconText>
+        <IconText style={styles.bigLabel}>🧠 earned</IconText>
         <IconText style={[styles.bigValue, { color: result.total >= 0 ? colors.dopamine : colors.danger }]} testID="summary-total">
           {fmt(result.total)} 🧠
         </IconText>
@@ -102,7 +102,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {!over && save.lastPayout && (
         <View style={styles.card} testID="summary-clout">
           <IconText style={styles.cardTitle}>👑 Clout</IconText>
-          <Row label={result.boss ? 'Boss night pay' : 'Night pay'} value={`+${save.lastPayout.night}`} color={CLOUT_COLOR} />
+          <Row label={result.boss ? 'Boss' : 'Target'} value={`+${save.lastPayout.night}`} color={CLOUT_COLOR} />
           {save.lastPayout.likes > 0 && <Row label={`Hands left (${result.handsLeft ?? 0})`} value={`+${save.lastPayout.likes}`} color={CLOUT_COLOR} />}
           {save.lastPayout.interest > 0 && <Row label="Interest" value={`+${save.lastPayout.interest}`} color={CLOUT_COLOR} />}
           {!!save.lastPayout.friends && <Row label="Friends" value={`+${save.lastPayout.friends}`} color={CLOUT_COLOR} />}
@@ -114,7 +114,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
         <Row label="From scrolling & likes" value={fmt(result.earned - endSum - handSum)} />
         {handSum > 0 && <Row label={`Hands (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
         {ends.map((e) => (
-          <Row key={e.source} label={`${e.source} (night end)`} value={fmt(e.amount)} color={colors.dopamine} />
+          <Row key={e.source} label={`${e.source} (at the end)`} value={fmt(e.amount)} color={colors.dopamine} />
         ))}
         <Row icon="eye" label="Posts seen" value={`${result.postsSeen}`} />
         {combosOn(runBalance(save)) && <Row label="⚡ Combos hit" value={`${result.comboHits}`} color={result.comboHits ? colors.dopamine : undefined} />}
@@ -124,7 +124,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {/* the hands scored tonight, in order */}
       {!!result.hands?.length && (
         <View style={styles.card} testID="summary-hands">
-          <IconText style={styles.cardTitle}>{`Hands tonight · 🧠 ${fmt(handSum)}`}</IconText>
+          <IconText style={styles.cardTitle}>{`Hands · 🧠 ${fmt(handSum)}`}</IconText>
           {result.hands.map((h, i) => (
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
               <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
@@ -137,7 +137,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       {result.bestPost && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Best hit of the night</Text>
+          <Text style={styles.cardTitle}>Best hit</Text>
           <Text style={styles.best}>
             {result.bestPost.emoji} “{result.bestPost.caption}”
           </Text>
@@ -148,16 +148,16 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {(over || won) && (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>This run</Text>
-          <Row label="Nights survived" value={`${won ? result.day : result.day - 1}`} />
-          <Row label="Best run ever" value={`${save.meta.bestDay} nights`} />
-          <Row label="Best night ever" value={`🧠 ${save.meta.bestNight}`} />
+          <Row label="Targets beaten" value={`${won ? result.day : result.day - 1}`} />
+          <Row label="Best run ever" value={`${save.meta.bestDay} targets`} />
+          <Row label="Best score ever" value={`🧠 ${save.meta.bestNight}`} />
         </View>
       )}
 
       {isFirstNight && !over && (
         <View style={[styles.card, { borderColor: colors.accent2, borderWidth: 1 }]}>
           <IconText style={styles.cardTitle}>🛍️ The shop is open</IconText>
-          <RichText size={15} color={colors.text} text="Every night you pass pays 👑 clout: spend it on upgrades and packs. Each night’s target gets higher." />
+          <RichText size={15} color={colors.text} text="Every target you beat pays 👑 clout: spend it on upgrades and packs. Each target is higher." />
         </View>
       )}
 

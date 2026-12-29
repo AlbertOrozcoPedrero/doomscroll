@@ -116,6 +116,7 @@ export function HomeScreen({ save, onStart }: Props) {
         onNewSet={() => run().newFriendSet()}
         onBuyObject={(id) => run().buyObject(id)}
         onSellObject={(i) => run().sellObject(i)}
+        onUseObject={(i) => run().applyOwnedObject(i, [])}
         onBuyPack={(id, at) => {
           run().buyObjectPack(id);
           const p = useRunStore.getState().save?.objectPack;

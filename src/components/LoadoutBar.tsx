@@ -127,8 +127,8 @@ interface Props {
   /** (false: it couldn't be used after all) */
   onUseObject?: (index: number) => unknown;
   useLabel?: string;
-  /** dragging an object shows "Use" too (default: wherever it can be used) */
-  dragUse?: boolean;
+  /** dragging an object shows "Use" only if it can be used now (default: always, where objects can be used) */
+  dragUsable?: boolean;
   /** where you can sell: drag one onto "Sell", for this much */
   onSellFriend?: (index: number) => void;
   onSellObject?: (index: number) => void;
@@ -220,11 +220,11 @@ export function LoadoutBar(props: Props) {
     });
   };
   /** what a dragged one can be dropped on, left to right */
-  const zonesOf = (kind: 'friend' | 'object'): Zone[] =>
-    kind === 'friend' ? (props.onSellFriend ? ['sell'] : []) : [...(props.onSellObject ? ['sell' as const] : []), ...(onUseObject && (props.dragUse ?? true) ? ['use' as const] : [])];
+  const zonesOf = (kind: 'friend' | 'object', i?: number): Zone[] =>
+    kind === 'friend' ? (props.onSellFriend ? ['sell'] : []) : [...(props.onSellObject ? ['sell' as const] : []), ...(onUseObject && !(props.dragUsable && i !== undefined && useWhy(i)) ? ['use' as const] : [])];
   /** the zone under one dragged this far from its place (two zones: the half its middle is in) */
   const zoneAt = (kind: 'friend' | 'object', i: number, dx: number, dy: number): Zone | null => {
-    const zones = zonesOf(kind);
+    const zones = zonesOf(kind, i);
     const at = placeAt(kind, i);
     // (enlarged, it has further to go: the lines under it, and its own size)
     const further = big ? barH - at.y - usual.size / 2 : 0;
@@ -263,7 +263,7 @@ export function LoadoutBar(props: Props) {
       {/* (before the bar: the item you drag goes over it) */}
       {held && heldId && (
         <View style={[styles.zones, { top: barH + ZONE_GAP }]} pointerEvents="none">
-          {zonesOf(held.kind).map((z) =>
+          {zonesOf(held.kind, held.i).map((z) =>
             z === 'sell' ? (
               <View key={z} style={[styles.half, zoneStyles.zone, zoneStyles.sell, held.over === z && zoneStyles.sellOver]} testID="sell-zone">
                 <Text style={zoneStyles.zoneText}>Sell</Text>

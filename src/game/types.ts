@@ -392,7 +392,7 @@ export interface SaveData {
   /** Clout: the shop's money (earned when you pass a night; dopamine is only the night's score) */
   clout: number;
   /** What the last night paid in clout, line by line (the summary shows it) */
-  /** clout #motivation has paid into `clout` on this day (engine.ts paySeals): a night played again doesn't pay it twice */
+  /** clout hands and bad posts have paid into `clout` on this day (engine.ts paySeals): a night played again doesn't pay it twice */
   sealPaid?: { day: number; clout: number };
   lastPayout?: { night: number; likes: number; interest: number; filters?: number; friends?: number; total: number; /** a boss's friend (engine.ts bossFind); clout: there was no room, it paid this */ found?: { friend: string; clout: number }; /** what your friends did after the night (friends.ts): one left, brought an object, a kind of hand gained a level */ news?: FriendNews[] };
   lifetimeDopamine: number;
@@ -481,7 +481,7 @@ export interface NightState {
   comboSeq?: number;
   /** Tonight's copy of your deck (saved when the night is banked). None: the old random feed */
   deck?: DeckCard[];
-  /** Clout #motivation gave tonight, as its hands scored (paid when the night is banked) */
+  /** Clout paid right away tonight: hands that scored (#motivation, a friend), bad posts seen (a friend) (engine.ts paySeals) */
   sealBank?: number;
   /** Tonight's streak: posts of the same category seen in a row (an ad resets it; promos and playable ads don't count) */
   streak?: { type: TypeId; count: number };
@@ -557,7 +557,7 @@ export interface NightResult {
   endBonus?: { source: string; amount: number }[];
   /** The deck as the night left it */
   deck?: DeckCard[];
-  /** Clout #motivation gave tonight: in your clout since its hands scored (engine.ts paySeals) */
+  /** Clout tonight's hands and bad posts paid: in your clout since then (engine.ts paySeals) */
   sealBank?: number;
   /** Hands you didn't use (each pays clout) */
   handsLeft?: number;

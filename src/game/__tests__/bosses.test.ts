@@ -97,7 +97,7 @@ describe('what each boss does', () => {
     expect(worthOf(night('repost', o), FULL).total).toBeGreaterThan(plain(FULL));
   });
 
-  it('Early Night: one hand fewer', () => {
+  it('Bedtime: one hand fewer', () => {
     expect(night('earlynight').n.handsLeft).toBe(night('repost').n.handsLeft - BASE.bosses.fewerHands);
   });
 

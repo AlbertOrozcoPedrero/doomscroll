@@ -45,7 +45,7 @@ import { STORE_PIC, StorePic } from './ItemPic';
 import { LoadoutBar } from './LoadoutBar';
 import { Burnable } from './Burnable';
 import { giftGirl, giftUnread } from '../game/giftShop';
-import { buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
+import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
 
 export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
   const tab = (id: ShopStage, label: string) => (
@@ -276,8 +276,20 @@ function PackCard({ save, offerId, onOpen }: { save: SaveData; offerId: string; 
   );
 }
 
+/** Using your own objects where no post is picked (the shop, a pack of friends or posts): the ones that need none, by a tap or a drag */
+export const useOwn = (save: SaveData, use: (index: number) => void) => ({
+  objectWhy: (_id: string, i: number) => applyOwnedWhy(save, i, []),
+  onUseObject: (i: number) => {
+    if (applyOwnedWhy(save, i, [])) return false;
+    const after = applyOwned(save, i, []);
+    use(i);
+    if (after.handLevels !== save.handLevels) playFx({ kind: 'levels', before: save, after });
+  },
+  dragUsable: true,
+});
+
 /** Your bar at the top of the shop and of an open pack, in the same place in both: tap one for what it does, drag to sort or to sell */
-export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'onUseObject' | 'useLabel' | 'dragUse' | 'where'>) {
+export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'onUseObject' | 'useLabel' | 'dragUsable' | 'where'>) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   const objects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);
@@ -320,6 +332,8 @@ interface Props {
   onNewSet: () => void;
   onBuyObject?: (offerId: string) => void;
   onSellObject?: (index: number) => void;
+  /** one of yours that needs no post */
+  onUseObject?: (index: number) => void;
   onMoveFriend?: (from: number, to: number) => void;
   onMoveObject?: (from: number, to: number) => void;
   /** `at`: where its packet is on screen */
@@ -328,7 +342,7 @@ interface Props {
   onNext: () => void;
 }
 
-export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onMoveFriend, onMoveObject, onBuyPack = () => {}, onBuyVoucher = () => {}, onNext }: Props) {
+export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => {}, onSellObject = () => {}, onUseObject, onMoveFriend, onMoveObject, onBuyPack = () => {}, onBuyVoucher = () => {}, onNext }: Props) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   // the two suggestions, friends and objects mixed; what you bought leaves the row, as opened packs do
@@ -445,7 +459,7 @@ export function FriendShop({ save, onAdd, onSell, onNewSet, onBuyObject = () => 
   return (
     <View style={{ flex: 1 }} testID="friend-shop">
       <Backdrop />
-      <ShopBar save={save} onSell={onSell} onSellObject={onSellObject} onMoveFriend={onMoveFriend} onMoveObject={onMoveObject} />
+      <ShopBar save={save} onSell={onSell} onSellObject={onSellObject} onMoveFriend={onMoveFriend} onMoveObject={onMoveObject} {...(onUseObject ? useOwn(save, onUseObject) : {})} />
 
       <View style={styles.pullArea} {...pan.panHandlers} testID="shop-pull">
       {/* what a pull does, and for how much */}

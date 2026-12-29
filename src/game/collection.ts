@@ -54,7 +54,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'rarity', label: 'Rarity friends' },
     { id: 'seal', label: 'Hashtag friends' },
     { id: 'hand', label: 'Hand friends' },
-    { id: 'night', label: 'Night friends' },
+    { id: 'night', label: 'Count friends' },
     { id: 'post', label: 'Post friends' },
     { id: 'rule', label: 'Rule friends' },
   ],

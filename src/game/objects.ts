@@ -188,7 +188,7 @@ export function runText(g: ObjectGives, b: Balance): string | null {
     if (g.id === 'clout') return `Doubles your 👑 clout (up to +${o.doubleMax})`;
     if (g.id === 'last') return 'A copy of the last object you used';
     if (g.id === 'sell') return `👑 clout for what your friends sell for (up to +${o.sellMax}). You keep them`;
-    if (g.id === 'slot') return `1 more friend slot, but ${o.slotSkips} skips fewer every night (once a run)`;
+    if (g.id === 'slot') return `1 more friend slot, but ${o.slotSkips} skips fewer on every target (once a run)`;
     if (g.id === 'up') return 'Your last friend leaves, and a random one a rarity higher takes its place';
     if (g.id === 'objects') return '2 random objects, if you have room';
     if (g.id === 'friend') return 'A random friend, if you have room';

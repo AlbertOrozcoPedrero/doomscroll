@@ -114,22 +114,22 @@ export function describeAction(a: Action): string {
     case 'sleep':
       return `${signed(a.amount)}% sleepiness`;
     case 'charges':
-      return `${signed(a.amount * BASE.hand.size)} likes tonight`;
+      return `${signed(a.amount * BASE.hand.size)} likes on this target`;
     case 'combo':
       if (a.untilHit) return `Next ${a.add ? '[see]' : '[both]'} [type:${a.type}] post: ${a.add ? `[+${a.add}]` : `[mult:${a.mult ?? 1}]`}`;
       return `If next is [type:${a.type}]${a.window === 1 ? '' : ` (×${a.window})`}: ${a.add ? `[see] [+${a.add}]` : `[both] [mult:${a.mult ?? 1}]`}`;
     case 'buff':
-      return `[see] [type:${a.type}] [+${a.seenAdd}] tonight`;
+      return `[see] [type:${a.type}] [+${a.seenAdd}] on this target`;
     case 'categoryLevel':
       return `[${a.action}] [type:${a.type}] ${signed(a.amount)} level`;
     case 'pack':
       return `Got a free ${PACK_NAMES[a.packId] ?? 'pack'}`;
     case 'dopamineTarget':
-      return `+${Math.round(a.pct * 100)}% of tonight's target 🧠`;
+      return `+${Math.round(a.pct * 100)}% of the target 🧠`;
     case 'postRarity':
       return `This post went ${a.rarity}`;
     case 'doubleEarned':
-      return `Tonight's 🧠 doubled (max [+${a.max}])`;
+      return `Your 🧠 doubled (max [+${a.max}])`;
   }
 }
 

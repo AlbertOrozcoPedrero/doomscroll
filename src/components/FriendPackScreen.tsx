@@ -10,10 +10,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { friendLines, friendTextNow, morningFacts } from '../game/currently';
 import { FRIEND_MAP, friendHandle } from '../game/friends';
 import { runBalance } from '../game/locations';
-import { applyOwnedWhy, applyPackWhy, packSize, picksLeft } from '../game/objectPack';
+import { applyPackWhy, packSize, picksLeft } from '../game/objectPack';
 import { SaveData } from '../game/types';
 import { playFx, Rect, setAway, useFx } from '../state/fx';
-import { Burnt, CARD_H, FriendTicket, picSpot, ShopBar } from './FriendShop';
+import { Burnt, CARD_H, FriendTicket, picSpot, ShopBar, useOwn } from './FriendShop';
 import { PACK_OPEN_MS } from './FxLayer';
 import { PackHead } from './ObjectPackScreen';
 import { Anchor, Popover } from './Popover';
@@ -89,9 +89,7 @@ export function FriendPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         onSellObject={onSellObject}
         onMoveFriend={onMoveFriend}
         onMoveObject={onMoveObject}
-        objectWhy={(_id, i) => applyOwnedWhy(save, i, [])}
-        onUseObject={(i) => (applyOwnedWhy(save, i, []) ? false : onUseOwned(i, []))}
-        dragUse={false}
+        {...useOwn(save, (i) => onUseOwned(i, []))}
       />
       <View style={styles.head}>
         <PackHead save={save} gold={left > 0 && pack.used.length > 0} onClose={onClose}>

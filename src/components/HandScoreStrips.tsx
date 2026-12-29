@@ -9,7 +9,7 @@
  *   4. the two halves crash into the total (Skip jumps here); it flies to the counter, the posts drop away and the
  *      friends go back into the bar
  * All along the hand's girl peeks out from behind the posts: idle, then cheering as soon as the count is half the night's
- * target, then more at all of it. A post that pays clout (#motivation) sends it to your clout as it scores (`onPay`).
+ * target, then more at all of it. A post that pays clout (#motivation), or a friend that does (for a Full), sends it to your clout as it scores (`onPay`).
  * Times are at speed 1 (a finger held down); it plays FAST × faster (useScoringSpeed), and the numbers quicken as the
  * combo builds. A finger held: a flat speed 1, no quickening; let go: on at the speed the combo has earned by then.
  */
@@ -75,7 +75,7 @@ export function friendWidths(total: number, off: boolean[], wide: number | null,
 }
 
 /** the friends of the bar that fire in this hand */
-export const firingFriends = (h: Pick<HandScore, 'cards'>) => new Set(h.cards.flat().flatMap((st) => [...(st.by.kind === 'friend' && !st.by.hit.gift ? [st.by.hit.id] : []), ...(st.again && 'friend' in st.again ? [st.again.friend] : [])]));
+export const firingFriends = (h: Pick<HandScore, 'cards' | 'pays'>) => new Set(h.cards.flat().flatMap((st) => [...(st.by.kind === 'friend' && !st.by.hit.gift ? [st.by.hit.id] : []), ...(st.again && 'friend' in st.again ? [st.again.friend] : [])]).concat((h.pays ?? []).flatMap((p) => p.friend ?? [])));
 
 type Num = { key: number; text: string; to: CardStep['to']; from: Point; rise: number; dest: Point; v: Animated.Value };
 
@@ -335,8 +335,18 @@ function Strips({ hand, friends = [], buzz = {}, to, origin, speech, screenW: W,
         // the clout it pays: off to yours
         for (const p of pays) {
           if (!alive) return;
-          wobble(v.cards[k]);
-          onPay?.(p.clout, { x: boxes[k].x + boxes[k].w / 2, y: L.cardTop - 28 * L.k });
+          const f = p.friend ? ids.indexOf(p.friend) : -1;
+          if (f >= 0) {
+            await openFriend(f);
+            if (!alive) return;
+            wobble(v.friends[f]);
+            if (!skip?.current) useFriendPulse.getState().fire(ids[f]);
+            const b = friendStrip(f)[f];
+            onPay?.(p.clout, { x: b.x + b.w / 2, y: b.y + b.h - 30 * L.k });
+          } else {
+            wobble(v.cards[k]);
+            onPay?.(p.clout, { x: boxes[k].x + boxes[k].w / 2, y: L.cardTop - 28 * L.k });
+          }
           await wait(T.pop + T.read);
         }
       }

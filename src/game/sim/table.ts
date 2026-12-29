@@ -8,7 +8,7 @@
 import { BadKind, badOf, dealtThisPass, FILTERS, isWild, SEALS, SUITS } from '../deck';
 import { Ctx, friendsNow, savesLeft, skipsLeft, upcomingPosts } from '../engine';
 import { catLevel } from '../events';
-import { againFriends, FriendDef, handEffect, buzzEffect, handHas, isHandFriend, HandFacts, NO_FACTS } from '../friends';
+import { againFriends, FriendDef, handEffect, handPays, badPays, buzzEffect, handHas, isHandFriend, HandFacts, NO_FACTS } from '../friends';
 import { bossFactor, cardSteps, ChainPost, HandId, handTotal } from '../hands';
 import { applySeen, HookState } from '../hooks';
 import { mulberry32, Rng } from '../rng';
@@ -124,6 +124,7 @@ export function worth(ctx: Ctx, hand: Card[], facts: HandFacts = NO_FACTS, done:
       if (same >= 2) clout += c.clout * same;
     }
   }
+  for (const p of handPays(ctx.friends, id)) clout += p.clout;
   const sp = special(ctx);
   // (it scored as a plain one above: now as the last one, with its extra times)
   if (last?.fifth && hand.length === ctx.b.hand.size) (chips = before[0] + last.fifth.c), (mult = before[1] * last.fifth.mx + last.fifth.mb);
@@ -194,6 +195,7 @@ function toGood(ctx: Ctx, t: Table, rng: Rng): boolean {
   while (t.hands > 0 && t.at < t.feed.length && typeof t.feed[t.at] === 'string') {
     const bad = t.feed[t.at++];
     t.bad++;
+    for (const p of badPays(ctx.friends)) t.clout += p.clout;
     if (bad === 'ad') put(ctx, t, DEAD);
     else if (bad === 'ex') {
       const liked = t.hand.flatMap((c, i) => (c === DEAD ? [] : [i]));
@@ -378,15 +380,13 @@ export function bestMove(ctx: Ctx, n: NightState, rng: Rng, tries: number, pet?:
 }
 
 /** A whole night of all its hands, `samples` times over feeds of its own: its mean dopamine and clout */
-export function meanNight(ctx: Ctx, deck: DeckCard[], hands: number, skips: number, style: Thumb, samples: number, seed: number): { score: number; clout: number; objects: number; bad: number; fulls: number } {
+export function meanNight(ctx: Ctx, deck: DeckCard[], hands: number, skips: number, style: Thumb, samples: number, seed: number): { score: number; clout: number; objects: number } {
   const cards = deckItems(ctx, deck, {});
   const sparkle = deck.reduce((a, c) => a + (c.filter ? (FILTERS[c.filter].luck?.(ctx.b).cloutChance ?? 0) * (FILTERS[c.filter].luck?.(ctx.b).clout ?? 0) : 0), 0) / Math.max(1, deck.length);
   const most = reach(ctx, hands, skips);
   let score = 0;
   let clout = 0;
   let objects = 0;
-  let bad = 0;
-  let fulls = 0;
   for (let k = 0; k < samples; k++) {
     const rng = mulberry32(seed + k * 7919);
     const t: Table = { feed: [...deal(cards, rng, most), ...deal(cards, rng, most - cards.length)], at: 0, hand: [], saved: [], saves: ctx.b.start.saves, skips, skipped: 0, rage: 0, hands, score: 0, clout: 0, objects: 0, bad: 0, grown: ctx.run.grown };
@@ -394,8 +394,6 @@ export function meanNight(ctx: Ctx, deck: DeckCard[], hands: number, skips: numb
     score += t.score;
     clout += t.clout + t.at * sparkle;
     objects += t.objects;
-    bad += t.bad;
-    for (const id of t.done ?? []) if (id === 'full') fulls++;
   }
-  return { score: score / samples, clout: clout / samples, objects: objects / samples, bad: bad / samples, fulls: fulls / samples };
+  return { score: score / samples, clout: clout / samples, objects: objects / samples };
 }

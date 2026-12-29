@@ -175,8 +175,19 @@ describe('using a pack', () => {
     expect(next.objects).toEqual(['make.duet']);
     expect(picksLeft(next)).toBe(1);
     expect(next.objectPack!.used).toEqual([]);
-    // no pack open: not here
-    expect(applyOwnedWhy(closeObjectPack(s), 0, [a])).toBe('No open pack');
+    // no pack open: no posts to use it on
+    expect(applyOwnedWhy(closeObjectPack(s), 0, [a])).toBe('No posts here');
+  });
+
+  it('with no pack open, your objects that need no post can be used', () => {
+    const s = { ...closeObjectPack(opened('1of3', ['make.food', 'make.sparkle', 'make.viral'], { objects: ['make.duet', 'double.clout', 'level.full'] })), clout: 6 };
+    expect([0, 1, 2].map((i) => applyOwnedWhy(s, i, []))).toEqual(['No posts here', null, null]);
+    const paid = applyOwned(s, 1, []);
+    expect([paid.clout, paid.objects, paid.objectPack ?? null]).toEqual([12, ['make.duet', 'level.full'], null]);
+    expect(applyOwned(paid, 1, []).handLevels?.full).toBe((s.handLevels?.full ?? 0) + 1);
+    expect(applyOwned(s, 0, [])).toBe(s);
+    // (posts of a pack: not without one)
+    for (const o of OBJECTS.filter((x) => x.gives.kind === 'pack')) expect(applyOwnedWhy({ ...s, objects: [o.id] }, 0, [])).toBe('No posts here');
   });
 
   it('a save keeps its open pack; one with objects the game no longer has loses it', () => {
@@ -380,10 +391,10 @@ describe('a feed pack', () => {
 describe('what an object says it does', () => {
   const says = (id: string) => objectTexts(OBJECT_MAP[id], BASE).map((l) => `${l.label}: ${l.text}`);
 
-  it('one that changes posts: at night and in a pack, with the same number of posts', () => {
-    expect(says('make.relatable')).toEqual(['At night: The post on screen gets [tag:relatable]', 'In a pack: 1 post you pick gets [tag:relatable]']);
+  it('one that changes posts: in the feed and in a pack, with the same number of posts', () => {
+    expect(says('make.relatable')).toEqual(['In the feed: The post on screen gets [tag:relatable]', 'In a pack: 1 post you pick gets [tag:relatable]']);
     expect(says('glow.up')).toEqual([
-      'At night: The post on screen and the next good one give +20 dopamine for the rest of the run',
+      'In the feed: The post on screen and the next good one give +20 dopamine for the rest of the run',
       'In a pack: Up to 2 posts you pick give +20 dopamine for the rest of the run',
     ]);
   });

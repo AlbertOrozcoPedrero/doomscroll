@@ -76,7 +76,7 @@ export function ActiveTile({ night, width, places }: { night: NightState; width:
   return (
     <View style={{ height: THUMB_H }} pointerEvents="box-none">
       {boss && (
-        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Tonight's boss: ${boss.name}`} face={<BossPic id={boss.id} size={THUMB_H} radius={0} />}>
+        <SquareTip place={{ left: at, width: w }} color={BOSS_COLOR[boss.tier]} testID="boss-tile" tipTestID="boss-effects" label={`Boss: ${boss.name}`} face={<BossPic id={boss.id} size={THUMB_H} radius={0} />}>
           <BossTip id={boss.id} banned={night.banned} note="Boss" />
         </SquareTip>
       )}
@@ -86,14 +86,14 @@ export function ActiveTile({ night, width, places }: { night: NightState; width:
           color={BANNER_COLOR}
           testID="active-tile"
           tipTestID="active-effects"
-          label={`${effects.length + run.length} effects on tonight`}
+          label={`${effects.length + run.length} effects on now`}
           count={effects.length + run.length}
           face={<Icon name="moonPlus" size={32} color="#fff" shadow={false} />}
         >
           {effects.length > 0 && <Effects items={effects} prefix="tonight" />}
           {run.length > 0 && (
             <>
-              {effects.length > 0 && <Text style={styles.section}>Earned tonight</Text>}
+              {effects.length > 0 && <Text style={styles.section}>Earned on this target</Text>}
               <Effects items={run} prefix="run" />
             </>
           )}

@@ -190,14 +190,13 @@ export function applyPackWhy(save: SaveData, index: number, postIds: string[]): 
 }
 
 /**
- * Why the object at `index` of your bar can't be used on these posts of the open pack (null = it can). One of
- * yours spends itself, not the pack's picks.
+ * Why the object at `index` of your bar can't be used now (null = it can): in the shop, the ones that need no post; in
+ * an open pack, on these posts of it too. One of yours spends itself, not the pack's picks.
  */
 export function applyOwnedWhy(save: SaveData, index: number, postIds: string[]): string | null {
-  if (!save.objectPack) return 'No open pack';
   const o = OBJECT_MAP[(save.objects ?? [])[index]];
   if (!o) return 'Pick an object';
-  return postsWhy(save, o, postIds, true);
+  return postsWhy(save, o, save.objectPack ? postIds : [], true);
 }
 
 /** The first picture of `type` in tonight's pile that no card keeps (none: the pile's first; ads: none) */
@@ -272,13 +271,13 @@ export function applyPack(save: SaveData, index: number, postIds: string[]): Sav
   return { ...r.save, objectPack: { ...p, used: [...p.used, index], changed: r.changed } };
 }
 
-/** USE one of your own objects on the pack's posts: the posts change, the object leaves your bar (the pack's picks stay) */
+/** USE one of your own objects, in the shop or on the open pack's posts: it leaves your bar (the pack's picks stay) */
 export function applyOwned(save: SaveData, index: number, postIds: string[]): SaveData {
   if (applyOwnedWhy(save, index, postIds)) return save;
   const o = OBJECT_MAP[save.objects![index]];
   // (it leaves your bar first: what it brings can take its place)
-  const r = doObject(useUp(save, index), o, postIds, save.objectPack!.id, 'own', o.id, (save.objects ?? []).length);
-  return { ...r.save, objectPack: { ...save.objectPack!, changed: r.changed } };
+  const r = doObject(useUp(save, index), o, postIds, save.objectPack?.id ?? `shop-${save.used ?? 0}`, 'own', o.id, (save.objects ?? []).length);
+  return !save.objectPack ? r.save : { ...r.save, objectPack: { ...save.objectPack, changed: r.changed } };
 }
 
 /** Done or Skip: the pack closes (what you didn't use is lost) */
@@ -315,5 +314,5 @@ export function packObjectText(o: ObjectDef, b: Balance): string {
 /** What an object does where you're neither in a night nor in a pack (shop, Collection): both, if they differ */
 export function objectTexts(o: ObjectDef, b: Balance): { label?: string; text: string }[] {
   if (needsNoPost(o.gives)) return [{ text: objectText(o, b) }];
-  return [{ label: 'At night', text: objectText(o, b) }, { label: 'In a pack', text: packObjectText(o, b) }];
+  return [{ label: 'In the feed', text: objectText(o, b) }, { label: 'In a pack', text: packObjectText(o, b) }];
 }

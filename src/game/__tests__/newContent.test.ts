@@ -127,11 +127,10 @@ describe('the friends that make big hands', () => {
 });
 
 describe('friends that act after the night', () => {
-  it('an egg sells for more, a full pays, one pays more after each boss', () => {
+  it('an egg sells for more, one pays more after each boss', () => {
     const egg = night(makeSave({ friends: ['rule.egg.2'] }));
     expect(friendSellValue(FRIEND_MAP['rule.egg.2'], BASE, egg.grown)).toBe(friendSellValue(FRIEND_MAP['rule.egg.2'], BASE) + 2);
-    expect(nightClout([FRIEND_MAP['rule.fullpay.3']], 0, 2)).toBe(6);
-    expect(nightClout([FRIEND_MAP['rule.growpay.1']], 0, 0, { 'rule.growpay.1': 2 })).toBe(3);
+    expect(nightClout([FRIEND_MAP['rule.growpay.1']], { 'rule.growpay.1': 2 })).toBe(3);
   });
 
   it('brings an object only when there is room; may level a hand you made', () => {

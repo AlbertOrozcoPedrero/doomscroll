@@ -19,7 +19,7 @@
  */
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
-import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, isHandFriend, buzzEffect, NO_FACTS } from './friends';
+import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handPays, isHandFriend, buzzEffect, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 
 export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
@@ -132,10 +132,10 @@ export interface HandScore {
   total: number;
   /** what it adds to the night: the total, all of it */
   extra: number;
-  /** clout its cards pay when it cashes out (#motivation) */
+  /** clout it pays as it scores (#motivation's posts, a friend for a Full) */
   clout?: number;
-  /** which card pays how much of it */
-  pays?: { card: number; clout: number }[];
+  /** which card pays how much of it, as it scores; `friend`: that friend pays it, after that card */
+  pays?: { card: number; clout: number; friend?: string }[];
   /** the breakdown (each card's steps), for "why" */
   steps: Step[];
   /** posts seen tonight when it cashed out */
@@ -351,10 +351,12 @@ export function scorePot(b: Balance, pot: Pot, at: number, emojiOf: (t: TypeId) 
   }
   const total = Math.round(handTotal(b, chips, mult));
   // #motivation: clout if it's part of the kind, per post of its category in the hand
-  const pays = posts.flatMap((p, i) => {
+  const pays: NonNullable<HandScore['pays']> = posts.flatMap((p, i) => {
     const per = p.seal && !p.dead && !b.tonight?.noLayers && !(b.tonight?.banned === p.type && !p.wild) ? SEALS[p.seal].handClout?.(b) ?? 0 : 0;
     return per && shape.matched[i] ? [{ card: i, clout: per * posts.filter((q, j) => !q.dead && shape.types[j] === shape.types[i]).length }] : [];
   });
+  // the friends that pay for this kind of hand, after its last post
+  pays.push(...handPays(friends, shape.id).map((x) => ({ card: tailAt, clout: x.clout, friend: x.id })));
   const clout = pays.reduce((a, p) => a + p.clout, 0);
   return {
     id: shape.id,

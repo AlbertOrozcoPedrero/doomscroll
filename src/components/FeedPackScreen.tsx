@@ -8,13 +8,13 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDim
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TYPE_MAP } from '../game/content';
 import { runBalance } from '../game/locations';
-import { applyOwnedWhy, applyPackWhy, packSize, picksLeft } from '../game/objectPack';
+import { applyPackWhy, packSize, picksLeft } from '../game/objectPack';
 import { postValues } from '../game/shop';
 import { DeckCard, SaveData } from '../game/types';
 import { useFx } from '../state/fx';
 import { FONT } from './AnimeText';
 import { PostInfo } from './DeckCards';
-import { ShopBar } from './FriendShop';
+import { ShopBar, useOwn } from './FriendShop';
 import { PACK_OPEN_MS } from './FxLayer';
 import { Brain } from './Icons';
 import { packPicsIn, PackHead } from './ObjectPackScreen';
@@ -101,9 +101,7 @@ export function FeedPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFrien
         onSellObject={onSellObject}
         onMoveFriend={onMoveFriend}
         onMoveObject={onMoveObject}
-        objectWhy={(_id, i) => applyOwnedWhy(save, i, [])}
-        onUseObject={(i) => (applyOwnedWhy(save, i, []) ? false : onUseOwned(i, []))}
-        dragUse={false}
+        {...useOwn(save, (i) => onUseOwned(i, []))}
       />
       <View style={styles.head}>
         <PackHead save={save} gold={left > 0 && pack.used.length > 0} onClose={onClose}>

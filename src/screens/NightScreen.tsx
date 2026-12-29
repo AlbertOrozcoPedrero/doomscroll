@@ -172,7 +172,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
   // clout on its way to your clout (it isn't counted there yet), and what your friends have paid for beating the night
   const [cloutAway, setCloutAway] = useState(0);
   const [friendsPaid, setFriendsPaid] = useState(0);
-  // (#motivation's: it goes into your clout itself, the rest next to it)
+  // (what hands and bad posts pay: it goes into your clout itself, the rest next to it)
   const [sealsAway, setSealsAway] = useState(0);
   const payIn = (n: number, from: Extract<FxEvent, { kind: 'clout' }>['from'], away = setCloutAway) => {
     away((c) => c + n);
@@ -186,7 +186,12 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
     // (a #duet's object: out of the post into your bar)
     else if (e.type === 'object') playFx({ kind: 'get', id: e.id, from: { x: W / 2, y: H * 0.5, size: 120 }, to: { kind: 'object', i: e.i } });
     else if (e.type === 'clout') payIn(e.amount, { x: W / 2, y: H * 0.45, size: 60 });
-    else if (e.type === 'levels') playFx({ kind: 'levels', before: e.before, after: e.after });
+    // (a friend that pays for a bad post)
+    else if (e.type === 'friendPay') {
+      const at = save.friends.indexOf(e.id);
+      useFriendPulse.getState().fire(e.id);
+      payIn(e.amount, at >= 0 ? barSpot('friend', at) : null, setSealsAway);
+    } else if (e.type === 'levels') playFx({ kind: 'levels', before: e.before, after: e.after });
     else haptic(HAPTIC[e.kind]);
   };
 
@@ -1024,8 +1029,8 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
       />
       <ConfirmModal
         visible={overlay === 'exitAsk'}
-        title="Leave tonight?"
-        message="Tonight's progress is lost. Your run is saved: Continue from the main menu restarts this night."
+        title="Leave now?"
+        message="Your progress on this target is lost. Your run is saved: Continue from the main menu restarts this target."
         confirmLabel="Leave"
         destructive
         onCancel={() => {
@@ -1065,7 +1070,7 @@ export function NightScreen({ save, intro = true, here = true, onFinish, onExit,
           <View style={styles.promptBox}>
             <IconText style={styles.promptEmoji}>😪</IconText>
             <Text style={styles.promptTitle}>You’re dozing off…</Text>
-            <RichText center color="#ddd" size={15} text={`Tonight’s target is 🧠 ${night.target} and you have 🧠 ${total}. Miss it and the run is over.`} />
+            <RichText center color="#ddd" size={15} text={`The target is 🧠 ${night.target} and you have 🧠 ${total}. Miss it and the run is over.`} />
             <Pressable style={styles.watchBtn} onPress={watchToStayAwake} testID="watch-stay-awake">
               <IconText style={styles.watchText}>
                 📺 Watch an ad · stay awake (−{ctx.b.monetization.reviveSleep}% sleep)

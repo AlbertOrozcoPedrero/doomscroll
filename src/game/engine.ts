@@ -1,4 +1,4 @@
-import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, friendPays, hasRule, grownAt, handHas, runFacts, withCopies, withRules, join } from './friends';
+import { FriendDef, friendSellValue, friendsOf, giftFriends, HandFacts, friendHandle, friendOf, badPays, friendPays, hasRule, grownAt, handHas, runFacts, withCopies, withRules, join } from './friends';
 import { giveTo, giveCard, givesText, needsNoPost, OBJECT_MAP, objectLabel, ObjectGives, postHas, resolveGives, addObject, LOOSE_OBJECTS, objectOdds } from './objects';
 import { copyCard, findRare } from './objectUse';
 import { Hooks, HookState, product, sleepFlat, sum } from './hooks';
@@ -267,7 +267,7 @@ export function playableAction(r: PlayableRoll): Action {
 /** Chip text for a Play / Lose roll ("−6% sleepiness", "[-12] …"). */
 export function describePlayable(r: PlayableRoll): string {
   if (r.kind === 'dopamine') return `[${r.amount >= 0 ? '+' : ''}${r.amount}]`;
-  if (r.kind === 'likes') return `${r.amount >= 0 ? '+' : '−'}${Math.abs(r.amount)} [icon:heart] tonight`;
+  if (r.kind === 'likes') return `${r.amount >= 0 ? '+' : '−'}${Math.abs(r.amount)} [icon:heart] on this target`;
   return describeAction(playableAction(r));
 }
 
@@ -438,7 +438,7 @@ function seePost(ctx: Ctx, night: NightState, i: number): NightState {
     bestPost: trackBest(night, seen, seen.viewReward),
   };
   if (!isSponsored(post)) {
-    if (post.type === 'ads') next = badPost(ctx, next, post);
+    if (post.type === 'ads') next = badPost(ctx, payBad(ctx, next), post);
     // Events (before the next post is generated, so feed changes already apply to it).
     if (v.hits > 0) next = dispatch(ctx, ctx.hooks, next, { type: 'combo', post: seen, hits: v.hits });
     next = dispatch(ctx, ctx.hooks, next, { type: 'seen', post: seen, firstOfType: seenBefore === 0 });
@@ -508,7 +508,7 @@ function valuePost(ctx: Ctx, night: NightState, post: Post) {
   const ops: ScoreOp[] = [
     // +Points
     ...night.buffs.filter((bf) => bf.seenAdd && bf.type && bf.type === post.type).map((bf): ScoreOp => ({ stage: 'points', side: 'seen', kind: 'add', value: bf.seenAdd!, label: bf.source })),
-    { stage: 'points', side: 'both', kind: 'x', value: tol, label: `😑 ${catLabel} seen ${seenBefore}× tonight` },
+    { stage: 'points', side: 'both', kind: 'x', value: tol, label: `😑 ${catLabel} seen ${seenBefore}× on this target` },
     ...(upgraded
       ? ([
           { stage: 'points', side: 'seen', kind: 'add', value: catLevel(ctx, night.runDelta, 'see', post.type) * b.categoryPerk.seenPerLevel, label: `[icon:eye] ${catLabel} upgrade`, own: true },
@@ -549,7 +549,7 @@ const runEmoji = (t: TypeId) => TYPE_MAP[t].icon;
 export function applyObjectWhy(_ctx: Ctx, night: NightState, objectId: string): string | null {
   const o = OBJECT_MAP[objectId];
   if (!o) return 'Unknown object';
-  if (night.ended) return 'The night is over';
+  if (night.ended) return 'This target is over';
   const post = current(night);
   // (it works on your run, not on a post: objectUse.ts says if it can)
   if (o.gives.kind === 'level' || o.gives.kind === 'run') return null;
@@ -695,6 +695,17 @@ export const handFacts = (ctx: Ctx, night: NightState): HandFacts => ({
 });
 
 /** A bad post hits (deck.ts → BAD_POSTS): what it does to your hand, your saves or your skips */
+/** Your friends that pay for a bad post do, as it's seen (into your clout right then: paySeals) */
+function payBad(ctx: Ctx, night: NightState): NightState {
+  const pays = badPays(friendsNow(ctx, night));
+  if (!pays.length) return night;
+  return {
+    ...night,
+    sealBank: (night.sealBank ?? 0) + pays.reduce((a, p) => a + p.clout, 0),
+    eventLog: [...(night.eventLog ?? []), ...pays.map((p) => ({ source: friendHandle(friendOf(p.id)), text: `+${p.clout} 👑 clout`, at: night.seenCount }))].slice(-ctx.b.events.logSize),
+  };
+}
+
 function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
   const kind: BadKind = post.bad ?? 'ad';
   const def = BAD_POSTS[kind];
@@ -769,11 +780,12 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
     const card = night.posts.find((p) => p.id === id && isInteractive(p))?.card;
     if (card) n.fifth = card;
   }
-  // clout its cards pay as it scores (#motivation; into your clout right then: paySeals)
+  // clout it pays as it scores (#motivation, a friend for a Full; into your clout right then: paySeals)
   if (h.clout) {
     n.sealBank = (n.sealBank ?? 0) + h.clout;
     const tags = [...new Set((h.postLayers ?? []).flatMap((l) => (l.seal && SEALS[l.seal].handClout ? [`[tag:${l.seal}]`] : [])))];
-    n.eventLog = [...(n.eventLog ?? []), { source: tags.join(' '), text: `+${h.clout} 👑 clout`, at: n.seenCount }].slice(-ctx.b.events.logSize);
+    const payers = [...new Set((h.pays ?? []).flatMap((p) => (p.friend ? [friendHandle(friendOf(p.friend))] : [])))];
+    n.eventLog = [...(n.eventLog ?? []), { source: [...tags, ...payers].join(' '), text: `+${h.clout} 👑 clout`, at: n.seenCount }].slice(-ctx.b.events.logSize);
   }
   // a filter that may wear off (Gold Hour): each card that scored rolls once; its deck card loses it after tonight
   for (const id of ctx.b.tonight?.noLayers ? [] : h.postIds.filter((_, i) => h.scored[i])) {
@@ -781,13 +793,13 @@ function scoreIfFull(ctx: Ctx, night: NightState): NightState {
     const chance = post?.filter ? FILTERS[post.filter].fadeChance?.(ctx.b) ?? 0 : 0;
     if (!post?.card || !chance || n.faded?.includes(post.card)) continue;
     if (rngFor(n.seed, 'fade', id, h.at)() < chance) {
-      n = { ...n, faded: [...(n.faded ?? []), post.card], eventLog: [...(n.eventLog ?? []), { source: filterLabel(post.filter!), text: 'wore off: gone after tonight', at: n.seenCount }].slice(-ctx.b.events.logSize) };
+      n = { ...n, faded: [...(n.faded ?? []), post.card], eventLog: [...(n.eventLog ?? []), { source: filterLabel(post.filter!), text: 'wore off: gone after this target', at: n.seenCount }].slice(-ctx.b.events.logSize) };
     }
   }
   return dispatch(ctx, ctx.hooks, n, { type: 'hand', id: h.id, types: h.types, postIds: h.postIds, liked: h.liked, points: h.points, mult: h.mult, total: h.total, extra: h.extra });
 }
 
-/** #motivation's clout goes into your clout as its hand scores: what tonight's hands have paid that isn't in yet (nothing new: the same save) */
+/** The clout a hand pays (#motivation, a friend for a Full) or a bad post (a friend) goes into your clout right then: what tonight's hands have paid that isn't in yet (nothing new: the same save) */
 export function paySeals(save: SaveData, night: Pick<NightState, 'sealBank'>): SaveData {
   const paid = sealsPaid(save);
   const total = night.sealBank ?? 0;
@@ -890,9 +902,9 @@ export function nextPost(ctx: Ctx, night: NightState): NightState {
 
 /** Can the post on screen be saved now (null = yes), or why not */
 export function saveWhy(ctx: Ctx, night: NightState): string | null {
-  if (night.ended) return 'The night is over';
+  if (night.ended) return 'This target is over';
   if (!undecided(current(night))) return 'Not on this post';
-  return savesLeft(ctx, night) > 0 ? null : 'No saves left tonight';
+  return savesLeft(ctx, night) > 0 ? null : 'No saves left on this target';
 }
 /** How many more posts you can save tonight */
 export const savesLeft = (ctx: Pick<Ctx, 'b'>, night: Pick<NightState, 'savesUsed'>) => Math.max(0, ctx.b.start.saves - (night.savesUsed ?? 0));
@@ -1064,7 +1076,7 @@ export function revive(ctx: Ctx, night: NightState): NightState {
 }
 
 /** The clout your friends pay for this night, if you pass it */
-export const nightPays = (ctx: Ctx, night: NightState) => friendPays(ctx.friends, night.typeSeen.ads ?? 0, countKinds(night).full, ctx.run.grown);
+export const nightPays = (ctx: Ctx, night: NightState) => friendPays(ctx.friends, ctx.run.grown);
 
 export function finishNight(ctx: Ctx, ended: NightState): NightResult {
   const night = closeNightPot(ctx, ended);
@@ -1223,7 +1235,7 @@ const keepGrown = (save: SaveData, tonight: Record<string, number>) => Object.fr
 
 /**
  * Clout a night pays (Balatro's cash-out): nothing if you missed the target; otherwise the night's pay
- * (no boss / a minor one / a major one), + per hand left, + interest on the clout you hold, + friends that pay. #motivation has paid already (paySeals).
+ * (no boss / a minor one / a major one), + per hand left, + interest on the clout you hold, + friends that pay. what hands and bad posts pay is in already (paySeals).
  */
 export interface Payout {
   night: number;

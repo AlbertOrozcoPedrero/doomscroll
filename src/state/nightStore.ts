@@ -24,6 +24,7 @@ import {
   mustStay,
   nextPost,
   paySeals,
+  friendsNow,
   putBack,
   toggleSave as saveToggled,
   revive,
@@ -33,6 +34,7 @@ import {
   applyObjectWhy,
 } from '../game/engine';
 import { addObject, OBJECT_MAP, objectForSkip, useUp } from '../game/objects';
+import { badPays } from '../game/friends';
 import { runUse, runUseWhy, useResult } from '../game/objectUse';
 import { LOCATION_EVENT_MAP } from '../game/locationEvents';
 import { PACK_NAMES } from '../game/packNames';
@@ -53,6 +55,8 @@ export type Fx =
   /** clout the post on screen paid as you saw it (Sparkle's luck) */
   | { type: 'clout'; amount: number }
   /** hands levelled up */
+  /** a friend pays clout for the bad post that has just come */
+  | { type: 'friendPay'; id: string; amount: number }
   | { type: 'levels'; before: SaveData; after: SaveData }
   | { type: 'haptic'; kind: HapticKind };
 
@@ -195,7 +199,7 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         }
       }
       set(patch);
-      // #motivation: into your clout as its hand scores
+      // what hands and bad posts pay: into your clout right away
       if (paySeals(get().save, night) !== get().save) editSave((sv) => paySeals(sv, night));
       if (night.pendingPacks?.length) get().openNextPack();
     };
@@ -205,7 +209,11 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
       if (night.ended) return null;
       const next = fn(night, ctx);
       if (next === night) return null;
+      const payers = badPays(friendsNow(get().ctx, night));
       commit(next);
+      // (what the hands paid flies out of their own moment)
+      const byHands = (next.hands ?? []).slice(night.hands?.length ?? 0).reduce((t, h) => t + (h.clout ?? 0), 0);
+      if ((next.sealBank ?? 0) - (night.sealBank ?? 0) > byHands) for (const p of payers) fx({ type: 'friendPay', id: p.id, amount: p.clout });
       const luck = (next.filterClout ?? 0) - (night.filterClout ?? 0);
       if (luck > 0) fx({ type: 'clout', amount: luck });
       return [night, next];
@@ -270,6 +278,12 @@ export function createNightStore(save: SaveData, deps: NightDeps = {}, init?: Pa
         const first = get().night.posts[get().night.index];
         // (Seen floats to the counter only when it pays right away: a negative one)
         if (first && (first.viewReward < 0)) fx({ type: 'float', amount: first.viewReward });
+        // (a bad post right at the start pays too)
+        const { night, save, ctx } = get();
+        if (paySeals(save, night) !== save) {
+          editSave((sv) => paySeals(sv, night));
+          for (const p of badPays(friendsNow(ctx, night))) fx({ type: 'friendPay', id: p.id, amount: p.clout });
+        }
         get().maybeStartEvent();
       },
 

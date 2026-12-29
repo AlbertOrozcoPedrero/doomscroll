@@ -128,7 +128,7 @@ function usualNight(as: SaveData, env: Env, cats = 0, samples = SAMPLES, tag = '
     const one = play(1);
     if (one.score > best.score) best = one;
   }
-  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, best.bad, best.fulls, ctx.run.grown) };
+  const w: Worth = { score: best.score, clout: best.clout + best.objects * 2 + nightClout(ctx.friends, ctx.run.grown) };
   env.memo.set(key, w as unknown as number);
   return w;
 }

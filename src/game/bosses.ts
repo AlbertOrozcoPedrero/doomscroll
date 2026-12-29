@@ -55,11 +55,11 @@ export const BOSSES: BossDef[] = [
     effect: () => rules({ noLayers: true }) },
   { id: 'ghosted', tier: 'major', name: 'Ghosted', icon: '💀', description: X.ghosted === 1 ? 'Your last friend is off, and one more after each hand' : `Your last ${X.ghosted} friends are off, and one more after each hand`,
     effect: (b) => rules({ friendsOff: b.bosses.ghosted }) },
-  { id: 'repost', tier: 'major', name: 'Repost Police', icon: '🔁', description: `A kind of hand you already made tonight scores ${part(X.repost)}`,
+  { id: 'repost', tier: 'major', name: 'Repost Police', icon: '🔁', description: `A kind of hand you already made on this target scores ${part(X.repost)}`,
     effect: (b) => rules({ repeat: b.bosses.repost }) },
   { id: 'flopera', tier: 'major', name: 'Flop Era', icon: '🪫', description: "Your hands' levels don't count",
     effect: () => ({ noLevels: true }) },
-  { id: 'earlynight', tier: 'major', name: 'Early Night', icon: '🌙', description: `${X.fewerHands * BASE.hand.size} likes fewer`,
+  { id: 'earlynight', tier: 'major', name: 'Bedtime', icon: '🌙', description: `${X.fewerHands * BASE.hand.size} likes fewer`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
   // Minor
   { id: 'badsignal', tier: 'minor', name: 'Bad Signal', icon: '📵', description: "No saves, and you can't see the next posts",

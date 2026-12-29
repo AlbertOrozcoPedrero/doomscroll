@@ -56,7 +56,7 @@ describe('collection', () => {
       const save = newSave(1);
       const run = { ...save, upgrades: { ...save.upgrades, coffee: level } };
       const ctx = ctxFromSave(run);
-      expect(coffee.describe(level, ctx.b)).toBe(`${skipsLeft(ctx, startNight(run))} skips per night`);
+      expect(coffee.describe(level, ctx.b)).toBe(`${skipsLeft(ctx, startNight(run))} skips per target`);
     }
   });
 

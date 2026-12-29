@@ -404,7 +404,7 @@ describe('shop stage 2: Gift', () => {
     // tap an opened one: what it does, tonight only
     await fireEvent.press(screen.getByTestId(`gift-open-${a.id}`));
     await settle(100);
-    expect(screen.getByTestId('gift-tip')).toHaveTextContent(/tonight only/);
+    expect(screen.getByTestId('gift-tip')).toHaveTextContent(/next target only/);
   });
 
   it('is the last stage, and only forward: no shop, no way back; Night shows once the free gift is open', async () => {

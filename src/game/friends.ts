@@ -59,7 +59,7 @@ export type NightCount = 'friends' | 'uncommon' | 'used' | 'joined' | 'levels' |
 /** saves / skips: +that many a night · hands: +that many hands, but no saves · pay: clout when a night is passed ·
  *  badpay: clout for each bad post seen · again: a hand's last post scores again · copy: does what the friend to its right does ·
  *  egg: sells for more each night · object: a random object every morning · levelup: a hand that scored may gain a level ·
- *  fullpay: clout for each Full · growpay: clout a night, more per boss beaten · noboss: bosses do nothing ·
+ *  fullpay: clout for each Full, as it scores · growpay: clout a night, more per boss beaten · noboss: bosses do nothing ·
  *  encore: another copy of the last object you used, every morning · clone: your first hand's 5th post gets a copy in your feed ·
  *  clean: the first good post you skip each night leaves your feed */
 export type FriendRule = 'egg' | 'object' | 'levelup' | 'fullpay' | 'growpay' | 'noboss' | 'saves' | 'skips' | 'hands' | 'pay' | 'badpay' | 'again' | 'copy' | 'encore' | 'clone' | 'clean';
@@ -283,21 +283,21 @@ export function targetText(t: FriendTarget): string {
 }
 const HAS_TEXT: Record<HandHas, string> = {
   any: 'Every hand',
-  first: 'Your first hand of the night',
-  repeat: 'A kind of hand you already made tonight',
+  first: 'Your first hand on each target',
+  repeat: 'A kind of hand you already made on this target',
   twoPair: 'A hand with a Two pair',
   triple: 'A hand with a Triple',
   full: 'A Full',
   four: 'A hand with Four of a kind',
   five: 'Five of a kind',
   rainbow: 'A hand with 3 or more categories',
-  last: 'Your last hand of the night',
+  last: 'Your last hand on each target',
   noskips: 'Hands with no skips left',
   layered: `With ${LAYERED} posts in your feed that have a rarity, filter or hashtag`,
 };
 const COUNT_TEXT: Record<NightCount, string> = {
   skips: 'For each skip you have left',
-  bad: 'For each bad post seen tonight',
+  bad: 'For each bad post seen on this target',
   thin: 'For each post your feed has lost since the start',
   clout: 'For each clout you have',
   clout5: 'For every 5 clout you have',
@@ -314,37 +314,37 @@ function ruleText(f: FriendDef, r: FriendRule, grown?: Record<string, number>): 
   const n = grown?.[f.id] ?? 0;
   switch (r) {
     case 'egg':
-      return `Sells for ${f.add} 👑 more after every night${grown ? ` (currently +${n * f.add!})` : ''}`;
+      return `Sells for ${f.add} 👑 more for every target you beat${grown ? ` (currently +${n * f.add!})` : ''}`;
     case 'object':
-      return 'A random object every morning, if you have room';
+      return 'A random object for every target you beat, if you have room';
     case 'levelup':
       return `1 in ${Math.round(1 / BASE.friends.levelChance)} chance that a hand you made gains a level for good`;
     case 'fullpay':
-      return `+${f.add} 👑 clout for each Full, at the end of the night`;
+      return `+${f.add} 👑 clout for each Full, as it scores`;
     case 'growpay':
-      return `+${f.add} 👑 clout at the end of every night, and +${f.add} more for each boss beaten${grown ? ` (currently +${(n + 1) * f.add!})` : ''}`;
+      return `+${f.add} 👑 clout for every target you beat, and +${f.add} more for each boss beaten${grown ? ` (currently +${(n + 1) * f.add!})` : ''}`;
     case 'noboss':
       return "Bosses can't do anything to you";
     case 'saves':
-      return `+${f.add} saves every night`;
+      return `+${f.add} saves on every target`;
     case 'skips':
-      return `+${f.add} skips every night`;
+      return `+${f.add} skips on every target`;
     case 'hands':
-      return `+${f.add! * BASE.hand.size} likes every night, but no saves`;
+      return `+${f.add! * BASE.hand.size} likes on every target, but no saves`;
     case 'pay':
-      return `+${f.add} 👑 clout at the end of every night`;
+      return `+${f.add} 👑 clout for every target you beat`;
     case 'badpay':
-      return `+${f.add} 👑 clout for each bad post seen, at the end of the night`;
+      return `+${f.add} 👑 clout for each bad post you see, as it goes by`;
     case 'again':
       return `A hand's 5th post scores ${BASE.friends.again} extra times`;
     case 'copy':
       return 'Does what the friend to its right does';
     case 'clean':
-      return 'The first good post you skip each night leaves your feed for good';
+      return 'The first good post you skip on each target leaves your feed for good';
     case 'encore':
-      return 'Another copy of the last object you used every morning, if you have room';
+      return 'Another copy of the last object you used for every target you beat, if you have room';
     case 'clone':
-      return "Your first hand's 5th post gets a copy in your feed for good, every night";
+      return "For every target you beat, your first hand's 5th post gets a copy in your feed for good";
   }
 }
 
@@ -357,7 +357,7 @@ export const friendText = (f: FriendDef, /** save.grown: a growing friend also s
     : f.melts
       ? `Every hand: +${f.add} dopamine, ${f.melts} less after each one${grown ? ` (currently +${grownAt(f, grown[f.id] ?? 0)})` : ''}. At 0 it unfollows you`
     : f.leaves
-      ? `Every hand: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after a night`
+      ? `Every hand: +${f.add} Rush. 1 in ${Math.round(1 / BASE.friends.leaveChance)} chance that it unfollows you after each target`
     : f.grows
       ? `Grows +${f.add} ${f.side === 'seen' ? 'dopamine' : 'Rush'} for good each time a ${f.grows === 'full' ? 'Full' : 'hand with a Triple'} scores${grown ? ` (currently +${(grown[f.id] ?? 0) * (f.add ?? 0)})` : ''}`
       : `${f.onlyType && f.target.kind !== 'type' ? `[type:${f.onlyType}] ` : ''}${targetText(f.target)}: ${f.xStep ? `×${f.xStep} more` : f.x ? `×${f.x}` : `+${f.add}`} ${f.side === 'seen' ? 'dopamine' : 'Rush'}`;
@@ -437,12 +437,20 @@ export function withRules(b: Balance, friends: FriendDef[]): Balance {
 }
 /** Is there one with this rule? */
 export const hasRule = (friends: FriendDef[], id: FriendRule) => friends.some((f) => f.target.kind === 'rule' && f.target.id === id);
-/** Clout each of your friends pays when a night is passed (`fulls`: Fulls made tonight), in bar order */
-export const friendPays = (friends: FriendDef[], badSeen: number, fulls = 0, grown: Record<string, number> = {}): { id: string; clout: number }[] =>
+/** Clout each of your friends pays as a hand of this kind scores, in bar order */
+export const handPays = (friends: FriendDef[], kind: string): { id: string; clout: number }[] =>
+  kind === 'full' ? friends.flatMap((f) => (f.target.kind === 'rule' && f.target.id === 'fullpay' ? [{ id: f.id, clout: f.add ?? 0 }] : [])) : [];
+
+/** Clout each of these friends pays as a bad post goes by, in bar order */
+export const badPays = (friends: FriendDef[]): { id: string; clout: number }[] =>
+  friends.flatMap((f) => (f.target.kind === 'rule' && f.target.id === 'badpay' ? [{ id: f.id, clout: f.add ?? 0 }] : []));
+
+/** Clout each of your friends pays when a target is beaten, in bar order */
+export const friendPays = (friends: FriendDef[], grown: Record<string, number> = {}): { id: string; clout: number }[] =>
   friends.flatMap((f) => {
     const t = f.target;
     if (t.kind !== 'rule') return [];
-    const times = t.id === 'pay' ? 1 : t.id === 'badpay' ? badSeen : t.id === 'fullpay' ? fulls : t.id === 'growpay' ? 1 + (grown[f.of ?? f.id] ?? 0) : 0;
+    const times = t.id === 'pay' ? 1 : t.id === 'growpay' ? 1 + (grown[f.of ?? f.id] ?? 0) : 0;
     const clout = (f.add ?? 0) * times;
     return clout ? [{ id: f.id, clout }] : [];
   });

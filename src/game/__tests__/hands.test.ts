@@ -266,13 +266,13 @@ describe('saves', () => {
     const again = nextPost(ctx, toggleSave(ctx, back));
     expect([again.saved!.length, savesLeft(ctx, again)]).toEqual([1, 0]);
     const last = nextPost(ctx, likeCurrent(putBack(ctx, again, 0), ctx));
-    expect([last.saved, saveWhy(ctx, last)]).toEqual([[], 'No saves left tonight']);
+    expect([last.saved, saveWhy(ctx, last)]).toEqual([[], 'No saves left on this target']);
   });
 
   it('two at most; a save can be taken back while it\'s on screen; bad and liked posts can\'t be saved', () => {
     const { n, ctx } = play(['pets', 'food', 'travel'], 'SS');
     expect(n.saved!.map((p) => p.id)).toEqual(['s0', 's1']);
-    expect(saveWhy(ctx, n)).toBe('No saves left tonight');
+    expect(saveWhy(ctx, n)).toBe('No saves left on this target');
     expect(toggleSave(ctx, n)).toBe(n);
     const one = play(['pets'], 'S');
     const undone = toggleSave(one.ctx, one.n);

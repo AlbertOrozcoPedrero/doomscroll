@@ -23,12 +23,12 @@ export interface UpgradeDef {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'likes', name: 'Extra Likes', emoji: '❤️', describe: (l, b) => `${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per night` },
+  { id: 'likes', name: 'Extra Likes', emoji: '❤️', describe: (l, b) => `${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per target` },
   {
     id: 'coffee',
     name: 'Late Coffee',
     emoji: '☕',
-    describe: (l, b) => `${skipsPerNight(l, b)} skips per night`,
+    describe: (l, b) => `${skipsPerNight(l, b)} skips per target`,
   },
   {
     id: 'foresee',

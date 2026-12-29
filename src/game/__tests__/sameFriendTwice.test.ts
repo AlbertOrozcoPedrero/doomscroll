@@ -40,7 +40,7 @@ it('each has its own growth and its own Viral', () => {
 
 it('both pay, and both change the night', () => {
   const two = friendsOf({ friends: ['rule.pay.3', 'rule.pay.3~2'] });
-  expect(friendPays(two, 0)).toEqual([{ id: 'rule.pay.3', clout: 3 }, { id: 'rule.pay.3~2', clout: 3 }]);
+  expect(friendPays(two)).toEqual([{ id: 'rule.pay.3', clout: 3 }, { id: 'rule.pay.3~2', clout: 3 }]);
   expect(ctxFromSave(makeSave({ friends: ['rule.skips.6', 'rule.skips.6~2'] })).b.sleep.skips).toBe(ctxFromSave(makeSave()).b.sleep.skips + 12);
 });
 

@@ -40,14 +40,14 @@ it('every friend that counts something says it', () => {
   for (const f of FRIENDS.filter((x) => x.target.kind === 'night' && x.target.id !== 'grown')) expect([f.id, friendNow(f, facts, true)]).toEqual([f.id, expect.stringMatching(/^[+×]\d/)]);
 });
 
-it('skips: the ones the next night starts with; bad posts and Fulls are counted only at night', () => {
-  const s = run({ friends: ['bad.seen.3', 'rule.badpay.1', 'rule.fullpay.3'] });
+it('skips: the ones the next night starts with; bad posts are counted only while you scroll', () => {
+  const s = run({ friends: ['bad.seen.3'] });
   const ctx = ctxFromSave(s);
   const night = startNight(s);
   expect(morningFacts(s).skips).toBe(skipsLeft(ctx, night));
   for (const id of s.friends) expect(says(id, s, false)).not.toContain('currently');
-  const facts = { ...handFacts(ctx, night), bad: 2, tonight: ['full', 'triple', 'full'] };
-  expect(s.friends.map((id) => friendNow(FRIEND_MAP[id], facts, true))).toEqual(['+6', '+2', '+6']);
+  const facts = { ...handFacts(ctx, night), bad: 2 };
+  expect(s.friends.map((id) => friendNow(FRIEND_MAP[id], facts, true))).toEqual(['+6']);
 });
 
 it('objects: clout they would pay, the kind of hand and the object they mean', () => {

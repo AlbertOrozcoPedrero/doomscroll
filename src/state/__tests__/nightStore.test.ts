@@ -111,3 +111,24 @@ it('#motivation goes into your clout as its hand scores, not at the end', () => 
   // your friends that count your clout see it in the next hand
   expect(st.getState().ctx.run.clout).toBe(9);
 });
+
+it('the friend that pays for a Full: into your clout as the Full scores, nothing for another hand', () => {
+  const like5 = (types: ('pets' | 'food')[]) => {
+    const st = makeNightStore(makeSave({ clout: 4, friends: ['rule.fullpay.3'] }), { target: 1e6, handsLeft: 3, current: postOf({ id: 'p', type: types[4] }), pot: { posts: types.slice(0, 4).map((type, k) => ({ id: `h${k}`, type, seen: 1 })) } });
+    st.getState().like();
+    return st.getState();
+  };
+  const full = like5(['pets', 'pets', 'food', 'food', 'pets']);
+  expect(full.night.hands![0]).toMatchObject({ id: 'full', clout: 3, pays: [{ clout: 3, friend: 'rule.fullpay.3' }] });
+  expect(full.save.clout).toBe(7);
+  expect(like5(['pets', 'pets', 'pets', 'pets', 'pets']).save.clout).toBe(4);
+});
+
+it('the friend that pays for bad posts: into your clout as each one comes, once', () => {
+  const st = makeNightStore(makeSave({ clout: 4, friends: ['rule.badpay.1'] }), { current: postOf({ id: 'p', type: 'pets' }), next: postOf({ id: 'q', type: 'ads', bad: 'ex' }) });
+  st.getState().swipe();
+  expect(st.getState().save.clout).toBe(5);
+  expect(st.fx.filter((e) => e.type === 'friendPay')).toEqual([{ type: 'friendPay', id: 'rule.badpay.1', amount: 1 }]);
+  st.getState().swipe();
+  expect(st.getState().save.clout).toBe(5 + (st.getState().night.posts[st.getState().night.index].type === 'ads' ? 1 : 0));
+});

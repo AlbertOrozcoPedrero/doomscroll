@@ -25,7 +25,7 @@ interface Props {
 type Tab = 'tonight' | 'run';
 // (your feed has its own button on the post rail)
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'tonight', label: 'Tonight', icon: 'moon' },
+  { id: 'tonight', label: 'This target', icon: 'moon' },
   { id: 'run', label: 'This run', icon: 'repeat' },
 ];
 
@@ -60,13 +60,13 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
     tab === 'tonight'
       ? {
           brain: `${short(night.earned)} / ${short(night.target)}`,
-          brainSub: 'earned / tonight’s target',
+          brainSub: 'earned / target',
           seen: night.seenCount,
           liked: night.likedCount,
           combos: night.comboHits,
           hands: night.hands?.length ?? 0,
-          boss: night.boss ? bossLine(night.boss) : 'No boss tonight',
-          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Every third night has one',
+          boss: night.boss ? bossLine(night.boss) : 'No boss',
+          bossSub: night.boss ? BOSS_MAP[night.boss].description.replace(/\[[^\]]*\]\s*/g, '') : 'Every third target has one',
           grid: { seen: night.typeSeen, liked: night.typeLiked },
         }
       : {
@@ -97,7 +97,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
         <Icon name="exit" size={22} color={colors.danger} />
         <Text style={styles.menuText}>Main menu</Text>
       </View>
-      <Text style={styles.menuSub}>Tonight restarts when you continue</Text>
+      <Text style={styles.menuSub}>This target restarts when you continue</Text>
     </Pressable>
   );
   return (
@@ -115,7 +115,7 @@ export function NightOptions({ visible, save, night, onClose, onClosed, onMainMe
           <Tile icon="warning" label="Boss" value={d.boss} sub={d.bossSub} tint={TINT.boss} wide testID="opt-boss" />
         </View>
         <View>
-          <Text style={styles.sub}>My algorithm {tab === 'tonight' ? 'tonight' : 'this run (tonight included)'}</Text>
+          <Text style={styles.sub}>My algorithm {tab === 'tonight' ? 'on this target' : 'this run (this target included)'}</Text>
           <CategoryGrid seen={d.grid.seen} liked={d.grid.liked} testID={tab === 'tonight' ? 'algo-tonight' : 'algo-run'} />
         </View>
       </View>

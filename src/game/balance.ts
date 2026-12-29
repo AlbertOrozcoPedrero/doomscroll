@@ -144,7 +144,7 @@ export interface Balance {
     ghosted: number;
     /** Repost Police: a kind of hand you already made tonight × this */
     repost: number;
-    /** Early Night: this many hands fewer */
+    /** Bedtime: this many hands fewer */
     fewerHands: number;
   };
   /** Tonight's boss's rules for how hands score (never in BASE: a boss puts them in for its night) */

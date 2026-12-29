@@ -423,7 +423,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           objectWhy={(_id, i) => (busy ? 'Wait for it' : applyOwnedWhy(save, i, sel))}
           onUseObject={useOwned}
           useLabel={sel.length > 1 ? `Use on these ${sel.length} posts` : 'Use on this post'}
-          dragUse={!hands}
+          dragUsable={hands}
         />
       </View>
       {/* the packet: how many objects you can still use */}
