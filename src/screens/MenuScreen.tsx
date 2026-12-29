@@ -111,7 +111,7 @@ export function MenuScreen({ save, canContinue, onContinue, onNewRun, onAbandon 
       />
 
       {games && <MinigamesScreen b={runBalance(save)} player={save} onBack={() => setGames(false)} />}
-      {collection && <CollectionScreen b={runBalance(save)} onBack={() => setCollection(false)} />}
+      {collection && <CollectionScreen wins={save.meta.wins} b={runBalance(save)} onBack={() => setCollection(false)} />}
       {gallery && <GalleryScreen onBack={() => setGallery(false)} />}
 
       {/* New run: who you play as */}

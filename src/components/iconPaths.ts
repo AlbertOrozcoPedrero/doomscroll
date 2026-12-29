@@ -6,7 +6,7 @@ import type { TypeId } from '../game/types';
 import type { BadKind } from '../game/deck';
 
 /** Line icons for actions (24×24 grid, Instagram-like). Used on the post rail and everywhere an action is referenced. */
-export type IconName = 'paw' | 'plane' | 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
+export type IconName = 'lock' | 'paw' | 'plane' | 'heart' | 'heartBroken' | 'flag' | 'bookmark' | 'share' | 'bag' | 'more' | 'info' | 'exit' | 'eye' | 'link' | 'sparkle' | 'flame' | 'bolt' | 'dot' | 'arrow' | 'star' | 'bath' | 'bus' | 'back' | 'tap' | 'gamepad' | 'couch' | 'monitor' | 'ear' | 'burst'
   | 'check' | 'close' | 'menu' | 'gear' | 'moon' | 'moonPlus' | 'sun' | 'cart' | 'box' | 'pack' | 'grid' | 'camera' | 'film' | 'at' | 'ban' | 'radar' | 'thumbsUp' | 'coin' | 'siren' | 'mirror' | 'gift' | 'cup' | 'blade' | 'trafficLight' | 'door' | 'question' | 'knee' | 'refresh' | 'target' | 'tag' | 'hash' | 'phone' | 'plus'
   | 'battery' | 'batteryLow' | 'skip' | 'bed' | 'warning' | 'trophy' | 'skull' | 'tv' | 'zzz' | 'repeat' | 'mute' | 'noPhone'
   | 'cards' | 'hammer' | 'dizzy' | 'yawn' | 'shield' | 'chart' | 'people' | 'radioOn' | 'radioOff' | 'faceAwake' | 'faceTired' | 'faceSleepy' | 'faceAsleep' | 'lighthouse';
@@ -45,6 +45,7 @@ export const PATHS: Record<IconName, string> = {
   // playable ads / minigames
   gamepad: 'M7.5 7.5h9a5 5 0 0 1 4.8 6.3l-.8 3a2.4 2.4 0 0 1-4 1L14.4 16H9.6l-2.1 1.8a2.4 2.4 0 0 1-4-1l-.8-3A5 5 0 0 1 7.5 7.5zM8 10.5v3.5M6.25 12.25h3.5M15.5 11.5h.01M17.5 13.5h.01',
   // the fake "All" category (your mum takes any post)
+  lock: 'M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
   star: 'M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z',
   // rare
   sparkle: 'M11 2.5l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z',

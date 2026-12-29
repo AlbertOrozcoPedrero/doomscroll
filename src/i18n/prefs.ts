@@ -6,14 +6,19 @@ import { deviceLang, Lang, LANGS } from '.';
 
 const KEY = 'doomscroll.lang';
 
-export async function loadLang(): Promise<Lang> {
+/** The one picked in Settings, if any */
+export async function pickedLang(): Promise<Lang | undefined> {
   const saved = await AsyncStorage.getItem(KEY).catch(() => null);
-  return LANGS.find((l) => l === saved) ?? deviceLang();
+  return LANGS.find((l) => l === saved);
 }
+export const loadLang = async (): Promise<Lang> => (await pickedLang()) ?? deviceLang();
+
+/** Keep it, for the next time the game opens */
+export const keepLang = (l: Lang) => AsyncStorage.setItem(KEY, l);
 
 /** Keep it and start the app again in it */
 export async function changeLang(l: Lang): Promise<void> {
-  await AsyncStorage.setItem(KEY, l);
+  await keepLang(l);
   if (Platform.OS === 'web') window.location.reload();
   else await reloadAppAsync();
 }

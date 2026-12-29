@@ -74,6 +74,11 @@ export const BAD_CHARACTERS: Character[] = BAD_KINDS.flatMap((k) => {
 export const CHARACTERS: Character[] = [...PLAYABLE, ...BAD_CHARACTERS];
 export const CHARACTER_MAP: Record<string, Character> = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 
+/** Free to play as: the first pair of each category. The others come with Premium (state/premium.ts) */
+const FREE = new Set(ORDER.flatMap((t) => PLAYABLE.filter((c) => c.category === t).slice(0, 2).map((c) => c.id)));
+export const PREMIUM_COUNT = PLAYABLE.length - FREE.size;
+export const canPlayAs = (id: string, premium: boolean): boolean => premium || FREE.has(id);
+
 export const DEFAULT_CHARACTER = 'freya';
 export const isPlayable = (id: unknown): id is string => typeof id === 'string' && PLAYABLE.some((c) => c.id === id);
 /** Who you play as (old saves: Freya) */

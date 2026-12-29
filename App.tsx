@@ -11,6 +11,8 @@ import { FeedScreen, scrollsOn } from './src/screens/FeedScreen';
 import { MenuScreen } from './src/screens/MenuScreen';
 import { SummaryScreen } from './src/screens/SummaryScreen';
 import { persistRun, useRunStore } from './src/state/runStore';
+import { watchCloud } from './src/state/cloud';
+import { watchPremium } from './src/state/premium';
 import { loadVotes } from './src/state/votes';
 import { colors } from './src/theme';
 
@@ -36,11 +38,13 @@ export default function App() {
   // Load once, then write every change of the save to storage.
   useEffect(() => {
     const stop = persistRun(writeSave);
-    loadSave().then((s) => run().hydrate(s));
+    const stops = [stop, watchPremium()];
+    loadSave().then((s) => {
+      run().hydrate(s);
+      stops.push(watchCloud());
+    });
     void loadVotes();
-    return () => {
-      stop();
-    };
+    return () => stops.forEach((f) => f());
   }, [run]);
 
   if (!save || (!fontsLoaded && !fontError)) {

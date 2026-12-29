@@ -12,7 +12,10 @@ import {
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '../game/friendShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { skipNight } from '../game/run';
+import { canPlayAs, characterOf } from '../game/characters';
 import { NightResult, SaveData } from '../game/types';
+import { TRYING } from '../trying';
+import { usePremium } from './premium';
 
 export type Screen =
   | { name: 'menu' }
@@ -43,7 +46,7 @@ export interface RunState {
   toRound(): void;
   /** The next batch of posts (`intro` false: straight on from the round's screen) */
   playNight(intro?: boolean): void;
-  /** Start a new run (as the last character when not given) */
+  /** Start a new run (as the last character when not given). One that needs Premium, without it: back to the menu */
   newRun(character?: string): void;
   abandon(): void;
   /** Skip tonight for its reward: no posts, no shop */
@@ -79,7 +82,9 @@ export const useRunStore = create<RunState>()((set, get) => {
     save: null,
     screen: { name: 'menu' },
 
-    hydrate: (loaded) => {
+    hydrate: (kept) => {
+      // (Test mode is only for us: a player's save can't have it on)
+      const loaded = kept.test && !TRYING ? { ...kept, test: undefined } : kept;
       const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
       const skippedLast = s.history[s.history.length - 1] === 'skipped';
       set({ save: skippedLast ? s : ensureShop(s), screen: { name: 'menu' } });
@@ -106,6 +111,7 @@ export const useRunStore = create<RunState>()((set, get) => {
     newRun: (character) => {
       const s = get().save;
       if (!s) return;
+      if (!canPlayAs(character ?? characterOf(s).id, usePremium.getState().owned)) return set({ screen: { name: 'menu' } });
       set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),

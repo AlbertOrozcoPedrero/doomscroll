@@ -18,10 +18,12 @@ Both go through Cloudflare, the company that runs our server, where they are als
 ## What is stored on your phone
 Your progress, statistics, settings and votes are saved on your phone so you can keep playing. We never receive your progress, statistics or settings.
 
+On iPhone, if you use iCloud, your stars (the characters you've won a run as) and settings are also kept in your own iCloud, so your other iPhones have them. That copy belongs to your Apple account, and we can't see it.
+
 If you have backups on, your phone's own backup (Apple iCloud or Google) may include this save. That backup belongs to your Apple or Google account, and we can't see it.
 
 ## Purchases
-If you buy something in the game, Apple or Google takes the payment under its own privacy policy. We never see your name, your card or any other payment details. The game only learns from the store whether the purchase is yours, so it can unlock it.
+If you buy something in the game, Apple or Google takes the payment under its own privacy policy. We never see your name, your card or any other payment details. The game only learns from the store whether the purchase is yours, so it can unlock it. It remembers that answer on your phone for up to 30 days, in case the store can't be reached, and never sends it to us.
 
 ## Deleting your data
 Deleting the game deletes its save from your phone. You can delete a copy in a backup from your iCloud or Google settings. Votes already counted stay in the totals; you can take each one back in the Gallery before you delete the game. If you want us to delete feedback you wrote, email us its text and we will.

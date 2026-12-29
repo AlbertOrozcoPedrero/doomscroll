@@ -6,6 +6,17 @@
  */
 export const ES: Record<string, string> = {
   '{0}, run won': '{0}, partida ganada',
+  '{0}, needs Premium': '{0}, necesita Premium',
+  'Get Premium': 'Consigue Premium',
+  '{0} more characters · {1}': '{0} personajes más · {1}',
+  '{0} more characters': '{0} personajes más',
+  'One moment…': 'Un momento…',
+  'Waiting for the payment to be approved': 'Esperando a que se apruebe el pago',
+  "It didn't work. Try again": 'No ha funcionado. Prueba otra vez',
+  "It's yours: all {0} characters. Thank you!": 'Es tuyo: los {0} personajes. ¡Gracias!',
+  'Restore purchases': 'Restaurar compras',
+  'Achievements': 'Logros',
+  'Win a run as {0}': 'Gana una partida con {0}',
   '{0} {1} · boss': '{0} {1} · jefe',
   'Category upgrade': 'Mejora de categoría',
   '[see] [type:{0}] {1} level': '[see] [type:{0}] {1} nivel',

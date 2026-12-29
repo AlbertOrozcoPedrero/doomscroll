@@ -22,7 +22,7 @@ import { collectionEntries, CollectionEntry, CollectionTab, GROUPS, groupCounts,
 import { TYPES_DISPLAY } from '../game/content';
 import { TypeId } from '../game/types';
 import { RARITY } from '../theme';
-import { FONT } from '../components/AnimeText';
+import { FONT, INK } from '../components/AnimeText';
 import { CharacterFace } from '../components/Character';
 import { CHARACTER_MAP } from '../game/characters';
 import type { HandId } from '../game/hands';
@@ -42,6 +42,7 @@ const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'upgrades', label: tr('Vouchers') },
   { id: 'hands', label: tr('Hits') },
   { id: 'abilities', label: tr('Abilities') },
+  { id: 'achievements', label: tr('Achievements') },
   { id: 'bosses', label: tr('Bosses') },
   { id: 'layers', label: tr('Posts') },
 ];
@@ -54,10 +55,10 @@ const SORTS: { id: SortBy; label: string }[] = [
 const LOOK = 48;
 const VALUES: ValueTag[] = ['see', 'like'];
 
-export function CollectionScreen({ b, onBack }: { b: Balance; onBack: () => void }) {
+export function CollectionScreen({ b, wins, onBack }: { b: Balance; wins: Record<string, number>; onBack: () => void }) {
   useHardwareBack(onBack);
   const insets = useSafeAreaInsets();
-  const all = useMemo(() => collectionEntries(b), [b]);
+  const all = useMemo(() => collectionEntries(b, wins), [b, wins]);
   const [tab, setTab] = useState<CollectionTab>('friends');
   const [group, setGroup] = useState<string | null>(null);
   const [types, setTypes] = useState<TypeId[]>([]);
@@ -217,7 +218,7 @@ function EntryLook({ e }: { e: CollectionEntry }) {
 
 function EntryRow({ e }: { e: CollectionEntry }) {
   return (
-    <View style={[styles.entry, { borderLeftColor: e.rarity ? RARITY[e.rarity].color : '#fff' }]} testID={`col-entry-${e.id}`}>
+    <View accessibilityState={e.got === undefined ? undefined : { checked: e.got }} style={[styles.entry, e.got === false && { opacity: 0.55 }, { borderLeftColor: e.rarity ? RARITY[e.rarity].color : '#fff' }]} testID={`col-entry-${e.id}`}>
       <EntryLook e={e} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={styles.nameRow}>
@@ -231,6 +232,7 @@ function EntryRow({ e }: { e: CollectionEntry }) {
         </View>
         {e.lines ? <TipLines lines={e.lines} size={13} /> : <RichText text={e.description} size={13} iconTypes />}
       </View>
+      {e.got && <Icon name="star" size={30} fill={S.gold} strokeWidth={1.5} outline={INK} />}
     </View>
   );
 }

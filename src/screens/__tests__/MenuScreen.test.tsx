@@ -165,7 +165,7 @@ describe('practice minigames', () => {
 describe('Collection screen', () => {
   it('opens from the menu, filters by group, switches tabs and folds sections', async () => {
     const onBack = jest.fn();
-    await render(<CollectionScreen b={BASE} onBack={onBack} />);
+    await render(<CollectionScreen wins={{}} b={BASE} onBack={onBack} />);
     const count = () => Number(String(screen.getByTestId('col-shown').children.join('')).split(' ')[0]);
     expect(count()).toBeGreaterThan(0);
     expect(screen.getByTestId('col-entry-viral.seen.40')).toBeTruthy(); // opens on the friends

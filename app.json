@@ -54,6 +54,8 @@
           "enableBackgroundPlayback": false
         }
       ],
+      "expo-iap",
+      "@nauverse/expo-cloud-settings",
       ["expo-secure-store", { "faceIDPermission": false, "configureAndroidBackup": false }]
     ],
     "extra": {

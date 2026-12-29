@@ -56,6 +56,8 @@ Answer **"Yes, we collect data from this app"**, none of it used for tracking (n
 - **Usage Data → Product Interaction:** the likes and dislikes; app functionality and product improvement.
 - **User Content → Other User Content:** the feedback from Settings; product improvement.
 
+The purchase (`expo-iap`) goes straight to Apple or Google, and the iCloud copy to the player's own account: neither reaches us, so neither is collected by us.
+
 Google Play's Data safety form: the same three (Device or other IDs, App interactions, Other user-generated content), encrypted in transit, not shared. Read each form's definitions when filling it in, above all "linked to the user".
 
 ## Age rating questionnaire (suggested answers)

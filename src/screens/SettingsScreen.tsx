@@ -1,4 +1,4 @@
-/** Settings (main menu): whose posts your feed shows, your stats, Test mode (free shop, for trying things), feedback, and Abandon run */
+/** Settings (main menu): whose posts your feed shows, your stats, Premium and Restore purchases, Test mode (free shop: only while we make the game, never for players), feedback, and Abandon run */
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,9 +7,13 @@ import { CharacterFace } from '../components/Character';
 import { FeedbackBox } from '../components/FeedbackBox';
 import { Backdrop, S, ScreenHeader, Segment, StatRow, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
-import { Feed, FEEDS } from '../game/characters';
+import { PremiumButton } from '../components/PremiumButton';
+import { Feed, FEEDS, PLAYABLE } from '../game/characters';
 import { SaveData } from '../game/types';
+import { checkPremium, usePremium } from '../state/premium';
 import { useRunStore } from '../state/runStore';
+import { forgetPretend, PRETEND } from '../store/store';
+import { TRYING } from '../trying';
 import { getLang, tr } from '../i18n';
 import { changeLang } from '../i18n/prefs';
 
@@ -27,6 +31,7 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
   const insets = useSafeAreaInsets();
   const apply = useRunStore.getState().apply;
   const feed = save.feed ?? 'girls';
+  const premium = usePremium((s) => s.owned);
   return (
     <View style={StyleSheet.absoluteFill} testID="settings">
       <Backdrop />
@@ -48,6 +53,24 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
           ))}
         </View>
 
+        <OutlinedText style={styles.section}>Premium</OutlinedText>
+        {premium ? (
+          <Text style={styles.note} testID="premium-owned">{tr`It's yours: all ${PLAYABLE.length} characters. Thank you!`}</Text>
+        ) : (
+          <>
+            <PremiumButton />
+            <Pressable onPress={() => void usePremium.getState().restore()} hitSlop={8} accessibilityRole="button" testID="restore-purchases">
+              <Text style={styles.link}>{tr('Restore purchases')}</Text>
+            </Pressable>
+          </>
+        )}
+        {/* (only where there's no real store, so no player sees it: not in tr) */}
+        {PRETEND && premium && (
+          <Pressable onPress={() => void forgetPretend().then(checkPremium)} hitSlop={8} testID="forget-premium">
+            <Text style={styles.link}>Pretend store: forget the purchase</Text>
+          </Pressable>
+        )}
+
         <OutlinedText style={styles.section}>{tr('Stats')}</OutlinedText>
         <View style={[sticker, styles.box]}>
           <StatRow label={tr('This run')} value={tr`${save.stats.nights} targets · ${save.stats.postsSeen} posts · ${save.stats.hands ?? 0} hits`} />
@@ -57,10 +80,12 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
           <StatRow label={tr('Lifetime')} value={`🧠 ${save.meta.lifetimeDopamine}`} />
         </View>
 
-        <View style={styles.line}>
-          <OutlinedText style={styles.section}>{tr('Test mode')}</OutlinedText>
-          <Segment options={[{ id: 'off', label: tr('Off') }, { id: 'on', label: tr('On') }]} value={save.test ? 'on' : 'off'} onChange={(v) => apply((s) => ({ ...s, test: v === 'on' }))} testID="test-mode" />
-        </View>
+        {TRYING && (
+          <View style={styles.line}>
+            <OutlinedText style={styles.section}>{tr('Test mode')}</OutlinedText>
+            <Segment options={[{ id: 'off', label: tr('Off') }, { id: 'on', label: tr('On') }]} value={save.test ? 'on' : 'off'} onChange={(v) => apply((s) => ({ ...s, test: v === 'on' }))} testID="test-mode" />
+          </View>
+        )}
 
         <View style={styles.line}>
           <OutlinedText style={styles.section}>{tr('Language')}</OutlinedText>
@@ -93,5 +118,6 @@ const styles = StyleSheet.create({
   feedText: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   box: { backgroundColor: S.box, borderRadius: 18, padding: 14, gap: 6 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  note: { color: '#fff', fontFamily: FONT.heavy, fontSize: 15, lineHeight: 21 },
   link: { color: S.soft, fontFamily: FONT.heavy, fontSize: 13, textDecorationLine: 'underline' },
 });

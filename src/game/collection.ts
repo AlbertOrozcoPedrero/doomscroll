@@ -8,6 +8,7 @@
  *   values  which value it touches: Seen and/or Like
  */
 import { ABILITIES } from './abilities';
+import { ACHIEVEMENTS, hasAchievement } from './achievements';
 import { BASE, Balance } from './balance';
 import { BOSSES } from './bosses';
 import { CHARACTER_MAP, PLAYABLE } from './characters';
@@ -21,7 +22,7 @@ import { objectLabel, OBJECTS } from './objects';
 import { TypeId } from './types';
 import { tr } from '../i18n';
 
-export type CollectionTab = 'friends' | 'objects' | 'packs' | 'upgrades' | 'hands' | 'abilities' | 'bosses' | 'layers';
+export type CollectionTab = 'friends' | 'objects' | 'packs' | 'upgrades' | 'hands' | 'abilities' | 'achievements' | 'bosses' | 'layers';
 export type ValueTag = 'see' | 'like';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 
@@ -38,6 +39,8 @@ export interface CollectionEntry {
   group: string;
   types: TypeId[];
   values: ValueTag[];
+  /** an achievement: is it yours? */
+  got?: boolean;
   /** what to draw: an upgrade's or a boss's picture (its id), a category, a friend's / an object's picture (its alias), a kind of pack or hand, or a character (`pair`: and the other one of their pair) */
   look: { kind: 'type' | 'upgrade' | 'boss' | 'friend' | 'object' | 'layer' | 'pack' | 'hand' | 'character' | 'pair'; id: string };
 }
@@ -71,6 +74,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
   packs: [{ id: 'pack', label: tr('Packs') }],
   hands: [{ id: 'hand', label: tr('Hits') }],
   abilities: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
+  achievements: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
   upgrades: [
     { id: 'account', label: tr('Account') },
     { id: 'category', label: tr('Category upgrades') },
@@ -100,7 +104,7 @@ function valuesIn(text: string): ValueTag[] {
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** Everything in the game right now: what's off (feature flags) or retired with the deck redesign isn't listed */
-export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
+export function collectionEntries(b: Balance = BASE, wins: Record<string, number> = {}): CollectionEntry[] {
   const out: CollectionEntry[] = [];
   for (const f of FRIENDS) {
     const description = friendText(f);
@@ -125,6 +129,9 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   // the girl and the boy of a pair share theirs
   for (const c of PLAYABLE.filter((x) => x.who === 'girl')) {
     out.push({ id: `ability:${c.id}`, tab: 'abilities', name: tr`${c.name} & ${CHARACTER_MAP[c.pair].name}`, description: ABILITIES[c.id as keyof typeof ABILITIES].text, group: c.category, types: [], values: [], look: { kind: 'pair', id: c.id } });
+  }
+  for (const a of ACHIEVEMENTS) {
+    out.push({ id: a.id, tab: 'achievements', name: a.character.name, description: tr`Win a run as ${a.character.name}`, group: a.character.category, types: [], values: [], got: hasAchievement(a, wins), look: { kind: 'character', id: a.character.id } });
   }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);

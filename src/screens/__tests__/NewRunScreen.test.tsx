@@ -1,5 +1,6 @@
 /** New run: pick who you play as from the roster of 16 pairs; Girl / Boy swaps the whole roster. */
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { usePremium } from '../../state/premium';
 import { NewRunScreen } from '../NewRunScreen';
 
 it('shows the 16 girls, Boy turns them into the 16 boys (and the one picked into their pair), and Start starts as them', async () => {
@@ -41,4 +42,19 @@ it('back closes it without starting', async () => {
   await fireEvent.press(screen.getByTestId('new-run-back'));
   expect(onBack).toHaveBeenCalled();
   expect(onStart).not.toHaveBeenCalled();
+});
+
+it('a locked character can be looked at, but Start is Get Premium; with it, they all start', async () => {
+  const onStart = jest.fn();
+  usePremium.setState({ owned: false, price: '4,99 €' });
+  await render(<NewRunScreen character="freya" wins={{}} onStart={onStart} onBack={() => {}} />);
+  expect(screen.getAllByTestId(/^lock-/)).toHaveLength(12);
+  await fireEvent.press(screen.getByTestId('character-sol'));
+  expect(screen.getByTestId('new-run-name')).toHaveTextContent('Sol');
+  expect(screen.queryByTestId('start-run')).toBeNull();
+  expect(screen.getByTestId('get-premium')).toHaveTextContent(/24 more characters · 4,99 €/);
+  await act(async () => usePremium.setState({ owned: true }));
+  expect(screen.queryAllByTestId(/^lock-/)).toHaveLength(0);
+  await fireEvent.press(screen.getByTestId('start-run'));
+  expect(onStart).toHaveBeenCalledWith('sol');
 });

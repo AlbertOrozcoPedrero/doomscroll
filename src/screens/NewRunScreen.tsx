@@ -1,7 +1,8 @@
 /**
  * New run: who you play as. The one picked, big on their category's colour, over the roster: all 16 pairs at once, by
  * category; Girl / Boy turns the whole roster (and the one picked) into the other one of each pair. Both have the pair's
- * ability (abilities.ts), said under the roster. A star on whoever you've won a run as.
+ * ability (abilities.ts), said under the roster. A star on whoever you've won a run as, a lock on whoever needs Premium:
+ * you can look at them, and Start is how to get it.
  */
 import { useEffect, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -15,7 +16,9 @@ import { Icon } from '../components/Icons';
 import { BackButton, S, Segment, sticker, StickerButton } from '../components/Sticker';
 import { useHardwareBack } from '../components/useHardwareBack';
 import { abilityOf } from '../game/abilities';
-import { CHARACTER_MAP, PLAYABLE } from '../game/characters';
+import { PremiumButton } from '../components/PremiumButton';
+import { canPlayAs, CHARACTER_MAP, PLAYABLE } from '../game/characters';
+import { usePremium } from '../state/premium';
 import { tr } from '../i18n';
 
 const COLS = 8;
@@ -29,6 +32,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
   const { width: W } = useWindowDimensions();
   const [id, setId] = useState(character);
   const c = CHARACTER_MAP[id];
+  const premium = usePremium((s) => s.owned);
   useEffect(() => void preloadPortraits(), []);
   useEffect(() => {
     const t = setTimeout(() => preloadCharacter(id), SETTLE_MS);
@@ -50,6 +54,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
           {PLAYABLE.filter((x) => x.who === c.who).map((x, slot) => {
             const on = x.id === id;
             const won = !!wins[x.id];
+            const locked = !canPlayAs(x.id, premium);
             return (
               <Pressable
                 // (by its place: Girl / Boy changes the tile's picture, not the tile)
@@ -57,7 +62,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                 onPress={() => setId(x.id)}
                 style={[styles.cell, { width: cell, height: Math.round(cell * 1.2) }, on && styles.on]}
                 accessibilityRole="button"
-                accessibilityLabel={won ? tr`${x.name}, run won` : x.name}
+                accessibilityLabel={locked ? tr`${x.name}, needs Premium` : won ? tr`${x.name}, run won` : x.name}
                 accessibilityState={{ selected: on }}
                 testID={`character-${x.id}`}
               >
@@ -67,6 +72,11 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
                     <CharacterTile id={k} width={cell - 4} height={Math.round(cell * 1.2) - 4} />
                   </View>
                 ))}
+                {locked && (
+                  <View style={styles.lock} testID={`lock-${x.id}`}>
+                    <Icon name="lock" size={20} color="#fff" strokeWidth={2.6} shadow={false} />
+                  </View>
+                )}
                 {won && (
                   <View style={styles.star} testID={`star-${x.id}`}>
                     <Icon name="star" size={18} fill={S.gold} strokeWidth={1.5} outline={INK} />
@@ -79,7 +89,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
         <View style={styles.ability} testID="new-run-ability">
           <RichText text={abilityOf(id)!.text} size={16} />
         </View>
-        <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" />
+        {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" /> : <PremiumButton />}
       </View>
     </View>
   );
@@ -93,6 +103,7 @@ const styles = StyleSheet.create({
   roster: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, justifyContent: 'center' },
   cell: { borderRadius: 11, overflow: 'hidden', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 0px 0px 1.5px ${INK}` },
   star: { position: 'absolute', right: 0, bottom: 0 },
+  lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(20,10,45,0.5)', alignItems: 'center', justifyContent: 'center' },
   // (four lines' room, so the screen doesn't jump from one to another)
   ability: { minHeight: 104, justifyContent: 'center' },
   on: { boxShadow: `0px 0px 0px 3px ${S.pink}`, transform: [{ scale: 1.14 }], zIndex: 2 },
