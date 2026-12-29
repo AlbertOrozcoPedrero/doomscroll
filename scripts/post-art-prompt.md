@@ -522,7 +522,7 @@ FRIEND CARD: doubledouble.like.3 · @odd.socks · sky blue · a grinning student
 FRIEND CARD: triple.seen.8 · @three.dice · teal · a street magician with three dice floating over an open hand
 FRIEND CARD: triple.like.2 · @lucky.fern · teal · a lucky girl in a green beanie with a three-leaf clover between her teeth
 FRIEND CARD: tripledouble.like.4 · @house.party · orange · a party host in a doorway, a full house glowing behind them
-FRIEND CARD: quad.like.x1.5 · @ace.high · deep red · a card shark in a visor fanning out four cards (shapes only)
+FRIEND CARD: quad.like.x1.5 · @four.real · deep red · a card shark in a visor fanning out four cards (shapes only)
 FRIEND CARD: penta.like.x3 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
 FRIEND CARD: rainbow.like.5 · @every.vibe · rainbow · a lifestyle blogger with four-colour hair, one colour per category
 FRIEND CARD: last.like.x2 · @one.more · midnight blue · a sleepless scroller under a duvet, moon in the window, eyes wide open
@@ -603,12 +603,12 @@ When I paste an OBJECT CARD, draw that object. When I say REDO <ID> <note>, draw
 
 ### Objects: cards
 
-Format: `OBJECT CARD: <id> · <product name> · <colour> · <what it is>`. The product name is the proposed `name`.
+Format: `OBJECT CARD: <id> · <product name> · <colour> · <what it is>`. The product name is the one in the game (`src/game/names.ts`): a new object, and a new friend's @account, goes there too, with its Spanish.
 
 ```
 OBJECT CARD: make.hyped · Hype-O-Phone · Hyped gold · a chunky gold megaphone, little four-pointed sparkle stars bursting from its mouth (no lightning bolts: the bolt is Trending's); the game's HYPED sparkle icon (attach reports/hyped-icon.png) big on its side in white as its only logo
 OBJECT CARD: make.trending · Trendometer · Trending cyan · a round glossy cyan dial gauge, needle pegged up, cyan sparks; the game's TRENDING bolt icon (attach reports/trending-icon.png) big on its face in white as its only logo, no tick numbers
-OBJECT CARD: make.viral · VIRAL Energy · Viral magenta · a magenta energy-drink can bursting open, fizz and sparks exploding out; the game's VIRAL flame icon (attach reports/viral-icon.png) big on the front in white as its only logo, no lettering
+OBJECT CARD: make.viral · Viral Energy · Viral magenta · a magenta energy-drink can bursting open, fizz and sparks exploding out; the game's VIRAL flame icon (attach reports/viral-icon.png) big on the front in white as its only logo, no lettering
 OBJECT CARD: make.relatable · Same Tape · #relatable red · a red VHS tape with a looping-arrow sticker on its label
 OBJECT CARD: make.motivation · Grind Mindset · #motivation gold · a thick gold hardcover self-help book, a rising sun and a flexed arm on its cover (no title)
 OBJECT CARD: make.duet · Split Buds · #duet blue · an open blue earbuds case, the two buds floating out side by side, a little music note between them
@@ -632,12 +632,12 @@ OBJECT CARD: level.two · Growth Hack · electric blue · a syringe-shaped highl
 OBJECT CARD: double.clout · Clout Card · violet and gold · a shiny credit card with a crown on it, a second one sliding out from behind
 OBJECT CARD: find.objects · Mystery Haul · kraft brown and pink · a half-open parcel, two glowing shapes inside
 OBJECT CARD: find.friend · Follow Request · rose · a sealed love letter with a little profile silhouette on its seal
-OBJECT CARD: level.plain · Plain hit · grey · a see-through dotted-outline hand
-OBJECT CARD: level.doubledouble · Double Double · sky blue · two pairs of photo tiles, each pair clipped together
-OBJECT CARD: level.triple · Triple · teal · three matching photo tiles fanned out
-OBJECT CARD: level.tripledouble · Triple Double · orange · a little house built from five photo tiles, three and two
-OBJECT CARD: level.quad · Quad · deep red · four matching photo tiles in a square
-OBJECT CARD: level.penta · Penta · gold · five matching photo tiles in a star
+OBJECT CARD: level.plain · Paper Like · grey · a see-through dotted-outline hand
+OBJECT CARD: level.doubledouble · Matching Sets · sky blue · two pairs of photo tiles, each pair clipped together
+OBJECT CARD: level.triple · Carousel Post · teal · three matching photo tiles fanned out
+OBJECT CARD: level.tripledouble · Content House · orange · a little house built from five photo tiles, three and two
+OBJECT CARD: level.quad · Perfect Grid · deep red · four matching photo tiles in a square
+OBJECT CARD: level.penta · Burst Mode · gold · five matching photo tiles in a star
 OBJECT CARD: copy.2 · Clone Vat · toxic green · a glass tank with two identical photos floating in it
 OBJECT CARD: purge.4 · Wipe Bomb · toxic green · a round black bomb with a trash-can lid, fuse lit
 OBJECT CARD: mix.one · Feed Blender · toxic green · a blender turning four colours of photos into one

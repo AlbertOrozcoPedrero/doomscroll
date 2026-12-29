@@ -13,11 +13,13 @@ import { randomLayer, SUITS } from './deck';
 import { FRIENDS } from './friends';
 import type { GiftGirl } from './girls';
 import { HAND_IDS } from './hands';
+import { ABILITY_NAMES } from './names';
 import { LOOSE_OBJECTS, objectOdds, OBJECTS } from './objects';
 import { pick, Rng, weightedPick } from './rng';
 import type { DeckCard, SaveData } from './types';
 import { tr } from '../i18n';
 
+/** Its name, by the pair's girl: names.ts ABILITY_NAMES */
 export interface Ability {
   /** what the player reads, in token text */
   text: string;
@@ -101,9 +103,10 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
   priya: { text: tr('Beating a boss digs up a free Rare friend'), balance: (b) => ({ ...b, friends: { ...b.friends, bossFind: true } }) },
 };
 
-/** The ability of a character (none: not one you can play) */
-export function abilityOf(id: string | undefined): Ability | undefined {
+/** The ability of a character, and its name (none: not one you can play) */
+export function abilityOf(id: string | undefined): (Ability & { name: string }) | undefined {
   if (!isPlayable(id)) return undefined;
   const c = CHARACTER_MAP[id];
-  return ABILITIES[(c.who === 'girl' ? c.id : c.pair) as GiftGirl];
+  const girl = (c.who === 'girl' ? c.id : c.pair) as GiftGirl;
+  return { ...ABILITIES[girl], name: ABILITY_NAMES[girl] };
 }

@@ -7,7 +7,7 @@
  *   types   the categories it mentions ([type:x] in its text)
  *   values  which value it touches: Seen and/or Like
  */
-import { ABILITIES } from './abilities';
+import { abilityOf } from './abilities';
 import { ACHIEVEMENTS, hasAchievement } from './achievements';
 import { BASE, Balance } from './balance';
 import { BOSSES } from './bosses';
@@ -128,10 +128,11 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
   }
   // the girl and the boy of a pair share theirs
   for (const c of PLAYABLE.filter((x) => x.who === 'girl')) {
-    out.push({ id: `ability:${c.id}`, tab: 'abilities', name: tr`${c.name} & ${CHARACTER_MAP[c.pair].name}`, description: ABILITIES[c.id as keyof typeof ABILITIES].text, group: c.category, types: [], values: [], look: { kind: 'pair', id: c.id } });
+    const ability = abilityOf(c.id)!;
+    out.push({ id: `ability:${c.id}`, tab: 'abilities', name: ability.name, description: `${tr`${c.name} & ${CHARACTER_MAP[c.pair].name}`}: ${ability.text}`, group: c.category, types: [], values: [], look: { kind: 'pair', id: c.id } });
   }
   for (const a of ACHIEVEMENTS) {
-    out.push({ id: a.id, tab: 'achievements', name: a.character.name, description: tr`Win a run as ${a.character.name}`, group: a.character.category, types: [], values: [], got: hasAchievement(a, wins), look: { kind: 'character', id: a.character.id } });
+    out.push({ id: a.id, tab: 'achievements', name: a.name, description: tr`Win a run as ${a.character.name}`, group: a.character.category, types: [], values: [], got: hasAchievement(a, wins), look: { kind: 'character', id: a.character.id } });
   }
   for (const u of offeredUpgrades(b)) {
     const description = u.describe(1, b);

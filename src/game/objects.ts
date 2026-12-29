@@ -9,7 +9,7 @@
  * is worked out again: 🐾🐾 then 🍜, with 🍜 turned into 🐾, makes a Triple.
  *
  * Names: like friends, each object has an internal alias that says what it does (`make.viral`: the post becomes
- * Viral). The alias is its id and, until it gets a real product name (`name`), what the UI shows.
+ * Viral). The alias is its id; the UI shows its product name (names.ts).
  *
  * `make.delete` takes the post out of your feed (its deck card): at once, and at night the next post comes without using a skip.
  *
@@ -24,6 +24,7 @@
 import { Balance, BASE } from './balance';
 import { filterLabel, SEALS } from './deck';
 import { HAND_IDS, HAND_ALIAS, HAND_NAMES, HandId } from './hands';
+import { OBJECT_NAMES } from './names';
 import { rngFor } from './rng';
 import { DeckCard, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 import { tr } from '../i18n';
@@ -61,9 +62,9 @@ export type ObjectGives =
 export type PackOnly = 'hands' | 'dark';
 
 export interface ObjectDef {
-  /** the alias: what it does (`make.viral`), shown until it has a name */
+  /** the alias: what it does (`make.viral`) */
   id: string;
-  /** its product name, once it has one */
+  /** its product name (names.ts) */
   name?: string;
   /** shown only if it has no picture (ItemPic) */
   emoji: string;
@@ -88,11 +89,10 @@ const object = (emoji: string, tier: ObjectTier, gives: PostGives | { kind: 'del
   const word = gives.kind === 'delete' ? 'delete' : ALIAS_WORD[gives.id] ?? gives.id;
   return { id: `make.${word}`, emoji, tier, gives };
 };
-const other = (id: string, emoji: string, tier: ObjectTier, gives: ObjectGives, only?: PackOnly, name?: string): ObjectDef => ({ id, ...(name ? { name } : {}), emoji, tier, gives, ...(only ? { only } : {}) });
+const other = (id: string, emoji: string, tier: ObjectTier, gives: ObjectGives, only?: PackOnly): ObjectDef => ({ id, emoji, tier, gives, ...(only ? { only } : {}) });
 const HAND_EMOJI: Record<HandId, string> = { none: '🫥', twoPair: '👟', triple: '🎲', full: '🏠', four: '🍀', five: '🖐️' };
 
-/** Every object in the game, in collection order: one per rarity, hashtag, filter and category */
-export const OBJECTS: ObjectDef[] = [
+const ROSTER: ObjectDef[] = [
   // rarities (editions)
   object('📣', 'common', { kind: 'rarity', id: 'rare' }),
   object('📊', 'uncommon', { kind: 'rarity', id: 'trending' }),
@@ -124,7 +124,7 @@ export const OBJECTS: ObjectDef[] = [
   other('find.objects', '🎁', 'common', { kind: 'run', id: 'objects' }),
   other('find.friend', '💌', 'uncommon', { kind: 'run', id: 'friend' }),
   // hands packs: one per kind of hand
-  ...HAND_IDS.map((id) => other(`level.${HAND_ALIAS[id]}`, HAND_EMOJI[id], 'common', { kind: 'level', id }, 'hands', HAND_NAMES[id])),
+  ...HAND_IDS.map((id) => other(`level.${HAND_ALIAS[id]}`, HAND_EMOJI[id], 'common', { kind: 'level', id }, 'hands')),
   other('level.most', '🔭', 'uncommon', { kind: 'level', id: 'most' }, 'hands'),
   // dark packs
   other('copy.2', '👥', 'common', { kind: 'copy', id: 2 }, 'dark'),
@@ -138,6 +138,8 @@ export const OBJECTS: ObjectDef[] = [
   { ...other('level.all', '🌌', 'rare', { kind: 'level', id: 'all' }, 'dark'), odds: 0.15 },
   { ...other('find.legend', '🔮', 'rare', { kind: 'run', id: 'legend' }, 'dark'), odds: 0.15 },
 ];
+/** Every object in the game, in collection order: one per rarity, hashtag, filter and category */
+export const OBJECTS: ObjectDef[] = ROSTER.map((o) => ({ ...o, name: OBJECT_NAMES[o.id] }));
 /** The objects the shop's row, a #duet and a plain object pack can give */
 export const LOOSE_OBJECTS: ObjectDef[] = OBJECTS.filter((o) => !o.only);
 
@@ -146,7 +148,7 @@ export const objectOdds = (o: ObjectDef, b: Balance) => b.objects.weight[o.tier]
 
 export const OBJECT_MAP: Record<string, ObjectDef> = Object.fromEntries(OBJECTS.map((o) => [o.id, o]));
 
-/** What the UI calls it: its name, or its alias until it has one */
+/** What the UI calls it: its name */
 export const objectLabel = (o: ObjectDef) => o.name ?? o.id;
 
 const RARITY_LABEL: Record<Exclude<Rarity, 'common'>, string> = { rare: tr('[icon:sparkle] Hyped'), trending: tr('[icon:bolt] Trending'), viral: tr('[icon:flame] Viral') };

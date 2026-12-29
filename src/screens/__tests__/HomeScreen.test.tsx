@@ -4,6 +4,7 @@ import { makeSave } from '../../../test/fixtures';
 import { dragBy } from '../../../test/gestures';
 import { ensureShop } from '../../game/shop';
 import { suggestions } from '../../game/friendShop';
+import { OBJECT_MAP, objectLabel } from '../../game/objects';
 import { useRunStore } from '../../state/runStore';
 import { BOSS_MAP, bossFor } from '../../game/run';
 import { HomeScreen } from '../HomeScreen';
@@ -76,7 +77,7 @@ describe('the shop', () => {
   it("Suggested: object cards; Buy puts it in your bar; tap one of yours: Sell for half", async () => {
     await render(<App />);
     const [o] = save().shop!.objects!;
-    expect(screen.getByTestId(`object-offer-${o.object}`)).toHaveTextContent(new RegExp(o.object.replace('.', '\\.')));
+    expect(screen.getByTestId(`object-offer-${o.object}`)).toHaveTextContent(new RegExp(objectLabel(OBJECT_MAP[o.object])));
     expect(screen.getAllByTestId(/^object-slot-\d$/)).toHaveLength(2);
     await fireEvent.press(screen.getByTestId(`buy-${o.object}`));
     expect(save().objects).toEqual([o.object]);
@@ -86,7 +87,7 @@ describe('the shop', () => {
     // tap it: its name and what it does
     await fireEvent(screen.getByTestId('object-0'), 'accessibilityTap');
     await settle(100); // (it measures where it is)
-    expect(screen.getByTestId(`object-info-${o.object}`)).toHaveTextContent(new RegExp(o.object.replace('.', '\\.')));
+    expect(screen.getByTestId(`object-info-${o.object}`)).toHaveTextContent(new RegExp(objectLabel(OBJECT_MAP[o.object])));
     // drag it down off the bar: sold
     await dragBy(screen.getByTestId('object-0'), 0, 80);
     expect(save().objects).toEqual([]);
@@ -142,7 +143,7 @@ describe('the shop', () => {
       expect(screen.getByTestId('pack-object-0')).not.toBeDisabled();
       await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
       expect(screen.getByTestId('pack-use')).toBeDisabled();
-      expect(screen.getByTestId('pack-use')).toHaveTextContent('make.viral takes 1 post');
+      expect(screen.getByTestId('pack-use')).toHaveTextContent('Viral Energy takes 1 post');
       await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
       expect(screen.queryByTestId('pack-tip')).toBeNull();
       // one post: Use is on

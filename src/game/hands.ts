@@ -19,7 +19,7 @@
  */
 import type { Balance } from './balance';
 import { FILTERS, SEALS } from './deck';
-import { againFriends, FriendDef, friendsOn, HandFacts, handEffect, handPays, isHandFriend, postEffect, buzzEffect, NO_FACTS } from './friends';
+import { againFriends, FriendDef, friendHandle, friendOf, friendsOn, HandFacts, handEffect, handPays, isHandFriend, postEffect, buzzEffect, NO_FACTS } from './friends';
 import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 import { tr } from '../i18n';
 
@@ -279,7 +279,7 @@ function stepSource(s: CardStep, card: string): string {
               : `[tag:${by.part.id}]`
           : by.kind === 'boss'
             ? tr('Boss')
-          : `${by.hit.emoji} @${by.hit.id}`;
+          : `${by.hit.emoji} ${friendHandle(friendOf(by.hit.id))}`;
   return `${card} ${what}`;
 }
 

@@ -23,7 +23,7 @@ it('every pair has one, the same for both; a run without a character has none', 
   expect(Object.keys(ABILITIES)).toHaveLength(16);
   for (const c of PLAYABLE) {
     expect(abilityOf(c.id)).toBeDefined();
-    expect(abilityOf(c.id)).toBe(abilityOf(c.pair));
+    expect(abilityOf(c.id)).toEqual(abilityOf(c.pair));
     expect(runBalance(as(c.id))).toEqual(runBalance(as(c.pair)));
     expect({ ...as(c.id), character: '' }).toEqual({ ...as(c.pair), character: '' });
   }

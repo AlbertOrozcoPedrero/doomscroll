@@ -5,7 +5,7 @@
  * you can look at them, and Start is how to get it.
  */
 import { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INK, OutlinedText } from '../components/AnimeText';
@@ -19,6 +19,7 @@ import { abilityOf } from '../game/abilities';
 import { PremiumButton } from '../components/PremiumButton';
 import { canPlayAs, CHARACTER_MAP, PLAYABLE } from '../game/characters';
 import { usePremium } from '../state/premium';
+import { FONT } from '../components/AnimeText';
 import { tr } from '../i18n';
 
 const COLS = 8;
@@ -87,6 +88,7 @@ export function NewRunScreen({ character, wins, onStart, onBack }: { character: 
           })}
         </View>
         <View style={styles.ability} testID="new-run-ability">
+          <Text style={styles.abilityName}>{abilityOf(id)!.name}</Text>
           <RichText text={abilityOf(id)!.text} size={16} />
         </View>
         {canPlayAs(id, premium) ? <StickerButton label={tr('Start run')} onPress={() => onStart(id)} testID="start-run" /> : <PremiumButton />}
@@ -104,7 +106,8 @@ const styles = StyleSheet.create({
   cell: { borderRadius: 11, overflow: 'hidden', borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', boxShadow: `0px 0px 0px 1.5px ${INK}` },
   star: { position: 'absolute', right: 0, bottom: 0 },
   lock: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(20,10,45,0.5)', alignItems: 'center', justifyContent: 'center' },
-  // (four lines' room, so the screen doesn't jump from one to another)
-  ability: { minHeight: 104, justifyContent: 'center' },
+  // (its name and four lines' room, so the screen doesn't jump from one to another)
+  ability: { minHeight: 126, justifyContent: 'center' },
+  abilityName: { color: S.gold, fontFamily: FONT.black, fontSize: 16, lineHeight: 22 },
   on: { boxShadow: `0px 0px 0px 3px ${S.pink}`, transform: [{ scale: 1.14 }], zIndex: 2 },
 });

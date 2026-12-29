@@ -57,7 +57,7 @@ it('objects: clout they would pay, the kind of hand and the object they mean', (
   expect(text('double.clout', run({ clout: 40 }))).toContain('currently +10)');
   expect(text('cash.friends')).toMatch(/\(up to \+12, currently \+[1-9]\d*\)/);
   expect(text('level.most')).toContain('(currently Triple)');
-  expect(text('copy.last')).toContain('(currently make.viral)');
+  expect(text('copy.last')).toContain('(currently Viral Energy)');
   expect(text('copy.last', run())).toContain('(currently none)');
   expect(OBJECTS.filter((o) => objectNow(o, s)).map((o) => o.id).sort()).toEqual(['cash.friends', 'copy.last', 'double.clout', 'level.most']);
 });

@@ -2,9 +2,8 @@
  * Friends: Balatro's Jokers. They sit in the friends bar (at most balance `friends.slots`) and change what your
  * posts give, always on, in bar order. You have each friend once.
  *
- * Names: every friend has an internal alias that says what it does (`pets.seen.4`: [pets] posts +4 chips;
- * `bw.like.2`: Black & White posts +2 Mult). The alias is the friend's id and, until it gets a real account name
- * (`name`), what the UI shows as `@alias`. Aliases are `what.side.amount`: `seen` works on the hand's chips, `like`
+ * Names: every friend has an account name (names.ts), what the UI shows, and an internal alias that says what it does (`pets.seen.4`: [pets] posts +4 chips;
+ * `bw.like.2`: Black & White posts +2 Mult). The alias is the friend's id. Aliases are `what.side.amount`: `seen` works on the hand's chips, `like`
  * on its Mult (Seen is chips, Like is Mult); a plain number adds, `x` multiplies. When a number is tuned, its
  * alias follows: rename its pictures too, and convert the old alias in storage.ts → renamed().
  *
@@ -30,6 +29,7 @@
  */
 import { Balance, BASE } from './balance';
 import { filterLabel } from './deck';
+import { FRIEND_NAMES } from './names';
 import { Rng, weightedPick } from './rng';
 import { Buzz, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 import { tr } from '../i18n';
@@ -96,9 +96,9 @@ export interface HandFacts {
 export const NO_FACTS: HandFacts = { skips: 0, bad: 0, last: false, thin: 0, layered: 0, clout: 0, clout5: 0, friends: 0, uncommon: 0, used: 0, joined: 0, levels: 0, made: {}, tonight: [], grown: {} };
 
 export interface FriendDef {
-  /** the alias: what it does (`pets.seen.4`), shown as @alias until it has a name */
+  /** the alias: what it does (`pets.seen.4`) */
   id: string;
-  /** its @account name, once it has one */
+  /** its @account name (names.ts) */
   name?: string;
   /** its mark in the scoring's texts (its picture: ItemPic) */
   emoji: string;
@@ -161,8 +161,7 @@ const grower = (emoji: string, rarity: FriendRarity, grows: 'triple' | 'full', a
 /** Works on every hand, with a catch */
 const anyHand = (id: string, emoji: string, rarity: FriendRarity, side: FriendDef['side'], more: Partial<FriendDef>): FriendDef => ({ id, emoji, rarity, target: { kind: 'hand', id: 'any' }, side, ...more });
 
-/** Every friend in the game, in collection order */
-export const FRIENDS: FriendDef[] = [
+const ROSTER: FriendDef[] = [
   // one per category, the same effect
   friend('🐶', 'common', { kind: 'type', id: 'pets' }, 'seen', { add: 4 }),
   friend('💪', 'common', { kind: 'type', id: 'fitness' }, 'seen', { add: 4 }),
@@ -245,12 +244,14 @@ export const FRIENDS: FriendDef[] = [
   rule('🎩', 'legend', 'encore'),
   rule('🧪', 'legend', 'clone'),
 ];
+/** Every friend in the game, in collection order */
+export const FRIENDS: FriendDef[] = ROSTER.map((f) => ({ ...f, name: FRIEND_NAMES[f.id] }));
 /** Works on posts of one category or layer (what a gift can hold, and an object can make more of) */
 export const isLayerFriend = (f: Pick<FriendDef, 'target'>): boolean => f.target.kind === 'type' || f.target.kind === 'filter' || f.target.kind === 'rarity' || f.target.kind === 'seal';
 
 export const FRIEND_MAP: Record<string, FriendDef> = Object.fromEntries(FRIENDS.map((f) => [f.id, f]));
 
-/** What the UI calls it: its @name, or @alias until it has one */
+/** What the UI calls it: its @name */
 export const friendHandle = (f: FriendDef) => `@${f.name ?? friendBase(f.id)}`;
 
 // ——— the same friend twice ———

@@ -19,7 +19,7 @@ export interface UpgradeDef {
 }
 
 export const UPGRADES: UpgradeDef[] = [
-  { id: 'likes', name: tr('Extra Likes'), emoji: '❤️', describe: (l, b) => tr`${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per target` },
+  { id: 'likes', name: tr('Like Glove'), emoji: '❤️', describe: (l, b) => tr`${(b.start.hands + l * b.perLevel.likes) * b.hand.size} likes per target` },
   {
     id: 'coffee',
     name: tr('Late Coffee'),
@@ -28,7 +28,7 @@ export const UPGRADES: UpgradeDef[] = [
   },
   {
     id: 'foresee',
-    name: tr('Foresee'),
+    name: tr('Sneak Peek'),
     emoji: '🗼',
     describe: (l, b) => (b.start.foresee + l === 0 ? tr('No posts foreseen') : b.start.foresee + l * b.perLevel.foresee === 1 ? tr('Foresee the next 1 post') : tr`Foresee the next ${b.start.foresee + l * b.perLevel.foresee} posts`),
     maxLevel: (b) => b.foresee.maxLevel,

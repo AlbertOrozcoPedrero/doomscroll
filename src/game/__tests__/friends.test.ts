@@ -36,10 +36,9 @@ describe('the roster', () => {
     expect(OBJECTS.filter((o) => o.id.startsWith('make.') && !OBJECT_ART[o.id])).toEqual([]);
   });
 
-  it('shows as @alias until it has a name; its text says what it does', () => {
+  it('shows as its @name; its text says what it does', () => {
     const f = FRIEND_MAP['pets.seen.4'];
-    expect(friendHandle(f)).toBe('@pets.seen.4');
-    expect(friendHandle({ ...f, name: 'doglover' })).toBe('@doglover');
+    expect(friendHandle(f)).toBe('@walkies.wes');
     expect(friendText(f)).toBe('[type:pets] posts: +4 Dopamine');
     expect(friendText(FRIEND_MAP['viral.like.12'])).toBe('[icon:flame] Viral posts: +12 Rush');
     expect(friendText(FRIEND_MAP['duet.seen.30'])).toBe('[tag:duet] posts: +30 Dopamine');
@@ -48,7 +47,7 @@ describe('the roster', () => {
   it('the Collection lists every friend in its own tab', () => {
     const tab = collectionEntries().filter((e) => e.tab === 'friends');
     expect(tab).toHaveLength(FRIENDS.length);
-    expect(tab[0].name).toBe('@pets.seen.4');
+    expect(tab[0].name).toBe('@walkies.wes');
   });
 });
 

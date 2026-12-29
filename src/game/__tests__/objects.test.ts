@@ -112,7 +112,7 @@ describe('using an object on the post on screen', () => {
   it('logs what it did', () => {
     const { ctx, n } = playTo(makeSave(), 1, usable('make.duet'));
     const used = applyObject(ctx, n, 'make.duet');
-    expect(used.eventLog.at(-1)!.source).toContain('make.duet');
+    expect(used.eventLog.at(-1)!.source).toContain('Split Buds');
   });
 
   it('a category object counts it as a post of its new category tonight', () => {

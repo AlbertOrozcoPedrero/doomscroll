@@ -81,9 +81,9 @@ describe('how many posts an object takes (balance objects.maxPosts)', () => {
     const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral']);
     const three = ids(s, 3);
     expect(applyPackWhy(s, 0, three)).toBeNull();
-    expect(applyPackWhy(s, 1, three)).toBe('make.sparkle takes up to 2');
+    expect(applyPackWhy(s, 1, three)).toBe('Glitter Bomb takes up to 2');
     expect(applyPackWhy(s, 1, three.slice(0, 2))).toBeNull();
-    expect(applyPackWhy(s, 2, three.slice(0, 2))).toBe('make.viral takes 1 post');
+    expect(applyPackWhy(s, 2, three.slice(0, 2))).toBe('Viral Energy takes 1 post');
     expect(applyPackWhy(s, 2, [])).toBe('Pick a post');
     expect(applyPackWhy(s, 2, ['nope'])).toBe('Not in this pack');
   });
@@ -157,7 +157,7 @@ describe('using a pack', () => {
   it('make.delete takes 1 post out of your feed', () => {
     const s = opened('1of3', ['make.delete', 'make.sparkle', 'make.viral']);
     const [one] = ids(s, 1);
-    expect(applyPackWhy(s, 0, ids(s, 2))).toBe('make.delete takes 1 post');
+    expect(applyPackWhy(s, 0, ids(s, 2))).toBe('Unpost Shredder takes 1 post');
     const next = applyPack(s, 0, [one]);
     expect(next.deck).toHaveLength(deck.length - 1);
     expect(next.deck!.some((c) => c.id === one)).toBe(false);
@@ -167,7 +167,7 @@ describe('using a pack', () => {
   it('one of your own objects works on the pack\'s posts too: same limits; it leaves your bar, the pack\'s picks stay', () => {
     const s = opened('1of3', ['make.food', 'make.sparkle', 'make.viral'], { objects: ['make.duet', 'make.sparkle'] });
     const [a, b, c] = ids(s, 3);
-    expect(applyOwnedWhy(s, 1, [a, b, c])).toBe('make.sparkle takes up to 2');
+    expect(applyOwnedWhy(s, 1, [a, b, c])).toBe('Glitter Bomb takes up to 2');
     expect(applyOwnedWhy(s, 0, [])).toBe('Pick a post');
     expect(applyOwnedWhy(s, 5, [a])).toBe('Pick an object');
     const next = applyOwned(s, 1, [a, b]);

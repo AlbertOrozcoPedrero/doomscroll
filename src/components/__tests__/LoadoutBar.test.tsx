@@ -14,7 +14,7 @@ it('friends, then objects, in one line: then each group\'s dashed empty slots', 
   await render(<LoadoutBar friends={['viral.like.12', 'pets.seen.4', 'gone.seen.1']} objects={['make.viral', 'make.gone']} />);
   expect(MAX_FRIENDS).toBe(6);
   expect(screen.getByTestId('item-pic-viral.like.12')).toBeTruthy();
-  expect(screen.getByLabelText('@pets.seen.4')).toBeTruthy();
+  expect(screen.getByLabelText('@walkies.wes')).toBeTruthy();
   expect(screen.queryByTestId('friend-gone.seen.1')).toBeNull();
   expect(screen.getAllByTestId(/^friend-slot-\d$/)).toHaveLength(4);
   expect(screen.getByTestId('item-pic-make.viral')).toBeTruthy();
@@ -25,7 +25,7 @@ it('tap one: its name and what it does, with its rarity; tap again, or wait, to 
   await render(<LoadoutBar friends={['pets.seen.4', 'viral.like.12']} objects={['make.viral']} />);
   await fireEvent(screen.getByTestId('friend-pets.seen.4'), 'accessibilityTap');
   await measured();
-  expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/@pets\.seen\.4/);
+  expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/@walkies\.wes/);
   expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/\+4/);
   // its rarity: in the tooltip and as its border
   expect(screen.getByTestId('friend-info-pets.seen.4')).toHaveTextContent(/Common/);
