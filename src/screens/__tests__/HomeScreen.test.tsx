@@ -22,7 +22,7 @@ const settle = (ms = 4000) =>
 
 describe('the shop', () => {
   beforeEach(() => {
-    const s = ensureShop(makeSave({ day: 2, clout: 20, friends: ['pets.seen.4'], history: ['played'] }));
+    const s = ensureShop(makeSave({ day: 2, clout: 20, friends: ['pets.seen.4'] }));
     // (one friend and one object suggested, so every step below runs)
     const shop = { ...s.shop!, friends: [{ id: 'fr2-0-0', friend: 'food.seen.4', sold: false }], objects: [{ id: 'ob2-0-1', object: 'make.viral', sold: false }] };
     useRunStore.setState({ save: { ...s, shop }, screen: { name: 'home' } });

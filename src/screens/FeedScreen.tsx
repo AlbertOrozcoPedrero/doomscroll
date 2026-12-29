@@ -143,7 +143,7 @@ export function FeedScreen({ at, save }: { at: FeedAt; save: SaveData }) {
                 onExit={() => run().toMenu()}
               />
             ) : a.name === 'round' ? (
-              <RoundScreen save={p.save} onPlay={() => run().playNight(false)} onSkip={() => run().skipNight()} />
+              <RoundScreen save={p.save} onPlay={() => run().playNight(false)} />
             ) : a.name === 'payout' ? (
               <PayoutScreen save={p.save} result={a.result} onNext={() => run().toHome()} />
             ) : (

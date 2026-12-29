@@ -35,7 +35,7 @@ interface Mini {
   /** its best hand each night, × the night's target */
   top: number[];
   log: [number, string, string, number][]; packs: string[][];
-  seed: number; won: boolean; survived: number; m: (number | null)[]; friends: string[]; layers: Record<string, number>; bought: string[]; shown: string[]; sold: string[]; clout: number[]; kinds: Record<string, number>; posts: number; skipped: number; putBack: number; boss: Record<string, [number, number]>; diedOn: number | null }
+  seed: number; won: boolean; survived: number; m: number[]; friends: string[]; layers: Record<string, number>; bought: string[]; shown: string[]; sold: string[]; clout: number[]; kinds: Record<string, number>; posts: number; skipped: number; putBack: number; boss: Record<string, [number, number]>; diedOn: number | null }
 
 /** Combos to start a run with: how far does each go? */
 const COMBOS: Record<string, NonNullable<SimParams['give']>> = {
@@ -88,7 +88,7 @@ async function tweak(t: Tweaks) {
 }
 
 function mini(r: RunRecord): Mini {
-  const played = r.nights.filter((n) => !n.skipped);
+  const played = r.nights;
   const kinds: Record<string, number> = {};
   const boss: Mini['boss'] = {};
   for (const n of played) {
@@ -99,7 +99,7 @@ function mini(r: RunRecord): Mini {
   const sum = (f: (p: NonNullable<RunRecord['nights'][number]['play']>) => number) => played.reduce((a, n) => a + (n.play ? f(n.play) : 0), 0) / Math.max(1, played.length);
   return {
     seed: r.seed, won: r.won, survived: r.survived, diedOn: r.diedOn,
-    m: r.nights.map((n) => (n.skipped ? null : Math.round(n.margin * 100) / 100)),
+    m: r.nights.map((n) => Math.round(n.margin * 100) / 100),
     friends: r.final.friends, layers: r.final.layers, bought: buys.map((d) => `${d.kind}:${d.key}`), sold: r.decisions.filter((d) => d.t === 'shop.sell').map((d) => d.key),
     shown: [...new Set(r.decisions.flatMap((d) => (d.t.startsWith('shop.') ? (d.options ?? []).filter((o) => /^(friend|object):/.test(o)).map((o) => `${d.day}|${o}`) : [])))].map((x) => x.split('|')[1]),
     top: r.nights.map((n) => (n.target ? Math.round(((n.play?.biggest ?? 0) / n.target) * 100) / 100 : 0)),

@@ -1,6 +1,6 @@
 // The core loop, once, on a fresh install: menu → settings (Test mode: free shop) → new run → the feed (like, swipe,
 // look around, options) → like and scroll until the target is beaten → what it paid is the next post, then the shop, and
-// can't be scrolled past → Continue → the round's three targets (skip one) → the next posts.
+// can't be scrolled past → Continue → the round's three targets → the next posts.
 const { phone, cleanEnd, sel, finger } = require('../lib');
 
 module.exports = {
@@ -118,9 +118,6 @@ module.exports = {
     await page.waitForTimeout(400);
     check('only its button goes on', await p.has('round-screen'));
     spots.push(await spot('balance'));
-    await p.tap('skip-night');
-    await p.waitFor('round-stamp-2');
-    check('Skip: on to the boss, which can\'t be skipped', !(await p.has('skip-night')) && JSON.parse(await p.stored()).day === 3);
     await p.tap('play-night');
     await p.gone('round-screen');
     await p.gone('page-leaving');

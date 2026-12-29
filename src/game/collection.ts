@@ -138,7 +138,7 @@ export function collectionEntries(b: Balance = BASE, wins: Record<string, number
     const description = u.describe(1, b);
     out.push({ id: u.id, tab: 'upgrades', name: u.name, description, group: 'account', types: [], values: valuesIn(description), look: { kind: 'upgrade', id: u.id } });
   }
-  // category upgrades are off for now (no offers or skip rewards): not listed
+  // category upgrades are off for now (no offers): not listed
   for (const t of b.shop.offerKindWeights.category > 0 ? TYPES.filter((x) => SUITS.includes(x.id)) : []) {
     out.push({ id: `${t.id}:see`, tab: 'upgrades', name: tr`${t.label} Seen`, description: tr`[see] [type:${t.id}] [+${b.categoryPerk.seenPerLevel}] per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['see'], look: { kind: 'type', id: t.id } });
     out.push({ id: `${t.id}:like`, tab: 'upgrades', name: tr`${t.label} Like`, description: tr`[like] [type:${t.id}] [+${b.categoryPerk.likePerLevel}] Mult per level (max ${b.categoryPerk.maxLevel})`, group: 'category', types: [t.id], values: ['like'], look: { kind: 'type', id: t.id } });

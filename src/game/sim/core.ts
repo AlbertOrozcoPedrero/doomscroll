@@ -3,7 +3,7 @@
  *
  * Plays whole runs (nights + mornings) with a Policy (a bot) making every decision a player makes:
  * per post (like / play), free packs and prizes,
- * the morning shop (friends, objects, packs, the voucher, new sets) and skipping nights.
+ * the morning shop (friends, objects, packs, the voucher, new sets).
  *
  * Every decision is logged as a `Decision` with the same shape real-player telemetry will use later
  * (see docs/ROADMAP.md "Telemetry"), so bots and humans can be compared on the same reports.
@@ -27,7 +27,7 @@ import { newSave, startAs } from '../economy';
 import { SUITS } from '../deck';
 import { rngFor, Rng } from '../rng';
 import { HandId, scorePot } from '../hands';
-import { bossFor, isBossNight, roundOf, skipNight, skipRewardFor, totalNights } from '../run';
+import { bossFor, roundOf, totalNights } from '../run';
 import {
   applyChoice,
   buyVoucher,
@@ -48,7 +48,6 @@ import { Buzz, NightState, SaveData, UpgradeId } from '../types';
 export const COMPONENTS = [
   'vouchers',
   'minigames',
-  'skips',
   'likes',
   'friends',
   'objects',
@@ -57,7 +56,6 @@ export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
   vouchers: 'Vouchers (account)',
   minigames: 'Playable ads',
-  skips: 'Skipping nights',
   likes: 'Likes',
   friends: 'Friends',
   objects: "Objects & object packs (Amazin' offer)",
@@ -84,7 +82,6 @@ export const DEFAULT_PARAMS: SimParams = { minigameWin: 0.6, off: [] };
 export type DecisionType =
   | 'shop.voucher'
   | 'prize.pick'
-  | 'night.skip'
   | 'night.play'
   | 'minigame'
   | 'shop.friend'
@@ -154,8 +151,6 @@ export interface Policy {
   pickCards(save: SaveData, choices: Choice[], picks: number, env: Env): CardPick[];
   /** Next thing to buy in the morning (null = done) */
   shop(save: SaveData, options: ShopOption[], env: Env): ShopOption | null;
-  /** Skip tonight (never a boss)? */
-  skip?(save: SaveData, env: Env): boolean;
   /** Use one of your objects on the post on screen now? (its index in save.objects, or null) */
   useObject?(ctx: Ctx, n: NightState, env: Env, save: SaveData): number | null;
   /** An object pack is open (save.objectPack): use it and return the save (core closes it after) */
@@ -169,7 +164,6 @@ export interface NightRecord {
   day: number;
   round: number;
   boss: string | null;
-  skipped: boolean;
   target: number;
   total: number;
   /** total / target */
@@ -184,7 +178,7 @@ export interface NightRecord {
   bank: number;
   /** how many category / feed / account levels the save has */
   levels: number;
-  /** pot play (played nights only) */
+  /** pot play */
   play?: NightPlay;
 }
 
@@ -214,7 +208,7 @@ export interface RunRecord {
   policy: string;
   params: SimParams;
   won: boolean;
-  /** nights survived (passed or skipped) */
+  /** nights survived */
   survived: number;
   /** the night lost (null = won) */
   diedOn: number | null;
@@ -430,13 +424,6 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
     env.nightsLeft = total - save.day + 1;
     const day = save.day;
     const base = { day, round: roundOf(day), boss: bossFor(save, day) };
-    if (!isBossNight(day) && !env.off.has('skips') && policy.skip?.(save, env)) {
-      const r = skipRewardFor(save);
-      save = skipNight(save);
-      decisions.push({ t: 'night.skip', day, key: r.kind });
-      nights.push({ ...base, skipped: true, target: 0, total: 0, margin: 0, passed: true, reason: 'skipped', posts: 0, liked: 0, bank: save.clout, levels: levelsOf(save) });
-      continue;
-    }
     const played = playNight(save, policy, env, decisions);
     save = played.save;
     const r = finishNight(ctxFromSave(save), played.night);
@@ -444,7 +431,6 @@ export function simulateRun(seed: number, policy: Policy, params: Partial<SimPar
     decisions.push({ t: 'night.play', day, key: r.passed ? 'passed' : 'failed' });
     nights.push({
       ...base,
-      skipped: false,
       target: r.target,
       total: r.total,
       margin: r.target ? r.total / r.target : 0,

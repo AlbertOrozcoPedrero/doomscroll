@@ -11,7 +11,6 @@ import {
   buyVoucher } from '../game/shop';
 import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '../game/friendShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
-import { skipNight } from '../game/run';
 import { canPlayAs, characterOf } from '../game/characters';
 import { NightResult, SaveData } from '../game/types';
 import { TRYING } from '../trying';
@@ -49,8 +48,6 @@ export interface RunState {
   /** Start a new run (as the last character when not given). One that needs Premium, without it: back to the menu */
   newRun(character?: string): void;
   abandon(): void;
-  /** Skip tonight for its reward: no posts, no shop */
-  skipNight(): void;
   /** The night is over: bank it and go to what it paid, then the shop (or the summary when the run is over) */
   bankNight(result: NightResult): void;
 
@@ -86,8 +83,7 @@ export const useRunStore = create<RunState>()((set, get) => {
       // (Test mode is only for us: a player's save can't have it on)
       const loaded = kept.test && !TRYING ? { ...kept, test: undefined } : kept;
       const s = loaded.runOver || loaded.runWon ? newRun(loaded) : loaded;
-      const skippedLast = s.history[s.history.length - 1] === 'skipped';
-      set({ save: skippedLast ? s : ensureShop(s), screen: { name: 'menu' } });
+      set({ save: ensureShop(s), screen: { name: 'menu' } });
     },
     apply: edit,
 
@@ -100,8 +96,6 @@ export const useRunStore = create<RunState>()((set, get) => {
       if (!s) return;
       // The very first night (and every new run) starts straight away: no shop before you've played.
       if (!s.firstNightDone || s.day === 1) set({ screen: { name: 'night', key: Date.now() } });
-      // After a skip there's no shop: back to the round.
-      else if (s.history[s.history.length - 1] === 'skipped') set({ screen: { name: 'round' } });
       else set({ screen: { name: 'home' } });
     },
     toMenu: () => set({ screen: { name: 'menu' } }),
@@ -115,7 +109,6 @@ export const useRunStore = create<RunState>()((set, get) => {
       set({ save: ensureShop(newRun(character ? { ...s, character } : s)), screen: { name: 'night', key: Date.now() } });
     },
     abandon: () => edit((s) => newRun(s)),
-    skipNight: () => edit((s) => skipNight(s)),
     bankNight: (result) => {
       const cur = get().save;
       if (!cur) return;

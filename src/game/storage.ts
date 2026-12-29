@@ -34,8 +34,8 @@ export const SAVE_VERSION = 8;
 export function migrateSave(raw: Partial<SaveData>): SaveData {
   const base = newSave();
   if ((raw as { version?: number }).version === SAVE_VERSION) {
-    // (the other places, their events and the difficulties are gone: an old save's are left out; Test was a difficulty)
-    const { location: _place, practiceEvent: _practice, difficulty, ...kept } = raw as Partial<SaveData> & { location?: unknown; practiceEvent?: unknown; difficulty?: unknown };
+    // (the other places, their events, the difficulties and skipping a target are gone: an old save's are left out; Test was a difficulty)
+    const { location: _place, practiceEvent: _practice, history: _history, nextNightBuffs: _buffs, difficulty, ...kept } = raw as Partial<SaveData> & { location?: unknown; practiceEvent?: unknown; history?: unknown; nextNightBuffs?: unknown; difficulty?: unknown };
     const s: SaveData = { ...base, ...kept, ...(difficulty === 'test' ? { test: true } : {}), character: isPlayable(raw.character) ? raw.character : undefined, feed: isFeed(raw.feed) ? raw.feed : undefined, upgrades: { ...base.upgrades, ...raw.upgrades }, stats: { ...base.stats, ...raw.stats }, meta: { ...base.meta, ...raw.meta }, version: SAVE_VERSION };
     return withoutUnknownCards(s);
   }
@@ -112,8 +112,6 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     ...(raw.lastPayout ? { lastPayout: payoutNow(raw.lastPayout) } : {}),
     ...(raw.grown ? { grown: grownNow(raw.grown) } : {}),
     ...(raw.buzz ? { buzz: Object.fromEntries(Object.entries(raw.buzz).map(([id, x]) => [renamed(id), x])) } : {}),
-    // (…and so do the gifts waiting for your next target)
-    ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.filter((x) => !('friend' in x)) } : {}),
     objectPack: raw.objectPack && { ...raw.objectPack, objects: raw.objectPack.kind === 'posts' ? raw.objectPack.objects : raw.objectPack.objects.map(renamed), ...(raw.objectPack.buzz ? { buzz: Object.fromEntries(Object.entries(raw.objectPack.buzz).map(([id, x]) => [renamed(id), x])) } : {}) },
     shop,
   };

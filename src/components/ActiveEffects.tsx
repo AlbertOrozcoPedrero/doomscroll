@@ -23,7 +23,7 @@ export interface ActiveEffect {
 }
 
 /**
- * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only) and skip buffs. Run = levels earned tonight.
+ * What's active, by how long it lasts. Tonight = tonight's boss (boss nights only) and buffs. Run = levels earned tonight.
  */
 export function activeEffects(night: NightState): { tonight: ActiveEffect[]; run: ActiveEffect[]; log: ActiveEffect[] } {
   const tonight: ActiveEffect[] = [];
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
 
 /**
  * Beside your hand, as tall as its places, each with a tooltip: tonight's boss on the left (boss nights only), what's on all
- * night (a skip's bonus and other buffs, levels earned tonight) on the right, with how many there are. `width`: the screen's.
+ * night (buffs, levels earned tonight) on the right, with how many there are. `width`: the screen's.
  */
 export function ActiveTile({ night, width, places }: { night: NightState; width: number; /** places in your hand */ places: number }) {
   const { run } = activeEffects(night);

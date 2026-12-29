@@ -711,7 +711,7 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     ended: null,
     target: nightTarget(save, save.day),
     playableSlots: [],
-    buffs: [...save.nextNightBuffs],
+    buffs: [],
     boss: ctx.boss,
     ...(ctx.b.tonight?.banned ? { banned: ctx.b.tonight.banned } : {}),
     typeLiked: {},
@@ -725,10 +725,6 @@ export function startNight(save: SaveData, seed = nightSeed(save.seed, save.day)
     art: planNightArt(seed),
     ...(save.feed ? { feed: save.feed } : {}),
   };
-  // Buffs carried over from a skip reward.
-  for (const bf of save.nextNightBuffs) {
-    if (bf.likes) base.handsLeft += bf.likes;
-  }
   // Playable ads: their own slots (none while the minigames are switched off)
   if (b.playables.on) {
     const r = rngFor(seed, 'playables');
@@ -987,10 +983,8 @@ export function applyResult(run: SaveData, r: NightResult): SaveData {
     firstNightDone: true,
     runOver: !r.passed,
     runWon: won,
-    history: [...save.history, 'played'],
     ...rollWeekMemory(save, save.day + 1, r.typeSeen, r.typeLiked),
     runCounts: addRunCounts(save.runCounts, r),
-    nextNightBuffs: [],
     // category levels earned tonight (events)
     ...(() => {
       const { catSeen, catLike } = applyRunDelta(save, r.runDelta, b);

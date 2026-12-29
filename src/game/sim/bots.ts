@@ -21,7 +21,7 @@ import { copyCard, friendsWorth, mostMade, packUse, runUseWhy } from '../objectU
 import { runBalance } from '../runBalance';
 import { applyPack, applyPackWhy, maxPosts, OBJECT_PACK_KINDS, objectPackCost, PACK_SIZES, packPosts, packPool, packSize, picksLeft, rollObjectPack } from '../objectPack';
 import { hash, pick, rngFor, weightedPick } from '../rng';
-import { bossFor, NIGHTS_PER_ROUND, skipRewardFor } from '../run';
+import { bossFor, NIGHTS_PER_ROUND } from '../run';
 import { applyChoice, buyVoucher, Choice } from '../shop';
 import { DeckCard, NightState, ObjectPackKind, ObjectPackSize, Post, SaveData, TypeId } from '../types';
 import { CardPick, Env, levelsOf, Policy, ShopOption } from './core';
@@ -654,7 +654,6 @@ interface BotOpts {
   keep?: string[];
   /** the things it ever buys (default: anything) */
   buys?: (x: ShopOption) => boolean;
-  skip?: boolean;
 }
 
 const randomShop = (opts: ShopOption[], env: Env, p: number) => {
@@ -696,15 +695,6 @@ export function makeBot(id: string, label: string, o: BotOpts): Policy {
         },
     shop: (save, opts, env) => (o.shops === 'random' ? randomShop(opts, env, 0.7) : o.shops === 'reader' ? readerShop(save, opts, env) : smartShop(save, opts, env, o)),
     objectPack: (save, env) => (o.shops === 'random' ? randomPack(save, env) : o.shops === 'reader' ? readerPack(save, env) : usePack(save, env, o.theme).save),
-    skip: o.skip
-      ? (save, env) => {
-          const r = skipRewardFor(save);
-          const b = runBalance(save);
-          const target = (b.target.base + b.target.perNight * (save.day - 1)) * b.target.mult;
-          // a night that looks lost: skipping can't lose
-          return usual(save, env).score < target * 0.9 || (r.kind === 'clout' && r.amount > b.clout.perNight.normal);
-        }
-      : undefined,
   };
 }
 
@@ -721,7 +711,7 @@ const EXPERT: Skill = { kind: 'expert', tries: 16 };
 export const randomBot: Policy = {
   id: 'random',
   label: 'Random',
-  about: 'Likes each post with a 50% chance, saves 10%, puts a save back on 10% of posts. Uses an object on 15% of posts. In the shop, 70% chance each step to buy a random thing it can afford. Skips 10% of nights.',
+  about: 'Likes each post with a 50% chance, saves 10%, puts a save back on 10% of posts. Uses an object on 15% of posts. In the shop, 70% chance each step to buy a random thing it can afford.',
   onPost(ctx, n, env) {
     if (env.off.has('likes')) return n;
     if (n.saved?.length && env.rng() < 0.1) n = putBack(ctx, n, 0);
@@ -734,7 +724,6 @@ export const randomBot: Policy = {
   pickCards: (_save, choices, picks, env) => randomCards(choices, picks, env),
   shop: (_s, opts, env) => randomShop(opts, env, 0.7),
   objectPack: randomPack,
-  skip: (_s, env) => env.rng() < 0.1,
 };
 
 /** Playing skill, all with the same good shopping (but Random and Casual) */
@@ -755,7 +744,6 @@ export const plannerBot = makeBot('planner', 'Planner', {
 });
 export const saverBot = makeBot('saver', 'Expert, saves clout', { about: 'The expert, but it minds its interest: buys only good deals and keeps clout in the bank.', skill: EXPERT, saver: true });
 
-export const skipperBot = makeBot('skipper', 'Skipper', { about: "The expert, skipping nights that look lost and every night whose skip pays more clout than playing.", skill: EXPERT, skip: true });
 
 /** People: they read cards instead of doing sums, and slip now and then */
 export const PEOPLE_BOTS: Policy[] = [
@@ -832,7 +820,7 @@ export const THEME_BOTS: Policy[] = [
   themed('duet', '#duet', { kind: 'seal', id: 'duet' }),
 ];
 /** How to play */
-export const SKILL_BOTS: Policy[] = [randomBot, casualBot, carefulBot, pairsBot, pusherBot, plannerBot, saverBot, skipperBot];
+export const SKILL_BOTS: Policy[] = [randomBot, casualBot, carefulBot, pairsBot, pusherBot, plannerBot, saverBot];
 
 export const BOTS: Policy[] = [...SKILL_BOTS, ...THEME_BOTS];
 export const BOT_MAP = Object.fromEntries([...BOTS, ...PEOPLE_BOTS, ...HABIT_BOTS, ...PLAN_BOTS, ...BREAK_BOTS, keepBot].map((b) => [b.id, b])) as Record<string, Policy>;

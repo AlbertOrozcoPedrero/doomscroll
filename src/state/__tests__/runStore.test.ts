@@ -20,7 +20,7 @@ describe('loading and navigation', () => {
     reset(makeSave({ day: 1, firstNightDone: false }));
     run().resume();
     expect(run().screen.name).toBe('night');
-    reset(ensureShop(makeSave({ day: 3, history: ['played', 'played'] })));
+    reset(ensureShop(makeSave({ day: 3 })));
     run().resume();
     expect(run().screen.name).toBe('home');
   });

@@ -33,8 +33,7 @@ export interface NightPoint {
   day: number;
   /** share of runs still alive at the start of the night */
   alive: number;
-  /** of those, share that skipped it / lost it */
-  skipped: number;
+  /** of those, share that lost it */
   lost: number;
   /** total / target of the nights played */
   p10: number;
@@ -57,7 +56,6 @@ export interface Summary {
   /** boss id → { played, lost } */
   bosses: Record<string, { name: string; played: number; lost: number }>;
   curve: NightPoint[];
-  skipRate: number;
   buys: Record<string, number>;
   final: { levels: number };
   /** the hands, per played night (means) */
@@ -92,7 +90,7 @@ export function summarize(runs: RunRecord[]): Summary {
       deathsByDay[r.diedOn] = (deathsByDay[r.diedOn] ?? 0) + 1;
     }
     for (const x of r.nights)
-      if (x.boss && !x.skipped) {
+      if (x.boss) {
         const b = (bosses[x.boss] ??= { name: BOSS_MAP[x.boss as keyof typeof BOSS_MAP]?.name ?? x.boss, played: 0, lost: 0 });
         b.played++;
         if (!x.passed) b.lost++;
@@ -103,15 +101,13 @@ export function summarize(runs: RunRecord[]): Summary {
   for (let day = 1; day <= maxDay; day++) {
     const at = runs.map((r) => r.nights.find((x) => x.day === day)).filter(Boolean) as RunRecord['nights'];
     if (!at.length) break;
-    const played = at.filter((x) => !x.skipped);
     curve.push({
       day,
       alive: r3(at.length / n),
-      skipped: r3(at.filter((x) => x.skipped).length / at.length),
-      lost: r3(played.filter((x) => !x.passed).length / Math.max(1, at.length)),
-      p10: r2(q(played.map((x) => x.margin), 0.1)),
-      p50: r2(q(played.map((x) => x.margin), 0.5)),
-      p90: r2(q(played.map((x) => x.margin), 0.9)),
+      lost: r3(at.filter((x) => !x.passed).length / Math.max(1, at.length)),
+      p10: r2(q(at.map((x) => x.margin), 0.1)),
+      p50: r2(q(at.map((x) => x.margin), 0.5)),
+      p90: r2(q(at.map((x) => x.margin), 0.9)),
       bank: Math.round(mean(at.map((x) => x.bank))),
       boss: at[0].boss,
     });
@@ -128,10 +124,9 @@ export function summarize(runs: RunRecord[]): Summary {
     deathsByDay,
     bosses,
     curve,
-    skipRate: r3(nights.filter((x) => x.skipped).length / Math.max(1, nights.length)),
     buys,
     final: { levels: r2(mean(runs.map((r) => r.final.levels))) },
-    play: playOf(nights.filter((x) => !x.skipped && x.play)),
+    play: playOf(nights.filter((x) => x.play)),
   };
 }
 
@@ -210,7 +205,7 @@ export interface LiftRow {
 export function expLift(seeds: number[], bot: string, base: Partial<SimParams> = {}): LiftRow[] {
   const row = (component: LiftRow['component'], runs: RunRecord[], baseSurv: number): LiftRow => {
     const s = summarize(runs);
-    const w1 = runs.flatMap((r) => r.nights.filter((x) => x.day <= 7 && !x.skipped).map((x) => x.margin));
+    const w1 = runs.flatMap((r) => r.nights.filter((x) => x.day <= 7).map((x) => x.margin));
     return { component, label: component === 'baseline' ? 'Everything on' : COMPONENT_LABEL[component], winRate: s.winRate, winCI: s.winCI, survivedMean: s.survivedMean, lift: r2(baseSurv - s.survivedMean), week1Margin: r2(mean(w1)) };
   };
   const baseRuns = runMany(bot, seeds, base);

@@ -67,12 +67,13 @@ describe('save migration', () => {
   });
 
   it('…what they grew too; the Two pair grower is now the Full one, from 0', () => {
-    const s = { ...newSave(3), friends: ['triple.grow.1', 'twopair.grow.2'], grown: { 'triple.grow.1': 5, 'twopair.grow.2': 9 }, nextNightBuffs: [{ friend: 'viral.like.8' }, { source: 'Skip', likes: 1 }] };
+    const s = { ...newSave(3), friends: ['triple.grow.1', 'twopair.grow.2'], grown: { 'triple.grow.1': 5, 'twopair.grow.2': 9 }, history: ['played', 'skipped'], nextNightBuffs: [{ source: 'Skip', likes: 1 }] };
     const m = migrateSave(s as never);
     expect(m.friends).toEqual(['triple.grow.2', 'tripledouble.grow.like.1']);
     expect(m.grown).toEqual({ 'triple.grow.2': 5 });
-    // (a gift from the old gift chat is gone; a skip's bonus stays)
-    expect(m.nextNightBuffs).toEqual([{ source: 'Skip', likes: 1 }]);
+    // (skipping a target is gone, and what it left in a save)
+    expect(m).not.toHaveProperty('history');
+    expect(m).not.toHaveProperty('nextNightBuffs');
     // every name a friend ever had leads to one the game has
     for (const id of ['clout.seen.2', 'twopair.like.2', 'noskips.like.4', 'saved.seen.20', 'rule.saves.1', 'rarity.like.x2', 'duet.like.4', 'goldhour.like.4']) expect(migrateSave({ ...newSave(3), friends: [id] } as never).friends).toHaveLength(1);
   });

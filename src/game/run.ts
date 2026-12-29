@@ -1,15 +1,11 @@
 /**
  * Run structure: rounds of 3 nights (a night is a batch of posts with a target), a shop after each; the third has a boss:
- * scroll, shop, scroll, shop, scroll (boss), shop. A night without a boss can be skipped for a reward (RoundScreen).
+ * scroll, shop, scroll, shop, scroll (boss), shop.
  */
 import { BASE } from './balance';
 import { runBalance } from './runBalance';
 import { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor } from './bosses';
-import { SUITS } from './deck';
-import { buyCategoryPerk, categoryLevel } from './economy';
-import { pick, randInt, rngFor } from './rng';
-import { BossId, BossTier, NightBuff, SaveData, TypeId } from './types';
-import { tr } from '../i18n';
+import { BossId, BossTier, NightBuff, SaveData } from './types';
 
 export { BOSS_MAP, BOSS_TIER_COLOR, BOSSES, bossOrderFor };
 
@@ -34,53 +30,5 @@ export function bossFor(save: Pick<SaveData, 'bossOrder' | 'seed'>, day: number)
   return order[before % order.length];
 }
 
-// ---------- Skip rewards ----------
-export type SkipReward =
-  | { kind: 'clout'; amount: number }
-  | { kind: 'category'; type: TypeId }
-  | { kind: 'buff'; buff: NightBuff };
-
-export function skipRewardFor(save: SaveData, day = save.day): SkipReward {
-  const b = runBalance(save);
-  const rng = rngFor(save.seed, 'skip', day);
-  const w = b.skip.kindWeights;
-  const roll = rng() * (w.clout + w.category + w.buff);
-  const clout = Math.round(b.skip.cloutBase + b.skip.cloutPerRound * (roundOf(day) - 1));
-  if (roll < w.clout) return { kind: 'clout', amount: clout };
-  if (roll < w.clout + w.category) {
-    // only categories that can still level up (all maxed: clout instead)
-    const open = SUITS.filter((t) => categoryLevel(save, t, 'see') < b.categoryPerk.maxLevel);
-    if (open.length) return { kind: 'category', type: pick(rng, open) };
-    return { kind: 'clout', amount: clout };
-  }
-  const buffs: NightBuff[] = [
-    { source: tr('⏭ Skip bonus'), type: pick(rng, SUITS), seenAdd: randInt(rng, b.skip.buffSeenAdd[0], b.skip.buffSeenAdd[1]) },
-    { source: tr('⏭ Skip bonus'), likes: b.skip.buffLikes },
-  ];
-  return { kind: 'buff', buff: pick(rng, buffs) };
-}
-
 /** Short description of a buff, as token text. */
-export function describeBuff(b: NightBuff): string {
-  const parts: string[] = [];
-  if (b.seenAdd && b.type) parts.push(`[see] [type:${b.type}] [+${b.seenAdd}]`);
-  if (b.likes) parts.push(tr`+${b.likes * BASE.hand.size} likes`);
-  return parts.join(', ');
-}
-
-/** Skip tonight: get the reward, no night and no shop. */
-export function skipNight(save: SaveData): SaveData {
-  if (isBossNight(save.day) || save.runOver || save.runWon) return save;
-  const r = skipRewardFor(save);
-  let next: SaveData = { ...save };
-  if (r.kind === 'clout') next = { ...next, clout: next.clout + r.amount };
-  else if (r.kind === 'category') next = { ...buyCategoryPerk({ ...next, clout: next.clout + 1e9 }, r.type, 'see'), clout: next.clout };
-  else next = { ...next, nextNightBuffs: [...next.nextNightBuffs, r.buff] };
-  return {
-    ...next,
-    day: next.day + 1,
-    sleepPct: 0,
-    history: [...next.history, 'skipped'],
-    shop: null,
-  };
-}
+export const describeBuff = (b: NightBuff): string => (b.seenAdd && b.type ? `[see] [type:${b.type}] [+${b.seenAdd}]` : '');

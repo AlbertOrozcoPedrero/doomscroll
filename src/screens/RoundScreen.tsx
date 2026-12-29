@@ -1,26 +1,25 @@
 /**
  * After the shop, before the posts: the round you're in. Its three targets, one under the other in the order you scroll
- * them, the boss last with what it does. The ones behind you are stamped DONE or SKIP; the next one is lit up, with Skip
- * and what it pays (the one after it says what its Skip will pay; a boss can't be skipped). Behind it all, a
- * random picture. Skip gives its reward and stays here, on the next one; Start scrolling goes on to the posts.
+ * them, the boss last with what it does. The ones behind you are stamped DONE; the next one is lit up. Behind it all, a
+ * random picture. Start scrolling goes on to the posts.
  */
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FONT, INK } from '../components/AnimeText';
+import { FONT } from '../components/AnimeText';
 import { BossPic } from '../components/BossPic';
 import { RichText } from '../components/Chips';
 import { CloutSpot, STATUS_PAD, StatusRow, statusTop } from '../components/CloutSpot';
 import { FEED_ICON, FeedSheet } from '../components/DeckCards';
-import { Brain, Clout } from '../components/Icons';
+import { Brain } from '../components/Icons';
 import { Pic } from '../components/Pic';
 import { randomPic } from '../components/randomPic';
 import { S, sticker, StickerButton } from '../components/Sticker';
 import { BOSS_COLOR } from '../components/Tip';
 import { bossText } from '../game/bosses';
 import { ctxFromSave, nightTarget } from '../game/engine';
-import { BOSS_MAP, bossFor, describeBuff, NIGHTS_PER_ROUND, roundOf, SkipReward, skipRewardFor } from '../game/run';
+import { BOSS_MAP, bossFor, NIGHTS_PER_ROUND, roundOf } from '../game/run';
 import { SaveData } from '../game/types';
 import { byLang, tr } from '../i18n';
 
@@ -28,21 +27,9 @@ const ANIMATE = process.env.NODE_ENV !== 'test';
 /** the page scrolls in first, then last night's stamp comes down */
 const STAMP_WAIT = 480;
 
-/** What a skip pays, short: +4 👑, or what you get the next night */
-function SkipPay({ reward }: { reward: SkipReward }) {
-  if (reward.kind === 'clout')
-    return (
-      <View style={styles.pay}>
-        <Text style={styles.payText}>+{reward.amount}</Text>
-        <Clout size={14} />
-      </View>
-    );
-  return <RichText text={reward.kind === 'category' ? `[type:${reward.type}] +1` : describeBuff(reward.buff)} size={12} color={S.gold} center />;
-}
-
-const STAMP = { played: { text: tr('DONE'), color: '#ff3d7f' }, skipped: { text: tr('SKIP'), color: '#4fd1ff' } } as const;
+const DONE = '#ff3d7f';
 /** `wait`: it comes down, after this long; null: it was there */
-function Stamp({ how, wait, testID }: { how: keyof typeof STAMP; wait: number | null; testID: string }) {
+function Stamp({ wait, testID }: { wait: number | null; testID: string }) {
   const v = useRef(new Animated.Value(ANIMATE && wait !== null ? 0 : 1)).current;
   useEffect(() => {
     if (!ANIMATE || wait === null) return;
@@ -50,23 +37,21 @@ function Stamp({ how, wait, testID }: { how: keyof typeof STAMP; wait: number | 
     a.start();
     return () => a.stop();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const { text, color } = STAMP[how];
   return (
-    <Animated.View style={[styles.stamp, { borderColor: color, opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ rotate: '-10deg' }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [3.4, 1] }) }] }]} testID={testID}>
-      <Text style={[styles.stampText, { color }]}>{text}</Text>
+    <Animated.View style={[styles.stamp, { opacity: v.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }), transform: [{ rotate: '-10deg' }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [3.4, 1] }) }] }]} testID={testID}>
+      <Text style={styles.stampText}>{tr('DONE')}</Text>
     </Animated.View>
   );
 }
 
-function Target({ save, day, onSkip, stampWait }: { save: SaveData; day: number; onSkip: () => void; stampWait: number }) {
+function Target({ save, day }: { save: SaveData; day: number }) {
   const now = day === save.day;
-  const rec = day < save.day ? (save.history[day - 1] ?? 'played') : undefined;
+  const done = day < save.day;
   const boss = bossFor(save, day);
   const banned = boss && now ? ctxFromSave(save).b.tonight?.banned : undefined;
-  const reward = boss || rec ? null : skipRewardFor(save, day);
   return (
     <View style={[styles.target, { backgroundColor: boss ? BOSS_COLOR[BOSS_MAP[boss].tier] : S.dark }, now ? styles.now : styles.notNow]} testID={now ? 'round-now' : `round-day-${day}`}>
-      <View style={[styles.line, !!rec && { opacity: 0.45 }]}>
+      <View style={[styles.line, done && { opacity: 0.45 }]}>
         <Brain size={now ? 34 : 24} />
         <Text style={[styles.num, now && styles.numNow]} testID={`round-target-${day}`}>{nightTarget(save, day).toLocaleString(byLang('en-US', 'es-ES'))}</Text>
         <View style={{ flex: 1 }} />
@@ -76,31 +61,17 @@ function Target({ save, day, onSkip, stampWait }: { save: SaveData; day: number;
             <View style={styles.bossPic}><BossPic id={boss} size={now ? 46 : 38} /></View>
           </>
         )}
-        {reward && now && (
-          <StickerButton kind="light" size="s" onPress={onSkip} accessibilityLabel={tr('Skip')} testID="skip-night">
-            <Text style={styles.skipText}>{tr('Skip')}</Text>
-            <View style={styles.payBox} testID="skip-pay"><SkipPay reward={reward} /></View>
-          </StickerButton>
-        )}
-        {reward && !now && (
-          <View style={styles.later} testID={`skip-later-${day}`}>
-            <Text style={styles.laterText}>{tr('Skip')}</Text>
-            <SkipPay reward={reward} />
-          </View>
-        )}
       </View>
       {boss && <RichText text={bossText(boss, banned)} size={13} color="#fff" />}
-      {rec && <Stamp how={rec} wait={day === save.day - 1 ? stampWait : null} testID={`round-stamp-${day}`} />}
+      {done && <Stamp wait={day === save.day - 1 ? STAMP_WAIT : null} testID={`round-stamp-${day}`} />}
     </View>
   );
 }
 
-export function RoundScreen({ save, onPlay, onSkip }: { save: SaveData; onPlay: () => void; onSkip: () => void }) {
+export function RoundScreen({ save, onPlay }: { save: SaveData; onPlay: () => void }) {
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
   const [feedOpen, setFeedOpen] = useState(false);
-  // (the stamp of a night you skip here comes down at once)
-  const [came] = useState(save.day);
   const start = (roundOf(save.day) - 1) * NIGHTS_PER_ROUND + 1;
   return (
     <View style={styles.root} testID="round-screen">
@@ -115,18 +86,8 @@ export function RoundScreen({ save, onPlay, onSkip }: { save: SaveData; onPlay: 
       </View>
 
       <View style={[styles.body, { paddingBottom: insets.bottom + 14 }]}>
-        {/* what the next posts already have (from a skip) */}
-        {save.nextNightBuffs.length > 0 && (
-          <View style={styles.buffs} testID="round-buffs">
-            {save.nextNightBuffs.map((bf, i) => (
-              <View key={i} style={styles.buff}>
-                <RichText text={describeBuff(bf)} size={13} color="#fff" />
-              </View>
-            ))}
-          </View>
-        )}
         {Array.from({ length: NIGHTS_PER_ROUND }, (_, i) => start + i).map((d) => (
-          <Target key={d} save={save} day={d} onSkip={onSkip} stampWait={save.day === came ? STAMP_WAIT : 0} />
+          <Target key={d} save={save} day={d} />
         ))}
         <View style={styles.foot}>
           <StickerButton kind="dark" icon={FEED_ICON} onPress={() => setFeedOpen(true)} accessibilityLabel={tr('Your feed')} testID="round-feed" />
@@ -147,9 +108,6 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: STATUS_PAD, right: STATUS_PAD },
   body: { flex: 1, justifyContent: 'flex-end', gap: 13, paddingHorizontal: 18 },
 
-  buffs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  buff: { backgroundColor: 'rgba(19,11,42,0.8)', borderWidth: 1.5, borderColor: S.gold, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 5 },
-
   target: { ...sticker, borderRadius: 17, paddingHorizontal: 14, justifyContent: 'center', gap: 2 },
   now: { minHeight: 68, paddingVertical: 8 },
   notNow: { minHeight: 48, marginHorizontal: 12, paddingVertical: 5, borderColor: 'rgba(255,255,255,0.55)' },
@@ -159,14 +117,7 @@ const styles = StyleSheet.create({
   bossName: { color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 21, flexShrink: 1 },
   bossPic: { borderRadius: 26, borderWidth: 2.5, borderColor: '#fff' },
 
-  skipText: { color: INK, fontFamily: FONT.black, fontSize: 15 },
-  payBox: { backgroundColor: S.box, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 },
-  pay: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  payText: { color: S.gold, fontFamily: FONT.heavy, fontSize: 14 },
-  later: { flexDirection: 'row', alignItems: 'center', gap: 6, opacity: 0.7 },
-  laterText: { color: '#fff', fontFamily: FONT.heavy, fontSize: 13 },
-
-  stamp: { position: 'absolute', right: 16, borderWidth: 2.5, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: 'rgba(19,11,42,0.88)' },
-  stampText: { fontFamily: FONT.black, fontSize: 17, lineHeight: 23, letterSpacing: 1 },
+  stamp: { position: 'absolute', right: 16, borderWidth: 2.5, borderColor: DONE, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 1, backgroundColor: 'rgba(19,11,42,0.88)' },
+  stampText: { color: DONE, fontFamily: FONT.black, fontSize: 17, lineHeight: 23, letterSpacing: 1 },
   foot: { flexDirection: 'row', gap: 12, marginTop: 3 },
 });

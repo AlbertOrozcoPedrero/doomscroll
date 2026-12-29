@@ -1,6 +1,6 @@
 /**
  * Fuzz / invariant harness: plays whole runs with random (seeded) choices — every night action,
- * the shop (friends, objects, packs, the voucher, new sets), skips — plus synthetic event listeners that fire on every
+ * the shop (friends, objects, packs, the voucher, new sets) — plus synthetic event listeners that fire on every
  * event and return random actions of every kind. After every step the invariants are checked.
  *
  * Used by src/game/__tests__/fuzz.test.ts (a few seeds) and `npm run fuzz` (many seeds).
@@ -22,7 +22,7 @@ import {
 } from '../engine';
 import { Action, ACTION_KINDS, catLevel, CHARGES, EVENT_TYPES, EventHandlers } from '../events';
 import { pick, rngFor, Rng } from '../rng';
-import { isBossNight, skipNight, totalNights } from '../run';
+import { totalNights } from '../run';
 import {
   buyVoucher,
   currentVoucher,
@@ -247,12 +247,6 @@ export function fuzzRun(o: FuzzOpts): FuzzResult {
   let nights = 0;
   const trail: unknown[] = [];
   while (nights < maxNights && !save.runOver && !save.runWon) {
-    if (!isBossNight(save.day) && r() < 0.1) {
-      save = skipNight(save);
-      checkSave(save, `skip ${save.day}`);
-      trail.push(['skip', save.day, save.clout]);
-      continue;
-    }
     const night = playNight(save, r, o, stats);
     const ctx = ctxFromSave(save);
     const res = finishNight(ctx, night);

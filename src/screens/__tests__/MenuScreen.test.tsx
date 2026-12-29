@@ -11,7 +11,7 @@ import { BASE } from '../../game/balance';
 import { MenuWall, TILT_DEG, wallCardAt } from '../../components/MenuWall';
 import WALL from '../../../assets/menu/wall.json';
 
-const menu = () => <MenuScreen save={makeSave({ day: 2, history: ['played'] })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} />;
+const menu = () => <MenuScreen save={makeSave({ day: 2 })} canContinue onContinue={() => {}} onNewRun={() => {}} onAbandon={() => {}} />;
 // let the Reduce Motion lookup (a promise) settle
 const flush = () => act(async () => {});
 

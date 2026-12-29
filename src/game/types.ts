@@ -44,13 +44,12 @@ export interface Step {
   mult?: number;
 }
 
-/** A temporary bonus for one night (from skip rewards or event actions). */
+/** A temporary bonus for one night (from event actions). */
 export interface NightBuff {
   source: string;
   type?: TypeId;
   /** Added to the base Seen value of matching posts */
   seenAdd?: number;
-  likes?: number;
 }
 
 /** Major bosses, then minor (easier) ones */
@@ -58,7 +57,6 @@ export type MajorBossId = 'shadowban' | 'nofilter' | 'ghosted' | 'repost' | 'flo
 export type MinorBossId = 'badsignal' | 'coldstart' | 'adbreak' | 'sorethumb' | 'loweffort';
 export type BossId = MajorBossId | MinorBossId;
 export type BossTier = 'minor' | 'major';
-export type DayRecord = 'played' | 'skipped';
 
 export interface Channel {
   id: string;
@@ -333,12 +331,8 @@ export interface SaveData {
   shop: ShopState | null;
   /** an object pack you opened and haven't finished (objectPack.ts) */
   objectPack?: OpenObjectPack | null;
-  /** Buffs waiting for the next night you play */
-  nextNightBuffs: NightBuff[];
   /** The run's major bosses, in order */
   bossOrder: BossId[];
-  /** What happened on each past night of this run */
-  history: DayRecord[];
   runWon: boolean;
   /** Totals per category since the last boss — used by some bosses */
   weekSeen: Partial<Record<TypeId, number>>;
