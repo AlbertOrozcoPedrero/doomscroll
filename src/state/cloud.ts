@@ -32,6 +32,7 @@ export interface Cloud {
 }
 function openCloud(): Cloud | null {
   if (Platform.OS !== 'ios' || !requireOptionalNativeModule('ExpoCloudSettings')) return null;
+  // (Its plugin is left out of app.json on purpose: it also asks for CloudKit, and Apple refuses the build. ios.entitlements has what this needs)
   const icloud = require('@nauverse/expo-cloud-settings') as typeof import('@nauverse/expo-cloud-settings');
   return {
     read: () => icloud.getString(CLOUD_KEY),

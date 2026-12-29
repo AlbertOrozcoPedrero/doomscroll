@@ -9,7 +9,10 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0b0b12",
     "ios": {
-      "entitlements": { "com.apple.developer.icloud-container-environment": "Production" },
+      "entitlements": {
+        "com.apple.developer.icloud-container-identifiers": [],
+        "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)$(CFBundleIdentifier)"
+      },
       "bundleIdentifier": "com.sillytoast.doomscroll",
       "buildNumber": "1",
       "supportsTablet": false,
@@ -56,7 +59,6 @@
         }
       ],
       "expo-iap",
-      "@nauverse/expo-cloud-settings",
       ["expo-secure-store", { "faceIDPermission": false, "configureAndroidBackup": false }]
     ],
     "extra": {
