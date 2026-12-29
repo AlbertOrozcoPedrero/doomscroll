@@ -75,19 +75,6 @@ export function playFx(e: FxEvent) {
     ...(e.kind === 'get' ? { away: { ...s.away, [placeKey(e.to.kind, e.to.i)]: true } } : {}),
   });
 }
-/** When the object being used has burnt away (at once if there's none): what it changes shows then, not under it */
-export const burntAway = () =>
-  new Promise<void>((done) => {
-    const gone = () => !useFx.getState().list.some((e) => e.kind === 'use');
-    if (gone()) return done();
-    const end = () => {
-      clearTimeout(most);
-      stop();
-      done();
-    };
-    const most = setTimeout(end, 2500);
-    const stop = useFx.subscribe(() => gone() && end());
-  });
 export const endFx = (key: number) => useFx.setState((s) => ({ list: s.list.filter((e) => e.key !== key) }));
 export const setAway = (kind: BarKind, i: number, on: boolean) =>
   useFx.setState((s) => {

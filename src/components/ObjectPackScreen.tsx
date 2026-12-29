@@ -8,7 +8,7 @@
  * anywhere else, it flies back; what stopped it is said under the posts.
  *
  * Tap an object: what it does, under the posts, with a Use button for the posts lit (a screen reader can't drag).
- * With a pick left the pack stays open; a used object leaves the fan. Using one, the object burns first (it's over the posts), then the change plays on each post, one after another: its old look goes
+ * With a pick left the pack stays open; a used object leaves the fan. Using one, the object burns while the change plays on each post, one after another: its old look goes
  * away (RevealLayer, Skia) and shows its new look underneath: a category or a delete burns (a deleted post to
  * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. The pack
  * never closes by itself: with no pick left, a Done button takes the fan's place. Skip always closes it.
@@ -44,7 +44,7 @@ import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
 import type { ViewRef } from './Popover';
 import { TipLines } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
-import { burntAway, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
+import { playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
 import { PACK_OPEN_MS } from './FxLayer';
 import { HandLevel, HandLevelList } from './HandLevels';
 import { C, ShopBar } from './FriendShop';
@@ -268,7 +268,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     const cards = c && (save.deck ?? []).filter((x) => !c.had.has(x.id));
     if (!c || !cards?.length) return;
     copying.current = null;
-    void Promise.all([burntAway(), Promise.race([preloadPics(cards.map((x) => faceArt(x, save.feed))), after(PICS_MS)])]).then(() => setCopies({ from: c.from, cards }));
+    void Promise.race([preloadPics(cards.map((x) => faceArt(x, save.feed))), after(PICS_MS)]).then(() => setCopies({ from: c.from, cards }));
   }, [save]);
 
   // a used object leaves the fan (its index in the pack stays its id)
@@ -376,8 +376,8 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     else if (sel.length < mostPosts(b)) setSel([...sel, id]);
   };
   /**
-   * Make the change (`apply`) with the posts still showing their old looks. Once the object has burnt away and the new looks'
-   * pictures are there, snapshot the old looks and reveal the new ones under them one after another
+   * Make the change (`apply`) with the posts still showing their old looks. As soon as the new looks' pictures
+   * are there (the object is burning meanwhile), snapshot the old looks and reveal the new ones under them one after another
    * (burn, wipe or frame: revealFor). A hashtag: no snapshot, its sticker pops on each post in turn.
    * (No snapshot, as in tests: the change shows at once.)
    */
@@ -404,7 +404,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     // (its new posts are drawn from the next frame on)
     await after(20);
     const fresh = postsNow.current.filter((c) => ids.includes(c.id)).map((c) => faceArt(c, save.feed));
-    await Promise.all([burntAway(), Promise.race([preloadPics(fresh), after(PICS_MS)])]);
+    await Promise.race([preloadPics(fresh), after(PICS_MS)]);
     if (!mode) {
       // a hashtag: it pops on, one post after another
       setAnim(show);
