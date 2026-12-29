@@ -260,8 +260,8 @@ describe('shop stage 1: Friends', () => {
     const posts = pack.posts.filter((id) => save().deck!.find((c) => c.id === id)!.type !== 'ads').slice(0, 3);
     expect(posts).toHaveLength(3);
     for (const id of posts) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
-    expect(screen.getByTestId('pack-use')).toBeDisabled();
-    // an object that takes fewer: Use stays off and says why
+    expect(screen.queryByTestId('pack-use')).toBeNull();
+    // an object that takes fewer: it's off, and Use says why
     const i = 1;
     {
       // 3 posts picked: the ones that take fewer are disabled (make.food, up to 3, isn't)
@@ -269,9 +269,11 @@ describe('shop stage 1: Friends', () => {
       expect(screen.getByTestId('pack-object-2')).toBeDisabled();
       expect(screen.getByTestId('pack-object-0')).not.toBeDisabled();
       await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
-      await settle(100);
+      expect(screen.getByTestId('pack-use')).toBeDisabled();
+      expect(screen.getByTestId('pack-use')).toHaveTextContent('make.viral takes 1 post');
+      await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
       expect(screen.queryByTestId('pack-tip')).toBeNull();
-      // one post: it can be picked, and Use is on
+      // one post: Use is on
       for (const id of posts.slice(1)) await fireEvent.press(screen.getByTestId(`pack-post-${id}`));
       expect(screen.getByTestId(`pack-object-${i}`)).not.toBeDisabled();
       await fireEvent.press(screen.getByTestId(`pack-object-${i}`));
@@ -281,7 +283,7 @@ describe('shop stage 1: Friends', () => {
       await fireEvent.press(screen.getByTestId('pack-use'));
       expect(save().deck!.find((c) => c.id === posts[0])!.rarity).toBe('viral');
     }
-    // nothing left to pick: the pack stays open (it never closes by itself); Done, in Use's place, closes it
+    // nothing left to pick: the pack stays open (it never closes by itself); Done, in the fan's place, closes it
     expect(screen.getByTestId('object-pack')).toBeTruthy();
     expect(screen.queryByTestId('pack-use')).toBeNull();
     await fireEvent.press(screen.getByTestId('pack-done'));

@@ -1,32 +1,32 @@
 /**
  * An open object pack (objectPack.ts), full screen: your bar on top, where it is in the shop, then the packet (how many objects you can still use: 1/3,
- * 1/5, 2/5) with Skip, the pack's objects in a row, the Use area under them, and the posts it drew from your feed.
+ * 1/5, 2/5) with Skip, the posts it drew from your feed, and the pack's objects, a fan of cards at your thumb (picked 2026-12-29).
  *
- * Pick an object and posts in any order. Tap an object: it's picked (the others shrink and dim) and a tooltip says
- * what it does; each object says how many posts it takes ("up to 3"). Picked posts stay as they are and the
- * others shrink a little and dim (no ring, no check mark), as the objects do. Drag an object onto Use to use it on
- * them (PackObject; picking it up picks it): Use lights up only when the object can take the posts picked (engine:
- * applyPackWhy); otherwise it says what's missing. A tap on Use uses the object picked (a screen reader can't drag).
- * With a pick left the pack stays open; a used object leaves the row. Using one, the object burns first (it's over the posts), then the change plays on each post, one after another: its old look goes
+ * The posts an object changes are always picked by tapping them: they light up (with an object picked,
+ * one more than it takes lets the first one go). Then drag the object anywhere onto the posts: the whole area lights up when
+ * it works there. An object that takes no post (a level, clout, a friend, or the whole pack) is just dropped on them. Let go
+ * anywhere else, it flies back; what stopped it is said under the posts.
+ *
+ * Tap an object: what it does, under the posts, with a Use button for the posts lit (a screen reader can't drag).
+ * With a pick left the pack stays open; a used object leaves the fan. Using one, the object burns first (it's over the posts), then the change plays on each post, one after another: its old look goes
  * away (RevealLayer, Skia) and shows its new look underneath: a category or a delete burns (a deleted post to
  * nothing), a filter wipes on diagonally, a rarity draws its frame and tag; a hashtag pops onto the post. The pack
- * never closes by itself: with no pick left, a Done button takes Use's place. Skip always closes it.
+ * never closes by itself: with no pick left, a Done button takes the fan's place. Skip always closes it.
  *
- * Your bar (ShopBar): tap one of your own objects for its tooltip and "Use on this post" / "Use on these N posts"
- * (the same limits), or drag it onto Use: it spends itself, not the pack's picks. Friends and objects can be sold here
- * too (drag onto Sell). An Algorithm pack has no posts: dragging shows only Sell.
+ * Your bar (ShopBar): your own objects go onto the posts the same way (on the ones you tapped), or tap one for its tooltip and "Use on this post" / "Use on these N posts":
+ * it spends itself, not the pack's picks. Friends and objects can be sold here too (drag onto Sell).
  *
- * Some objects take no posts (a level, clout, a friend, or the whole pack): they can be used right away, and the line
- * under the title says what came of it. (A Friend pack has a screen of its own: FriendPackScreen.) An Algorithm pack has no posts: your kinds of hand and their levels are there instead.
+ * An Algorithm pack has no posts: your kinds of hand and their levels are there instead; the ones the object in your hand levels up light up.
+ * (A Friend pack and a Feed pack have a screen of their own: PackStories.)
  *
- * Opening: the objects slide in from the right one after another, then the posts fly up from the bottom in order.
+ * Opening: the posts fly up from the bottom in order, then the fan comes up.
  *
  * The posts look as in the feed: their picture (a plain post or an ad has none: its category's colours and icon),
  * the rarity's frame, the filter on the picture and the hashtag's sticker.
  */
 import { FONT } from './AnimeText';
 import { createRef, RefObject, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { SkImage } from '@shopify/react-native-skia';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,20 +37,18 @@ import { applyOwnedWhy, applyPackWhy, maxPosts, mostPosts, PACK_KINDS, packKind,
 import { needsNoPost, OBJECT_MAP, ObjectDef, objectLabel } from '../game/objects';
 import { withObjectNow } from '../game/currently';
 import { useResult } from '../game/objectUse';
-import { HAND_IDS } from '../game/hands';
+import { HAND_IDS, HandId } from '../game/hands';
 import { RevealLayer, RevealMode, revealFor, snapshot } from './RevealLayer';
-import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
-import { ItemTip } from './Tip';
+import type { ViewRef } from './Popover';
+import { TipLines } from './Tip';
 import { DeckCard, SaveData } from '../game/types';
-import { RARITY } from '../theme';
-import { burntAway, playFx, rectOf, Spot, useFx } from '../state/fx';
+import { burntAway, playFx, Rect, rectOf, Spot, useFx } from '../state/fx';
 import { PACK_OPEN_MS } from './FxLayer';
 import { HandLevel, HandLevelList } from './HandLevels';
-import { C, GRADIENT, ShopBar } from './FriendShop';
+import { C, ShopBar } from './FriendShop';
 import { OBJECT_ART } from './friendArt.generated';
-import { ItemPic, STORE_PIC } from './ItemPic';
-import { ZONE_H, zoneStyles } from './LoadoutBar';
-import { PackObject } from './PackObject';
+import { Finger, NAME_H, PackObject } from './PackObject';
+import { S, sticker, StickerButton } from './Sticker';
 import { PICS } from './postArt.generated';
 import { girlPic } from '../game/characters';
 import { faceArt, PostFace } from './PostFace';
@@ -61,10 +59,17 @@ const PAD = 16;
 const GAP = 8;
 /** between the rows of the screen */
 const ROW_GAP = 14;
-/** a post's height (less on a short phone: `postH`), and everything else on the screen but its objects and posts */
-const POST_H = 150;
-const REST_H = 315;
-const PINK = '#ff3d7f';
+/** your hands, the best one first, and how far apart their rows are (HandLevels) */
+const HAND_LIST = [...HAND_IDS].reverse();
+const LEVEL_ROW = 46;
+/** a post's height at most */
+const POST_H = 160;
+/** what the object picked does, under the posts */
+const INFO_H = 108;
+/** a finger this far outside the posts is still on them */
+const NEAR = 14;
+/** the fan: how far each card leans, and how much lower the outer ones are */
+const LEAN = 7;
 const ANIMATE = process.env.NODE_ENV !== 'test';
 
 /** how long after the one before each post's change starts */
@@ -102,8 +107,8 @@ function PackPost({ card, width, height, on, dim, selectable, empty, faceRef, re
     <Pressable
       onPress={onPress}
       disabled={!selectable}
-      // not picked while others are: smaller and dimmer (the picked ones stay as they are)
-      style={[styles.post, { width, height }, dim && styles.postDim]}
+      // lit: tapped, or the object in your hand is for all of them; dim: it can't take it
+      style={[styles.post, { width, height }, dim && styles.postDim, on && styles.postOn]}
       testID={`pack-post-${card.id}`}
       accessibilityLabel={label}
       accessibilityState={{ selected: on }}
@@ -208,8 +213,6 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
 
   const [picked, setPicked] = useState<number | null>(null);
   const [sel, setSel] = useState<string[]>([]);
-  // the picked object's tooltip: points at its card (null: closed). A tap anywhere else closes it; the object stays picked
-  const [tip, setTip] = useState<Anchor | null>(null);
   const cards = useRef(new Map<number, RefObject<ViewRef | null>>()).current;
   const cardRef = (i: number) => {
     if (!cards.has(i)) cards.set(i, createRef<ViewRef>());
@@ -227,8 +230,11 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     if (!faces.has(id)) faces.set(id, createRef<ViewRef>());
     return faces.get(id)!;
   };
-  // the object in your hand is over Use; the one being used leaves the row at once
-  const [overUse, setOverUse] = useState(false);
+  // the object in your hand (the pack's, or one of yours), and whether it's over the posts
+  const [held, setHeld] = useState<{ own: boolean; i: number; over: boolean } | null>(null);
+  // why the last one let go couldn't be used there
+  const [cant, setCant] = useState<string | null>(null);
+  // the one being used leaves the fan at once
   const [using, setUsing] = useState<number | null>(null);
   const busy = !!anim;
   const o = picked === null ? null : objs[picked];
@@ -255,63 +261,108 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
     void Promise.all([burntAway(), Promise.race([preloadPics(cards.map((x) => faceArt(x, save.feed))), after(PICS_MS)])]).then(() => setCopies({ from: c.from, cards }));
   }, [save]);
 
-  // sizes: 3 objects in a row, or 5 smaller ones
-  // a used object leaves the row (its index in the pack stays its id)
-  const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i) && i !== using);
-  const n = Math.max(1, shown.length);
-  const big = n <= 3;
-  const cardW = (W - PAD * 2 - GAP * (n - 1)) / n;
-  const cardH = big ? 124 : 96;
+  // a used object leaves the fan (its index in the pack stays its id)
+  const shown = objs.map((x, i) => ({ x, i })).filter(({ i }) => !pack.used.includes(i));
+  const n = shown.length;
+  const cardW = Math.min(n > 3 ? 92 : 104, Math.floor(H * 0.125));
+  const cardH = cardW + NAME_H;
+  const gapX = n > 1 ? Math.min(cardW + 10, (W - PAD * 2 - 12 - cardW) / (n - 1)) : 0;
+  const inFan = (k: number) => {
+    const from = k - (n - 1) / 2;
+    return { x: (W - PAD * 2 - cardW) / 2 + from * gapX, y: 14 + from * from * 6, turn: from * LEAN };
+  };
   const postW = (W - PAD * 2 - GAP * 2) / 3;
   const rows = Math.max(1, Math.ceil((anim?.before ?? posts).length / 3));
-  const postH = Math.max(90, Math.min(POST_H, (H - insets.top - insets.bottom - REST_H - cardH) / rows));
+  // (the room between the packet and what's under the posts)
+  const [areaH, setAreaH] = useState(0);
+  const postH = Math.max(70, Math.min(POST_H, areaH ? (areaH - 6 - GAP * (rows - 1)) / rows : POST_H));
 
-  // the pack opening: its objects slide in from the right, one after another, then its posts fly up from the
-  // bottom, in order (0 → 1 each)
+  // the pack opening: its posts fly up from the bottom in order, then the fan comes up (0 → 1 each)
   const objIn = useRef(objs.map(() => new Animated.Value(ANIMATE ? 0 : 1))).current;
   const postIn = useRef(new Map(posts.map((c) => [c.id, new Animated.Value(ANIMATE ? 0 : 1)]))).current;
   useEffect(() => {
     if (!ANIMATE) return;
-    const go = (v: Animated.Value, ms: number) => Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.back(1.1)), useNativeDriver: true });
+    const go = (v: Animated.Value, ms: number, native: boolean) => Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.out(Easing.back(1.1)), useNativeDriver: native });
     // (the packet burns first)
     const wait = useFx.getState().list.some((e) => e.kind === 'pack') ? PACK_OPEN_MS : 0;
     let here = true;
     void packPicsIn([...objs.map((x) => OBJECT_ART[x.id]), ...posts.map((c) => faceArt(c, save.feed))], wait).then(() => here && Animated.parallel([
-      Animated.stagger(90, objIn.map((v) => go(v, 420))),
-      Animated.sequence([Animated.delay(250), Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460)))]),
+      Animated.stagger(70, [...postIn.values()].map((v) => go(v, 460, true))),
+      Animated.sequence([Animated.delay(posts.length ? 450 : 0), Animated.stagger(90, objIn.map((v) => go(v, 420, false)))]),
     ]).start());
     return () => void (here = false);
   }, [objIn, postIn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fromRight = (v: Animated.Value) => ({ opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateX: v.interpolate({ inputRange: [0, 1], outputRange: [W, 0] }) }] });
   const fromBottom = (v: Animated.Value | undefined) =>
     v ? { opacity: v.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [500, 0] }) }] } : null;
 
-  /** An object dragged this far down from its place is over the Use area: its picture is on it, up to a bit past it */
-  const isOverUse = (dy: number) => dy > cardH / 2 + ROW_GAP - 30 && dy < cardH / 2 + ROW_GAP + ZONE_H + 25;
-  const holdObject = (i: number, dy: number) => {
-    if (picked !== i) {
-      setPicked(i);
-      // (it takes no posts)
-      if (maxPosts(objs[i], b) === 0) setSel([]);
-    }
-    setTip(null);
-    setOverUse(isOverUse(dy));
+  // where the posts (the levels) are on screen, measured when an object is picked up
+  const area = useRef<ViewRef>(null);
+  const areaAt = useRef<Rect | null>(null);
+  const measured = useRef(false);
+  const measure = () => {
+    if (measured.current) return;
+    measured.current = true;
+    void rectOf(area).then((r) => (areaAt.current = r));
   };
-  const dropObject = (dy: number | null, dx = 0) => {
-    setOverUse(false);
-    if (dy !== null && isOverUse(dy)) use({ dx, dy });
+  /** The finger is on the posts (where the objects are dropped) */
+  const onArea = (at: Finger): boolean => {
+    const r = areaAt.current;
+    return !!r && at.x >= r.x - NEAR && at.x <= r.x + r.w + NEAR && at.y >= r.y - NEAR && at.y <= r.y + r.h + NEAR;
+  };
+  /** The posts it would change: the ones you tapped */
+  const targets = (x: ObjectDef) => (needsNoPost(x.gives) ? [] : sel);
+  const heldObject = held && (held.own ? OBJECT_MAP[(save.objects ?? [])[held.i]] : objs[held.i]);
+  const heldWhy = (ids: string[]) => (held!.own ? applyOwnedWhy(save, held!.i, ids) : applyPackWhy(save, held!.i, ids));
+  const carry = (own: boolean, i: number, at: Finger | null) => {
+    if (busy) return;
+    measure();
+    const x = own ? OBJECT_MAP[(save.objects ?? [])[i]] : objs[i];
+    const over = !!at && !!x && onArea(at);
+    setCant(null);
+    setHeld((h) => (h && h.own === own && h.i === i && h.over === over ? h : { own, i, over }));
+  };
+  const holdObject = (i: number, at: Finger) => {
+    if (picked !== i) setPicked(i);
+    carry(false, i, at);
+  };
+  const letGo = () => {
+    measured.current = false;
+    setHeld(null);
+  };
+  const dropObject = (i: number, at: Finger | null): boolean => {
+    const over = !!at && onArea(at);
+    letGo();
+    if (!over) return false;
+    const ids = targets(objs[i]);
+    const no = applyPackWhy(save, i, ids);
+    if (no) return setCant(no), false;
+    return use(i, ids, at);
+  };
+  // one of your own, on the posts: the bar plays it and uses it (useOwned), on these
+  const ownIds = useRef<string[] | null>(null);
+  const dropOwned = (i: number, at: Finger): boolean => {
+    const x = OBJECT_MAP[(save.objects ?? [])[i]];
+    if (busy || !x || !onArea(at)) return false;
+    const ids = targets(x);
+    const no = applyOwnedWhy(save, i, ids);
+    if (no) return setCant(no), false;
+    ownIds.current = ids;
+    return true;
   };
   const pickObject = (i: number) => {
     if (busy || done || pack.used.includes(i)) return;
+    setCant(null);
+    setResult(null);
     setPicked(picked === i ? null : i);
     // (it takes no posts)
     if (picked !== i && maxPosts(objs[i], b) === 0) setSel([]);
-    setTip(null);
-    if (picked !== i) tapAnchor(cardRef(i), setTip);
   };
   const pickPost = (id: string) => {
     if (busy || done || (o && max === 0)) return;
+    setCant(null);
     if (sel.includes(id)) setSel(sel.filter((x) => x !== id));
+    // (as many as the object picked takes: one more, and the first one goes off)
+    else if (o) setSel([...sel, id].slice(-max));
     else if (sel.length < mostPosts(b)) setSel([...sel, id]);
   };
   /**
@@ -323,7 +374,7 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const play = async (ids: string[], x: ObjectDef, apply: () => void, ownIndex?: number) => {
     setPicked(null);
     setSel([]);
-    setTip(null);
+    setCant(null);
     const finish = () => setAnim(null);
     setResult(null);
     if (needsNoPost(x.gives)) was.current = x.gives.kind === 'run' && ownIndex !== undefined ? { ...save, objects: (save.objects ?? []).filter((_, i) => i !== ownIndex) } : save;
@@ -370,32 +421,30 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
       setAnim(null);
     }
   };
-  /** it flies to the centre first (`d`: dropped that far from its place), and works when it shakes */
-  const use = (d?: { dx: number; dy: number }) => {
-    if (busy || done || why || picked === null || !o || using !== null) return;
-    const k = picked;
-    const ids = sel;
-    const from = rectOf(cardRef(k)).then((r): Spot | null => r && { x: r.x + r.w / 2 + (d?.dx ?? 0), y: r.y + r.h / 2 + (d?.dy ?? 0), size: d ? STORE_PIC : big ? 56 : 40 });
-    setTip(null);
+  /** it flies to the centre first (from the finger, `at`, or its place in the fan), and works when it shakes */
+  const use = (k: number, ids: string[], at?: Finger): boolean => {
+    if (busy || done || applyPackWhy(save, k, ids) || using !== null || useFx.getState().using) return false;
+    const x = objs[k];
     const act = () => {
       revealed.current = 0;
-      void play(ids, o, () => {
+      void play(ids, x, () => {
         onUse(k, ids);
         setUsing(null);
       });
     };
-    if (!useFx.getState().on) return act();
-    void from.then((at) => {
-      setUsing(k);
-      playFx({ kind: 'use', id: o.id, from: at, act });
-    });
+    if (!useFx.getState().on) return act(), true;
+    const from: Spot | null | Promise<Spot | null> = at ? { ...at, size: cardW } : rectOf(cardRef(k)).then((r) => r && { x: r.x + r.w / 2, y: r.y + r.w / 2, size: cardW });
+    setUsing(k);
+    playFx({ kind: 'use', id: x.id, from, act });
+    return true;
   };
-  /** one of your own objects (from your bar's tooltip), on the posts picked: the pack's picks stay */
+  /** one of your own objects (your bar plays it), on the posts you tapped: the pack's picks stay */
   const useOwned = (i: number) => {
+    const ids = ownIds.current ?? sel;
+    ownIds.current = null;
     const x = OBJECT_MAP[(save.objects ?? [])[i]];
-    if (busy || !x || applyOwnedWhy(save, i, sel)) return false;
+    if (busy || !x || applyOwnedWhy(save, i, ids)) return false;
     revealed.current = 0;
-    const ids = sel;
     void play(ids, x, () => onUseOwned(i, ids), i);
   };
   // the grid: while a change plays, the posts in their places as they were (a changed one shows its new look under
@@ -403,11 +452,29 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
   const grid = !anim ? posts : anim.hold ? anim.before : anim.before.map((c) => posts.find((p) => p.id === c.id) ?? c);
 
   let label: string;
-  if (!o) label = sel.length ? `Use on ${sel.length} post${sel.length > 1 ? 's' : ''}` : 'Use';
+  if (!o) label = sel.length ? `Use on ${sel.length}` : 'Use';
   else if (max === 0) label = why ?? 'Use';
   else if (!sel.length) label = max === 1 ? 'Pick 1 post' : `Pick 1 to ${max} posts`;
   else if (why) label = why;
-  else label = `Use on ${sel.length} post${sel.length > 1 ? 's' : ''}`;
+  else label = `Use on ${sel.length}`;
+
+  // what lights up: the posts you tapped, and all of the area when the object in your hand works there
+  const whole = !!held?.over && !!heldObject && !heldWhy(targets(heldObject));
+  const lit = whole && heldObject.gives.kind === 'pack' ? posts.map((c) => c.id) : sel;
+  /** the object in your hand (or picked) can't change this post at all */
+  const never = (id: string) => {
+    const x = heldObject ?? o;
+    if (!x || needsNoPost(x.gives)) return false;
+    return (held ? heldWhy([id]) : applyPackWhy(save, picked!, [id])) !== null;
+  };
+  const levels = heldObject ?? o;
+  const info = held?.own ? null : o;
+  // (a short phone doesn't fit every kind of hand: the one it levels up comes into view)
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const levelled = levels?.gives.kind === 'level' ? HAND_LIST.indexOf(levels.gives.id as HandId) : -1;
+  useEffect(() => {
+    if (levelled >= 0) list.current?.scrollTo?.({ y: Math.max(0, (levelled - 2) * LEVEL_ROW), animated: true });
+  }, [levelled]);
 
   return (
     <LinearGradient colors={[C.bgTop, C.bg, C.bg]} locations={[0, 0.34, 1]} style={[styles.root, { paddingBottom: insets.bottom + 16 }]} testID="object-pack">
@@ -423,7 +490,10 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
           objectWhy={(_id, i) => (busy ? 'Wait for it' : applyOwnedWhy(save, i, sel))}
           onUseObject={useOwned}
           useLabel={sel.length > 1 ? `Use on these ${sel.length} posts` : 'Use on this post'}
-          dragUsable={hands}
+          dragUsable
+          objectOff={(i) => applyOwnedWhy(save, i, sel) !== null && !posts.some((c) => !applyOwnedWhy(save, i, [c.id]))}
+          onCarry={(i, at) => (at ? carry(true, i, at) : letGo())}
+          onDropOn={dropOwned}
         />
       </View>
       {/* the packet: how many objects you can still use */}
@@ -431,88 +501,87 @@ export function ObjectPackScreen({ save, onUse, onUseOwned = () => {}, onMoveFri
         {result ?? (done ? 'All used' : pack.used.length ? `${left} more to use` : hands ? `Level up ${size.picks} of these` : `Use ${size.picks} of these objects`)}
       </PackHead>
 
-      {/* the objects */}
-      <View style={[styles.objRow, { height: cardH + 6 }]}>
-        {shown.map(({ x, i }) => {
-          const isOn = picked === i;
-          const m = maxPosts(x, b);
-          const over = isOn && m > 0 && sel.length > m;
-          // can't take the posts picked (too many, or they all have it), or can't be used now: disabled, as in your bar
-          const off = !done && (sel.length > 0 || m === 0) && applyPackWhy(save, i, m === 0 ? [] : sel) !== null;
-          return (
-            <Animated.View key={i} style={[fromRight(objIn[i]), { zIndex: isOn ? 2 : 1 }]}>
-            <PackObject id={x.id} width={cardW} height={cardH} picSize={big ? 56 : 40} enabled={!busy && !done} onHold={(dy) => holdObject(i, dy)} onDrop={dropObject} testID={`pack-drag-${i}`}>
-            <Pressable
-              ref={cardRef(i)}
-              onPress={() => (off && !isOn ? undefined : pickObject(i))}
-              style={[
-                styles.obj,
-                { width: cardW, height: cardH, borderColor: isOn ? PINK : 'transparent' },
-                { opacity: off ? 0.3 : picked === null || isOn ? 1 : 0.5, transform: [{ scale: picked === null || isOn ? 1 : 0.88 }] },
-              ]}
-              testID={`pack-object-${i}`}
-              accessibilityLabel={m === 0 ? objectLabel(x) : `${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}`}
-              accessibilityState={{ selected: isOn, disabled: done || (off && !isOn) }}
-            >
-              <View style={[styles.objPic, big ? styles.objPicBig : styles.objPicSmall, { borderColor: RARITY[x.tier].color }]}>
-                <ItemPic id={x.id} size={big ? 50 : 34} radius={9} />
-              </View>
-              <Text style={[styles.objName, !big && { fontSize: 10 }]} numberOfLines={2}>{objectLabel(x)}</Text>
-              <Text style={[styles.objLimit, !big && { fontSize: 10 }, { color: over ? '#ff6b8a' : C.gold }]}>{m > 0 ? `up to ${m}` : x.gives.kind === 'level' && x.gives.id !== 'two' && x.gives.id !== 'all' && x.gives.id !== 'most' ? `Lvl ${(save.handLevels?.[x.gives.id] ?? 0) + 2}` : ' '}</Text>
-            </Pressable>
-            </PackObject>
-            </Animated.View>
-          );
-        })}
+      {/* the posts drawn from your feed (an Algorithm pack: your hands): where the objects go */}
+      <View style={styles.area} onLayout={(e) => setAreaH(e.nativeEvent.layout.height)}>
+        <View ref={area} collapsable={false} style={[hands && { flexShrink: 1 }, whole && styles.areaOn]} testID="pack-area">
+          {hands ? (
+            <ScrollView ref={list} style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false} scrollEnabled={!held}>
+              <HandLevelList>
+                {HAND_LIST.map((id) => (
+                  <HandLevel key={id} save={save} id={id} up={levels?.gives.kind === 'level' && (levels.gives.id === id || levels.gives.id === 'all')} />
+                ))}
+              </HandLevelList>
+            </ScrollView>
+          ) : (
+            <View style={styles.grid}>
+              {grid.map((c, at) => (
+                <Animated.View key={c.id} style={[fromBottom(postIn.get(c.id)), copies?.from === c.id && { zIndex: 3 }]}>
+                  {copies?.from === c.id && copies.cards.map((x, k) => <Copy key={x.id} card={x} width={postW} height={postH} side={at % 3 === 2 || (at % 3 === 1 && k === 1) ? -1 : 1} k={k} onDone={k === copies.cards.length - 1 ? () => setCopies(null) : undefined} />)}
+                  <PackPost
+                    card={c}
+                    width={postW}
+                    height={postH}
+                    on={lit.includes(c.id)}
+                    dim={!lit.includes(c.id) && never(c.id)}
+                    selectable={!done && !busy}
+                    faceRef={faceRef(c.id)}
+                    empty={!!anim && !anim.hold && anim.deleted && anim.ids.includes(c.id) && !!anim.images[c.id] && !posts.some((p) => p.id === c.id)}
+                    reveal={anim?.mode && anim.images[c.id] ? { image: anim.images[c.id], mode: anim.mode, delay: COVER_MS + anim.ids.indexOf(c.id) * STAGGER, onDone: onRevealed } : undefined}
+                    popSeal={anim && !anim.hold && !anim.mode && anim.ids.includes(c.id) ? anim.ids.indexOf(c.id) * STAGGER : undefined}
+                    onPress={() => pickPost(c.id)}
+                  />
+                </Animated.View>
+              ))}
+            </View>
+          )}
+        </View>
       </View>
 
-      {/* drop an object here to use it (all used: Done, in its place) */}
-      {done ? (
-        <Pressable onPress={onClose} style={styles.useWrap} testID="pack-done">
-          <LinearGradient colors={GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.useFill}>
-            <Text style={styles.useText}>Done</Text>
-          </LinearGradient>
-        </Pressable>
-      ) : (
-        <Pressable onPress={() => use()} disabled={!!why} style={[zoneStyles.zone, zoneStyles.use, styles.useZone, overUse && !why && zoneStyles.useOver]} testID="pack-use" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!why }}>
-          <Text style={zoneStyles.zoneText} numberOfLines={1}>{label}</Text>
-        </Pressable>
-      )}
+      {/* what the object picked (or in your hand) does, and Use, on the posts lit */}
+      <View style={styles.infoRoom} pointerEvents="box-none">
+        {cant ? (
+          <View style={styles.info} testID="pack-cant"><Text style={styles.cant}>{cant}</Text></View>
+        ) : info && !done && using === null ? (
+          <View style={styles.info} testID="pack-tip">
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={styles.infoName}>{objectLabel(info)}</Text>
+              <TipLines lines={[{ text: withObjectNow(info, save, packObjectText(info, b)) }]} size={14} />
+            </View>
+            {!held && <StickerButton size="s" label={label} onPress={() => use(picked!, sel)} disabled={!!why} style={styles.useBtn} testID="pack-use" />}
+          </View>
+        ) : null}
+      </View>
 
-      <Popover anchor={o && tip && !done ? tip : null} onClose={() => setTip(null)} prefer="below" testID="pack-tip">
-        {o && (
-          <ItemTip id={o.id} title={objectLabel(o)} text={withObjectNow(o, save, packObjectText(o, b))} />
+      {/* the pack's objects, at your thumb (all used: Done, in their place) */}
+      <View style={{ height: cardH + (objs.length > 3 ? 38 : 24), zIndex: 5, justifyContent: 'flex-end' }}>
+        {done ? (
+          <StickerButton label="Done" onPress={onClose} testID="pack-done" />
+        ) : (
+          shown.map(({ x, i }, k) => {
+            const m = maxPosts(x, b);
+            // can't take the posts lit (too many, or they all have it), or can't be used now
+            const off = (sel.length > 0 || m === 0) && applyPackWhy(save, i, m === 0 ? [] : sel) !== null;
+            return (
+              <PackObject
+                key={i}
+                id={x.id}
+                width={cardW}
+                {...inFan(k)}
+                on={picked === i}
+                off={off}
+                away={using === i}
+                enabled={!busy && using === null}
+                enter={objIn[i]}
+                cardRef={cardRef(i)}
+                onTap={() => pickObject(i)}
+                onHold={(at) => holdObject(i, at)}
+                onDrop={(at) => dropObject(i, at)}
+                label={m === 0 ? objectLabel(x) : `${objectLabel(x)}, up to ${m} post${m > 1 ? 's' : ''}`}
+                testID={`pack-drag-${i}`}
+              />
+            );
+          })
         )}
-      </Popover>
-
-      {/* the posts drawn from your feed */}
-      <Text style={styles.section}>{hands ? 'Your hands' : 'From your feed'}</Text>
-      {hands && (
-        <HandLevelList>
-          {[...HAND_IDS].reverse().map((id) => (
-            <HandLevel key={id} save={save} id={id} up={o?.gives.kind === 'level' && o.gives.id === id} />
-          ))}
-        </HandLevelList>
-      )}
-      <View style={styles.grid}>
-        {grid.map((c, at) => (
-          <Animated.View key={c.id} style={[fromBottom(postIn.get(c.id)), copies?.from === c.id && { zIndex: 3 }]}>
-          {copies?.from === c.id && copies.cards.map((x, k) => <Copy key={x.id} card={x} width={postW} height={postH} side={at % 3 === 2 || (at % 3 === 1 && k === 1) ? -1 : 1} k={k} onDone={k === copies.cards.length - 1 ? () => setCopies(null) : undefined} />)}
-          <PackPost
-            card={c}
-            width={postW}
-            height={postH}
-            on={sel.includes(c.id)}
-            dim={sel.length > 0 && !sel.includes(c.id)}
-            selectable={!done && !busy}
-            faceRef={faceRef(c.id)}
-            empty={!!anim && !anim.hold && anim.deleted && anim.ids.includes(c.id) && !!anim.images[c.id] && !posts.some((p) => p.id === c.id)}
-            reveal={anim?.mode && anim.images[c.id] ? { image: anim.images[c.id], mode: anim.mode, delay: COVER_MS + anim.ids.indexOf(c.id) * STAGGER, onDone: onRevealed } : undefined}
-            popSeal={anim && !anim.hold && !anim.mode && anim.ids.includes(c.id) ? anim.ids.indexOf(c.id) * STAGGER : undefined}
-            onPress={() => pickPost(c.id)}
-          />
-          </Animated.View>
-        ))}
       </View>
     </LinearGradient>
   );
@@ -531,24 +600,18 @@ const styles = StyleSheet.create({
   skip: { height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   skipText: { color: '#c9c1e6', fontFamily: FONT.heavy, fontSize: 14 },
 
-  objRow: { flexDirection: 'row', gap: GAP, alignItems: 'center', zIndex: 2 },
-  obj: { borderRadius: 14, borderWidth: 2, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4 },
-  objPic: { borderRadius: 12, borderWidth: 3, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  objPicBig: { width: 56, height: 56 },
-  objPicSmall: { width: 40, height: 40 },
-  objName: { color: '#fff', fontFamily: FONT.black, fontSize: 12, textAlign: 'center' },
-  objLimit: { fontFamily: FONT.black, fontSize: 12 },
-
-  section: { color: '#fff', fontFamily: FONT.black, fontSize: 15 },
+  area: { flex: 1, zIndex: 1 },
+  areaOn: { borderRadius: 14, boxShadow: '0px 0px 0px 4px #ffd23f, 0px 0px 18px 6px rgba(255,210,63,0.7)' },
+  infoRoom: { height: INFO_H, justifyContent: 'center', zIndex: 2 },
+  info: { ...sticker, borderRadius: 17, backgroundColor: S.box, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  infoName: { color: S.gold, fontFamily: FONT.black, fontSize: 16, lineHeight: 21 },
+  cant: { flex: 1, color: '#fff', fontFamily: FONT.black, fontSize: 16, lineHeight: 22, textAlign: 'center' },
+  useBtn: { maxWidth: 130 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   post: { borderRadius: 12 },
-  postDim: { opacity: 0.45, transform: [{ scale: 0.9 }] },
+  postDim: { opacity: 0.4 },
+  postOn: { boxShadow: '0px 0px 0px 3px #ffd23f, 0px 0px 14px 5px rgba(255,210,63,0.7)' },
   postClip: { borderRadius: 12, overflow: 'hidden', backgroundColor: C.card },
   postBack: { borderRadius: 12, borderWidth: 2, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
 
-  // (as tall as the bar's zones)
-  useZone: { height: ZONE_H },
-  useWrap: { height: ZONE_H, borderRadius: 14, overflow: 'hidden' },
-  useFill: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  useText: { color: '#fff', fontSize: 16, fontFamily: FONT.black },
 });

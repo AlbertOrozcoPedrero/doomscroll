@@ -9,7 +9,7 @@
  *  - "Amazin' offer": one row that scrolls sideways, its cards the size of a suggestion: the voucher (a ticket in its own colour: an
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
- *  - footer: Refresh (two new suggestions; the voucher and the packs stay; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere (with balance
+ *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere (with balance
  *    `gift.on`: a new message from the girl of the day, on to the Gift, her chat, and from there to the night)
  *
  * `StageTabs` (① Friends · ② Gift · ③ Shop) sits on top of the old shop grid, to come back here.
@@ -89,10 +89,10 @@ const ANIMATE = process.env.NODE_ENV !== 'test';
 /** Does `go` with where a card is on screen (for what flies out of it; no animations: at once) */
 const from = (ref: React.RefObject<ViewRef | null>, go: (at: Rect | null) => void) => (useFx.getState().on ? tapAnchor(ref, (a) => go(a.w > 0 ? a : null)) : go(null));
 /** the picture on a suggestion's card */
-export const picSpot = (r: Rect | null): Spot | null => r && { x: r.x + r.w / 2, y: r.y + 13 + STORE_PIC / 2, size: STORE_PIC };
+const picSpot = (r: Rect | null): Spot | null => r && { x: r.x + r.w / 2, y: r.y + 13 + STORE_PIC / 2, size: STORE_PIC };
 
 /** A friend's card: the face (its border is the rarity), the @name, Follow at the bottom. Tap it: what it does (a tooltip). `gone`: followed, its face has left it */
-export function FriendTicket({ friend: f, buzz, cost, why, gone, onAdd, onTip }: { friend: FriendDef; buzz?: Buzz; /** (none: it's yours for the pack's price) */ cost?: number; why: string | null; gone?: boolean; onAdd: (at: Rect | null) => void; onTip: (a: Anchor) => void }) {
+function FriendTicket({ friend: f, buzz, cost, why, gone, onAdd, onTip }: { friend: FriendDef; buzz?: Buzz; /** (none: it's yours for the pack's price) */ cost?: number; why: string | null; gone?: boolean; onAdd: (at: Rect | null) => void; onTip: (a: Anchor) => void }) {
   const ref = useRef<ViewRef>(null);
   return (
     <Pressable
@@ -168,7 +168,7 @@ function BossCard({ id, onTip }: { id: BossId; onTip: (a: Anchor) => void }) {
 }
 
 /** A card you just bought: it burns where it is as its picture flies off, then the other one slides over */
-export function Burnt({ onGone, children }: { onGone: () => void; children: React.ReactNode }) {
+function Burnt({ onGone, children }: { onGone: () => void; children: React.ReactNode }) {
   const [burning, setBurning] = useState(false);
   const shut = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -289,7 +289,7 @@ export const useOwn = (save: SaveData, use: (index: number) => void) => ({
 });
 
 /** Your bar at the top of the shop and of an open pack, in the same place in both: tap one for what it does, drag to sort or to sell */
-export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'onUseObject' | 'useLabel' | 'dragUsable' | 'where'>) {
+export function ShopBar({ save, onSell, onSellObject, ...bar }: { save: SaveData; onSell?: (index: number) => void; onSellObject?: (index: number) => void } & Pick<ComponentProps<typeof LoadoutBar>, 'onMoveFriend' | 'onMoveObject' | 'objectWhy' | 'objectOff' | 'onUseObject' | 'onCarry' | 'onDropOn' | 'useLabel' | 'dragUsable' | 'where'>) {
   const insets = useSafeAreaInsets();
   const b = runBalance(save);
   const objects = (save.objects ?? []).filter((id) => OBJECT_MAP[id]);

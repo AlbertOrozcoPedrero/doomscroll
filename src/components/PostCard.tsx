@@ -1,22 +1,17 @@
 import { boxFill } from './boxFill';
-import { Pic } from './Pic';
-import { LinearGradient } from 'expo-linear-gradient';
 import { getBalance } from '../game/balance';
 import { Children, memo, ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, GestureResponderEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PICS } from './postArt.generated';
-import { CharacterFace, hasFace } from './Character';
 import { FEED_ICON } from './DeckCards';
 import { lockPagerScroll } from './scrollLock';
 import { TYPE_MAP } from '../game/content';
 import { describePlayable, isInteractive } from '../game/engine';
 import { StreakBadge } from './StreakFire';
 import { BadBanner } from './BadBanner';
-import { isWild } from '../game/deck';
 import { shownPic } from '../game/postArt';
-import { FILTER_LOOK, FilterChip, FilterLook, filterColors, GoldHalo } from './FilterLook';
-import { FilterLayer, HashtagSticker, RarityFrame } from './PostLook';
-import { ViralFoil } from './ViralFoil';
+import { FeedLook } from './FeedLook';
+import { FILTER_LOOK, GoldHalo } from './FilterLook';
 import { MINIGAME_MAP } from '../game/minigames';
 import { Combo, Post } from '../game/types';
 import { Anchor, Popover, tapAnchor, ViewRef } from './Popover';
@@ -25,9 +20,9 @@ import { colors, fmt } from '../theme';
 import { LikeLock } from './LikeLock';
 import { EMPTY_GRAY, ScrollsLeft } from './ScrollsLeft';
 import { Brain, Icon, ICON_COLOR, IconName, TypeIcon } from './Icons';
-import { ComboText, RichText, TagChip, TypeChip } from './Chips';
+import { ComboText, RichText } from './Chips';
 import { FONT, OutlinedText } from './AnimeText';
-import { PostStats } from './PostStats';
+import { PostWords } from './PostWords';
 
 export interface Counts {
   /** posts you can still scroll past */
@@ -98,8 +93,6 @@ export function postArt(post: Pick<Post, 'pic'>): number | undefined {
 }
 
 const RAIL_W = 48;
-/** The rarity frame's corner radius: about a phone screen's own corners */
-const RARITY_R = 46;
 /** the double-tap heart's size */
 const HEART_POP = 120;
 
@@ -204,10 +197,6 @@ function PostCardBase(p: Props) {
   /** where the heart pops: the double tap's spot on the card (null: the middle, e.g. the rail's like button) */
   const [heartAt, setHeartAt] = useState<{ x: number; y: number; tilt: number } | null>(null);
   const cardRef = useRef<ViewRef>(null);
-  // Viral's and Trending's foil is laid into the picture on the screen (ViralFoil), once it's there
-  const foiled = post.rarity === 'viral' || post.rarity === 'trending';
-  const picture = useRef<ViewRef>(null);
-  const [picShown, setPicShown] = useState<number>();
 
   // a hashtag that just went on this post (an object): it pops in
   const sealWas = useRef({ id: post.id, seal: post.seal });
@@ -215,8 +204,6 @@ function PostCardBase(p: Props) {
   useEffect(() => {
     sealWas.current = { id: post.id, seal: post.seal };
   });
-  // the category chip's height (the hashtag next to it matches it)
-  const [chipH, setChipH] = useState<number | null>(null);
   const [footerH, setFooterH] = useState(0);
   const [boxContentH, setBoxContentH] = useState(0);
   const boxMax = Math.max(140, height - (topOffset + 14) - footerH - 16);
@@ -293,29 +280,7 @@ function PostCardBase(p: Props) {
 
   return (
     <Pressable ref={cardRef} onPress={onTap} style={{ width, height }} testID={`post-${post.index}`}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <View style={StyleSheet.absoluteFill}>
-          <LinearGradient colors={filterColors(post.filter, post.colors)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          {/* anime art in the category's colours, tinted a little more so the category still reads at a glance */}
-          {art !== undefined && (
-            <>
-              <View ref={picture} collapsable={false} style={StyleSheet.absoluteFill}>
-                <Pic source={art} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} onDisplay={() => setPicShown(art)} testID="post-art" />
-              </View>
-              <LinearGradient colors={[`${post.colors[0]}26`, `${post.colors[1]}40`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-            </>
-          )}
-          {/* Viral: a holo foil in the picture (Skia); Trending: a lighter, icy one */}
-          {foiled && <ViralFoil art={art} picture={picture} there={picShown === art} width={width} height={height} light={post.rarity === 'trending'} />}
-          {/* its filter: on a picture it changes the picture itself (a grey manga panel, golden light, sparkles);
-              on a plain post, its motif over the colours. Its name is the chip next to the category. */}
-          {art !== undefined ? <FilterLayer filter={post.filter} art={art} width={width} height={height} badge={false} /> : <FilterLook filter={post.filter} width={width} height={height} />}
-          <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)']} style={[styles.shade, { top: 0, height: topOffset + 40 }]} />
-          <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.65)']} style={[styles.shade, { bottom: 0, height: 200 + bottomInset }]} />
-        </View>
-        {/* its rarity (Hyped / Trending / Viral): a gacha card frame right at the screen's edge */}
-        <RarityFrame rarity={post.rarity} width={width} height={height} inset={0} radius={RARITY_R} badge={false} />
-      </View>
+      <FeedLook art={art} colors={post.colors} rarity={post.rarity} filter={post.filter} width={width} height={height} shadeTop={topOffset + 40} shadeBottom={200 + bottomInset} />
 
       {/* The post's icon is the background art; the effects sit in front of it */}
       {!promo && (
@@ -438,43 +403,17 @@ function PostCardBase(p: Props) {
         {!promo && p.footer ? <View style={{ alignSelf: 'flex-start' }} onLayout={(e) => setFooterH(e.nativeEvent.layout.height)}>{p.footer}</View> : null}
       </View>
 
-      {/* Bottom: avatar + channel, then a one-line description */}
+      {/* Bottom: avatar + channel, what it is, then a one-line description */}
       <View style={[styles.bottom, { paddingBottom: bottomInset + 16 }]} pointerEvents="box-none">
-        <View style={styles.channelRow}>
-          {/* her post: her face (a post with no girl's picture keeps its channel's emoji) */}
-          <View style={styles.avatar} testID={post.girl ? `post-avatar-${post.girl}` : undefined}>
-            {post.girl && hasFace(post.girl) ? <CharacterFace id={post.girl} size={31} /> : <Text style={styles.avatarText}>{post.avatar}</Text>}
-          </View>
-          <Text style={styles.handle} numberOfLines={1}>
-            {interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored'}
-          </Text>
-        </View>
-        {/* Category first, tags right next to it; wraps to a new line only if needed */}
-        {!promo && (
-          <View style={[styles.categoryRow, p.foresee && { marginRight: 60 }]} testID="post-type">
-            {/* (a Black & White post is wild, any category: its chip, empty) */}
-            <View onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
-              <TypeChip type={post.type} bad={post.bad} large center iconOnly={false} empty={isWild(post.filter)} />
-            </View>
-            {/* its hashtag (seal): right after the category, straight, as tall as the category chip */}
-            {post.seal && <HashtagSticker seal={post.seal} height={chipH ?? 28} pop={sealAdded} />}
-            {post.tags.filter((t) => t !== post.seal).map((t) => (
-              <TagChip key={t} tag={t} small center />
-            ))}
-          </View>
-        )}
-        {/* small chips: how many times you've scrolled it away and liked it this run, after the dopamine icon and the dopamine the post gives in a hand (its category's levels and glow-ups in it; what its layers and your friends add plays as it scores), under the category (a like only cashes the pot out: no chip) */}
-        {/* (a post that gives no dopamine, a bad one: no chip) */}
-        {/* its filter's name next to it */}
-        {!promo && ((!SHOW_BENTO && interactive) || post.filter) && (
-          <View style={[styles.chipRow, p.foresee && { marginRight: 60 }]} testID="post-stats">
-            {!SHOW_BENTO && interactive && <PostStats dopamine={post.viewReward || undefined} scrolls={p.scrolls} likes={p.likes} />}
-            {post.filter && <FilterChip filter={post.filter} />}
-          </View>
-        )}
-        <Text style={styles.caption} numberOfLines={1}>
-          {post.caption}
-        </Text>
+        <PostWords
+          post={{ ...post, user: interactive ? post.user : post.playable ? 'Sponsored · Game' : 'Sponsored' }}
+          plain={promo}
+          dopamine={!SHOW_BENTO && interactive ? post.viewReward : null}
+          scrolls={p.scrolls}
+          likes={p.likes}
+          sealAdded={sealAdded}
+          clear={p.foresee ? 60 : 0}
+        />
       </View>
 
       {heartShown && (
@@ -575,7 +514,6 @@ const shadow = { textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 
 const styles = StyleSheet.create({
   railTag: { position: 'absolute', top: -8, right: -10, width: 24, height: 24, borderRadius: 12, backgroundColor: '#ff9ec4', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#1a1426' },
   railTagText: { fontSize: 14, lineHeight: 18 },
-  shade: { position: 'absolute', left: 0, right: 0 },
   center: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, gap: 10 },
   extras: { gap: 4, marginTop: 2, paddingTop: 7, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
   subExtras: { gap: 2, marginTop: -2, marginBottom: 2, paddingLeft: 0 },
@@ -590,7 +528,6 @@ const styles = StyleSheet.create({
   statLinkLine: { paddingLeft: 2 },
   bento: { gap: 6 },
   statRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   statHalf: { flex: 1, minWidth: 0 },
   // a sticker: thick white border, round corners, a hard drop shadow
   statBox: { borderRadius: 14, borderWidth: 2.5, paddingHorizontal: 9, paddingVertical: 3, gap: 4, justifyContent: 'center' },
@@ -607,7 +544,6 @@ const styles = StyleSheet.create({
   leaderBox: { flex: 1, height: 20, overflow: 'hidden', justifyContent: 'center' },
   leader: { color: 'rgba(255,255,255,0.35)', fontSize: 13, letterSpacing: 2, width: 1000 },
   baseValue: { color: 'rgba(255,255,255,0.6)', fontWeight: '700', fontSize: 14, fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.75)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   hitMark: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 4 },
   hitDot: { color: 'rgba(255,255,255,0.35)', fontSize: 13, marginRight: 2 },
   // starts where the linked-effect icons start (so ⚡ and 🔗 line up)
@@ -634,11 +570,6 @@ const styles = StyleSheet.create({
   rageText: { color: '#fff', fontWeight: '900', fontSize: 13, fontVariant: ['tabular-nums'] },
   railCount: { color: '#fff', fontSize: 13, fontWeight: '800', marginTop: 2, ...shadow },
   bottom: { position: 'absolute', left: 0, right: RAIL_W + 8, bottom: 0, paddingHorizontal: 14, gap: 8 },
-  channelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  avatar: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)' },
-  avatarText: { fontSize: 18 },
-  handle: { color: '#fff', fontWeight: '800', fontSize: 15, flexShrink: 1, ...shadow },
-  caption: { color: '#fff', fontSize: 14, ...shadow },
   heartPop: { position: 'absolute', alignSelf: 'center', top: '35%' },
   badLayer: { position: 'absolute', left: 0, right: 0 },
 });

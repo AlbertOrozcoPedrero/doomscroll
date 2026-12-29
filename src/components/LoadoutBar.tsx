@@ -129,6 +129,11 @@ interface Props {
   useLabel?: string;
   /** dragging an object shows "Use" only if it can be used now (default: always, where objects can be used) */
   dragUsable?: boolean;
+  /** a place of the screen's own to use an object on (an open pack's posts): one dragged there (`at`: the finger, null: let go
+   *  or gone), and let go there (true: it's used). `objectOff`: it can't be used on anything there (default: `objectWhy`) */
+  onCarry?: (index: number, at: { x: number; y: number } | null) => void;
+  onDropOn?: (index: number, at: { x: number; y: number }) => boolean;
+  objectOff?: (index: number) => boolean;
   /** where you can sell: drag one onto "Sell", for this much */
   onSellFriend?: (index: number) => void;
   onSellObject?: (index: number) => void;
@@ -243,9 +248,11 @@ export function LoadoutBar(props: Props) {
       if (i !== null) setOpen(null);
       setHeld(i === null ? null : { kind, i, over });
     },
+    onCarry: kind === 'object' ? props.onCarry : undefined,
+    onDropOn: kind === 'object' && props.onDropOn ? (i: number, at: { x: number; y: number }, d: { dx: number; dy: number }) => props.onDropOn!(i, at) && (useIt(i, d), true) : undefined,
   });
   const friendDim = props.friendsOff ? (_id: string, i: number) => i >= myFriends.length - props.friendsOff! : undefined;
-  const objectDim = objectWhy ? (id: string, i: number) => objectWhy(id, i) !== null : undefined;
+  const objectDim = props.objectOff ? (_id: string, i: number) => props.objectOff!(i) : objectWhy ? (id: string, i: number) => objectWhy(id, i) !== null : undefined;
   /** the empty slots under a group's items: seen while one is out of its place (dragged, or still flying in) */
   const under = (kind: BarKind, ids: string[], slots: number, dim?: (id: string, i: number) => boolean) =>
     Array.from({ length: big ? ids.length : slots }, (_, i) => {
@@ -344,7 +351,7 @@ export function LoadoutBar(props: Props) {
 }
 
 /** One group of the bar (friends or objects): its items, sortable, then its empty slots */
-function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld }: {
+function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, openIndex, dim, onTap, onMove, droppable, zoneAt, onZone, onHeld, onCarry, onDropOn }: {
   kind: 'friend' | 'object';
   ids: string[];
   slots: number;
@@ -365,6 +372,8 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
   zoneAt: (i: number, dx: number, dy: number) => Zone | null;
   onZone: (i: number, zone: Zone, d: { dx: number; dy: number }) => void;
   onHeld: (i: number | null, over: Zone | null) => void;
+  onCarry?: (i: number, at: { x: number; y: number } | null) => void;
+  onDropOn?: (i: number, at: { x: number; y: number }, d: { dx: number; dy: number }) => boolean;
 }) {
   const keys = ids.map((id, i) => `${id}-${ids.slice(0, i).filter((x) => x === id).length}`);
   const [held, setHeld] = useState<{ key: string; dx: number; dy: number } | null>(null);
@@ -412,16 +421,21 @@ function Group({ kind, ids, slots, growOf, settled, size, gap, grown, buzz, open
             offset={dragging ? 0 : (order.indexOf(i) - i) * step}
             lifted={dragging}
             onTap={(a) => onTap(i, a)}
-            onDrag={(dx, dy) => {
+            onDrag={(dx, dy, at) => {
               if (!onMove && !droppable) return;
               setHeld({ key: keys[i], dx, dy });
-              onHeld(i, zoneAt(i, dx, dy));
+              const over = zoneAt(i, dx, dy);
+              onHeld(i, over);
+              onCarry?.(i, over ? null : at);
             }}
-            onDrop={(dx, dy) => {
+            onDrop={(dx, dy, at) => {
               setHeld(null);
               onHeld(null, null);
               const zone = zoneAt(i, dx, dy);
               if (zone) return onZone(i, zone, { dx, dy: Math.max(0, dy) });
+              const used = !!at && onDropOn?.(i, at, { dx, dy });
+              onCarry?.(i, null);
+              if (used) return;
               const to = dragTarget(i, dx, ids.length, step);
               if (to !== i) onMove?.(i, to);
             }}
@@ -463,8 +477,9 @@ function Item(p: {
   grow?: Grow;
   /** where it is (for its tooltip to point at) */
   onTap: (anchor: Anchor) => void;
-  onDrag: (dx: number, dy: number) => void;
-  onDrop: (dx: number, dy: number) => void;
+  /** (`at`: the finger on screen; null: it was taken away) */
+  onDrag: (dx: number, dy: number, at: { x: number; y: number }) => void;
+  onDrop: (dx: number, dy: number, at: { x: number; y: number } | null) => void;
 }) {
   // the latest callbacks (the responder is made once)
   const cb = useRef(p);
@@ -497,15 +512,15 @@ function Item(p: {
       onPanResponderMove: (_e, g) => {
         if (!moving.current && Math.abs(g.dx) <= TAP_SLOP && Math.abs(g.dy) <= TAP_SLOP) return;
         moving.current = true;
-        cb.current.onDrag(g.dx, g.dy);
+        cb.current.onDrag(g.dx, g.dy, { x: g.moveX, y: g.moveY });
       },
       onPanResponderRelease: (_e, g) => {
-        if (moving.current) cb.current.onDrop(g.dx, g.dy);
+        if (moving.current) cb.current.onDrop(g.dx, g.dy, { x: g.moveX, y: g.moveY });
         else tap();
         moving.current = false;
       },
       onPanResponderTerminate: () => {
-        if (moving.current) cb.current.onDrop(0, 0);
+        if (moving.current) cb.current.onDrop(0, 0, null);
         moving.current = false;
       },
     }),

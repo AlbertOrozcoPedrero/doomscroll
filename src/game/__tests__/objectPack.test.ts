@@ -24,12 +24,13 @@ const card = (s: SaveData, id: string) => s.deck!.find((c) => c.id === id)!;
 const ids = (s: SaveData, n: number, skip = 0) => packPosts(s).slice(skip, skip + n).map((c) => c.id);
 
 describe('the shop offers a pack', () => {
-  it('the "Amazin\' offer" row has two packs; Refresh leaves them', () => {
+  it('the "Amazin\' offer" row has two packs; Refresh rolls them again', () => {
     const s = morning();
     expect(s.shop!.objectPacks).toHaveLength(BASE.objects.packs.offers);
     expect(Object.keys(BASE.objects.packs.sizes)).toContain(s.shop!.objectPacks![0].size);
     const again = newFriendSet({ ...s, clout: 99 });
-    expect(again.shop!.objectPacks).toEqual(s.shop!.objectPacks);
+    expect(again.shop!.objectPacks).toHaveLength(BASE.objects.packs.offers);
+    expect(again.shop!.objectPacks![0].id).not.toBe(s.shop!.objectPacks![0].id);
   });
 
   it('a shop from before packs gets its pack row', () => {

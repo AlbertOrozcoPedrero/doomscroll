@@ -1,4 +1,4 @@
-// An object used on a post of an open pack: it burns first, and only then does the post change, its new picture there already.
+// A post tapped, and an object dragged onto the posts of an open pack (not on that one): it burns first, and only then does the post change, its new picture there already.
 const { phone, cleanEnd, sel } = require('../lib');
 const SLOW_MS = 400;
 
@@ -11,14 +11,6 @@ module.exports = {
     await p.waitFor('object-pack');
     await page.waitForTimeout(2500);
     const post = await page.evaluate(() => [...document.querySelectorAll('[data-testid^="pack-post-"]')].map((e) => e.getAttribute('data-testid')).find((id) => /^pack-post-[a-z]+-\d+$/.test(id)));
-    await p.tap(post);
-    await p.tap('pack-object-0');
-    await p.waitFor('pack-tip');
-    await page.waitForTimeout(300);
-    // (a tap anywhere else closes its tooltip: it's over Use)
-    await page.mouse.click(200, 150);
-    await page.waitForTimeout(400);
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pack-1-picked.png` });
     // every frame: has the post changed, is the object still over it, is the new picture there
     await page.evaluate((id) => {
       const at = () => document.querySelector(`[data-testid="${id}"]`);
@@ -40,8 +32,18 @@ module.exports = {
       };
       look();
     }, post);
-    const use = await page.locator(sel('pack-use')).boundingBox();
-    await page.mouse.click(use.x + use.width / 2, use.y + use.height / 2);
+    // the post tapped, then the object dragged from the fan onto the posts
+    await page.locator(sel(post)).click();
+    const mid = async (id) => { const r = await page.locator(sel(id)).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const box = await page.locator(sel('pack-area')).boundingBox();
+    const to = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(...(await mid('pack-object-1')));
+    await page.mouse.down();
+    await page.mouse.move(to[0], to[1] + 60, { steps: 12 });
+    await page.waitForTimeout(150);
+    await page.mouse.move(...to, { steps: 4 });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/pack-1-held.png` });
+    await page.mouse.up();
     await page.waitForFunction(() => window.__pack.after > 30, null, { timeout: 10000 });
     const r = await page.evaluate(() => window.__pack);
     console.log('   ', JSON.stringify(r));

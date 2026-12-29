@@ -86,7 +86,7 @@ describe('ADD and SELL', () => {
 });
 
 describe('New set', () => {
-  it('costs base, then +1 each time this morning, and rolls two new cards; the packs and the voucher stay', () => {
+  it('costs base, then +1 each time this morning, and rolls two new cards and two new packs; the voucher stays', () => {
     let s = withTwoFriends(morning());
     expect(newSetCost(s)).toBe(BASE.friends.newSetBase);
     const first = s.shop!.friends!;
@@ -94,13 +94,16 @@ describe('New set', () => {
     const voucher = currentVoucher(s);
     expect(packs).toHaveLength(2);
     s = buyFriend(s, first[0].id);
+    // (an opened pack left the row: a refresh brings two again)
+    s = { ...s, shop: { ...s.shop!, objectPacks: packs!.map((o, i) => (i ? o : { ...o, sold: true })) } };
     const clout = s.clout;
     s = newFriendSet(s);
     expect(s.clout).toBe(clout - BASE.friends.newSetBase);
     expect(s.shop!.friendSets).toBe(1);
     expect(suggestions(s.shop)).toHaveLength(2);
     expect(s.shop!.friends!.map((o) => o.friend)).not.toContain(first[0].friend);
-    expect(s.shop!.objectPacks).toEqual(packs);
+    expect(s.shop!.objectPacks!.filter((o) => !o.sold)).toHaveLength(2);
+    for (const o of s.shop!.objectPacks!) expect(packs!.map((x) => x.id)).not.toContain(o.id);
     expect(currentVoucher(s)).toEqual(voucher);
     expect(newSetCost(s)).toBe(BASE.friends.newSetBase + BASE.friends.newSetStep);
   });

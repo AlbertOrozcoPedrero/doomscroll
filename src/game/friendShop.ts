@@ -4,8 +4,8 @@
  * shop.ts currentVoucher: one a round) and two object packs (objectPack.ts), opened
  * at once. You SELL friends and objects from your bar for half.
  *
- * Refresh ("New set") rolls the two suggestions again for clout (+1 more each time this morning); the voucher and the
- * packs stay. Everything is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
+ * Refresh ("New set") rolls the two suggestions and the two packs again for clout (+1 more each time this morning); the
+ * voucher stays. Everything is seeded by the run, the day and how many sets you bought: closing the app doesn't change it.
  */
 import { runBalance } from './locations';
 import { addFriend, addFriendWhy, drawFriends, FRIEND_MAP, friendPool, friendPrice, rollBuzz, sellFriend } from './friends';
@@ -105,14 +105,14 @@ export function newSetCost(save: SaveData): number {
   return paid < 0 ? 0 : roundPrice(b.friends.newSetBase + b.friends.newSetStep * paid, b);
 }
 
-/** Refresh: pay, and the suggestions are rolled again (friends you have now are left out). The packs stay (Test: new ones too, to try them all). */
+/** Refresh: pay, and the suggestions (friends you have now are left out) and the packs are rolled again, bought ones too. The voucher stays. */
 export function newFriendSet(save: SaveData): SaveData {
   if (!save.shop) return save;
   const cost = newSetCost(save);
   if (save.clout < cost) return save;
   const sets = (save.shop.friendSets ?? 0) + 1;
   const paid = { ...save, clout: save.clout - cost };
-  return { ...paid, shop: { ...save.shop, ...rollSuggestions(paid, sets), ...(save.difficulty === 'test' ? { objectPacks: rollObjectPackOffers(paid, sets) } : {}), friendSets: sets } };
+  return { ...paid, shop: { ...save.shop, ...rollSuggestions(paid, sets), objectPacks: rollObjectPackOffers(paid, sets), friendSets: sets } };
 }
 
 // ——— objects ———

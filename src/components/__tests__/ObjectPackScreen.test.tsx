@@ -1,11 +1,13 @@
 /** An open pack on screen: the kinds of pack, and objects that need no posts. */
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { dragBy, hold } from '../../../test/gestures';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { dragBy } from '../../../test/gestures';
 import { makeSave } from '../../../test/fixtures';
 import { startingDeck } from '../../game/deck';
 import { applyPack } from '../../game/objectPack';
 import { ObjectPackKind, SaveData } from '../../game/types';
 import { ObjectPackScreen } from '../ObjectPackScreen';
+
+jest.mock('../../state/fx', () => ({ ...jest.requireActual('../../state/fx'), rectOf: () => Promise.resolve({ x: 16, y: 200, w: 718, h: 328 }) }));
 
 const deck = startingDeck(7);
 const opened = (kind: ObjectPackKind, objects: string[], posts = deck.slice(0, 6).map((c) => c.id)): SaveData =>
@@ -17,9 +19,8 @@ it('an Algorithm pack: your hands and their levels in the posts\' place; picking
   const onUse = jest.fn();
   const view = await render(<ObjectPackScreen save={save} onUse={onUse} onClose={jest.fn()} />);
   expect(screen.getByText('Algorithm pack')).toBeTruthy();
-  expect(screen.getByText('Your hands')).toBeTruthy();
   expect(screen.getByTestId('hand-level-full')).toHaveTextContent(/Lvl 1/);
-  expect(useButton()).toBeDisabled();
+  expect(screen.queryByTestId('pack-use')).toBeNull();
   await fireEvent.press(screen.getByTestId('pack-object-0'));
   expect(useButton()).toBeEnabled();
   await fireEvent.press(useButton());
@@ -42,23 +43,63 @@ it('a Dark web pack: an object for the whole pack needs no posts; one for posts 
   expect(onUse).toHaveBeenCalledWith(0, []);
 });
 
-it('drag an object onto Use: used on the posts picked; let go elsewhere, or with posts missing, it stays', async () => {
-  const good = deck.filter((c) => c.type !== 'ads' && c.rarity === 'common').slice(0, 6).map((c) => c.id);
+/** the posts are at (16, 200) on screen, three a row, each 234 x 160 (the test screen: 750 wide) */
+const over = (col: number, row = 0): [number, number] => [16 + col * 242 + 100 - 100, 200 + row * 168 + 80 - 100];
+const good = deck.filter((c) => c.type !== 'ads' && c.rarity === 'common').slice(0, 6).map((c) => c.id);
+const ad = deck.find((c) => c.type === 'ads')!.id;
+/** picked up (the posts are measured then), taken there and let go */
+async function dragOnto(testID: string, at: [number, number]) {
+  await dragBy(screen.getByTestId(testID), 0, 20);
+  await act(async () => {});
+  await dragBy(screen.getByTestId(testID), ...at);
+}
+
+const tap = (id: string) => fireEvent.press(screen.getByTestId(`pack-post-${id}`));
+
+it('the post is the one you tapped, wherever on the posts the object is let go; elsewhere, or with none tapped, it stays', async () => {
   const onUse = jest.fn();
-  await render(<ObjectPackScreen save={opened('objects', ['make.viral', 'glow.up', 'find.friend'], good)} onUse={onUse} onClose={jest.fn()} />);
-  const object = () => screen.getByTestId('pack-drag-0');
-  // no post picked: Use says so, and does nothing
-  await hold(object(), 0, 100);
-  expect(screen.getByTestId('held-pic')).toBeTruthy();
-  expect(useButton()).toHaveTextContent('Pick 1 post');
-  await fireEvent(object(), 'responderTerminate', { nativeEvent: {}, touchHistory: { touchBank: [], numberActiveTouches: 0, indexOfSingleActiveTouch: -1, mostRecentTimeStamp: 4 } });
-  await dragBy(object(), 0, 100);
+  await render(<ObjectPackScreen save={opened('objects', ['make.viral', 'glow.up', 'find.friend'], [...good.slice(0, 5), ad])} onUse={onUse} onClose={jest.fn()} />);
+  await dragOnto('pack-drag-0', over(1));
   expect(onUse).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getByTestId(`pack-post-${good[2]}`));
-  await dragBy(object(), 0, 20); // not far enough
-  await dragBy(object(), 0, 300); // past it
+  expect(screen.getByTestId('pack-cant')).toHaveTextContent('Pick a post');
+  await tap(good[1]);
+  await dragOnto('pack-drag-0', [0, 900]);
   expect(onUse).not.toHaveBeenCalled();
-  await dragBy(object(), 0, 100);
-  expect(onUse).toHaveBeenCalledTimes(1);
-  expect(onUse).toHaveBeenCalledWith(0, [good[2]]);
+  await dragOnto('pack-drag-0', over(0, 1));
+  expect(onUse.mock.calls).toEqual([[0, [good[1]]]]);
+});
+
+it('one it cannot change: it says why and stays', async () => {
+  const onUse = jest.fn();
+  await render(<ObjectPackScreen save={opened('objects', ['make.viral', 'glow.up', 'find.friend'], [...good.slice(0, 5), ad])} onUse={onUse} onClose={jest.fn()} />);
+  await tap(ad);
+  await dragOnto('pack-drag-1', over(0));
+  expect(onUse).not.toHaveBeenCalled();
+  expect(screen.getByTestId('pack-cant')).toHaveTextContent('Not on a bad post');
+});
+
+it('more posts: all the ones you tapped change; one more than the object takes lets the first go', async () => {
+  const onUse = jest.fn();
+  await render(<ObjectPackScreen save={opened('objects', ['make.sparkle', 'make.food', 'find.friend'], good)} onUse={onUse} onClose={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId('pack-object-0')); // (a filter: 2 posts at most)
+  for (const id of good.slice(0, 3)) await tap(id);
+  expect(screen.getByTestId(`pack-post-${good[0]}`)).not.toBeSelected();
+  expect(screen.getByTestId(`pack-post-${good[1]}`)).toBeSelected();
+  expect(screen.getByTestId(`pack-post-${good[2]}`)).toBeSelected();
+  await dragOnto('pack-drag-0', over(0));
+  expect(onUse.mock.calls).toEqual([[0, [good[1], good[2]]]]);
+});
+
+it('one that takes no post is just dropped on them; one of your own changes the post you tapped', async () => {
+  const onUse = jest.fn();
+  const onUseOwned = jest.fn();
+  const save = { ...opened('dark', ['purge.4', 'copy.2', 'mix.one'], good), objects: ['make.viral'] };
+  await render(<ObjectPackScreen save={save} onUse={onUse} onUseOwned={onUseOwned} onSellObject={jest.fn()} onClose={jest.fn()} />);
+  await dragOnto('object-0', over(2));
+  expect(onUseOwned).not.toHaveBeenCalled();
+  await tap(good[2]);
+  await dragOnto('object-0', over(0));
+  expect(onUseOwned).toHaveBeenCalledWith(0, [good[2]]);
+  await dragOnto('pack-drag-0', over(1, 1));
+  expect(onUse).toHaveBeenCalledWith(0, []);
 });
