@@ -3,7 +3,7 @@
  * box behind it: one place per post of a hand (balance.hand.size), filled in the order you like them. A card is its
  * category's colour and icon (no pictures) with its rarity's frame and its filter's and hashtag's marks; a wild one (Black &
  * White) is white, an Ad grey.
- * Under it: what the hand is and what it's worth as it is now (balance.hand.showValue turns that off).
+ * Under it, only with balance.hand.showValue (off since 29 Dec 2026): what the hand is and what it's worth as it is now.
  * Only the newest card moves: it pops in. One that leaves without scoring (the night's end) falls away; a
  * hand that scored is taken by the scoring moment (HandScoreLayer).
  */

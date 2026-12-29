@@ -61,9 +61,11 @@ const fresh = (save: SaveData) => {
 describe('the hand strip', () => {
   const cards = () => screen.queryAllByTestId(/^hand-card-p/).map((v) => v.props.testID);
 
-  it('5 places, filled in the order liked; the kind and what it is worth as it is now', async () => {
+  it('5 places, filled in the order liked; the kind and what it is worth as it is now (with the flag on)', async () => {
     const save = makeSave();
     const store = fresh(save);
+    const { ctx } = store.getState();
+    store.setState({ ctx: { ...ctx, b: { ...ctx.b, hand: { ...ctx.b.hand, showValue: true } } } });
     await show(save, store);
     expect(screen.getAllByTestId('hand-place')).toHaveLength(5);
     expect(screen.queryByTestId('hand-value')).toBeNull();
@@ -76,11 +78,9 @@ describe('the hand strip', () => {
     expect(screen.getByTestId('hand-total')).toHaveTextContent('16 × 2 = 32');
   });
 
-  it('the value is a flag (balance.hand.showValue)', async () => {
+  it('only the cards: what it is worth is switched off for now (balance.hand.showValue)', async () => {
     const save = makeSave();
     const store = fresh(save);
-    const { ctx } = store.getState();
-    store.setState({ ctx: { ...ctx, b: { ...ctx.b, hand: { ...ctx.b.hand, showValue: false } } } });
     await show(save, store);
     await likeAll(store, ['pets']);
     expect(cards()).toHaveLength(1);

@@ -36,7 +36,7 @@ module.exports = {
     await next();
     check('a skip costs a skip and adds no card', Number(await line('hud-skips')) === skips - 1 && (await count('hand-card-^')) === 0);
 
-    // four likes: a card each, the hand named with what it's worth, nothing earned yet
+    // four likes: a card each, no calculation under them (balance.hand.showValue), nothing earned yet
     const cards = [];
     for (let i = 0; i < 4; i++) {
       await like();
@@ -45,7 +45,7 @@ module.exports = {
       await next();
     }
     check('each like puts its post in the hand', cards.join() === '1,2,3,4');
-    check('the hand so far has its name and its worth', (await p.has('hand-name')) && /^\d+ × \d+(\.\d+)? = \d+$/.test(await line('hand-total')));
+    check('no calculation under the hand', !(await p.has('hand-value')));
     check('nothing is earned until it scores', (await line('hud-earned')) === '0' && !(await p.has('hand-score-layer')));
     await shot(p, 'four-likes');
 

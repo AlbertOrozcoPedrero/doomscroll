@@ -343,7 +343,7 @@ export const BASE: Balance = {
       none: { dopamine: 25, rush: 1 }, twoPair: { dopamine: 20, rush: 1 }, triple: { dopamine: 15, rush: 1 },
       full: { dopamine: 10, rush: 1 }, four: { dopamine: 12, rush: 2 }, five: { dopamine: 15, rush: 2 },
     },
-    showValue: true, endAtTarget: true,
+    showValue: false, endAtTarget: true,
   },
   // Rage bait: you can't like this many good posts after it
   badPosts: { rageBaitPosts: 3, clickbaitSpread: 10 },

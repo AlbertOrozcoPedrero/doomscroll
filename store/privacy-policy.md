@@ -2,7 +2,7 @@
 
 _Last updated: 29 December 2026_
 
-Doom Scroll ("the game") is a single-player game for phones. In short: **we don't collect any personal data.**
+Doom Scroll ("the game") is a single-player game for phones, made by Silly Toast ("we"). In short: **we don't collect any personal data.**
 
 ## What we collect
 **Nothing.** The game has no accounts, no analytics, no ads and no tracking. It sends us no information about you, your device or how you play.
@@ -28,4 +28,4 @@ We don't collect information from anyone, including children.
 If this policy changes, we will update this page and the date at the top.
 
 ## Contact
-Questions? Email **CHANGEME@example.com**
+Questions? Email **doomscroll.sillytoast@gmail.com**
