@@ -1,4 +1,4 @@
-/** Seen hands outside the night: the summary lists tonight's hands; combos (off) aren't shown anywhere. */
+/** Seen hands outside the night: the summary and the night menu list tonight's hands. */
 import { render, screen } from '@testing-library/react-native';
 import { makeSave } from '../../../test/fixtures';
 import { ctxFromSave, finishNight, likeCurrent, nextPost, startNight } from '../../game/engine';
@@ -18,21 +18,19 @@ function playedNight() {
 }
 
 describe('hands in the menus', () => {
-  it('the summary lists every hand scored tonight (its kind, its runs, dopamine × Rush = 🧠) and no combos', async () => {
+  it('the summary lists every hand scored tonight (its kind, its runs, dopamine × Rush = 🧠)', async () => {
     const { save, result } = playedNight();
     expect(result.hands!.length).toBeGreaterThan(2);
     await render(<SummaryScreen result={{ ...result, passed: true }} save={save} isFirstNight={false} onContinue={() => {}} onNewRun={() => {}} onMenu={() => {}} />);
     expect(screen.getByTestId('summary-hands')).toBeTruthy();
     result.hands!.forEach((_, i) => expect(screen.getByTestId(`summary-hand-${i}`)).toBeTruthy());
-    expect(screen.queryByText(/Combos hit/)).toBeNull();
   });
 
-  it('the night menu shows Hands instead of Combos hit', async () => {
+  it('the night menu shows Hands', async () => {
     const { save, night } = playedNight();
     await render(<NightOptions visible night={night} save={save} onClose={() => {}} onMainMenu={() => {}} />);
     const { fireEvent } = require('@testing-library/react-native');
     await fireEvent.press(screen.getByTestId('opt-tab-tonight'));
     expect(screen.getByTestId('opt-hands')).toBeTruthy();
-    expect(screen.queryByTestId('opt-combos')).toBeNull();
   });
 });

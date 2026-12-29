@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Anchor, Popover, PopoverLayer } from '../Popover';
-import { useDrag } from '../../state/drag';
 
 jest.useFakeTimers();
 const A: Anchor = { x: 10, y: 10, w: 50, h: 50 };
@@ -38,7 +37,6 @@ async function touchAt(x: number, y: number) {
   expect(took).toBe(false);
 }
 
-beforeEach(() => useDrag.setState({ drag: null, at: null, hover: null, zones: {} }));
 
 it('draws in the layer, with no backdrop to tap through', async () => {
   await render(<Two />);
@@ -62,13 +60,6 @@ it('a touch on what it points at is left to that thing (tap again closes it); a 
   await touchAt(A.x + 5, A.y + 5);
   expect(screen.getByTestId('pop-a')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('item-a'));
-  expect(screen.queryByTestId('pop-a')).toBeNull();
-});
-
-it('picking something up closes it', async () => {
-  await render(<Two />);
-  await fireEvent.press(screen.getByTestId('item-a'));
-  await act(async () => useDrag.getState().start({ kind: 'pack', id: 'p1' }, 300, 300));
   expect(screen.queryByTestId('pop-a')).toBeNull();
 });
 

@@ -4,7 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { newRun, newSave } from './economy';
 import { isFeed, isPlayable } from './characters';
 import { SaveData } from './types';
-import { PACK_MAP } from './shop';
 import { picFromIndex, pinDeckArt } from './postArt';
 
 const KEY = 'doomscroll/save/v3';
@@ -131,8 +130,6 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     friends: ownIds((s.friends ?? []).filter(friendOf)),
     objects: (s.objects ?? []).filter((id) => OBJECT_MAP[id]),
     objectPack: s.objectPack && (s.objectPack.kind === 'posts' ? !!s.objectPack.cards?.length : s.objectPack.objects.every((id) => (s.objectPack!.kind === 'friends' ? FRIEND_MAP[id] : OBJECT_MAP[id]))) ? s.objectPack : null,
-    openPack: s.openPack && PACK_MAP[s.openPack.pack.id] ? s.openPack : s.openPack?.pack.id === 'prize' ? s.openPack : null,
-    shop: s.shop ? { ...s.shop, packs: s.shop.packs.filter((p) => PACK_MAP[p.packId]) } : s.shop,
   };
 }
 

@@ -90,25 +90,6 @@ function finger(p) {
     up: () => send('touchEnd', []),
   };
 }
-/** Drag (a finger) from an element to a point; `hold`: ms to hold before moving (shop tiles pick up after a hold).
- *  `before(up)`: called while still holding over the target (screenshots, checks); then the finger lifts. */
-async function dragTo(p, testId, to, { hold = 0, before } = {}) {
-  const f = finger(p);
-  const a = await centreOf(p, testId);
-  await f.down(a.x, a.y);
-  if (hold) await p.page.waitForTimeout(hold);
-  await f.move(to.x, to.y, 12);
-  await p.page.waitForTimeout(150);
-  if (before) await before();
-  await f.up();
-  await p.page.waitForTimeout(300);
-}
-/** the centre of an element */
-async function centreOf(p, testId) {
-  const b = await p.page.locator(sel(testId)).first().boundingBox();
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-}
-
 /** Runs flows: each is { name, run(t), skip? } where t = { browser, url, save, saves (by name), check }. Returns true if all passed. */
 async function runFlows(flows, { webDir, savePath, saves = {}, port = Number(process.env.E2E_PORT || 8790) }) {
   const server = serve(webDir, port);
@@ -148,4 +129,4 @@ function cleanEnd(p, check) {
   if (p.rawEmoji.size) console.log('   ', [...p.rawEmoji]);
 }
 
-module.exports = { serve, sel, phone, runFlows, cleanEnd, finger, centreOf, dragTo, SAVE_KEY };
+module.exports = { serve, sel, phone, runFlows, cleanEnd, finger, SAVE_KEY };

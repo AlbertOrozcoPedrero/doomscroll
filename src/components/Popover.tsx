@@ -9,7 +9,6 @@ import { Animated, BackHandler, Easing, GestureResponderEvent, Modal, Platform, 
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import Svg, { Polygon } from 'react-native-svg';
 import { createStore, StoreApi, useStore } from 'zustand';
-import { useDrag } from '../state/drag';
 import { INK } from './AnimeText';
 import { S, sticker } from './Sticker';
 
@@ -130,11 +129,6 @@ export function PopoverLayer({ children, style }: { children: ReactNode; style?:
   const place = (e: GestureResponderEvent): Point => ({ x: e.nativeEvent.pageX + shift.current.x, y: e.nativeEvent.pageY + shift.current.y });
   /** where the current touch went down */
   const down = useRef<{ x: number; y: number } | null>(null);
-  const drag = useDrag((s) => !!s.drag);
-  // picking something up closes it too
-  useEffect(() => {
-    if (drag) layer.getState().cur?.close();
-  }, [drag, layer]);
   return (
     <LayerCtx.Provider value={layer}>
       <View

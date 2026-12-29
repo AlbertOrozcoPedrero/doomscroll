@@ -198,11 +198,6 @@ export interface ShopOffer {
   key: string;
   sold: boolean;
 }
-export interface PackOffer {
-  id: string;
-  packId: string;
-  sold: boolean;
-}
 /** An object pack's size: use 1 of 3 objects, 1 of 5 or 2 of 5 (balance `objects.packs.sizes`) */
 export type ObjectPackSize = '1of3' | '1of5' | '2of5';
 /** objects: like the shop's row · hands: a level for a kind of hand · dark: strong, found nowhere else · friends: friends to follow · posts: new posts for your feed (objectPack.ts) */
@@ -251,10 +246,7 @@ export interface ObjectOffer {
 }
 export interface ShopState {
   day: number;
-  rerolls: number;
-  offers: ShopOffer[];
-  packs: PackOffer[];
-  /** Stage 1, Friends: the friends on offer (missing in saves from before the stages) */
+  /** the friends on offer (missing in saves from before them) */
   friends?: FriendOffer[];
   /** the objects among the suggestions (missing in saves from before objects) */
   objects?: ObjectOffer[];
@@ -262,10 +254,7 @@ export interface ShopState {
   objectPacks?: ObjectPackOffer[];
   /** how many times "New set" was bought this morning */
   friendSets?: number;
-  /** the stage on screen: Friends, or the old shop grid (missing = Friends) */
-  stage?: ShopStage;
 }
-export type ShopStage = 'friends' | 'shop';
 export interface MetaStats {
   runs: number;
   bestDay: number;
@@ -342,8 +331,6 @@ export interface SaveData {
   /** Sleepiness you start the next night with */
   sleepPct: number;
   shop: ShopState | null;
-  /** a bought pack whose cards you haven't finished picking */
-  openPack?: import('./shop').OpenPack | null;
   /** an object pack you opened and haven't finished (objectPack.ts) */
   objectPack?: OpenObjectPack | null;
   /** Buffs waiting for the next night you play */

@@ -36,7 +36,6 @@ describe('clout', () => {
   });
 
   it('prices are in clout (Balatro-like)', () => {
-    expect(BASE.packs.kinds.category.price).toBe(4);
     expect(BASE.shop.priceStep).toBe(1);
   });
 });

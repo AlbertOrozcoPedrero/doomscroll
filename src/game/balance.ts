@@ -125,15 +125,6 @@ export interface Balance {
   };
   /** Tonight's boss's rules for how hands score (never in BASE: a boss puts them in for its night) */
   tonight?: BossRules;
-  /**
-   * Packs: base price and how often each kind shows up (weight 0 = hidden), and the three tiers:
-   * basic (no prefix), trending (more cards), viral (keep 2).
-   */
-  packs: {
-    kinds: Record<'category', { price: number; weight: number }>;
-    tiers: Record<'basic' | 'trending' | 'viral', { size: number; picks: number; priceMult: number; weightMult: number }>;
-  };
-
   /** Event triggers (effects reacting to what you do): safety caps */
   events: {
     /** Actions one event can cause in total (all listeners together) */
@@ -234,18 +225,8 @@ export interface Balance {
     free: boolean;
     /** Every price is rounded to a multiple of this (5 → 5, 10, 15…) */
     priceStep: number;
-    /** Random single offers of any kind (account / category) */
-    offers: number;
-    /** How likely each kind is to fill an offer slot */
+    /** How likely each kind is among a won playable ad's prizes */
     offerKindWeights: { phone: number; category: number };
-    /** Random packs (any kind, any tier) */
-    packOffers: number;
-    rerollBase: number;
-    rerollStep: number;
-    /** Refreshes allowed per morning */
-    maxRefreshes: number;
-    /** Pack prices grow this much per night */
-    packPriceGrowthPerNight: number;
   };
 
 
@@ -307,11 +288,9 @@ export interface Balance {
   };
 
 
-  /** Free packs (events, prizes): how likely each tier is (kinds use packs.kinds weights) */
-
   /** Category upgrades: per level, +seenPerLevel chips on its posts' Seen, +likePerLevel Mult on their Like (good categories only) */
-  /** Post upgrades (Boost pack): per level of a category, on its posts */
-  categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number; goingViralWeight: number };
+  /** Post upgrades: per level of a category, on its posts */
+  categoryPerk: { seenPerLevel: number; likePerLevel: number; maxLevel: number };
 
   costs: {
     growth: number;
@@ -376,18 +355,6 @@ export const BASE: Balance = {
   },
 
   bosses: { firstHand: 0.5, moreBad: 4, skips: 0.5, lowEffort: 0.5, ghosted: 1, repost: 0.25, fewerHands: 1 },
-
-  packs: {
-    kinds: {
-      // prices in clout (Balatro-like: packs 4 / 6 / 8)
-      category: { price: 4, weight: 1 }, // the Boost pack: post upgrades
-    },
-    tiers: {
-      basic: { size: 3, picks: 1, priceMult: 1, weightMult: 3 },
-      trending: { size: 5, picks: 1, priceMult: 1.5, weightMult: 1.5 },
-      viral: { size: 5, picks: 2, priceMult: 2, weightMult: 0.6 },
-    },
-  },
 
   events: { maxActionsPerEvent: 8, maxActionsPerNight: 400, logSize: 40 },
 
@@ -457,12 +424,9 @@ export const BASE: Balance = {
   shop: {
     free: false,
     priceStep: 1,
-    offers: 3,
     // category upgrades are off for now (weight 0)
     offerKindWeights: { phone: 2, category: 0 },
-    packOffers: 3,
-    // unlimited refreshes, each one +1 more
-    rerollBase: 3, rerollStep: 1, maxRefreshes: UNLIMITED_SLOTS, packPriceGrowthPerNight: 0.03 },
+  },
 
 
 
@@ -493,7 +457,7 @@ export const BASE: Balance = {
 
 
 
-  categoryPerk: { seenPerLevel: 2, likePerLevel: 1, maxLevel: 10, goingViralWeight: 0.25 },
+  categoryPerk: { seenPerLevel: 2, likePerLevel: 1, maxLevel: 10 },
 
   // in clout (Balatro vouchers are $10)
   costs: {
@@ -515,5 +479,5 @@ let testBalance: Balance | undefined;
  *  no limit, and you start with one more hit. */
 export function getBalance(test = false): Balance {
   if (!test) return BASE;
-  return (testBalance ??= { ...BASE, shop: { ...BASE.shop, free: true, maxRefreshes: 99 }, start: { ...BASE.start, hands: BASE.start.hands + 1 } });
+  return (testBalance ??= { ...BASE, shop: { ...BASE.shop, free: true }, start: { ...BASE.start, hands: BASE.start.hands + 1 } });
 }

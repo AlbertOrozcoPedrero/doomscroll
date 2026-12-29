@@ -148,7 +148,7 @@ describe('effects box values', () => {
   });
 });
 
-describe('post upgrades (Boost pack)', () => {
+describe('post upgrades', () => {
   it('a card levels its category (Seen + Like + Share); Going Viral levels every good category; shares pay the upgrade', () => {
     const { applyChoice, describeChoice, GOING_VIRAL, postLevel } = require('../shop');
     const { SUITS } = require('../deck');
@@ -163,13 +163,11 @@ describe('post upgrades (Boost pack)', () => {
 });
 
 describe('account upgrades as vouchers', () => {
-  it('no account offers or packs, a voucher a round, kept until bought', () => {
-    const { ensureShop, buyVoucher, PACK_MAP } = require('../shop');
+  it('a voucher a round, kept until bought', () => {
+    const { ensureShop, buyVoucher } = require('../shop');
     const base = { ...newSave(12), clout: 100000, day: 2 };
     for (let d = 2; d <= 6; d++) {
       const v = ensureShop({ ...base, day: d, shop: null });
-      expect(v.shop.offers.some((o: { kind: string }) => o.kind === 'phone')).toBe(false);
-      expect(v.shop.packs.some((x: { packId: string }) => PACK_MAP[x.packId].kind === 'phone')).toBe(false);
       expect(v.vouchers.offers).toHaveLength(1);
     }
     let v = ensureShop({ ...base });
@@ -185,15 +183,3 @@ describe('account upgrades as vouchers', () => {
     expect(round2.vouchers.offers.every((o: { sold: boolean }) => !o.sold)).toBe(true);
   });
 });
-
-describe('refresh', () => {
-  it("re-rolls only the offers: packs and the voucher stay (Balatro)", () => {
-    const { ensureShop, reroll } = require('../shop');
-    const s = ensureShop({ ...newSave(21), clout: 100000, day: 2 });
-    const r = reroll(s);
-    expect(r.shop.packs).toEqual(s.shop.packs);
-    expect(r.vouchers).toEqual(s.vouchers);
-    expect(r.shop.offers.map((o: { id: string }) => o.id)).not.toEqual(s.shop.offers.map((o: { id: string }) => o.id));
-  });
-});
-

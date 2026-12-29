@@ -2,7 +2,7 @@
 import { makeSave } from '../../../test/fixtures';
 import { BASE, getBalance } from '../balance';
 import { startNight, targetFor } from '../engine';
-import { ensureShop, offerCost, packCost, PACKS, reroll, rerollCost } from '../shop';
+import { ensureShop, voucherCost } from '../shop';
 import { categoryPerkCost, upgradeCost, UPGRADES } from '../economy';
 
 const step = BASE.shop.priceStep;
@@ -12,12 +12,9 @@ describe('prices', () => {
     const b = getBalance();
     for (let day = 1; day <= 21; day++) {
       const s = ensureShop(makeSave({ day, clout: 99999 }));
-      for (const p of PACKS) expect(packCost(s, p.id) % step).toBe(0);
-      for (const o of s.shop!.offers) {
-        const c = offerCost(s, o);
-        if (c !== null) expect(c % step).toBe(0);
+      for (const o of s.vouchers!.offers) {
+        expect(voucherCost(s, o) % step).toBe(0);
       }
-      expect(rerollCost(s) % step).toBe(0);
     }
     for (let lvl = 0; lvl <= 10; lvl++) {
       for (const u of UPGRADES) expect(upgradeCost(u.id, lvl, b) % step).toBe(0);
@@ -28,16 +25,9 @@ describe('prices', () => {
 
 describe('Test mode', () => {
   const s = ensureShop(makeSave({ day: 3, clout: 0, test: true }));
-  it('the shop is free, refresh included, and never runs out of refreshes', () => {
-    for (const p of PACKS) expect(packCost(s, p.id)).toBe(0);
-    for (const o of s.shop!.offers) expect(offerCost(s, o) ?? 0).toBe(0);
-    let r = s;
-    for (let i = 0; i < 5; i++) {
-      expect(rerollCost(r)).toBe(0);
-      const next = reroll(r);
-      expect(next).not.toBe(r);
-      r = next;
-    }
+  it('the voucher is free', () => {
+    expect(s.vouchers!.offers).toHaveLength(1);
+    for (const o of s.vouchers!.offers) expect(voucherCost(s, o)).toBe(0);
   });
   it('starts every night with +1 of every charge', () => {
     const n = startNight(s);

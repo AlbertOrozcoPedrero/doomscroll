@@ -7,17 +7,12 @@ import { create } from 'zustand';
 import { newRun } from '../game/economy';
 import { applyResult } from '../game/engine';
 import {
-  buyOffer,
-  closePack,
   ensureShop,
-  pickFromPack,
-  reroll,
-  startPack,
   buyVoucher } from '../game/shop';
-import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt, setShopStage } from '../game/friendShop';
+import { buyFriend, buyObject, newFriendSet, sellFriendAt, sellObjectAt } from '../game/friendShop';
 import { applyOwned, applyPack, buyObjectPack, closeObjectPack } from '../game/objectPack';
 import { skipNight } from '../game/run';
-import { NightResult, SaveData, ShopStage } from '../game/types';
+import { NightResult, SaveData } from '../game/types';
 
 export type Screen =
   | { name: 'menu' }
@@ -57,8 +52,6 @@ export interface RunState {
   bankNight(result: NightResult): void;
 
   // shop
-  buyOffer(offerId: string): void;
-  reroll(): void;
   /** the shop's Friends stage (friendShop.ts) */
   buyFriend(offerId: string): void;
   sellFriend(index: number): void;
@@ -72,10 +65,6 @@ export interface RunState {
   /** one of your own objects, on the open pack's posts */
   applyOwnedObject(index: number, postIds: string[]): void;
   closeObjectPack(): void;
-  setShopStage(stage: ShopStage): void;
-  openPack(offerId: string): void;
-  pickFromPack(key: string): void;
-  closePack(): void;
   buyVoucher(id: string): void;
 }
 
@@ -132,8 +121,6 @@ export const useRunStore = create<RunState>()((set, get) => {
       set({ save: ended ? next : ensureShop(next), screen: ended ? { name: 'summary', result, first } : { name: 'payout', result } });
     },
 
-    buyOffer: (id) => edit((s) => buyOffer(s, id)),
-    reroll: () => edit((s) => reroll(s)),
     buyFriend: (id) => edit((s) => buyFriend(s, id)),
     sellFriend: (i) => edit((s) => sellFriendAt(s, i)),
     newFriendSet: () => edit((s) => newFriendSet(s)),
@@ -143,10 +130,6 @@ export const useRunStore = create<RunState>()((set, get) => {
     applyPackObject: (i, ids) => edit((s) => applyPack(s, i, ids)),
     applyOwnedObject: (i, ids) => edit((s) => applyOwned(s, i, ids)),
     closeObjectPack: () => edit((s) => closeObjectPack(s)),
-    setShopStage: (stage) => edit((s) => setShopStage(s, stage)),
-    openPack: (id) => edit((s) => startPack(s, id)),
-    pickFromPack: (key) => edit((s) => pickFromPack(s, key)),
-    closePack: () => edit((s) => closePack(s)),
     buyVoucher: (id) => edit((s) => buyVoucher(s, id)),
   };
 });

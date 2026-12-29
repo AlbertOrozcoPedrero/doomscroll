@@ -63,7 +63,7 @@ describe('getting one', () => {
     const o = friends.find((x) => x.buzz)!;
     const cost = friendCost(save, o.friend, o.buzz);
     expect(cost).toBe(friendCost(save, o.friend) + B.price[o.buzz!]);
-    const after = buyFriend({ ...save, shop: { day: 2, rerolls: 0, offers: [], packs: [], friends, objects } } as SaveData, o.id);
+    const after = buyFriend({ ...save, shop: { day: 2, friends, objects } } as SaveData, o.id);
     expect(after.clout).toBe(50 - cost);
     expect(friendsOf(after).map((f) => f.buzz)).toEqual([o.buzz]);
   });

@@ -12,7 +12,7 @@ import { colors, RARITY as RARITY_SCALE, RarityName } from '../theme';
 import { RarityBadge } from './RarityBadge';
 import { ChoiceDetail, ChoiceTitle } from './Chips';
 import { getBalance } from '../game/balance';
-import { Aura, PackArt, packAura } from './PackArt';
+import { Aura, PackArt, PACK_GLOW } from './PackArt';
 
 export type { OpenPack } from '../game/shop';
 import type { OpenPack } from '../game/shop';
@@ -47,18 +47,6 @@ export function PackModal(props: Props) {
   );
 }
 
-/** Just the opening (the pack shines, shakes, cracks, bursts), full screen: the shop shows the cards itself after it */
-export function PackReveal({ pack, onDone }: { pack: PackDef | null; onDone: () => void }) {
-  if (!pack) return null;
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onDone}>
-      <View style={styles.backdrop} testID="pack-opening">
-        <Reveal pack={pack} onDone={onDone} />
-      </View>
-    </Modal>
-  );
-}
-
 function PackFlow({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
   const [phase, setPhase] = useState<'reveal' | 'choose'>('reveal');
   return (
@@ -76,7 +64,7 @@ function PackFlow({ open, save, onPick, onDone }: Props & { open: OpenPack }) {
 // Phase 1: the pack shines, shakes, cracks and bursts open
 // ------------------------------------------------------------------
 // The pack tears open just under the top seal, left to right (viewBox 100×160, tear line ≈ y 32–39),
-// on the same jagged line the opened pack shows in the shop (PackArt TEAR).
+// on the same jagged line its two halves split on (PackArt TEAR).
 const CRACKS = [
   '4,36 10,33 15,38 22,34 28,39',
   '28,39 35,33 41,37 48,32',
@@ -88,8 +76,6 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
   const { width, height } = useWindowDimensions();
   const packW = Math.min(width * 0.42, 190);
   const packH = packW * 1.6;
-  // gold / silver packs light the room in their tier colour
-  const aura = packAura(pack);
 
   const intro = useRef(new Animated.Value(0)).current; // zoom in
   const charge = useRef(new Animated.Value(0)).current; // 0..1 build-up (glow / rays)
@@ -173,22 +159,20 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
     <Pressable style={styles.revealWrap} onPress={finish} testID="pack-reveal">
       {/* (the light rays and soft glow behind the pack are off for now) */}
       <Animated.View style={{ width: packW, height: packH, transform: [{ translateX: tx }, { rotate }, { scale }] }}>
-        {/* tier aura around the whole pack (fades as it bursts) */}
-        {aura && (
-          <Animated.View style={[StyleSheet.absoluteFill, { opacity: fxOp }]} pointerEvents="none">
-            <Aura color={aura.color} width={packW} height={packH} dim={false} />
-          </Animated.View>
-        )}
+        {/* a gold glow around the whole pack (fades as it bursts) */}
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: fxOp }]} pointerEvents="none">
+          <Aura color={PACK_GLOW} width={packW} height={packH} />
+        </Animated.View>
         {/* the whole pack until it bursts (no tear line on it before then) */}
         <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: intactOp }}>
-          <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare />
+          <PackArt def={pack} width={packW} />
         </Animated.View>
         {/* at the burst it splits on the same jagged line the cracks draw: body drops, seal strip flies off */}
         <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: piecesOp, transform: [{ translateY: botY }] }}>
-          <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare piece="body" />
+          <PackArt def={pack} width={packW} piece="body" />
         </Animated.View>
         <Animated.View style={{ position: 'absolute', top: 0, width: packW, height: packH, opacity: piecesOp, transformOrigin: '50% 14%', transform: [{ translateY: topY }, { rotate: topRot }] }}>
-          <PackArt def={pack} price={0} state="buy" width={packW} onPress={() => {}} bare piece="flap" />
+          <PackArt def={pack} width={packW} piece="flap" />
         </Animated.View>
         {/* shine sweep + cracks (only before the burst) */}
         <Animated.View style={[StyleSheet.absoluteFill, { overflow: 'hidden', borderRadius: 6, opacity: fxOp }]} pointerEvents="none">
@@ -209,11 +193,10 @@ function Reveal({ pack, onDone }: { pack: PackDef; onDone: () => void }) {
       <Animated.Text style={[styles.skipHint, { opacity: fxOp }]} pointerEvents="none">
         {tr('tap to skip')}
       </Animated.Text>
-      <Animated.Text style={[styles.revealHint, { opacity: partsOp }, aura && { color: aura.color }]}>
-        {aura ? (aura.tier === 'gold' ? '✦ ' : '✧ ') : ''}
-        {pack.name}
+      <Animated.Text style={[styles.revealHint, { opacity: partsOp }, { color: PACK_GLOW }]}>
+        ✦ {pack.name}
       </Animated.Text>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: aura?.tier === 'gold' ? '#fff3c4' : '#fff', opacity: flash }]} pointerEvents="none" />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#fff3c4', opacity: flash }]} pointerEvents="none" />
     </Pressable>
   );
 }

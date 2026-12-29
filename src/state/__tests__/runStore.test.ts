@@ -1,4 +1,4 @@
-/** Run-level flows: loading, navigation, banking a night, the shop and packs. */
+/** Run-level flows: loading, navigation, banking a night, saving. */
 import { makeNightStore, makeSave } from '../../../test/fixtures';
 import { ensureShop } from '../../game/shop';
 import { SaveData } from '../../game/types';
@@ -53,60 +53,6 @@ describe('banking a night', () => {
     run().bankNight(st.getState().finish());
     expect(run().save!.runOver).toBe(true);
     expect(run().screen.name).toBe('summary');
-  });
-});
-
-describe('shop and packs', () => {
-  const rich = () => ensureShop(makeSave({ day: 2, clout: 100000, history: ['played'] }));
-
-  it('buying an offer marks it sold and charges', () => {
-    reset(rich());
-    const o = run().save!.shop!.offers[0];
-    const before = run().save!.clout;
-    run().buyOffer(o.id);
-    expect(run().save!.shop!.offers[0].sold).toBe(true);
-    expect(run().save!.clout).toBeLessThanOrEqual(before);
-  });
-
-  it('an opened pack lives in the save; picks remove cards; it closes after the last pick', () => {
-    reset(rich());
-    const packOffer = run().save!.shop!.packs[0];
-    run().openPack(packOffer.id);
-    const op = run().save!.openPack!;
-    expect(op).toBeTruthy();
-    expect(run().save!.shop!.packs[0].sold).toBe(true);
-    for (let i = 0; i < op.picksLeft; i++) {
-      const left = run().save!.openPack!;
-      const key = left.choices.find((c) => !left.taken.includes(c.key))!.key;
-      run().pickFromPack(key);
-    }
-    expect(run().save!.openPack).toBe(null);
-  });
-
-  it('two quick picks both count (no stale save)', () => {
-    reset(rich());
-    // find a 2-pick pack by opening packs until one keeps 2 (or just check sequential picks apply)
-    const packOffer = run().save!.shop!.packs[0];
-    run().openPack(packOffer.id);
-    const { choices } = run().save!.openPack!;
-    const levels = () => {
-      const s = run().save!;
-      return [...Object.values(s.catSeen), ...Object.values(s.upgrades)].reduce((a, v) => a + v, 0);
-    };
-    const before = levels();
-    const picks = run().save!.openPack!.picksLeft;
-    run().pickFromPack(choices[0].key);
-    run().pickFromPack(choices[1].key); // ignored if the pack only allowed 1 pick
-    const s = run().save!;
-    expect(levels() - before).toBe(Math.min(2, picks));
-    expect(s.openPack ?? null).toBe(null);
-  });
-
-  it('skip closes the pack', () => {
-    reset(rich());
-    run().openPack(run().save!.shop!.packs[0].id);
-    run().closePack();
-    expect(run().save!.openPack).toBe(null);
   });
 });
 

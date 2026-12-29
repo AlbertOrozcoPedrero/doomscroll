@@ -95,7 +95,7 @@ function mini(r: RunRecord): Mini {
     for (const [k, v] of Object.entries(n.play?.kinds ?? {})) kinds[k] = (kinds[k] ?? 0) + (v ?? 0);
     if (n.boss) boss[n.boss] = [(boss[n.boss]?.[0] ?? 0) + 1, (boss[n.boss]?.[1] ?? 0) + (n.passed ? 0 : 1)];
   }
-  const buys = r.decisions.filter((d) => d.t === 'shop.friend' || d.t === 'shop.object' || d.t === 'shop.objectPack' || d.t === 'shop.pack' || d.t === 'shop.offer' || d.t === 'shop.voucher');
+  const buys = r.decisions.filter((d) => d.t === 'shop.friend' || d.t === 'shop.object' || d.t === 'shop.objectPack' || d.t === 'shop.voucher');
   const sum = (f: (p: NonNullable<RunRecord['nights'][number]['play']>) => number) => played.reduce((a, n) => a + (n.play ? f(n.play) : 0), 0) / Math.max(1, played.length);
   return {
     seed: r.seed, won: r.won, survived: r.survived, diedOn: r.diedOn,
@@ -168,14 +168,13 @@ async function main() {
   const seeds = Array.from({ length: Number(arg('seeds', '100')) }, (_, i) => Number(arg('from', '1000')) + i * 7919);
   const t0 = Date.now();
   await tweak(JSON.parse(arg('set', '{}')));
-  const { OLD_SHOP } = await import('../src/game/sim/core');
   const { ABILITIES } = await import('../src/game/abilities');
   const { SKILL_BOTS, THEME_BOTS, PEOPLE_BOTS, HABIT_BOTS, PLAN_BOTS, BREAK_BOTS } = await import('../src/game/sim/bots');
   const { FRIENDS } = await import('../src/game/friends');
   const { OBJECTS } = await import('../src/game/objects');
   const isPost = (o: (typeof OBJECTS)[number]) => ['type', 'filter', 'rarity', 'seal', 'bonus', 'copy', 'delete'].includes(o.gives.kind);
   const only = arg('bots') ? arg('bots').split(',') : null;
-  const base = { off: [...OLD_SHOP, ...(arg('off') ? arg('off').split(',') : [])] as SimParams['off'] };
+  const base = { off: (arg('off') ? arg('off').split(',') : []) as SimParams['off'] };
   const rows: { row: string; bot: string; params: Partial<SimParams> }[] =
     exp === 'skills' ? SKILL_BOTS.map((b) => ({ row: b.id, bot: b.id, params: base }))
     : exp === 'people' || exp === 'habits' || exp === 'plans' || exp === 'break' ? { people: PEOPLE_BOTS, habits: HABIT_BOTS, plans: PLAN_BOTS, break: BREAK_BOTS }[exp].map((b) => ({ row: b.id, bot: b.id, params: base }))

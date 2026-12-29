@@ -1,6 +1,6 @@
 /**
  * Fuzz / invariant harness: plays whole runs with random (seeded) choices — every night action,
- * shop offers, packs, refreshes, skips — plus synthetic event listeners that fire on every
+ * the shop (friends, objects, packs, the voucher, new sets), skips — plus synthetic event listeners that fire on every
  * event and return random actions of every kind. After every step the invariants are checked.
  *
  * Used by src/game/__tests__/fuzz.test.ts (a few seeds) and `npm run fuzz` (many seeds).
@@ -24,16 +24,13 @@ import { Action, ACTION_KINDS, catLevel, CHARGES, EVENT_TYPES, EventHandlers } f
 import { pick, rngFor, Rng } from '../rng';
 import { isBossNight, skipNight, totalNights } from '../run';
 import {
-  buyOffer,
-  closePack,
+  buyVoucher,
+  currentVoucher,
   ensureShop,
-  offerCost,
-  packCost,
-  pickFromPack,
-  reroll,
-  rerollCost,
-  startPack,
+  voucherCost,
 } from '../shop';
+import { buyFriend, buyObject, friendCost, newFriendSet, newSetCost, objectCost, sellFriendAt } from '../friendShop';
+import { applyPack, buyObjectPack, closeObjectPack, objectPackCost } from '../objectPack';
 import { NightState, SaveData, TypeId } from '../types';
 import { UPGRADES, upgradeMaxLevel } from '../economy';
 
@@ -119,19 +116,15 @@ export function checkSave(s: SaveData, where: string) {
   for (const t of TYPES) {
     for (const rec of [s.catSeen, s.catLike]) if (rec[t.id] < 0 || rec[t.id] > b.categoryPerk.maxLevel) fail(`category level ${t.id} ${rec[t.id]}`, where);
   }
-  // prices: non-negative multiples of the price step (or null = unavailable)
+  // prices: non-negative multiples of the price step
   if (s.shop) {
     const step = b.shop.priceStep;
-    for (const o of s.shop.offers) {
-      const c = offerCost(s, o);
-      if (c !== null && (c < 0 || c % step !== 0)) fail(`offer ${o.kind}:${o.key} costs ${c}`, where);
-    }
-    for (const p of s.shop.packs) {
-      const c = packCost(s, p.packId);
-      if (c < 0 || c % step !== 0) fail(`pack ${p.packId} costs ${c}`, where);
-    }
-    const r = rerollCost(s);
-    if (r < 0 || r % step !== 0) fail(`reroll costs ${r}`, where);
+    const prices: [string, number][] = [['new set', newSetCost(s)]];
+    for (const o of s.vouchers?.offers ?? []) prices.push([o.key, voucherCost(s, o)]);
+    for (const o of s.shop.friends ?? []) prices.push([o.friend, friendCost(s, o.friend, o.buzz)]);
+    for (const o of s.shop.objects ?? []) prices.push([o.object, objectCost(s, o.object)]);
+    for (const o of s.shop.objectPacks ?? []) prices.push([`pack ${o.kind} ${o.size}`, objectPackCost(s, o.size, o.kind)]);
+    for (const [what, c] of prices) if (c < 0 || c % step !== 0) fail(`${what} costs ${c}`, where);
   }
 }
 
@@ -229,17 +222,20 @@ function morning(save: SaveData, r: Rng): SaveData {
   checkSave(s, `morning ${s.day}`);
   for (let i = 0; i < 12; i++) {
     const roll = r();
-    if (s.openPack) {
-      const op = s.openPack;
-      const left = op.choices.filter((c) => !op.taken.includes(c.key));
-      const card = left.length && r() < 0.8 ? pick(r, left) : null;
-      s = card ? pickFromPack(s, card.key) : closePack(s);
-    } else if (roll < 0.35 && s.shop!.offers.length) s = buyOffer(s, pick(r, s.shop!.offers).id);
-    else if (roll < 0.6 && s.shop!.packs.length) s = startPack(s, pick(r, s.shop!.packs).id);
-    else if (roll < 0.7) s = reroll(s);
+    const shop = s.shop!;
+    if (s.objectPack) {
+      const op = s.objectPack;
+      const ids = [...op.posts].sort(() => r() - 0.5).slice(0, Math.floor(r() * 4));
+      s = r() < 0.7 ? applyPack(s, Math.floor(r() * op.objects.length), ids) : closeObjectPack(s);
+    } else if (roll < 0.25 && shop.friends!.length) s = buyFriend(s, pick(r, shop.friends!).id);
+    else if (roll < 0.4 && shop.objects!.length) s = buyObject(s, pick(r, shop.objects!).id);
+    else if (roll < 0.65) s = buyObjectPack(s, pick(r, shop.objectPacks!).id);
+    else if (roll < 0.75 && currentVoucher(s)) s = buyVoucher(s, currentVoucher(s)!.id);
+    else if (roll < 0.85) s = newFriendSet(s);
+    else if (roll < 0.9 && s.friends.length) s = sellFriendAt(s, Math.floor(r() * s.friends.length));
     checkSave(s, `morning ${s.day} action ${i}`);
   }
-  return closePack(s);
+  return closeObjectPack(s);
 }
 
 export function fuzzRun(o: FuzzOpts): FuzzResult {

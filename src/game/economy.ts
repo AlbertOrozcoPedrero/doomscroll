@@ -62,7 +62,7 @@ export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
 }
 
 /**
- * Category levels: SEEN and LIKED per category. Post upgrades (the Boost pack, Balatro's planets) raise both
+ * Category levels: SEEN and LIKED per category. Post upgrades (Balatro's planets) raise both
  * at once ('post').
  */
 export type PerkAction = 'see' | 'like' | 'post';

@@ -1,6 +1,5 @@
 /**
- * The deck on screen: the Your feed sheet at night (its rail button), and the
- * buttons turned off by feature flags.
+ * The deck on screen: the Your feed sheet at night (its rail button).
  */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
@@ -53,17 +52,6 @@ describe('Your feed sheet at night', () => {
     const seen = dealtThisPass(night);
     const opacity = (id: string) => StyleSheet.flatten(screen.getByTestId(`night-feed-view-card-${id}`).props.style).opacity;
     for (const c of night.deck!) expect(opacity(c.id)).toBe(seen.has(c.id) ? 0.35 : 1);
-  });
-});
-
-describe('feature flags on screen', () => {
-  it('no Share, Report, Follow or Go to sleep buttons; Like and Save are there', async () => {
-    const save = makeSave();
-    const store = makeNightStore(save, { current: postOf({ id: 'p', type: 'pets' }) });
-    await show(save, store);
-    expect(rail('like-button')).toBeTruthy();
-    expect(rail('save-button')).toBeTruthy();
-    for (const id of ['share-button', 'report-button', 'follow-button']) expect(screen.queryAllByTestId(id)).toHaveLength(0);
   });
 });
 

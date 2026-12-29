@@ -3,7 +3,7 @@
  *
  * Plays whole runs (nights + mornings) with a Policy (a bot) making every decision a player makes:
  * per post (like / play), free packs and prizes,
- * the morning shop (offers, packs, vouchers, refresh) and skipping nights.
+ * the morning shop (friends, objects, packs, the voucher, new sets) and skipping nights.
  *
  * Every decision is logged as a `Decision` with the same shape real-player telemetry will use later
  * (see docs/ROADMAP.md "Telemetry"), so bots and humans can be compared on the same reports.
@@ -30,21 +30,11 @@ import { HandId, scorePot } from '../hands';
 import { bossFor, isBossNight, roundOf, skipNight, skipRewardFor, totalNights } from '../run';
 import {
   applyChoice,
-  buyOffer,
   buyVoucher,
   currentVoucher,
   Choice,
-  closePack,
   ensureShop,
-  offerCost,
-  PACK_MAP,
-  packCost,
-  pickFromPack,
   prizeChoices,
-  refreshesLeft,
-  reroll,
-  rerollCost,
-  startPack,
 } from '../shop';
 import { buyFriend, buyFriendWhy, buyObject, buyObjectWhy, friendCost, newFriendSet, newSetCost, objectCost, sellFriendAt } from '../friendShop';
 import { friendIn, friendSellValue } from '../friends';
@@ -56,10 +46,7 @@ import { Buzz, NightState, SaveData, UpgradeId } from '../types';
 
 // ---------- what can be switched off (lift experiments) ----------
 export const COMPONENTS = [
-  'boosts',
   'vouchers',
-  'packs',
-  'refresh',
   'minigames',
   'skips',
   'likes',
@@ -68,10 +55,7 @@ export const COMPONENTS = [
 ] as const;
 export type Component = (typeof COMPONENTS)[number];
 export const COMPONENT_LABEL: Record<Component, string> = {
-  boosts: 'Boosts (category levels)',
   vouchers: 'Vouchers (account)',
-  packs: 'Buying packs',
-  refresh: 'Shop refresh',
   minigames: 'Playable ads',
   skips: 'Skipping nights',
   likes: 'Likes',
@@ -94,17 +78,11 @@ export interface SimParams {
   maxNights?: number;
 }
 
-/** The old shop grid (boosts, their packs, its refresh): its code is there, but players can't open it */
-export const OLD_SHOP: Component[] = ['boosts', 'packs', 'refresh'];
-export const DEFAULT_PARAMS: SimParams = { minigameWin: 0.6, off: OLD_SHOP };
+export const DEFAULT_PARAMS: SimParams = { minigameWin: 0.6, off: [] };
 
 // ---------- decisions (same shape as future telemetry) ----------
 export type DecisionType =
-  | 'shop.offer'
-  | 'shop.pack'
   | 'shop.voucher'
-  | 'shop.refresh'
-  | 'pack.pick'
   | 'prize.pick'
   | 'night.skip'
   | 'night.play'
@@ -121,7 +99,7 @@ export type DecisionType =
 export interface Decision {
   t: DecisionType;
   day: number;
-  /** What was picked: offer kind:key, pack id, 'won'/'lost' … */
+  /** What was picked: kind:key, 'won'/'lost' … */
   key: string;
   kind?: string;
   cost?: number;
@@ -133,8 +111,8 @@ export interface Decision {
 /** A buyable thing in the morning */
 export interface ShopOption {
   id: string;
-  type: 'offer' | 'pack' | 'voucher' | 'refresh' | 'friend' | 'object' | 'objectPack' | 'newSet';
-  /** offer / card kind (category, phone), pack kind, or friend / object / objectPack / newSet */
+  type: 'voucher' | 'friend' | 'object' | 'objectPack' | 'newSet';
+  /** card kind (phone), or friend / object / objectPack / newSet */
   kind: string;
   key: string;
   cost: number;
@@ -172,7 +150,7 @@ export interface Policy {
   /** Go to sleep now (before the next swipe)? */
   /** Play the playable ad on screen? */
   play?(ctx: Ctx, n: NightState, env: Env): boolean;
-  /** Cards to take from a pack / prize (at most `picks`) */
+  /** Cards to take from a prize (at most `picks`) */
   pickCards(save: SaveData, choices: Choice[], picks: number, env: Env): CardPick[];
   /** Next thing to buy in the morning (null = done) */
   shop(save: SaveData, options: ShopOption[], env: Env): ShopOption | null;
@@ -260,9 +238,8 @@ export function layersIn(s: Pick<SaveData, 'deck'>): Record<string, number> {
   return out;
 }
 
-/** Is a pack / offer / card of this kind allowed with these components off? */
+/** Is a card of this kind allowed with these components off? */
 export function kindAllowed(kind: string, off: Set<Component>): boolean {
-  if (kind === 'category') return !off.has('boosts');
   if (kind === 'phone') return !off.has('vouchers');
   return true;
 }
@@ -271,26 +248,12 @@ export function kindAllowed(kind: string, off: Set<Component>): boolean {
 export function shopOptions(s: SaveData, off: Set<Component>): ShopOption[] {
   const out: ShopOption[] = [];
   if (!s.shop) return out;
-  for (const o of s.shop.offers) {
-    if (o.sold || !kindAllowed(o.kind, off)) continue;
-    const c = offerCost(s, o);
-    if (c === null || c > s.clout) continue;
-    out.push({ id: o.id, type: 'offer', kind: o.kind, key: o.key, cost: c });
-  }
-  if (!off.has('packs'))
-    for (const p of s.shop.packs) {
-      const kind = PACK_MAP[p.packId].kind;
-      if (p.sold || !kindAllowed(kind, off)) continue;
-      const c = packCost(s, p.packId);
-      if (c <= s.clout) out.push({ id: p.id, type: 'pack', kind, key: p.packId, cost: c });
-    }
   if (!off.has('vouchers'))
     for (const v of [currentVoucher(s)]) {
       if (!v) continue;
       const c = upgradeCost(v.key as UpgradeId, s.upgrades[v.key as UpgradeId], runBalance(s));
       if (Number.isFinite(c) && c <= s.clout) out.push({ id: v.id, type: 'voucher', kind: 'phone', key: v.key, cost: c });
     }
-  if (!off.has('refresh') && refreshesLeft(s) > 0 && rerollCost(s) <= s.clout) out.push({ id: 'refresh', type: 'refresh', kind: 'refresh', key: 'refresh', cost: rerollCost(s) });
   if (!off.has('friends'))
     for (const f of s.shop.friends ?? []) {
       const o: ShopOption = { id: f.id, type: 'friend', kind: 'friend', key: f.friend, cost: friendCost(s, f.friend, f.buzz), ...(f.buzz ? { buzz: f.buzz } : {}) };
@@ -316,7 +279,7 @@ interface NightOut {
   play?: NightPlay;
 }
 
-/** Cards from a free pack / prize: to the save right away. */
+/** Cards from a prize: to the save right away. */
 function takeCards(ctx: Ctx, n: NightState, save: SaveData, choices: Choice[], picks: number, policy: Policy, env: Env, t: DecisionType, log?: Decision[]): NightOut {
   const allowed = allowedCards(save, choices, env.off);
   const taken = policy.pickCards(save, allowed, picks, env).slice(0, picks);
@@ -413,9 +376,7 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
         s = after;
         log.push({ t: 'shop.sell', day: s.day, key: sold, kind: 'sell' });
       }
-    } else if (o.type === 'offer') s = buyOffer(s, o.id);
-    else if (o.type === 'voucher') s = buyVoucher(s, o.id);
-    else if (o.type === 'refresh') s = reroll(s);
+    } else if (o.type === 'voucher') s = buyVoucher(s, o.id);
     else if (o.type === 'friend') s = buyFriend(s, o.id);
     else if (o.type === 'object') s = buyObject(s, o.id);
     else if (o.type === 'newSet') s = newFriendSet(s);
@@ -428,19 +389,6 @@ function morning(save: SaveData, policy: Policy, env: Env, log: Decision[]): Sav
         for (const i of s.objectPack?.used ?? []) log.push({ t: 'objectPack.pick', day: s.day, key: pack.objects[i], kind: o.key, options: pack.objects });
         if (s.deck !== deckBefore) log.push({ t: 'objectPack.use', day: s.day, key: o.key, kind: 'objectPack' });
         s = closeObjectPack(s);
-      }
-    } else {
-      s = startPack(s, o.id);
-      const op = s.openPack;
-      if (op) {
-        const picks = policy.pickCards(s, allowedCards(s, op.choices, env.off), op.picksLeft, env).slice(0, op.picksLeft);
-        for (const pk of picks) {
-          if (!s.openPack) break;
-          const next = pickFromPack(s, pk.key);
-          if (next !== s) log.push({ t: 'pack.pick', day: s.day, key: `${op.pack.kind}:${pk.key}`, kind: op.pack.kind, options: op.choices.map((c) => `${c.kind}:${c.key}`) });
-          s = next;
-        }
-        s = closePack(s);
       }
     }
     if (s === before) break; // couldn't buy: stop

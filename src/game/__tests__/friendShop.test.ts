@@ -1,9 +1,9 @@
-/** The shop's stage 1, Friends: the offer, ADD, SELL, New set, and how it fits the shop (stages, Refresh, old saves). */
+/** The shop: the offer, ADD, SELL, New set, the voucher, and old saves. */
 import { makeSave } from '../../../test/fixtures';
 import { BASE } from '../balance';
-import { buyFriend, buyFriendWhy, friendCost, newFriendSet, newSetCost, rollSuggestions, sellFriendAt, setShopStage, shopStage, suggestions } from '../friendShop';
+import { buyFriend, buyFriendWhy, friendCost, newFriendSet, newSetCost, rollSuggestions, sellFriendAt, suggestions } from '../friendShop';
 import { FRIEND_MAP, FRIENDS } from '../friends';
-import { buyVoucher, currentVoucher, ensureShop, reroll } from '../shop';
+import { buyVoucher, currentVoucher, ensureShop } from '../shop';
 import { SaveData } from '../types';
 
 const withTwoFriends = (s: SaveData): SaveData => ({ ...s, shop: { ...s.shop!, objects: [], friends: [{ id: 'fr3-0-0', friend: 'food.seen.4', sold: false }, { id: 'fr3-0-1', friend: 'bw.seen.15', sold: false }] } });
@@ -16,7 +16,6 @@ describe('the offer', () => {
     let objects = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const s = morning({ seed, friends: ['pets.seen.4'] });
-      expect(shopStage(s)).toBe('friends');
       const xs = suggestions(s.shop);
       expect(xs).toHaveLength(2);
       const ids = xs.map((x) => (x.kind === 'friend' ? x.o.friend : x.o.object));
@@ -46,12 +45,11 @@ describe('the offer', () => {
     expect(r.objects).toHaveLength(2);
   });
 
-  it('a shop from before the stages gets its Friends stage', () => {
+  it('a shop from before friends gets its suggestions', () => {
     const s = morning();
-    const old = { ...s, shop: { ...s.shop!, friends: undefined, friendSets: undefined, stage: undefined } };
+    const old = { ...s, shop: { ...s.shop!, friends: undefined, friendSets: undefined } };
     const fixed = ensureShop(old);
     expect(suggestions(fixed.shop)).toHaveLength(2);
-    expect(fixed.shop!.offers).toEqual(s.shop!.offers);
   });
 });
 
@@ -121,25 +119,10 @@ describe('New set', () => {
   });
 });
 
-describe('stages', () => {
-  it('on to the shop and back; the shop Refresh keeps the friends and the stage', () => {
-    let s = setShopStage(morning(), 'shop');
-    expect(shopStage(s)).toBe('shop');
-    const friends = s.shop!.friends;
-    s = reroll(s);
-    expect(s.shop!.rerolls).toBe(1);
-    expect(s.shop!.friends).toBe(friends);
-    expect(shopStage(s)).toBe('shop');
-    expect(shopStage(setShopStage(s, 'friends'))).toBe('friends');
-  });
-
-  it('the next morning starts on Friends again, with a new set', () => {
-    const today = setShopStage(morning(), 'shop');
-    const tomorrow = ensureShop({ ...today, day: 4 });
-    expect(shopStage(tomorrow)).toBe('friends');
-    expect(tomorrow.shop!.friendSets).toBe(0);
-    expect(suggestions(tomorrow.shop)[0].o.id).toMatch(/^(fr|ob)4-0-0$/);
-  });
+it('the next morning has a new set', () => {
+  const tomorrow = ensureShop({ ...morning(), day: 4 });
+  expect(tomorrow.shop!.friendSets).toBe(0);
+  expect(suggestions(tomorrow.shop)[0].o.id).toMatch(/^(fr|ob)4-0-0$/);
 });
 
 describe('the voucher', () => {

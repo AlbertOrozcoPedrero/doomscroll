@@ -22,7 +22,7 @@ import { runBalance } from '../runBalance';
 import { applyPack, applyPackWhy, maxPosts, OBJECT_PACK_KINDS, objectPackCost, PACK_SIZES, packPosts, packPool, packSize, picksLeft, rollObjectPack } from '../objectPack';
 import { hash, pick, rngFor, weightedPick } from '../rng';
 import { bossFor, NIGHTS_PER_ROUND, skipRewardFor } from '../run';
-import { applyChoice, buyOffer, buyVoucher, Choice, describeChoice, GOING_VIRAL, PACK_MAP } from '../shop';
+import { applyChoice, buyVoucher, Choice } from '../shop';
 import { DeckCard, NightState, ObjectPackKind, ObjectPackSize, Post, SaveData, TypeId } from '../types';
 import { CardPick, Env, levelsOf, Policy, ShopOption } from './core';
 import { bestMove, cardOf, DEAD, likesRainbow, meanNight, Move, Table, Thumb, thumb } from './table';
@@ -386,7 +386,6 @@ function packGain(save: SaveData, size: ObjectPackSize, kind: ObjectPackKind, en
 }
 
 const free = (s: SaveData) => ({ ...s, clout: 1e9 });
-const cardGain = (save: SaveData, key: string, env: Env) => gain(save, applyChoice(save, describeChoice('category', key, save)), env);
 
 /** What this purchase is worth, in dopamine over the rest of the run (and which friend to sell for it) */
 function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, keep: string[] = []): { v: number; sell?: number; cost: number } {
@@ -411,20 +410,12 @@ function optionValue(save: SaveData, o: ShopOption, env: Env, theme?: Theme, kee
       const [kind, size] = o.key.split('.') as [ObjectPackKind, ObjectPackSize];
       return { v: packGain(save, size, kind, env, theme), cost: o.cost };
     }
-    case 'offer':
-      return { v: gain(save, { ...buyOffer(free(save), o.id), clout: save.clout }, env) * H * taste(t, o.kind === 'category' ? { kind: 'type', id: o.key.split(':')[0] as TypeId } : undefined), cost: o.cost };
     case 'voucher': {
       const v = gain(save, { ...buyVoucher(free(save), o.id), clout: save.clout }, env);
       // (seeing one more post ahead: the bots' quick nights can't tell; a small help)
       // (nor what the friends still to come will be: a guess of what better ones add to a usual night)
       const guess = { foresee: 0.02, vip: 0.06, scout: 0.06 }[o.key as string];
       return { v: (guess !== undefined ? guess * usual(save, env).score : v) * H, cost: o.cost };
-    }
-    case 'pack': {
-      const p = PACK_MAP[o.key];
-      const keys = [...SUITS, GOING_VIRAL].map((k) => cardGain(save, k, env)).sort((a, z) => z - a);
-      // the best of `size` out of 5 cards
-      return { v: (p.size >= 5 ? keys.slice(0, p.picks).reduce((a, x) => a + x, 0) : keys[0] * 0.6 + keys[1] * 0.3 + keys[2] * 0.1) * H, cost: o.cost };
     }
     default:
       return { v: 0, cost: o.cost };
@@ -441,7 +432,7 @@ function smartShop(save: SaveData, opts: ShopOption[], env: Env, o: BotOpts): Sh
   const now = o.rich ? usual(save, env).score : 0;
   const scored = opts
     .filter((x) => save.clout - x.cost >= kept || x.cost === 0)
-    .filter((x) => x.type !== 'refresh' && x.type !== 'newSet' && (o.buys?.(x) ?? true))
+    .filter((x) => x.type !== 'newSet' && (o.buys?.(x) ?? true))
     .map((x) => ({ x, ...optionValue(save, x, env, o.theme, o.keep) }))
     .map((s) => {
       // interest: 1 a night for every 5 you hold (a saver minds what a purchase makes it lose)

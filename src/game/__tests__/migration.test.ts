@@ -41,12 +41,6 @@ describe('save migration', () => {
     expect((m as unknown as Record<string, unknown>).items).toBeUndefined();
   });
 
-  it('packs the game doesn\'t have are dropped', () => {
-    const s0 = newSave(3);
-    const s = { ...s0, shop: { day: 1, rerolls: 0, offers: [], packs: [{ id: 'a', packId: 'category', sold: false }, { id: 'b', packId: 'friends', sold: false }] } };
-    expect(migrateSave(s).shop!.packs.map((p) => p.id)).toEqual(['a']);
-  });
-
   it('friends and objects named onrepeat / sponsored get their hashtag\'s name (relatable / motivation)', () => {
     const s = { ...newSave(3), friends: ['onrepeat.seen.10', 'sponsored.seen.x2'], objects: ['make.onrepeat', 'make.sponsored', 'make.duet'] };
     const m = migrateSave(s);

@@ -13,7 +13,7 @@ import { addObject, addObjectWhy, OBJECT_MAP, LOOSE_OBJECTS, objectPrice, sellOb
 import { roundPrice } from './balance';
 import { rollObjectPackOffers } from './objectPack';
 import { rngFor, weightedPick } from './rng';
-import { Buzz, FriendOffer, ObjectOffer, SaveData, ShopStage, ShopState } from './types';
+import { Buzz, FriendOffer, ObjectOffer, SaveData, ShopState } from './types';
 import { tr } from '../i18n';
 
 /** The slot an offer is in (its id ends with it) */
@@ -60,14 +60,7 @@ export function withFriendStage(save: SaveData, shop: ShopState): ShopState {
   const sets = shop.friendSets ?? 0;
   const objectPacks = shop.objectPacks ?? rollObjectPackOffers(save, sets);
   if (shop.friends) return { ...shop, objects: shop.objects ?? [], objectPacks };
-  return { ...shop, ...rollSuggestions(save, 0), objectPacks, friendSets: 0, stage: 'friends' };
-}
-
-export const shopStage = (save: Pick<SaveData, 'shop'>): ShopStage => (save.shop?.stage === 'shop' ? 'shop' : 'friends');
-
-export function setShopStage(save: SaveData, stage: ShopStage): SaveData {
-  if (!save.shop || shopStage(save) === stage) return save;
-  return { ...save, shop: { ...save.shop, stage } };
+  return { ...shop, ...rollSuggestions(save, 0), objectPacks, friendSets: 0 };
 }
 
 /** What a friend costs in the shop (0 in Test mode) */

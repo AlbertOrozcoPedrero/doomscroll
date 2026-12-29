@@ -10,8 +10,6 @@
  *    account upgrade and what it does; one a round, a new one after its boss), then two packs (foil packets:
  *    Open buys one and opens it at once, ObjectPackScreen; an opened one leaves the row).
  *  - footer: Refresh (new suggestions and new packs; the voucher stays; pulling the page down past the mark does the same, for the same price), then Continue, full width, with the boss's face if it's next; your clout is top right, as everywhere
- *
- * `StageTabs` (① Friends · ② Shop) sits on top of the old shop grid, to come back here.
  */
 import { ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -23,13 +21,13 @@ import { FRIEND_MAP, FriendDef, friendHandle, friendIn, friendSellValue, friendO
 import { buyFriendWhy, buyObjectWhy, friendCost, newSetCost, objectCost, suggestions } from '../game/friendShop';
 import { friendLines, friendTextNow, morningFacts, withObjectNow } from '../game/currently';
 import { UPGRADES } from '../game/economy';
-import { currentVoucher, offerCost } from '../game/shop';
+import { currentVoucher, voucherCost } from '../game/shop';
 import { BOSS_MAP } from '../game/bosses';
 import { bossFor } from '../game/run';
 import { ctxFromSave } from '../game/engine';
 import { BossPic } from './BossPic';
 import { OBJECT_MAP, objectLabel, objectSellValue } from '../game/objects';
-import { BossId, Buzz, ObjectPackKind, SaveData, ShopStage, UpgradeId } from '../game/types';
+import { BossId, Buzz, ObjectPackKind, SaveData, UpgradeId } from '../game/types';
 import { BarKind, LIFT_MS, playFx, Rect, setAway, Spot, useFx } from '../state/fx';
 import { RARITY } from '../theme';
 import { FONT, INK, OutlinedText } from './AnimeText';
@@ -44,15 +42,6 @@ import { LoadoutBar } from './LoadoutBar';
 import { Burnable } from './Burnable';
 import { applyOwned, applyOwnedWhy, buyObjectPackWhy, objectPackCost, PACK_KINDS, packKind, packSize, packText, objectTexts } from '../game/objectPack';
 import { tr } from '../i18n';
-
-export function StageTabs({ stage, onStage }: { stage: ShopStage; onStage: (s: ShopStage) => void }) {
-  const tab = (id: ShopStage, label: string) => (
-    <Pressable key={id} onPress={() => onStage(id)} style={[styles.tab, stage === id && styles.tabOn]} testID={`stage-${id}`} accessibilityState={{ selected: stage === id }}>
-      <Text style={[styles.tabText, stage === id && styles.tabTextOn]}>{label}</Text>
-    </Pressable>
-  );
-  return <View style={styles.tabs}>{[tab('friends', tr('① Friends')), tab('shop', tr('② Shop'))]}</View>;
-}
 
 /** the app's dark palette (one place, for when the light theme comes) */
 export const C = {
@@ -218,7 +207,7 @@ function VoucherTicket({ save, onBuy }: { save: SaveData; onBuy: (id: string, at
         <Text style={styles.voucherNoneText}>{tr('New voucher after the boss')}</Text>
       </View>
     );
-  const cost = offerCost(save, o);
+  const cost = voucherCost(save, o);
   const u = UPGRADES.find((x) => x.id === o.key)!;
   return (
     <View ref={ref} collapsable={false} testID={`voucher-offer-${o.key}`}>
@@ -550,11 +539,6 @@ const styles = StyleSheet.create({
   pullArea: { flex: 1, overflow: 'hidden', userSelect: 'none' },
   pull: { ...sticker, position: 'absolute', top: 0, alignSelf: 'center', height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 19, backgroundColor: S.dark },
   stubBlank: { height: 36 },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 4 },
-  tab: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 2, borderColor: 'transparent' },
-  tabOn: { backgroundColor: '#ff3d7f', borderColor: '#fff' },
-  tabText: { color: '#cfc6ef', fontFamily: FONT.black, fontSize: 13 },
-  tabTextOn: { color: '#fff' },
 
 
   barWrap: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, zIndex: 10 },

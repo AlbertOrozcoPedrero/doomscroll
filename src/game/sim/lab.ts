@@ -178,7 +178,7 @@ export function expBots(seeds: number[], p: Partial<SimParams> = {}, onRuns?: (i
     if (b.id !== 'random')
       for (const r of runs)
         for (const d of r.decisions) {
-          if (d.t !== 'pack.pick' && d.t !== 'prize.pick') continue;
+          if (d.t !== 'prize.pick') continue;
           for (const o of d.options ?? []) {
             const e = shown.get(o) ?? { kind: o.split(':')[0], shown: 0, picked: 0 };
             e.shown++;

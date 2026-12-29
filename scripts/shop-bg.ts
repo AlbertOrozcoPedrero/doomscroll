@@ -1,5 +1,5 @@
 /**
- * Builds the shop's background tile (assets/shop/bg@2x.png): a deep violet (not one of the good posts'
+ * Builds the old shop's background tile (originals/shop/bg@2x.png; the app doesn't show it since the old shop grid went, on 2026-12-29): a deep violet (not one of the good posts'
  * colours) with white doodles at low opacity: the 4 good posts' icons (pets, fitness, food, travel) mixed with
  * social-media doodles (hearts, eyes, stars, sparkles, flames, bolts, thumbs up, camera) and squiggles / dots.
  *
@@ -73,7 +73,7 @@ ${svgMarks.join('\n')}
 </svg>`;
 
 (async () => {
-  const out = path.join(__dirname, '..', 'assets', 'shop');
+  const out = path.join(__dirname, '..', 'originals', 'shop');
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
   // bg.png and bg@2x.png: the app reads them as a 320-point tile
