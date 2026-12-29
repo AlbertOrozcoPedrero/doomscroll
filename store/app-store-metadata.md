@@ -142,7 +142,11 @@ Apple works out the rating. Answering too low is a reason to be turned down.
 `ITSAppUsesNonExemptEncryption = false` is already set in `app.json`, so App Store Connect won't ask about encryption.
 
 ## Screenshots
-**All five in `store/screenshots/` are from the old game: don't upload them.** New ones to make, iPhone 6.9" (1320 × 2868), in English and Spanish: a hit scoring, the shop, New run with a character, a boss, the gallery.
+iPhone 6.9" (1320 × 2868), taken from the game by `scripts/store-shots.ts` (it says how): `store/screenshots/en/` and `store/screenshots/es/`, numbered in the order to upload them. Make them again when a screen changes.
+
+`premium-review.jpg` isn't for the page: it's the purchase's **review screenshot**, only for Apple.
+
+The five `store-*.png` are from the old game: don't upload them.
 
 `supportsTablet` is `false`, so you **don't** need iPad screenshots.
 
