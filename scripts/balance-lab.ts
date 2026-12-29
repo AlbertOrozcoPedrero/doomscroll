@@ -40,11 +40,11 @@ interface Mini {
 
 /** Combos to start a run with: how far does each go? */
 const COMBOS: Record<string, NonNullable<SimParams['give']>> = {
-  'fullgrow': { friends: ['full.grow.like.1'] },
-  'fullgrow+copy': { friends: ['rule.copy', 'full.grow.like.1'] },
-  'fullgrow+clout+copy': { friends: ['rule.copy', 'full.grow.like.1', 'clout.seen.3'] },
-  'two growers': { friends: ['full.grow.like.1', 'triple.grow.2'] },
-  'clout+pay+pay': { friends: ['clout.seen.3', 'rule.pay.3', 'rule.fullpay.3'] },
+  'fullgrow': { friends: ['tripledouble.grow.like.1'] },
+  'fullgrow+copy': { friends: ['rule.copy', 'tripledouble.grow.like.1'] },
+  'fullgrow+clout+copy': { friends: ['rule.copy', 'tripledouble.grow.like.1', 'clout.seen.3'] },
+  'two growers': { friends: ['tripledouble.grow.like.1', 'triple.grow.2'] },
+  'clout+pay+pay': { friends: ['clout.seen.3', 'rule.pay.3', 'rule.tripledoublepay.3'] },
   'times x4': { friends: ['every.4.like.x2', 'repeat.like.x1.5', 'last.like.x2', 'noskips.like.x2'] },
   'uncommons': { friends: ['uncommon.like.x1.1', 'friends.seen.3', 'made.seen.3', 'levels.seen.3'] },
   'saved+saves': { friends: ['saved.like.x2.5', 'rule.saves.2'] },

@@ -53,7 +53,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'filter', label: 'Filter friends' },
     { id: 'rarity', label: 'Rarity friends' },
     { id: 'seal', label: 'Hashtag friends' },
-    { id: 'hand', label: 'Hand friends' },
+    { id: 'hand', label: 'Hit friends' },
     { id: 'night', label: 'Count friends' },
     { id: 'post', label: 'Post friends' },
     { id: 'rule', label: 'Rule friends' },
@@ -68,7 +68,7 @@ export const GROUPS: Record<CollectionTab, GroupDef[]> = {
     { id: 'dark', label: 'Dark web pack' },
   ],
   packs: [{ id: 'pack', label: 'Packs' }],
-  hands: [{ id: 'hand', label: 'Hands' }],
+  hands: [{ id: 'hand', label: 'Hits' }],
   abilities: SUITS.map((t) => ({ id: t, label: TYPE_MAP[t].label })),
   upgrades: [
     { id: 'account', label: 'Account' },
@@ -137,9 +137,9 @@ export function collectionEntries(b: Balance = BASE): CollectionEntry[] {
   // the layers a post can have (its look: `<layer>:<id>`), in the game's order
   const e = b.editions;
   const rarities: [string, string, string][] = [
-    ['rare', 'Hyped', `On a post: +${e.hypedChips} dopamine in its hand. On a friend: +${b.friends.buzz.hyped} dopamine every hand`],
-    ['trending', 'Trending', `On a post: +${e.trendingMult} Rush in its hand. On a friend: +${b.friends.buzz.trending} Rush every hand`],
-    ['viral', 'Viral', `On a post: ×${e.viralXMult} Rush in its hand. On a friend: ×${b.friends.buzz.viral} Rush every hand`],
+    ['rare', 'Hyped', `On a post: +${e.hypedChips} dopamine in its hit. On a friend: +${b.friends.buzz.hyped} dopamine every hit`],
+    ['trending', 'Trending', `On a post: +${e.trendingMult} Rush in its hit. On a friend: +${b.friends.buzz.trending} Rush every hit`],
+    ['viral', 'Viral', `On a post: ×${e.viralXMult} Rush in its hit. On a friend: ×${b.friends.buzz.viral} Rush every hit`],
   ];
   for (const [id, name, description] of rarities) out.push({ id: `rarity:${id}`, tab: 'layers', name, description, group: 'rarity', types: [], values: valuesIn(description), look: { kind: 'layer', id: `rarity:${id}` } });
   for (const id of FILTER_IDS) {

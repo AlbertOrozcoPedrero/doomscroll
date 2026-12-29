@@ -23,7 +23,7 @@
  */
 import { Balance, BASE } from './balance';
 import { filterLabel, SEALS } from './deck';
-import { HAND_IDS, HAND_NAMES, HandId } from './hands';
+import { HAND_IDS, HAND_ALIAS, HAND_NAMES, HandId } from './hands';
 import { rngFor } from './rng';
 import { DeckCard, FilterId, Post, Rarity, SaveData, SealId, TypeId } from './types';
 
@@ -123,7 +123,7 @@ export const OBJECTS: ObjectDef[] = [
   other('find.objects', '🎁', 'common', { kind: 'run', id: 'objects' }),
   other('find.friend', '💌', 'uncommon', { kind: 'run', id: 'friend' }),
   // hands packs: one per kind of hand
-  ...HAND_IDS.map((id) => other(`level.${id.toLowerCase()}`, HAND_EMOJI[id], 'common', { kind: 'level', id }, 'hands', HAND_NAMES[id])),
+  ...HAND_IDS.map((id) => other(`level.${HAND_ALIAS[id]}`, HAND_EMOJI[id], 'common', { kind: 'level', id }, 'hands', HAND_NAMES[id])),
   other('level.most', '🔭', 'uncommon', { kind: 'level', id: 'most' }, 'hands'),
   // dark packs
   other('copy.2', '👥', 'common', { kind: 'copy', id: 2 }, 'dark'),
@@ -178,9 +178,9 @@ export function givesText(g: ObjectGives): string {
 export function runText(g: ObjectGives, b: Balance): string | null {
   const o = b.objects;
   if (g.kind === 'level') {
-    if (g.id === 'two') return '2 random kinds of hand gain a level';
-    if (g.id === 'most') return "The kind of hand you've made most this run gains a level";
-    if (g.id === 'all') return 'Every kind of hand gains a level';
+    if (g.id === 'two') return '2 random kinds of hit gain a level';
+    if (g.id === 'most') return "The kind of hit you've made most this run gains a level";
+    if (g.id === 'all') return 'Every kind of hit gains a level';
     const l = b.hand.perLevel[g.id];
     return `${HAND_NAMES[g.id]} gains a level: +${l.dopamine} dopamine and +${l.rush} Rush for the rest of the run`;
   }

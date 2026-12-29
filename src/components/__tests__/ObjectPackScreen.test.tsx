@@ -15,7 +15,7 @@ const opened = (kind: ObjectPackKind, objects: string[], posts = deck.slice(0, 6
 const useButton = () => screen.getByTestId('pack-use');
 
 it('an Algorithm pack: your hands and their levels in the posts\' place; picking one is enough to use it', async () => {
-  const save = opened('hands', ['level.full', 'level.triple', 'level.none'], []);
+  const save = opened('hands', ['level.tripledouble', 'level.triple', 'level.plain'], []);
   const onUse = jest.fn();
   const view = await render(<ObjectPackScreen save={save} onUse={onUse} onClose={jest.fn()} />);
   expect(screen.getByText('Algorithm pack')).toBeTruthy();
@@ -27,7 +27,7 @@ it('an Algorithm pack: your hands and their levels in the posts\' place; picking
   expect(onUse).toHaveBeenCalledWith(0, []);
   await view.rerender(<ObjectPackScreen save={applyPack(save, 0, [])} onUse={onUse} onClose={jest.fn()} />);
   expect(screen.getByTestId('hand-level-full')).toHaveTextContent(/Lvl 2/);
-  expect(screen.getByTestId('pack-sub')).toHaveTextContent('Full +1 level');
+  expect(screen.getByTestId('pack-sub')).toHaveTextContent('Triple Double +1 level');
 });
 
 it('a Dark web pack: an object for the whole pack needs no posts; one for posts still does', async () => {

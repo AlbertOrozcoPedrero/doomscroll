@@ -514,21 +514,23 @@ FRIEND CARD: duet.seen.30 · @twinsies · #duet blue · twin sisters doing the s
 FRIEND CARD: duet.like.9 · @karaoke.kim · #duet blue · a karaoke diva singing into a mic under a blue spotlight, a glowing hologram copy of herself singing with her
 ```
 
+**To review (2026-12-29):** the picture of `quad.like.x1.5` (a card shark with four cards) still shows the old idea of playing hands of cards; the game calls them hits now. Left as it is for now (Albert).
+
 Hands, the night, rules and legends (2026-12-25; drawn 2026-12-26):
 ```
-FRIEND CARD: twopair.seen.15 · @sole.mates · sky blue · a sneaker collector hugging two matching pairs of trainers
-FRIEND CARD: twopair.like.3 · @odd.socks · sky blue · a grinning student holding up two pairs of loud socks
+FRIEND CARD: doubledouble.seen.15 · @sole.mates · sky blue · a sneaker collector hugging two matching pairs of trainers
+FRIEND CARD: doubledouble.like.3 · @odd.socks · sky blue · a grinning student holding up two pairs of loud socks
 FRIEND CARD: triple.seen.8 · @three.dice · teal · a street magician with three dice floating over an open hand
 FRIEND CARD: triple.like.2 · @lucky.fern · teal · a lucky girl in a green beanie with a three-leaf clover between her teeth
-FRIEND CARD: full.like.4 · @house.party · orange · a party host in a doorway, a full house glowing behind them
-FRIEND CARD: four.like.x1.5 · @ace.high · deep red · a card shark in a visor fanning out four cards (shapes only)
-FRIEND CARD: five.like.x3 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
+FRIEND CARD: tripledouble.like.4 · @house.party · orange · a party host in a doorway, a full house glowing behind them
+FRIEND CARD: quad.like.x1.5 · @ace.high · deep red · a card shark in a visor fanning out four cards (shapes only)
+FRIEND CARD: penta.like.x3 · @high.five · gold · a hyper sports fan giving the viewer a huge high five
 FRIEND CARD: rainbow.like.5 · @every.vibe · rainbow · a lifestyle blogger with four-colour hair, one colour per category
 FRIEND CARD: last.like.x2 · @one.more · midnight blue · a sleepless scroller under a duvet, moon in the window, eyes wide open
 FRIEND CARD: noskips.like.x2 · @no.skips · grey violet · a bored teen yawning, chin in hand, thumb resting on the phone
 FRIEND CARD: layered.like.x1.5 · @the.curator · ivory and gold · a gallery owner in round glasses in front of a wall of framed photos
 FRIEND CARD: triple.grow.2 · @sprout.diary · fresh green · a plant kid proudly holding a tiny sprout in a cup
-FRIEND CARD: full.grow.like.1 · @jungle.flat · fresh green · a plant parent buried in big leafy pots
+FRIEND CARD: tripledouble.grow.like.1 · @jungle.flat · fresh green · a plant parent buried in big leafy pots
 FRIEND CARD: skips.seen.1 · @next.next · silver blue · an impatient commuter swiping so fast their thumb blurs
 FRIEND CARD: bad.seen.3 · @bait.enjoyer · sour yellow · a clown-nosed troll giggling at a phone
 FRIEND CARD: thin.like.1 · @declutter.dee · clean white · a minimalist in white linen holding a broom in an empty room
@@ -537,7 +539,7 @@ FRIEND CARD: layered.seen.2 · @all.dressed.up · pastel mix, one ribbon per lay
 FRIEND CARD: saved.seen.30 · @save.for.later · warm red · a librarian with bookmarks sticking out of everything, even their hair
 FRIEND CARD: rule.saves.2 · @pinned.pam · warm red · a scrapbooker with pushpins in her mouth and a corkboard behind
 FRIEND CARD: rule.skips.6 · @keep.running · silver blue · a parkour runner leaping toward the viewer
-FRIEND CARD: rule.hands.1 · @hands.up · bright pink · a raver with both hands in the air, lasers behind
+FRIEND CARD: rule.likes.5 · @hands.up · bright pink · a raver with both hands in the air, lasers behind
 FRIEND CARD: rule.pay.3 · @side.hustle · violet and gold · a cheerful market seller flipping a gold coin
 FRIEND CARD: rule.badpay.1 · @ad.revenue · sour yellow · a slick ad man in a loud suit, a long receipt round his neck
 FRIEND CARD: rule.again · @take.two · black and red · a film director snapping a clapperboard
@@ -556,7 +558,7 @@ FRIEND CARD: levels.seen.3 · @ladder.up · sky blue · a climber on a ladder le
 FRIEND CARD: made.seen.3 · @practice.daily · trophy gold and navy · an athlete polishing a shelf of identical trophies
 FRIEND CARD: uncommon.like.x1.1 · @cool.crowd · emerald green · a stylish club doorkeeper with a green velvet rope
 FRIEND CARD: rule.egg.2 · @nest.egg · pastel yellow · a farmer cuddling a hen on a golden egg
-FRIEND CARD: rule.fullpay.3 · @the.accountant · grey-blue and gold · a delighted accountant with a very long abacus
+FRIEND CARD: rule.tripledoublepay.3 · @the.accountant · grey-blue and gold · a delighted accountant with a very long abacus
 FRIEND CARD: rule.growpay.1 · @piggy.bank · pink and gold · a banker in a pink suit hugging a huge piggy bank
 FRIEND CARD: rule.object · @haul.queen · hot pink · a shopper with bags up both arms, one held out to the camera
 FRIEND CARD: rule.levelup · @signal.boost · midnight blue, silver · an astronaut holding up a small satellite dish
@@ -610,6 +612,8 @@ OBJECT CARD: make.travel · Jetset Case · TRAVEL blue · a blue hard-shell suit
 OBJECT CARD: make.delete · Unpost Shredder · neutral grey with a red accent · a small desk paper shredder chewing up a photo, strips coming out the bottom
 ```
 
+**To review (2026-12-29):** the picture of `level.plain` (a dotted outline of a hand) still shows the old idea of playing hands of cards; the game calls them hits now. Left as it is for now (Albert).
+
 For posts and your run, then hands packs, then dark web packs (2026-12-25; drawn 2026-12-26):
 ```
 OBJECT CARD: glow.up · Glow Stick · hot pink · a lipstick glowing like a neon tube
@@ -618,12 +622,12 @@ OBJECT CARD: level.two · Growth Hack · electric blue · a syringe-shaped highl
 OBJECT CARD: double.clout · Clout Card · violet and gold · a shiny credit card with a crown on it, a second one sliding out from behind
 OBJECT CARD: find.objects · Mystery Haul · kraft brown and pink · a half-open parcel, two glowing shapes inside
 OBJECT CARD: find.friend · Follow Request · rose · a sealed love letter with a little profile silhouette on its seal
-OBJECT CARD: level.none · No hand · grey · a see-through dotted-outline hand
-OBJECT CARD: level.twopair · Two pair · sky blue · two pairs of photo tiles, each pair clipped together
+OBJECT CARD: level.plain · Plain hit · grey · a see-through dotted-outline hand
+OBJECT CARD: level.doubledouble · Double Double · sky blue · two pairs of photo tiles, each pair clipped together
 OBJECT CARD: level.triple · Triple · teal · three matching photo tiles fanned out
-OBJECT CARD: level.full · Full · orange · a little house built from five photo tiles, three and two
-OBJECT CARD: level.four · Four of a kind · deep red · four matching photo tiles in a square
-OBJECT CARD: level.five · Five of a kind · gold · five matching photo tiles in a star
+OBJECT CARD: level.tripledouble · Triple Double · orange · a little house built from five photo tiles, three and two
+OBJECT CARD: level.quad · Quad · deep red · four matching photo tiles in a square
+OBJECT CARD: level.penta · Penta · gold · five matching photo tiles in a star
 OBJECT CARD: copy.2 · Clone Vat · toxic green · a glass tank with two identical photos floating in it
 OBJECT CARD: purge.4 · Wipe Bomb · toxic green · a round black bomb with a trash-can lid, fuse lit
 OBJECT CARD: mix.one · Feed Blender · toxic green · a blender turning four colours of photos into one

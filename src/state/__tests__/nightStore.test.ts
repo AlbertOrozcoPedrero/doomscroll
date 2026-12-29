@@ -114,12 +114,12 @@ it('#motivation goes into your clout as its hand scores, not at the end', () => 
 
 it('the friend that pays for a Full: into your clout as the Full scores, nothing for another hand', () => {
   const like5 = (types: ('pets' | 'food')[]) => {
-    const st = makeNightStore(makeSave({ clout: 4, friends: ['rule.fullpay.3'] }), { target: 1e6, handsLeft: 3, current: postOf({ id: 'p', type: types[4] }), pot: { posts: types.slice(0, 4).map((type, k) => ({ id: `h${k}`, type, seen: 1 })) } });
+    const st = makeNightStore(makeSave({ clout: 4, friends: ['rule.tripledoublepay.3'] }), { target: 1e6, handsLeft: 3, current: postOf({ id: 'p', type: types[4] }), pot: { posts: types.slice(0, 4).map((type, k) => ({ id: `h${k}`, type, seen: 1 })) } });
     st.getState().like();
     return st.getState();
   };
   const full = like5(['pets', 'pets', 'food', 'food', 'pets']);
-  expect(full.night.hands![0]).toMatchObject({ id: 'full', clout: 3, pays: [{ clout: 3, friend: 'rule.fullpay.3' }] });
+  expect(full.night.hands![0]).toMatchObject({ id: 'full', clout: 3, pays: [{ clout: 3, friend: 'rule.tripledoublepay.3' }] });
   expect(full.save.clout).toBe(7);
   expect(like5(['pets', 'pets', 'pets', 'pets', 'pets']).save.clout).toBe(4);
 });

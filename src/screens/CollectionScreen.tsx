@@ -38,7 +38,7 @@ const TABS: { id: CollectionTab; label: string }[] = [
   { id: 'objects', label: 'Objects' },
   { id: 'packs', label: 'Packs' },
   { id: 'upgrades', label: 'Vouchers' },
-  { id: 'hands', label: 'Hands' },
+  { id: 'hands', label: 'Hits' },
   { id: 'abilities', label: 'Abilities' },
   { id: 'bosses', label: 'Bosses' },
   { id: 'layers', label: 'Posts' },

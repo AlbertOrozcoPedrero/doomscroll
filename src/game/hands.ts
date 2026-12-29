@@ -24,16 +24,20 @@ import type { FilterId, Rarity, SealId, Step, TypeId } from './types';
 
 export const HAND_IDS = ['none', 'twoPair', 'triple', 'full', 'four', 'five'] as const;
 export type HandId = (typeof HAND_IDS)[number];
-export const HAND_NAMES: Record<HandId, string> = { none: 'No hand', twoPair: 'Two pair', triple: 'Triple', full: 'Full', four: 'Four of a kind', five: 'Five of a kind' };
+/** What the player reads: a hand is a "hit", and its kinds count posts (Albert, 2026-12-29: no card game words). In the code it's still a hand. */
+export const HAND_NAMES: Record<HandId, string> = { none: 'Plain hit', twoPair: 'Double Double', triple: 'Triple', full: 'Triple Double', four: 'Quad', five: 'Penta' };
 /** What makes each kind (the Collection) */
 export const HAND_TEXTS: Record<HandId, string> = {
-  none: 'Anything less than Two pair: its posts score nothing',
+  none: 'Anything less than a Double Double: its posts score nothing',
   twoPair: '2 posts of one category and 2 of another',
   triple: '3 posts of one category',
   full: '3 posts of one category and 2 of another',
   four: '4 posts of one category',
   five: '5 posts of one category',
 };
+
+/** The kinds in friends' and objects' aliases (`tripledouble.like.4`, `level.quad`) */
+export const HAND_ALIAS: Record<HandId, string> = { none: 'plain', twoPair: 'doubledouble', triple: 'triple', full: 'tripledouble', four: 'quad', five: 'penta' };
 
 export interface ChainPost {
   id: string;

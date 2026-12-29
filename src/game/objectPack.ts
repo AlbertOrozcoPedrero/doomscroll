@@ -47,7 +47,7 @@ export const PACK_KINDS: Record<ObjectPackKind, { name: string; on: string; colo
   posts: { name: 'Feed pack', on: '', colors: ['#a6fff0', '#3fd9c4', '#1fa7b8'] },
 };
 /** What a kind of pack lets you do; `of`: how many of how many ("1 of 3") */
-export const packText = (kind: ObjectPackKind, of: string) => (kind === 'friends' ? `Follow ${of} friends` : kind === 'posts' ? `Add ${of} posts to your feed` : kind === 'hands' ? `Pick ${of} kinds of hand to level up` : `Use ${of} objects ${PACK_KINDS[kind].on}`);
+export const packText = (kind: ObjectPackKind, of: string) => (kind === 'friends' ? `Follow ${of} friends` : kind === 'posts' ? `Add ${of} posts to your feed` : kind === 'hands' ? `Pick ${of} kinds of hit to level up` : `Use ${of} objects ${PACK_KINDS[kind].on}`);
 export const packKind = (p: { kind?: ObjectPackKind }): ObjectPackKind => p.kind ?? 'objects';
 /** The objects a kind of pack can hold (a friend pack, a feed pack: none) */
 export const packPool = (kind: ObjectPackKind, b: Balance): ObjectDef[] => (kind === 'objects' ? LOOSE_OBJECTS : OBJECTS.filter((o) => o.only === kind)).filter((o) => b.objects.weight[o.tier] > 0);

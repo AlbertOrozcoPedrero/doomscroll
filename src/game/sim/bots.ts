@@ -781,23 +781,23 @@ export const HABIT_BOTS: Policy[] = [
 const plan = (id: string, label: string, ids: string[], more: Partial<BotOpts> = {}) => makeBot(`g.${id}`, label, { about: `The good player going for ${label}: its things count 2.5×, everything else 0.7×.`, skill: { kind: 'expert', tries: 8, slips: 0.1 }, theme: { kind: 'plan', ids }, ...more });
 const LAYERS = ['layered.', 'rarity.', 'hyped.', 'trending.', 'viral.', 'bw.', 'sparkle.', 'goldhour.', 'relatable.', 'motivation.', 'duet.', 'make.hyped', 'make.trending', 'make.viral', 'make.bw', 'make.sparkle', 'make.goldhour', 'make.relatable', 'make.motivation', 'make.duet', 'swap.'];
 export const PLAN_BOTS: Policy[] = [
-  plan('pairs', 'Two pairs and Fulls', ['twopair.', 'full.', 'level.twopair', 'level.full']),
-  plan('many', 'Triples to Fives', ['triple.', 'four.', 'five.', 'level.triple', 'level.four', 'level.five', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
-  plan('rainbow', '3 or more categories', ['rainbow.', 'level.twopair', 'level.triple']),
+  plan('pairs', 'Double Doubles and Triple Doubles', ['doubledouble.', 'tripledouble.', 'level.doubledouble', 'level.tripledouble']),
+  plan('many', 'Triples to Pentas', ['triple.', 'quad.', 'penta.', 'level.triple', 'level.quad', 'level.penta', 'make.pets', 'make.food', 'make.fitness', 'make.travel']),
+  plan('rainbow', '3 or more categories', ['rainbow.', 'level.doubledouble', 'level.triple']),
   plan('thin', 'a small feed', ['thin.', 'make.delete', 'purge.', 'swap.']),
   plan('saves', 'saved posts', ['saved.', 'rule.saves', 'glow.', 'copy.']),
   plan('bank', 'clout', ['clout.', 'rule.pay', 'rule.badpay', 'double.', 'make.motivation', 'motivation.'], { saver: true }),
-  plan('noskips', 'no skips left', ['noskips.', 'last.', 'rule.hands']),
+  plan('noskips', 'no skips left', ['noskips.', 'last.', 'rule.likes']),
   plan('skips', 'many skips', ['skips.', 'rule.skips']),
   plan('bad', 'bad posts', ['bad.', 'rule.badpay']),
   plan('layers', 'a feed full of layers', LAYERS),
   plan('mixed', 'layers, but not only', LAYERS, { theme: { kind: 'plan', ids: LAYERS, mild: true } }),
-  plan('grow', 'growing friends', ['triple.grow', 'twopair.grow', 'rule.copy']),
+  plan('grow', 'growing friends', ['triple.grow', 'doubledouble.grow', 'rule.copy']),
 ];
 
 /** Players who know the game and try to break it: they hoard clout, or hunt for the parts of one combo. All the expert */
 const breaker = (id: string, label: string, about: string, more: Partial<BotOpts>, ids?: string[]) => makeBot(`x.${id}`, label, { about, skill: EXPERT, ...(ids ? { theme: { kind: 'plan', ids } as Theme } : {}), ...more });
-const EARN = ['rule.pay', 'rule.fullpay', 'rule.badpay', 'rule.growpay', 'rule.object', 'make.motivation', 'double.clout', 'cash.friends'];
+const EARN = ['rule.pay', 'rule.tripledoublepay', 'rule.badpay', 'rule.growpay', 'rule.object', 'make.motivation', 'double.clout', 'cash.friends'];
 /** (the lab's combos: the planner, and it never sells what a combo is made of) */
 const keepBot = breaker('keep', 'Planner that keeps its combo', 'The planner, never selling the friends of a combo it was given.', { stack: true, keep: FRIENDS.filter((f) => f.x || f.xStep || f.grows || f.target.kind === 'night' || ['copy', 'saves', 'pay', 'fullpay', 'again', 'object', 'encore', 'clone'].includes(f.target.id)).map((f) => f.id) });
 export const BREAK_BOTS: Policy[] = [
@@ -811,9 +811,9 @@ export const BREAK_BOTS: Policy[] = [
   breaker('gods', 'A few perfect posts', 'Puts Viral, Gold Hour and #relatable on the same posts, copies them, and throws out the rest.', { stack: true, sets: { most: 5, from: 5 } }, ['make.viral', 'make.goldhour', 'make.relatable', 'copy.', 'viral.', 'goldhour.', 'relatable.', 'make.delete', 'purge.']),
   breaker('stack', 'Planner that stacks', 'The planner, but its Viral, Gold Hour, #relatable and copies wait for the same post.', { stack: true, sets: { most: 5, from: 5 } }),
   breaker('ready', 'Planner that reads the bosses', 'The planner, but it shops with the next boss in mind and orders its friends for it.', { ready: true, sets: { most: 5, from: 1 } }),
-  breaker('fulls', 'Fulls and growing friends', 'full.grow.like.1, triple.grow.2 and everything that likes a Full, copied.', { sets: { most: 5, from: 1 }, keep: ['full.grow.like.1', 'triple.grow.2'] }, ['full.', 'triple.grow', 'rule.copy', 'made.', 'level.full', 'rule.fullpay']),
+  breaker('fulls', 'Triple Doubles and growing friends', 'tripledouble.grow.like.1, triple.grow.2 and everything that likes a Triple Double, copied.', { sets: { most: 5, from: 1 }, keep: ['tripledouble.grow.like.1', 'triple.grow.2'] }, ['tripledouble.', 'triple.grow', 'rule.copy', 'made.', 'level.tripledouble', 'rule.tripledoublepay']),
   breaker('fifth', 'The 5th post', 'Goes for fifth.like.x2, rule.again and copies: one post that does it all.', { stack: true, sets: { most: 5, from: 1 }, keep: ['fifth.like.x2', 'rule.again'] }, ['fifth.like', 'rule.again', 'rule.copy', 'make.viral', 'make.relatable', 'make.goldhour']),
-  breaker('times', 'Every ×Rush there is', 'Goes for the friends that multiply Rush, and copies them.', { sets: { most: 5, from: 5 } }, ['rule.copy', 'every.4', 'repeat.like', 'last.like', 'noskips.', 'four.like', 'five.like', 'layered.like', 'uncommon.like', 'saved.like', 'rarity.like', 'used.like', 'fifth.like', 'rule.again', 'find.']),
+  breaker('times', 'Every ×Rush there is', 'Goes for the friends that multiply Rush, and copies them.', { sets: { most: 5, from: 5 } }, ['rule.copy', 'every.4', 'repeat.like', 'last.like', 'noskips.', 'quad.like', 'penta.like', 'layered.like', 'uncommon.like', 'saved.like', 'rarity.like', 'used.like', 'fifth.like', 'rule.again', 'find.']),
 ];
 
 /** What to build, all played by the expert */

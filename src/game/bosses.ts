@@ -15,7 +15,7 @@ import { BossId, BossTier, SaveData, TypeId } from './types';
 export interface BossEffect {
   /** Tonight's balance, after your friends' rules and your hands' levels */
   balance?: (b: Balance) => Balance;
-  /** Your hands' levels don't count */
+  /** Your hits' levels don't count */
   noLevels?: boolean;
   /** Hooks, run after the location's */
   hooks?: Hooks;
@@ -53,24 +53,24 @@ export const BOSSES: BossDef[] = [
     effect: (_b, save) => rules({ banned: topLiked(save) }) },
   { id: 'nofilter', tier: 'major', name: 'No Filter', icon: '📸', description: 'Rarities, filters and hashtags do nothing',
     effect: () => rules({ noLayers: true }) },
-  { id: 'ghosted', tier: 'major', name: 'Ghosted', icon: '💀', description: X.ghosted === 1 ? 'Your last friend is off, and one more after each hand' : `Your last ${X.ghosted} friends are off, and one more after each hand`,
+  { id: 'ghosted', tier: 'major', name: 'Ghosted', icon: '💀', description: X.ghosted === 1 ? 'Your last friend is off, and one more after each hit' : `Your last ${X.ghosted} friends are off, and one more after each hit`,
     effect: (b) => rules({ friendsOff: b.bosses.ghosted }) },
-  { id: 'repost', tier: 'major', name: 'Repost Police', icon: '🔁', description: `A kind of hand you already made on this target scores ${part(X.repost)}`,
+  { id: 'repost', tier: 'major', name: 'Repost Police', icon: '🔁', description: `A kind of hit you already made on this target scores ${part(X.repost)}`,
     effect: (b) => rules({ repeat: b.bosses.repost }) },
-  { id: 'flopera', tier: 'major', name: 'Flop Era', icon: '🪫', description: "Your hands' levels don't count",
+  { id: 'flopera', tier: 'major', name: 'Flop Era', icon: '🪫', description: "Your hits' levels don't count",
     effect: () => ({ noLevels: true }) },
   { id: 'earlynight', tier: 'major', name: 'Bedtime', icon: '🌙', description: `${X.fewerHands * BASE.hand.size} likes fewer`,
     effect: (b) => ({ balance: (t) => ({ ...t, start: { ...t.start, hands: Math.max(1, t.start.hands - b.bosses.fewerHands) } }) }) },
   // Minor
   { id: 'badsignal', tier: 'minor', name: 'Bad Signal', icon: '📵', description: "No saves, and you can't see the next posts",
     effect: () => ({ balance: (t) => ({ ...t, start: { ...t.start, saves: 0 }, foresee: { ...t.foresee, max: 0 } }) }) },
-  { id: 'coldstart', tier: 'minor', name: 'Cold Start', icon: '💤', description: `Your first hand scores ${part(X.firstHand)}`,
+  { id: 'coldstart', tier: 'minor', name: 'Cold Start', icon: '💤', description: `Your first hit scores ${part(X.firstHand)}`,
     effect: (b) => rules({ firstHand: b.bosses.firstHand }) },
   { id: 'adbreak', tier: 'minor', name: 'Ad Break', icon: '📺', description: `${plural(X.moreBad, 'more bad post')} in your feed`,
     effect: (b) => rules({ moreBad: b.bosses.moreBad }) },
   { id: 'sorethumb', tier: 'minor', name: 'Sore Thumb', icon: '⏭', description: X.skips === 0.5 ? 'Half the skips' : `Skips ×${X.skips}`,
     effect: (b) => ({ balance: (t) => ({ ...t, sleep: { ...t.sleep, skips: Math.ceil(t.sleep.skips * b.bosses.skips) } }) }) },
-  { id: 'loweffort', tier: 'minor', name: 'Low Effort', icon: '😑', description: `Hands below a Full score ${part(X.lowEffort)}`,
+  { id: 'loweffort', tier: 'minor', name: 'Low Effort', icon: '😑', description: `Hits below a Triple Double score ${part(X.lowEffort)}`,
     effect: (b) => rules({ belowFull: b.bosses.lowEffort }) },
 ];
 /** Tonight's boss effect (none without a boss) */

@@ -181,10 +181,10 @@ describe('using a pack', () => {
   });
 
   it('with no pack open, your objects that need no post can be used', () => {
-    const s = { ...closeObjectPack(opened('1of3', ['make.food', 'make.sparkle', 'make.viral'], { objects: ['make.duet', 'double.clout', 'level.full'] })), clout: 6 };
+    const s = { ...closeObjectPack(opened('1of3', ['make.food', 'make.sparkle', 'make.viral'], { objects: ['make.duet', 'double.clout', 'level.tripledouble'] })), clout: 6 };
     expect([0, 1, 2].map((i) => applyOwnedWhy(s, i, []))).toEqual(['No posts here', null, null]);
     const paid = applyOwned(s, 1, []);
-    expect([paid.clout, paid.objects, paid.objectPack ?? null]).toEqual([12, ['make.duet', 'level.full'], null]);
+    expect([paid.clout, paid.objects, paid.objectPack ?? null]).toEqual([12, ['make.duet', 'level.tripledouble'], null]);
     expect(applyOwned(paid, 1, []).handLevels?.full).toBe((s.handLevels?.full ?? 0) + 1);
     expect(applyOwned(s, 0, [])).toBe(s);
     // (posts of a pack: not without one)
@@ -237,8 +237,8 @@ describe('the kinds of pack', () => {
   });
 
   it('a level: no posts needed, and none allowed for', () => {
-    const s = opened('1of3', ['level.full', 'level.two', 'level.five'], {}, 'hands');
-    expect(maxPosts(OBJECT_MAP['level.full'], BASE)).toBe(0);
+    const s = opened('1of3', ['level.tripledouble', 'level.two', 'level.penta'], {}, 'hands');
+    expect(maxPosts(OBJECT_MAP['level.tripledouble'], BASE)).toBe(0);
     expect(applyPackWhy(s, 0, [])).toBeNull();
     const next = applyPack(s, 0, []);
     expect(next.handLevels).toEqual({ full: 1 });

@@ -712,12 +712,12 @@ function badPost(ctx: Ctx, night: NightState, post: Post): NightState {
   const log = (n: NightState, text: string): NightState => ({ ...n, eventLog: [...(n.eventLog ?? []), { source: `${post.emoji} ${def.name}`, text, at: n.seenCount }].slice(-ctx.b.events.logSize) });
   switch (kind) {
     case 'ad':
-      return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, 'took a place in your hand'));
+      return scoreIfFull(ctx, log({ ...night, pot: potAdd(night.pot, { id: post.id, type: 'ads', seen: 0, dead: true }) }, 'took a place in your hit'));
     case 'ex': {
       const liked = night.pot?.posts.filter((p) => !p.dead) ?? [];
       if (!liked.length) return night;
       const gone = pick(rngFor(night.seed, 'ex', post.id), liked);
-      return log({ ...night, pot: { ...night.pot!, posts: night.pot!.posts.filter((p) => p.id !== gone.id) } }, `took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? 'a post'} out of your hand`);
+      return log({ ...night, pot: { ...night.pot!, posts: night.pot!.posts.filter((p) => p.id !== gone.id) } }, `took ${night.posts.find((p) => p.id === gone.id)?.emoji ?? 'a post'} out of your hit`);
     }
     case 'clickbait': {
       if (!night.saved?.length) return night;

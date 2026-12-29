@@ -72,7 +72,7 @@ describe('the hand strip', () => {
     expect(screen.queryByTestId('hand-name')).toBeNull();
     expect(screen.getByTestId('hand-total')).toHaveTextContent('0');
     await likeAll(store, ['food']);
-    expect(screen.getByTestId('hand-name')).toHaveTextContent('Two pair');
+    expect(screen.getByTestId('hand-name')).toHaveTextContent('Double Double');
     expect(screen.getByTestId('hand-total')).toHaveTextContent('16 × 2 = 32');
   });
 

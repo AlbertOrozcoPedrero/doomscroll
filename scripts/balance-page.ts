@@ -39,7 +39,7 @@ const NAMES: Record<string, string> = { 'p.casual': 'Casual', careful: 'Careful'
 
 /** The lab's combos (scripts/balance-lab.ts COMBOS), as the page calls them */
 const COMBO_NAMES: Record<string, string> = {
-  nothing: 'Nothing (the same player)', fullgrow: 'full.grow.like.1', 'fullgrow+copy': 'full.grow.like.1, copied', 'fullgrow+clout+copy': 'full.grow.like.1, copied, + clout.seen.3',
+  nothing: 'Nothing (the same player)', fullgrow: 'tripledouble.grow.like.1', 'fullgrow+copy': 'tripledouble.grow.like.1, copied', 'fullgrow+clout+copy': 'tripledouble.grow.like.1, copied, + clout.seen.3',
   'two growers': 'Both growing friends', 'clout+pay+pay': 'clout.seen.3 + two that pay', 'times x4': 'Four ×Rush friends', uncommons: 'Uncommon crew', 'saved+saves': 'Saves Legend + 2 saves',
   'saved+saves+copy': 'Saves Legend, copied, + 2 saves', 'rarity legend + 2 gods': 'Rarity Legend + 2 perfect posts',  clout5: 'Clout gives Rush', 'clout5+pay': 'Clout gives Rush + rule.pay.3', fifth: '5th post ×2', 'fifth+again': '5th post ×2 + rule.again', used: '× per object used', 'used+object': '× per object used + rule.object',
   encore: 'Copies your last object', clone: 'Clones a post', 'clean+thin': 'rule.clean + thin.like.1', 'clone+joined': 'Clones a post + joined.like.2',
@@ -192,7 +192,11 @@ function breaking(dir: string) {
 }
 
 /** Friends whose number (and so whose name) changed between tests: old → new */
-const RENAMED: Record<string, string> = { 'five.like.x2': 'five.like.x3', 'rule.skips.4': 'rule.skips.6', 'clout5.like.1': 'clout5.like.2', 'used.like.x0.1': 'used.like.x0.2' };
+const RENAMED: Record<string, string> = {
+  'five.like.x2': 'penta.like.x3', 'five.like.x3': 'penta.like.x3', 'four.like.x1.5': 'quad.like.x1.5', 'full.like.4': 'tripledouble.like.4', 'full.grow.like.1': 'tripledouble.grow.like.1',
+  'twopair.seen.15': 'doubledouble.seen.15', 'twopair.like.3': 'doubledouble.like.3', 'rule.fullpay.3': 'rule.tripledoublepay.3', 'rule.hands.1': 'rule.likes.5',
+  'rule.skips.4': 'rule.skips.6', 'clout5.like.1': 'clout5.like.2', 'used.like.x0.1': 'used.like.x0.2',
+};
 const runs = fs.readdirSync(root).filter((d) => d.startsWith('run-') && fs.existsSync(path.join(root, d, 'about.json'))).sort().map((d) => {
   const dir = path.join(root, d);
   const kept = path.join(dir, 'data.json');

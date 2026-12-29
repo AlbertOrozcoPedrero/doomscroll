@@ -1,6 +1,6 @@
 /**
  * Seals (Balatro style): one hashtag per post.
- *   #relatable (Red)  scores twice in its hand · #motivation (Gold) clout when it scores in a hand · #duet (Purple) scrolling past it gives an object
+ *   #relatable (Red)  scores twice in its hit · #motivation (Gold) clout when it scores in a hand · #duet (Purple) scrolling past it gives an object
  * (hands.test.ts plays them out in a hand)
  */
 import { BASE } from '../balance';
@@ -33,7 +33,7 @@ function see(next: Parameters<typeof postOf>[0]) {
 }
 
 describe('seal effects', () => {
-  it('a hashtag leaves the post\'s own Seen and Like alone (it works in its hand)', () => {
+  it('a hashtag leaves the post\'s own Seen and Like alone (it works in its hit)', () => {
     for (const seal of SEAL_IDS) {
       const { night } = see({ id: 'p', type: 'pets', seal, viewReward: 4, likeReward: 1 });
       expect(night.posts[night.index]).toMatchObject({ viewReward: 4, likeReward: 1 });

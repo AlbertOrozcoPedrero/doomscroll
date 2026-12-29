@@ -172,12 +172,12 @@ it('a post that pays clout sends it off as it scores, before the total, skipped 
 });
 
 it('a friend that pays clout is in colour and sends it off once, skipped or not', async () => {
-  const h: HandScore = { ...hand, clout: 3, pays: [{ card: 1, clout: 3, friend: 'rule.fullpay.3' }] };
+  const h: HandScore = { ...hand, clout: 3, pays: [{ card: 1, clout: 3, friend: 'rule.tripledoublepay.3' }] };
   for (const skip of [false, true]) {
     const onPay = jest.fn();
-    const view = await render(<HandScoreLayer friends={['food.seen.4', 'rule.fullpay.3']} queue={[h]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={() => {}} onNext={() => {}} onPay={onPay} />);
+    const view = await render(<HandScoreLayer friends={['food.seen.4', 'rule.tripledoublepay.3']} queue={[h]} to={{ x: 0, y: 0 }} screenW={390} onHaptic={() => {}} onLand={() => {}} onNext={() => {}} onPay={onPay} />);
     await act(async () => jest.advanceTimersByTime(120));
-    expect(screen.getByTestId('hand-score-friend-rule.fullpay.3-on')).toBeTruthy();
+    expect(screen.getByTestId('hand-score-friend-rule.tripledoublepay.3-on')).toBeTruthy();
     if (skip) await fireEvent.press(screen.getByTestId('hand-score-skip'));
     for (let t = 0; t < 30000 && !screen.queryByTestId('hand-score-total'); t += 40) await act(async () => jest.advanceTimersByTime(40));
     expect(onPay.mock.calls.map((c) => c[0])).toEqual([3]);

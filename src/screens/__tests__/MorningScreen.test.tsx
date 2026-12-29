@@ -93,10 +93,10 @@ describe('its notifications', () => {
   });
 
   it('say which friend a boss brought (or what it sold for)', async () => {
-    await open({ found: { friend: 'five.like.x3', clout: 0 } });
+    await open({ found: { friend: 'penta.like.x3', clout: 0 } });
     expect(screen.getByTestId('lock-found')).toHaveTextContent(/now in your bar/);
     await screen.unmount();
-    await open({ found: { friend: 'five.like.x3', clout: 4 } });
+    await open({ found: { friend: 'penta.like.x3', clout: 4 } });
     expect(screen.getByTestId('lock-found')).toHaveTextContent(/no room: \+4/);
   });
 
@@ -104,7 +104,7 @@ describe('its notifications', () => {
     await open({ news: [{ friend: 'risk.like.3', left: true }, { friend: 'rule.object', object: 'copy.last' }, { friend: 'rule.levelup', level: 'full' }] });
     expect(screen.getByTestId('lock-news-0')).toHaveTextContent(/risk\.like\.3.*Unfollowed you/);
     expect(screen.getByTestId('lock-news-1')).toHaveTextContent(/Brought you.*copy\.last/);
-    expect(screen.getByTestId('lock-news-2')).toHaveTextContent(/Full gained a level/);
+    expect(screen.getByTestId('lock-news-2')).toHaveTextContent(/Triple Double gained a level/);
   });
 });
 

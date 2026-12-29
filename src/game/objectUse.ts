@@ -46,7 +46,7 @@ const upFriends = (save: SaveData) => {
 
 /** Why an object that works on your run can't be used now (null = it can) */
 export function runUseWhy(save: SaveData, g: ObjectGives, /** it's one of your own: its place gets free */ own = false): string | null {
-  if (g.kind === 'level' && g.id === 'most') return mostMade(save) ? null : 'No hands made yet';
+  if (g.kind === 'level' && g.id === 'most') return mostMade(save) ? null : 'No hits made yet';
   if (g.kind !== 'run') return null;
   const b = runBalance(save);
   if (g.id === 'last') return !OBJECT_MAP[save.lastObject ?? ''] ? 'No object used yet' : (save.objects ?? []).length - (own ? 1 : 0) < b.objects.slots ? null : 'No room: sell an object';
@@ -91,11 +91,11 @@ export function runUse(save: SaveData, g: ObjectGives, ...key: (string | number)
   return g.id === 'rare' ? { ...next, clout: 0 } : next;
 }
 
-/** What came out of using an object on your run, in a few words: "Full, Triple +1 level", "@viral.like.8" (null: nothing) */
+/** What came out of using an object on your run, in a few words: "Triple Double, Triple +1 level", "@viral.like.8" (null: nothing) */
 export function useResult(before: SaveData, after: SaveData): string | null {
   const out: string[] = [];
   const up = HAND_IDS.filter((id) => (after.handLevels?.[id] ?? 0) > (before.handLevels?.[id] ?? 0));
-  if (up.length) out.push(`${up.length === HAND_IDS.length ? 'Every hand' : up.map((id) => HAND_NAMES[id]).join(', ')} +1 level`);
+  if (up.length) out.push(`${up.length === HAND_IDS.length ? 'Every hit' : up.map((id) => HAND_NAMES[id]).join(', ')} +1 level`);
   for (const id of after.friends) if (!before.friends.includes(id)) out.push(friendHandle(friendOf(id)));
   const had = [...(before.objects ?? [])];
   const got = (after.objects ?? []).filter((id) => (had.includes(id) ? (had.splice(had.indexOf(id), 1), false) : true));

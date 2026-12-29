@@ -37,7 +37,7 @@ describe('filter effects', () => {
     expect(fx).toEqual({ goldHourXMult: 1.5, goldHourFadeChance: 0.25, sparkleMultChance: 1 / 3, sparkleMult: 4, sparkleCloutChance: 1 / 15, sparkleClout: 10 });
   });
 
-  it('a filter leaves the post\'s own Seen and Like alone (it works in its hand)', () => {
+  it('a filter leaves the post\'s own Seen and Like alone (it works in its hit)', () => {
     for (const filter of FILTER_IDS as FilterId[]) expect(see({ id: `p-${filter}`, type: 'pets', filter }).p).toMatchObject({ viewReward: 4, likeReward: 6 });
   });
 
@@ -71,7 +71,7 @@ describe('filter effects', () => {
     expect(faded).toBeLessThan(75);
   });
 
-  it('Sparkle: luck rolled once when seen (sometimes +4 Rush in its hand, rarely +10 clout)', () => {
+  it('Sparkle: luck rolled once when seen (sometimes +4 Rush in its hit, rarely +10 clout)', () => {
     let lucky = 0;
     let rich = 0;
     for (let k = 0; k < 300; k++) {

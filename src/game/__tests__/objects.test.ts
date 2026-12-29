@@ -24,7 +24,7 @@ describe('the roster', () => {
       'make.hyped', 'make.trending', 'make.viral', 'make.relatable', 'make.motivation', 'make.duet', 'make.bw', 'make.sparkle', 'make.goldhour',
       'make.pets', 'make.fitness', 'make.food', 'make.travel', 'make.delete',
       'glow.up', 'copy.1', 'layer.random', 'copy.last', 'cash.friends', 'level.two', 'double.clout', 'find.objects', 'find.friend',
-      'level.none', 'level.twopair', 'level.triple', 'level.full', 'level.four', 'level.five', 'level.most',
+      'level.plain', 'level.doubledouble', 'level.triple', 'level.tripledouble', 'level.quad', 'level.penta', 'level.most',
       'copy.2', 'purge.4', 'mix.one', 'swap.3', 'find.rare', 'slot.friend', 'up.friend', 'level.all', 'find.legend',
     ]);
   });
@@ -203,8 +203,8 @@ describe('objects for your run', () => {
     const s = makeSave();
     const next = use(s, 'level.all');
     expect(next.handLevels).toEqual({ none: 1, twoPair: 1, triple: 1, full: 1, four: 1, five: 1 });
-    expect(useResult(s, next)).toBe('Every hand +1 level');
-    expect(useResult(s, use(s, 'level.full'))).toBe('Full +1 level');
+    expect(useResult(s, next)).toBe('Every hit +1 level');
+    expect(useResult(s, use(s, 'level.tripledouble'))).toBe('Triple Double +1 level');
     expect(useResult(s, s)).toBeNull();
   });
 

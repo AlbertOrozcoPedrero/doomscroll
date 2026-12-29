@@ -113,7 +113,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       <View style={styles.card}>
         <Row label="From scrolling & likes" value={fmt(result.earned - endSum - handSum)} />
-        {handSum > 0 && <Row label={`Hands (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
+        {handSum > 0 && <Row label={`Hits (${result.hands!.length})`} value={fmt(handSum)} color={colors.dopamine} />}
         {ends.map((e) => (
           <Row key={e.source} label={`${e.source} (at the end)`} value={fmt(e.amount)} color={colors.dopamine} />
         ))}
@@ -125,7 +125,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
       {/* the hands scored tonight, in order */}
       {!!result.hands?.length && (
         <View style={styles.card} testID="summary-hands">
-          <IconText style={styles.cardTitle}>{`Hands · 🧠 ${fmt(handSum)}`}</IconText>
+          <IconText style={styles.cardTitle}>{`Hits · 🧠 ${fmt(handSum)}`}</IconText>
           {result.hands.map((h, i) => (
             <View key={i} style={styles.handRow} testID={`summary-hand-${i}`}>
               <Text style={styles.handName}>{HAND_NAMES[h.id]}</Text>
@@ -138,7 +138,7 @@ export function SummaryScreen({ result, save, isFirstNight, onContinue, onNewRun
 
       {result.bestPost && (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Best hit</Text>
+          <Text style={styles.cardTitle}>Best post</Text>
           <Text style={styles.best}>
             {result.bestPost.emoji} “{result.bestPost.caption}”
           </Text>

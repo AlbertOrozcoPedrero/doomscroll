@@ -27,8 +27,8 @@ describe('what it gives every hand', () => {
 
   it('in bar order: what adds before what the friend does, what multiplies after it', () => {
     const base = score([]).mult;
-    // (five.like.x3: ×3 on this hand)
-    expect(score(['five.like.x3'], { 'five.like.x3': 'trending' }).mult).toBe((base + B.trending) * 3);
+    // (penta.like.x3: ×3 on this hand)
+    expect(score(['penta.like.x3'], { 'penta.like.x3': 'trending' }).mult).toBe((base + B.trending) * 3);
     expect(score(['food.seen.4', 'risk.like.3'], { 'food.seen.4': 'viral' }).mult).toBe(base * B.viral + 3);
     expect(score(['risk.like.3', 'food.seen.4'], { 'food.seen.4': 'viral' }).mult).toBe((base + 3) * B.viral);
   });
@@ -69,8 +69,8 @@ describe('getting one', () => {
   });
 
   it('sells for more; the same friend back without it is a plain one', () => {
-    const save = addFriend(makeSave({ clout: 0 }), 'five.like.x3', BASE, 'viral');
-    const f = FRIEND_MAP['five.like.x3'];
+    const save = addFriend(makeSave({ clout: 0 }), 'penta.like.x3', BASE, 'viral');
+    const f = FRIEND_MAP['penta.like.x3'];
     expect(friendSellValue(friendIn(save, f.id)!, BASE)).toBe(Math.floor((BASE.friends.price[f.rarity] + B.price.viral) * BASE.friends.sellShare));
     const sold = sellFriend(save, 0, BASE);
     expect(sold.clout).toBe(friendSellValue({ ...f, buzz: 'viral' }, BASE));
@@ -78,7 +78,7 @@ describe('getting one', () => {
   });
 
   it('its tooltip says so in a line of its own, and a saved run keeps it', () => {
-    expect(friendLines({ ...FRIEND_MAP['pets.seen.4'], buzz: 'viral' }, 'x').map((l) => l.text)).toEqual(['x', `[icon:flame] Viral: every hand ×${B.viral} Rush`]);
+    expect(friendLines({ ...FRIEND_MAP['pets.seen.4'], buzz: 'viral' }, 'x').map((l) => l.text)).toEqual(['x', `[icon:flame] Viral: every hit ×${B.viral} Rush`]);
     expect(friendLines(FRIEND_MAP['pets.seen.4'], 'x')).toHaveLength(1);
     const kept = migrateSave(JSON.parse(JSON.stringify(makeSave({ friends: ['pets.seen.4'], buzz: { 'pets.seen.4': 'rare' } }))));
     expect(friendsOf(kept!)[0].buzz).toBe('rare');

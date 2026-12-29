@@ -67,12 +67,18 @@ const RETUNED: Record<string, string> = {
   'bw.like.3': 'bw.like.4', 'sparkle.like.3': 'sparkle.like.4', 'motivation.like.3': 'motivation.like.4',
   'goldhour.like.4': 'goldhour.like.6', 'hyped.like.4': 'hyped.like.6', 'relatable.like.5': 'relatable.like.6',
   'trending.like.6': 'trending.like.8', 'viral.like.8': 'viral.like.12', 'duet.like.6': 'duet.like.9',
-  'twopair.like.2': 'twopair.like.3', 'full.like.3': 'full.like.4', 'rainbow.like.6': 'rainbow.like.5', 'rainbow.like.8': 'rainbow.like.5',
-  'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'full.grow.like.1',
+  'twopair.like.2': 'doubledouble.like.3', 'full.like.3': 'tripledouble.like.4', 'rainbow.like.6': 'rainbow.like.5', 'rainbow.like.8': 'rainbow.like.5',
+  'noskips.like.4': 'noskips.like.x2', 'triple.grow.1': 'triple.grow.2', 'twopair.grow.2': 'tripledouble.grow.like.1',
   'saved.seen.20': 'saved.seen.30', 'rule.saves.1': 'rule.saves.2', 'rarity.like.x2': 'rarity.like.x1.5',
   'clout.seen.2': 'clout.seen.3',
   // (26 Dec 2026)
-  'five.like.x2': 'five.like.x3', 'rule.skips.4': 'rule.skips.6', 'clout5.like.1': 'clout5.like.2', 'used.like.x0.1': 'used.like.x0.2',
+  'five.like.x2': 'penta.like.x3', 'rule.skips.4': 'rule.skips.6', 'clout5.like.1': 'clout5.like.2', 'used.like.x0.1': 'used.like.x0.2',
+  // (29 Dec 2026: hands are hits, and their kinds count posts; the friend that gives a hand more says its likes)
+  'twopair.seen.15': 'doubledouble.seen.15', 'twopair.like.3': 'doubledouble.like.3', 'full.like.4': 'tripledouble.like.4',
+  'four.like.x1.5': 'quad.like.x1.5', 'five.like.x3': 'penta.like.x3', 'full.grow.like.1': 'tripledouble.grow.like.1',
+  'rule.fullpay.3': 'rule.tripledoublepay.3', 'rule.hands.1': 'rule.likes.5', 'level.none': 'level.plain',
+  'level.twopair': 'level.doubledouble', 'level.full': 'level.tripledouble', 'level.four': 'level.quad',
+  'level.five': 'level.penta',
 };
 const renamed = (old: string): string => {
   // (a second one of the same friend: its friend's name, and its number: friends.ts joinId)
@@ -84,6 +90,13 @@ const renamed = (old: string): string => {
 
 /** What growing friends grew, under their new names (the Full one started as a Two pair one that grew otherwise: from 0) */
 const grownNow = (g: SaveData['grown']) => g && Object.fromEntries(Object.entries(g).filter(([id]) => id !== 'twopair.grow.2').map(([id, n]) => [renamed(id), n]));
+
+/** The last payout's friends and objects, under their new names (it may still be on screen) */
+const payoutNow = (p: NonNullable<SaveData['lastPayout']>): SaveData['lastPayout'] => ({
+  ...p,
+  ...(p.found ? { found: { ...p.found, friend: renamed(p.found.friend) } } : {}),
+  ...(p.news ? { news: p.news.map((n) => ({ ...n, friend: renamed(n.friend), ...(n.object ? { object: renamed(n.object) } : {}) })) } : {}),
+});
 
 /** Drops packs, friends and objects the game doesn't have; a kept picture by its old index becomes its id */
 function withoutUnknownCards(raw: SaveData): SaveData {
@@ -97,6 +110,8 @@ function withoutUnknownCards(raw: SaveData): SaveData {
     ...raw,
     friends: (raw.friends ?? []).map(renamed),
     objects: (raw.objects ?? []).map(renamed),
+    ...(raw.lastObject ? { lastObject: renamed(raw.lastObject) } : {}),
+    ...(raw.lastPayout ? { lastPayout: payoutNow(raw.lastPayout) } : {}),
     ...(raw.grown ? { grown: grownNow(raw.grown) } : {}),
     ...(raw.buzz ? { buzz: Object.fromEntries(Object.entries(raw.buzz).map(([id, x]) => [renamed(id), x])) } : {}),
     ...(raw.nextNightBuffs ? { nextNightBuffs: raw.nextNightBuffs.map((x) => (x.friend ? { ...x, friend: renamed(x.friend) } : x)) } : {}),

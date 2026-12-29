@@ -47,7 +47,7 @@ export function SettingsScreen({ save, canAbandon, onAbandon, onBack }: { save: 
 
         <OutlinedText style={styles.section}>Stats</OutlinedText>
         <View style={[sticker, styles.box]}>
-          <StatRow label="This run" value={`${save.stats.nights} targets · ${save.stats.postsSeen} posts · ${combosOn(getBalance(save.difficulty)) ? `${save.stats.combos} combos` : `${save.stats.hands ?? 0} hands`}`} />
+          <StatRow label="This run" value={`${save.stats.nights} targets · ${save.stats.postsSeen} posts · ${combosOn(getBalance(save.difficulty)) ? `${save.stats.combos} combos` : `${save.stats.hands ?? 0} hits`}`} />
           <StatRow label="Best run" value={`${save.meta.bestDay} targets`} />
           <StatRow label="Best score" value={`🧠 ${save.meta.bestNight}`} />
           <StatRow label="Runs lost" value={`${save.meta.runs}`} />

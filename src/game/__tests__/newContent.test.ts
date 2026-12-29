@@ -197,7 +197,7 @@ describe('the new objects', () => {
 });
 
 describe('the number on a post', () => {
-  it('is the dopamine it puts in its hand: category levels and glow-ups are in it', () => {
+  it('is the dopamine it puts in its hit: category levels and glow-ups are in it', () => {
     const plain = makeSave({});
     const save = { ...makeSave({}), deck: plain.deck!.map((c) => (c.type === 'ads' ? c : { ...c, bonus: 10 })) };
     const ctx = ctxFromSave(save);

@@ -49,7 +49,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
     text: `+5 likes on every target, ${higher('freya')}`,
     balance: (b) => ({ ...b, start: { ...b.start, hands: b.start.hands + 1 }, target: target(b, 'freya') }),
   },
-  kaede: { text: `Every post you skip gives your hands +${KAEDE_SKIP} dopamine until the next target`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
+  kaede: { text: `Every post you skip gives your hits +${KAEDE_SKIP} dopamine until the next target`, balance: (b) => ({ ...b, hand: { ...b.hand, perSkipped: KAEDE_SKIP } }) },
   rin: { text: `Your feed starts with no bad posts, ${higher('rin')}`, balance: (b) => ({ ...b, deck: { ...b.deck, ads: 0 }, target: target(b, 'rin') }) },
   nia: {
     text: `Dopamine and Rush are evened out before they multiply, but targets are ×${TARGETS.nia}`,
@@ -57,7 +57,7 @@ export const ABILITIES: Record<GiftGirl, Ability> = {
   },
   // ——— pets ———
   hana: {
-    text: `No hand, Two pair and Triple start at level 2, every shop has an Algorithm pack, 1 object slot fewer, ${higher('hana')}`,
+    text: `Plain hit, Double Double and Triple start at level 2, every shop has an Algorithm pack, 1 object slot fewer, ${higher('hana')}`,
     balance: (b) => ({ ...b, objects: { ...b.objects, slots: b.objects.slots - 1, packs: { ...b.objects.packs, always: 'hands' } }, target: target(b, 'hana') }),
     // (the three lowest)
     start: (s) => ({ ...s, handLevels: Object.fromEntries(HAND_IDS.slice(0, 3).map((id) => [id, 1])) }),

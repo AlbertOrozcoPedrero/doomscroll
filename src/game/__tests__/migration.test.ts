@@ -52,10 +52,23 @@ describe('save migration', () => {
     expect(migrateSave(s).friends).toEqual(['viral.seen.40', 'viral.like.12', 'hyped.seen.20', 'bw.like.4', 'pets.seen.4']);
   });
 
+  it('hands are hits: their friends and objects keep their place, what they grew and the last ones used too', () => {
+    const s = {
+      ...newSave(3), friends: ['full.like.4', 'five.like.x2', 'rule.hands.1', 'full.grow.like.1', 'full.grow.like.1~2'], objects: ['level.none', 'level.four'], lastObject: 'level.full',
+      grown: { 'full.grow.like.1': 3, 'full.grow.like.1~2': 1 }, lastPayout: { night: 3, likes: 0, interest: 0, total: 3, found: { friend: 'four.like.x1.5' }, news: [{ friend: 'rule.fullpay.3', object: 'level.five' }] },
+    };
+    const m = migrateSave(s as never);
+    expect(m.friends).toEqual(['tripledouble.like.4', 'penta.like.x3', 'rule.likes.5', 'tripledouble.grow.like.1', 'tripledouble.grow.like.1~2']);
+    expect(m.objects).toEqual(['level.plain', 'level.quad']);
+    expect(m.lastObject).toBe('level.tripledouble');
+    expect(m.grown).toEqual({ 'tripledouble.grow.like.1': 3, 'tripledouble.grow.like.1~2': 1 });
+    expect(m.lastPayout).toMatchObject({ found: { friend: 'quad.like.x1.5' }, news: [{ friend: 'rule.tripledoublepay.3', object: 'level.penta' }] });
+  });
+
   it('…what they grew and tonight\'s gifts too; the Two pair grower is now the Full one, from 0', () => {
     const s = { ...newSave(3), friends: ['triple.grow.1', 'twopair.grow.2'], grown: { 'triple.grow.1': 5, 'twopair.grow.2': 9 }, nextNightBuffs: [{ friend: 'viral.like.8' }] };
     const m = migrateSave(s as never);
-    expect(m.friends).toEqual(['triple.grow.2', 'full.grow.like.1']);
+    expect(m.friends).toEqual(['triple.grow.2', 'tripledouble.grow.like.1']);
     expect(m.grown).toEqual({ 'triple.grow.2': 5 });
     expect(m.nextNightBuffs[0].friend).toBe('viral.like.12');
     // every name a friend ever had leads to one the game has

@@ -17,10 +17,10 @@ describe('the roster', () => {
       'bw.seen.15', 'bw.like.4', 'sparkle.seen.15', 'sparkle.like.4', 'goldhour.seen.20', 'goldhour.like.6',
       'hyped.seen.20', 'hyped.like.6', 'trending.seen.30', 'trending.like.8', 'viral.seen.40', 'viral.like.12',
       'relatable.seen.25', 'relatable.like.6', 'motivation.seen.15', 'motivation.like.4', 'duet.seen.30', 'duet.like.9',
-      'twopair.seen.15', 'twopair.like.3', 'triple.seen.8', 'triple.like.2', 'full.like.4', 'four.like.x1.5', 'five.like.x3', 'rainbow.like.5',
-      'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'full.grow.like.1',
+      'doubledouble.seen.15', 'doubledouble.like.3', 'triple.seen.8', 'triple.like.2', 'tripledouble.like.4', 'quad.like.x1.5', 'penta.like.x3', 'rainbow.like.5',
+      'last.like.x2', 'noskips.like.x2', 'layered.like.x1.5', 'first.seen.25', 'repeat.like.x1.5', 'every.4.like.x2', 'melt.seen.40', 'risk.like.3', 'triple.grow.2', 'tripledouble.grow.like.1',
       'skips.seen.1', 'bad.seen.3', 'thin.like.1', 'clout.seen.3', 'clout5.like.2', 'layered.seen.2', 'used.seen.1', 'friends.seen.3', 'joined.like.2', 'levels.seen.3', 'made.seen.3', 'uncommon.like.x1.1', 'used.like.x0.2', 'saved.seen.30', 'fifth.like.x2',
-      'rule.saves.2', 'rule.skips.6', 'rule.hands.1', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.fullpay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.clean', 'rule.again', 'rule.copy',
+      'rule.saves.2', 'rule.skips.6', 'rule.likes.5', 'rule.pay.3', 'rule.badpay.1', 'rule.egg.2', 'rule.tripledoublepay.3', 'rule.growpay.1', 'rule.object', 'rule.levelup', 'rule.clean', 'rule.again', 'rule.copy',
       'rarity.like.x1.5', 'saved.like.x2.5', 'rule.noboss', 'rule.encore', 'rule.clone',
     ]);
   });
@@ -174,7 +174,7 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(h.points).toBe(plain.points + 8);
     expect(h.cards.flat().at(-1)!.by).toMatchObject({ kind: 'friend', hit: { id: 'triple.seen.8' } });
     expect(score(PAIRS, ['triple.seen.8']).points).toBe(score(PAIRS, []).points);
-    expect(score(PAIRS, ['twopair.like.3']).mult).toBe(score(PAIRS, []).mult + 3);
+    expect(score(PAIRS, ['doubledouble.like.3']).mult).toBe(score(PAIRS, []).mult + 3);
   });
 
   it('the rainbow friend wants 3 or more categories', () => {
@@ -203,9 +203,9 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(score(TRIPLE, ['triple.grow.2'], { grown: { 'triple.grow.2': 4 } }).points).toBe(p.points + 10);
     // the Full one grows in Rush, and only with a Full
     const full = posts('pets', 'pets', 'pets', 'food', 'food');
-    expect(score(full, ['full.grow.like.1'], { grown: { 'full.grow.like.1': 2 } }).mult).toBe(score(full, []).mult + 3);
-    expect(score(TRIPLE, ['full.grow.like.1'], { grown: { 'full.grow.like.1': 2 } }).mult).toBe(p.mult + 2);
-    expect(friendText(FRIEND_MAP['full.grow.like.1'], { 'full.grow.like.1': 2 })).toBe('Grows +1 Rush for good each time a Full scores (currently +2)');
+    expect(score(full, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(score(full, []).mult + 3);
+    expect(score(TRIPLE, ['tripledouble.grow.like.1'], { grown: { 'tripledouble.grow.like.1': 2 } }).mult).toBe(p.mult + 2);
+    expect(friendText(FRIEND_MAP['tripledouble.grow.like.1'], { 'tripledouble.grow.like.1': 2 })).toBe('Grows +1 Rush for good each time a Triple Double scores (currently +2)');
   });
 
   it('rule.again scores the last post 2 more times; rule.copy does what the friend to its right does', () => {
@@ -225,14 +225,14 @@ describe('friends that look at the hand, the night and the rules', () => {
     expect(last(undefined, 'rule.again')).toEqual([undefined, again, again]);
     expect(last('relatable', 'rule.again')).toEqual([undefined, { seal: 'relatable' }, again, again]);
     expect(last(undefined, 'rule.copy', 'rule.again')).toEqual([undefined, { friend: 'rule.copy' }, { friend: 'rule.copy' }, again, again]);
-    expect(friendText(FRIEND_MAP['rule.again'])).toBe("A hand's 5th post scores 2 extra times");
+    expect(friendText(FRIEND_MAP['rule.again'])).toBe("A hit's 5th post scores 2 extra times");
   });
 
   it('rules change the night: skips, saves, hands (and no saves)', () => {
     const b = (...ids: string[]) => withRules(BASE, ids.map((id) => FRIEND_MAP[id]));
     expect(b('rule.skips.6').sleep.skips).toBe(BASE.sleep.skips + 6);
     expect(b('rule.saves.2').start.saves).toBe(BASE.start.saves + 2);
-    expect(b('rule.hands.1', 'rule.saves.2').start).toMatchObject({ hands: BASE.start.hands + 1, saves: 0 });
+    expect(b('rule.likes.5', 'rule.saves.2').start).toMatchObject({ hands: BASE.start.hands + 1, saves: 0 });
     expect(ctxFromSave(makeSave({ friends: ['rule.skips.6'] })).b.sleep.skips).toBe(ctxFromSave(makeSave()).b.sleep.skips + 6);
   });
 
